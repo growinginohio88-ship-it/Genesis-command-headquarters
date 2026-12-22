@@ -51,6 +51,7 @@ export function eventScene(eventId) {
 export function eventStillSrc(eventId, era = 'ancient') {
   if (typeof eventId !== 'string' || (!Object.hasOwn(EVENT_BY_ID,eventId)&&!Object.hasOwn(RETURN_EVENT_TITLES,eventId))) return eraBannerArt(era);
   const event = EVENT_BY_ID[eventId];
+  if (event?.art) return `./src/assets/${event.art}.webp`;   // a story that shares a picture the game already has
   if (event?.tree) {
     const scene = eventScene(eventId);
     return scene ? `./src/assets/phase102/heroes/${event.era || era}/${scene}.webp` : eraBannerArt(event.era || era);

@@ -9,6 +9,7 @@ import { CORRUPTION_LAW_MODS } from '../data/corruption.js';
  * Laws already in force when a save loads are never repealed for being over capacity; new ones wait for room.
  * Enacting a law of an exclusive group replaces the others of that group (one order, one cost).
  */
+import { canalDecisionShown } from './canals.js';
 import { LAWS, LAW_BY_ID, DECISIONS, DECISION_BY_ID, TECH_BY_ID, ERA_BY_ID, GOVERNMENT_BY_ID, BALANCE } from '../data/rules.js';
 import { LAW_CAPACITY, LAW_CATEGORIES } from '../data/laws_r04.js';
 import { unlockedGovernmentSeats } from './government_councils.js';
@@ -100,6 +101,7 @@ export function lapseInvalidLaws(state, civId, say) {
 // for simulation/AI callers and keep previously enacted laws visible for repeal.
 function discoveredPolicy(state, civId, policy) {
   if (!state || !civId) return true;
+  if (policy.canal && !canalDecisionShown(state, civId, policy)) return false;
   return !policy.requires || knows(state, civId, policy.requires) || (policy.alsoBy && knows(state, civId, policy.alsoBy));
 }
 export function decisionsByCategory(state = null, civId = null) {

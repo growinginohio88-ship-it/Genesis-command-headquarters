@@ -171,6 +171,8 @@ function fileSprite(path) {
   }
   return rec.ready ? rec.img : null;
 }
+/** One loaded art file (null until it has arrived; onSpriteLoad tells when). */
+export const spriteFile = (path) => path ? fileSprite(path) : null;
 /** Resolve a six-people city tier to its canonical per-people runtime file. */
 export function foundationalCitySpritePath(culture, eraIdOrSheet, level = 2) {
   if (!FOUNDATION_OLD_LOOK[culture]) return null;

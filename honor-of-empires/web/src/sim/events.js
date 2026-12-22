@@ -22,6 +22,7 @@ const orderCost = (...a) => ORDERS ? ORDERS.orderCost(...a) : {};
 const pay = (...a) => ORDERS?.pay(...a);
 import { canForgeClaim, startForge, forgeCost } from './claims.js';
 import { terr } from './world.js';
+import { canalChoiceLock, applyCanalChoice } from './canals.js';
 import { canGainGreatPerson, listCandidates, recruitCandidate, recruitCost } from './great_people.js';
 
 export function ensureHistEvents(state) {
@@ -167,6 +168,7 @@ export function choiceLockReason(state, civId, choice, enforceCosts = false, tar
   if (req.worldConflict && !state.histEvents?.worldConflicts?.active?.some(x => x.participants.includes(civId))) return 'Requires an active multi-nation conflict';
   if (req.atPeace && isAtWar(state, civId)) return 'Only while at peace';
   if (req.buildingWonder && !isBuildingWonder(state, civId)) return 'Needs a wonder under construction';
+  if (choice?.canal) { const why = canalChoiceLock(state, civId, choice.canal); if (why) return why; }
   if (choice?.diplomacy) {
     const target = state.civilizations?.[targetId];
     const rel = targetId && state.diplomacy?.[pairKey(civId, targetId)];
@@ -221,7 +223,7 @@ function pendingView(state, civId, ev, chainId, turn, targetId = null) {
   const targetName = state.civilizations?.[targetId]?.displayName || state.cities?.[targetId]?.name || terr(targetId)?.name || 'the other realm';
   return {
     id: ev.id, chainId, turn, ...(targetId ? { targetId, ...(ev.condition === 'claim_border' ? { targetOwner: state.territories?.[targetId]?.owner } : {}) } : {}), title: ev.title, subtitle: ev.subtitle, text: typeof ev.text === 'string' ? ev.text.replaceAll('{partner}', targetName) : ev.text,
-    ...(ev.tree ? { tree: ev.tree, treeName: ev.treeName, history: ev.history, whatIf: ev.whatIf } : {}),
+    ...(ev.tree ? { tree: ev.tree, treeName: ev.treeName, history: ev.history, whatIf: ev.whatIf } : ev.canal ? { history: ev.history } : {}),
     choices: ev.choices.map(c => {
       const locked = choiceLockReason(state, civId, c, !!ev.tree, targetId);
       return { label: c.label, note: typeof c.note === 'string' ? c.note.replaceAll('{projectCost}', c.futureOrder ? futureEventCostText(state,civId,c.futureOrder) : '—').replaceAll('{partner}', targetName).replaceAll('{cost}', String(c.government ? (orderCost(state, governmentOrder(civId, c.government)).influence || 0) : c.forgeClaim ? forgeCost(state, civId).influence : c.recruitTrack ? (eventCandidate(state, civId, c.recruitTrack) ? recruitCost(state, civId, eventCandidate(state, civId, c.recruitTrack).serial) : '—') : 0)) : c.note, ...(c.historical ? { historical: true } : {}), ...(locked ? { locked } : {}) };
@@ -420,6 +422,7 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
   if (inst.stability && civ) {
     civ.eventStability = Math.max(-25, Math.min(25, (civ.eventStability || 0) + inst.stability));
   }
+  if (ch.canal) applyCanalChoice(state, civId, ch.canal, addNews);
   if (ch.grantTech) learnTech(state, civId, ch.grantTech, addNews);
   if (ch.government) applyOrder(state, governmentOrder(civId, ch.government), { news: addNews || (() => {}) });
   if (ch.futureOrder) applyOrder(state, preparedFutureEventOrder(state,civId,ch.futureOrder), { news: addNews || (() => {}) });

@@ -96,8 +96,9 @@ export const GOVERNMENT_WE_11 = {
 export const LAW_WE_11 = { warrior_code: -10, standing_army: -10, mass_mobilisation: -10 };
 
 /** People represented by one unit of territory population, by the nation's era (agriculture, then industry,
- *  let the same land feed far more). Anchored on world population: ~15M in 4500 BC, ~2.3B in 1940. */
-export const POP_SCALE = { ancient: 1, bronze: 1.6, iron: 2.5, medieval: 5, renaissance: 8, industrial: 100, modern: 200, future: 300 };
-/** Share of the people that can be called to arms by default (laws and buildings raise it). Close to
- *  Hearts of Iron's volunteer-to-limited conscription range in the modern eras. */
-export const MOBILISABLE = { ancient: 0.06, bronze: 0.05, iron: 0.045, medieval: 0.035, renaissance: 0.03, industrial: 0.025, modern: 0.02, future: 0.02 };
+ *  let the same land feed far more). The settled nations of each historical start add up to about 18M in 1500 BC,
+ *  140M in 200 BC, 320M in 1200, 550M in 1600, 1.7B in 1871 and 4.9B in 2000 (CEO, 22 Dec 2026: realistic starts). */
+export const POP_SCALE = { ancient: 1, bronze: 5, iron: 18, medieval: 32, renaissance: 34, industrial: 100, modern: 200, future: 300 };
+/** Share of the people that can be called to arms by default (laws and buildings raise it). Farming realms could
+ *  spare very few: about one in two hundred. Industry and conscription raise it to one in forty. */
+export const MOBILISABLE = { ancient: 0.06, bronze: 0.016, iron: 0.00625, medieval: 0.00547, renaissance: 0.00706, industrial: 0.025, modern: 0.02, future: 0.02 };

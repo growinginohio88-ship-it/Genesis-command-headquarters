@@ -18,12 +18,14 @@ import { historicalProfileFor } from '../data/historical_scenarios.js';
 import { ERA_START_PROFILES } from '../data/era_start_profiles.js';
 import { STRATEGIC } from '../data/resources.js';
 import { TERRITORY_ZONES } from '../data/sea_zones.js';
+import { CANALS } from '../data/canals.js';
 import { cultureFor, CULTURE_BY_ID } from '../data/cultures.js';
 import { AI_DENSITY, STARTING_STOCKS, CITY_LEVELS, PEOPLES, DIFFICULTY, START_YEAR, ERAS, TECH_BY_ID, UNIT_BY_ID, GOVERNMENTS, BUILDING_BY_ID, completedBuildingList, buildingSlotCount } from '../data/rules.js';
 import { createRng, fromSigned, hashString, pairKey, round1 } from './util.js';
 import { createCampaignState } from '../core/game_core_shell.js';
 import { legacyScores } from './legacy_score.js';
 import { capacity } from './effects.js';
+import { openingTechs, learningShare, weighPopulations, applyHistoricalOpening, fillManpower } from './historical_opening.js';
 
 /* ---------- static map index (never stored in CampaignState) ---------- */
 export const MAP = (() => {
@@ -374,6 +376,7 @@ export function historicalRealms(era) {
       overlordId: r.of || null, otherCentury: !!r.alt, year: source.year, yearLabel: source.label,
     };
   });
+  weighPopulations(era, list); // real numbers of people, so far as the land can feed them
   historicalCache.set(era, list); return list;
 }
 /** Muted, clearly different map colours for states that have no roster colour. */
@@ -575,7 +578,8 @@ const ERA_START_UNITS = {
   modern: { motorised_infantry: 1, main_battle_tank: 1, jet_fighter: 1, artillery_corps: 1 },
   future: { powered_armour: 1, hover_tank: 1, assault_walker: 1, starfighter_wing: 1, plasma_artillery: 1 },
 };
-export function eraStartConfig(startEra) {
+/** What a start in this era begins with. A historical start also knows what its own year knew (`opening`). */
+export function eraStartConfig(startEra, { historical = false } = {}) {
   const era = ERAS.find(e => e.id === startEra) ?? ERAS[0];
   const index = era.index ?? 0;
   const known = new Set(['pottery']);
@@ -615,15 +619,24 @@ export function eraStartConfig(startEra) {
     add(UNIT_BY_ID[profile.garrison]?.requires);
     for (const id of [...known]) add(id);
   }
-  return { era, index, known: [...known], units, profile };
+  const base = [...known], year = historical ? historicalStartYear(era.id) : null;
+  const opening = year != null ? openingTechs(era.id, year, base) : [];
+  return { era, index, known: [...base, ...opening.filter(id => !known.has(id))], base, opening, units, profile };
 }
 
 export function createInitialState({ seed, settings, playerName, people, homelandId, world }) {
   const state = createCampaignState({ campaignId: `campaign-${seed}`, rngState: String(hashString(`turns:${seed}`)), playerCivilizationId: 'civ-player' });
-  const start = eraStartConfig(settings.startEra ?? 'ancient');
+  const start = eraStartConfig(settings.startEra ?? 'ancient', { historical: settings.placement === 'Realistic' });
   const custom = settings.customStartingTechs == null ? null : validateStartingTechs(start.era.id,start.known,TECH_BY_ID,settings.customStartingTechs);
   if(custom && !custom.ok) throw Error(custom.reason);
-  const startingKnown = civ => custom && civ.isPlayer ? custom.known : start.known;
+  const learned = new Map();
+  const startingKnown = civ => {
+    if (custom && civ.isPlayer) return custom.known;
+    if (!start.opening.length) return start.known;
+    const share = learningShare(civ, start.era.id);
+    if (!learned.has(share)) learned.set(share, [...new Set([...start.base, ...start.opening.slice(0, Math.round(start.opening.length * share))])]);
+    return learned.get(share);
+  };
   const unitUnlocked = (civ,id) => !!UNIT_BY_ID[id] && (!UNIT_BY_ID[id].requires || startingKnown(civ).includes(UNIT_BY_ID[id].requires));
   const startingGarrison = civ => !custom || !civ.isPlayer || unitUnlocked(civ,start.profile?.garrison) ? start.profile?.garrison : Object.entries(UNIT_BY_ID).filter(([id,u])=>!u.naval&&!u.air&&!u.levy&&u.role==='inf'&&unitUnlocked(civ,id)).sort((a,b)=>(b[1].defense||0)-(a[1].defense||0)||a[0].localeCompare(b[0]))[0]?.[0] || 'warriors';
   const historical = settings.placement === 'Realistic' ? historicalRealms(start.era.id) : [];
@@ -665,7 +678,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   player.capitalId = homelandId;
   player.eraId = start.era.id;
   state.civilizations[player.id] = player;
-  for (const c of Object.values(civs)) { const copy = structuredClone(c); copy.eraId = start.era.id; const rosterNation = copy.nationId ? ROSTER.find(n => n.id === copy.nationId) : ROSTER.find(n => n.era === start.era.id && n.name === copy.displayName); if (rosterNation && !copy.proceduralRealm) { const shown = copy.displayName; applyRosterIdentity(copy, rosterNation, start.era.id); copy.displayName = shown; } state.civilizations[c.id] = copy; }
+  for (const c of Object.values(civs)) { const copy = structuredClone(c); copy.eraId = start.era.id; const rosterNation = copy.nationId ? ROSTER.find(n => n.id === copy.nationId) : ROSTER.find(n => n.era === start.era.id && n.name === copy.displayName); if (rosterNation && !copy.proceduralRealm) { const shown = copy.displayName; applyRosterIdentity(copy, rosterNation, start.era.id); copy.displayName = shown; const own = generated.realms?.get(c.id); if (own?.government) copy.government = nationGovernment(own, start.era.id); } state.civilizations[c.id] = copy; }
   owners.set(homelandId, player.id);
   // Build 2.4 (Bug #2): Grant later-era players up to 8 adjacent starting provinces so they begin as a peer state
   // Full density: AI nations begin with several provinces each, so the player begins as a small peer state too
@@ -831,6 +844,8 @@ export function createInitialState({ seed, settings, playerName, people, homelan
     const master = realmOf(civ)?.overlordId && Object.values(state.civilizations).find(c => realmOf(c)?.id === realmOf(civ).overlordId);
     if (master) state.diplomacy[pairKey(civ.id, master.id)] = { status: 'alliance', opinion: 40, trade: true, since: 0, overlord: master.id };
   }
+  for (const c of CANALS) if (startYear >= c.opened) ((state.canals ??= {}).open ??= {})[c.id] = { builderId: null, partnerId: null, turn: 0, year: c.opened, policy: 'open' };
+  if (historical.length) applyHistoricalOpening(state, start.era.id, startYear); else if (start.index > 0) fillManpower(state);
   state.meta.nextIds = { army: armySeq, gp: 1, civ: Object.keys(state.civilizations).length + 1, news: 1 };
   state.meta.lastCommittedTurn = 0;
   // R02: every playable nation begins with a useful handful of basic people and a pool of candidates to choose from

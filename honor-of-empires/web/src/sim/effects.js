@@ -35,6 +35,8 @@ import { councilEffects } from './council.js';
 import { stabilityBreakdown, revoltYieldFactor, unrestLoss } from './administration.js';
 import { taxationMods, tariffEffects, titheGold, inflationLoss, lawUpkeep } from './taxation.js';
 import { projectEffects } from './projects.js';
+import { canalEffects } from './canals.js';
+import { programmeEffects, programmeShare } from './spending.js';
 import { otherFaithWeight } from './faith_shares.js';
 import { INSTITUTIONS } from '../data/religion_r07.js';
 import { EQUIP_TIERS, RANK_BONUS_PCT, eraWarfareBonus, isEncircled } from './military_xp.js';
@@ -199,6 +201,8 @@ function computeCivMods(state, civId) {
   add(m, councilEffects(state, civId));
   add(m, taxationMods(state, civId)); // R06b: exemptions and tariffs
   add(m, projectEffects(state, civId)); // R04b: permanent great works
+  add(m, canalEffects(state, civId)); // tolls of the Suez and Panama canals
+  add(m, programmeEffects(state, civId)); // spending programmes
   add(m, governanceEffects(state, civId));
   add(m, religionEffects(state, civId));
   if (civ.eventStability) add(m, { stability: civ.eventStability });
@@ -436,6 +440,8 @@ function computeRealmYield(state, civId) {
   for(const e of state.space?.[civId]?.expeditions||[])addUpkeep(tot,{[e.unitId]:e.count},upkeepMult);
   // Procurement leakage is a financial cost, not additional biological food consumption.
   tot.upkeepGold *= 1+integrity.military;
+  // Spending programmes are paid like upkeep, as a share of income (sim/spending.js).
+  if (_civ?.programmes) { tot.programmeGold = Math.max(0, tot.gold) * programmeShare(_civ); tot.upkeepGold += tot.programmeGold; }
   return tot;
 }
 function addUpkeep(tot, units, mult) {
@@ -597,7 +603,7 @@ export function battlePlanStrengthMultiplier(state, army, units, { attacking, si
 }
 // Unit definitions are a static catalog; the platform class never changes in battle.
 const PLATFORM_CLASSES_BY_ID = Object.fromEntries(Object.entries(UNIT_BY_ID).map(([id,unit])=>[id,platformClassOf(unit)]));
-export function unitsStrength(state, civId, units, { attacking, terrainId = null, walls = 0, general = null, siege = false, vsMounted = false, naval = false, air = false, vs = null, battleTerrain = null, army = null, vsCivId = null } = {}) {
+export function unitsStrength(state, civId, units, { attacking, terrainId = null, walls = 0, general = null, siege = false, vsMounted = false, naval = false, air = false, vs = null, battleTerrain = null, army = null, vsCivId = null, breach = 0 } = {}) {
   const cm = civMods(state, civId);
   const civ = state.civilizations[civId];
   const vsShares = vs ? roleShares(vs) : null;
@@ -668,6 +674,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
       (state.territories?.[terrainId]?.owner===civId ? fieldWorkDefensePct(state,terrainId,{attackerUnits:vs}) + (territoryMods(state,terrainId).unitStrength||0) : 0) +
       (walls||0)*SIEGE.wallBonusPct);
   } else if (!attacking && !naval && !air && walls) pct += siteDefenseBonus(walls*SIEGE.wallBonusPct);
+  if (breach && !attacking) pct *= pct > 0 ? 1 - breach : 1; // siege weapons in the open field break what the defender gained from drill, ground and works
   const doc = eraWarfareBonus(state, civId, units, { attacking, vs, naval, air });
   if (doc.pct) pct += doc.pct;
   if (army && !naval && !air && isEncircled(state, army, terr)) pct -= 25 * Math.min(1,Math.max(0.33,(army.supplyCutTurns??3)/3));

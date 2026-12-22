@@ -12,7 +12,11 @@ const sizes = ['small', 'medium', 'large'];
 
 test('all 55 historical and chain event IDs resolve to valid local WebP artwork', () => {
   // Branching event trees use era banners until illustrated (see tests/event_trees.test.mjs).
-  const ids = Object.keys(EVENT_BY_ID).filter(id => !EVENT_BY_ID[id].tree);
+  // The four canal events name a picture the game already has.
+  const borrowed = Object.values(EVENT_BY_ID).filter(e => e.art);
+  assert.deepEqual(borrowed.map(e => e.id).sort(), ['canal_panama_dig', 'canal_panama_open', 'canal_suez_dig', 'canal_suez_open']);
+  for (const e of borrowed) assert.equal(existsSync(`${root.replace('/src/assets', '')}/${eventStillSrc(e.id, e.era).replace(/^\.\//, '')}`), true, `missing picture: ${e.id}`);
+  const ids = Object.keys(EVENT_BY_ID).filter(id => !EVENT_BY_ID[id].tree && !EVENT_BY_ID[id].art);
   assert.equal(ids.length, 55);
   assert.equal(ids.filter(id => id.startsWith('chain_')).length, 11);
   const chainHashes = new Set();

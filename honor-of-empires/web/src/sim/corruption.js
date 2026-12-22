@@ -1,4 +1,4 @@
-import { CORRUPTION_GOVERNMENTS,CORRUPTION_CULTURES,CORRUPTION_FAITHS,CORRUPTION_FAITH_PRACTICES,CORRUPTION_TECHS,CORRUPTION_LAW_MODS,CORRUPTION_EVENTS } from '../data/corruption.js';
+import { CORRUPTION_GOVERNMENTS,CORRUPTION_CULTURES,CORRUPTION_FAITHS,CORRUPTION_TECHS,CORRUPTION_LAW_MODS,CORRUPTION_EVENTS } from '../data/corruption.js';
 import { FAITH_BY_ID } from '../data/faiths.js';
 import { hashString } from './util.js';
 const clamp=(x,a=0,b=100)=>Math.max(a,Math.min(b,x));
@@ -11,22 +11,20 @@ export function corruptionRisk(stability,level,mode='Standard'){
  return Math.min(.22,(.002+Math.max(0,75-st)*.0012+Math.max(0,lv-12)*.0013)*(mode==='Rich'?1.35:1));
 }
 /** Distinct institutions change sources and counters, not a blanket ethnic or faith penalty. */
+/** Corruption grows with the size of a realm and with instability (CEO, 22 Dec 2026). Only technology, laws and
+ *  decisions bring it down; governors, roads, clergy and culture do not. `admin` is kept for older callers. */
+export const CORRUPTION_RULES=Object.freeze({baseline:4,freeLands:8,perDoubling:13,sizeCap:45,calmStability:65,techCap:20,threshold:10,full:70});
+export const corruptionFromSize=n=>Math.min(CORRUPTION_RULES.sizeCap,CORRUPTION_RULES.perDoubling*Math.log2(Math.max(1,n/CORRUPTION_RULES.freeLands)));
 export function corruptionPressure(s,id,admin={over:0,capacity:8},mods={},owned=null){
  const c=s.civilizations?.[id]||{},known=new Set(s.research?.[id]?.known||[]),laws=s.lawsAndDecisions?.[id]?.laws||[];
  const land=owned||Object.values(s.territories||{}).filter(t=>t.owner===id);
  const n=Math.max(1,land.length),rows=[];
  const push=(label,value)=>{if(value)rows.push({label,value:round(value)});};
  const gov=CORRUPTION_GOVERNMENTS[c.government]||[6,'patronage','administrative oversight'];
- const culture=CORRUPTION_CULTURES[c.people];
- const faith=CORRUPTION_FAITHS[FAITH_BY_ID[c.faith]?.family];
- const practice=CORRUPTION_FAITH_PRACTICES[c.faith];
- push('Institutional baseline',6);
+ push('Institutional baseline',CORRUPTION_RULES.baseline);
  push('Government vulnerability',gov[0]);
- push('Instability',Math.max(0,75-(c.stability??60))*.55);
- // Absolute and relative overload matter; technology alone cannot erase extreme overextension.
- const over=Math.max(0,admin.over||0),capacity=Math.max(1,admin.capacity||8);
- push('Governing overload',Math.min(42,over*1.1+15*over/capacity));
- push('Administrative scale',Math.min(18,Math.log1p(Math.max(0,n-1))*4));
+ push(`Size of the realm (${land.length} province${land.length===1?'':'s'})`,corruptionFromSize(n));
+ push('Instability',Math.max(0,CORRUPTION_RULES.calmStability-(c.stability??CORRUPTION_RULES.calmStability)));
  push('Unintegrated lands',Math.min(14,land.reduce((x,t)=>x+Math.max(0,100-(t.integration??100)),0)/n*.18));
  push('Tax pressure',Math.max(0,(c.taxRate??50)-65)*.35);
  push('War exhaustion',Math.min(12,(c.warExhaustion||0)*.12));
@@ -35,25 +33,9 @@ export function corruptionPressure(s,id,admin={over:0,capacity:8},mods={},owned=
  const meter={dynasty:'legitimacy',clan:'unity',democracy:'approval',regime:'blocLoyalty',galactic:'blocLoyalty'}[g?.system];
  const loyalty=g?.[meter];
  if(Number.isFinite(loyalty))push('Institutional confidence',Math.max(0,55-loyalty)*.15);
- push('Administrative technology',-Math.min(24,Object.entries(CORRUPTION_TECHS).reduce((v,[k,x])=>v+(known.has(k)?x:0),0)));
- push('Laws and active reforms',-(mods.corruptionResistance||0)-laws.reduce((v,k)=>v+(CORRUPTION_LAW_MODS[k]||0),0));
- const govCount=land.filter(t=>{const p=s.greatPeople?.[t.governorId];return p&&p.alive!==false&&p.civId===id;}).length;
- const offices=Object.values(s.councils?.[id]||{}).map(k=>s.greatPeople?.[k]).filter(p=>p&&p.alive!==false&&p.civId===id);
- const leaders=[...new Set([...offices,s.greatPeople?.[c.leaderGpId]].filter(p=>p&&p.alive!==false&&p.civId===id))];
- push('Governors and public servants',-Math.min(12,govCount/n*8+leaders.reduce((a,p)=>a+(['administrator','scholar','philosopher','unifier','spymaster'].includes(p.trait)?2:0.5),0)));
- push('Roads and regional administration',-Math.min(6,land.filter(t=>t.roads>0||(t.autonomyUntil||0)>(s.turn||0)).length/n*6));
- if(culture&&known.has(culture[2]))push('Cultural tradition: '+culture[1],-3);
- if(faith){
-   const institutions=land.filter(t=>t.faithInstitution).length;
-   const clergy=Object.values(s.greatPeople||{}).filter(p=>p.civId===id&&p.alive!==false&&p.role==='clergy').length;
-   push('Faith: '+(practice?.[0]||faith[0]),-(known.has(practice?.[1]||faith[2])?2:0)-Math.min(6,institutions/n*5+clergy*.5));
-   const stance=s.religion?.[id]?.stance;
-   if(stance==='tolerance')push('Independent community oversight',-2);
-   if(stance==='orthodoxy'&&institutions>0)push('Central institutional oversight',-2);
- }
- if(known.has('code_of_laws'))push('Government: '+gov[2],-3);
- if(c.exile)push('Exile administration',-3);
- return {target:round(clamp(rows.reduce((a,r)=>a+r.value,0))),rows,domains:[gov[1],culture?.[0],faith?.[1]].filter(Boolean)};
+ push('Technology',-Math.min(CORRUPTION_RULES.techCap,Object.entries(CORRUPTION_TECHS).reduce((v,[k,x])=>v+(known.has(k)?x:0),0)));
+ push('Laws and decisions',-(mods.corruptionResistance||0)-laws.reduce((v,k)=>v+(CORRUPTION_LAW_MODS[k]||0),0));
+ return {target:round(clamp(rows.reduce((a,r)=>a+r.value,0))),rows,domains:[gov[1],CORRUPTION_CULTURES[c.people]?.[0],CORRUPTION_FAITHS[FAITH_BY_ID[c.faith]?.family]?.[1]].filter(Boolean)};
 }
 const effectCache=new WeakMap();
 export function corruptionEffects(s,id){
@@ -63,9 +45,9 @@ export function corruptionEffects(s,id){
  const sc=corruptionScandal(s,id),lv=corruptionOf(s,id);
  const cache=c&&effectCache.get(c);
  if(cache&&cache.level===lv&&cache.scandal===sc)return cache.effects;
- const excess=Math.max(0,lv-12)/88;
+ const excess=Math.max(0,Math.min(1,(lv-CORRUPTION_RULES.threshold)/(CORRUPTION_RULES.full-CORRUPTION_RULES.threshold)));
  const loss=(base,kind,extra)=>Math.min(base+extra,base*excess+(sc?.sector===kind?extra:0));
- const effects=Object.freeze({gold:loss(.16,'gold',.035),trade:loss(.09,'gold',.02),research:loss(.08,'research',.025),influence:loss(.09,'influence',.025),construction:loss(.10,'gold',.02),military:loss(.08,'military',.025),occupation:loss(.10,'occupation',.025),faith:loss(.05,'faith',.02),espionage:Math.min(.12,excess*.12),stability:round(Math.min(5,excess*4+(sc?1:0)))});
+ const effects=Object.freeze({gold:loss(.35,'gold',.035),trade:loss(.20,'gold',.02),research:loss(.15,'research',.025),influence:loss(.20,'influence',.025),construction:loss(.20,'gold',.02),military:loss(.15,'military',.025),occupation:loss(.20,'occupation',.025),faith:loss(.10,'faith',.02),espionage:Math.min(.20,excess*.20),stability:round(Math.min(8,excess*7+(sc?1:0)))});
  if(c)effectCache.set(c,{level:lv,scandal:sc,effects});return effects;
 }
 // Seeded avalanche avoids clustering neighboring turn/id strings.

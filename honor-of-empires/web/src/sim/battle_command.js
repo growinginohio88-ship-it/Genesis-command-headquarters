@@ -9,8 +9,8 @@
  * - what breaking off a battle costs.
  * The rules are the same in every control mode; only who chooses differs.
  */
-import { UNIT_BY_ID } from '../data/rules.js';
-import { tacticsFor, tacticEligibility } from './tactics.js';
+import { TACTICS, UNIT_BY_ID } from '../data/rules.js';
+import { breachShare, tacticsFor, tacticEligibility } from './tactics.js';
 import { isFleet, unitCount } from './effects.js';
 import { BATTLE_PHASES, MORALE_BREAK, commanderSkill, phaseRoleFactor, phaseStage, delegatedBattlePlan } from './combat_operations.js';
 
@@ -73,6 +73,7 @@ export function chooseBattleCommand(state, army, { phaseId, defending = false, e
       ? read.reduce((sum, theirs) => sum + tacticMult(id, theirs, units, defending), 0) / read.length
       : tacticMult(id, null, units, defending);
     if (phase.tactics.includes(id)) score += 0.06;
+    if (!defending) score += breachShare(TACTICS[id], units) * 0.4;
     if (score > best + 1e-9) { tactic = id; best = score; }
   }
   if (isFleet(army)) return { plan: 'standard', tactic }; // battle plans are land orders

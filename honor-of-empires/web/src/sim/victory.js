@@ -28,6 +28,9 @@ export const VICTORY_PATHS = [
 /** True when this nation's own strikes would be (or were) the end of the world (see raiseClock in future.js). */
 export const endedTheWorld = (state, civId) => { const D = state.doomsday; return !!D && (D.extinct ? !!D.culprits?.includes(civId) : (D.blame?.[civId] || 0) >= DOOM.guilt); };
 
+/** Wonders that already stood when a historical campaign opened count for their holder's economy, not for victory. */
+const raisedInPlay = (w) => (w.turn ?? 1) > 0;
+
 export function evaluateVictoryProgress(state, civId, _cache = null) {
   const civ = state.civilizations?.[civId];
   if (!civ || !civ.alive) return { paths: [], achieved: null };
@@ -65,7 +68,7 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
   const interstellarColonies=new Set(arrived.filter(c=>SPACE_BODY_BY_ID[c.body].interstellar).map(c=>c.body)).size;
   const megas = new Set((sp.done || []).filter(id => MEGAPROJECT_BY_ID[id])).size;
 
-  const builtWonders = _cache ? (_cache.wondersByCiv.get(civId) || 0) : Object.values(state.wonders?.built || {}).filter(w => w.owner === civId).length;
+  const builtWonders = _cache ? (_cache.wondersByCiv.get(civId) || 0) : Object.values(state.wonders?.built || {}).filter(w => w.owner === civId && raisedInPlay(w)).length;
   const histWins = _cache ? (_cache.histWinsByCiv.get(civId) || 0) : (state.historicBattles || []).filter(b => b.winnerId === civId).length;
   const legacy = legacyScoreForCiv(state, civId).score;
 
@@ -131,7 +134,7 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       name: 'Wonder & Legacy',
       icon: '★',
       pct: Math.min(legacyEraOk && worldOk ? 100 : 99, Math.round(wonderShare * 50 + legacyShare * 50)),
-      detail: `${builtWonders}/${wonderGoal} World Wonders · ${legacy}/${legacyGoal} Legacy${legacyEraOk ? '' : ' · needs the Industrial era'}${worldOk ? '' : ' · the world must reach the Modern era'}`,
+      detail: `${builtWonders}/${wonderGoal} World Wonders built · ${legacy}/${legacyGoal} Legacy${legacyEraOk ? '' : ' · needs the Industrial era'}${worldOk ? '' : ' · the world must reach the Modern era'}`,
       won: legacyEraOk && worldOk && builtWonders >= wonderGoal && legacy >= legacyGoal,
     },
     {
@@ -172,7 +175,7 @@ export function victoryCache(state) {
   const livingNonTribe = Object.values(state.civilizations || {}).filter(c => c.alive && !c.isTribe);
   const wondersByCiv = new Map();
   for (const w of Object.values(state.wonders?.built || {})) {
-    if (w?.owner) wondersByCiv.set(w.owner, (wondersByCiv.get(w.owner) || 0) + 1);
+    if (w?.owner && raisedInPlay(w)) wondersByCiv.set(w.owner, (wondersByCiv.get(w.owner) || 0) + 1);
   }
   const histWinsByCiv = new Map();
   for (const b of (state.historicBattles || [])) {

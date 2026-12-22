@@ -27,7 +27,9 @@ export function wrapOffsetsForViewport(x0, x1) {
 }
 import { UNIT_BY_ID } from '../data/rules.js';
 import { SEA_ZONES } from '../data/sea_zones.js';
-import { isZone, pointOf } from '../sim/sea.js';
+import { isZone, pointOf, withCanals } from '../sim/sea.js';
+import { CANALS } from '../data/canals.js';
+import { canalState, canalProgress } from '../sim/canals.js';
 import { findPath, findFleetPath } from '../sim/orders.js';
 import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { mapInfo } from './map_info.js';
@@ -344,7 +346,7 @@ export class MapView {
         for(const a of Object.values(state.armies||{})){
           const old=prior.armies?.[a.id],path=a.lastMarchPath;
           if(a.owner!==state.playerCivilizationId||!old||!path||old.territoryId===a.territoryId||path[0]!==old.territoryId||path.at(-1)!==a.territoryId)continue;
-          const pts=(isFleetA(a)?path.map(pointOf).filter(Boolean):followRoads(path,pointOf));
+          const pts=(isFleetA(a)?withCanals(path).map(pointOf).filter(Boolean):followRoads(path,pointOf));
           if(pts.length<2)continue;
           const lengths=[0];for(let i=1;i<pts.length;i++)lengths.push(lengths.at(-1)+Math.hypot(wrapMapDeltaX(pts[i-1].x,pts[i].x),pts[i].y-pts[i-1].y));
           if(lengths.at(-1)>0)this.marchAnimations.set(a.id,{pts,lengths,start,end:start+Math.min(1250,650+path.length*100)});
@@ -833,6 +835,7 @@ export class MapView {
     this.drawRoads(ctx, vis);
     if(this.cam.z>=CITY_MODEL_ZOOM)this.drawTowns(ctx, vis, s);
     this.drawWarfareInfrastructure(ctx,vis);
+    this.drawCanals(ctx);
     this.drawTrade(ctx);
     this.drawSupply(ctx);
     this.drawFronts(ctx);
@@ -931,6 +934,31 @@ export class MapView {
           if (sa < 0.5) this.hit(x, y, ir, info);
         }
       });
+    }
+  }
+  /** The sea canals: a line of water once they are open, a dug line growing across the land while the work goes on. */
+  drawCanals(ctx) {
+    const st = this.state, z = this.cam.z; if (!st?.canals || z < 1.9) return;
+    for (const c of CANALS) {
+      const how = canalState(st, c.id); if (how === 'none' || !this.isExplored(c.land)) continue;
+      const pts = c.way.map(([la, lo]) => this.toScreenFlat((lo + 180) * 5, (90 - la) * 5));
+      if (pts.every(p => p.x < -60 || p.x > this.CW + 60 || p.y < -60 || p.y > this.CH + 60)) continue;
+      const w = Math.max(2, Math.min(7, 1.1 * z)), line = (list) => { ctx.beginPath(); list.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); };
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (how === 'open') {
+        ctx.strokeStyle = 'rgba(38,30,18,.75)'; ctx.lineWidth = w + 3; line(pts);
+        ctx.strokeStyle = '#d9c08a'; ctx.lineWidth = w + 1.4; line(pts);   // the banks
+        ctx.strokeStyle = '#3f8fc0'; ctx.lineWidth = w; line(pts);
+      } else {
+        const lengths = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y)), dug = [pts[0]];
+        let left = lengths.reduce((a, b) => a + b, 0) * (canalProgress(st, c.id)?.share || 0);
+        for (let i = 0; i < lengths.length && left > 0; i++) { const k = Math.min(1, left / lengths[i]); dug.push({ x: pts[i].x + (pts[i + 1].x - pts[i].x) * k, y: pts[i].y + (pts[i + 1].y - pts[i].y) * k }); left -= lengths[i]; }
+        ctx.strokeStyle = 'rgba(38,30,18,.6)'; ctx.lineWidth = w + 1.5; ctx.setLineDash([w * 1.4, w * 1.8]); line(pts); ctx.setLineDash([]);
+        if (dug.length > 1) { ctx.strokeStyle = '#caa15a'; ctx.lineWidth = w; line(dug); }
+      }
+      ctx.restore();
+      // its name stands in the open water at one end, clear of the cities beside it
+      if (z >= 3.6) { const north = c.id === 'suez', p = north ? pts[0] : pts.at(-1); this.queueLabel(how === 'open' ? c.name : `${c.name} (digging)`, p.x, p.y + (north ? -10 : 14), { size: 11, color: '#cfe8f7', prio: 40, italic: true }); }
     }
   }
   /** Natural landmarks (0.35) at their real places: a framed icon from mid zoom, the landmark itself close in.
@@ -1476,7 +1504,7 @@ export class MapView {
     ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
     for(const a of Object.values(st.armies||{})){
       if(a.owner!==pid)continue;
-      const status=armySupplyStatus(st,a), points=status.path.map(pointOf).filter(Boolean).map(p=>this.toScreenFlat(p.x,p.y));
+      const status=armySupplyStatus(st,a), points=withCanals(status.path).map(pointOf).filter(Boolean).map(p=>this.toScreenFlat(p.x,p.y));
       if(!points.length)continue;
       ctx.strokeStyle=status.supplied?(status.kind==='sea'?'#67c9e8':'#9fe29b'):'#f36a63';ctx.lineWidth=3;
       ctx.setLineDash(status.kind==='sea'?[7,4]:[]);
@@ -1503,7 +1531,7 @@ export class MapView {
       const mine = r.a === pid || r.b === pid;
       if (this.mode === 'political' && (!mine || this.cam.z > 4)) continue;
       if (!r.path?.length || (!mine && r.path.some(id => !this.isExplored(id)))) continue;
-      const pts = followRoads(r.path, pointOf).map(g => this.toScreenFlat(g.x, g.y));   // land legs follow the road paths
+      const pts = followRoads(withCanals(r.path), pointOf).map(g => this.toScreenFlat(g.x, g.y));   // land legs follow the road paths
       ctx.lineWidth = mine ? 3 : 1.6; ctx.setLineDash(r.kind === 'sea' ? [7, 5] : []);
       ctx.strokeStyle = r.cut ? 'rgba(200,60,50,.7)' : mine ? 'rgba(246,212,110,.95)' : 'rgba(246,212,110,.45)';
       ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke();
@@ -1947,7 +1975,7 @@ export class MapView {
     for (const ar of arrows) {
       const fleet = ar.army && Object.keys(ar.army.units).length && Object.keys(ar.army.units).every(u => UNIT_BY_ID[u]?.naval);
       const path = ar.path || (ar.army ? this.routeOf(ar.army.owner, ar.from, ar.to, ar.stance, fleet) : [ar.from, ar.to]);
-      const pts = (fleet?path.map(pointOf).filter(Boolean):followRoads(path, pointOf)).map(g => this.toScreenFlat(g.x, g.y));   // land roads; fleet sea-zone route
+      const pts = (fleet?withCanals(path).map(pointOf).filter(Boolean):followRoads(path, pointOf)).map(g => this.toScreenFlat(g.x, g.y));   // land roads; fleet sea-zone route
       if (pts.length < 2) continue;
       const red = ar.stance === 'attack' || ar.stance === 'raid';
       const col = red ? (ar.enemy ? 'rgba(235,60,50,.75)' : '#e0483c') : '#4d9bff';

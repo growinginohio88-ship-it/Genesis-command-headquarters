@@ -19,7 +19,7 @@ import { validateOrder, findPath, atWar, orderCost, committed, delegatedCommandA
 import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, industrialProductionReady, hasIndustrialProduction, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, effectiveWalls, nationStability } from './effects.js';
 import { unitManpower, menOf } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
-import { ZONES, zonesOf, pointOf, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetLiftPersonnel, armyLiftPersonnel, usedLiftPersonnel, transportFleetForVoyage, navalZoneBlocker, activeNavalFleet, isEscortFleet, isLiftFleet } from './sea.js';
+import { ZONES, zonesOf, pointOf, canalLinks, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetLiftPersonnel, armyLiftPersonnel, usedLiftPersonnel, transportFleetForVoyage, navalZoneBlocker, activeNavalFleet, isEscortFleet, isLiftFleet } from './sea.js';
 import { COLONY } from '../data/rules.js';
 import { pairKey, hashString } from './util.js';
 import { aiEmpireReady } from './transform.js';
@@ -36,8 +36,8 @@ import { victoryRace } from './victory.js';
 import { adminCapacity } from './administration.js';
 import { techEraAvailable } from './research.js';
 import { maxArmyUnits, maxSupportUnits } from './command_structure.js';
-import { peaceBudget, annexableTerritories, evaluatePeaceDeal } from './peace.js';
-import { pickWarGoal } from './war_goals.js';
+import { peaceBudget, evaluatePeaceDeal, settlementFor } from './peace.js';
+import { pickWarGoal, warGoalOf, goalHeld } from './war_goals.js';
 import { willingToSettle } from './peace_policy.js';
 import { frontPowers } from './front_ops.js';
 const capitalOfAI = (s, civId) => { const c = s.civilizations[civId]; return c?.capitalId && s.territories[c.capitalId]?.owner === civId ? c.capitalId : Object.values(s.territories).find(t => t.owner === civId)?.id; };
@@ -226,12 +226,12 @@ export function coordinateVoyage(s, army, targetId, {fleets, reserved=new Map(),
   if(!path)return {ready:false,needed:false};
   const i=path.findIndex((t,j)=>j>0&&!terr(path[j-1])?.adj.includes(t));
   if(i<0)return {ready:true,needed:false};
-  const from=path[i-1],to=path[i],route=voyagePath(from,to,voyageRange(s,id),canSailDeep(s,id));
+  const from=path[i-1],to=path[i],route=voyagePath(from,to,voyageRange(s,id),canSailDeep(s,id),undefined,canalLinks(s,id));
   if(!route)return {ready:false,needed:true};
   const required=armyLiftPersonnel(army);
   const eligible=f=>f.owner===id&&activeNavalFleet(f)&&!f.order&&!assigned.has(f.id)&&!f.lowSupply&&(f.morale??70)>=40&&(!s.civilizations[id]?.isPlayer||delegatedCommandActive(s,f))&&!Object.values(s.activeEngagements||{}).some(e=>[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].includes(f.id));
   const free=f=>fleetLiftPersonnel(f)-usedLiftPersonnel(f,s.turn)-(reserved.get(f.id)||0);
-  const safe=voyagePath(from,to,voyageRange(s,id),canSailDeep(s,id),z=>!!navalZoneBlocker(s,id,z));
+  const safe=voyagePath(from,to,voyageRange(s,id),canSailDeep(s,id),z=>!!navalZoneBlocker(s,id,z),canalLinks(s,id));
   if(!safe){
     const blocked=route.find(z=>navalZoneBlocker(s,id,z));
     if(blocked){
@@ -532,7 +532,11 @@ export function planAI(s, expectedTurn) {
       const best = legal[0];
       // Hysteresis: a government that is still among the nation's top three legal choices is kept, so a passing war
       // or a dip in stability no longer makes the AI change its constitution every five turns.
-      const settled = legal.slice(0, 3).includes(civ.government);
+      // One constitution an age: having chosen (or having opened a historical start with its own), a nation is governed
+      // that way until the next age, unless its form is no longer known to the age or the realm is falling apart.
+      const chosen = civ.governmentEra === civ.eraId && GOVERNMENT_BY_ID[civ.government]?.eras?.includes(civ.eraId);
+      const crisis = nationStability(s, id) < 30 && s.turn - (civ.lastGovernmentChangeTurn ?? -999) >= 20;
+      const settled = chosen ? !crisis : legal.slice(0, 3).includes(civ.government);
       if (best && !settled && civ.government !== best && !(civ.government === 'republic' && ['feudal_monarchy', 'monarchy', 'chiefdom'].includes(best))) {
         emit({ type: 'set_government', govId: best });
       }
@@ -679,7 +683,10 @@ export function planAI(s, expectedTurn) {
     if (frontPowers(s, id).fronts) {
       for (const e of enemies) {
         const groups = Object.values(s.fronts || {}).filter(x => x.owner === id && x.enemy === e);
-        const want = knows(s,id,'total_war') && P(id) > KP(e, id) * 1.2 ? 'advance' : 'hold';
+        // An army group attacks only where the odds are good, so a nation goes over to the attack when it is the
+        // stronger side or when the war is its own; with narrower odds it masses everything on one breakthrough.
+        const ratio = P(id) / Math.max(1, KP(e, id)), mineWar = warGoalOf(rel(s, id, e))?.by === id;
+        const want = !knows(s,id,'total_war') ? 'hold' : ratio > 1.35 ? 'advance' : ratio > 1.05 || (mineWar && ratio > 0.8) ? 'spearhead' : 'hold';
         for(const f of groups)if(f.stance!==want)emit({type:'set_front',frontId:f.id,stance:want});
         const free = (armiesByOwner.get(id) || []).filter(a => !isFleet(a) && !isAirGroup(a) && !frontOf(s, a.id) && !a.levyUntil);
         // Preserve the calibrated ordinary AI policy. A second sector is a genuinely large-war choice,
@@ -732,11 +739,16 @@ export function planAI(s, expectedTurn) {
     } else if (!foodStress && !financialStress && !enemies.length && !recentlyAtWar && expectedTurn > 4 && warPressure > (hunger.length ? 0.40 : 0.48) && jitter('war') < 0.25) {
       const coveted = (o) => mine.some(t => terr(t.id).adj.some(n => ownerOfT(n) === o && prize(n)));
       const warOpLimit = warlike ? 0 : Math.max(-35, Math.min(-10, -25 + (warMult - 1) * 20));
+      // Hidden armies are assumed from the size of the nation, so wars are not begun on an empty horizon.
+      const myPop = mine.reduce((n, t) => n + t.pop, 0) || 1, popIn = (o) => Object.values(s.territories).reduce((n, t) => n + (t.owner === o ? t.pop : 0), 0);
       const targets = [...neigh].filter(o => { const r = rel(s, id, o); return r.status === 'peace' && !((r.truceUntil || -1) > expectedTurn) && (r.opinion || 0) < 15; })
-        .map(o => [o, KP(o, id)]).filter(([o, p]) => !(s.civilizations[o].isTribe && civ.isTribe) && p < P(id) * (0.55 + warPressure * 0.3 + (coveted(o) ? 0.15 : 0)))
+        .map(o => [o, Math.max(KP(o, id), P(id) * 0.5 * Math.min(1.6, popIn(o) / myPop))]).filter(([o, p]) => !(s.civilizations[o].isTribe && civ.isTribe) && p < P(id) * (0.55 + warPressure * 0.3 + (coveted(o) ? 0.15 : 0)))
         .sort((a, b) => coveted(b[0]) - coveted(a[0]) || a[1] - b[1]); // a neighbour sitting on what we lack comes first
-      if (targets.length && expectedTurn > D.grace) {
-        const tgt = targets[0][0];
+      // The opening truce protects the player. Computer nations in a historical world settle old scores sooner.
+      const opening = (o) => s.civilizations[o]?.isPlayer || (s.settings?.startEra ?? 'ancient') === 'ancient' ? D.grace : Math.min(D.grace, 6);
+      const open = targets.find(([o]) => expectedTurn > opening(o));
+      if (open) {
+        const tgt = open[0];
         const tr = rel(s, id, tgt);
         const diplomaticBreakdown = (tr.opinion || 0) <= warOpLimit && (tr.opinion <= -25 || (warlike && (tr.opinion < 0 || tr.denouncedTurn != null)));
         if (diplomaticBreakdown) emit({ type: 'diplomacy', action: 'declare_war', targetCivId: tgt });
@@ -787,23 +799,18 @@ export function planAI(s, expectedTurn) {
       if (knows(s, id, 'feudalism') && (r.warScore?.[id] || 0) - (r.warScore?.[e] || 0) >= FEUDAL.vassalWarscore + 5 && !s.civilizations[e].isPlayer && emit({ type: 'diplomacy', action: 'demand_vassal', targetCivId: e })) continue;
       const stubborn = e === frontRunner && (r.warScore?.[e] || 0) <= (r.warScore?.[id] || 0) + 6 && P(id) > KP(e, id) * 0.5;
       const warTurns = expectedTurn - (r.since || 0);
-      if (!stubborn && warTurns > 4 && acceptsPeace(s, id, e, turnIdx) && jitter('peace-conference-' + e) < 0.35) {
-        let remaining = peaceBudget(s, id, e);
-        const deal = {};
-        const enemyLand = knownEnemyTerritories(s, id, [e], owned);
-        if (remaining >= 45 && (enemyLand.length <= 6 || KP(e, id) < P(id) * 0.45)) {
-          deal.vassalize = true; remaining -= 45;
-        } else {
-          if (remaining >= 15 && (!spyTargets.has(e) || (s.resources[e]?.gold || 0) >= 100)) { deal.reparations = true; remaining -= 15; }
-          if (remaining >= 12 && (armiesByOwner.get(e) || []).some(a=>isVisibleToCiv(s,id,a.territoryId))) { deal.humiliate = true; remaining -= 12; }
-          const candidates = annexableTerritories(s, id, e, terr).filter(t => t.border && !t.isCapital);
-          deal.annex = [];
-          for (const territory of candidates) {
-            if (deal.annex.length >= 2 || territory.cost > remaining) continue;
-            deal.annex.push(territory.id); remaining -= territory.cost;
-          }
-          if (!deal.annex.length) delete deal.annex;
+      // The losing side sues for peace with terms worth taking; the winner may fight on for more.
+      if (warTurns > 5 && peaceBudget(s, e, id) >= 15 && acceptsPeace(s, id, e, turnIdx)) {
+        if (jitter('sue-for-peace-' + e) < 0.35) {
+          const terms = settlementFor(s, e, id, terr, { budget: Math.round(peaceBudget(s, e, id) * (P(id) < KP(e, id) * 0.6 ? 0.9 : 0.65)) });
+          if (terms.annex || terms.reparations || terms.humiliate) emit({ type: 'peace_deal', targetCivId: e, deal: { ...terms, yield: true } });
         }
+        continue;
+      }
+      // The winning side stops when it holds what it came for, or has won enough to dictate the peace.
+      const satisfied = goalHeld(s, r) && warGoalOf(r)?.by === id && peaceBudget(s, id, e) >= 20 || peaceBudget(s, id, e) >= 70;
+      if (!stubborn && warTurns > 4 && (satisfied || acceptsPeace(s, id, e, turnIdx)) && jitter('peace-conference-' + e) < 0.35) {
+        const deal = settlementFor(s, id, e, terr, { vassal: knows(s, id, 'feudalism') || KP(e, id) < P(id) * 0.45, seesTreasury: !spyTargets.has(e) || (s.resources[e]?.gold || 0) >= 100, seesArmies: (armiesByOwner.get(e) || []).some(a => isVisibleToCiv(s, id, a.territoryId)) });
         const evaluation = evaluatePeaceDeal(s, id, e, deal);
         if (evaluation.willAccept) emit({ type: 'peace_deal', targetCivId: e, deal });
         else emit({ type: 'diplomacy', action: 'propose_peace', targetCivId: e });
@@ -833,7 +840,7 @@ export function planAI(s, expectedTurn) {
             if(!seaReady&&coordinated.needed){
               needsTransport=true;
               const i=path.findIndex((t,j)=>j>0&&!terr(path[j-1]).adj.includes(t));
-              const route=i>0?voyagePath(path[i-1],path[i],aiVoyageRange,aiDeepWater,z=>!!navalZoneBlocker(s,id,z)):null;
+              const route=i>0?voyagePath(path[i-1],path[i],aiVoyageRange,aiDeepWater,z=>!!navalZoneBlocker(s,id,z),canalLinks(s,id)):null;
               const port=route&&ports.find(p=>zonesOf(p.id).some(z=>route.includes(z)));
               const required=armyLiftPersonnel(a);
               if(port&&!fleets.some(f=>fleetLiftPersonnel(f)>=required)){
@@ -1050,7 +1057,7 @@ export function planAI(s, expectedTurn) {
       const deep = canSailDeep(s, id); let best = null, bv = -1;
       for (const t of mine) {
         if (!hasHarbor(s, t.id) || s.territories[t.id].blockadedBy) continue;
-        for (const c of voyageTargets(t.id, COLONY.range, deep)) {
+        for (const c of voyageTargets(t.id, COLONY.range, deep, canalLinks(s, id))) {
           if (!isVisibleToCiv(s, id, c)) continue;
           const T = s.territories[c]; if (T.owner) continue;
           const v = terr(c).fertility * 2 + T.pop;

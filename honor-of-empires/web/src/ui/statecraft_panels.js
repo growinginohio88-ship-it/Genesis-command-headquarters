@@ -137,7 +137,7 @@ export function decisionsPanelHtml(state, civId, { probe, category = null } = {}
       const o = { type: 'decision', decisionId: d.id };
       const v = probe ? probe(o) : true;
       const last = LD.lastUsed?.[d.id];
-      h += `<div class="row phase102-law-card ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name)}</b><span>${esc(d.text||'')}</span><span class="cost">${esc(costLine(orderCost(state,{...o,civId})))} · ${d.project ? ((LD.projects || []).includes(d.id) ? 'great work, built' : 'great work, built once') : `cooldown ${d.cooldown} turns`}${last != null && !d.project ? ` · last used turn ${last}` : ''}</span></div>${orderBtn(o, 'PROCLAIM', probe)}${optionHelp(d.name, d.text, v !== true && v)}</div>`;
+      h += `<div class="row phase102-law-card ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name)}</b><span>${esc(d.text||'')}</span><span class="cost">${esc(costLine(orderCost(state,{...o,civId})))} · ${d.project ? ((LD.projects || []).includes(d.id) ? 'great work, built' : 'great work, built once') : d.canal ? 'great work, built once' : `cooldown ${d.cooldown} turns`}${last != null && !d.project && !d.canal ? ` · last used turn ${last}` : ''}</span></div>${orderBtn(o, 'PROCLAIM', probe)}${optionHelp(d.name, d.text, v !== true && v)}</div>`;
     }
   }
   return h;
@@ -157,7 +157,7 @@ export function stabilityPanelHtml(state, civId, { probe } = {}) {
   h += `<p class="note">Ways to raise it: ${COUNTERS.admin.map(esc).join('; ')}.</p>`;
   const integrity=corruptionOf(state,civId),fx=corruptionEffects(state,civId),sc=corruptionScandal(state,civId);
   const pressure=corruptionPressure(state,civId,b.admin,civMods(state,civId));
-  h+='<div class="sec">CORRUPTION · '+integrity+'%</div><p class="note">Projected pressure '+pressure.target+'%. Scandal chance '+(corruptionRisk(state.civilizations[civId].stability,integrity,state.settings?.eventsMode??state.meta?.settings?.eventsMode??'Standard')*100).toFixed(1)+'% per eligible turn. Low stability raises scandal risk; institutions and oversight bring it down over time.</p>';
+  h+='<div class="sec">CORRUPTION · '+integrity+'%</div><p class="note">Projected pressure '+pressure.target+'%. Scandal chance '+(corruptionRisk(state.civilizations[civId].stability,integrity,state.settings?.eventsMode??state.meta?.settings?.eventsMode??'Standard')*100).toFixed(1)+'% per eligible turn. It grows with the size of your realm and with low stability. Only technology, laws and decisions bring it down.</p>';
   h+='<p class="note">Gold leakage '+Math.round(fx.gold*100)+'% · Research '+Math.round(fx.research*100)+'% · Influence '+Math.round(fx.influence*100)+'% · Construction '+Math.round(fx.construction*100)+'% · Military upkeep +'+Math.round(fx.military*100)+'% · Occupation recovery '+Math.round(fx.occupation*100)+'% slower · Institutional outreach '+Math.round(fx.faith*100)+'% weaker.</p>';
   if(sc)h+='<div class="row"><div class="main"><b>'+esc(sc.title)+'</b><span>'+Math.max(0,sc.until-state.turn)+' turns remaining; investigate or reform.</span></div></div>';
   h+='<details><summary>Causes and countermeasures</summary>'+pressure.rows.map(r=>'<div class="row"><div class="main"><span>'+esc(r.label)+'</span></div><b>'+sign(r.value)+'</b></div>').join('')+'</details>';

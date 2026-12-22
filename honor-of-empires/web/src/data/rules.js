@@ -1,3 +1,5 @@
+import { GREAT_PROJECTS } from './spending.js';
+import { CANAL_DECISIONS } from './canals.js';
 import { CORRUPTION_LAWS,CORRUPTION_DECISIONS } from './corruption.js';
 import { EXTRA_TECH_LAWS } from './tech_unlocks.js';
 import { LAWS_R04, DECISIONS_R04, EXISTING_LAW_META, EXISTING_DECISION_CATEGORY } from './laws_r04.js';
@@ -297,6 +299,17 @@ BUILDINGS.push(
  {id:'airfield',name:'Airfield',requires:'aviation',free:true,cost:{gold:130,stone:70},years:4,effects:{},text:'Aircraft production, basing and operations; +50% aircraft production capacity.'}
 );
 for (const b of BUILDINGS) { if (BUILDING_RES[b.id]) b.cost = { ...b.cost, ...BUILDING_RES[b.id] }; if (BUILDING_FUEL[b.id] && Object.keys(BUILDING_FUEL[b.id]).length) b.fuel = BUILDING_FUEL[b.id]; }
+/** Improvements cost a little more gold for what they give (CEO, 22 Dec 2026). Each effect is worth points; a point
+ *  costs more gold in later ages, so a farmstead asks a few coins and a stock exchange a real sum. Wood, stone and
+ *  building time are unchanged. */
+const IMPROVEMENT_POINTS = { foodPct: 0.1, growth: 5, goldPct: 0.12, gold: 1.6, research: 2.4, influence: 3, stability: 0.2, walls: 0.7, capacityPct: 0.07, manpowerPct: 0.15, buildSpeed: 0.06, tradeRoutes: 2, unitStrength: 0.12, equipTier: 0.6, startRank: 0.8, recruitSpeed: 0.03, airDefence: 0.03, storeCap: 0.02, faith: 1, harbor: 1.5, wood: 0.8, stone: 0.8, produce: 2 };
+const IMPROVEMENT_GOLD_PER_POINT = { ancient: 2, bronze: 3, iron: 4, medieval: 5, renaissance: 7, industrial: 9, modern: 13, future: 18 };
+export function improvementValue(b) { let v = 0; for (const [k, x] of Object.entries(b.effects || {})) if (typeof x === 'number') v += x * (IMPROVEMENT_POINTS[k] || 0); return Math.max(1, v); }
+for (const b of BUILDINGS) {
+  const era = TECHS.find(t => t.id === b.requires)?.era ?? 'ancient';
+  b.goldRise = 5 * Math.max(1, Math.round(improvementValue(b) * IMPROVEMENT_GOLD_PER_POINT[era] / 5));
+  b.cost = { ...b.cost, gold: (b.cost.gold || 0) + b.goldRise };
+}
 export const BUILDING_BY_ID = Object.fromEntries(BUILDINGS.map(b => [b.id, b]));
 /** Shared building-chain rules for queues, completed construction and historical presets. */
 export function buildingSupersedes(descendant, ancestor) {
@@ -567,6 +580,16 @@ export const TACTICS = {
   volley_fire: { name: 'Volley Fire', era: 'renaissance', requires: 'gunpowder', group: 'Assault', rangedPct: 26, beats: 'hold', text: 'Concentrate fire to break Hold the Line. Adds up to 26% strength according to the share of ranged troops.' },
   trench_defense: { name: 'Trench Defense', era: 'industrial', lastEra: 'future', requires: 'trench_warfare', group: 'Defense', defPct: 10, beats: 'charge', text: 'Requires an existing friendly trench line and a defending army. Adds 10% defending strength; counters Charge.' },
   armored_breakthrough: { name: 'Armored Breakthrough', era: 'modern', requires: 'combined_arms', group: 'Assault', armorPct: 28, beats: 'hold', text: 'Concentrate armor to break Hold the Line. Adds up to 28% strength according to the share of armored troops.' },
+  // Assault tactics for an army with siege weapons (22 Dec 2026): the attacker's answer to a strong line. Each opens
+  // with its own technology. `enginePct` is reached when a quarter of the army is siege weapons or artillery;
+  // `breach` is the share of the enemy's defence bonus (technology, ground and works) they then break;
+  // `ownAge` tactics are for the machines of their own age or older: cannon have better ones.
+  engine_volley: { name: 'Engine Volley', era: 'iron', requires: 'siege_craft', group: 'Assault', enginePct: 20, breach: 10, ownAge: true, beats: 'shield_wall', text: 'Catapults and bolt-throwers open the line before the charge. With siege weapons: up to 20% more attacking strength, and up to 10% of the enemy’s defence bonus is lost. Counters Shield Wall.' },
+  breaking_barrage: { name: 'Breaking Barrage', era: 'medieval', requires: 'siege_engines', group: 'Assault', enginePct: 24, breach: 60, ownAge: true, beats: 'hold', text: 'Mangonels and trebuchets break the ranks at one point. With siege weapons: up to 24% more attacking strength, and up to 60% of the enemy’s defence bonus is lost. Counters Hold the Line.' },
+  grand_battery: { name: 'Grand Battery', era: 'renaissance', requires: 'field_artillery', group: 'Assault', enginePct: 12, beats: 'hold', text: 'Guns are massed against one part of the line. Adds up to 12% attacking strength with artillery. Counters Hold the Line.' },
+  creeping_barrage: { name: 'Creeping Barrage', era: 'industrial', requires: 'rifled_artillery', group: 'Assault', enginePct: 16, beats: 'trench_defense', text: 'Shellfire moves forward just ahead of the infantry. Adds up to 16% attacking strength with artillery. Counters Trench Defense.' },
+  precision_fires: { name: 'Precision Fires', era: 'modern', requires: 'precision_munitions', group: 'Assault', enginePct: 16, beats: 'hold', text: 'Guided shells and rockets take out strongpoints first. Adds up to 16% attacking strength with artillery. Counters Hold the Line.' },
+  rail_barrage: { name: 'Rail Barrage', era: 'future', requires: 'railguns', group: 'Assault', enginePct: 16, beats: 'dispersed_cells', text: 'Kinetic fire saturates the whole front. Adds up to 16% attacking strength with artillery. Counters Dispersed Cells.' },
   dispersed_cells: { name: 'Dispersed Cells', era: 'future', group: 'Maneuver', defPct: 14, beats: 'armored_breakthrough', text: 'Disperse forces against concentrated assaults. Adds 14% defending strength and counters Armored Breakthrough.' },
   boarding: { name: 'Boarding Action', naval: true, through: 4, group: 'Assault', atkPct: 12, beats: 'escort_screen', text: 'Close to boarding range. Adds 12% attacking strength and counters Escort Screen.' },
   escort_screen: { name: 'Escort Screen', naval: true, group: 'Defense', defPct: 14, beats: 'standoff_fire', text: 'Screen the fleet. Adds 14% defending strength and counters Stand-off Fire.' },
@@ -583,7 +606,7 @@ export const ORG = { foundCost: { influence: 50 }, kinds: { defence: { name: 'De
 export const RAIL = { cost: { wood: 40, stone: 60, gold: 60 }, years: 6, stepCost: 0.2, gold: 0.3, integration: 1 };
 /** advanceRatio: strength ÷ defence before ADVANCE attacks a territory (measured: at 2.2 attackers win almost always,
  *  at 1.6–2 about half the time, below that rarely). SPEARHEAD takes the bigger risk. */
-export const FRONT = { trenchTech: 'trench_warfare', tech: 'mechanized_warfare', offensiveTech: 'total_war', maxFronts: 6, advanceRatio: 2.2, spearheadRatio: 1.6, gatherRadius: 3 };
+export const FRONT = { trenchTech: 'trench_warfare', tech: 'mechanized_warfare', offensiveTech: 'total_war', maxFronts: 6, advanceRatio: 1.6, spearheadRatio: 1.3, gatherRadius: 3 };
 export const COLONY = { cost: { gold: 120, food: 60, manpower: 1.5, influence: 10 }, range: 12, goodsPerColony: 0.6, charterSize: 6, mercantilismPct: 50 };
 export const FEUDAL = { leviesPerPop: 1 / 35, minLevies: 2, maxLevies: 40, tribute: 0.2, marriageOpinion: 25, vassalWarscore: 10 };
 export const BALANCE = {
@@ -653,7 +676,7 @@ export const DECISIONS = [
 ];
 DECISIONS.push(...DECISIONS_11);
 for (const d of DECISIONS) d.category ??= EXISTING_DECISION_CATEGORY[d.id] || 'administration';
-DECISIONS.push(...DECISIONS_R04, ...DECISIONS_R06, ...DECISIONS_R06B, ...PROJECTS_R04B, ...CORRUPTION_DECISIONS);
+DECISIONS.push(...DECISIONS_R04, ...DECISIONS_R06, ...DECISIONS_R06B, ...PROJECTS_R04B, ...GREAT_PROJECTS, ...CANAL_DECISIONS, ...CORRUPTION_DECISIONS);
 export const DECISION_BY_ID = Object.fromEntries(DECISIONS.map(d => [d.id, d]));
 // Tech pacing plan: requirement webs need the final building and law lists.
 applyWebs(TECHS, BUILDINGS, LAWS);

@@ -8,11 +8,12 @@ import { DOOM, DOOM_TRACKS, DOOM_TRACK_OF, DOOM_START_TECHS, SPACE_BODIES, SPACE
 import { victoryClockPressure } from './victory_watch.js';
 import { knownInEra, hasResearchInfrastructure } from './research.js';
 import { DOCTRINE_GROUP_OF, DOCTRINE_EXTRA_MULT, INFRA_DISCOUNT } from '../data/tech_tiers.js';
-import { TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
+import { TECH_BY_ID, UNIT_BY_ID, ERAS, ERA_BY_ID, START_YEAR } from '../data/rules.js';
+import { TECH_YEAR, AHEAD_OF_TIME } from '../data/tech_dates.js';
 import { knows, civMods, withModsCache, unitCost, unitManpower, obsoleteRecruitmentTarget } from './effects.js';
 import { withLegacyCache } from './legacy_score.js';
 import { terr, makeCiv } from './world.js';
-import { pairKey, clamp } from './util.js';
+import { pairKey, clamp, toSigned } from './util.js';
 import { addOpinion, boundOpinion } from './opinion.js';
 import { RETURN_ORDERS } from '../data/return_to_earth.js';
 import { returnCost, validateReturn, applyReturn, advanceExiles } from './exile.js';
@@ -462,11 +463,22 @@ export function diffusionDiscount(s, civId, techId) {
   for (const o of contactsOf(s, civId)) if (s.civilizations?.[o]?.alive && knows(s, o, techId)) n++;
   return Math.min(DIFFUSION_CAP, n * DIFFUSION_STEP);
 }
+/** Year a technology belongs to: its own (data/tech_dates.js), its first tier's, or the start of its era. */
+export const techYear = (tech) => TECH_YEAR[tech.id] ?? TECH_YEAR[String(tech.id).replace(/_[23]$/, '')] ?? ERA_BY_ID[tech.era]?.startYear ?? -Infinity;
+/** Extra cost (0 to AHEAD_OF_TIME.max) of studying a technology before its time. */
+export function aheadOfTime(s, tech) {
+  if (!s.calendar || !tech || tech.repeatable) return 0;
+  const i = ERA_BY_ID[tech.era]?.index ?? 0, start = ERAS[i].startYear ?? START_YEAR, end = ERAS[i + 1]?.startYear;
+  const early = techYear(tech) - toSigned(s.calendar); if (!(early > 0)) return 0;
+  // measured against the age it is studied in: a century is little in the Stone Age and long in the Renaissance
+  const length = Math.max(60, (end ?? start + 200) - start);
+  return Math.min(AHEAD_OF_TIME.max, early / length * AHEAD_OF_TIME.perEra);
+}
 export const techCost = (s, civId, tech) => {
   if (tech.repeatable) return futureTechCost(s.research[civId]?.futureLevel || 0);
   if (!tech.cost) return 0;
   const n = knownInEra(s, civId, tech.era);
-  return Math.round(tech.cost * (1 + KNOWN_STEP * n) * (1 - diffusionDiscount(s, civId, tech.id)) * doctrineMult(s, civId, tech) * (1 - infraDiscount(s, civId, tech)));
+  return Math.round(tech.cost * (1 + KNOWN_STEP * n) * (1 - diffusionDiscount(s, civId, tech.id)) * doctrineMult(s, civId, tech) * (1 - infraDiscount(s, civId, tech)) * (1 + aheadOfTime(s, tech)));
 };
 /** Doctrine forks: after a nation's first doctrine in a group, its other doctrines cost more (never locked). */
 export function doctrineMult(s, civId, tech) {

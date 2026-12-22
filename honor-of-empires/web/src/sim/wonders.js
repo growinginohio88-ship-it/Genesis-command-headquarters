@@ -48,6 +48,7 @@ export function validateWonderOrder(state, civId, territoryId, wonderId, pending
     const owner = state.civilizations[W.built[wonderId].owner]?.displayName || 'another nation';
     return `Already completed by ${owner}`;
   }
+  if (W.lost?.[wonderId] != null) return `Lost to history in ${W.lost[wonderId] < 0 ? `${-W.lost[wonderId]} BC` : `AD ${W.lost[wonderId]}`}`;
   const activeList = W.inProgress[wonderId] || [];
   if (activeList.some(x => x.civId === civId)) return 'Already under construction in one of your cities';
   if (Object.values(W.inProgress).some(list => list.some(x => x.territoryId === territoryId))) return 'This city is already constructing a World Wonder';

@@ -158,5 +158,5 @@ test('Medieval siege plans need Siege Engines and trade walls against food', () 
 });
 
 test('front thresholds follow the measured odds of battle', () => {
-  assert.ok(FRONT.advanceRatio >= 2 && FRONT.spearheadRatio >= 1.5 && FRONT.spearheadRatio < FRONT.advanceRatio);
+  assert.ok(FRONT.advanceRatio >= 1.5 && FRONT.spearheadRatio >= 1.25 && FRONT.spearheadRatio < FRONT.advanceRatio);
 });

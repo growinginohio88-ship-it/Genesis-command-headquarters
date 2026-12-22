@@ -179,7 +179,7 @@ function renderStartingResearch(){
   toggle.checked=Array.isArray(setup.customStartingTechs);
   host.replaceChildren();
   if(block.hidden||!toggle.checked)return;
-  const start=eraStartConfig(setup.startEra);
+  const start=eraStartConfig(setup.startEra,{historical:setup.placement==='Realistic'});
   const options=startingTechOptions(setup.startEra,start.known,TECH_BY_ID);
   const selected=new Set(setup.customStartingTechs);
   const result=validateStartingTechs(setup.startEra,start.known,TECH_BY_ID,[...selected]);
@@ -202,7 +202,7 @@ function renderStartingResearch(){
     host.append(group);
   }
 }
-$('custom-starting-tech').addEventListener('change',()=>{const start=eraStartConfig(setup.startEra);const options=startingTechOptions(setup.startEra,start.known,TECH_BY_ID);const historical=validateStartingTechs(setup.startEra,start.known,TECH_BY_ID,options.historical);setup.customStartingTechs=$('custom-starting-tech').checked?(historical.ok?options.historical:[]):null;renderStartingResearch();});
+$('custom-starting-tech').addEventListener('change',()=>{const start=eraStartConfig(setup.startEra,{historical:setup.placement==='Realistic'});const options=startingTechOptions(setup.startEra,start.known,TECH_BY_ID);const historical=validateStartingTechs(setup.startEra,start.known,TECH_BY_ID,options.historical);setup.customStartingTechs=$('custom-starting-tech').checked?(historical.ok?options.historical:[]):null;renderStartingResearch();});
 renderStartingResearch();
 
 seg('density-seg', 'data-density', v => { setup.aiDensity = v; $('density-note').textContent = DENSITY_NOTE[v]; refreshWorldNote(); });
@@ -370,7 +370,7 @@ function beginSettlement() {
       const [{MapView},{previewWorld}]=await Promise.all([import('./map_view.js'),import('../sim/session.js')]);
       setup.customCapitalName=$('capital-name')?.value.trim()||'';
       setup.customFlagMotif=$('banner-motif-setup')?.value.trim()||'';
-      if(setup.customStartingTechs!==null){const start=eraStartConfig(setup.startEra);const result=validateStartingTechs(setup.startEra,start.known,TECH_BY_ID,setup.customStartingTechs);if(!result.ok)throw Error(result.reason);}
+      if(setup.customStartingTechs!==null){const start=eraStartConfig(setup.startEra,{historical:setup.placement==='Realistic'});const result=validateStartingTechs(setup.startEra,start.known,TECH_BY_ID,setup.customStartingTechs);if(!result.ok)throw Error(result.reason);}
       const settings={...setup,customStartingTechs:setup.customStartingTechs===null?null:[...setup.customStartingTechs],people,seed:Math.floor(Math.random()*1e9)};
       const pv=previewWorld({...settings,deferHomeland:settings.startEra==='ancient'});
       if(!pv.eligible.length)throw Error('No starting territory is available for this setup.');

@@ -4,6 +4,7 @@
  * wartime/peacetime state, treasury, or wonder-building milestones.
  * Every event offers 2–3 clear, balanced choices so the player shapes their own story.
  */
+import { CANAL_EVENTS } from './canals.js';
 export const HISTORICAL_EVENTS = [
   // Ancient Era
   {
@@ -415,6 +416,7 @@ export const HISTORICAL_EVENTS = [
   ...EVENT_TREES,
 ];
 
+HISTORICAL_EVENTS.push(...CANAL_EVENTS);   // brought on by the canal decisions, never by chance
 export const EVENT_BY_ID = Object.fromEntries(HISTORICAL_EVENTS.map(e => [e.id, e]));
 import { EVENT_CHAINS } from './event_chains.js';
 import { EVENT_TREES } from './event_trees.js';

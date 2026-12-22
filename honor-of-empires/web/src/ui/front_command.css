@@ -27,11 +27,23 @@
 .front-work .act{flex:0 0 auto;min-width:74px;text-align:center}
 #game .chooser{z-index:30}
 .chooser.front-works,.chooser.front-armies{width:min(520px,94vw);max-height:min(78vh,560px)}
-.siege-plans{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}
-html body #game .hoe-combat-deck .siege-plan{display:grid;gap:2px;text-align:left;padding:8px 10px;border:1px solid #bf9b5b;border-radius:7px;background:#1d232b;color:#f6e8c8;font:600 12.5px/1.3 system-ui,sans-serif}
-html body #game .hoe-combat-deck .siege-plan.on{background:#5a4418;border-color:#fff3c4;box-shadow:inset 0 0 0 1px #f0c75a}
-.siege-plan b{font-size:13px}.siege-plan small{font-weight:500;font-size:11.5px;opacity:.92}
 .mc-bar:has(.front-bar){max-height:none}
 #game .front-work .cost{color:#e9cf8a;opacity:1}
 #game .banner{width:max-content}
-@media(max-width:480px){#game .front-stance{font-size:11.5px;letter-spacing:0;padding:4px 2px}#game .front-tool{padding:4px 2px;letter-spacing:0}.front-bar{padding:4px 3px 5px}#game .front-card{padding:8px 6px}.siege-plans{grid-template-columns:1fr}}
+@media(max-width:480px){#game .front-stance{font-size:11.5px;letter-spacing:0;padding:4px 2px}#game .front-tool{padding:4px 2px;letter-spacing:0}.front-bar{padding:4px 3px 5px}#game .front-card{padding:8px 6px}}
+
+/* spending programmes: a narrow select leaves the text its room */
+#game select[data-programme]{max-width:118px;min-width:0}
+#game .hoe-combat-deck .deck-drawer-body{padding-right:8px}
+
+/* the ledger's five pages stay on one row, and a phone held sideways keeps room to read */
+#game .acts:has(>[data-ltab="spending"]){gap:6px}
+#game .acts:has(>[data-ltab="spending"])>.act{padding-left:9px;padding-right:9px;min-width:0;flex:0 1 auto}
+@media (max-height:520px){
+ #game .modal .card:has(.ledger-body){display:grid;grid-template:auto 1fr auto/minmax(0,1fr);max-width:min(880px,96vw);width:96vw;max-height:96vh;padding:8px 12px;box-sizing:border-box}
+ #game .modal .card:has(.ledger-body)>h2{padding:4px 8px;margin:0;font-size:17px;min-height:0;line-height:1.2}
+ #game .modal .card:has(.ledger-body)>.acts{margin:5px 0 !important}
+ #game .modal .card:has(.ledger-body)>.acts>.act{min-height:36px;padding-top:4px;padding-bottom:4px}
+ #game .modal .card .ledger-body{max-height:none !important;min-height:0}
+}
+#game .modal .ledger-body .pill{color:#2c5a26;border-color:#5f8a52}

@@ -3,6 +3,7 @@
  * Fortified River/Bridge Bottlenecks, and 1-Tile Long-Range Artillery Barrage.
  */
 import { UNIT_BY_ID, ERA_BY_ID, TECH_BY_ID } from '../data/rules.js';
+import { BREACH_FIELD } from '../data/siege_works.js';
 
 const knows = (state, civId, techId) => !!state.research?.[civId]?.known?.includes(techId);
 import { applyArmyCasualties } from './military_xp.js';
@@ -98,6 +99,17 @@ export function trenchProtectionFactor(attackerUnits={}){
   }
   return 1-.65*Math.min(1,2*breach/Math.max(1,total));
 }
+/** Siege weapons, armour and engineers in the attacking army open every other fixed defence the same way (22 Dec 2026).
+ *  Lighter engines are enough for a bank, a tower or a bastion; a deep trench line still needs heavy guns. */
+export function worksProtectionFactor(attackerUnits = {}) {
+  let total = 0, breach = 0;
+  for (const [id, n] of Object.entries(attackerUnits || {})) {
+    const u = UNIT_BY_ID[id]; if (!u || n <= 0 || u.naval || u.air) continue;
+    const w = n * Math.max(1, (u.attack || 0) + (u.defense || 0)); total += w;
+    if (u.role === 'armor' || u.role === 'siege' || (u.siege || 0) >= BREACH_FIELD.siege || /engineer|sapper|pioneer/.test(id)) breach += w * (u.role === 'siege' ? 1.5 : 1);
+  }
+  return 1 - BREACH_FIELD.most * Math.min(1, 2 * breach / Math.max(1, total));
+}
 export function fieldWorkDefensePct(state, tid, { attackerUnits = null } = {}) {
   const t = state.territories?.[tid];
   if (!t?.fieldWorks) return 0;
@@ -105,8 +117,9 @@ export function fieldWorkDefensePct(state, tid, { attackerUnits = null } = {}) {
   const fw = t.fieldWorks;
   // Newer main fortifications replace, rather than multiply, the older defensive line.
   const trench=Math.max(0,Math.min(3,Number(fw.trenches)||0))*FIELD_WORK_BY_ID.trenches.defPctPerLevel*trenchProtectionFactor(attackerUnits);
-  pct+=Math.max(fw.watchtower?FIELD_WORK_BY_ID.watchtower.defPct:0,fw.star_redoubt?FIELD_WORK_BY_ID.star_redoubt.defPct:0,trench,fw.earthworks?FIELD_WORK_BY_ID.earthworks.defPct*trenchProtectionFactor(attackerUnits):0,fw.laser_bunker?FIELD_WORK_BY_ID.laser_bunker.defPct:0);
-  if (fw.aa_nest) pct += FIELD_WORK_BY_ID.aa_nest.defPct;
+  const open=worksProtectionFactor(attackerUnits||{});
+  pct+=Math.max((fw.watchtower?FIELD_WORK_BY_ID.watchtower.defPct:0)*open,(fw.star_redoubt?FIELD_WORK_BY_ID.star_redoubt.defPct:0)*open,trench,(fw.earthworks?FIELD_WORK_BY_ID.earthworks.defPct:0)*open,(fw.laser_bunker?FIELD_WORK_BY_ID.laser_bunker.defPct:0)*open);
+  if (fw.aa_nest) pct += FIELD_WORK_BY_ID.aa_nest.defPct*open;
   if (fw.bridge_fort) {
     pct += FIELD_WORK_BY_ID.bridge_fort.defPct;
     // Funneling bridgehead penalty unless attacker brought Engineers / Bridging / Hover / Air-Assault!

@@ -75,7 +75,7 @@ test('all seven eras open on their date and the calendar does not leap on the fi
 
 test('fleets of a historical start sail the main warship of their day', () => {
   const ships = (era, id) => new Set(Object.values(start(era, id).session.state.armies).filter(isFleet).flatMap(a => Object.keys(a.units)));
-  assert.deepEqual([...ships('industrial', 'nat_industrial_152')], ['ship_of_the_line']);
+  assert.deepEqual([...ships('industrial', 'nat_industrial_152')], ['ironclad']);   // HMS Warrior, 1860
   assert.deepEqual([...ships('renaissance', 'nat_renaissance_141')], ['galleon']);
 });
 
