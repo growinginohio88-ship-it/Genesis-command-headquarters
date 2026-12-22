@@ -32,4 +32,4 @@ A front has no trenches until they are built and paid for. Computer nations foll
 - A nation whose own weapons ended the world cannot win by surviving it.
 
 ## Known and not changed
-- The borders of 34 territories do not match real borders, and eight US states have no territory. See `honor-of-empires/docs/MAP_BORDER_REVIEW_2026-12-22.md`. No map shape was changed.
+- 36 trouble spots, covering 50 territories, put a national border clearly in the wrong place, and eight US states have no territory. See `honor-of-empires/docs/MAP_BORDER_REVIEW_2026-12-22.md`. No map shape was changed.
