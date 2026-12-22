@@ -347,7 +347,9 @@ class EngineRecognizer private constructor(
 
     private fun scoresFor(m: LoadedModel, image: EvidenceImage, location: GeoPoint?,
                           evidence: MutableList<ScanGuardEvidence>, kind: OrganismKind?): FloatArray {
-        val raw = m.runtime.infer(Preprocessor.toInput(image.image, m.manifest))
+        val input = Preprocessor.toInput(image.image, m.manifest)
+        val shared = (m.runtime as? SharedGuardRuntime)?.inferWithGuard(input)
+        val raw = shared?.speciesScores ?: m.runtime.infer(input)
         check(raw.size == m.labelMap.size) { "runtime returned ${raw.size} scores" }
         val probs = when (m.manifest.outputActivation) {
             OutputActivation.PROBABILITIES -> raw
@@ -385,6 +387,8 @@ class EngineRecognizer private constructor(
                 } },
             )
         }
+        if (shared != null) evidence += ScanGuardEvidence(null, null, shared.hazard,
+            if (shared.hazard == null) SpecialistState.UNAVAILABLE else SpecialistState.EVALUATED)
         // Location is optional, approximate, rounded to a coarse grid and applied only on-device.
         return if (m.geo != null && location != null) m.geo.apply(combined, m.labelMap, location) else combined
     }
