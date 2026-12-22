@@ -31,16 +31,16 @@ export function bordersImage(nation, width = 760, height = 260) {
   const ctx = canvas.getContext('2d'); if (!ctx) return null;
   const v = frame(nation, width / height), s = width / v.w, mine = new Set(nation.territories), owner = new Map();
   for (const n of historicalRealms(nation.era)) if (!n.otherCentury && n.id !== nation.id) for (const id of n.territories) if (!mine.has(id)) owner.set(id, n);
-  ctx.fillStyle = '#1d3550'; ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = '#0e2440'; ctx.fillRect(0, 0, width, height);
   ctx.setTransform(s, 0, 0, s, -v.x * s, -v.y * s); ctx.lineJoin = 'round';
   const seen = TERRITORIES.filter(t => { const b = boxOf(t.id); return b[2] >= v.x && b[0] <= v.x + v.w && b[3] >= v.y && b[1] <= v.y + v.h; });
-  for (const t of seen) { ctx.fillStyle = '#cdbb93'; ctx.fill(pathOf(t.id)); const o = owner.get(t.id); if (o) { ctx.globalAlpha = 0.5; ctx.fillStyle = o.color; ctx.fill(pathOf(t.id)); ctx.globalAlpha = 1; } }
-  ctx.strokeStyle = 'rgba(40,30,16,.35)'; ctx.lineWidth = 0.7 / s; for (const t of seen) ctx.stroke(pathOf(t.id));
+  for (const t of seen) { ctx.fillStyle = '#5b6270'; ctx.fill(pathOf(t.id)); const o = owner.get(t.id); if (o) { ctx.globalAlpha = 0.42; ctx.fillStyle = o.color; ctx.fill(pathOf(t.id)); ctx.globalAlpha = 1; } }
+  ctx.strokeStyle = 'rgba(6,14,28,.45)'; ctx.lineWidth = 0.7 / s; for (const t of seen) ctx.stroke(pathOf(t.id));
   // each realm's outline: draw its land as one shape edged in dark, then refill the inside
   const groups = new Map(); for (const t of seen) { const o = mine.has(t.id) ? nation : owner.get(t.id); if (o) { if (!groups.has(o)) groups.set(o, new Path2D()); groups.get(o).addPath(pathOf(t.id)); } }
   const own = groups.get(nation);
   if (own) {
-    ctx.strokeStyle = '#2a1c08'; ctx.lineWidth = 5 / s; ctx.stroke(own); ctx.fillStyle = '#e6bd55'; ctx.fill(own);
+    ctx.strokeStyle = '#fff3cf'; ctx.lineWidth = 5 / s; ctx.stroke(own); ctx.fillStyle = '#e6bd55'; ctx.fill(own);
     ctx.strokeStyle = 'rgba(90,60,14,.45)'; ctx.lineWidth = 0.9 / s; ctx.stroke(own);
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);

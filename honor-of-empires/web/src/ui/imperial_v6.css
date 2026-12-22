@@ -239,15 +239,14 @@ html body .panel h2::after{
  background:radial-gradient(circle,#ffe39a 0 3px,#0000 3.5px) center/10px 10px no-repeat,linear-gradient(90deg,#0000,#e2b44f 30%,#e2b44f 70%,#0000) center/100% 1.5px no-repeat
 }
 html body .panel:not(#panel-new) h2{background:none!important;border:0!important;box-shadow:none!important}
-html body #panel-new h2::after{display:none}
+
 html body .panel h2:is(:focus,:focus-visible){outline:none!important;box-shadow:none!important;border:0!important}
-html body #panel-new h2{color:#ffe7a8}
+
 html body .panel .btn{
  box-shadow:inset 0 1px 0 #ffffff30,inset 0 -2px 0 #0006,0 3px 0 #02060f,0 5px 8px #000a;transition:transform .06s,box-shadow .06s
 }
 html body .panel .btn.solid{color:#1a1003;text-shadow:0 1px 0 #fff6;box-shadow:inset 0 1px 0 #fff9,inset 0 -2px 0 #0005,0 3px 0 #5a3c10,0 5px 8px #000a}
 html body .panel .btn:not(:disabled):active{transform:translateY(2px);box-shadow:inset 0 2px 5px #000a}
-html body #stage-setup .backrow,html body #stage-people .backrow{box-shadow:0 -10px 14px -6px #000c}
 
 /* ---------- Map buttons: one medallion style ---------- */
 html body #game.imperial-prototype :is(.campaign-shortcut,.map-ctl .fab){

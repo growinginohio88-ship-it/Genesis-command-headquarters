@@ -12,6 +12,7 @@ import { ROSTER } from '../data/roster.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
 import { DATED_CROSSWALK } from '../data/dated_crosswalk.js';
 import { HISTORICAL_ERAS, PERIOD_NAMES } from '../data/historical_realms.js';
+import { historicalGovernment } from '../data/historical_governments.js';
 import { ROSTER_HOMELANDS } from '../data/roster_homelands.js';
 import { historicalProfileFor } from '../data/historical_scenarios.js';
 import { ERA_START_PROFILES } from '../data/era_start_profiles.js';
@@ -102,6 +103,7 @@ function rgbHexToHsl(hex) {
 }
 
 export function nationGovernment(nation, eraId) {
+  if (nation?.government && GOVERNMENTS.some(g => g.id === nation.government && (!g.eras || g.eras.includes(eraId)))) return nation.government;
   if (!nation?.gov) return null;
   const rosterId = nation.rosterId || nation.id;
   const governmentId = ROSTER_GOVERNMENT_OVERRIDES[rosterId] || nation.gov;
@@ -361,11 +363,11 @@ export function historicalRealms(era) {
     const base = r.roster ? ROSTER.find(n => n.id === r.roster) : null;
     if (r.roster && !base) throw new Error(`Unknown roster nation in historical realms: ${r.roster}`);
     const name = r.as || PERIOD_NAMES[r.roster] || base?.name || r.name, t = terr(r.cap);
-    const color = base?.color || realmColor(era + ':' + name);
+    const color = base?.color || realmColor(era + ':' + name), id = base?.id || `realm_${era}_${slug(name)}`;
     return {
       ...(base || { flag: '', gov: null, greatPeople: [], uniqueUnit: null, cultureGroup: 'State of the period', trigger: '' }),
-      id: base?.id || `realm_${era}_${slug(name)}`, name, era, historical: true, matchedRosterId: base?.id || null,
-      people: r.people || base?.people || peopleOfLand(t), terrain: base?.terrain || 'TERRAIN_' + t.terrain.toUpperCase(), color, gov: base?.gov || r.gov || null,
+      id, name, era, historical: true, matchedRosterId: base?.id || null,
+      people: r.people || base?.people || peopleOfLand(t), terrain: base?.terrain || 'TERRAIN_' + t.terrain.toUpperCase(), color, gov: base?.gov || r.gov || PERIOD_GOVERNMENT[era], government: r.alt ? null : historicalGovernment(era, id, name),
       territories: r.territories, capitalId: r.cap, capitalName: r.city || null, power: r.power, popMult: r.pop || 1,
       overlordId: r.of || null, otherCentury: !!r.alt, year: source.year, yearLabel: source.label,
     };
@@ -383,7 +385,7 @@ function applyHistoricalIdentity(c, n, era) {
   if (n.matchedRosterId) applyRosterIdentity(c, n, era);
   else {
     const color = rgbHexToHsl(n.color); if (color) c.color = color;
-    c.government = nationGovernment({ gov: n.gov || PERIOD_GOVERNMENT[era] }, era); c.proceduralRealm = true;
+    c.government = nationGovernment(n, era); c.proceduralRealm = true;
   }
   c.displayName = n.name; c.historicalRealmId = n.id;
 }

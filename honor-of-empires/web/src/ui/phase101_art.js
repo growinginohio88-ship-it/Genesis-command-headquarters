@@ -48,17 +48,26 @@ export function clothFinish(seed){
  const id='hoe-cloth-'+(seed>>>0).toString(36);
  return '<defs><linearGradient id="'+id+'" x1="0%" y1="18%" x2="100%" y2="82%"><stop stop-color="#000" stop-opacity=".31"/><stop offset=".12" stop-color="#fff" stop-opacity=".15"/><stop offset=".26" stop-color="#000" stop-opacity=".12"/><stop offset=".40" stop-color="#fff" stop-opacity=".25"/><stop offset=".55" stop-color="#000" stop-opacity=".20"/><stop offset=".72" stop-color="#fff" stop-opacity=".16"/><stop offset=".85" stop-color="#000" stop-opacity=".15"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient></defs><rect width="36" height="24" fill="url(#'+id+')"/><path d="M.7 .7h34.6v22.6H.7z" fill="none" stroke="#edddae" stroke-opacity=".55" stroke-width=".55"/><path d="M1.2 1.2h33.6v21.6H1.2z" fill="none" stroke="#211a14" stroke-opacity=".45" stroke-width=".35" stroke-dasharray=".8 .6"/>';
 }
-const traitPaths={
- tacticians:'<path d="M7 25 23 7m-4-3 10 1-1 10-5-6zM9 8l14 17M5 6l7 1" />',
- iron_will:'<path d="M16 4 26 8v10q0 6-10 11Q6 24 6 18V8zM11 16l4 5 7-10"/>',
- builders:'<path d="M3 27h26M5 23h22M5 12l11-7 11 7zM8 14v9m5-9v9m6-9v9m5-9v9"/>',
- merchants:'<ellipse cx="12" cy="10" rx="7" ry="4"/><path d="M5 10v10q7 7 14 0V10M5 15q7 6 14 0"/><ellipse cx="23" cy="19" rx="5" ry="7"/>',
- scholars:'<path d="M6 5h20v23l-10-4-10 4zM10 10h12m-12 5h12m-12 5h8"/>',
- diplomats:'<path d="M4 13l6-6 6 4 6-4 6 6-7 10-5 3-5-3zM10 7l-3 10m15-10 3 10m-13-4 4 4 4-2"/>',
- expansionists:'<path d="M9 28V4m1 1h16l-4 7 4 7H10M5 28h10"/>',
- spymasters:'<path d="M3 16q13-17 26 0-13 17-26 0z"/><circle cx="16" cy="16" r="5"/><path d="M16 11v10"/>'
+/* The eight national traits: gold medallions with a navy enamel field. Steel and parchment set off the gold; every
+   shape is solid, so it still reads at 30 pixels. */
+const sword='<path d="M24 6.5 26.3 10.4V28H21.7V10.4z" fill="url(#hoe-steel)"/><path d="M24 8v20" stroke="#7d8ba4" stroke-width=".8"/><path d="M16.8 27.6h14.4v3.2H16.8z"/><path d="M22.5 30.8h3v5.4h-3z" fill="#7a4a22"/><circle cx="24" cy="37.8" r="2.3"/>';
+const coin=(x,y)=>'<path d="M'+(x-7)+' '+y+'v3.1a7 2.9 0 0 0 14 0V'+y+'z" fill="#a8752a"/><ellipse cx="'+x+'" cy="'+y+'" rx="7" ry="2.9"/>';
+const traitCharges={
+ tacticians:'<g transform="translate(24 25.3) scale(1.140) translate(-24 -23)"><g transform="rotate(43 24 23)">'+sword+'</g><g transform="rotate(-43 24 23)">'+sword+'</g></g>',
+ iron_will:'<path d="M24 8.5 37 12v11.4C37 31.5 31.4 36.8 24 40 16.6 36.8 11 31.5 11 23.4V12z"/><path d="M24 12.2 33.6 14.8v8.6c0 6-3.9 9.9-9.6 12.7z" fill="#8494ae" stroke="none"/><path d="M24 12.2 14.4 14.8v8.6c0 6 3.9 9.9 9.6 12.7z" fill="#dfe7f3" stroke="none"/><path d="M24 14.6 33.4 20.600v4.500L24 19.100l-9.4 6v-4.500zM24 22.800l8.9 5.7-2.1 3.200L24 27.300l-6.8 4.4-2.1-3.200z" stroke-width=".9"/>',
+ builders:'<path d="M24 8.5 39 17.2v3.2H9v-3.2z"/><circle cx="24" cy="15.4" r="2" fill="#0f2247" stroke="none"/><path d="M12.2 22h4.4v11h-4.4zm9.6 0h4.4v11h-4.4zm9.6 0h4.4v11h-4.4z" fill="url(#hoe-page)"/><path d="M10.4 33.6h27.2v2.8H10.4zM8 36.8h32v3H8z"/>',
+ merchants:coin(18.4,33.6)+coin(18.4,29.6)+coin(18.4,25.6)+coin(18.4,21.6)+coin(18.4,17.6)+coin(18.4,13.6)+coin(31.2,34.8)+coin(31.2,30.8)+coin(31.2,26.8)+'<path d="m18.4 11.9 2 1.7-2 1.7-2-1.7zM31.2 25.1l2 1.7-2 1.7-2-1.7z" fill="#8a5c1c" stroke="none"/>',
+ scholars:'<path d="M7.6 16.2h32.8v20.6H26.5L24 39l-2.5-2.2H7.6z"/><path d="M24 17.2c-3.6-3.4-9-4.2-13.6-3.3v19.6c4.6-.9 10-.1 13.6 3.3 3.6-3.4 9-4.2 13.6-3.3V13.9c-4.6-.9-10-.1-13.6 3.3z" fill="url(#hoe-page)"/><path d="M24 17.2v19.6M13.4 18.6q4-.3 7.4 1.4m-7.4 3q4-.3 7.4 1.4m-7.4 3q4-.3 7.4 1.4M34.6 18.6q-4-.3-7.4 1.4m7.4 3q-4-.3-7.4 1.4m7.4 3q-4-.3-7.4 1.4" stroke="#8d6d38" stroke-width="1.2" fill="none"/><path d="m24 6 1.5 3.3 3.6.4-2.7 2.4.8 3.5-3.2-1.8-3.2 1.8.8-3.5-2.7-2.4 3.6-.4z"/>',
+ diplomats:'<path d="M9.5 19.8 13.2 17.400c1.7-1.6 4.6-1.5 6.3.2l1.7 1.900C21 14 23.3 9.6 28.6 7.200c-.3 3.3.4 6 2.3 8.4 2.9 1 6 .6 8.9-1.3-.7 7.3-4.3 12.9-10.4 15.500l6.2 5.6-7.7-.6-2.3 4.7-3.8-7.300C16.6 31.3 12.7 27 12.3 21.300z" fill="url(#hoe-page)"/><path d="M21.2 19.500c2.2 2.6 5.2 3.5 8.7 2.900M22.6 23.600c1.7 1.2 3.7 1.6 5.9 1.2" fill="none" stroke="#8d6d38" stroke-width="1.2"/><circle cx="15.8" cy="19.8" r="1" fill="#2a1a04" stroke="none"/><path d="M9.8 20.200Q7.6 24.6 8.7 30.600M8.5 24.200q-3.6-.6-4-3.8 3.7.1 4 3.800zm.1 3.400q3.5-1.3 3.3-4.5-3.6.9-3.3 4.500zm-.1 2.800q-3.4-.4-4-3.5 3.5 0 4 3.500z" stroke-width=".7" stroke="#3a2707"/>',
+ expansionists:'<path d="M7.5 38 18.8 22.500l4.7 5.6 5.2-4.900L40.5 38z" fill="url(#hoe-steel)"/><path d="m18.8 22.5 4.7 5.6-2.1 2-2.2-1.9-3.4 2.6-1.9-1.500z" fill="#fff" stroke="none"/><path d="M17.7 8h2.400v17.500h-2.400z"/><circle cx="18.9" cy="7.6" r="2"/><path d="M20.1 9.800c4.8-2.6 8.4 2.3 15.7-.5-1.6 3.5-1.4 6.2.4 9.5-7.3 2.6-11.3-2.2-16.1.5z" fill="#c93a36"/><path d="M20.1 13.300c4.8-2.6 8.7 2.2 14.8-.1v2.500c-6 2.2-10-2.6-14.8 0z" stroke="none"/>',
+ spymasters:'<path d="M24 5.5 26.2 9v27L24 42.5 21.8 36V9z" fill="url(#hoe-steel)"/><path d="M6.5 24C13.5 14.2 34.5 14.2 41.5 24 34.5 33.8 13.5 33.8 6.5 24z"/><path d="M11 24c5.8-6.8 20.2-6.8 26 0-5.8 6.8-20.2 6.8-26 0z" fill="#f6efdc" stroke-width=".7"/><circle cx="24" cy="24" r="5.6" fill="#27519c" stroke-width=".8"/><circle cx="24" cy="24" r="2.5" fill="#0a1428" stroke="none"/><circle cx="26" cy="22" r="1.2" fill="#fff" stroke="none"/>'
 };
-export function traitSeal(id){return '<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 1 33 7v17l-15 11L3 24V7z" fill="#38291b" stroke="#e5c589" stroke-width="1.4"/><path d="M18 4 30 9v14L18 31 6 23V9z" fill="#59422b" stroke="#ad8551"/><g transform="translate(2 2)" stroke="#f5d894" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="none">'+(traitPaths[id]||traitPaths.iron_will)+'</g></svg>';}
+export function traitSeal(id){
+ const grad=(n,a,b,c)=>'<linearGradient id="'+n+'" x1="0" y1="0" x2="0" y2="1"><stop stop-color="'+a+'"/><stop offset=".5" stop-color="'+b+'"/><stop offset="1" stop-color="'+c+'"/></linearGradient>';
+ return '<svg viewBox="0 0 48 48" aria-hidden="true"><defs>'+grad('hoe-gold','#fff0bb','#e9bd5d','#b07d2c')+grad('hoe-steel','#fff','#c9d4e6','#8c9bb5')+grad('hoe-page','#fffaeb','#efdfb8','#cdb27a')+'<radialGradient id="hoe-enamel" cx=".5" cy=".3" r=".8"><stop stop-color="#3a5c9c"/><stop offset=".6" stop-color="#173161"/><stop offset="1" stop-color="#091634"/></radialGradient></defs>'+
+ '<circle cx="24" cy="24" r="23.3" fill="url(#hoe-gold)" stroke="#2c1d05" stroke-width=".8"/><circle cx="24" cy="24" r="20.4" fill="url(#hoe-enamel)" stroke="#5e4214" stroke-width="1.1"/><path d="M6.5 18.500a18.4 18.4 0 0 1 35 0" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1"/>'+
+ '<g transform="translate(24 24) scale(.86) translate(-24 -24)" fill="url(#hoe-gold)" stroke="#2c1d05" stroke-width="1" stroke-linejoin="round">'+(traitCharges[id]||traitCharges.iron_will)+'</g></svg>';
+}
 const eraCaps={
  ancient:'<path d="M10 7 12 2 15 6 18 1 20 7 22 3 23 10H10z" fill="#c5a77b"/>',
  bronze:'<path d="M10 9q0-9 7-9t7 9v3H10z" fill="#b88042"/><path d="M17 1v10" stroke="#e4c08a"/>',

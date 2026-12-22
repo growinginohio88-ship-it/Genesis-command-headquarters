@@ -3,7 +3,6 @@ import { detailedCharge, clothFinish } from './phase101_art.js';
 import { NATIONAL_CARD_PATHS } from './national_card_manifest.js';
 import { rankDisplay, weaponArmorBadgesSvg } from './rank_badges.js';
 import { forgedPortraitFor, uniquePlateStyle } from './portrait_forge.js';
-import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
 export { forgedPortraitFor, uniquePlateStyle };
 import { rankInfo, EQUIP_TIERS } from '../sim/military_xp.js';
 /**
@@ -649,22 +648,8 @@ const PEOPLE_DOSSIERS = {
 };
 
 export function peoplePreviewImages(peopleName) { return [...(PEOPLE_DOSSIERS[peopleName]?.imgs||[])]; }
-export function peopleCollageHtml(peopleName) {
-  const d = PEOPLE_DOSSIERS[peopleName];
-  if (!d) return '';
-  return `<div class="cult-collage">
-    <div class="cc-strip">
-      <div class="cc-frame main"><img src="${d.imgs[0]}" alt=""></div>
-      <div class="cc-frame"><img src="${d.imgs[1]}" alt=""></div>
-      <div class="cc-frame"><img src="${d.imgs[2]}" alt=""></div>
-    </div>
-    <div class="cc-meta">
-      <div class="cc-sub">${d.subtitle}</div>${(() => { const pil = CULTURAL_PILLARS[peopleName]; return pil ? `<div style="font-size:11px;line-height:1.35;margin:6px 0;padding:6px 8px;background:rgba(0,0,0,0.22);border-radius:6px;border-left:2px solid #d4af37"><div><b>Strength:</b> ${pil.strength}</div><div><b>Unique Build:</b> ${pil.uniqueBuild}</div><div><b>Cultural Uniques:</b> ${pil.uniqueUnits}</div></div>` : ''; })()}
-      <div class="cc-badges">${d.badges.map(b => `<span>${b}</span>`).join('')}</div>
-      <div class="cc-paths"><b>HISTORIC PATHS:</b> ${d.paths.join(' · ')}</div>
-    </div>
-  </div>`;
-}
+/** What is told about a founding people: { subtitle, imgs, paths, badges }. */
+export const peopleDossier = name => PEOPLE_DOSSIERS[name] || null;
 
 /* ── Core Build 0.24: Era, City & Army Visual Helpers ── */
 export function eraBannerArt(eraId) {

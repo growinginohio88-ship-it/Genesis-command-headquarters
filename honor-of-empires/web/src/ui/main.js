@@ -1,5 +1,5 @@
 import { BUILD_INFO, installErrorCapture, openProblemReport, exportTextFile } from './beta_support.js';
-import { featuredNations, eraNations, nationOptionsHtml, featuredCardHtml, nationDossierHtml, FOUNDING_PEOPLES, foundingCardHtml } from './nation_selection.js';
+import { featuredNations, eraNations, nationOptionsHtml, nationListHtml, plainText, featuredCardHtml, nationHeadFactsHtml, peopleHeadFactsHtml, nationMapImage, nationDossierHtml, foundingDossierHtml, foundingFlagHtml, FOUNDING_PEOPLES, foundingCardHtml } from './nation_selection.js';
 import { traitSeal } from './phase101_art.js';
 import { SANDBOX_TRAITS } from '../data/sandbox_traits.js';
 /** Entry point: Muse's main menu wired to the real campaign, the settlement sequence, saves and settings. */
@@ -9,7 +9,7 @@ import { PEOPLES, ERAS, TECH_BY_ID } from '../data/rules.js';
 import { ROSTER } from '../data/roster.js';
 import { yearLabel, fromSigned, WORLD_PACES } from '../sim/util.js';
 import { openingProfile, openingIntro } from './opening_presentation.js';
-import { peopleCollageHtml, flagSvg, emblemSvg } from './art.js';
+import { flagSvg, emblemSvg, eraBannerArt, cityBannerArt } from './art.js';
 import { menuMusic, stopMusic, applyMusicPrefs, setMusicBackgrounded } from './music.js';
 
 const storage = (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage; } catch { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; } })();
@@ -70,6 +70,7 @@ function handleAppBack() {
   if (!$('game').hidden && window.__ui?.handleBack) return window.__ui.handleBack();
   // Panels are CSS-hidden until .open; the HTML hidden property is not the panel state.
   const openPanels = [...document.querySelectorAll('.panel.open')];
+  if (panels['panel-new'].classList.contains('open') && !$('stage-people').hidden) { showStage(1); return true; } // one step back, as the page's own button does
   if (openPanels.length) { closePanels(); return true; }
   if (panels['panel-exit']) { openPanel('panel-exit'); return true; }
   return false;
@@ -107,10 +108,18 @@ function refreshWorldNote(){
  $('world-load-note').textContent=real?'Borders follow the 807 territories of the map. Land without an organised state stays open to settle.':[
  setup.nationSize==='Single'?'Single-territory worlds create many AI nations; additional local identities are procedural. '+(setup.aiDensity!=='Low'?'High AI count may be slow on phones.':''):''
  ].filter(Boolean).join(' ');
+ showAdvancedNow();
 }
-function seg(id, attr, fn) { document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => { document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); fn(b.getAttribute(attr)); chime(700); })); }
+/** The present choices, beside the closed heading of the advanced options. */
+function showAdvancedNow() {
+  const on = id => document.querySelector(`#${id} button[aria-pressed="true"]`)?.textContent.trim().toLowerCase() || '';
+  $('placement-seg').closest('details').querySelector('summary').dataset.now = (on('placement-seg') + ' · ' + on('pace-seg') + ' pace').replace(/^./, c => c.toUpperCase());
+}
+function seg(id, attr, fn) { document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => { document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); fn(b.getAttribute(attr)); showAdvancedNow(); chime(700); })); }
 const START_YEAR_BY_ERA = Object.fromEntries(ERAS.map(e => [e.id, e.startYear ?? -4500]));
-const eraLabel = id => yearLabel(fromSigned((setup.placement === 'Realistic' && historicalStartYear(id)) || (START_YEAR_BY_ERA[id] ?? -4500)));
+/* The founding age never has real borders, so while it is chosen the other ages show the year they would open with. */
+const realBorders = () => setup.placement === 'Realistic' || (setup.startEra === 'ancient' && !setup.placementExplicit);
+const eraLabel = id => yearLabel(fromSigned((realBorders() && historicalStartYear(id)) || (START_YEAR_BY_ERA[id] ?? -4500)));
 const ERA_NOTE = {
   ancient: 'Begin in 4500 BC. Choose where to settle, then rise through the ages.',
   bronze: 'Begin around 1500 BC: Egypt, the Hittites, Babylon and Shang China hold their true lands.',
@@ -124,9 +133,18 @@ const ERA_NOTE = {
 const SANDBOX_NOTE = 'A sandbox world: nations of this era start at a similar size instead of holding their real borders.';
 function showEraNote() {
   const era = ERAS.find(e => e.id === setup.startEra) || ERAS[0];
-  $('era-choice-label').textContent = era.name.toUpperCase() + ' · ' + eraLabel(era.id);
+  $('era-choice-label').innerHTML = '<b>' + esc(era.name.toUpperCase()) + '</b> <span>' + esc(eraLabel(era.id)) + '</span>';
+  if ($('era-art').dataset.era !== era.id) { $('era-art').dataset.era = era.id; $('era-art').src = eraBannerArt(era.id); }
+  document.querySelectorAll('#era-tiles button').forEach((b, i) => { b.setAttribute('aria-pressed', String(ERAS[i].id === era.id)); b.querySelector('small').textContent = eraLabel(ERAS[i].id); });
   $('era-note').textContent = era.id !== 'ancient' && setup.placement !== 'Realistic' ? SANDBOX_NOTE : ERA_NOTE[era.id] || '';
 }
+/* The slider holds the choice; the pictures are what people press. */
+const pickBySlider = (tiles, slider) => $(tiles).addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $(slider).value = b.dataset.value; $(slider).dispatchEvent(new Event('input', { bubbles: true }));
+});
+$('era-tiles').innerHTML = ERAS.map((e, i) => `<button type="button" data-value="${i}" aria-pressed="${!i}"><img src="${eraBannerArt(e.id)}" alt="" loading="lazy"><span>${esc(e.name.replace(/ (Era|Age)\b.*$/i, ''))}</span><small></small></button>`).join('');
+pickBySlider('era-tiles', 'era-slider');
 $('era-slider').addEventListener('input', () => {
   const era = ERAS[Number($('era-slider').value)] || ERAS[0];
   if(setup.startEra===era.id)return;
@@ -139,6 +157,7 @@ $('era-slider').addEventListener('input', () => {
   setup.selectedNationId = null; setup.selectedNationName = null; people = null;
   if ($('nation-name').dataset.auto === '1') { $('nation-name').value = ''; $('nation-name').dataset.auto = ''; }
   showEraNote();
+  refreshSteps();
   refreshWorldNote();
   renderNationChoices();
   $('people-next').disabled = true; $('chosen').classList.remove('has');
@@ -150,7 +169,9 @@ const DIFF_NOTE = {
   Legendary: 'Bolder rivals invest more of their earned resources in armies and respond sooner to threats.',
   Grandmaster: 'Highly assertive rivals prioritize readiness and coordinate earlier against strong contenders. No free resources or strength bonuses.',
 };
-$('difficulty-slider').addEventListener('input',()=>{const v=Object.keys(DIFF_NOTE)[Number($('difficulty-slider').value)]||'Classic';setup.difficulty=v;$('difficulty-choice-label').textContent=v.toUpperCase();$('diff-note').textContent=DIFF_NOTE[v];chime(700);});
+$('difficulty-tiles').innerHTML = Object.keys(DIFF_NOTE).map((v, i) => `<button type="button" data-value="${i}" aria-pressed="${v === setup.difficulty}"><i class="level-pips" aria-hidden="true">${'<i></i>'.repeat(i + 1)}</i><span>${v}</span></button>`).join('');
+pickBySlider('difficulty-tiles', 'difficulty-slider');
+$('difficulty-slider').addEventListener('input',()=>{const i=Number($('difficulty-slider').value),v=Object.keys(DIFF_NOTE)[i]||'Classic';setup.difficulty=v;$('difficulty-choice-label').textContent=v.toUpperCase();$('diff-note').textContent=DIFF_NOTE[v];document.querySelectorAll('#difficulty-tiles button').forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));chime(700);});
 
 function renderStartingResearch(){
   const block=$('starting-research-block'), toggle=$('custom-starting-tech'), host=$('starting-tech-choices');
@@ -188,6 +209,7 @@ seg('density-seg', 'data-density', v => { setup.aiDensity = v; $('density-note')
 seg('nation-size-seg','data-size',v=>{setup.sizeExplicit=true;setup.nationSize=v;$('nation-size-note').textContent=SIZE_NOTE[v];refreshWorldNote();});
 seg('placement-seg','data-placement',v=>{setup.placement=v;setup.placementExplicit=true;showEraNote();setup.selectedNationId=null;setup.selectedNationName=null;people=null;if($('nation-name').dataset.auto==='1'){$('nation-name').value='';$('nation-name').dataset.auto='';}refreshWorldNote();renderNationChoices();});
 refreshWorldNote();
+showEraNote();
 $('sw-disasters').addEventListener('click', () => { setup.naturalDisasters = !setup.naturalDisasters; $('sw-disasters').setAttribute('aria-pressed', String(setup.naturalDisasters)); chime(); });
 if ($('sw-wonders')) $('sw-wonders').addEventListener('click', () => { setup.wondersEnabled = !setup.wondersEnabled; $('sw-wonders').setAttribute('aria-pressed', String(setup.wondersEnabled)); chime(); });
 seg('pace-seg', 'data-pace', v => { setup.pace = v; const n = $('pace-note'); if (n) n.textContent = WORLD_PACES[v]?.note || ''; });
@@ -195,15 +217,22 @@ seg('events-seg', 'data-events', v => { setup.eventsMode = v; });
 seg('res-seg', 'data-res', v => { setup.startingResources = v; });
 const traitGrid = $('trait-grid');
 if (traitGrid) {
-  traitGrid.innerHTML = SANDBOX_TRAITS.map(t => `<button type="button" class="mini trait-pick" data-tr="${t.id}" aria-pressed="false" title="${esc(t.text)}" style="padding:5px 8px;border-radius:6px;border:1px solid rgba(232,197,116,.3);background:rgba(255,255,255,.05);color:#f3ead7;font-size:11px;cursor:pointer"><span class="phase101-trait-icon">${traitSeal(t.id)}</span><span>${esc(t.name)}</span></button>`).join('');
+  traitGrid.innerHTML = SANDBOX_TRAITS.map(t => `<button type="button" class="trait-pick" data-tr="${t.id}" aria-pressed="false" aria-label="${esc(t.name + ': ' + t.text)}" title="${esc(t.text)}"><span class="phase101-trait-icon">${traitSeal(t.id)}</span><b>${esc(t.short)}</b><small>${esc(t.gain)}</small></button>`).join('');
+  /* The emblems name the main gain; the line below spells out everything the chosen ones give. */
+  const showChosen = () => {
+    const chosen = setup.customTraits.map(id => SANDBOX_TRAITS.find(t => t.id === id));
+    traitGrid.classList.toggle('full', chosen.length > 1);
+    $('trait-count').textContent = chosen.length ? chosen.length + ' OF 2 CHOSEN' : 'CHOOSE UP TO 2';
+    $('trait-note').innerHTML = chosen.map(t => '<b>' + esc(t.name) + '</b> ' + esc(t.text)).join('<br>');
+  };
   traitGrid.addEventListener('click', e => {
     const b = e.target.closest('[data-tr]'); if (!b) return;
     const id = b.dataset.tr;
     const idx = setup.customTraits.indexOf(id);
-    if (idx >= 0) { setup.customTraits.splice(idx, 1); b.setAttribute('aria-pressed', 'false'); b.style.background = 'rgba(255,255,255,.05)'; b.style.color = '#f3ead7'; }
-    else if (setup.customTraits.length < 2) { setup.customTraits.push(id); b.setAttribute('aria-pressed', 'true'); b.style.background = '#e8c574'; b.style.color = '#191307'; }
-    else { let n = $('trait-note'); if (!n) { n = document.createElement('p'); n.id = 'trait-note'; n.className = 'idline'; n.setAttribute('role', 'status'); traitGrid.after(n); } n.textContent = 'You can pick up to 2 custom national traits. Tap one to drop it first.'; clearTimeout(n._t); n._t = setTimeout(() => { n.textContent = ''; }, 3500); }
-    chime();
+    if (idx >= 0) { setup.customTraits.splice(idx, 1); b.setAttribute('aria-pressed', 'false'); }
+    else if (setup.customTraits.length < 2) { setup.customTraits.push(id); b.setAttribute('aria-pressed', 'true'); }
+    else { $('trait-note').textContent = 'Two traits are the limit. Tap a chosen one to give it up first.'; return; }
+    showChosen(); chime();
   });
 }
 $('nation-name')?.addEventListener('input', e => { e.target.dataset.auto = ''; });
@@ -213,31 +242,61 @@ function refreshSteps() {
   const ancient = setup.startEra === 'ancient';
   document.querySelector('#steps li[data-step="2"]').textContent = ancient ? 'PEOPLE' : 'NATION';
   document.querySelector('#steps li[data-step="3"]').textContent = ancient ? 'HOMELAND' : 'CAMPAIGN';
+  $('setup-next').textContent = ancient ? 'CHOOSE PEOPLE' : 'CHOOSE NATION';
   $('people-next').textContent = ancient ? 'CHOOSE HOMELAND' : 'BEGIN CAMPAIGN';
 }
 function showStage(n) {
   refreshSteps();
   ['stage-setup', 'stage-people'].forEach((id, i) => { $(id).hidden = (i + 1) !== n; });
-  document.querySelectorAll('#steps li').forEach(li => { const s = Number(li.dataset.step); li.classList.toggle('current', s === n); li.classList.toggle('done', s < n); });
-  panels['panel-new'].scrollTop = 0;
+  document.querySelectorAll('#steps li').forEach(li => { const s = Number(li.dataset.step); li.classList.toggle('current', s === n); li.classList.toggle('done', s < n); if (s === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
+  for (const box of panels['panel-new'].querySelectorAll('.cs-scroll,.phase7-nation-list,.phase7-nation-info,#chosen-collage')) box.scrollTop = 0;
+  if (n === 2) { renderNationList(); showNationView('list'); }
 }
-$('setup-next').addEventListener('click', () => { renderNationChoices(); chime(); showStage(2); });
+/** On a narrow screen the nations and the details take turns below the flag; a wide one shows both. */
+function showNationView(view) {
+  $('nation-layout').dataset.view = view;
+  document.querySelectorAll('#nation-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+}
+$('nation-tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; chime(620); showNationView(b.dataset.view); });
+/** Every nation of the age with its flag, below the six featured ones. Built when the page is opened. */
+let listedFor = '';
+function renderNationList() {
+  const era = setup.startEra, key = era + '|' + setup.placement; $('nation-browser').hidden = era === 'ancient';
+  if (listedFor !== key) { listedFor = key; $('nation-search').value = ''; $('nation-list').innerHTML = era === 'ancient' ? '' : nationListHtml(era, setup.placement); $('nation-count').textContent = era === 'ancient' ? '' : eraNations(era, setup.placement).length; filterNations(); }
+  markNationRow();
+}
+function markNationRow() { document.querySelectorAll('#nation-list .nation-row').forEach(r => r.setAttribute('aria-pressed', String(r.dataset.nationId === setup.selectedNationId))); }
+function filterNations() {
+  const words = plainText($('nation-search').value).split(/\s+/).filter(Boolean); let any = false;
+  document.querySelectorAll('#nation-list .nation-group').forEach(g => { let n = 0; g.querySelectorAll('.nation-row').forEach(r => { r.hidden = !words.every(w => r.dataset.find.includes(w)); if (!r.hidden) n++; }); g.hidden = !n; if (n) any = true; });
+  $('nation-list').classList.toggle('none', !any);
+}
+$('nation-search').addEventListener('input', filterNations);
+$('nation-list').addEventListener('click', e => { const r = e.target.closest('.nation-row'); if (r) chooseNation(r.dataset.nationId); });
+/** The art looks of cities come with the map code: fetched when the nation page is first opened, used once there. */
+let cityLook = null;
+const capitalPicture = n => cityLook && n.capitalId ? cityBannerArt(null, terr(n.capitalId), n.era, cityLook({ historicalRealmId: n.id, capitalId: n.capitalId })) : null;
+$('setup-next').addEventListener('click', () => { renderNationChoices(); chime(); showStage(2); if (!cityLook) import('./map_sprites.js').then(m => { cityLook = m.bannerCulture; }).catch(() => {}); });
 document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { chime(440); showStage(Number(b.dataset.back)); }));
 const nationSelect = () => $('era-nation-select');
 function resetNationDossier() {
   $('chosen-name').textContent = setup.startEra === 'ancient' ? 'CHOOSE YOUR PEOPLE' : 'CHOOSE YOUR NATION';
-  $('chosen-cap').textContent = setup.startEra === 'ancient' ? 'Begin with a founding people or choose an optional named Ancient realm.' : 'Select a featured nation or browse the complete era roster.';
+  $('chosen-cap').textContent = setup.startEra === 'ancient' ? 'Six founding peoples and the first named realms wait for a leader.' : 'Lead a great power, or any other nation of the age.';
   $('chosen').classList.remove('has');
-  $('chosen-collage').innerHTML = '';
+  $('chosen-collage').innerHTML = ''; $('chosen-flag').innerHTML = ''; $('chosen-facts').innerHTML = '';
+  $('chosen-art').src = eraBannerArt(setup.startEra); $('chosen-art').classList.remove('map');
+  $('nation-tabs').querySelector('[data-view="details"]').disabled = true; showNationView('list'); markNationRow();
   $('people-next').disabled = true;
 }
 function renderNationChoices() {
   const era = setup.startEra;
   $('panel-new').dataset.era=era;
   const select = nationSelect();
-  select.innerHTML = nationOptionsHtml(era,setup.placement);
+  select.innerHTML = nationOptionsHtml(era,setup.placement); listedFor = '';
+  $('featured-title').textContent = era === 'ancient' ? 'FOUNDING PEOPLES' : 'LEADING POWERS';
+  document.querySelector('#nation-tabs [data-view="list"]').textContent = era === 'ancient' ? 'PEOPLES' : 'NATIONS';
   if (era === 'ancient') {
-    peopleGrid.innerHTML = ancientPeopleMarkup + FOUNDING_PEOPLES.map(p=>{const nations=eraNations(era,setup.placement).filter(n=>n.people===p);return nations.length?'<div class="phase101-culture-title">'+esc(p)+'</div>'+nations.map(featuredCardHtml).join(''):'';}).join('');
+    peopleGrid.innerHTML = ancientPeopleMarkup + FOUNDING_PEOPLES.map(p=>{const nations=eraNations(era,setup.placement).filter(n=>n.people===p);return nations.length?'<h4 class="phase101-culture-title">Named realms · '+esc(p)+'</h4>'+nations.map(featuredCardHtml).join(''):'';}).join('');
     peopleGrid.setAttribute('aria-label', 'Founding peoples and named Ancient realms');
     $('people-stage-lede').textContent = 'Choose a founding people, or browse optional named Ancient realms.';
   } else {
@@ -266,9 +325,15 @@ function chooseNation(value, sound=true) {
   const nn = $('nation-name');
   if (!nn.value.trim() || nn.dataset.auto === '1') { nn.value = nation?.name ?? ''; nn.dataset.auto = nation ? '1' : ''; }
   $('chosen-name').textContent = (nation?.name ?? people).toUpperCase();
+  $('chosen-name').classList.toggle('long', /\S{13}/.test($('chosen-name').textContent)); // one long word must fit beside the flag
   $('chosen').classList.add('has');
-  $('chosen-cap').textContent = nation ? 'Campaign identity · '+nation.cultureGroup : 'Founding culture';
-  $('chosen-collage').innerHTML = nation ? nationDossierHtml(nation) : peopleCollageHtml(people)+'<details class="nation-more"><summary>National traits</summary><p>'+esc(PEOPLES[people]?.text||'')+'</p></details>';
+  $('chosen-cap').textContent = nation ? (nation.otherCentury ? 'From another century of this era' : nation.cultureGroup === 'State of the period' ? 'A state of ' + nation.yearLabel : nation.cultureGroup) : PEOPLES[people]?.text || 'Founding culture';
+  $('chosen-flag').innerHTML = nation ? flagSvg(nation, 'lg') : foundingFlagHtml(people);
+  $('chosen-facts').innerHTML = nation ? nationHeadFactsHtml(nation) : peopleHeadFactsHtml(people);
+  const map = nation && nationMapImage(nation), art = $('chosen-art');
+  art.src = map || (nation ? capitalPicture(nation) || eraBannerArt(nation.era) : cityBannerArt(null, { coastal: people === 'Coastal People' }, 'ancient', people.toLowerCase().replace(' people', ''))); art.classList.toggle('map', !!map);
+  $('chosen-collage').innerHTML = nation ? nationDossierHtml(nation, capitalPicture(nation)) : foundingDossierHtml(people);
+  $('nation-tabs').querySelector('[data-view="details"]').disabled = false; markNationRow();
   $('people-next').disabled = false;
   if(sound)chime(720);
 }

@@ -402,7 +402,7 @@ export const HISTORICAL_ERAS = Object.freeze({
   modern: { year: 2000, label: '2000', everyCountry: true, realms: [
     R('nat_modern_191', 1083, 'United States of America|Puerto Rico|Guam', 5, { city: 'Washington, D.C.', pop: 1.5 }),
     R('nat_modern_193', 185, 'China', 5, { city: 'Beijing', pop: 1.7 }),
-    R('nat_modern_181', 539, 'Russia', 4, { city: 'Moscow', pop: 0.7 }),
+    R('nat_modern_181', 539, 'Russia|-416', 4, { city: 'Moscow', pop: 0.7 }),
     R('nat_modern_196', 124, 'India', 4, { city: 'New Delhi', pop: 1.9 }),
     R('nat_modern_182', 1275, 'England|Wales|Scotland|Northern Ireland|Falkland Islands|South Georgia and the Islands', 4, { city: 'London', pop: 1.9 }),
     R('nat_modern_206', 766, 'France|New Caledonia', 4, { city: 'Paris', pop: 1.8 }),
@@ -420,7 +420,7 @@ export const HISTORICAL_ERAS = Object.freeze({
     R('nat_add_049', 1526, 'Israel', 3, { city: 'Jerusalem', pop: 2 }),
     R('nat_add_064', 1158, 'Indonesia', 3, { city: 'Jakarta', pop: 1.6 }),
     R('nat_modern_198', 1197, 'Egypt', 3, { city: 'Cairo', pop: 1.2 }),
-    R('nat_add_039', 363, 'Ukraine', 2, { city: 'Kyiv', pop: 1.1 }),
+    R('nat_add_039', 363, 'Ukraine|416', 2, { city: 'Kyiv', pop: 1.1 }),
     R('nat_modern_209', 669, 'Poland', 2, { city: 'Warsaw', pop: 1.4 }),
     R('nat_add_022', 1114, 'Mexico', 2, { city: 'Mexico City', pop: 1.2 }),
     R('nat_modern_195', 23, 'Argentina', 2, { city: 'Buenos Aires', pop: 0.7 }),

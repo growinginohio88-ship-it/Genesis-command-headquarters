@@ -106,7 +106,17 @@ export function artCulture(civ, territoryId) {
 
 /** Real-world art culture for page banners: like artCulture, but ignores the six founding-people
  *  identities so a nation is matched by its actual culture (or its capital's land). */
+const LOOK_OF = new Map([
+  // states that settlers from Europe founded build as Europe does, not as the peoples who lived there before them
+  ...['offshoot_013', 'offshoot_014', 'offshoot_015', 'nat_industrial_154', 'nat_industrial_161', 'nat_industrial_165', 'nat_industrial_175', 'nat_industrial_178', 'nat_add_020', 'nat_add_036', 'nat_add_061',
+    'realm_industrial_uruguay', 'realm_industrial_united_states_of_colombia', 'realm_industrial_venezuela', 'realm_industrial_south_african_republic', 'realm_industrial_orange_free_state',
+    'nat_modern_183', 'nat_modern_191', 'nat_modern_195', 'nat_modern_205', 'nat_modern_207', 'nat_modern_210', 'realm_modern_colombia', 'realm_modern_venezuela', 'realm_modern_chile', 'realm_modern_cuba',
+    'realm_modern_new_zealand', 'realm_modern_uruguay', 'realm_modern_suriname', 'realm_modern_guyana', 'realm_modern_dominican_republic',
+    'nat_future_213', 'nat_future_221', 'nat_future_225', 'nat_future_232', 'nat_future_238'].map(id => [id, 'european']),
+  ...['nat_renaissance_121', 'nat_industrial_151', 'nat_modern_181'].map(id => [id, 'slavic']),
+]);
 export function bannerCulture(civ) {
+  const look = LOOK_OF.get(String(civ?.historicalRealmId || '').toLowerCase()); if (look) return look;
   if (NEW_CULTURES.has(civ?.cultureId)) return civ.cultureId;
   const geo = MAP.byId.get(civ?.capitalId);
   let c = civ?.cultureId;

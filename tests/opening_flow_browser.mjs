@@ -10,7 +10,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
 await mkdir('opening-screens',{recursive:true});
 try{
- for(const [w,h,era,dated] of [[320,568,'ancient',false],[360,780,'bronze',false],[360,780,'iron',false],[780,360,'medieval',false],[430,932,'future',false],[780,360,'modern',true],[1024,600,'industrial',false],[1440,900,'renaissance',true]]){
+ for(const [w,h,era] of [[320,568,'ancient'],[360,780,'ancient'],[360,780,'bronze'],[360,780,'iron'],[780,360,'medieval'],[430,932,'future'],[780,360,'modern'],[1024,600,'industrial'],[1440,900,'renaissance']]){
   const tag=w+'x'+h+'-'+era;
   const page=await browser.newPage({viewport:{width:w,height:h},reducedMotion:'reduce'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&m.text().includes('failed to render'))errors.push(m.text());});
@@ -18,31 +18,34 @@ try{
   await page.evaluate(()=>document.fonts.ready);
   await page.screenshot({path:'opening-screens/'+tag+'-1-title.png'});
   await page.locator('#stage [data-open="panel-new"]').click();
-  await page.locator('#era-slider').fill(String(['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'].indexOf(era)));
-  await page.locator('summary').filter({hasText:/^ADVANCED OPTIONS$/}).click();
-  await page.locator('#density-seg [data-density="Low"]').click();
-  if(dated)await page.locator('#placement-seg [data-placement="Dated"]').click();
+  await page.locator('#era-tiles button').nth(['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'].indexOf(era)).click();
+  await page.locator('summary').filter({hasText:/^ADVANCED OPTIONS/}).click();
+  if(era==='ancient')await page.locator('#density-seg [data-density="Low"]').click();
+  else assert.equal(await page.locator('#placement-seg [data-placement="Realistic"]').getAttribute('aria-pressed'),'true');
   await page.screenshot({path:'opening-screens/'+tag+'-2-options.png'});
   await page.locator('#setup-next').click();
   await page.locator('#people-grid .people').first().click();
   await page.screenshot({path:'opening-screens/'+tag+'-3-nation.png'});
   await page.locator('#people-next').click();
-  await page.locator('#opening-map-header').waitFor({state:'visible',timeout:45000});
-  await page.locator('#opening-start').waitFor({state:'visible'});
-  assert.match(await page.locator('#opening-map-header').textContent(),/starting territor/);
-  assert.equal(await page.locator('#settle-welcome').count(),0);
-  // Back must preserve the selected nation and return to setup without leaving an active canvas.
-  if(w===360){
-   await page.locator('#opening-back').click();
-   await page.locator('#stage-people').waitFor({state:'visible'});
-   assert.equal(await page.locator('#people-next').isEnabled(),true);
-   await page.locator('#people-next').click();await page.locator('#opening-start').waitFor({state:'visible',timeout:45000});
+  // only Ancient settles a homeland; every later era begins inside its nation's real borders
+  if(era==='ancient'){
+    await page.locator('#opening-map-header').waitFor({state:'visible',timeout:45000});
+    await page.locator('#opening-start').waitFor({state:'visible'});
+    assert.match(await page.locator('#opening-map-header').textContent(),/starting territor/);
+    assert.equal(await page.locator('#settle-welcome').count(),0);
+    // Back must preserve the selected nation and return to setup without leaving an active canvas.
+    if(w===360){
+     await page.locator('#opening-back').click();
+     await page.locator('#stage-people').waitFor({state:'visible'});
+     assert.equal(await page.locator('#people-next').isEnabled(),true);
+     await page.locator('#people-next').click();await page.locator('#opening-start').waitFor({state:'visible',timeout:45000});
+    }
+    await page.screenshot({path:'opening-screens/'+tag+'-4-homeland.png'});
+    const boxes=await page.locator('#opening-map-header,#settle-card').evaluateAll(els=>els.map(e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,scroll:e.scrollWidth,client:e.clientWidth};}));
+    for(const box of boxes){assert.ok(box.x>=-1&&box.y>=-1&&box.right<=w+1&&box.bottom<=h+1,JSON.stringify(box));assert.ok(box.scroll<=box.client+2);}
+    assert.ok(boxes[0].bottom<boxes[1].y,'map panels overlap');
+    await page.locator('#opening-start').click();
   }
-  await page.screenshot({path:'opening-screens/'+tag+'-4-homeland.png'});
-  const boxes=await page.locator('#opening-map-header,#settle-card').evaluateAll(els=>els.map(e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,scroll:e.scrollWidth,client:e.clientWidth};}));
-  for(const box of boxes){assert.ok(box.x>=-1&&box.y>=-1&&box.right<=w+1&&box.bottom<=h+1,JSON.stringify(box));assert.ok(box.scroll<=box.client+2);}
-  assert.ok(boxes[0].bottom<boxes[1].y,'map panels overlap');
-  await page.locator('#opening-start').click();
   await page.locator('.opening-intro').waitFor({state:'visible',timeout:60000});
   assert.match(await page.locator('.opening-intro').textContent(),/TURN 0 · PAUSED/);
   const image=page.locator('.opening-intro img');await image.evaluate(img=>img.decode());

@@ -17,7 +17,6 @@
       @font-face{ font-family:"HOE Serif"; font-weight:600 800; font-style:normal; font-display:swap; src:url("./src/fonts/CrimsonText-SemiBold.woff") format("woff"); }
       @font-face{ font-family:"HOE Serif"; font-weight:400 800; font-style:italic; font-display:swap; src:url("./src/fonts/CrimsonText-Italic.woff") format("woff"); }
       @font-face{ font-family:"HOE Caps"; font-weight:400 900; font-style:normal; font-display:swap; src:url("./src/fonts/Cardo-Bold.woff") format("woff"); }
-    
 
 /* ── Core Build 0.24: Cinematic Key Art Backdrop on Main Menu ── */
 body::before {
@@ -29,7 +28,7 @@ body::before {
 }
 
 /* ── Core Build 0.23: Cultural Dossier Collage (RTW / HOI style) ── */
-#chosen-collage { margin-top: 10px; }
+
 .cult-collage { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 6px;
   background: linear-gradient(180deg, rgba(28,22,16,.92), rgba(14,12,10,.96));
   border: 1px solid rgba(212,175,95,.42); box-shadow: inset 0 1px 0 rgba(255,235,175,.18), 0 6px 18px rgba(0,0,0,.45); }
@@ -336,101 +335,12 @@ body::before {
       .idline{ margin:2px 0 0; font-size:.95rem; color:var(--ink-faint); }
       .idline code{ font-family:ui-monospace, "SF Mono", Menlo, monospace; font-size:.9em; color:var(--gold-200); }
 
-      /* campaign setup — step indicator */
-      .steps{
-        display:flex; justify-content:center; align-items:center; gap:12px;
-        list-style:none; margin:2px 0 18px; padding:0;
-        font-family:"Cinzel", "HOE Caps", serif; font-size:.72rem; font-weight:700; letter-spacing:.22em;
-      }
-      .steps li{
-        display:flex; align-items:center; gap:12px;
-        color:var(--ink-faint); padding-bottom:5px; border-bottom:2px solid transparent;
-      }
-      .steps li:not(:first-child)::before{ content:"›"; color:var(--gold-dim); font-size:1.05rem; line-height:1; }
-      .steps li.done{ color:var(--gold-300); }
-      .steps li.current{ color:var(--gold-200); border-bottom-color:var(--gold-300); }
-      .tag-inline{
+.tag-inline{
         font-family:"Cinzel", "HOE Caps", serif; font-size:.6rem; font-weight:700; letter-spacing:.16em;
         padding:3px 6px; border:1px solid var(--gold-dim); color:var(--gold-300);
         vertical-align:2px; white-space:nowrap;
       }
 
-      /* stage 2 — people heraldic emblems (faction-selection shields) */
-      .people-grid{
-        display:grid; grid-template-columns:repeat(3, 1fr); gap:4px 2px;
-        padding:16px 10px 12px; margin-bottom:6px;
-        border:1px solid var(--gold-dim);
-        background:linear-gradient(180deg, rgba(3,7,20,.62), rgba(3,7,20,.26));
-        box-shadow:inset 0 0 0 1px rgba(220,184,79,.22), inset 0 1px 0 rgba(246,227,161,.22), inset 0 0 36px rgba(0,0,0,.55);
-      }
-
-      .nation-roster-card{ min-width:0; padding:9px 7px 10px; gap:7px; border-bottom:1px solid rgba(220,184,79,.15); }
-      .nation-roster-card .nation-crest{ display:flex; align-items:center; justify-content:center; width:54px; height:62px; border:2px solid var(--gold-300); border-radius:8px 8px 18px 18px; background:linear-gradient(145deg, var(--nation-color), #111827); color:#f9e8b4; font:700 1.1rem "Cinzel",serif; text-shadow:0 2px 4px #000; box-shadow:inset 0 0 0 3px rgba(0,0,0,.22), 0 3px 6px #0008; }
-      .nation-roster-card .pname{ color:var(--gold-100); background:transparent; border:0; box-shadow:none; font-size:.7rem; line-height:1.25; text-indent:0; letter-spacing:.04em; }
-      .nation-roster-card .nation-sub{ color:var(--ink-faint); font-size:.68rem; text-align:center; line-height:1.2; }
-      .nation-roster-card[aria-pressed="true"]{ background:rgba(220,184,79,.12); border-color:var(--gold-300); box-shadow:inset 0 0 0 1px var(--gold-dim); }
-      .nation-selected-mark{ padding:18px 10px; border:1px solid var(--gold-dim); background:linear-gradient(135deg, var(--nation-color), #111827); color:var(--gold-100); font-family:"Cinzel",serif; text-align:center; }
-      #people-grid:has(.nation-roster-card){ grid-template-columns:repeat(3,minmax(0,1fr)); max-height:44vh; overflow:auto; }
-      @media(max-width:520px){ #people-grid:has(.nation-roster-card){ grid-template-columns:repeat(2,minmax(0,1fr)); } }
-      .people{
-        display:flex; flex-direction:column; align-items:center; gap:5px;
-        padding:8px 2px 7px;
-        background:transparent; border:1px solid transparent; color:var(--gold-200);
-        transition:filter .15s ease, background .15s ease;
-      }
-      .people:hover{ filter:brightness(1.16); }
-      .people .shield{
-        width:clamp(66px, 19.5vw, 82px); height:auto; display:block;
-        filter:drop-shadow(0 3px 5px rgba(0,0,0,.55));
-        transition:transform .15s ease, filter .15s ease;
-      }
-      /* name scroll beneath each shield */
-      .people .pname{
-        position:relative; z-index:0;
-        font-family:"Cinzel", "HOE Caps", serif; font-weight:700; font-size:.62rem;
-        letter-spacing:.1em; text-indent:.1em; text-align:center; line-height:1.25;
-        color:#241a02;
-        background:linear-gradient(180deg, var(--gold-100) 0%, var(--gold-300) 58%, var(--gold-400) 100%);
-        padding:3px 8px 4px;
-        box-shadow:0 2px 5px rgba(0,0,0,.5), inset 0 0 0 1px rgba(110,84,16,.6), inset 0 1px 0 rgba(255,248,214,.7);
-      }
-      .people .pname::before, .people .pname::after{
-        content:""; position:absolute; top:4px; z-index:-1;
-        width:8px; height:calc(100% - 3px);
-        background:linear-gradient(180deg, var(--gold-300), var(--gold-500));
-        box-shadow:inset 0 0 0 1px rgba(110,84,16,.55);
-      }
-      .people .pname::before{ left:-7px; clip-path:polygon(0 0, 100% 14%, 100% 86%, 0 100%, 42% 50%); }
-      .people .pname::after{ right:-7px; clip-path:polygon(100% 0, 0 14%, 0 86%, 100% 100%, 58% 50%); }
-      .people[aria-pressed="true"]{
-        background:radial-gradient(72% 64% at 50% 42%, rgba(220,184,79,.30), rgba(220,184,79,0) 72%);
-      }
-      .people[aria-pressed="true"] .shield{
-        transform:scale(1.07);
-        filter:drop-shadow(0 0 5px rgba(246,227,161,.95)) drop-shadow(0 0 15px rgba(220,184,79,.65)) drop-shadow(0 3px 5px rgba(0,0,0,.5));
-      }
-      .people[aria-pressed="true"] .pname{
-        color:#241a02; filter:brightness(1.07);
-        box-shadow:0 0 10px rgba(220,184,79,.55), 0 2px 5px rgba(0,0,0,.5), inset 0 0 0 1px rgba(110,84,16,.6), inset 0 1px 0 rgba(255,248,214,.7);
-      }
-
-      /* chosen people — name + caption below the grid */
-      .chosen{ display:flex; align-items:flex-start; justify-content:center; gap:10px; margin:16px 0 4px; }
-      .chosen .sprig{ width:15px; height:30px; flex:0 0 auto; color:var(--gold-400); opacity:.85; margin-top:2px; }
-      .chosen .sprig.r{ transform:scaleX(-1); }
-      .chosen-mid{ text-align:center; }
-      .chosen-name{
-        margin:0; font-family:"Cinzel", "HOE Caps", serif; font-weight:800;
-        font-size:clamp(1.12rem, 5.4vw, 1.42rem); letter-spacing:.16em; text-indent:.16em;
-        color:var(--ink-faint); line-height:1.25;
-      }
-      .chosen.has .chosen-name{
-        color:var(--gold-200);
-        text-shadow:0 0 16px rgba(220,184,79,.5), 0 2px 8px rgba(0,0,0,.85);
-      }
-      .chosen-cap{ margin:5px auto 0; max-width:42ch; font-size:1.02rem; line-height:1.45; color:var(--ink-dim); }
-
-      /* stage 3 — homeland map */
       .mapwrap{ border:1px solid var(--gold-dim); background:#060f28; padding:6px; }
       #homeland-map{ display:block; width:100%; height:auto; }
       .terr{ fill:#10224f; stroke:var(--gold-dim); stroke-width:1; cursor:pointer; }
@@ -501,10 +411,8 @@ body::before {
       .switch[aria-pressed="true"]{ border-color:var(--gold-300); background:#3a2f08; justify-content:flex-end; }
       .switch[aria-pressed="true"] i{ background:linear-gradient(180deg, var(--gold-100), var(--gold-400)); }
       .seg{ display:flex; gap:8px; }
-      .era-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;}
-      .era-grid button{min-width:0;flex:initial;font-size:.68rem;letter-spacing:.045em;line-height:1.35;padding:7px 3px;}
-      .era-grid button small{font:600 .72rem/1.2 Georgia,serif;letter-spacing:0;color:inherit;opacity:.82;}
-      .seg button{
+
+.seg button{
         flex:1; min-height:44px; padding:8px 6px;
         font-family:"Cinzel", "HOE Caps", serif; font-size:.78rem; font-weight:700; letter-spacing:.12em;
         color:var(--ink-dim); background:rgba(3,7,20,.6); border:1px solid var(--gold-dim);
@@ -575,7 +483,7 @@ body::before {
         footer.colophon .rule{ display:none; }
         .scrim{ align-items:center; padding:10px; }
         .panel{ max-width:720px; max-height:94dvh; border:2px solid var(--gold-400); }
-        .people-grid{ grid-template-columns:repeat(6,1fr); }
+
       }
     .switch:disabled{opacity:.4;cursor:default}
 </style>
@@ -709,272 +617,172 @@ body::before {
     <div class="scrim" id="scrim">
 
       <!-- NEW CAMPAIGN — THREE-STAGE SETUP -->
-      <section class="panel" id="panel-new" role="dialog" aria-modal="true" aria-labelledby="h-new">
-        <h2 id="h-new" tabindex="-1">NEW CAMPAIGN</h2>
-        <ol class="steps" id="steps" aria-label="Campaign setup progress">
-          <li data-step="1" class="current" aria-current="step">SETUP</li>
-          <li data-step="2">PEOPLE</li>
-          <li data-step="3">HOMELAND</li>
-        </ol>
+      <section class="panel" id="panel-new" role="dialog" aria-modal="true" aria-labelledby="h-new" data-era="ancient">
+        <header class="cs-head">
+          <h2 id="h-new" tabindex="-1">NEW CAMPAIGN</h2>
+          <ol class="steps" id="steps" aria-label="Campaign setup progress">
+            <li data-step="1" class="current" aria-current="step">SETUP</li>
+            <li data-step="2">PEOPLE</li>
+            <li data-step="3">HOMELAND</li>
+          </ol>
+        </header>
 
         <!-- STAGE 1 — SETUP -->
         <div class="stage-view" id="stage-setup">
-          <p class="lede">Shape the world you will rise in.</p>
-          <div class="setup-grid">
-          <div class="setup-block setup-wide">
-          <div class="field">
-                      <h3>CUSTOM NATIONAL TRAITS <small style="opacity:.7;font-weight:500">(PICK UP TO 2)</small></h3>
-          <div class="trait-grid" id="trait-grid" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px"></div>
+          <div class="cs-scroll">
+            <section class="setup-block cs-era">
+              <div class="cs-hero">
+                <img id="era-art" src="./src/assets/eras/ancient_bronze.webp" alt="">
+                <div class="cs-hero-text">
+                  <h3>STARTING ERA</h3>
+                  <label id="era-choice-label" for="era-slider">ANCIENT · 4500 BC</label>
+                  <p class="idline" id="era-note">Begin in the Ancient Era with a fresh campaign.</p>
+                </div>
+              </div>
+              <div class="cs-eras" id="era-tiles" role="group" aria-label="Starting era"></div>
+              <input id="era-slider" type="range" min="0" max="7" step="1" value="0" aria-labelledby="era-choice-label" tabindex="-1" aria-hidden="true">
+            </section>
 
-          </div>
-          </div>
-          <div class="setup-block setup-wide">
-          <h3>STARTING ERA</h3>
-          <div class="field"><label id="era-choice-label" for="era-slider">ANCIENT · 4500 BC</label><input id="era-slider" type="range" min="0" max="7" step="1" value="0" aria-labelledby="era-choice-label"></div>
-          <p class="idline" id="era-note">Begin in the Ancient Era with a fresh campaign.</p>
-          </div>
-          <div class="setup-block">
-          <h3>DIFFICULTY</h3>
-          <div class="field"><label id="difficulty-choice-label" for="difficulty-slider">CLASSIC</label><input id="difficulty-slider" type="range" min="0" max="3" step="1" value="1" aria-labelledby="difficulty-choice-label"></div>
-          <p class="idline" id="diff-note">An even contest: rivals start, fight and research as you do.</p>
-          </div>
-          <div class="setup-block setup-wide" id="starting-research-block" hidden><details><summary>STARTING TECHNOLOGY</summary><div class="field"><label><input type="checkbox" id="custom-starting-tech"> Customize starting research</label><p class="idline">Choose current-era technologies with the same research allowance as the standard preset. Earlier technologies are inherited.</p></div><div id="starting-tech-choices"></div></details></div>
-          <details class="setup-block setup-wide"><summary>ADVANCED OPTIONS</summary><div class="setup-grid">
-          <div class="setup-block">
-          <h3>AI MAP COVERAGE</h3>
-          <div class="seg" id="density-seg">
-            <button aria-pressed="false" data-density="Low">SPREAD OUT</button>
-            <button aria-pressed="true" data-density="Medium">HALF</button>
-            <button aria-pressed="false" data-density="Full">FULL</button>
-          </div>
-          <p class="idline" id="density-note">Approximately half the world is occupied.</p>
-          </div>
-          <div class="setup-block">
-          <h3>STARTING NATION SIZE</h3>
-          <div class="seg" id="nation-size-seg" role="group" aria-label="Starting nation size">
-            <button aria-pressed="true" data-size="Single">SINGLE</button>
-            <button aria-pressed="false" data-size="Multiple">MULTIPLE</button>
-            <button aria-pressed="false" data-size="Historical">REGIONAL</button>
-          </div>
-          <p class="idline" id="nation-size-note">Established nations with several connected territories.</p>
-          </div>
-          <div class="setup-block">
-          <h3>NATION PLACEMENT</h3>
-          <div class="seg" id="placement-seg" role="group" aria-label="Nation placement">
-            <button aria-pressed="false" data-placement="Realistic" hidden>REAL BORDERS</button>
-            <button aria-pressed="true" data-placement="Historical">HOMELANDS</button>
-            <button aria-pressed="false" data-placement="Random">RANDOM</button>
-          </div>
-          <p class="idline" id="placement-note">Named nations begin near geographic homeland anchors when possible.</p>
-          <p class="idline" id="world-load-note" role="status"></p>
-          </div>
-          <div class="setup-block">
-          <h3>WORLD RULES</h3>
-          <div class="setrow">
-            <div class="t"><b>NATURAL DISASTERS</b><span>Floods, droughts, earthquakes and plague</span></div>
-            <button class="switch" id="sw-disasters" aria-pressed="true" aria-label="Toggle natural disasters"><i></i></button>
-          </div>
-          <div class="setrow">
-            <div class="t"><b>WORLD WONDERS</b><span>Unique landmarks built on the map across all eras</span></div>
-            <button class="switch" id="sw-wonders" aria-pressed="true" aria-label="Toggle world wonders"><i></i></button>
-          </div>
-          </div>
-          <div class="setup-block">
-          <h3>WORLD PACE</h3>
-          <div class="seg" id="pace-seg">
-            <button aria-pressed="false" data-pace="Quick">QUICK</button>
-            <button aria-pressed="true" data-pace="Standard">STANDARD</button>
-            <button aria-pressed="false" data-pace="Slow">SLOW</button>
-          </div>
-          <p class="idline" id="pace-note">Roughly 100–150 turns per era.</p>
-          </div>
-          <div class="setup-block">
-          <h3>HISTORICAL EVENTS</h3>
-          <div class="seg" id="events-seg">
-            <button aria-pressed="false" data-events="Off">OFF</button>
-            <button aria-pressed="true" data-events="Standard">STANDARD</button>
-            <button aria-pressed="false" data-events="Rich">RICH</button>
-          </div>
-          </div>
-          <div class="setup-block">
-          <h3>STARTING RESOURCES</h3>
-          <div class="seg" id="res-seg">
-            <button aria-pressed="false" data-res="Modest">MODEST</button>
-            <button aria-pressed="true" data-res="Standard">STANDARD</button>
-            <button aria-pressed="false" data-res="Abundant">ABUNDANT</button>
-            <button aria-pressed="false" data-res="Sandbox">SANDBOX</button>
-          </div>
-          </div>
-          </div></details>
-          </div>
-          <details class="setup-block setup-custom">
-          <summary>OPTIONAL NATION CUSTOMIZATION</summary>
-          <div class="field" style="margin-top:10px"><label for="nation-name">CUSTOM NATION NAME (OPTIONAL)</label><input id="nation-name" type="text" maxlength="28" value="" placeholder="Use selected nation name" autocomplete="off" /></div>
-          <div class="field" style="margin-top:10px">
-            <label for="capital-name">CUSTOM CAPITAL NAME <small style="opacity:.7">(OPTIONAL)</small></label>
-            <input id="capital-name" type="text" maxlength="28" value="" placeholder="Leave blank for homeland name" autocomplete="off" />
-          </div>
-          <div class="field">
-            <label for="banner-motif-setup">BANNER MOTIF &amp; COLOR <small style="opacity:.7">(OPTIONAL)</small></label>
-            <div style="display:flex;gap:8px;align-items:center">
-              <input id="banner-color-setup" type="color" value="#2b5da8" style="width:42px;height:36px;padding:2px;background:transparent;border:1px solid rgba(232,197,116,.4);border-radius:6px" aria-label="Custom realm color" />
-              <input id="banner-motif-setup" type="text" maxlength="64" value="" placeholder="e.g. Golden sun, eagle, crown, wave…" autocomplete="off" style="flex:1" />
+            <div class="cs-options">
+              <section class="setup-block">
+                <h3>DIFFICULTY</h3>
+                <div class="cs-levels" id="difficulty-tiles" role="group" aria-label="Difficulty"></div>
+                <label id="difficulty-choice-label" for="difficulty-slider" class="cs-sr">CLASSIC</label><input id="difficulty-slider" type="range" min="0" max="3" step="1" value="1" aria-labelledby="difficulty-choice-label" tabindex="-1" aria-hidden="true">
+                <p class="idline" id="diff-note">Balanced strategic behavior. All difficulties use the same resource, combat and research rules.</p>
+              </section>
+
+              <section class="setup-block">
+                <h3>NATIONAL TRAITS <small id="trait-count">CHOOSE UP TO 2</small></h3>
+                <div class="trait-grid" id="trait-grid"></div>
+                <p class="idline" id="trait-note" role="status"></p>
+              </section>
+
+              <section class="setup-block cs-fold" id="starting-research-block" hidden><details><summary>STARTING TECHNOLOGY</summary><div class="field"><label class="cs-check"><input type="checkbox" id="custom-starting-tech"> Customize starting research</label><p class="idline">Choose current-era technologies with the same research allowance as the standard preset. Earlier technologies are inherited.</p></div><div id="starting-tech-choices"></div></details></section>
+
+              <details class="setup-block cs-fold"><summary>ADVANCED OPTIONS</summary><div class="setup-grid">
+                <div class="setup-block">
+                  <h3>AI MAP COVERAGE</h3>
+                  <div class="seg" id="density-seg" role="group" aria-label="AI map coverage">
+                    <button aria-pressed="false" data-density="Low">SPREAD OUT</button>
+                    <button aria-pressed="true" data-density="Medium">HALF</button>
+                    <button aria-pressed="false" data-density="Full">FULL</button>
+                  </div>
+                  <p class="idline" id="density-note">Approximately half the world is occupied.</p>
+                </div>
+                <div class="setup-block">
+                  <h3>STARTING NATION SIZE</h3>
+                  <div class="seg" id="nation-size-seg" role="group" aria-label="Starting nation size">
+                    <button aria-pressed="true" data-size="Single">SINGLE</button>
+                    <button aria-pressed="false" data-size="Multiple">MULTIPLE</button>
+                    <button aria-pressed="false" data-size="Historical">REGIONAL</button>
+                  </div>
+                  <p class="idline" id="nation-size-note">Established nations with several connected territories.</p>
+                </div>
+                <div class="setup-block">
+                  <h3>NATION PLACEMENT</h3>
+                  <div class="seg" id="placement-seg" role="group" aria-label="Nation placement">
+                    <button aria-pressed="false" data-placement="Realistic" hidden>REAL BORDERS</button>
+                    <button aria-pressed="true" data-placement="Historical">HOMELANDS</button>
+                    <button aria-pressed="false" data-placement="Random">RANDOM</button>
+                  </div>
+                  <p class="idline" id="placement-note">Named nations begin near geographic homeland anchors when possible.</p>
+                  <p class="idline" id="world-load-note" role="status"></p>
+                </div>
+                <div class="setup-block">
+                  <h3>WORLD PACE</h3>
+                  <div class="seg" id="pace-seg" role="group" aria-label="World pace">
+                    <button aria-pressed="false" data-pace="Quick">QUICK</button>
+                    <button aria-pressed="true" data-pace="Standard">STANDARD</button>
+                    <button aria-pressed="false" data-pace="Slow">SLOW</button>
+                  </div>
+                  <p class="idline" id="pace-note">Roughly 100–150 turns per era.</p>
+                </div>
+                <div class="setup-block">
+                  <h3>HISTORICAL EVENTS</h3>
+                  <div class="seg" id="events-seg" role="group" aria-label="Historical events">
+                    <button aria-pressed="false" data-events="Off">OFF</button>
+                    <button aria-pressed="true" data-events="Standard">STANDARD</button>
+                    <button aria-pressed="false" data-events="Rich">RICH</button>
+                  </div>
+                </div>
+                <div class="setup-block">
+                  <h3>STARTING RESOURCES</h3>
+                  <div class="seg" id="res-seg" role="group" aria-label="Starting resources">
+                    <button aria-pressed="false" data-res="Modest">MODEST</button>
+                    <button aria-pressed="true" data-res="Standard">STANDARD</button>
+                    <button aria-pressed="false" data-res="Abundant">ABUNDANT</button>
+                    <button aria-pressed="false" data-res="Sandbox">SANDBOX</button>
+                  </div>
+                </div>
+                <div class="setup-block">
+                  <h3>WORLD RULES</h3>
+                  <div class="setrow">
+                    <div class="t"><b>NATURAL DISASTERS</b><span>Floods, droughts, earthquakes and plague</span></div>
+                    <button class="switch" id="sw-disasters" aria-pressed="true" aria-label="Toggle natural disasters"><i></i></button>
+                  </div>
+                  <div class="setrow">
+                    <div class="t"><b>WORLD WONDERS</b><span>Unique landmarks built on the map across all eras</span></div>
+                    <button class="switch" id="sw-wonders" aria-pressed="true" aria-label="Toggle world wonders"><i></i></button>
+                  </div>
+                </div>
+              </div></details>
+
+              <details class="setup-block setup-custom">
+                <summary>NAMES AND BANNER</summary>
+                <div class="setup-grid">
+                  <div class="field"><label for="nation-name">Nation name</label><input id="nation-name" type="text" maxlength="28" value="" placeholder="Use the nation's own name" autocomplete="off" /></div>
+                  <div class="field"><label for="capital-name">Capital name</label><input id="capital-name" type="text" maxlength="28" value="" placeholder="Use the capital's own name" autocomplete="off" /></div>
+                  <div class="field">
+                    <label for="banner-motif-setup">Banner emblem and color</label>
+                    <div class="cs-banner">
+                      <input id="banner-color-setup" type="color" value="#2b5da8" aria-label="Custom realm color" />
+                      <input id="banner-motif-setup" type="text" maxlength="64" value="" placeholder="Golden sun, eagle, crown, wave…" autocomplete="off" />
+                    </div>
+                  </div>
+                </div>
+              </details>
             </div>
           </div>
-          </details>
           <div class="backrow">
             <button class="btn ghost" data-close>BACK</button>
-            <button class="btn solid" id="setup-next">ACCEPT OPTIONS</button>
+            <button class="btn solid" id="setup-next">CHOOSE PEOPLE</button>
           </div>
         </div>
-        <!-- STAGE 2 — PEOPLE -->
+
+        <!-- STAGE 2 — PEOPLE OR NATION -->
         <div class="stage-view" id="stage-people" hidden>
-          <div class="phase7-nation-layout"><div class="phase7-nation-list">          <div class="nation-browser"><label for="era-nation-select">BROWSE ALL NATIONS</label><select id="era-nation-select" aria-label="Browse all nations in the selected era"></select></div>
-<p id="people-stage-lede" hidden></p>
-          <div class="people-grid" id="people-grid" role="group" aria-label="Starting peoples">
-            <button class="people" data-people="Woodland People" aria-pressed="false" aria-label="Woodland People">
-              <svg class="shield" viewBox="0 0 76 96" aria-hidden="true">
-                <use href="#mantle"/>
-                <use href="#mantle" transform="translate(76 0) scale(-1 1)"/>
-                <g transform="translate(8 12)">
-                  <path d="M30 2 C38 4.2 47 5.6 55 6.2 V33 C55 53 44.5 64.5 30 72 C15.5 64.5 5 53 5 33 V6.2 C13 5.6 22 4.2 30 2 Z" fill="url(#goldTrim)" stroke="#6e5410"/>
-                  <path d="M30 6.8 C36.8 8.6 44.6 9.8 50.3 10.3 V32.6 C50.3 49.3 41.2 59.3 30 66.3 C18.8 59.3 9.7 49.3 9.7 32.6 V10.3 C15.4 9.8 23.2 8.6 30 6.8 Z" fill="url(#fldWood)" stroke="rgba(246,227,161,.45)" stroke-width=".8"/>
-                  <g clip-path="url(#fldClip)">
-                    <path d="M9 41 L30 27.5 L51 41 V67 H9 Z" fill="rgba(0,0,0,.16)"/>
-                    <path d="M9.7 41 L30 27.5 L50.3 41" fill="none" stroke="rgba(246,227,161,.35)" stroke-width="1"/>
-                    <rect x="9" y="6" width="42" height="11.5" fill="url(#goldTrim)"/>
-                    <path d="M9 17.5 H51" stroke="#6e5410" stroke-width="1"/>
-                  </g>
-                  <g transform="translate(6 9)" fill="#f2dd9a"><path d="M24 3 L35 20 H28.5 L38.5 33 H9.5 L19.5 20 H13 Z"/><path d="M21.5 33 h5 v9 h-5 Z"/></g>
-                  <g fill="#f2dd9a">
-                    <path transform="translate(17.5 56) rotate(-32)" d="M0 0 C-4.6 -0.4 -7.2 -4.2 -6.6 -8.8 C-2.2 -8.2 1.2 -4.4 0.6 -0.4 C0.5 0.2 0.3 0.4 0 0 Z"/>
-                    <path transform="translate(42.5 56) scale(-1 1) rotate(-32)" d="M0 0 C-4.6 -0.4 -7.2 -4.2 -6.6 -8.8 C-2.2 -8.2 1.2 -4.4 0.6 -0.4 C0.5 0.2 0.3 0.4 0 0 Z"/>
-                  </g>
-                </g>
-                <use href="#coronet"/>
-              </svg>
-              <span class="pname">WOODLAND</span>
-            </button>
-            <button class="people" data-people="Mountain People" aria-pressed="false" aria-label="Mountain People">
-              <svg class="shield" viewBox="0 0 76 96" aria-hidden="true">
-                <use href="#mantle"/>
-                <use href="#mantle" transform="translate(76 0) scale(-1 1)"/>
-                <g transform="translate(8 12)">
-                  <path d="M30 2 C38 4.2 47 5.6 55 6.2 V33 C55 53 44.5 64.5 30 72 C15.5 64.5 5 53 5 33 V6.2 C13 5.6 22 4.2 30 2 Z" fill="url(#goldTrim)" stroke="#6e5410"/>
-                  <path d="M30 6.8 C36.8 8.6 44.6 9.8 50.3 10.3 V32.6 C50.3 49.3 41.2 59.3 30 66.3 C18.8 59.3 9.7 49.3 9.7 32.6 V10.3 C15.4 9.8 23.2 8.6 30 6.8 Z" fill="url(#fldMtn)" stroke="rgba(246,227,161,.45)" stroke-width=".8"/>
-                  <g clip-path="url(#fldClip)">
-                    <rect x="9" y="36.5" width="42" height="31" fill="rgba(0,0,0,.15)"/>
-                    <path d="M9.7 36.5 H50.3" stroke="rgba(246,227,161,.3)" stroke-width="1"/>
-                    <rect x="9" y="6" width="42" height="11.5" fill="url(#goldTrim)"/>
-                    <path d="M9 17.5 H51" stroke="#6e5410" stroke-width="1"/>
-                  </g>
-                  <g transform="translate(6 10)"><path d="M3 38 L16.5 14 L24.5 26 L30 17.5 L45 38 Z" fill="#d7e3ef"/><path d="M13.4 20.6 L16.5 14 L19.6 20.6 L16.5 18.4 Z" fill="#ffffff"/><path d="M27.2 22.4 L30 17.5 L32.8 22.4 L30 20.6 Z" fill="#ffffff"/></g>
-                  <use href="#star4" transform="translate(15.5 22)" fill="#f6e3a1"/>
-                  <use href="#star4" transform="translate(44.5 22)" fill="#f6e3a1"/>
-                </g>
-                <use href="#coronet"/>
-              </svg>
-              <span class="pname">MOUNTAIN</span>
-            </button>
-            <button class="people" data-people="Plains People" aria-pressed="false" aria-label="Plains People">
-              <svg class="shield" viewBox="0 0 76 96" aria-hidden="true">
-                <use href="#mantle"/>
-                <use href="#mantle" transform="translate(76 0) scale(-1 1)"/>
-                <g transform="translate(8 12)">
-                  <path d="M30 2 C38 4.2 47 5.6 55 6.2 V33 C55 53 44.5 64.5 30 72 C15.5 64.5 5 53 5 33 V6.2 C13 5.6 22 4.2 30 2 Z" fill="url(#goldTrim)" stroke="#6e5410"/>
-                  <path d="M30 6.8 C36.8 8.6 44.6 9.8 50.3 10.3 V32.6 C50.3 49.3 41.2 59.3 30 66.3 C18.8 59.3 9.7 49.3 9.7 32.6 V10.3 C15.4 9.8 23.2 8.6 30 6.8 Z" fill="url(#fldPlains)" stroke="rgba(246,227,161,.45)" stroke-width=".8"/>
-                  <g clip-path="url(#fldClip)">
-                    <rect x="9" y="38" width="42" height="29" fill="rgba(122,74,4,.20)"/>
-                    <path d="M9.7 38 H50.3" stroke="rgba(74,52,5,.45)" stroke-width="1"/>
-                    <rect x="9" y="6" width="42" height="11.5" fill="url(#goldTrim)"/>
-                    <path d="M9 17.5 H51" stroke="#6e5410" stroke-width="1"/>
-                  </g>
-                  <g stroke="#4a3405" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M22.5 55.5 L20 52.5"/><path d="M37.5 55.5 L40 52.5"/></g>
-                  <path d="M23.5 60 a6.5 6.5 0 0 1 13 0 Z" fill="#4a3405"/>
-                  <g transform="translate(6 9)"><g fill="none" stroke="#4a3405" stroke-width="2.6" stroke-linecap="round"><path d="M24 44 V18"/><path d="M24 44 C20 35 15 29 10.5 25"/><path d="M24 44 C28 35 33 29 37.5 25"/></g><g fill="#4a3405"><path d="M24 4 C27.4 8.4 27.4 13.4 24 17.4 C20.6 13.4 20.6 8.4 24 4 Z"/><path d="M14.5 11.5 C19 13.6 21 17.8 20.4 22.8 C15.9 20.7 13.9 16.5 14.5 11.5 Z"/><path d="M33.5 11.5 C34.1 16.5 32.1 20.7 27.6 22.8 C27 17.8 29 13.6 33.5 11.5 Z"/><rect x="20.4" y="33" width="7.2" height="3.2"/></g></g>
-                </g>
-                <use href="#coronet"/>
-              </svg>
-              <span class="pname">PLAINS</span>
-            </button>
-            <button class="people" data-people="Coastal People" aria-pressed="false" aria-label="Coastal People">
-              <svg class="shield" viewBox="0 0 76 96" aria-hidden="true">
-                <use href="#mantle"/>
-                <use href="#mantle" transform="translate(76 0) scale(-1 1)"/>
-                <g transform="translate(8 12)">
-                  <path d="M30 2 C38 4.2 47 5.6 55 6.2 V33 C55 53 44.5 64.5 30 72 C15.5 64.5 5 53 5 33 V6.2 C13 5.6 22 4.2 30 2 Z" fill="url(#goldTrim)" stroke="#6e5410"/>
-                  <path d="M30 6.8 C36.8 8.6 44.6 9.8 50.3 10.3 V32.6 C50.3 49.3 41.2 59.3 30 66.3 C18.8 59.3 9.7 49.3 9.7 32.6 V10.3 C15.4 9.8 23.2 8.6 30 6.8 Z" fill="url(#fldCoast)" stroke="rgba(246,227,161,.45)" stroke-width=".8"/>
-                  <g clip-path="url(#fldClip)">
-                    <path d="M9.7 39 q5 -4.5 10 0 q5 4.5 10 0 q5 -4.5 10 0 q5 4 10.3 0 V67 H9.7 Z" fill="rgba(0,0,0,.16)"/>
-                    <rect x="9" y="6" width="42" height="11.5" fill="url(#goldTrim)"/>
-                    <path d="M9 17.5 H51" stroke="#6e5410" stroke-width="1"/>
-                  </g>
-                  <g transform="translate(6 10)" fill="none" stroke="#dcefff" stroke-width="3" stroke-linecap="round"><path d="M5 15 q6 -8 12 0 q6 8 12 0 q6 -8 12 0"/><path d="M5 29 q6 -8 12 0 q6 8 12 0 q6 -8 12 0"/></g>
-                  <g>
-                    <path d="M30 46.5 C35.8 46.5 38.8 50.3 38.3 55.5 L21.7 55.5 C21.2 50.3 24.2 46.5 30 46.5 Z" fill="#dcefff"/>
-                    <g stroke="#2f6db3" stroke-width="1.1" fill="none"><path d="M30 54.5 L25.8 48"/><path d="M30 54.5 V47.5"/><path d="M30 54.5 L34.2 48"/><path d="M21.7 55.5 H38.3"/></g>
-                  </g>
-                </g>
-                <use href="#coronet"/>
-              </svg>
-              <span class="pname">COASTAL</span>
-            </button>
-            <button class="people" data-people="Desert People" aria-pressed="false" aria-label="Desert People">
-              <svg class="shield" viewBox="0 0 76 96" aria-hidden="true">
-                <use href="#mantle"/>
-                <use href="#mantle" transform="translate(76 0) scale(-1 1)"/>
-                <g transform="translate(8 12)">
-                  <path d="M30 2 C38 4.2 47 5.6 55 6.2 V33 C55 53 44.5 64.5 30 72 C15.5 64.5 5 53 5 33 V6.2 C13 5.6 22 4.2 30 2 Z" fill="url(#goldTrim)" stroke="#6e5410"/>
-                  <path d="M30 6.8 C36.8 8.6 44.6 9.8 50.3 10.3 V32.6 C50.3 49.3 41.2 59.3 30 66.3 C18.8 59.3 9.7 49.3 9.7 32.6 V10.3 C15.4 9.8 23.2 8.6 30 6.8 Z" fill="url(#fldDesert)" stroke="rgba(246,227,161,.45)" stroke-width=".8"/>
-                  <g clip-path="url(#fldClip)">
-                    <path d="M9 29 L30 43 L51 29 V67 H9 Z" fill="rgba(146,90,10,.20)"/>
-                    <path d="M9.7 29 L30 43 L50.3 29" fill="none" stroke="rgba(107,67,10,.4)" stroke-width="1"/>
-                    <rect x="9" y="6" width="42" height="11.5" fill="url(#goldTrim)"/>
-                    <path d="M9 17.5 H51" stroke="#6e5410" stroke-width="1"/>
-                  </g>
-                  <g transform="translate(6 9)" fill="#6b430a"><circle cx="24" cy="14" r="6.5"/><path d="M2 40 C10 31 20 30 27 35 C33 39.2 40 39.2 46 36 L46 45 L2 45 Z"/></g>
-                  <g fill="none" stroke="#6b430a" stroke-width="1.8" stroke-linecap="round">
-                    <path d="M41 53 C40.4 48 40.8 43.8 42.5 40"/>
-                    <path d="M42.5 40 C39.2 36.6 35.4 36.2 32.8 38.4"/>
-                    <path d="M42.5 40 C42.2 35.8 40.2 33.4 37.2 32.8"/>
-                    <path d="M42.5 40 C45 37.2 47.8 36.4 49.8 37.8"/>
-                  </g>
-                </g>
-                <use href="#coronet"/>
-              </svg>
-              <span class="pname">DESERT</span>
-            </button>
-            <button class="people" data-people="Arctic People" aria-pressed="false" aria-label="Arctic People">
-              <svg class="shield" viewBox="0 0 76 96" aria-hidden="true">
-                <use href="#mantle"/>
-                <use href="#mantle" transform="translate(76 0) scale(-1 1)"/>
-                <g transform="translate(8 12)">
-                  <path d="M30 2 C38 4.2 47 5.6 55 6.2 V33 C55 53 44.5 64.5 30 72 C15.5 64.5 5 53 5 33 V6.2 C13 5.6 22 4.2 30 2 Z" fill="url(#goldTrim)" stroke="#6e5410"/>
-                  <path d="M30 6.8 C36.8 8.6 44.6 9.8 50.3 10.3 V32.6 C50.3 49.3 41.2 59.3 30 66.3 C18.8 59.3 9.7 49.3 9.7 32.6 V10.3 C15.4 9.8 23.2 8.6 30 6.8 Z" fill="url(#fldArctic)" stroke="rgba(120,150,180,.5)" stroke-width=".8"/>
-                  <g clip-path="url(#fldClip)">
-                    <rect x="9" y="36.5" width="42" height="31" fill="rgba(88,128,168,.22)"/>
-                    <path d="M9.7 36.5 H50.3" stroke="rgba(51,100,143,.35)" stroke-width="1"/>
-                    <rect x="9" y="6" width="42" height="11.5" fill="url(#goldTrim)"/>
-                    <path d="M9 17.5 H51" stroke="#6e5410" stroke-width="1"/>
-                  </g>
-                  <g transform="translate(6 9)"><g fill="none" stroke="#33648f" stroke-width="3" stroke-linecap="round"><path d="M24 5 V43"/><path d="M7.5 14.5 L40.5 33.5"/><path d="M40.5 14.5 L7.5 33.5"/><path d="M24 5 l-4.5 5 M24 5 l4.5 5 M24 43 l-4.5 -5 M24 43 l4.5 -5"/></g><circle cx="24" cy="24" r="3.2" fill="#33648f"/></g>
-                  <use href="#star4" transform="translate(15.5 20.5) scale(.85)" fill="#33648f"/>
-                  <use href="#star4" transform="translate(44.5 20.5) scale(.85)" fill="#33648f"/>
-                </g>
-                <use href="#coronet"/>
-              </svg>
-              <span class="pname">ARCTIC</span>
-            </button>
-          </div>
-          </div><div class="phase7-nation-info"><div class="chosen" id="chosen" aria-live="polite">
-            <svg class="sprig" aria-hidden="true"><use href="#laurel"/></svg>
-            <div class="chosen-mid">
-              <p class="chosen-name" id="chosen-name">CHOOSE YOUR PEOPLE</p>
-              <p class="chosen-cap" id="chosen-cap">Each people thrives in its own land and has its own tree of nations to become.</p>
+          <p id="people-stage-lede" hidden></p>
+          <div class="phase7-nation-layout" id="nation-layout" data-view="list">
+            <div class="phase7-nation-info">
+              <div class="chosen" id="chosen" aria-live="polite">
+                <img class="chosen-art" id="chosen-art" alt="">
+                <div class="chosen-id">
+                  <div class="chosen-flag" id="chosen-flag"></div>
+                  <div class="chosen-mid">
+                    <p class="chosen-name" id="chosen-name">CHOOSE YOUR PEOPLE</p>
+                    <p class="chosen-cap" id="chosen-cap">Each people thrives in its own land and has its own tree of nations to become.</p>
+                  </div>
+                </div>
+                <dl class="chosen-facts" id="chosen-facts"></dl>
+              </div>
+              <div id="chosen-collage"></div>
             </div>
-            <svg class="sprig r" aria-hidden="true"><use href="#laurel"/></svg>
+            <div class="cs-tabs" id="nation-tabs" role="group" aria-label="What to show">
+              <button type="button" data-view="list" aria-pressed="true">NATIONS</button>
+              <button type="button" data-view="details" aria-pressed="false" disabled>DETAILS</button>
+            </div>
+            <div class="phase7-nation-list">
+              <h3 id="featured-title">FOUNDING PEOPLES</h3>
+              <div class="people-grid" id="people-grid" role="group" aria-label="Starting peoples"></div>
+              <div class="nation-browser" id="nation-browser">
+                <h3>ALL NATIONS <small id="nation-count"></small></h3>
+                <input type="search" id="nation-search" placeholder="Search by name" aria-label="Search nations by name" autocomplete="off" enterkeyhint="search">
+                <label for="era-nation-select" class="cs-sr">BROWSE ALL NATIONS</label>
+                <select id="era-nation-select" class="cs-sr" aria-label="Browse all nations in the selected era" tabindex="-1" aria-hidden="true"></select>
+                <div id="nation-list"></div>
+              </div>
+            </div>
           </div>
-          <div id="chosen-collage"></div></div></div>
           <div class="backrow">
             <button class="btn ghost" data-back="1">BACK</button>
             <button class="btn solid" id="people-next" disabled>CHOOSE HOMELAND</button>
@@ -1142,6 +950,7 @@ body::before {
     <link rel="stylesheet" href="./src/ui/imperial_v6.css" />
     <link rel="stylesheet" href="./src/ui/campaign_battle_view.css" />
     <link rel="stylesheet" href="./src/ui/front_command.css" />
+    <link rel="stylesheet" href="./src/ui/campaign_setup.css" />
     <script src="./src/ui/media_compatibility.js"></script>
     <script type="module" src="./src/ui/main.js"></script>
   </body>

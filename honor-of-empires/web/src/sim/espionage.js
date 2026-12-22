@@ -1,3 +1,4 @@
+import { SANDBOX_TRAIT_BY_ID } from '../data/sandbox_traits.js';
 import { corruptionEffects } from './corruption.js';
 import { learnTech, canLearn } from './tech.js';
 /**
@@ -219,7 +220,7 @@ export function covertOpEligibility(state, civId, targetId, opId) {
  *  counter-intelligence hinders, a Spymaster or the council helps (spyBonus). */
 export function covertOdds(state, civId, targetId, opId) {
   const op = COVERT_OP_BY_ID[opId]; if (!op) return { success: 0, detect: 1 };
-  const bonus = spyBonus(state, civId);
+  const bonus = spyBonus(state, civId) + (state.civilizations[civId]?.customTraits || []).reduce((sum, t) => sum + (SANDBOX_TRAIT_BY_ID[t]?.covert || 0), 0);
   const net = networkLevel(state, civId, targetId), ci = op.defensive ? 0 : counterIntel(state, targetId);
   return {
     success: op.baseSuccess >= 1 ? 1 : Math.max(0.05, Math.min(0.95, op.baseSuccess + bonus + net * NETWORK.successPerLevel - ci * NETWORK.counterSuccess + (op.defensive?0:corruptionEffects(state,targetId).espionage))),
