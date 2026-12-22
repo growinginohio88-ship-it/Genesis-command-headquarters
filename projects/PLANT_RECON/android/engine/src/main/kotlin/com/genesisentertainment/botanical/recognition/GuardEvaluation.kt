@@ -10,6 +10,7 @@ import com.genesisentertainment.botanical.taxonomy.TaxonId
 class GuardEvaluation {
     data class Counts(
         val total: Int = 0,
+        val supportedCases: Int = 0,
         val accepted: Int = 0,
         val correct: Int = 0,
         val dangerousCases: Int = 0,
@@ -20,7 +21,7 @@ class GuardEvaluation {
         val unsupportedWrongIds: Int = 0,
     ) {
         private fun ratio(n: Int, d: Int): Double? = if (d == 0) null else n.toDouble() / d
-        val overallAccuracy get() = ratio(correct, total)
+        val overallAccuracy get() = ratio(correct, supportedCases)
         val acceptedAccuracy get() = ratio(correct, accepted)
         val coverage get() = ratio(accepted, total)
         val dangerousWrongIdRate get() = ratio(dangerousWrongIds, dangerousCases)
@@ -47,7 +48,7 @@ class GuardEvaluation {
         val correct = accepted && kind == TruthKind.SUPPORTED && id == truth
         val wrong = accepted && !correct
         fun n(value: Boolean) = if (value) 1 else 0
-        return Counts(c.total + 1, c.accepted + n(accepted), c.correct + n(correct),
+        return Counts(c.total + 1, c.supportedCases + n(kind == TruthKind.SUPPORTED), c.accepted + n(accepted), c.correct + n(correct),
             c.dangerousCases + n(dangerous), c.dangerousWrongIds + n(dangerous && wrong),
             c.nonTargetCases + n(kind == TruthKind.NON_TARGET),
             c.nonTargetWrongIds + n(kind == TruthKind.NON_TARGET && wrong),
