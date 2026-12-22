@@ -180,7 +180,7 @@ html body #game.imperial-prototype .sheet #sheet-b .gc-meta{color:var(--v6-ink-s
 html body #game.imperial-prototype .sheet #sheet-b .rs-now b.why{color:#f3dfb4!important;font-size:13px}
 html body #game.imperial-prototype .sheet #sheet-b .rs-now{color:#f3e6c8}
 html body #game.imperial-prototype .sheet #sheet-b :is(.faith-name,.phase7-faith-head,.religion-head) {color:var(--v6-ink)!important;text-shadow:none!important}
-html body #game.imperial-prototype .modal .engagement-modal :is(.eng-side b,.eng-side strong,.eng-name){color:var(--v6-ink)!important;text-shadow:none!important}
+html body #game.imperial-prototype .modal .engagement-modal:not(.hoe-combat-deck) :is(.eng-side b,.eng-side strong,.eng-name){color:var(--v6-ink)!important;text-shadow:none!important}
 html body #game.imperial-prototype .sheet #sheet-b{font-size:14px;color:var(--v6-ink)}
 html body #game.imperial-prototype .sheet #sheet-b small{font-size:12px}
 
@@ -272,9 +272,9 @@ html body #game.imperial-prototype .campaign-menu-flyout [data-menu-action].gold
 }
 
 /* ---------- Light popups: dark ink, never pale gold ---------- */
-html body #game.imperial-prototype .modal .card:not(.hoe-event-modal) b{color:var(--v6-ink)}
+html body #game.imperial-prototype .modal .card:not(.hoe-event-modal):not(.hoe-combat-deck) b{color:var(--v6-ink)}
 html body #game.imperial-prototype .modal .card:not(.hoe-event-modal) :is(small,span){opacity:1}
-html body #game.imperial-prototype .modal .card:not(.hoe-event-modal) small{font-size:12px}
+html body #game.imperial-prototype .modal .card:not(.hoe-event-modal):not(.hoe-combat-deck) small{font-size:12px}
 html body #game.imperial-prototype :is(.modal .card:not(.hoe-event-modal),.sheet #sheet-b) span[style*="#4ade80"]{color:var(--v6-good)!important}
 html body #game.imperial-prototype .modal .card:not(.hoe-event-modal) :is(.act,h2) b{color:inherit}
 
@@ -287,3 +287,14 @@ html body #game.imperial-prototype .modal .card:not(.hoe-event-modal) :is(.act,h
 }
 html body #game.imperial-prototype .modal .card:not(.hoe-event-modal) :is(.eng-phase-step,.eng-phase-brief) :is(b,small,span){color:inherit}
 html body #game.imperial-prototype .modal .card:not(.hoe-event-modal) .eng-phase-step:not(.current){color:#e8e0cc}
+
+/* ---------- Battle report: the dark theatre keeps light ink, the parchment banner dark ink ---------- */
+html body #game.imperial-prototype .modal .battle-modal .battle-theater{--ink:#f6ead0;--ink-dim:#e2d3b0;--ink-faint:#d9c9a4;--gold-200:#ffe7b0;--gold-300:#f3d391;color:#f6ead0}
+html body #game.imperial-prototype .modal .card.battle-modal:not(.hoe-event-modal) .battle-theater :is(b,small,.bt-vs,.bt-nums,.bt-side-label,.bt-ground-label,.bt-gen span){color:#f6ead0!important;text-shadow:none!important}
+html body #game.imperial-prototype .modal .card.battle-modal:not(.hoe-event-modal) .battle-theater .bt-nums .att{color:#9fd4ff!important}
+html body #game.imperial-prototype .modal .card.battle-modal:not(.hoe-event-modal) .battle-theater .bt-nums .def{color:#ffb3a5!important}
+html body #game.imperial-prototype .modal .battle-modal .battle-theater :is(.bt-side-label,.bt-ground-label,.bt-gen span){font-size:12px;letter-spacing:.06em}
+html body #game.imperial-prototype .modal .battle-modal .bt-nums{gap:8px;font-size:14px}
+html body #game.imperial-prototype .modal .battle-modal .bt-strength>div{min-width:0}
+html body #game.imperial-prototype .modal .battle-modal .bb-meta{color:var(--v6-ink)!important;text-shadow:none!important;font-size:13px}
+html body #game.imperial-prototype .modal .battle-modal .bb-mon{color:#7a4f0e!important;text-shadow:none!important}

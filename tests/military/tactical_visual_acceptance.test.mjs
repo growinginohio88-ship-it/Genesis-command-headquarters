@@ -15,16 +15,16 @@ test('actual battle markup uses original approved artwork and only displays reco
  const s={civilizations:{a:{eraId:'industrial'},b:{eraId:'industrial'}},research:{a:{known:['archery']},b:{known:['archery']}}};
  const a=[{owner:'a',units:{archers:3}}],b=[{owner:'b',units:{archers:3}}];
  const clean=renderTacticalVisual(s,{},a,b,false);
- assert.match(clean,/bg_land_industrial\.webp/);assert.doesNotMatch(clean,/fw_trench_/);
+ assert.match(clean,/bg_land_industrial\.webp/);assert.doesNotMatch(clean,/fw_trench_|works\/trench_/);
  const engagement={territoryId:'test-trench',defenderId:'b',visualCues:{trenches:2},lastRound:{phase:'offensive'}};
- assert.doesNotMatch(renderTacticalVisual(s,engagement,a,b,false),/fw_trench_/,'a visual hint must not invent trenches');
+ assert.doesNotMatch(renderTacticalVisual(s,engagement,a,b,false),/fw_trench_|works\/trench_/,'a visual hint must not invent trenches');
  s.territories={'test-trench':{owner:'b',fieldWorks:{trenches:2}}};
  const fortified=renderTacticalVisual(s,engagement,a,b,false);
- assert.match(fortified,/fw_trench_reinforced\.webp/);assert.match(fortified,/fx_arrow_volley\.webp/);assert.doesNotMatch(fortified,/<animate/);
+ assert.match(fortified,/bc06\/works\/trench_zigzag\.webp/);assert.match(fortified,/bc06\/works\/trench_revetment\.webp/);assert.match(fortified,/fx_arrow_impact\.webp/);assert.doesNotMatch(fortified,/<animate/);
 });
 
-test('eligible ancient infantry displays the approved transparent atlas',()=>{
+test('eligible ancient infantry displays the approved Alpha 1.1 miniature',()=>{
  const s={civilizations:{a:{eraId:'ancient',cultureId:'woodland'}},research:{a:{known:['archery','bronze_working','spear_making','hunting']}}};
  const html=renderTacticalVisual(s,{attackerId:'a'},[{owner:'a',units:{militia:3}}],[],false);
- assert.match(html,/bg_land_ancient/);assert.match(html,/hoe-army-culture-atlas\.webp/);
+ assert.match(html,/bg_land_ancient/);assert.match(html,/bc06\/miniatures\/land\/land_ancient_spear\.webp/);
 });

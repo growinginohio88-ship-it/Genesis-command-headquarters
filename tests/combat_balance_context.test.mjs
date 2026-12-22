@@ -40,11 +40,11 @@ test('Battle presentation shows constructed trenches on the initial screen, and 
  const a=[s.armies['lab-blue']],b=[s.armies['lab-red']];
  const view=campaignBattleView(s,e,a,b,lab.playerId);
  assert.equal(view.domain,'trench');
- assert.match(renderCampaignBattle(view),/stroke="#292921"/);
+ assert.match(renderCampaignBattle(view),/works\/trench_zigzag\.webp/);
  s.territories[lab.target].fieldWorks.trenches=0;e.visualCues={trenches:2};
  const after=campaignBattleView(s,e,a,b,lab.playerId);
  assert.equal(after.domain,'land');
- assert.doesNotMatch(renderCampaignBattle(after),/stroke="#292921"/);
+ assert.doesNotMatch(renderCampaignBattle(after),/works\/trench_/);
 });
 test('Specialist naval tactics require corresponding vessels and researched weapons, air groups cannot use land tactics',()=>{
  const s=state();

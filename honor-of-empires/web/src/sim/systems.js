@@ -390,6 +390,14 @@ function airCombatMults(s, tid, a, b, au = null, bu = null, naval = false) {
   result.attacker=Math.min(1.55,result.attacker);result.defender=Math.min(1.55,result.defender);
   return {...result, attackerPower: A, defenderPower: B, attackerUnmanned:aAir.unmanned, defenderUnmanned:bAir.unmanned, attackerMission:mission(a), defenderMission:mission(b)};
 }
+/** The fighters a base sends up, by unit: recorded with the report so the battle screen shows what really flew. */
+function fightersAtBase(s, civId, base) {
+  const out={},city=s.cities?.[base.id],eligible=id=>{const u=UNIT_BY_ID[id];return u?.air&&airRoleProfile(u).fighter&&(!u.requires||knows(s,civId,u.requires));};
+  const add=units=>{for(const [id,n] of Object.entries(units||{}))if(n>0&&eligible(id))out[id]=(out[id]||0)+n;};
+  if(city&&!city.ruins&&!city.siege&&s.territories[base.id]?.owner===civId)add(city.garrison);
+  for(const a of Object.values(s.armies||{}))if(a.owner===civId&&a.territoryId===base.id&&(!isAirGroup(a)||canRebaseAirGroup(s,a,a.territoryId)))add(a.units);
+  return out;
+}
 function applyFighterLossAtBase(s, civId, base, lossShare, r) {
   if (lossShare <= 0) return {lost:0,unmanned:0,wings:0};
   let lost=0,unmanned=0,wings=0;
@@ -443,10 +451,11 @@ function airCombatUpdates(s, r) {
       const bPower = bBase.fight * (bMission.airAtMult || 1) * (bBase.radar || 1);
       const aLossShare = airCombatLossShare(aPower, bPower, AIR.fighterLoss);
       const bLossShare = airCombatLossShare(bPower, aPower, AIR.fighterLoss);
+      const seen = s.civilizations[aCiv]?.isPlayer || s.civilizations[bCiv]?.isPlayer, forceA = seen && fightersAtBase(s, aCiv, aBase), forceB = seen && fightersAtBase(s, bCiv, bBase);
       const lostA = applyFighterLossAtBase(s, aCiv, aBase, aLossShare, r);
       const lostB = applyFighterLossAtBase(s, bCiv, bBase, bLossShare, r);
       if (s.civilizations[aCiv]?.isPlayer || s.civilizations[bCiv]?.isPlayer) {
-        s.airBattleReports.push({turn:s.turn,attackerId:aCiv,defenderId:bCiv,attackerEra:s.civilizations[aCiv]?.eraId,defenderEra:s.civilizations[bCiv]?.eraId,territoryId:aBase.id,opposingBaseId:bBase.id,attackerPower:Math.round(aPower),defenderPower:Math.round(bPower),attackerMission:aMission.id,defenderMission:bMission.id,attackerLost:lostA.lost,defenderLost:lostB.lost,attackerLostWings:lostA.wings,defenderLostWings:lostB.wings,attackerUnmannedLost:lostA.unmanned,defenderUnmannedLost:lostB.unmanned,attackerUnmannedPower:(aBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),defenderUnmannedPower:(bBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),phases:['air_detection','air_interception','air_engagement','air_recovery']});
+        s.airBattleReports.push({turn:s.turn,attackerId:aCiv,defenderId:bCiv,attackerEra:s.civilizations[aCiv]?.eraId,defenderEra:s.civilizations[bCiv]?.eraId,territoryId:aBase.id,opposingBaseId:bBase.id,attackerPower:Math.round(aPower),defenderPower:Math.round(bPower),attackerMission:aMission.id,defenderMission:bMission.id,attackerLost:lostA.lost,defenderLost:lostB.lost,attackerLostWings:lostA.wings,defenderLostWings:lostB.wings,attackerUnmannedLost:lostA.unmanned,defenderUnmannedLost:lostB.unmanned,attackerUnmannedPower:(aBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),defenderUnmannedPower:(bBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),attackerForce:forceA,defenderForce:forceB,attackerForceAfter:fightersAtBase(s,aCiv,aBase),defenderForceAfter:fightersAtBase(s,bCiv,bBase),phases:['air_detection','air_interception','air_engagement','air_recovery']});
         if(s.airBattleReports.length>50) s.airBattleReports.shift();
       }
       if (lostA.lost + lostB.lost > 0 && (s.civilizations[aCiv]?.isPlayer || s.civilizations[bCiv]?.isPlayer)) {
@@ -1840,6 +1849,25 @@ function retreat(s, a, preferredTarget = null, { lossScale = 1, pursued: pursued
   a.units = {}; releaseGeneral(s, a); delete s.armies[a.id];
   return null;
 }
+/** What one turn of siege does to a city: walls battered and stores eaten. The siege screen shows the same figures.
+ *  Later eras count turns in months, so a turn never does less than a season's work on walls and stores. */
+function siegeRates(s, t, city, besiegers) {
+  const pace = clamp(years(s, t.owner) / paceMult(s) / 2, SIEGE.minTurnWork, 2), general = gpOf(s, besiegers[0]);
+  const engines = Object.entries(merge(besiegers)).reduce((n, [u, k]) => n + (UNIT_BY_ID[u]?.siege ? k : 0), 0);
+  const gTrait = general ? (GREAT_PERSON_TRAITS.find(x => x.id === general.trait)?.general?.siege || 0) : 0;
+  const dmg = city.walls ? (SIEGE.wallDamageBase + SIEGE.wallDamagePerEngine * engines) / city.walls * pace * (1 + gTrait / 100) : 0;
+  const cut = t.blockadedBy || (t.orbitalBlockadeUntil || 0) > (s.turn || 0), bySea = hasHarbor(s, t.id) && !cut;
+  const eat = (3 + t.pop * 0.15) * pace * (bySea ? SIEGE.seaSupplyMult : cut ? SIEGE.blockadeMult : 1);
+  return { engines, dmg, eat, bySea };
+}
+/** Turns until the walls break and until the city starves, for the commander of either side. */
+export function siegeOutlook(s, tid) {
+  const t = s.territories?.[tid], city = s.cities?.[tid], by = city?.siege?.by;
+  const besiegers = by ? Object.values(s.armies || {}).filter(a => a.owner === by && a.territoryId === tid && !isFleet(a) && !isAirGroup(a)) : [];
+  if (!besiegers.length) return null;
+  const { engines, dmg, eat, bySea } = siegeRates(s, t, city, besiegers), wall = city.walls ? city.wallHp ?? 100 : 0;
+  return { engines, bySea, wallTurns: wall > 0 && dmg > 0 ? Math.ceil(wall / dmg) : 0, foodTurns: Math.max(1, Math.ceil((city.foodStore ?? foodStoreCap(city)) / Math.max(0.01, eat))) };
+}
 /**
  * Taking a city.
  *  - No walls (Ancient and Bronze Age cities): the attackers storm it at once against the garrison
@@ -1902,13 +1930,8 @@ function siegeTurn(s, t, city, besiegers, r) {
     return;
   }
   // a proper siege: batter the walls, starve the city
-  const engines = Object.entries(au).reduce((n, [u, k]) => n + (UNIT_BY_ID[u]?.siege ? k : 0), 0);
-  const gTrait = gpOf(s, besiegers[0]) ? (GREAT_PERSON_TRAITS.find(x => x.id === gpOf(s, besiegers[0]).trait)?.general?.siege || 0) : 0;
-  const dmg = (SIEGE.wallDamageBase + SIEGE.wallDamagePerEngine * engines) / city.walls * clamp(y / 2, 0.5, 2) * (1 + gTrait / 100);
+  const { dmg, eat } = siegeRates(s, t, city, besiegers);
   city.wallHp = Math.max(0, (city.wallHp ?? 100) - dmg);
-  const orbitalBlockaded = (t.orbitalBlockadeUntil || 0) > (s.turn || 0);
-  const supplied = hasHarbor(s, t.id) && !t.blockadedBy && !orbitalBlockaded;
-  const eat = (3 + t.pop * 0.15) * clamp(y / 2, 0.5, 2) * (supplied ? SIEGE.seaSupplyMult : (t.blockadedBy || orbitalBlockaded) ? SIEGE.blockadeMult : 1);
   city.foodStore = (city.foodStore ?? foodStoreCap(city)) - eat;
   city.damage = Math.min(100, (city.damage || 0) + 2);
   // R10: disease and short rations thin the besieging camp. Staying in supply, medical support and a

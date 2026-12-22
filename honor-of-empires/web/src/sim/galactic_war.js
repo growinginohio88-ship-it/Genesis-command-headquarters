@@ -156,6 +156,15 @@ export function orbitalFleetPower(state, civId) {
   return Math.round(power);
 }
 
+/** Every orbital craft a nation has in service, by unit (recorded with the report for the battle screen). */
+function orbitalForce(state, civId) {
+  const out={},add=units=>{for(const [id,n] of Object.entries(units||{}))if(n>0&&orbitalUnitLegal(state,civId,id))out[id]=(out[id]||0)+n;};
+  for(const army of Object.values(state.armies||{}))if(army.owner===civId)add(army.units);
+  for(const city of Object.values(state.cities||{}))if(state.territories?.[city.territoryId]?.owner===civId)add(city.garrison);
+  for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn)add(col.units);
+  return out;
+}
+
 function applyOrbitalUnitLoss(state,civId,holder, unitsKey, share) {
   const units = holder?.[unitsKey];
   if (!units) return;
@@ -207,6 +216,7 @@ export function resolveOrbitalEngagements(state, newsFn = null) {
       const round=(previous?.round||0)+1;
       const phase=domainPhase('orbital',round), intensity=engagementPhaseIntensity(phase);
       const total=powerA+powerB;
+      const seen=state.civilizations[a.id]?.isPlayer||state.civilizations[b.id]?.isPlayer,forceA=seen&&orbitalForce(state,a.id),forceB=seen&&orbitalForce(state,b.id);
       const lossA=(0.025+0.12*(powerB/total))*intensity;
       const lossB=(0.025+0.12*(powerA/total))*intensity;
       for (const army of Object.values(state.armies || {})) {
@@ -232,6 +242,7 @@ export function resolveOrbitalEngagements(state, newsFn = null) {
         attackerLossShare: Number(lossA.toFixed(3)),
         defenderLossShare: Number(lossB.toFixed(3)),
         winnerId,
+        ...(seen?{attackerForce:forceA,defenderForce:forceB,attackerForceAfter:orbitalForce(state,a.id),defenderForceAfter:orbitalForce(state,b.id)}:{}),
       };
       state.orbitalBattleReports.push(report);
       if (state.orbitalBattleReports.length > 50) state.orbitalBattleReports.splice(0, state.orbitalBattleReports.length - 50);

@@ -1,27 +1,62 @@
 // BC-06 original art: game-state-driven tokens, not separate combat simulation.
 const root='./src/assets/combat/bc06/';
-const eraRoles={ancient:['spear','sword','bow','chariot','siege','support'],bronze:['spear','sword','bow','chariot','siege','support'],iron:['spear','heavy_infantry','bow','cavalry','siege','support'],medieval:['spear','heavy_infantry','crossbow','cavalry','siege','support'],renaissance:['pike','musket','skirmisher','cavalry','cannon','support'],industrial:['rifle','trench_infantry','machinegun','armor','artillery','support'],modern:['rifle','mechanized','special_infantry','armor','artillery','support'],future:['infantry','powered_infantry','drone','mech','energy_artillery','support']};
-// Alpha 1.1: use specialists only for explicitly identified unit types.
-const SPECIALISTS={
- land:{landship_tank:'industrial_landship',railway_gun:'industrial_rail_gun',hover_tank:'future_hover_tank',stealth_hover_tank:'future_hover_tank'},
- naval:{fleet_carrier_i:'early_carrier',uboat_wolfpack:'uboat',supercarrier:'supercarrier',missile_cruiser:'missile_cruiser',railgun_cruiser:'railgun_cruiser',laser_frigate:'laser_frigate',cloaked_sub_cruiser:'cloaked_sub',attack_submarine:'attack_sub',nuclear_sub:'attack_sub',nuclear_submarine:'attack_sub'},
- air:{zeppelin_bomber:'zeppelin',stealth_fighter:'stealth_fighter',stealth_bomber:'stealth_bomber',gunship_ac130:'gunship',orbital_gunship:'gunship'},
- orbital:{carrier_dreadnought:'carrier',orbital_carrier:'carrier'}
+// Every unit's picture: exceptions by name, then the unit's own role. Names are never guessed from fragments
+// ("bannermen" are not cavalry, a "log ram crew" is not a spearman).
+const LAND_ART={
+ ancient:{spear:'spear',inf:'spear',ranged:'bow',cav:'chariot',lightcav:'chariot',siege:'siege',art:'siege',support:'support'},
+ bronze:{spear:'spear',inf:'sword',ranged:'bow',cav:'chariot',lightcav:'chariot',siege:'siege',art:'siege',support:'support'},
+ iron:{spear:'spear',inf:'heavy_infantry',ranged:'bow',cav:'cavalry',lightcav:'cavalry',elephant:'cavalry',siege:'siege',art:'siege',support:'support'},
+ medieval:{spear:'spear',inf:'heavy_infantry',ranged:'crossbow',cav:'cavalry',lightcav:'cavalry',siege:'siege',art:'siege',support:'support'},
+ renaissance:{spear:'pike',inf:'musket',ranged:'musket',cav:'cavalry',lightcav:'cavalry',siege:'cannon',art:'cannon',support:'support'},
+ industrial:{spear:'rifle',inf:'rifle',ranged:'rifle',cav:'cavalry',lightcav:'armor',siege:'artillery',art:'artillery',armor:'armor',at:'artillery',aa:'artillery',support:'support'},
+ modern:{spear:'rifle',inf:'rifle',ranged:'special_infantry',cav:'mechanized',lightcav:'mechanized',siege:'artillery',art:'artillery',armor:'armor',at:'special_infantry',aa:'artillery',support:'support'},
+ future:{spear:'infantry',inf:'infantry',ranged:'infantry',cav:'hover_tank',lightcav:'powered_infantry',siege:'energy_artillery',art:'energy_artillery',armor:'mech',at:'energy_artillery',aa:'energy_artillery',support:'support'}
 };
+const LAND_BY_ID={
+ swordsmen:'sword',obsidian_warriors:'sword',clan_guard:'sword',war_band_champions:'sword',copper_axemen:'sword',sea_peoples_raiders:'spear',sacred_zealots:'spear',
+ celtic_berserkers:'spear',iron_auxiliaries:'spear',fire_lancers:'spear',mountain_clansmen:'spear',castle_garrison:'spear',
+ musket_square:'musket',light_jaegers:'skirmisher',voltigeurs:'skirmisher',colonial_militia:'skirmisher',mercenary_company:'pike',
+ trench_infantry:'trench_infantry',stormtroopers:'trench_infantry',flamethrower_squad:'trench_infantry',flamethrower_team:'trench_infantry',sniper_detachment:'trench_infantry',
+ machine_gun_company:'machinegun',trench_mortar_team:'artillery',mortar_company:'artillery',tank_destroyer:'armor',armored_train:'armor',aa_halftrack:'armor',landship_tank:'landship',railway_gun:'rail_gun',railway_siege_gun:'rail_gun',
+ mech_infantry:'mechanized',ifv_brigade:'mechanized',special_forces:'special_infantry',sas_tier1:'special_infantry',mountain_commando:'special_infantry',manpads_team:'special_infantry',manpads_ad_team:'special_infantry',
+ powered_armour:'powered_infantry',heavy_exo_guard:'powered_infantry',odst_troopers:'powered_infantry',cyber_shock_troops:'powered_infantry',auto_combat_mechs:'mech',hover_tank:'hover_tank',stealth_hover_tank:'hover_tank',swarm_flak:'drone',siege_mech:'mech'
+};
+const SEA_ART={
+ trireme:'heavy_galley',quinquereme:'heavy_galley',heavy_quinquereme:'heavy_galley',dromon:'heavy_galley',galley_fuste:'galley',longship:'galley',
+ galleon:'ship_of_line',ship_of_the_line:'ship_of_line',battleship:'battleship',submarine:'submarine',uboat_wolfpack:'uboat',ironclad:'ironclad',troopship_convoy:'ironclad',armoured_cruiser:'cruiser',battlecruiser:'battleship',fleet_carrier_i:'early_carrier',
+ missile_cruiser:'missile_cruiser',aegis_cruiser:'missile_cruiser',nuclear_sub:'attack_sub',attack_submarine:'attack_sub',nuclear_submarine:'attack_sub',supercarrier:'supercarrier',amphib_assault_ship:'carrier',
+ railgun_cruiser:'railgun_cruiser',void_dreadnought:'railgun_cruiser',laser_frigate:'laser_frigate',cloaked_sub_cruiser:'cloaked_sub',carrier_dreadnought:'supercarrier'
+};
+const AIR_ART={
+ biplane_fighter:'early_biplane',recon_biplane:'recon',zeppelin_bomber:'zeppelin',interceptor_jet:'early_jet',torpedo_bomber:'prop_bomber',cas_wing:'multirole_jet',multirole_jet:'multirole_jet',stealth_fighter:'stealth_fighter',stealth_bomber:'stealth_bomber',strategic_bomber:'strategic_bomber',gunship_ac130:'gunship',orbital_gunship:'gunship'
+};
+const SEA_ERA={ancient:'galley',bronze:'galley',iron:'galley',medieval:'medieval_warship',renaissance:'renaissance_frigate',industrial:'destroyer',modern:'destroyer',future:'future_surface_ship'};
 export function assetFor(domain,era,role,id='',visual={}){
- id=String(id||'').toLowerCase();if(domain==='trench'||domain==='siege')domain='land';let name;
- const specialist=Object.hasOwn(SPECIALISTS[domain]||{},id)?SPECIALISTS[domain][id]:null;
- if(specialist)return root+'miniatures/'+domain+'/'+domain+'_'+specialist+'.webp';
- // Never infer firing-bay occupancy just from a trench level or defense order.
- if(domain==='land'&&visual.inFiringBay===true&&['modern','future'].includes(era)&&['line','ranged'].includes(role))return root+'miniatures/land/land_'+era+'_dug_in.webp';
- if(domain==='orbital')name=/station/.test(id)?'battlestation':/dreadnought|capital|carrier/.test(id)?'capital_ship':/cruiser/.test(id)?'cruiser':/bomber|gunship/.test(id)?'strike_craft':/fighter|drone/.test(id)?'interceptor':'escort';
- else if(domain==='naval')name=/submarine|sub_/.test(id)?'submarine':/carrier/.test(id)?'carrier':/destroyer/.test(id)?'destroyer':/battlecruiser|cruiser/.test(id)?'cruiser':/battleship/.test(id)?'battleship':/ironclad/.test(id)?'ironclad':/ship_of_line/.test(id)?'ship_of_line':/frigate/.test(id)?'renaissance_frigate':/heavy_galley|trireme/.test(id)?'heavy_galley':/galley/.test(id)?'galley':era==='future'?'future_surface_ship':era==='modern'?'destroyer':era==='industrial'?'ironclad':era==='renaissance'?'renaissance_frigate':era==='medieval'?'medieval_warship':'galley';
- else if(domain==='air')name=/drone|ucav/.test(id)?'ucav':/recon/.test(id)?'recon':/biplane/.test(id)?'early_biplane':/strategic_bomber/.test(id)?'strategic_bomber':/bomber/.test(id)?era==='industrial'?'prop_bomber':'strategic_bomber':/multirole/.test(id)?'multirole_jet':/early_jet/.test(id)?'early_jet':era==='future'?'future_fighter':era==='modern'?'modern_fighter':'prop_fighter';
- else {domain='land';era=eraRoles[era]?era:'ancient';let a=eraRoles[era];const early=['ancient','bronze','iron','medieval'].includes(era);let i=role==='support'?5:role==='artillery'?4:role==='armor'||role==='cavalry'?3:role==='ranged'?2:0;if(early&&/sword|heavy_infantry|legion|guard/.test(id))i=1;if(era==='renaissance'&&/musket|flintlock|arquebus/.test(id))i=1;if(era==='industrial'&&role==='ranged')i=0;if(era==='industrial'&&/trench/.test(id))i=1;if(era==='industrial'&&/machine_?gun/.test(id))i=2;if(era==='modern'&&role==='ranged')i=0;if(era==='modern'&&/mechani|mech_infantry|motorised|ifv/.test(id))i=1;if(era==='modern'&&/special|commando|sas_tier/.test(id))i=2;if(era==='future'&&/powered/.test(id))i=1;if(era==='future'&&/drone/.test(id))i=2;name=era+'_'+a[i];}
+ id=String(id||'').toLowerCase();if(domain==='trench'||domain==='siege')domain='land';
+ const pick=(table)=>Object.hasOwn(table,id)?table[id]:null;let name;
+ if(domain==='orbital')name=/station/.test(id)?'battlestation':/carrier/.test(id)?'carrier':/dreadnought|capital/.test(id)?'capital_ship':/cruiser/.test(id)?'cruiser':/bomber|gunship/.test(id)?'strike_craft':/fighter|drone/.test(id)?'interceptor':'escort';
+ else if(domain==='naval')name=pick(SEA_ART)||(/submarine|sub_/.test(id)?'submarine':/carrier/.test(id)?'carrier':/destroyer/.test(id)?'destroyer':/cruiser/.test(id)?'cruiser':SEA_ERA[era]||'galley');
+ else if(domain==='air')name=pick(AIR_ART)||(/drone|ucav/.test(id)?'ucav':/recon/.test(id)?'recon':/bomber/.test(id)?(era==='industrial'?'prop_bomber':'strategic_bomber'):era==='future'?'future_fighter':era==='modern'?'modern_fighter':'prop_fighter');
+ else{
+  if(role==='gunship')return root+'miniatures/air/air_gunship.webp';
+  if(id==='awacs_wing')return root+'miniatures/air/air_recon.webp';
+  if(!LAND_ART[era])era='ancient';
+  // the men a caller says are standing in a built trench; never inferred from a defence order
+  if(visual.inFiringBay===true&&['modern','future'].includes(era)&&['line','ranged'].includes(role))return root+'miniatures/land/land_'+era+'_dug_in.webp';
+  const kind=visual.unitRole||({line:'inf',ranged:'ranged',cavalry:'cav',armor:'armor',artillery:'art',support:'support'})[role]||'inf';
+  if(era==='industrial'&&kind==='cav')return root+'miniatures/land/land_renaissance_cavalry.webp';   // horsemen stayed horsemen
+  if(era==='ancient'&&kind==='siege')return root+'miniatures/land/land_ancient_siege.webp';
+  domain='land';name=era+'_'+(pick(LAND_BY_ID)||LAND_ART[era][kind]||LAND_ART[era].inf);
+  if(['ancient','bronze'].includes(era)&&name.endsWith('heavy_infantry'))name=era+'_sword';
+ }
  return root+'miniatures/'+domain+'/'+domain+'_'+name+'.webp';
 }
-export function token(domain,era,role,id,visual={}){let url=assetFor(domain,era,role,id,visual);const size=domain==='naval'?20:['air','orbital'].includes(domain)?17:13;return '<svg class="bc06-token" x="'+(-size/2)+'" y="'+(-size/2)+'" width="'+size+'" height="'+size+'" viewBox="0 0 96 96" overflow="hidden">'+(visual.animate&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'<animate attributeName="viewBox" values="0 0 96 96;96 0 96 96;192 0 96 96;288 0 96 96" calcMode="discrete" dur="0.5s" repeatCount="indefinite"/>':'')+'<image href="'+url+'" width="384" height="96"/></svg>'; }
-export function symbol(role,id='',domain='land'){const s=domain==='orbital'?'orbital':role==='ship'?/carrier/.test(id)?'carrier':/submarine/.test(id)?'submarine':'fleet':role==='air'?/drone|ucav/.test(id)?'drone':'fighter':role==='bomber'?'bomber':role==='ranged'?'ranged':role==='line'?/spear|pike/.test(id)?'spearmen':'infantry':role;return '<image href="'+root+'symbols/sym_'+s+'.svg" x="-8" y="-10" width="16" height="16"/>';}
+/** One figure from a miniature sheet, standing with its feet on 0,0 (foot = how far down the picture they are). */
+export function token(domain,era,role,id,visual={}){
+ const url=assetFor(domain,era,role,id,visual),size=visual.size||(domain==='naval'?20:['air','orbital'].includes(domain)?17:13),foot=visual.foot??.5;
+ return '<svg class="bc06-token" x="'+(-size/2)+'" y="'+(-size*foot).toFixed(2)+'" width="'+size+'" height="'+size+'" viewBox="0 0 96 96" overflow="hidden">'+(visual.animate&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'<animate attributeName="viewBox" values="0 0 96 96;96 0 96 96;192 0 96 96;288 0 96 96" calcMode="discrete" dur="0.5s" repeatCount="8"/>':'')+'<image href="'+url+'" width="384" height="96"/></svg>';
+}
+export function symbol(role,id='',domain='land'){const s=domain==='orbital'?'orbital':role==='ship'?/carrier/.test(id)?'carrier':/submarine/.test(id)?'submarine':'fleet':role==='air'?/drone|ucav/.test(id)?'drone':'fighter':role==='bomber'?'bomber':role==='ranged'?'ranged':role==='gunship'?'fighter':role==='line'?/spear|pike/.test(id)?'spearmen':'infantry':role;return '<image href="'+root+'symbols/sym_'+s+'.svg" x="-8" y="-10" width="16" height="16"/>';}
 export const sfxUrl=id=>root+'sfx/sfx_'+id+'.ogg';
 export const commandUrl=id=>root+'commands/cmd_'+id+'.svg';
 export function cues(domain,era,hit){const early=['ancient','bronze','iron','medieval'].includes(era);let list=domain==='air'?[[0,era==='industrial'?'prop_flyby':'jet_flyby'],[1.2,era==='industrial'?'flak_burst':'air_missile'],[3,'aircraft_breakaway']]:domain==='naval'?[[0,'hull_creak'],[1,early||era==='renaissance'?'sail_cannon':'naval_salvo'],[2.4,'water_impact']]:domain==='orbital'?[[0,'orbital_engine'],[1,'energy_beam'],[2.1,'energy_salvo']]:domain==='trench'?[[0,'trench_bombardment'],[1.4,'machinegun_burst'],[2.3,'artillery_fire']]:domain==='siege'?[[0,early?'arrow_volley':'artillery_fire'],[1.4,early?'melee_clash':'ground_impact']]:[[0,'march'],[1.2,early?'arrow_volley':era==='renaissance'?'musket_volley':'rifle_burst'],[2,early?'melee_clash':'artillery_fire']];if(hit)list.push([2.7,domain==='air'?'aircraft_hit':domain==='naval'?'ship_explosion':domain==='orbital'?'orbital_hull_hit':'ground_impact']);return list;}

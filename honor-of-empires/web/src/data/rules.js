@@ -610,7 +610,7 @@ export const BALANCE = {
 export const ROAD = { cost: { wood: 30, stone: 30, gold: 20 }, years: 15, stepCost: 0.5, pavedStepCost: 0.34, gold: 0.15, integration: 0.5 };
 export const TRADE = { baseRoutes: 2, perMarkets: 2, harborBonus: 1, networksBonus: 1, maxLandSteps: 30, maxSeaSteps: 40,
   base: 0.3, popSqrt: 0.08, perStep: 0.04, maxStepBonus: 15, seaMult: 1.25, roadBonus: 0.3, networksMult: 1.5 };
-export const SIEGE = { wallBonusPct: 40, wallDamageBase: 6, wallDamagePerEngine: 5, wallRepairPerTurn: 12,
+export const SIEGE = { wallBonusPct: 40, wallDamageBase: 6, wallDamagePerEngine: 5, minTurnWork: 1, wallRepairPerTurn: 12,
   foodStoreBase: 30, foodStorePerLevel: 15, granaryStore: 30, refillPerTurn: 10, seaSupplyMult: 0.4, blockadeMult: 1.5, stormPenalty: 0.75,
   // R10: disease and short rations in a besieging camp (share of men per siege turn at two years per turn);
   // tripled out of supply, cut by medical support, and avoided by ending the siege sooner.

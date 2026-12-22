@@ -45,7 +45,7 @@ test('BC06 never previews an unrecorded enemy order when the player is the defen
  const s=lab.state,e=s.activeEngagements[lab.key];
  const view=campaignBattleView(s,e,[s.armies['lab-blue']],[s.armies['lab-red']],lab.enemyId);
  const html=renderCampaignBattle(view);
- assert.match(html,/BLUE<\/b> Enemy order unknown/);
+ assert.match(html,/class="blue"><b>[^<]+<\/b> Enemy order unknown/);
 });
 test('BC06 old saves without formation records remain viewable without invented animation',()=>{
  const lab=createBattleLab({era:'modern',domain:'naval',seed:104});
@@ -67,7 +67,7 @@ test('assigned fronts and built defender trenches are rendered only from the rea
  s.territories[lab.target].fieldWorks={trenches:2};
  const view=campaignBattleView(s,e,[a],[d],lab.playerId);
  assert.equal(view.domain,'trench');
- assert.match(renderCampaignBattle(view),/stroke="#c2ac83"/);
+ assert.match(renderCampaignBattle(view),/works\/trench_/);
  delete s.fronts.test;delete s.territories[lab.target].fieldWorks;
  assert.doesNotMatch(draw(),/ov-assigned-front/);
 });
