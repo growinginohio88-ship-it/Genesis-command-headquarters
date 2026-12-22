@@ -28,6 +28,8 @@ class LiteRtRuntime internal constructor(inputWidth: Int, inputHeight: Int, mode
     constructor(manifest: ModelManifest, modelBytes: ByteArray) : this(manifest.inputWidth, manifest.inputHeight, modelBytes)
 
     private val interpreter: Interpreter
+    private val inputBuffer: ByteBuffer
+    private val outputBuffer: Array<FloatArray>
 
     init {
         val buffer = ByteBuffer.allocateDirect(modelBytes.size).order(ByteOrder.nativeOrder())
@@ -43,6 +45,8 @@ class LiteRtRuntime internal constructor(inputWidth: Int, inputHeight: Int, mode
             }
             val output = interpreter.getOutputTensor(0)
             require(output.dataType() == DataType.FLOAT32 && output.shape().size == 2 && output.shape()[0] == 1 && output.shape()[1] > 0) { "Expected float32 [1, classes] output" }
+            inputBuffer = ByteBuffer.allocateDirect(input.numBytes()).order(ByteOrder.nativeOrder())
+            outputBuffer = Array(1) { FloatArray(output.shape().last()) }
         } catch (e: Exception) {
             interpreter.close()
             throw e
@@ -55,11 +59,11 @@ class LiteRtRuntime internal constructor(inputWidth: Int, inputHeight: Int, mode
     @Synchronized
     override fun infer(input: FloatArray): FloatArray {
         require(input.size == interpreter.getInputTensor(0).numElements()) { "Incorrect input length" }
-        val inBuf = ByteBuffer.allocateDirect(input.size * 4).order(ByteOrder.nativeOrder())
-        inBuf.asFloatBuffer().put(input)
-        val out = Array(1) { FloatArray(outputSize) }
-        interpreter.run(inBuf, out)
-        return out[0]
+        inputBuffer.rewind()
+        inputBuffer.asFloatBuffer().put(input)
+        inputBuffer.rewind()
+        interpreter.run(inputBuffer, outputBuffer)
+        return outputBuffer[0].copyOf()
     }
 
     @Synchronized
