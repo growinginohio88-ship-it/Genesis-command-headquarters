@@ -69,4 +69,22 @@ class ReconGuardTest {
         }
         assertTrue(runCatching { guard.inspect(carrot, specialistState = SpecialistState.EVALUATED) }.isFailure)
     }
+
+    @Test fun pairedEvaluationSeparatesCorrectnessFromAbstention() {
+        val e = GuardEvaluation()
+        e.add(id("conium_maculatum"), GuardEvaluation.TruthKind.SUPPORTED, true, carrot,
+            guard.inspect(carrot, supportEvidence = hemlock()))
+        e.add(id("taraxacum_officinale"), GuardEvaluation.TruthKind.SUPPORTED, false, dandelion,
+            guard.inspect(dandelion))
+        e.add(null, GuardEvaluation.TruthKind.NON_TARGET, false, RecognitionOutcome.NotAPlant,
+            guard.inspect(RecognitionOutcome.NotAPlant))
+        assertEquals(.5, e.baseline.overallAccuracy!!, .0001)
+        assertEquals(.5, e.guarded.overallAccuracy!!, .0001)
+        assertEquals(.5, e.baseline.acceptedAccuracy!!, .0001)
+        assertEquals(1.0, e.guarded.acceptedAccuracy!!, .0001)
+        assertEquals(1.0, e.baseline.dangerousWrongIdRate!!, .0001)
+        assertEquals(0.0, e.guarded.dangerousWrongIdRate!!, .0001)
+        assertTrue(e.guarded.coverage!! < e.baseline.coverage!!)
+        assertNull(e.guarded.unsupportedFalseIdRate)
+    }
 }
