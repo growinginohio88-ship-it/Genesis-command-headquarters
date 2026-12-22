@@ -126,4 +126,22 @@ class ReconGuardTest {
         assertTrue(low.outcome is RecognitionOutcome.InsufficientEvidence)
         assertEquals(0, calls)
     }
+
+    @Test fun aggregateHazardAlertWithholdsUnsupportedSpeciesClaimWithoutInventingAnId() {
+        val result = guard.inspect(dandelion,
+            specialistEvidence = GuardEvidence.fromAggregateHazardAlert(true),
+            specialistState = SpecialistState.EVALUATED)
+        assertTrue(result.withheldSpecies)
+        assertTrue(result.outcome is RecognitionOutcome.Inconclusive)
+        assertTrue(result.notices.any { it.relatedTaxon == null && it.message.contains("possible hazard") })
+        assertEquals(listOf(dandelion.primary), (result.outcome as RecognitionOutcome.Inconclusive).possibilities)
+    }
+
+    @Test fun absentAggregateAlertCannotEstablishSafety() {
+        val result = guard.inspect(dandelion,
+            specialistEvidence = GuardEvidence.fromAggregateHazardAlert(false),
+            specialistState = SpecialistState.EVALUATED)
+        assertEquals(dandelion, result.outcome)
+        assertTrue(result.notices.any { it.kind == NoticeKind.DO_NOT_CONSUME_ON_APP_ID })
+    }
 }
