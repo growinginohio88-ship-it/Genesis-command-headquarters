@@ -77,3 +77,32 @@ class ResearchHazardHead private constructor(
         }
     }
 }
+
+
+/** An embedding source must be supplied by a checked research backbone integration.
+ * The older scanner's species score vector is not an embedding and cannot be substituted.
+ */
+fun interface ResearchEmbeddingSource {
+    fun embedding(image: com.genesisentertainment.botanical.evidence.EvidenceImage): ResearchEmbedding
+}
+
+data class ResearchEmbedding(val vector: FloatArray, val backboneSha256: String)
+
+/** Research adapter only. No candidate species is inferred from an aggregate threshold. */
+class EmbeddingGuardSpecialist(
+    private val head: ResearchHazardHead,
+    private val source: ResearchEmbeddingSource,
+) : GuardSpecialist {
+    override fun evaluate(images: List<com.genesisentertainment.botanical.evidence.EvidenceImage>): GuardEvidence {
+        require(images.isNotEmpty())
+        val distinct = DeepFusion.distinctIndices(images.map { it.image })
+        // Evaluate every distinct view; a positive must not hide a later incompatible embedding.
+        var alert = false
+        for (index in distinct) {
+            val embedding = source.embedding(images[index])
+            val result = head.evaluate(embedding.vector, embedding.backboneSha256)
+            alert = alert || result.alert
+        }
+        return GuardEvidence.fromAggregateHazardAlert(alert)
+    }
+}
