@@ -486,6 +486,8 @@ def main():
     ap.add_argument("--version", default="1.0.0")
     ap.add_argument("--feat-dropout", type=float, default=0.1)
     ap.add_argument("--feat-noise", type=float, default=0.1)
+    ap.add_argument("--stage", choices=("all", "fit", "finish"), default="all")
+    ap.add_argument("--checkpoint", default="checkpoint")
     a = ap.parse_args()
     if a.min_dangerous_test_images < 1:
         ap.error("--min-dangerous-test-images must be at least 1")
@@ -512,23 +514,60 @@ def main():
     family_of = torch.tensor([fid.setdefault(c["family_id"] or f"f{c['class_index']}", len(fid)) for c in classes])
     kingdom_of = torch.tensor([0 if c["kingdom"] == "plantae" else 1 for c in classes])
 
-    # ---- training set: centre views + augmented second views (training photos only)
-    X_tr, G_tr, y_tr, k_tr = X[tr], G[tr], y[tr], kingdom[tr]
-    if aug is not None:
-        a_idx, a_sp, a_gt = aug
-        ay, ak, asplit, _, _ = labels_for(classes, images, a_idx)
-        keep_aug = asplit == "train"
-        X_tr = np.concatenate([X_tr, a_sp[keep_aug]]); G_tr = np.concatenate([G_tr, a_gt[keep_aug]])
-        y_tr = np.concatenate([y_tr, ay[keep_aug]]); k_tr = np.concatenate([k_tr, ak[keep_aug]])
-        report["data"]["augmented_training_views"] = int(keep_aug.sum())
-    print(f"training rows (incl. augmented views): {len(y_tr):,}", flush=True)
-    # ---- species head
-    head, val_top1 = train_head(X_tr, y_tr, X[va], y[va], n + 2, a.epochs, a.lr, a.wd, a.smoothing, tag="species",
-                                dropout=a.feat_dropout, noise=a.feat_noise)
+    # Bind checkpoints to the exact manifest and all embedding shard bytes.
+    fingerprint = hashlib.sha256()
+    for name in ("classes.csv", "images.csv", "stats.json", "geo_counts.csv"):
+        p = os.path.join(a.manifest, name)
+        if os.path.isfile(p):
+            fingerprint.update(name.encode()); fingerprint.update(sha256(p).encode())
+    for p in sorted(glob.glob(os.path.join(a.shards, "**", "shard_*.*"), recursive=True)):
+        fingerprint.update(os.path.basename(p).encode()); fingerprint.update(sha256(p).encode())
+    binding = fingerprint.hexdigest()
+    checkpoint = os.path.join(a.checkpoint, "heads.pt")
+    if a.stage == "finish":
+        state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+        if state["binding"] != binding or state["version"] != a.version:
+            raise RuntimeError("Checkpoint does not match exact input artifacts/version")
+        head = Head(X.shape[1], n + 2, np.zeros(X.shape[1], np.float32), np.ones(X.shape[1], np.float32))
+        gate_head = Head(G.shape[1], 3, np.zeros(G.shape[1], np.float32), np.ones(G.shape[1], np.float32))
+        head.load_state_dict(state["species"]); gate_head.load_state_dict(state["gate"])
+        head.eval(); gate_head.eval()
+        val_top1, gate_val = state["val_top1"], state["gate_val"]
+        report["data"]["augmented_training_views"] = state["augmented_views"]
+    else:
+        # ---- training set: centre views + augmented second views (training photos only)
+        X_tr, G_tr, y_tr, k_tr = X[tr], G[tr], y[tr], kingdom[tr]
+        if aug is not None:
+            a_idx, a_sp, a_gt = aug
+            ay, ak, asplit, _, _ = labels_for(classes, images, a_idx)
+            keep_aug = asplit == "train"
+            X_tr = np.concatenate([X_tr, a_sp[keep_aug]]); G_tr = np.concatenate([G_tr, a_gt[keep_aug]])
+            y_tr = np.concatenate([y_tr, ay[keep_aug]]); k_tr = np.concatenate([k_tr, ak[keep_aug]])
+            report["data"]["augmented_training_views"] = int(keep_aug.sum())
+        print(f"training rows (incl. augmented views): {len(y_tr):,}", flush=True)
+        # ---- species head
+        head, val_top1 = train_head(X_tr, y_tr, X[va], y[va], n + 2, a.epochs, a.lr, a.wd, a.smoothing, tag="species",
+                                    dropout=a.feat_dropout, noise=a.feat_noise)
+        # ---- gate head (3 trained classes, 4th fixed)
+        gate_head, gate_val = train_head(G_tr, k_tr, G[va], kingdom[va], 3, max(8, a.epochs // 2), a.lr, a.wd, 0.05, tag="gate",
+                                         dropout=a.feat_dropout, noise=a.feat_noise)
+
+        os.makedirs(a.checkpoint, exist_ok=True)
+        torch.save({"binding": binding, "version": a.version,
+                    "species": head.state_dict(), "gate": gate_head.state_dict(),
+                    "val_top1": val_top1, "gate_val": gate_val,
+                    "augmented_views": report["data"].get("augmented_training_views", 0)}, checkpoint + ".tmp")
+        os.replace(checkpoint + ".tmp", checkpoint)
+        print("Saved trained heads before calibration or conversion", flush=True)
+        del X_tr, G_tr, y_tr, k_tr
+        if aug is not None:
+            del a_idx, a_sp, a_gt, ay, ak, asplit, keep_aug
+    del aug
+    import gc
+    gc.collect()
+    if a.stage == "fit":
+        return
     Pva, Pte = probs(head, X[va]), probs(head, X[te])
-    # ---- gate head (3 trained classes, 4th fixed)
-    gate_head, gate_val = train_head(G_tr, k_tr, G[va], kingdom[va], 3, max(8, a.epochs // 2), a.lr, a.wd, 0.05, tag="gate",
-                                     dropout=a.feat_dropout, noise=a.feat_noise)
 
     def gate_probs(x):
         lg = []
@@ -538,6 +577,8 @@ def main():
                 lg.append(F.softmax(torch.cat([l, torch.full_like(l[:, :1], -30.0)], 1), 1))
         return torch.cat(lg)
     GPva, GPte = gate_probs(G[va]), gate_probs(G[te])
+    del X, G
+    gc.collect()
 
     # gate thresholds: strictest minimum that keeps >= 98% of val plant/fungus photos passing with the right kingdom
     gate_th = {"minimum": 0.5, "margin": 0.2}
@@ -679,6 +720,13 @@ def main():
     print(json.dumps(danger, indent=1)[:6000], flush=True)
     print("PRODUCTION ELIGIBILITY", json.dumps(eligibility, indent=1), flush=True)
 
+    # Save evaluation independently of converter success.
+    with open(os.path.join(a.out, "eval_report_pre_export.json"), "w") as f:
+        json.dump(report, f, indent=2, default=str)
+    del Pva, Pte, P_t
+    if presence:
+        del Pg, Wva, Wte, Pva_g, Pte_g, Pt_g
+    gc.collect()
     # ---- export
     import timm
     try:
