@@ -24,7 +24,7 @@ def export(source, out):
     if r.get("status") != "evaluated" or any(r["missing_labels"].values()):
         raise ValueError("incomplete evaluation")
     labels = r["labels"]
-    threshold = float(r["threshold"])
+    threshold = float(np.float32(r["threshold"]))
     backbone = r["backbone_sha256"]
     if not 0 < threshold <= 1 or len(backbone) != 64 or len(labels) != len(set(labels)) or not SPECIAL <= set(labels):
         raise ValueError("invalid metadata")
@@ -63,6 +63,10 @@ def export(source, out):
             "held_out_test":r["held_out_test"],"validation":r["validation"]}
     (out/"hazard_head_manifest.json").write_text(json.dumps(meta,indent=2,allow_nan=False))
     (out/"numeric_parity.json").write_text(json.dumps(rows,allow_nan=False))
+    lines = [sha(payload)+"\t"+backbone]
+    for row in rows:
+        lines.append("\t".join([str(row["hazard_score"]), str(row["alert"]).lower(), row["top_label"]] + [str(v) for v in row["embedding"]]))
+    (out/"numeric_parity.tsv").write_text("\n".join(lines)+"\n",encoding="utf-8")
     print("Research head bytes:",len(payload))
     print("Held-out:",json.dumps({k:v for k,v in r["held_out_test"].items() if k!="by_label"}))
     return meta
