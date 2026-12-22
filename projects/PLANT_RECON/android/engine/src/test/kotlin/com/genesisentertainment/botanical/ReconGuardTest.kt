@@ -1,0 +1,72 @@
+package com.genesisentertainment.botanical
+
+import com.genesisentertainment.botanical.Fixtures.id
+import com.genesisentertainment.botanical.recognition.*
+import com.genesisentertainment.botanical.safety.NoticeKind
+import com.genesisentertainment.botanical.taxonomy.LabelMap
+import org.junit.Assert.*
+import org.junit.Test
+
+class ReconGuardTest {
+    private val guard = ReconGuard(Fixtures.taxonomy, Fixtures.safety)
+    private val labels = LabelMap.parse(Fixtures.LABELS)
+    private val carrot = RecognitionOutcome.Identified(Candidate(id("daucus_carota"), .85f),
+        MatchStrength.CLOSE_MATCH, emptyList())
+    private val dandelion = RecognitionOutcome.Identified(Candidate(id("taraxacum_officinale"), .9f),
+        MatchStrength.CLOSE_MATCH, emptyList())
+    private fun hemlock() = GuardEvidence.fromScores(floatArrayOf(.65f,.15f,.03f,.03f,.04f,.05f,.05f), labels, .2f)
+
+    @Test fun retainsExistingResultWithoutNewEvidence() {
+        val result = guard.inspect(dandelion)
+        assertEquals(dandelion, result.outcome)
+        assertFalse(result.withheldSpecies)
+        assertEquals(SpecialistState.NOT_INSTALLED, result.specialistState)
+        assertTrue(result.notices.any { it.kind == NoticeKind.DO_NOT_CONSUME_ON_APP_ID })
+    }
+
+    @Test fun hazardousSupportEvidenceCanWithholdWrongSpecies() {
+        val result = guard.inspect(carrot, supportEvidence = hemlock())
+        assertTrue(result.withheldSpecies)
+        assertTrue(result.outcome is RecognitionOutcome.Inconclusive)
+        assertTrue(result.notices.any {
+            it.relatedTaxon == id("conium_maculatum") &&
+                it.kind == NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE
+        })
+        assertEquals(listOf(carrot.primary), (result.outcome as RecognitionOutcome.Inconclusive).possibilities)
+    }
+
+    @Test fun specialistCannotPromoteAnUncertainResult() {
+        val baseline = RecognitionOutcome.Inconclusive(emptyList())
+        val result = guard.inspect(baseline, specialistEvidence = hemlock(),
+            specialistState = SpecialistState.EVALUATED)
+        assertEquals(baseline, result.outcome)
+        assertTrue(result.notices.any { it.relatedTaxon == id("conium_maculatum") })
+    }
+
+    @Test fun neverOverridesRejectionOrUnavailableModel() {
+        val states = listOf(RecognitionOutcome.NotAPlant, RecognitionOutcome.Unsupported,
+            RecognitionOutcome.ModelUnavailable(UnavailableReason.NO_MODEL_INSTALLED, "missing"))
+        for (baseline in states) {
+            val result = guard.inspect(baseline, specialistEvidence = hemlock(),
+                specialistState = SpecialistState.EVALUATED)
+            assertEquals(baseline, result.outcome)
+            assertFalse(result.withheldSpecies)
+            assertTrue(result.notices.none { it.relatedTaxon != null })
+        }
+    }
+
+    @Test fun specialistFailureDoesNotImplySafety() {
+        val result = guard.inspect(dandelion, specialistState = SpecialistState.UNAVAILABLE)
+        assertEquals(dandelion, result.outcome)
+        assertTrue(result.notices.any { it.kind == NoticeKind.DO_NOT_CONSUME_ON_APP_ID })
+    }
+
+    @Test fun rejectsInvalidVectorsAndMissingSpecialistEvidence() {
+        val invalid = listOf(floatArrayOf(Float.NaN,0f,0f,0f,0f,0f,1f),
+            floatArrayOf(.9f,.9f,0f,0f,0f,0f,0f), floatArrayOf(1f))
+        for (scores in invalid) {
+            assertTrue(runCatching { GuardEvidence.fromScores(scores, labels, .2f) }.isFailure)
+        }
+        assertTrue(runCatching { guard.inspect(carrot, specialistState = SpecialistState.EVALUATED) }.isFailure)
+    }
+}
