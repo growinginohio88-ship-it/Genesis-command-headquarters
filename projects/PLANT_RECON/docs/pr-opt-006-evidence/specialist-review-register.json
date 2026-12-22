@@ -1,0 +1,32 @@
+{
+  "work_order": "PR-OPT-006",
+  "research_only": true,
+  "shipping_approved": false,
+  "qualified_botanical_review": {
+    "status": "not_obtained",
+    "reviewer": null,
+    "date": null,
+    "notes": "No qualified botanical reviewer has approved hazard records, lookalike rules, or dangerous-taxon evidence."
+  },
+  "qualified_toxicological_review": {
+    "status": "not_obtained",
+    "reviewer": null,
+    "date": null,
+    "notes": "No qualified toxicological reviewer has approved safety, edibility, or handling language."
+  },
+  "expert_approvals_added": 0,
+  "license_reviewed": false,
+  "required_before_production_activation": [
+    "Verified shared-graph parity against the 1.0.1-recovery species file",
+    "At least three valid held-out photographs for every required dangerous taxon",
+    "Zero confident incorrect species identifications on the dangerous-taxa evaluation",
+    "Qualified botanical and toxicological review",
+    "Rights clearance"
+  ],
+  "open_items": [
+    "Specialist remains debug-only and is not packaged in the release scanner.",
+    "Hazard overlay rows are source-cited catalog flags, not expert determinations.",
+    "Six hazard registry entries remain absent from the encyclopedia.",
+    "Missing or conflicting safety information is treated as uncertain."
+  ]
+}

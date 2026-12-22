@@ -10,6 +10,7 @@ on:
     paths:
       - "projects/PLANT_RECON/training/**"
       - "projects/PLANT_RECON/data/**"
+      - "projects/PLANT_RECON/docs/pr-opt-005-evidence/model.properties"
       - ".github/workflows/plant-recon-opt-006.yml"
 
 permissions:
@@ -139,6 +140,8 @@ jobs:
       - name: Record measured evidence
         if: success()
         run: |
+          git fetch origin plant-recon/pr-opt-006-safety
+          git checkout -B plant-recon/pr-opt-006-safety origin/plant-recon/pr-opt-006-safety
           mkdir -p projects/PLANT_RECON/docs/pr-opt-006-evidence
           cp holdout/dangerous_holdout_counts.json projects/PLANT_RECON/docs/pr-opt-006-evidence/
           cp joint_eval.json projects/PLANT_RECON/docs/pr-opt-006-evidence/
@@ -246,3 +249,109 @@ jobs:
           path: shared/
           if-no-files-found: warn
           retention-days: 30
+
+  dangerous-supplement:
+    needs: joint-eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet "torch<2.13" --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install --quiet timm huggingface_hub safetensors pillow numpy scikit-learn
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-emb-*
+          path: emb
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-trained-heads
+          path: checkpoint
+          run-id: 51019384444
+          github-token: ${{ github.token }}
+      - name: Locate inputs
+        id: locate
+        run: |
+          MANIFEST=$(python3 - <<'PY'
+          from pathlib import Path
+          print(next(Path("manifest").rglob("images.csv")).parent)
+          PY
+          )
+          echo "manifest=$MANIFEST" >> "$GITHUB_OUTPUT"
+          if [ ! -f checkpoint/heads.pt ]; then
+            FOUND=$(find checkpoint -name heads.pt | head -1)
+            mkdir -p checkpoint-flat && cp "$FOUND" checkpoint-flat/heads.pt
+            echo "checkpoint=checkpoint-flat" >> "$GITHUB_OUTPUT"
+          else
+            echo "checkpoint=checkpoint" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Recreate research hazard arrays
+        run: |
+          python -u projects/PLANT_RECON/training/train_recon_guard.py \
+            --manifest "${{ steps.locate.outputs.manifest }}" --shards emb \
+            --registry projects/PLANT_RECON/data/safety/na_hazards.json --out guard
+      - name: Collect unseen-observer holdout candidates
+        run: |
+          python -u projects/PLANT_RECON/training/collect_dangerous_holdout.py \
+            --manifest "${{ steps.locate.outputs.manifest }}" --out holdout_candidates.json --limit 12
+      - name: Score supplemental dangerous-taxon photographs
+        run: |
+          python -u projects/PLANT_RECON/training/evaluate_dangerous_supplement.py \
+            --manifest "${{ steps.locate.outputs.manifest }}" \
+            --checkpoint "${{ steps.locate.outputs.checkpoint }}" \
+            --candidates holdout_candidates.json \
+            --hazard-head guard/hazard_head_research.npz \
+            --hazard-eval guard/hazard_eval.json \
+            --model-properties projects/PLANT_RECON/docs/pr-opt-005-evidence/model.properties \
+            --out supplement_eval.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-opt-006-dangerous-supplement
+          path: |
+            holdout_candidates.json
+            supplement_eval.json
+          if-no-files-found: warn
+          retention-days: 90
+
+  record-evidence:
+    needs: [shared-export, dangerous-supplement]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-opt-006-shared-research
+          path: shared
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-opt-006-dangerous-supplement
+          path: supplement
+      - name: Record measured parity and holdout evidence
+        run: |
+          git fetch origin plant-recon/pr-opt-006-safety
+          git checkout -B plant-recon/pr-opt-006-safety origin/plant-recon/pr-opt-006-safety
+          mkdir -p projects/PLANT_RECON/docs/pr-opt-006-evidence
+          cp shared/shared_eval.json projects/PLANT_RECON/docs/pr-opt-006-evidence/shared_eval.json
+          cp supplement/holdout_candidates.json projects/PLANT_RECON/docs/pr-opt-006-evidence/holdout_candidates.json
+          cp supplement/supplement_eval.json projects/PLANT_RECON/docs/pr-opt-006-evidence/supplement_eval.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add projects/PLANT_RECON/docs/pr-opt-006-evidence
+          if git diff --cached --quiet; then
+            echo "No evaluation docs to commit"
+          else
+            git commit -m "Plant Recon: record measured PR-OPT-006 shared-graph parity and dangerous-taxon holdout."
+            git push origin HEAD:plant-recon/pr-opt-006-safety
+          fi

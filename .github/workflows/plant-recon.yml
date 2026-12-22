@@ -70,6 +70,7 @@ jobs:
           python3 -I training/test_leakage_audit.py
           python3 -I data/tests/test_apply_catalog_hazards.py
           python3 -I training/test_evaluate_guard_joint.py
+          python3 -I training/test_collect_dangerous_holdout.py
 
       - name: Audit expanded safety on full catalog copy
         run: |
