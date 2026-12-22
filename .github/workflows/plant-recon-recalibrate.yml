@@ -11,7 +11,7 @@ on:
       - ".github/workflows/plant-recon-recalibrate.yml"
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 concurrency:
@@ -98,6 +98,53 @@ jobs:
           fi
       - name: Recalibrate decision thresholds on validation only
         run: python -u projects/PLANT_RECON/training/train_model.py --manifest ${{ steps.manifest.outputs.dir }} --shards emb --out bundle --stage recalibrate --checkpoint ${{ steps.bundle.outputs.checkpoint }} --reuse-bundle ${{ steps.bundle.outputs.dir }} --version 1.0.1-recovery
+      - name: Publish measured evaluation summary
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          summary = Path(os.environ["GITHUB_STEP_SUMMARY"])
+          lines = ["# PR-OPT-005 measured recalibration", ""]
+          leak = Path("leakage_audit.json")
+          if leak.is_file():
+              report = json.loads(leak.read_text())
+              lines += ["## Leakage audit", "", "```json", json.dumps(report, indent=2), "```", ""]
+          ev = Path("bundle/eval_report.json")
+          if ev.is_file():
+              report = json.loads(ev.read_text())
+              for key in ("thresholds", "gate_thresholds", "app_behaviour_test",
+                          "app_behaviour_test_with_location", "production_eligibility",
+                          "geo_prior", "thresholds_without_location", "thresholds_with_location"):
+                  if key in report:
+                      lines += [f"## {key}", "", "```json", json.dumps(report[key], indent=2), "```", ""]
+              danger = report.get("dangerous_taxa_test") or []
+              missing = [d for d in danger if int(d.get("test_images") or 0) < 3]
+              wrong = [d for d in danger if int(d.get("app_identified_wrong") or 0) or int(d.get("app_identified_wrong_with_location") or 0)]
+              lines += ["## Dangerous taxa exceptions", "",
+                        f"under_sampled={len(missing)} wrong_confident={len(wrong)}", "",
+                        "```json", json.dumps({"under_sampled": missing, "wrong": wrong}, indent=2), "```", ""]
+          else:
+              lines += ["Evaluation report was not written.", ""]
+          summary.write_text("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          PY
+      - name: Record measured evaluation in docs
+        if: success()
+        run: |
+          mkdir -p projects/PLANT_RECON/docs/pr-opt-005-evidence
+          cp bundle/eval_report.json projects/PLANT_RECON/docs/pr-opt-005-evidence/eval_report.json
+          cp bundle/model.properties projects/PLANT_RECON/docs/pr-opt-005-evidence/model.properties
+          if [ -f leakage_audit.json ]; then cp leakage_audit.json projects/PLANT_RECON/docs/pr-opt-005-evidence/leakage_audit.json; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add projects/PLANT_RECON/docs/pr-opt-005-evidence
+          if git diff --cached --quiet; then
+            echo "No evaluation docs to commit"
+          else
+            git commit -m "Plant Recon: record measured PR-OPT-005 held-out evaluation."
+            git push origin HEAD:plant-recon/pr-opt-005-rejection
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
