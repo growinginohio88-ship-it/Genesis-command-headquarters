@@ -169,7 +169,7 @@ class GuardedRecognizer(
         // The specialist must not run on rejected or insufficient evidence. Deep scans require
         // every photo to be usable; partial specialist evidence is deliberately withheld.
         val usable = eligible && report.quality.size == images.size && report.quality.all { it.usable }
-        val extra = if (usable && specialist != null) runCatching { specialist.evaluate(images) }.getOrNull() else null
+        val extra = if (usable) specialist?.let { adapter -> runCatching { adapter.evaluate(images) }.getOrNull() } else null
         val state = when {
             specialist == null -> SpecialistState.NOT_INSTALLED
             extra != null -> SpecialistState.EVALUATED
