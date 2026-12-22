@@ -65,6 +65,9 @@ jobs:
           python3 -I training/test_release_gate.py
           python3 -I tools/test_release_model_policy.py
           python3 tools/test_build_na_encyclopedia.py
+          python3 -m pip install --quiet numpy
+          python3 -I training/test_decision_engine.py
+          python3 -I training/test_leakage_audit.py
 
       - name: Audit expanded safety on full catalog copy
         run: |

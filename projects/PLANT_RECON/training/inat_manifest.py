@@ -302,10 +302,13 @@ def scan(a, stats):
     for sp, lst in capped.items():
         n_obs[sp] = len(lst)
         for row in lst:
+            if split_for(row[5]) != "train":
+                continue
             geo[(sp, cell_of(float(row[6]), float(row[7])))] += 1
     stats.update(eligible_licensed_observations=sum(n_obs.values()),
                  species_with_eligible_licensed_observations=len(n_obs),
-                 geo_license_basis="one CC0/CC-BY photo per capped research-grade observation")
+                 geo_license_basis="one CC0/CC-BY photo per capped research-grade observation",
+                 geo_split_basis="train-split observers only; validation and test observers excluded")
 
     # ---- observer logins for every candidate (attribution)
     needed = {r[5] for lst in capped.values() for r in lst} | {r[5] for r in nonplant}
@@ -370,12 +373,15 @@ def main():
         geo_counts = collections.defaultdict(collections.Counter)
         for sp, rows in capped.items():
             for row in rows:
+                if split_for(row[5]) != "train":
+                    continue
                 geo_counts[sp][cell_of(float(row[6]), float(row[7]))] += 1
         geo = {sp: dict(cells) for sp, cells in geo_counts.items()}
         stats.update(pool["stats"])
         stats.update(eligible_licensed_observations=sum(n_obs.values()),
                      species_with_eligible_licensed_observations=len(n_obs),
-                     geo_license_basis="one CC0/CC-BY photo per capped research-grade observation")
+                     geo_license_basis="one CC0/CC-BY photo per capped research-grade observation",
+                     geo_split_basis="train-split observers only; validation and test observers excluded")
         stats["pool_reused_from"] = os.path.basename(a.pool_in)
         print(f"reused pool: {len(capped)} species, {len(nonplant)} nonplant", flush=True)
     else:

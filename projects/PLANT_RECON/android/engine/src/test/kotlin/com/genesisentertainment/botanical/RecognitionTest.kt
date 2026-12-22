@@ -112,6 +112,16 @@ class RecognitionTest {
         assertEquals(2, o.contributors.size)
     }
 
+    @Test fun unknownMassBlocksGenusFallbackWhenTheManifestCapsIt() {
+        val manifest = Fixtures.manifest() + "\nthreshold.groupMaxUnknownMass=0.20\nthreshold.groupMinMargin=0.10\nthreshold.groupMinTopScore=0.20"
+        val (factory, _) = Fixtures.factory(v(0.05f, 0.32f, 0.30f, 0.02f, 0.03f, 0.15f, 0.13f))
+        val load = ModelLoader.load(Fixtures.assets(manifest), Fixtures.taxonomy, Fixtures.db, factory)
+        assertTrue(load is ModelLoadResult.Ready)
+        val r = EngineRecognizer.create(load, Fixtures.taxonomy, clock = { 0L })
+        val o = r.quickScan(EvidenceImage(checkerboard())).outcome
+        assertTrue("$o", o is RecognitionOutcome.Inconclusive)
+    }
+
     @Test fun diffuseEvidenceIsInconclusiveNotAGuess() {
         val (r, _) = recognizer(v(0.22f, 0.20f, 0.08f, 0.18f, 0.20f, 0.07f, 0.05f))
         val o = r.quickScan(EvidenceImage(checkerboard())).outcome

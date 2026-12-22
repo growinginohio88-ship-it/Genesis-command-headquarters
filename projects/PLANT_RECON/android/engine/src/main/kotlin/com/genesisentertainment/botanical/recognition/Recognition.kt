@@ -210,11 +210,20 @@ class AbstentionPolicy(private val taxonomy: TaxonomyRepository) {
                 val g = taxonomy.ancestorAt(c.taxonId, rank) ?: continue
                 grouped.getOrPut(g.id) { ArrayList() } += c
             }
-            val best = grouped.entries
+            val ranked = grouped.entries
                 .map { (id, cs) -> Triple(id, cs, cs.fold(0f) { acc, c -> acc + c.rawScore }) }
                 .sortedWith(compareByDescending<Triple<TaxonId, MutableList<Candidate>, Float>> { it.third }.thenBy { it.first.value })
-                .firstOrNull()
-            if (best != null && best.third >= th.groupMinScore) {
+            val best = ranked.firstOrNull()
+            val runnerUp = ranked.getOrNull(1)?.third ?: 0f
+            val unknown = nonPlant + unsupported
+            val topInGroup = best?.second?.maxOfOrNull { it.rawScore } ?: 0f
+            if (best != null &&
+                best.third >= th.groupMinScore &&
+                best.third - runnerUp >= th.groupMinMargin &&
+                topInGroup >= th.groupMinTopScore &&
+                unknown <= th.groupMaxUnknownMass &&
+                unknown < best.third
+            ) {
                 val group = taxonomy.taxon(best.first)!!
                 return RecognitionOutcome.GroupLevel(group, best.second.filter { it.rawScore >= th.possibilityMinScore }.take(4))
             }
@@ -251,7 +260,8 @@ class EngineRecognizer private constructor(
             return ScanReport(ScanMode.QUICK, RecognitionOutcome.Inconclusive(emptyList()), listOf(q), m.info, null)
         }
         val elapsed = clock() - start
-        val outcome = annotate(checkKingdom(policy.decide(scores, m), kind), regionCode)
+        val decided = applySupportAgreement(policy.decide(scores.combined, m), scores, m)
+        val outcome = annotate(checkKingdom(decided, kind), regionCode)
         return ScanReport(ScanMode.QUICK, outcome, listOf(q), m.info, elapsed)
     }
 
@@ -293,11 +303,11 @@ class EngineRecognizer private constructor(
             val s = try { scoresFor(m, img, location) } catch (_: Exception) {
                 return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, null, unused)
             }
-            val rawDecision = policy.decide(s, m)
+            val rawDecision = applySupportAgreement(policy.decide(s.combined, m), s, m)
             val decision = checkKingdom(rawDecision, kind)
             if (rawDecision is RecognitionOutcome.Identified && decision !is RecognitionOutcome.Identified || rawDecision is RecognitionOutcome.GroupLevel && decision !is RecognitionOutcome.GroupLevel) return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start, unused)
             individual += decision
-            for (i in sum.indices) sum[i] += s[i]
+            for (i in sum.indices) sum[i] += s.combined[i]
         }
         // Do not let a valid-looking photo wash out a clear negative or conflicting species.
         if (kinds.distinct().size > 1 || individual.any { it is RecognitionOutcome.NotAPlant || it is RecognitionOutcome.Unsupported } ||
@@ -309,6 +319,13 @@ class EngineRecognizer private constructor(
         val elapsed = clock() - start
         val outcome = annotate(checkKingdom(policy.decide(sum, m), kinds.firstOrNull()), bundle.context.regionCode)
         return ScanReport(ScanMode.DEEP, outcome, reports, m.info, elapsed, unused)
+    }
+
+    private fun applySupportAgreement(outcome: RecognitionOutcome, scores: ScorePass, model: LoadedModel): RecognitionOutcome {
+        val support = scores.support ?: return outcome
+        if (outcome !is RecognitionOutcome.Identified && outcome !is RecognitionOutcome.GroupLevel) return outcome
+        if (SupportFusion.topTaxaAgree(scores.main, support, model.labelMap)) return outcome
+        return RecognitionOutcome.Inconclusive(emptyList())
     }
 
     private fun gateKind(m: LoadedModel, image: EvidenceImage): OrganismKind? {
@@ -337,7 +354,9 @@ class EngineRecognizer private constructor(
         }
     }
 
-    private fun scoresFor(m: LoadedModel, image: EvidenceImage, location: GeoPoint? = null): FloatArray {
+    private data class ScorePass(val combined: FloatArray, val main: FloatArray, val support: FloatArray?)
+
+    private fun scoresFor(m: LoadedModel, image: EvidenceImage, location: GeoPoint? = null): ScorePass {
         val raw = m.runtime.infer(Preprocessor.toInput(image.image, m.manifest))
         check(raw.size == m.labelMap.size) { "runtime returned ${raw.size} scores" }
         val probs = when (m.manifest.outputActivation) {
@@ -348,7 +367,7 @@ class EngineRecognizer private constructor(
         // Thresholds are calibrated on the configured ensemble. If the support model fails, abstain;
         // never silently fall back to a different score distribution.
         val support = m.support
-        val combined = if (support == null) probs else {
+        val supportProbs = if (support == null) null else {
             val sRaw = support.runtime.infer(Preprocessor.toInput(image.image, support.inputManifest))
             check(sRaw.size == m.labelMap.size) { "support runtime returned ${sRaw.size} scores" }
             val sProbs = when (support.spec.activation) {
@@ -356,10 +375,12 @@ class EngineRecognizer private constructor(
                 OutputActivation.LOGITS -> Preprocessor.softmax(sRaw)
             }
             require(SupportFusion.isValid(sProbs)) { "Invalid support model scores" }
-            SupportFusion.combine(probs, sProbs, support.spec.weight)
+            sProbs
         }
+        val combined = if (support == null || supportProbs == null) probs else SupportFusion.combine(probs, supportProbs, support.spec.weight)
         // Location is optional, approximate, rounded to a coarse grid and applied only on-device.
-        return if (m.geo != null && location != null) m.geo.apply(combined, m.labelMap, location) else combined
+        val located = if (m.geo != null && location != null) m.geo.apply(combined, m.labelMap, location) else combined
+        return ScorePass(located, probs, supportProbs)
     }
 
     private fun annotate(outcome: RecognitionOutcome, region: String?): RecognitionOutcome {

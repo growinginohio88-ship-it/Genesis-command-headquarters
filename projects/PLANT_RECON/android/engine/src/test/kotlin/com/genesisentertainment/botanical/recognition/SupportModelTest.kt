@@ -98,9 +98,17 @@ class SupportModelTest {
 
     @Test fun supportEvidenceChangesTheDecision() {
         // Main alone: hemlock .6 vs carrot .4 -> margin .2 is met, would say hemlock.
-        // Support strongly says carrot; the combined scores must follow the evidence of both.
+        // Support strongly says carrot. Confident species answers require top-taxon agreement,
+        // so disagreement must abstain rather than follow either model alone.
         val main = Fixtures.v(.6f, .4f, 0f, 0f, 0f, 0f, 0f)
         val support = Fixtures.v(.1f, .9f, 0f, 0f, 0f, 0f, 0f)
+        val outcome = scan(load(Fixtures.manifest() + "\n" + supportKeys(), main, support))
+        assertFalse(outcome is RecognitionOutcome.Identified)
+    }
+
+    @Test fun agreeingSupportCanStillIdentify() {
+        val main = Fixtures.v(.05f, .88f, .02f, 0f, .02f, .02f, .01f)
+        val support = Fixtures.v(.04f, .90f, .02f, 0f, .02f, .01f, .01f)
         val outcome = scan(load(Fixtures.manifest() + "\n" + supportKeys(), main, support))
         assertTrue(outcome is RecognitionOutcome.Identified)
         assertEquals("daucus_carota", (outcome as RecognitionOutcome.Identified).primary.taxonId.value)

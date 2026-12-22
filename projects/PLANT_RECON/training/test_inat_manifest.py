@@ -110,8 +110,13 @@ def main():
     assert all(i["region"] == "US_CANADA_ALASKA" for i in images if i["lat"] and i["lon"]), "regional label recorded"
     geo = list(csv.DictReader(open(f"{out}/geo_counts.csv")))
     acer = {g["cell"]: int(g["observations"]) for g in geo if g["taxon_id"] == "601"}
-    assert sum(acer.values()) == 80 and len(acer) == 1, acer  # London and needs_id excluded; one 2-degree cell
+    train_acer = [i for i in images if i["label"] == "601" and i["split"] == "train"]
+    held_out_acer = [i for i in images if i["label"] == "601" and i["split"] != "train"]
+    assert held_out_acer, "synthetic Acer sample must include held-out observers"
+    assert 0 < sum(acer.values()) < 80 and len(acer) == 1, acer  # London/needs_id excluded; val/test observers excluded
+    assert sum(acer.values()) >= len(train_acer), "train-split Acer images must be represented in the geo prior"
     assert not any(g["taxon_id"] == "700" for g in geo), "NC-only observations must not enter the commercial geo prior"
+    assert stats.get("geo_split_basis", "").startswith("train-split"), stats.get("geo_split_basis")
     attr = list(csv.DictReader(open(f"{out}/attribution.csv")))
     assert len(attr) == len(images) and attr[0]["observer_login"].startswith("user")
     print(f"OK: {len(classes)} classes, {len(images)} images, splits by observer, licences enforced")
