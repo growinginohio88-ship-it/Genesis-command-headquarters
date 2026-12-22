@@ -9,7 +9,13 @@ import com.genesisentertainment.botanical.taxonomy.*
  * Safety specialists may use a different label map. Their outputs are NOT fused as probabilities.
  */
 class GuardEvidence private constructor(val candidates: List<Candidate>) {
+    internal fun filter(allowed: (TaxonId) -> Boolean) = GuardEvidence(candidates.filter { allowed(it.taxonId) })
+
     companion object {
+        internal fun merge(inputs: List<GuardEvidence>): GuardEvidence? = if (inputs.isEmpty()) null else
+            GuardEvidence(inputs.flatMap { it.candidates }.groupBy { it.taxonId }.values.map { cs -> cs.maxBy { it.rawScore } }
+                .sortedByDescending { it.rawScore })
+
         fun fromScores(scores: FloatArray, labels: LabelMap, minimum: Float): GuardEvidence {
             require(minimum.isFinite() && minimum > 0f && minimum <= 1f)
             require(scores.size == labels.size && SupportFusion.isValid(scores))
@@ -109,4 +115,69 @@ class ReconGuard(private val taxonomy: TaxonomyRepository, private val safety: S
     private fun ordered(notices: List<SafetyNotice>) = notices.distinctBy {
         Triple(it.kind, it.relatedTaxon, it.message)
     }.sortedBy { it.level.ordinal }
+}
+
+/** Thresholds belong to the exact primary, support and label assets, not a generic model family. */
+data class GuardThresholds(
+    val modelSha256: String, val labelsSha256: String, val supportSha256: String?,
+    val primaryMinimum: Float, val supportMinimum: Float?,
+    val validationEvidence: String,
+) {
+    init {
+        require(primaryMinimum.isFinite() && primaryMinimum > 0f && primaryMinimum <= 1f)
+        require(supportMinimum == null || (supportMinimum.isFinite() && supportMinimum > 0f && supportMinimum <= 1f))
+        require((supportMinimum == null) == (supportSha256 == null))
+        require(validationEvidence.isNotBlank())
+    }
+    internal fun matches(m: LoadedModel) = m.manifest.modelSha256 == modelSha256 &&
+        m.manifest.labelMapSha256 == labelsSha256 && m.support?.spec?.sha256 == supportSha256
+}
+
+data class ScanGuardEvidence(val primary: GuardEvidence?, val support: GuardEvidence?) {
+    companion object {
+        internal fun merge(inputs: List<ScanGuardEvidence>): ScanGuardEvidence? =
+            if (inputs.isEmpty()) null else ScanGuardEvidence(
+                GuardEvidence.merge(inputs.mapNotNull { it.primary }),
+                GuardEvidence.merge(inputs.mapNotNull { it.support }),
+            )
+    }
+}
+
+/** One scanner; an optional safety specialist can be plugged in without changing the UI. */
+fun interface GuardSpecialist {
+    fun evaluate(images: List<com.genesisentertainment.botanical.evidence.EvidenceImage>): GuardEvidence
+}
+
+class GuardedRecognizer(
+    private val delegate: BotanicalRecognizer,
+    private val guard: ReconGuard,
+    private val specialist: GuardSpecialist? = null,
+) : BotanicalRecognizer {
+    override val modelInfo get() = delegate.modelInfo
+    override val unavailable get() = delegate.unavailable
+    override fun quickScan(image: com.genesisentertainment.botanical.evidence.EvidenceImage,
+                           regionCode: String?, location: GeoPoint?): ScanReport =
+        inspect(delegate.quickScan(image, regionCode, location), listOf(image))
+
+    override fun deepScan(bundle: com.genesisentertainment.botanical.evidence.EvidenceBundle): ScanReport =
+        inspect(delegate.deepScan(bundle), bundle.images)
+
+    private fun inspect(report: ScanReport, images: List<com.genesisentertainment.botanical.evidence.EvidenceImage>): ScanReport {
+        val eligible = report.outcome is RecognitionOutcome.Identified ||
+            report.outcome is RecognitionOutcome.GroupLevel ||
+            (report.outcome is RecognitionOutcome.Inconclusive && report.outcome.possibilities.isNotEmpty())
+        // The specialist must not run on rejected or insufficient evidence. Deep scans require
+        // every photo to be usable; partial specialist evidence is deliberately withheld.
+        val usable = eligible && report.quality.size == images.size && report.quality.all { it.usable }
+        val extra = if (usable && specialist != null) runCatching { specialist.evaluate(images) }.getOrNull() else null
+        val state = when {
+            specialist == null -> SpecialistState.NOT_INSTALLED
+            extra != null -> SpecialistState.EVALUATED
+            else -> SpecialistState.UNAVAILABLE
+        }
+        val evidence = report.guardEvidence
+        val result = guard.inspect(report.outcome, evidence?.primary, evidence?.support, extra, state)
+        return report.copy(outcome = result.outcome, guardNotices = result.notices,
+            guardEvidence = null)
+    }
 }
