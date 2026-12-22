@@ -44,7 +44,7 @@ object ResearchModelProvider {
             require(labels.version == manifest.labelMapVersion)
             require(labels.entries.all { e -> val t = e.target; t !is LabelTarget.TaxonLabel || taxonomy.taxon(t.taxonId) != null }) { "unknown taxon" }
             val gate = OrganismGateLoader.load(manifest.gate!!, source, LiteRtRuntime.FACTORY, manifest)
-            val runtime = try { LiteRtRuntime.FACTORY.create(manifest, model) } catch (e: Exception) { gate.close(); throw e }
+            val runtime = try { sharedRuntime(context, manifest, labels.size) ?: LiteRtRuntime.FACTORY.create(manifest, model) } catch (e: Exception) { gate.close(); throw e }
             if (runtime.outputSize != labels.size) { runtime.close(); gate.close(); error("output size") }
             // Optional close-up support model: same label map, checked the same way as in ModelLoader.
             val support = try { manifest.support?.let { SupportModelLoader.load(it, source, LiteRtRuntime.FACTORY, manifest, labels.size) } }
@@ -61,9 +61,58 @@ object ResearchModelProvider {
                 gate.close()
                 throw e
             }
-            ResearchRecognizer(EngineRecognizer.create(ModelLoadResult.Ready(LoadedModel(manifest, labels, runtime, gate, support, geo)), taxonomy, taxonomy))
+            GuardedRecognizer(
+                ResearchRecognizer(EngineRecognizer.create(ModelLoadResult.Ready(LoadedModel(manifest, labels, runtime, gate, support, geo)), taxonomy, taxonomy)),
+                ReconGuard(taxonomy, taxonomy),
+            )
         }.onFailure { android.util.Log.w("PlantRecon", "Genesis research model refused: ${it.message}") }.getOrNull()
     }
+
+    /**
+     * Optional debug-only shared graph. It is never packaged by the release provider.
+     * An absent or incompatible graph leaves the original research scanner intact.
+     * These parity checks are research activation criteria, not a safety/release approval.
+     */
+    private fun sharedRuntime(context: Context, manifest: ModelManifest, labelCount: Int): InferenceRuntime? {
+        val source = AssetModelSource(context.assets, "research-shared-guard")
+        val bytes = source.read("shared_eval.json") ?: return null
+        return runCatching {
+            val report = JSONObject(bytes.toString(Charsets.UTF_8))
+            require(report.optBoolean("research_only", false) && !report.optBoolean("shipping_allowed", true))
+            require(manifest.outputActivation == OutputActivation.PROBABILITIES)
+            require(report.getString("primary_sha256") == manifest.modelSha256)
+            val backbone = report.getString("backbone_sha256")
+            require(Regex("[a-f0-9]{64}").matches(backbone))
+            require(manifest.provenance.contains("backbone sha256 $backbone")) { "Primary backbone not matched" }
+            require(report.getInt("primary_output_size") == labelCount && report.getInt("embedding_size") == ResearchHazardHead.DIM)
+            val headMeta = JSONObject(requireNotNull(source.read("portable/hazard_head_manifest.json")).toString(Charsets.UTF_8))
+            require(headMeta.optBoolean("research_only", false) && !headMeta.optBoolean("shipping_allowed", true))
+            require(headMeta.getString("backbone_sha256") == backbone)
+            val headSha = report.getString("guard_head_sha256")
+            require(headMeta.getString("head_sha256") == headSha)
+            val head = ResearchHazardHead.parse(requireNotNull(source.read("portable/hazard_head.prgh")), headSha, backbone)
+            val variants = report.getJSONObject("variants")
+            val variant = listOf("int8", "float32").firstOrNull { name ->
+                val v = variants.optJSONObject(name) ?: return@firstOrNull false
+                v.optBoolean("valid", false) && v.optInt("images", 0) >= 100 &&
+                    v.optDouble("species_top1_agreement", 0.0) >= .99 &&
+                    v.optDouble("hazard_alert_agreement", 0.0) >= .99 &&
+                    v.optDouble("max_primary_probability_difference", 1.0) <= .02
+            } ?: error("No shared graph met provisional research parity gates")
+            val v = variants.getJSONObject(variant)
+            val filename = if (variant == "int8") "shared_int8.tflite" else "shared_f32.tflite"
+            val model = requireNotNull(source.read(filename))
+            require(model.size.toLong() == v.getLong("bytes") && ModelLoader.sha256Hex(model) == v.getString("sha256"))
+            val runtime = LiteRtRuntime.FACTORY.create(manifest, model)
+            try {
+                SharedGuardRuntime(runtime, labelCount, head, backbone)
+            } catch (e: Exception) {
+                runtime.close()
+                throw e
+            }
+        }.onFailure { android.util.Log.w("PlantRecon", "Shared research graph refused: ${it.message}") }.getOrNull()
+    }
+
 }
 
 internal class ResearchRecognizer(private val delegate: BotanicalRecognizer) : BotanicalRecognizer {

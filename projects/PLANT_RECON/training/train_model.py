@@ -486,6 +486,8 @@ def main():
     ap.add_argument("--version", default="1.0.0")
     ap.add_argument("--feat-dropout", type=float, default=0.1)
     ap.add_argument("--feat-noise", type=float, default=0.1)
+    ap.add_argument("--guard-artifact-dir", help="Previously evaluated hazard head; research export only")
+    ap.add_argument("--shared-guard-research-dir", help="Separate research output, outside bundle and Android assets")
     a = ap.parse_args()
     if a.min_dangerous_test_images < 1:
         ap.error("--min-dangerous-test-images must be at least 1")
@@ -776,6 +778,25 @@ def main():
     print("parity", parity, flush=True)
     if n_par < 100 or parity["species_top1_agreement"] < 0.97 or parity["gate_top1_agreement"] < 0.97:
         raise SystemExit("TFLite parity check failed")
+
+    # Optional research export shares the exact trained species backbone and original head.
+    # This is OFF by default and does not affect the shipping bundle or release gate.
+    if a.guard_artifact_dir or a.shared_guard_research_dir:
+        if not (a.guard_artifact_dir and a.shared_guard_research_dir):
+            raise ValueError("Both research guard arguments are required")
+        from pathlib import Path
+        dest = Path(a.shared_guard_research_dir).resolve()
+        bundle = Path(a.out).resolve()
+        android = (Path(HERE).parent / "android").resolve()
+        if dest == bundle or bundle in dest.parents or dest == android or android in dest.parents:
+            raise ValueError("Research output must be outside the release bundle and Android tree")
+        from export_shared_guard import export_research, paired_guard_benchmark
+        export_research(snet, pairs, sp_path, infos[0]["species_weights_sha256"],
+                        a.guard_artifact_dir, dest, to_tflite, quantize_int8, Lite)
+        paired = paired_guard_benchmark(a.guard_artifact_dir, classes, X[te], y[te],
+                                        role[te], k_te, p_te,
+                                        lambda k, p: outcome_metrics(k, p, y[te], n, genus_of, family_of, role[te]))
+        (dest / "paired_eval.json").write_text(json.dumps(paired, indent=2, allow_nan=False))
 
     # ---- device acceptance set: held-out-observer test photos, checksummed now so the emulator test is locked
     dev_rows = []
