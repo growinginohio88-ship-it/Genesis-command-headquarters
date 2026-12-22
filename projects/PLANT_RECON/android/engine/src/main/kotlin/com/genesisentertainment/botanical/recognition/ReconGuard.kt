@@ -8,13 +8,16 @@ import com.genesisentertainment.botanical.taxonomy.*
  * Construct using independently evaluated thresholds, never UI percentages.
  * Safety specialists may use a different label map. Their outputs are NOT fused as probabilities.
  */
-class GuardEvidence private constructor(val candidates: List<Candidate>) {
-    internal fun filter(allowed: (TaxonId) -> Boolean) = GuardEvidence(candidates.filter { allowed(it.taxonId) })
+class GuardEvidence private constructor(val candidates: List<Candidate>, val aggregateHazardAlert: Boolean = false) {
+    internal fun filter(allowed: (TaxonId) -> Boolean) = GuardEvidence(candidates.filter { allowed(it.taxonId) }, aggregateHazardAlert)
 
     companion object {
+        /** Aggregate alert has no calibrated species identity. Never invent one. */
+        fun fromAggregateHazardAlert(alert: Boolean) = GuardEvidence(emptyList(), alert)
+
         internal fun merge(inputs: List<GuardEvidence>): GuardEvidence? = if (inputs.isEmpty()) null else
             GuardEvidence(inputs.flatMap { it.candidates }.groupBy { it.taxonId }.values.map { cs -> cs.maxBy { it.rawScore } }
-                .sortedByDescending { it.rawScore })
+                .sortedByDescending { it.rawScore }, inputs.any { it.aggregateHazardAlert })
 
         fun fromScores(scores: FloatArray, labels: LabelMap, minimum: Float): GuardEvidence {
             require(minimum.isFinite() && minimum > 0f && minimum <= 1f)
@@ -81,11 +84,16 @@ class ReconGuard(private val taxonomy: TaxonomyRepository, private val safety: S
             hazardNotices(it.taxonId).isNotEmpty() }
         // Do not compare numeric scores across models, or put a new species into the
         // recognition result from a safety-only model. Withholding is deliberately conservative.
-        val withheld = identified != null && conflictingHazards.isNotEmpty()
+        val aggregateAlert = specialistEvidence?.aggregateHazardAlert == true
+        val withheld = identified != null && (conflictingHazards.isNotEmpty() ||
+            (aggregateAlert && hazardNotices(identified.primary.taxonId).isEmpty()))
         val outcome = if (withheld && identified != null)
             RecognitionOutcome.Inconclusive(listOf(identified.primary) + identified.alternatives)
         else baseline
-        val notices = advisor.forOutcome(outcome) + hazards +
+        val aggregateNotices = if (aggregateAlert) listOf(SafetyNotice(NoticeLevel.WARNING,
+            NoticeKind.UNCERTAIN_IDENTIFICATION,
+            "Research safety check detected a possible hazard but cannot confirm which plant it is. Avoid touching or eating it.")) else emptyList()
+        val notices = advisor.forOutcome(outcome) + hazards + aggregateNotices +
             generalCaution() + if (withheld) listOf(SafetyNotice(
                 NoticeLevel.WARNING, NoticeKind.UNCERTAIN_IDENTIFICATION,
                 "A possible hazardous alternative needs checking. Avoid touching or eating this plant. Take another photo from a safe distance."
