@@ -68,7 +68,11 @@ jobs:
           for(const b of BUILDINGS)record('building-card',b.id,buildingCardArt(b));
           for(const t of Object.values(TECH_BY_ID)){
             const key=String(t.tierOf||t.iconOf||t.id||'').toLowerCase();
-            record('technology',t.id,techSquareArt(t),TECH_ICON_PATH_BY_ID[key]?'./src/assets/'+TECH_ICON_PATH_BY_ID[key]:null);
+            const direct=TECH_ICON_PATH_BY_ID[t.id];
+            const parent=TECH_ICON_PATH_BY_ID[key];
+            const expected=direct|| (parent?parent.slice(0,parent.lastIndexOf('/')+1)+'HOE_ICON_TECH_'+t.id.toUpperCase()+'_01.webp':null);
+            if(!expected)throw Error('Missing technology icon contract: '+t.id);
+            record('technology',t.id,techSquareArt(t),'./src/assets/'+expected);
           }
           for(const era of eras){
             record('era-banner',era,eraBannerArt(era));
