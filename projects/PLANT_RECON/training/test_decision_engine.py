@@ -100,6 +100,21 @@ class DecisionEngineTest(unittest.TestCase):
         self.assertEqual(0.0, decision_engine.threshold({}, "groupMinMargin"))
         self.assertEqual(1.0, decision_engine.threshold({}, "groupMaxUnknownMass"))
 
+    def test_prepared_decisions_match_simulate_across_batches(self):
+        n, genus_of, family_of, kingdom_of = _toy()
+        rng = np.random.default_rng(1)
+        P = rng.random((5000, n + 2))
+        P = P / P.sum(1, keepdims=True)
+        gk = rng.integers(0, 4, size=5000)
+        th = dict(identifyMinScore=0.40, identifyMinMargin=0.05, groupMinScore=0.55,
+                  groupMinMargin=0.05, groupMinTopScore=0.10, groupMaxUnknownMass=0.40,
+                  nonPlantRejectScore=0.50, possibilityMinScore=0.05)
+        kind, pick = decision_engine.simulate(P, gk, th, n, genus_of, family_of, kingdom_of)
+        cache = decision_engine.prepare_rows(P, gk, n, genus_of, family_of, kingdom_of)
+        kind2, pick2 = decision_engine.decide_prepared(cache, th)
+        np.testing.assert_array_equal(kind, kind2)
+        np.testing.assert_array_equal(pick, pick2)
+
     def test_location_merge_never_loosens_rejection_thresholds(self):
         without_location = dict(identifyMinScore=0.85, identifyMinMargin=0.0, closeMatchMinScore=0.85,
                                 groupMinScore=0.70, groupMinMargin=0.05, groupMinTopScore=0.10,

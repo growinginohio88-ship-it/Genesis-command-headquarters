@@ -30,6 +30,9 @@ STRICTER_MAX_KEYS = (
 )
 STRICTER_MIN_KEYS = ("groupMaxUnknownMass",)
 
+_BATCH = 4096
+_ONEHOT_CACHE = {}
+
 
 def threshold(th, key):
     if key in th and th[key] is not None:
@@ -48,44 +51,108 @@ def gate_kind(gp, minimum, margin):
     return np.where(ok, top_i, 3).astype(np.int64)
 
 
-def _group_scores(species_probs, mapping):
+def _onehot(mapping):
     mapping = np.asarray(mapping, dtype=np.int64)
+    key = (mapping.shape, mapping.tobytes())
+    cached = _ONEHOT_CACHE.get(key)
+    if cached is not None:
+        return cached
     n_groups = int(mapping.max()) + 1 if mapping.size else 1
-    onehot = np.eye(n_groups, dtype=np.float64)[mapping]
-    return np.asarray(species_probs, dtype=np.float64) @ onehot
+    onehot = np.zeros((mapping.size, n_groups), dtype=np.float64)
+    if mapping.size:
+        onehot[np.arange(mapping.size), mapping] = 1.0
+    _ONEHOT_CACHE[key] = onehot
+    return onehot
 
 
-def simulate(P, gk, th, n, genus_of, family_of, kingdom_of, use_gate=True):
-    """Return (kind, species_or_group index) per row.
+def _group_scores(species_probs, mapping):
+    return np.asarray(species_probs, dtype=np.float64) @ _onehot(mapping)
 
-    kind: 0 identified, 1 genus, 2 family, 3 inconclusive, 4 not-a-plant, 5 unsupported.
-    Group answers require concentrated genus/family mass, a leading species score,
-    a margin over the runner-up group, and unknown mass below the calibrated cap.
-    """
+
+def _top2(species_probs):
+    sp = np.asarray(species_probs, dtype=np.float64)
+    rows = np.arange(sp.shape[0])
+    topi = sp.argmax(axis=1)
+    top = sp[rows, topi]
+    masked = sp.copy()
+    masked[rows, topi] = -1.0
+    second_i = masked.argmax(axis=1)
+    second_sp = masked[rows, second_i]
+    return topi, top, second_sp
+
+
+def _group_features(species_probs, mapping):
+    sp = np.asarray(species_probs, dtype=np.float64)
+    mapping = np.asarray(mapping, dtype=np.int64)
+    grouped = _group_scores(sp, mapping)
+    rows = np.arange(sp.shape[0])
+    gi = grouped.argmax(axis=1)
+    gs = grouped[rows, gi]
+    runner = grouped.copy()
+    runner[rows, gi] = -1.0
+    second_g = runner.max(axis=1) if grouped.shape[1] > 1 else np.zeros(sp.shape[0], dtype=np.float64)
+    in_group = mapping[None, :] == gi[:, None]
+    top_in_group = np.where(in_group, sp, -1.0).max(axis=1)
+    return gs, gi, second_g, top_in_group
+
+
+def prepare_rows(P, gk, n, genus_of, family_of, kingdom_of, use_gate=True):
+    """Cache threshold-independent scores so calibration can rescore quickly."""
     P = np.asarray(P, dtype=np.float64)
-    if len(P) > 2048:
-        parts = [
-            simulate(P[i:i + 2048], np.asarray(gk)[i:i + 2048], th, n, genus_of, family_of, kingdom_of, use_gate)
-            for i in range(0, len(P), 2048)
-        ]
-        return np.concatenate([p[0] for p in parts]), np.concatenate([p[1] for p in parts])
-
     gk = np.asarray(gk, dtype=np.int64)
     genus_of = np.asarray(genus_of, dtype=np.int64)
     family_of = np.asarray(family_of, dtype=np.int64)
     kingdom_of = np.asarray(kingdom_of, dtype=np.int64)
-    m = P.shape[0]
+    if len(P) > _BATCH:
+        parts = [
+            prepare_rows(P[i:i + _BATCH], gk[i:i + _BATCH], n, genus_of, family_of, kingdom_of, use_gate)
+            for i in range(0, len(P), _BATCH)
+        ]
+        merged = {}
+        for key in parts[0]:
+            if key in ("kingdom_of", "use_gate"):
+                merged[key] = parts[0][key]
+            else:
+                merged[key] = np.concatenate([part[key] for part in parts])
+        return merged
+
+    sp = P[:, :n]
+    topi, top, second_sp = _top2(sp)
+    uns, nonp = P[:, n], P[:, n + 1]
+    genus_gs, genus_gi, genus_second, genus_top = _group_features(sp, genus_of)
+    family_gs, family_gi, family_second, family_top = _group_features(sp, family_of)
+    return {
+        "gk": gk,
+        "topi": topi,
+        "top": top,
+        "second_sp": second_sp,
+        "uns": uns,
+        "nonp": nonp,
+        "unknown": uns + nonp,
+        "genus_gs": genus_gs,
+        "genus_gi": genus_gi,
+        "genus_second": genus_second,
+        "genus_top": genus_top,
+        "family_gs": family_gs,
+        "family_gi": family_gi,
+        "family_second": family_second,
+        "family_top": family_top,
+        "kingdom_of": kingdom_of,
+        "use_gate": np.array([1 if use_gate else 0], dtype=np.int64),
+    }
+
+
+def decide_prepared(cache, th):
+    """Apply abstention thresholds to cached row features."""
+    m = len(cache["top"])
     kind = np.full(m, 3, dtype=np.int64)
     pick = np.full(m, -1, dtype=np.int64)
-    sp = P[:, :n]
-    order = np.argsort(-sp, axis=1)
-    topi = order[:, 0]
-    rows = np.arange(m)
-    top = sp[rows, topi]
-    second_sp = sp[rows, order[:, 1]] if n > 1 else np.zeros(m, dtype=np.float64)
-    uns, nonp = P[:, n], P[:, n + 1]
-    unknown = uns + nonp
+    gk = cache["gk"]
+    top = cache["top"]
+    topi = cache["topi"]
+    uns, nonp, unknown = cache["uns"], cache["nonp"], cache["unknown"]
     undecided = np.ones(m, dtype=bool)
+    use_gate = bool(cache["use_gate"][0])
 
     if use_gate:
         rej_np = gk == 2
@@ -103,7 +170,7 @@ def simulate(P, gk, th, n, genus_of, family_of, kingdom_of, use_gate=True):
     kind[r] = 3
     undecided &= ~r
 
-    second = np.maximum(second_sp, np.maximum(nonp, uns))
+    second = np.maximum(cache["second_sp"], np.maximum(nonp, uns))
     r = (
         undecided
         & (top >= threshold(th, "identifyMinScore"))
@@ -118,17 +185,13 @@ def simulate(P, gk, th, n, genus_of, family_of, kingdom_of, use_gate=True):
     group_top = threshold(th, "groupMinTopScore")
     max_unknown = threshold(th, "groupMaxUnknownMass")
     if group_min <= 1.0:
-        for level, mapping in ((1, genus_of), (2, family_of)):
+        for level, prefix in ((1, "genus"), (2, "family")):
             if not undecided.any():
                 break
-            grouped = _group_scores(sp, mapping)
-            gi = grouped.argmax(1)
-            gs = grouped[rows, gi]
-            runner = grouped.copy()
-            runner[rows, gi] = -1.0
-            second_g = runner.max(1)
-            in_group = mapping[None, :] == gi[:, None]
-            top_in_group = np.where(in_group, sp, -1.0).max(1)
+            gs = cache[f"{prefix}_gs"]
+            gi = cache[f"{prefix}_gi"]
+            second_g = cache[f"{prefix}_second"]
+            top_in_group = cache[f"{prefix}_top"]
             r = (
                 undecided
                 & (gs >= group_min)
@@ -142,6 +205,7 @@ def simulate(P, gk, th, n, genus_of, family_of, kingdom_of, use_gate=True):
             undecided &= ~r
 
     if use_gate:
+        kingdom_of = cache["kingdom_of"]
         k_pred = np.where(kind == 0, kingdom_of[np.clip(pick, 0, None)], -1)
         bad = (kind == 0) & (k_pred != gk)
         grp = (kind == 1) | (kind == 2)
@@ -149,6 +213,17 @@ def simulate(P, gk, th, n, genus_of, family_of, kingdom_of, use_gate=True):
         kind[bad] = 3
         pick[bad] = -1
     return kind, pick
+
+
+def simulate(P, gk, th, n, genus_of, family_of, kingdom_of, use_gate=True):
+    """Return (kind, species_or_group index) per row.
+
+    kind: 0 identified, 1 genus, 2 family, 3 inconclusive, 4 not-a-plant, 5 unsupported.
+    Group answers require concentrated genus/family mass, a leading species score,
+    a margin over the runner-up group, and unknown mass below the calibrated cap.
+    """
+    cache = prepare_rows(P, gk, n, genus_of, family_of, kingdom_of, use_gate)
+    return decide_prepared(cache, th)
 
 
 def outcome_metrics(kind, pick, y, n, genus_of, family_of, role):
@@ -234,19 +309,27 @@ def merge_location_thresholds(without_location, with_location):
 
 def calibrate(P, gk, y, n, genus_of, family_of, kingdom_of, role, target_precision, max_unknown_fa, max_nonplant_fa):
     """Choose thresholds on validation only. Never loosen a release limit to raise coverage."""
+    cache = prepare_rows(P, gk, n, genus_of, family_of, kingdom_of)
     best = None
     base = dict(THRESHOLD_DEFAULTS)
     # Species identification is calibrated with group fallback essentially disabled so
     # coverage gains cannot hide unsupported or non-plant group accepts.
-    for reject in (0.50, 0.55, 0.60, 0.70):
-        for idm in [x / 100 for x in range(30, 96, 5)]:
-            for mg in (0.0, 0.05, 0.1, 0.2, 0.3):
-                th = dict(base, nonPlantRejectScore=reject, identifyMinScore=idm, identifyMinMargin=mg, groupMinScore=1.01)
-                k, p = simulate(P, gk, th, n, genus_of, family_of, kingdom_of)
-                met = outcome_metrics(k, p, y, n, genus_of, family_of, role)
-                if _meets_release_limits(met, target_precision, max_unknown_fa, max_nonplant_fa):
-                    if best is None or met["species_coverage"] > best[1]["species_coverage"]:
-                        best = (th, met)
+    species_grid = [
+        (reject, idm, mg)
+        for reject in (0.50, 0.55, 0.60, 0.70)
+        for idm in [x / 100 for x in range(30, 96, 5)]
+        for mg in (0.0, 0.05, 0.1, 0.2, 0.3)
+    ]
+    print(f"calibrate species grid: {len(species_grid)} candidates on {len(cache['top']):,} validation rows", flush=True)
+    for i, (reject, idm, mg) in enumerate(species_grid, 1):
+        th = dict(base, nonPlantRejectScore=reject, identifyMinScore=idm, identifyMinMargin=mg, groupMinScore=1.01)
+        k, p = decide_prepared(cache, th)
+        met = outcome_metrics(k, p, y, n, genus_of, family_of, role)
+        if _meets_release_limits(met, target_precision, max_unknown_fa, max_nonplant_fa):
+            if best is None or met["species_coverage"] > best[1]["species_coverage"]:
+                best = (th, met)
+        if i % 40 == 0 or i == len(species_grid):
+            print(f"  species candidate {i}/{len(species_grid)}", flush=True)
     if best is None:
         print("WARNING: no threshold met the precision and rejection targets on validation; using strictest settings", flush=True)
         strict = dict(base, identifyMinScore=0.95, identifyMinMargin=0.3, nonPlantRejectScore=0.70,
@@ -258,7 +341,7 @@ def calibrate(P, gk, y, n, genus_of, family_of, kingdom_of, role, target_precisi
 
     th["closeMatchMinScore"] = th["identifyMinScore"]
     for cm in [x / 100 for x in range(int(th["identifyMinScore"] * 100), 100, 2)]:
-        k, p = simulate(P, gk, dict(th, identifyMinScore=cm, groupMinScore=1.01), n, genus_of, family_of, kingdom_of)
+        k, p = decide_prepared(cache, dict(th, identifyMinScore=cm, groupMinScore=1.01))
         met = outcome_metrics(k, p, y, n, genus_of, family_of, role)
         if met["species_answered"] >= 50 and met["species_precision"] >= 0.98:
             th["closeMatchMinScore"] = cm
@@ -267,18 +350,24 @@ def calibrate(P, gk, y, n, genus_of, family_of, kingdom_of, role, target_precisi
         th["closeMatchMinScore"] = 0.99
 
     group_best = None
-    for gm in [x / 100 for x in range(50, 100, 2)]:
-        for margin in (0.0, 0.05, 0.10, 0.15, 0.20):
-            for top_min in (0.05, 0.10, 0.15, 0.20, 0.25):
-                for unk_max in (0.10, 0.15, 0.20, 0.30, 0.40, 1.00):
-                    cand = dict(th, groupMinScore=gm, groupMinMargin=margin,
-                                groupMinTopScore=top_min, groupMaxUnknownMass=unk_max)
-                    k, p = simulate(P, gk, cand, n, genus_of, family_of, kingdom_of)
-                    met = outcome_metrics(k, p, y, n, genus_of, family_of, role)
-                    if not _meets_release_limits(met, target_precision, max_unknown_fa, max_nonplant_fa):
-                        continue
-                    if group_best is None or met["useful_coverage"] > group_best[1]["useful_coverage"]:
-                        group_best = (cand, met)
+    group_grid = [
+        (gm, margin, top_min, unk_max)
+        for gm in [x / 100 for x in range(50, 100, 2)]
+        for margin in (0.0, 0.05, 0.10, 0.15, 0.20)
+        for top_min in (0.05, 0.10, 0.15, 0.20, 0.25)
+        for unk_max in (0.10, 0.15, 0.20, 0.30, 0.40, 1.00)
+    ]
+    print(f"calibrate group grid: {len(group_grid)} candidates", flush=True)
+    for i, (gm, margin, top_min, unk_max) in enumerate(group_grid, 1):
+        cand = dict(th, groupMinScore=gm, groupMinMargin=margin,
+                    groupMinTopScore=top_min, groupMaxUnknownMass=unk_max)
+        k, p = decide_prepared(cache, cand)
+        met = outcome_metrics(k, p, y, n, genus_of, family_of, role)
+        if _meets_release_limits(met, target_precision, max_unknown_fa, max_nonplant_fa):
+            if group_best is None or met["useful_coverage"] > group_best[1]["useful_coverage"]:
+                group_best = (cand, met)
+        if i % 250 == 0 or i == len(group_grid):
+            print(f"  group candidate {i}/{len(group_grid)}", flush=True)
     if group_best is None:
         th.update(groupMinScore=1.01, groupMinMargin=0.20, groupMinTopScore=0.25, groupMaxUnknownMass=0.10)
         met_flag = False
@@ -296,6 +385,9 @@ def calibrate_gate_rows(gate_probs, species_probs, y, n, genus_of, family_of, cl
     organism = row_kingdom < 2
     best = None
     fallback = {"minimum": 0.95, "margin": 0.30}
+    print("calibrate organism gate on validation rows", flush=True)
+    cache = prepare_rows(species_probs, np.zeros(len(np.asarray(species_probs)), dtype=np.int64),
+                         n, genus_of, family_of, class_kingdom)
     for minimum in [x / 100 for x in range(95, 49, -5)]:
         for margin in (0.20, 0.25, 0.30):
             gk = gate_kind(gate_probs, minimum, margin)
@@ -303,7 +395,8 @@ def calibrate_gate_rows(gate_probs, species_probs, y, n, genus_of, family_of, cl
                 organism_pass = float((gk[organism] == row_kingdom[organism]).mean())
             else:
                 organism_pass = 1.0
-            kind, pick = simulate(species_probs, gk, thresholds, n, genus_of, family_of, class_kingdom)
+            cache["gk"] = gk
+            kind, pick = decide_prepared(cache, thresholds)
             met = outcome_metrics(kind, pick, y, n, genus_of, family_of, role)
             candidate = {
                 "minimum": minimum,
