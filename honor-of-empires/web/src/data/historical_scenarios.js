@@ -1,7 +1,7 @@
 /**
  * Flagship Historical Scenario Profiles (Build 1.2).
  * Applies realistic regional heartland sizes, demographic population weights,
- * and starting resource/army scaling on top of the canonical 807-territory map
+ * and starting resource/army scaling on top of the canonical 814-territory map
  * for flagship later-era starts (1450 Renaissance, 1760 Industrial, 1945 Modern).
  */
 export const HISTORICAL_PROFILES = {

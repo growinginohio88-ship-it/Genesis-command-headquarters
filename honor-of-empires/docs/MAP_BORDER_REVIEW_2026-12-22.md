@@ -1,13 +1,22 @@
 # Map border review, 2026-12-22
 
-All 807 territories were compared with 1136 real towns and cities and with the owners in every historical start. No map shape was changed. Any redraw needs CEO approval first.
+All 807 territories were compared with 1136 real towns and cities and with the owners in every historical start.
+
+**Status:** the CEO approved the 28 redraws and the seven US states on 2026-12-22, and both are done on branch `hoe/alpha-1.1-acceptance-fixes`. The map now has 814 territories. The eight spots that need other new territories and the smaller misfits below are still open and need CEO approval.
 
 The map is a plain degree grid: `x = (longitude + 180) * 5`, `y = (90 - latitude) * 5`. The town positions and real borders used here come from general knowledge, so the shares are estimates (about 50 km either way). Take final cut lines from Natural Earth, as `tools/territory_country_repair.py` does.
 
 Most of each listed territory lies in the country it is labelled with, except 2 Salta, 921 Sharjah and 1113 San Jose. The problems are outlines that cross a border.
 
-## Redraw only (28)
-Ids and the count of 807 stay the same, and saves store owners rather than shapes. Neighbours, sea links, roads, towns, population and label points have to be regenerated.
+## Redrawn (28) — done
+The table keeps the state before the redraw. Names in it are the old ones.
+
+- `tools/map_border_cuts.py` lists every cut as latitude and longitude, with the new names, city points and towns. `tools/map_border_redraw.py` applies them and works out neighbours, sea links, roads, towns, population and areas again. `tools/map_border_terrain.py` gives New Jersey its ground in the painted terrain. Run on the old map only.
+- 81 old territories gained or lost land. 23 more only got extra points on a border they already had. The other 703 outlines are byte for byte the same. No id changed meaning. Population moves with the land; the world total grows only by New Jersey, which was open sea.
+- Lines were drawn from general knowledge and checked against the town list, not taken from Natural Earth. Expect errors of about 50 km.
+- Renamed, because the old name was a place outside the territory: 52 Santiago (was Puerto Montt), 592 Yerevan (Yeghegnadzor), 611 Vientiane (Phongsaly), 823 Banja Luka (Split), 870 Tete (Sofala), 883 Asunción (Concepcion), 921 Chabahar (Sharjah), 964 Libreville (Luanda), 1217 Pointe-Noire (Niari), 1222 Luanda (Malanje).
+- Banja Luka, Sarajevo, Vientiane and Tabriz no longer reach the sea. Accra, Parakou, Luanda, Pointe-Noire, Karachi, Baluchistan, Angkor, Nairobi, Songea and Springbok now do.
+- Start owners corrected to match: in 1600 Venice holds Dalmatia, the Ottomans Banja Luka and Spain's Peru Asunción; in 1871 Chile holds its own north. The dated scenarios of 1450, 1760 and 1945 were corrected for the reshaped lands too.
 
 | Territory | Problem | Wrong share | Wrong in | Fix |
 |---|---|---|---|---|
@@ -40,7 +49,7 @@ Ids and the count of 807 stay the same, and saves store owners rather than shape
 | 19 Santa Rosa | Argentina holds Santiago | 12% | Argentina in 2000 | Give the west to Antofagasta and Puerto Montt. |
 | 1060 New York | New York holds the coast of Connecticut and Rhode Island | 8% | United States in every start that has it | Give the strip to New England. |
 
-## Needs a new territory (8)
+## Needs a new territory (8) — not done
 | Territory | Problem | Wrong share | Wrong in | Fix |
 |---|---|---|---|---|
 | 1113 San Jose | Costa Rica runs from El Salvador to Colombia | 75% | Costa Rica in 1871 and 2000 | Give the middle to Managua. Panama and El Salvador need new territories. |
@@ -54,10 +63,11 @@ Ids and the count of 807 stay the same, and saves store owners rather than shape
 
 Also without a territory: Togo, Equatorial Guinea, Lesotho, Eswatini, Brunei, Singapore, East Timor (not drawn).
 
-## Smaller misfits, around one town
+## Smaller misfits, around one town — not done
 Ushuaia (Argentina, now in Chile), Leticia (Colombia, now in Brazil), Santa Elena (Venezuela, now in Brazil), Obo (Central African Republic, now in DR Congo), Franceville (Gabon, now in Republic of the Congo), Diffa (Niger, now in Nigeria), Loja (Ecuador, now in Peru), Nzérékoré (Guinea, now in Ivory Coast), Najran (Saudi Arabia, now in Yemen), Brownsville (United States, now in Mexico), Pasto (Colombia, now in Ecuador), Biratnagar (Nepal, now in India), Mandera (Kenya, now in Somalia), Kaédi (Mauritania, now in Senegal), Abu Simbel (Egypt, now in Sudan). El Paso and Laredo are also in Mexico.
 
-## United States
-The 49 territories of the modern start are 42 states, one shared New England (1089), four Alaskan islands, Puerto Rico and Guam. Without their own territory: Maine, New Hampshire, Vermont, Massachusetts, Rhode Island and Connecticut (in 1089), Delaware (in 1083), New Jersey (not drawn; open sea). All 50 states need seven new territories, 814 in total.
+## United States — done
+All 50 states have their own territory. New: 1554 Maine, 1555 New Hampshire, 1556 Vermont, 1557 Connecticut, 1558 Rhode Island, 1559 New Jersey, 1560 Delaware. 1089 New England is now Massachusetts. New Jersey was open sea before. Alaska is five territories, and Puerto Rico and Guam are apart, so the United States of 2000 holds 56.
 
-New territories need a save conversion like `migrateTerritories()` for Core Build 0.17, and updates to the tests and texts that state 807.
+## Old saves
+`migrateTerritories()` gives each new state to whoever holds the land it was cut from and shares out that land's people. A city that still carries an old name takes the new one; a name the player chose stays. A fleet in a port that is now inland puts to sea. Checked with saves made by the previous version in seven eras, each played on for six turns.

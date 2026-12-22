@@ -168,7 +168,7 @@ export const COASTAL_LAND = new Set([
   '624',   // Rostock
   '1381',   // Tallinn
   '561',   // Riga
-  '823',   // Split
+  '824',   // Pula, with Split and the Dalmatian coast
 ]);
 export function peopleOfLand(t) {
   if (COASTAL_LAND.has(t.id)) return 'Coastal People';

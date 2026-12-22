@@ -228,7 +228,7 @@ export function visibleGeometry(x0, x1, y0, y1) {
   const cx0 = Math.floor(x0 / CELL), cx1 = Math.floor(x1 / CELL);
   const cy0 = Math.floor(y0 / CELL), cy1 = Math.floor(y1 / CELL);
   const cellCount = (cx1 - cx0 + 1) * (cy1 - cy0 + 1);
-  // At world scale a direct 807-item scan is cheaper than walking a mostly empty grid.
+  // At world scale a direct 814-item scan is cheaper than walking a mostly empty grid.
   if (cellCount > list.length * 0.5) return list.filter(g => g.x1 >= x0 && g.x0 <= x1 && g.y1 >= y0 && g.y0 <= y1);
   const candidates = new Set();
   for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {

@@ -3,9 +3,10 @@ import { migratePortraits } from '../data/portrait_library.js';
 import { GameCore, createSaveEnvelope, validateSaveEnvelope } from '../core/game_core_shell.js';
 import { ZONE_ALIASES } from '../data/sea_zones.js';
 import { TERRITORIES } from '../data/map_data.js';
-import { TERRITORY_SPLITS } from '../data/territory_splits.js';
+import { TERRITORY_SPLITS, TERRITORY_RENAMES, COASTS_LOST } from '../data/territory_splits.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
 import { createSystems } from './systems.js';
+import { isFleet } from './effects.js';
 import { compareOrders, affordable } from './orders.js';
 import { generateWorld, eligibleStarts, createInitialState } from './world.js';
 
@@ -26,8 +27,9 @@ export function migrateZones(envelope) {
   return JSON.parse(raw.replace(/"(Z\d{3})"/g, (m, id) => ZONE_ALIASES[id] ? `"${ZONE_ALIASES[id]}"` : m));
 }
 
-/** Saves made before Core Build 0.17 hold one land where there are now several. Each new land starts with the owner,
- *  people and faith of the land it was cut from, and the old land's population is shared out by the lands' sizes. */
+/** Older saves hold one land where there are now several (Core Build 0.17, and the seven US states of December 2026). Each
+ *  new land starts with the owner, people and faith of the land it was cut from, and the old land's population is shared
+ *  out between it and the lands that are new to the save. Cities still under a corrected land's old name take the new one. */
 export function migrateTerritories(envelope) {
   const st = envelope?.committedState; if (!st || typeof st !== 'object' || !st.territories) return envelope;
   const pops = new Map(TERRITORIES.map(t => [t.id, t.pop]));
@@ -35,7 +37,7 @@ export function migrateTerritories(envelope) {
   for (const [parent, kids] of Object.entries(TERRITORY_SPLITS)) {
     const p = out.territories[parent]; if (!p) continue;
     const missing = kids.filter(k => !out.territories[k]); if (!missing.length) continue;
-    const all = [parent, ...kids], sum = all.reduce((a, k) => a + (pops.get(k) || 1), 0);
+    const all = [parent, ...missing], sum = all.reduce((a, k) => a + (pops.get(k) || 1), 0);
     const total = p.pop;
     for (const k of missing) {
       out.territories[k] = { ...JSON.parse(JSON.stringify(p)), id: k, pop: Math.max(0.3, total * (pops.get(k) || 1) / sum), roads: 0, governorId: null, priorities: null, devastation: 0 };
@@ -49,6 +51,8 @@ export function migrateTerritories(envelope) {
     p.pop = Math.max(0.3, total * (pops.get(parent) || 1) / sum);
     touched = true;
   }
+  if (touched) for (const [id, [was, now]] of Object.entries(TERRITORY_RENAMES)) if (out.cities?.[id]?.name === was) out.cities[id].name = now;
+  if (touched) for (const a of Object.values(out.armies ?? {})) if (COASTS_LOST[a.territoryId] && isFleet(a)) a.territoryId = COASTS_LOST[a.territoryId];
   return touched ? { ...envelope, committedState: out } : envelope;
 }
 

@@ -13,7 +13,7 @@
  *          of (its overlord), alt (it did not exist at this date: it appears only when the player chooses it,
  *          with the borders it held at its height, laid over the map of the age)
  *
- * Borders are drawn at the resolution of the 807-territory map; they are not survey lines. Land left out
+ * Borders are drawn at the resolution of the 814-territory map; they are not survey lines. Land left out
  * had no organised state at that date and stays open to settle.
  */
 const R = (id, cap, land, power, o = {}) => ({ roster: id, cap: String(cap), land, power, ...o });
@@ -287,10 +287,10 @@ export const HISTORICAL_ERAS = Object.freeze({
 
   renaissance: { year: 1600, label: 'around 1600', realms: [
     R('nat_renaissance_149', 185, `China|${CHINA_WEST}|${CHINA_NORTHEAST}|-142|-145|-169`, 5, { city: 'Beijing', pop: 1.7 }),
-    R('nat_renaissance_136', 1512, 'Turkey|Greece|-588|Bulgaria|Republic of Serbia|825|826|828|62|Syria|Lebanon|Israel|Jordan|Iraq|Egypt|Hungary|891|895|831|832|836|1203|1548|663', 5, { city: 'Constantinople', pop: 1.2 }),
+    R('nat_renaissance_136', 1512, 'Turkey|Greece|-588|Bulgaria|Republic of Serbia|823|825|826|828|62|Syria|Lebanon|Israel|Jordan|Iraq|Egypt|Hungary|891|895|831|832|836|1203|1548|663', 5, { city: 'Constantinople', pop: 1.2 }),
     R('nat_renaissance_141', 1270, 'Spain|1401|1439|1455|1446|1458|1453|1480|1487|859|1333|1334|1335|1336', 5, { city: 'Madrid', pop: 1.4 }),
     R('offshoot_013', 1114, 'Mexico|-1110|-1111|854|852|339|1113|878|846|1370', 3, { of: 'nat_renaissance_141', city: 'Mexico City' }),
-    M('Viceroyalty of Peru', 635, '635|633|880|882|61|57|60|2|41|1128|1129|1130', 3, { of: 'nat_renaissance_141', city: 'Lima', people: 'Mountain People' }),
+    M('Viceroyalty of Peru', 635, '635|633|880|882|61|57|60|2|883|41|1128|1129|1130', 3, { of: 'nat_renaissance_141', city: 'Lima', people: 'Mountain People' }),
     R('nat_renaissance_127', 91, '72|78|79|80|81|82|83|85|86|87|88|89|90|91|68|70|114|117|118|119|120|121|122|124|100|67|97|1186|1187|1188|1189|1191|1192|84|910|Bangladesh', 5, { city: 'Agra', pop: 1.6 }),
     R('nat_renaissance_126', 912, 'Iran|591|592|909|908', 4, { city: 'Isfahan', pop: 1.3 }),
     R('nat_renaissance_146', 766, FRANCE_HOME + '|-681|-686', 4, { city: 'Paris', pop: 1.7 }),
@@ -301,14 +301,14 @@ export const HISTORICAL_ERAS = Object.freeze({
     R('nat_renaissance_122', 1495, 'Denmark|562|563|1353|1379', 3, { city: 'Copenhagen' }),
     R('nat_renaissance_142', 887, 'Portugal|304|310|309|275|1218|1222|866|1374|1166|169|1338|101', 4, { city: 'Lisbon', pop: 1.2 }),
     R('nat_renaissance_143', 1369, 'Netherlands|1148', 3, { city: 'Amsterdam', pop: 2 }),
-    R('offshoot_005', 665, 'Austria|827|824|560', 3, { city: 'Vienna', pop: 1.4 }),
+    R('offshoot_005', 665, 'Austria|827|560', 3, { city: 'Vienna', pop: 1.4 }),
     R('offshoot_006', 558, '558|668', 2, { of: 'offshoot_005', city: 'Prague', pop: 1.4 }),
     R('offshoot_007', 615, '615', 2, { city: 'Munich', pop: 1.5 }),
     R('nat_renaissance_148', 623, '623|427', 2, { as: 'Brandenburg-Prussia', city: 'Berlin', pop: 1.4 }),
     R('offshoot_008', 619, '619|620|624', 2, { city: 'Lübeck', pop: 1.5 }),
     R('nat_renaissance_128', 1429, '1429|686', 2, { as: 'Duchy of Savoy', city: 'Turin', pop: 1.4 }),
     M('Electorate of Saxony', 629, '629', 2), M('Palatinate', 616, '616|622', 1), M('Hesse', 627, '627', 1), M('Archbishopric of Cologne', 621, '621', 1), M('Duchy of Lorraine', 681, '681', 1), M('Swiss Confederacy', 688, '688', 2),
-    M('Republic of Venice', 1406, '1406|588|823', 3, { city: 'Venice', people: 'Coastal People', pop: 1.6 }), M('Papal States', 1411, '1411|1432', 2, { city: 'Rome' }), M('Grand Duchy of Tuscany', 1421, '1421', 2, { city: 'Florence' }), M('Republic of Genoa', 723, '723', 1), M('Duchy of Parma', 1400, '1400', 1),
+    M('Republic of Venice', 1406, '1406|588|824', 3, { city: 'Venice', people: 'Coastal People', pop: 1.6 }), M('Papal States', 1411, '1411|1432', 2, { city: 'Rome' }), M('Grand Duchy of Tuscany', 1421, '1421', 2, { city: 'Florence' }), M('Republic of Genoa', 723, '723', 1), M('Duchy of Parma', 1400, '1400', 1),
     M('Transylvania', 893, '893|894', 1, { of: 'nat_renaissance_136' }), M('Wallachia', 890, '889|890', 1, { of: 'nat_renaissance_136' }), M('Moldavia', 892, '892|896|367', 1, { of: 'nat_renaissance_136' }), M('Crimean Khanate', 416, '416|374', 2, { of: 'nat_renaissance_136', people: 'Plains People' }),
     M('Regency of Algiers', 860, '860|861|863', 1, { of: 'nat_renaissance_136' }), M('Tunis', 636, '636', 1, { of: 'nat_renaissance_136' }), M('Tripoli', 1210, '1210|1209', 1, { of: 'nat_renaissance_136' }),
     M('Kingdom of Kartli', 415, '415', 1), M('Shamkhalate', 422, '422|556', 1), M('Don Cossacks', 433, '433', 1), M('Nogai Horde', 510, '510|401|405', 1), M('Kazakh Khanate', 404, '404|406|397', 2, { people: 'Plains People' }),
@@ -330,7 +330,7 @@ export const HISTORICAL_ERAS = Object.freeze({
     M('Ethiopian Empire', 226, '226|225|230|223', 2, { city: 'Gondar', people: 'Mountain People' }), M('Adal Sultanate', 224, '224|253|664', 1), M('Funj Sultanate', 949, '949|943|953', 1), M('Ajuran Sultanate', 237, '237|239', 1), M('Swahili City-States', 250, '250|240', 1),
     R('nat_renaissance_139', 395, 'Oman|1395', 2, { city: 'Muscat' }),
     R('nat_renaissance_129', 631, '631|634', 1, { city: 'Vilcabamba' }),
-    R('nat_add_073', 52, '52|13', 1), R('nat_renaissance_134', 1099, '1099|1067', 1), R('nat_add_048', 1064, '1064|1066', 1), R('nat_add_017', 1053, '1053|1093|1092', 1), R('nat_renaissance_150', 1060, '1060|1059', 1, { city: 'Onondaga' }), R('nat_add_006', 985, '985|988|984', 1), R('nat_renaissance_125', 992, '992|996', 1), R('nat_add_059', 1385, '1385|1384', 1),
+    R('nat_add_073', 52, '52|13', 1, { city: 'Purén' }), R('nat_renaissance_134', 1099, '1099|1067', 1), R('nat_add_048', 1064, '1064|1066', 1), R('nat_add_017', 1053, '1053|1093|1092', 1), R('nat_renaissance_150', 1060, '1060|1059', 1, { city: 'Onondaga' }), R('nat_add_006', 985, '985|988|984', 1), R('nat_renaissance_125', 992, '992|996', 1), R('nat_add_059', 1385, '1385|1384', 1),
     R('nat_add_005', 1495, 'Denmark|562|563|Sweden|Finland|1353|1379', 4, { alt: 1, city: 'Copenhagen' }),
     R('nat_renaissance_133', 363, '363|369|375|374', 2, { alt: 1, city: 'Chyhyryn' }),
     R('nat_renaissance_145', 888, '888|310|304|1374|1222', 3, { alt: 1 }),
@@ -339,7 +339,7 @@ export const HISTORICAL_ERAS = Object.freeze({
     R('nat_add_016', 1189, 'Afghanistan|Pakistan|87|918', 4, { alt: 1, city: 'Kandahar' }),
     R('nat_renaissance_132', 129, '129|130|204|397|613|903', 4, { alt: 1, city: 'Ghulja' }),
     R('nat_renaissance_135', 185, `China|${CHINA_WEST}|1339`, 5, { alt: 1, city: 'Beijing', pop: 1.5 }),
-    R('offshoot_015', 1059, '1081|1083|1059|1060|1089|1080|1079|1078', 2, { alt: 1, city: 'Philadelphia' }),
+    R('offshoot_015', 1059, '1081|1083|1560|1059|1559|1060|1089|1554|1555|1556|1557|1558|1080|1079|1078', 2, { alt: 1, city: 'Philadelphia' }),
   ] },
 
   industrial: { year: 1871, label: '1871', realms: [
@@ -375,9 +375,9 @@ export const HISTORICAL_ERAS = Object.freeze({
     M('Kingdom of Siam', 841, 'Thailand|Laos', 2, { city: 'Bangkok', people: 'Coastal People', pop: 1.2 }), M('Konbaung Burma', 931, '931|928|929', 1, { city: 'Mandalay' }), M('Nguyễn Vietnam', 574, '574|164', 1, { city: 'Huế' }), M('Johor', 36, '36', 1), M('Brunei', 35, '35|1138', 1), M('Sultanate of Sulu', 34, '34|33', 1), M('Aceh Sultanate', 1157, '1157', 1),
     R('nat_industrial_178', 275, 'Brazil', 3, { city: 'Rio de Janeiro', pop: 0.7 }),
     R('nat_industrial_165', 23, '23|26|28|30|31|9|2|11|22|14|6', 3, { city: 'Buenos Aires' }),
-    R('nat_add_020', 52, '52|54', 2, { city: 'Santiago', pop: 1.2 }),
+    R('nat_add_020', 52, '52|54|41', 2, { city: 'Santiago', pop: 1.2 }),
     R('nat_industrial_158', 635, 'Peru', 2, { city: 'Lima' }),
-    M('Bolivia', 61, '61|57|60|41', 1), M('Paraguay', 883, '883', 1), M('Uruguay', 255, '255', 1), M('Ecuador', 880, 'Ecuador', 1), M('United States of Colombia', 1128, 'Colombia', 2, { city: 'Bogotá' }), M('Venezuela', 1133, 'Venezuela', 1),
+    M('Bolivia', 61, '61|57|60', 1), M('Paraguay', 883, '883', 1), M('Uruguay', 255, '255', 1), M('Ecuador', 880, 'Ecuador', 1), M('United States of Colombia', 1128, 'Colombia', 2, { city: 'Bogotá' }), M('Venezuela', 1133, 'Venezuela', 1),
     R('nat_add_021', 1114, 'Mexico', 2, { city: 'Mexico City' }), M('Guatemala', 854, '854', 1), M('Honduras', 852, '852', 1), M('Nicaragua', 339, '339', 1), M('Costa Rica', 1113, '1113', 1),
     R('nat_add_061', 846, '846', 1, { city: 'Port-au-Prince' }), R('nat_add_060', 1091, '1091', 1, { city: 'Honolulu' }),
     R('nat_industrial_170', 607, 'Morocco', 1, { as: 'Sultanate of Morocco', city: 'Fez' }),

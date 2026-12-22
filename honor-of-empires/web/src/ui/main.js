@@ -105,7 +105,7 @@ function refreshWorldNote(){
  const real=setup.placement==='Realistic';
  for(const id of ['density-seg','nation-size-seg'])$(id).closest('.setup-block').hidden=real; // the map itself decides who is where, and how large
  $('placement-note').textContent=PLACEMENT_NOTE[setup.placement];
- $('world-load-note').textContent=real?'Borders follow the 807 territories of the map. Land without an organised state stays open to settle.':[
+ $('world-load-note').textContent=real?'Borders follow the 814 territories of the map. Land without an organised state stays open to settle.':[
  setup.nationSize==='Single'?'Single-territory worlds create many AI nations; additional local identities are procedural. '+(setup.aiDensity!=='Low'?'High AI count may be slow on phones.':''):''
  ].filter(Boolean).join(' ');
  showAdvancedNow();

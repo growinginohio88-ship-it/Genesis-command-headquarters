@@ -31,5 +31,9 @@ A front has no trenches until they are built and paid for. Computer nations foll
 - One World Wonder at a time, two from the Industrial Era.
 - A nation whose own weapons ended the world cannot win by surviving it.
 
+## World map
+- 28 borders that ran through the wrong country are redrawn, and all 50 US states have their own territory: 814 territories instead of 807. Ten territories got the name of a place that is really on them.
+- Older saves convert when they are opened.
+
 ## Known and not changed
-- 36 trouble spots, covering 50 territories, put a national border clearly in the wrong place, and eight US states have no territory. See `honor-of-empires/docs/MAP_BORDER_REVIEW_2026-12-22.md`. No map shape was changed.
+- Eight trouble spots need other new territories (Haiti, Panama, El Salvador, Sierra Leone, Belize, Slovenia, Montenegro, Kosovo, Rwanda, Burundi, Guinea-Bissau, Gambia), and about 17 single towns sit just across a border. See `honor-of-empires/docs/MAP_BORDER_REVIEW_2026-12-22.md`.
