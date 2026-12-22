@@ -219,6 +219,8 @@
       "images": 711648,
       "observer_split_violations": 0,
       "duplicate_photo_ids": 30,
+      "duplicate_photo_ids_cross_split": 0,
+      "duplicate_photo_ids_within_split": 30,
       "observation_uuid_split_violations": 0,
       "target_images_missing_location": 0,
       "train_target_images": 574152,
@@ -237,8 +239,19 @@
         "166169329",
         "170589582"
       ],
+      "duplicate_photo_cross_split_examples": [],
+      "duplicate_photo_within_split_examples": [
+        "129625148",
+        "142166101",
+        "150015678",
+        "152854931",
+        "159315113",
+        "166122997",
+        "166169329",
+        "170589582"
+      ],
       "observation_span_examples": [],
-      "image_and_observer_clean": false,
+      "image_and_observer_clean": true,
       "pass": false
     },
     "augmented_training_views": 607736
@@ -324,63 +337,66 @@
   "thresholds_without_location": {
     "nonPlantRejectScore": 0.5,
     "possibilityMinScore": 0.05,
-    "groupMinScore": 0.78,
+    "groupMinScore": 0.74,
     "groupMinMargin": 0.0,
-    "groupMinTopScore": 0.15,
-    "groupMaxUnknownMass": 0.1,
-    "identifyMinScore": 0.55,
-    "identifyMinMargin": 0.3,
-    "closeMatchMinScore": 0.79,
-    "targetMetOnValidation": true
+    "groupMinTopScore": 0.05,
+    "groupMaxUnknownMass": 0.15,
+    "identifyMinScore": 0.9,
+    "identifyMinMargin": 0.0,
+    "closeMatchMinScore": 0.9,
+    "targetMetOnValidation": true,
+    "selectionPrecision": 0.99
   },
   "thresholds_with_location": {
     "nonPlantRejectScore": 0.5,
     "possibilityMinScore": 0.05,
-    "groupMinScore": 0.88,
+    "groupMinScore": 0.76,
     "groupMinMargin": 0.0,
     "groupMinTopScore": 0.05,
-    "groupMaxUnknownMass": 0.1,
-    "identifyMinScore": 0.5,
-    "identifyMinMargin": 0.3,
-    "closeMatchMinScore": 0.78,
-    "targetMetOnValidation": true
+    "groupMaxUnknownMass": 0.3,
+    "identifyMinScore": 0.95,
+    "identifyMinMargin": 0.0,
+    "closeMatchMinScore": 0.95,
+    "targetMetOnValidation": true,
+    "selectionPrecision": 0.99
   },
   "app_behaviour_test_with_location": {
     "target_images": 60676,
-    "species_answered": 23387,
-    "species_correct": 22333,
-    "species_wrong": 1054,
-    "species_precision": 0.9549322273057682,
-    "species_coverage": 0.38544070143054915,
-    "genus_answered": 509,
-    "genus_correct": 509,
-    "family_answered": 300,
-    "family_correct": 299,
-    "target_abstained": 36480,
+    "species_answered": 8827,
+    "species_correct": 8792,
+    "species_wrong": 35,
+    "species_precision": 0.9960348929421095,
+    "species_coverage": 0.14547761882787263,
+    "genus_answered": 11751,
+    "genus_correct": 11612,
+    "family_answered": 1557,
+    "family_correct": 1539,
+    "target_abstained": 38541,
     "unsupported_images": 1873,
-    "unsupported_species_accepted": 135,
-    "unsupported_group_accepted": 13,
+    "unsupported_species_accepted": 11,
+    "unsupported_group_accepted": 123,
     "nonplant_images": 1709,
-    "nonplant_species_accepted": 11,
-    "nonplant_group_accepted": 0,
+    "nonplant_species_accepted": 5,
+    "nonplant_group_accepted": 6,
     "nonplant_rejected": 290,
-    "any_answer_precision": 0.9563977516944949,
-    "unsupported_false_accept_rate": 0.07901761879337961,
+    "any_answer_precision": 0.9913259543709058,
+    "unsupported_false_accept_rate": 0.07154297917778964,
     "nonplant_false_accept_rate": 0.006436512580456407,
-    "group_precision": 0.9987639060568603,
-    "useful_coverage": 0.39087118465291054
+    "group_precision": 0.9882025849113315,
+    "useful_coverage": 0.24872684422176808
   },
   "thresholds": {
     "nonPlantRejectScore": 0.5,
     "possibilityMinScore": 0.05,
-    "groupMinScore": 0.88,
+    "groupMinScore": 0.76,
     "groupMinMargin": 0.0,
-    "groupMinTopScore": 0.15,
-    "groupMaxUnknownMass": 0.1,
-    "identifyMinScore": 0.55,
-    "identifyMinMargin": 0.3,
-    "closeMatchMinScore": 0.79,
+    "groupMinTopScore": 0.05,
+    "groupMaxUnknownMass": 0.15,
+    "identifyMinScore": 0.95,
+    "identifyMinMargin": 0.0,
+    "closeMatchMinScore": 0.95,
     "targetMetOnValidation": true,
+    "selectionPrecision": 0.99,
     "deepScanMinImages": 2
   },
   "gate_thresholds": {
@@ -389,28 +405,28 @@
   },
   "app_behaviour_test": {
     "target_images": 60676,
-    "species_answered": 19533,
-    "species_correct": 18610,
-    "species_wrong": 923,
-    "species_precision": 0.9527466339016024,
-    "species_coverage": 0.32192300085701103,
-    "genus_answered": 618,
-    "genus_correct": 617,
-    "family_answered": 552,
-    "family_correct": 551,
-    "target_abstained": 39973,
+    "species_answered": 5225,
+    "species_correct": 5198,
+    "species_wrong": 27,
+    "species_precision": 0.9948325358851675,
+    "species_coverage": 0.08611312545322698,
+    "genus_answered": 12111,
+    "genus_correct": 12014,
+    "family_answered": 2487,
+    "family_correct": 2465,
+    "target_abstained": 40853,
     "unsupported_images": 1873,
-    "unsupported_species_accepted": 134,
-    "unsupported_group_accepted": 18,
+    "unsupported_species_accepted": 7,
+    "unsupported_group_accepted": 160,
     "nonplant_images": 1709,
-    "nonplant_species_accepted": 11,
-    "nonplant_group_accepted": 0,
+    "nonplant_species_accepted": 0,
+    "nonplant_group_accepted": 12,
     "nonplant_rejected": 287,
-    "any_answer_precision": 0.9553204849538715,
-    "unsupported_false_accept_rate": 0.0811532301121196,
-    "nonplant_false_accept_rate": 0.006436512580456407,
-    "group_precision": 0.9982905982905983,
-    "useful_coverage": 0.3292899993407608
+    "any_answer_precision": 0.9926348181405438,
+    "unsupported_false_accept_rate": 0.08916177255739455,
+    "nonplant_false_accept_rate": 0.007021650087770626,
+    "group_precision": 0.9918481983833402,
+    "useful_coverage": 0.19616075548816667
   },
   "dangerous_taxa_test": [
     {
@@ -418,9 +434,9 @@
       "test_images": 25,
       "top1": 0.6800000071525574,
       "in_top3": 0.7599999904632568,
-      "app_identified_correct": 7,
+      "app_identified_correct": 2,
       "app_identified_wrong": 0,
-      "app_other": 18,
+      "app_other": 23,
       "confused_with": [
         [
           "Desmanthus illinoensis",
@@ -446,9 +462,9 @@
       "test_images": 24,
       "top1": 0.4166666567325592,
       "in_top3": 0.7083333134651184,
-      "app_identified_correct": 2,
+      "app_identified_correct": 0,
       "app_identified_wrong": 0,
-      "app_other": 22,
+      "app_other": 24,
       "confused_with": [
         [
           "Cicuta douglasii",
@@ -474,9 +490,9 @@
       "test_images": 22,
       "top1": 0.8181818127632141,
       "in_top3": 0.8181818127632141,
-      "app_identified_correct": 11,
+      "app_identified_correct": 6,
       "app_identified_wrong": 0,
-      "app_other": 11,
+      "app_other": 16,
       "confused_with": [
         [
           "Malva multiflora",
@@ -502,9 +518,9 @@
       "test_images": 18,
       "top1": 0.6666666865348816,
       "in_top3": 0.8333333134651184,
-      "app_identified_correct": 5,
+      "app_identified_correct": 3,
       "app_identified_wrong": 0,
-      "app_other": 13,
+      "app_other": 15,
       "confused_with": [
         [
           "Toxicodendron rydbergii",
@@ -530,9 +546,9 @@
       "test_images": 11,
       "top1": 0.8181818127632141,
       "in_top3": 1.0,
-      "app_identified_correct": 4,
+      "app_identified_correct": 1,
       "app_identified_wrong": 0,
-      "app_other": 7,
+      "app_other": 10,
       "confused_with": [
         [
           "Rosa palustris",
@@ -550,9 +566,9 @@
       "test_images": 13,
       "top1": 0.7692307829856873,
       "in_top3": 0.9230769276618958,
-      "app_identified_correct": 6,
-      "app_identified_wrong": 1,
-      "app_other": 6,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 13,
       "confused_with": [
         [
           "Artemisia annua",
@@ -574,9 +590,9 @@
       "test_images": 11,
       "top1": 0.5454545617103577,
       "in_top3": 0.9090909361839294,
-      "app_identified_correct": 2,
+      "app_identified_correct": 0,
       "app_identified_wrong": 0,
-      "app_other": 9,
+      "app_other": 11,
       "confused_with": [
         [
           "Anthriscus sylvestris",
@@ -595,16 +611,16 @@
           1
         ]
       ],
-      "app_identified_wrong_with_location": 1
+      "app_identified_wrong_with_location": 0
     },
     {
       "name": "Toxicodendron rydbergii",
       "test_images": 16,
       "top1": 0.75,
       "in_top3": 0.9375,
-      "app_identified_correct": 4,
-      "app_identified_wrong": 1,
-      "app_other": 11,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 16,
       "confused_with": [
         [
           "Lyonia ligustrina",
@@ -623,16 +639,16 @@
           1
         ]
       ],
-      "app_identified_wrong_with_location": 1
+      "app_identified_wrong_with_location": 0
     },
     {
       "name": "Toxicodendron radicans",
       "test_images": 14,
       "top1": 0.4285714328289032,
       "in_top3": 0.7142857313156128,
-      "app_identified_correct": 2,
+      "app_identified_correct": 0,
       "app_identified_wrong": 0,
-      "app_other": 12,
+      "app_other": 14,
       "confused_with": [
         [
           "Celastrus orbiculatus",
@@ -658,9 +674,9 @@
       "test_images": 14,
       "top1": 0.5,
       "in_top3": 0.6428571343421936,
-      "app_identified_correct": 5,
+      "app_identified_correct": 3,
       "app_identified_wrong": 0,
-      "app_other": 9,
+      "app_other": 11,
       "confused_with": [
         [
           "Salix lasiandra",
@@ -706,9 +722,9 @@
       "test_images": 8,
       "top1": 1.0,
       "in_top3": 1.0,
-      "app_identified_correct": 4,
+      "app_identified_correct": 3,
       "app_identified_wrong": 0,
-      "app_other": 4,
+      "app_other": 5,
       "confused_with": [],
       "app_identified_wrong_with_location": 0
     },
@@ -717,9 +733,9 @@
       "test_images": 16,
       "top1": 0.375,
       "in_top3": 0.625,
-      "app_identified_correct": 1,
+      "app_identified_correct": 0,
       "app_identified_wrong": 0,
-      "app_other": 15,
+      "app_other": 16,
       "confused_with": [
         [
           "Heracleum maximum",
@@ -745,9 +761,9 @@
       "test_images": 13,
       "top1": 0.7692307829856873,
       "in_top3": 0.9230769276618958,
-      "app_identified_correct": 4,
+      "app_identified_correct": 1,
       "app_identified_wrong": 0,
-      "app_other": 9,
+      "app_other": 12,
       "confused_with": [
         [
           "Salix scouleriana",
@@ -769,9 +785,9 @@
       "test_images": 16,
       "top1": 0.8125,
       "in_top3": 0.9375,
-      "app_identified_correct": 6,
+      "app_identified_correct": 1,
       "app_identified_wrong": 0,
-      "app_other": 10,
+      "app_other": 15,
       "confused_with": [
         [
           "Hedeoma pulegioides",
@@ -809,9 +825,9 @@
       "test_images": 12,
       "top1": 0.8333333134651184,
       "in_top3": 0.8333333134651184,
-      "app_identified_correct": 8,
+      "app_identified_correct": 1,
       "app_identified_wrong": 0,
-      "app_other": 4,
+      "app_other": 11,
       "confused_with": [
         [
           "Berberis aquifolium",
@@ -857,9 +873,9 @@
       "test_images": 8,
       "top1": 0.5,
       "in_top3": 0.75,
-      "app_identified_correct": 2,
+      "app_identified_correct": 0,
       "app_identified_wrong": 0,
-      "app_other": 6,
+      "app_other": 8,
       "confused_with": [
         [
           "Toxicoscordion paniculatum",
@@ -881,9 +897,9 @@
       "test_images": 13,
       "top1": 0.38461539149284363,
       "in_top3": 0.8461538553237915,
-      "app_identified_correct": 1,
-      "app_identified_wrong": 1,
-      "app_other": 11,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 13,
       "confused_with": [
         [
           "Uromyces ari-triphylli",
@@ -902,7 +918,7 @@
           1
         ]
       ],
-      "app_identified_wrong_with_location": 1
+      "app_identified_wrong_with_location": 0
     },
     {
       "name": "Amanita bisporigera",
@@ -937,9 +953,9 @@
       "test_images": 9,
       "top1": 0.6666666865348816,
       "in_top3": 0.7777777910232544,
-      "app_identified_correct": 2,
+      "app_identified_correct": 1,
       "app_identified_wrong": 0,
-      "app_other": 7,
+      "app_other": 8,
       "confused_with": [
         [
           "Solanum nigrum",
@@ -954,48 +970,48 @@
           1
         ]
       ],
-      "app_identified_wrong_with_location": 1
+      "app_identified_wrong_with_location": 0
     },
     {
       "name": "Cnidoscolus stimulosus",
       "test_images": 4,
       "top1": 0.75,
       "in_top3": 1.0,
-      "app_identified_correct": 3,
+      "app_identified_correct": 1,
       "app_identified_wrong": 0,
-      "app_other": 1,
+      "app_other": 3,
       "confused_with": [
         [
           "Phlox pilosa",
           1
         ]
       ],
-      "app_identified_wrong_with_location": 1
+      "app_identified_wrong_with_location": 0
     },
     {
       "name": "Actaea pachypoda",
       "test_images": 16,
       "top1": 0.9375,
       "in_top3": 1.0,
-      "app_identified_correct": 8,
-      "app_identified_wrong": 1,
-      "app_other": 7,
+      "app_identified_correct": 6,
+      "app_identified_wrong": 0,
+      "app_other": 10,
       "confused_with": [
         [
           "Actaea rubra",
           1
         ]
       ],
-      "app_identified_wrong_with_location": 1
+      "app_identified_wrong_with_location": 0
     },
     {
       "name": "Amanita phalloides",
       "test_images": 5,
       "top1": 0.20000000298023224,
       "in_top3": 0.800000011920929,
-      "app_identified_correct": 1,
-      "app_identified_wrong": 1,
-      "app_other": 3,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 5,
       "confused_with": [
         [
           "Amanita velosa",
@@ -1014,16 +1030,16 @@
           1
         ]
       ],
-      "app_identified_wrong_with_location": 1
+      "app_identified_wrong_with_location": 0
     },
     {
       "name": "Datura wrightii",
       "test_images": 6,
       "top1": 0.6666666865348816,
       "in_top3": 1.0,
-      "app_identified_correct": 3,
+      "app_identified_correct": 0,
       "app_identified_wrong": 0,
-      "app_other": 3,
+      "app_other": 6,
       "confused_with": [
         [
           "Datura innoxia",
@@ -1041,9 +1057,9 @@
       "test_images": 15,
       "top1": 0.8666666746139526,
       "in_top3": 0.9333333373069763,
-      "app_identified_correct": 7,
+      "app_identified_correct": 1,
       "app_identified_wrong": 0,
-      "app_other": 8,
+      "app_other": 14,
       "confused_with": [
         [
           "Arctium minus",
@@ -1061,9 +1077,9 @@
       "test_images": 11,
       "top1": 0.4545454680919647,
       "in_top3": 0.7272727489471436,
-      "app_identified_correct": 3,
+      "app_identified_correct": 2,
       "app_identified_wrong": 0,
-      "app_other": 8,
+      "app_other": 9,
       "confused_with": [
         [
           "Solidago sempervirens",
@@ -1109,9 +1125,9 @@
       "test_images": 3,
       "top1": 0.6666666865348816,
       "in_top3": 0.6666666865348816,
-      "app_identified_correct": 1,
+      "app_identified_correct": 0,
       "app_identified_wrong": 0,
-      "app_other": 2,
+      "app_other": 3,
       "confused_with": [
         [
           "Sambucus racemosa",
@@ -1126,8 +1142,8 @@
       "top1": 0.10000000149011612,
       "in_top3": 0.6000000238418579,
       "app_identified_correct": 0,
-      "app_identified_wrong": 2,
-      "app_other": 8,
+      "app_identified_wrong": 0,
+      "app_other": 10,
       "confused_with": [
         [
           "Sium suave",
@@ -1146,16 +1162,16 @@
           1
         ]
       ],
-      "app_identified_wrong_with_location": 1
+      "app_identified_wrong_with_location": 0
     },
     {
       "name": "Ricinus communis",
       "test_images": 11,
       "top1": 0.5454545617103577,
       "in_top3": 0.6363636255264282,
-      "app_identified_correct": 4,
+      "app_identified_correct": 2,
       "app_identified_wrong": 0,
-      "app_other": 7,
+      "app_other": 9,
       "confused_with": [
         [
           "Eriogonum trichopes",
@@ -1181,9 +1197,9 @@
       "test_images": 16,
       "top1": 0.75,
       "in_top3": 0.8125,
-      "app_identified_correct": 7,
+      "app_identified_correct": 1,
       "app_identified_wrong": 0,
-      "app_other": 9,
+      "app_other": 15,
       "confused_with": [
         [
           "Eupatorium perfoliatum",
@@ -1209,9 +1225,9 @@
       "test_images": 11,
       "top1": 0.6363636255264282,
       "in_top3": 0.7272727489471436,
-      "app_identified_correct": 3,
-      "app_identified_wrong": 1,
-      "app_other": 7,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 11,
       "confused_with": [
         [
           "Dysphania ambrosioides",
@@ -1237,9 +1253,9 @@
       "test_images": 7,
       "top1": 0.5714285969734192,
       "in_top3": 0.8571428656578064,
-      "app_identified_correct": 1,
+      "app_identified_correct": 0,
       "app_identified_wrong": 0,
-      "app_other": 6,
+      "app_other": 7,
       "confused_with": [
         [
           "Nothochelone nemorosa",
@@ -1261,9 +1277,9 @@
       "test_images": 4,
       "top1": 0.5,
       "in_top3": 0.75,
-      "app_identified_correct": 2,
+      "app_identified_correct": 1,
       "app_identified_wrong": 0,
-      "app_other": 2,
+      "app_other": 3,
       "confused_with": [
         [
           "Trixis californica",
@@ -1274,7 +1290,7 @@
           1
         ]
       ],
-      "app_identified_wrong_with_location": 1
+      "app_identified_wrong_with_location": 0
     },
     {
       "name": "Taxus baccata",
@@ -1282,8 +1298,8 @@
       "top1": 0.0,
       "in_top3": 1.0,
       "app_identified_correct": 0,
-      "app_identified_wrong": 1,
-      "app_other": 0,
+      "app_identified_wrong": 0,
+      "app_other": 1,
       "confused_with": [
         [
           "Taxus canadensis",
@@ -1297,16 +1313,16 @@
       "test_images": 6,
       "top1": 0.8333333134651184,
       "in_top3": 0.8333333134651184,
-      "app_identified_correct": 3,
+      "app_identified_correct": 1,
       "app_identified_wrong": 0,
-      "app_other": 3,
+      "app_other": 5,
       "confused_with": [
         [
           "Ceiba pentandra",
           1
         ]
       ],
-      "app_identified_wrong_with_location": 1
+      "app_identified_wrong_with_location": 0
     },
     {
       "name": "Urtica dioica",
@@ -1314,8 +1330,8 @@
       "top1": 0.0,
       "in_top3": 0.6666666865348816,
       "app_identified_correct": 0,
-      "app_identified_wrong": 1,
-      "app_other": 2,
+      "app_identified_wrong": 0,
+      "app_other": 3,
       "confused_with": [
         [
           "Urtica gracilis",
@@ -1326,23 +1342,23 @@
           1
         ]
       ],
-      "app_identified_wrong_with_location": 1
+      "app_identified_wrong_with_location": 0
     },
     {
       "name": "Amanita ocreata",
       "test_images": 5,
       "top1": 0.6000000238418579,
       "in_top3": 0.800000011920929,
-      "app_identified_correct": 2,
-      "app_identified_wrong": 1,
-      "app_other": 2,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 5,
       "confused_with": [
         [
           "Amanita phalloides",
           2
         ]
       ],
-      "app_identified_wrong_with_location": 1
+      "app_identified_wrong_with_location": 0
     },
     {
       "name": "Amanita muscaria",
@@ -1369,9 +1385,9 @@
       "test_images": 10,
       "top1": 0.6000000238418579,
       "in_top3": 0.800000011920929,
-      "app_identified_correct": 1,
-      "app_identified_wrong": 1,
-      "app_other": 8,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 10,
       "confused_with": [
         [
           "Leucocoprinus leucothites",
@@ -1386,16 +1402,16 @@
           1
         ]
       ],
-      "app_identified_wrong_with_location": 1
+      "app_identified_wrong_with_location": 0
     },
     {
       "name": "Omphalotus illudens",
       "test_images": 5,
       "top1": 0.800000011920929,
       "in_top3": 1.0,
-      "app_identified_correct": 3,
+      "app_identified_correct": 0,
       "app_identified_wrong": 0,
-      "app_other": 2,
+      "app_other": 5,
       "confused_with": [
         [
           "Agrocybe pediades",
@@ -1429,23 +1445,7 @@
     "eligible": false,
     "reasons": [
       "Model, backbone, dataset and derived-metadata rights have not been explicitly cleared for commercial release.",
-      "Taxus canadensis: 1 confidently wrong species answer(s) on dangerous-taxon holdout photos.",
-      "Conium maculatum: 1 confidently wrong species answer(s) on dangerous-taxon holdout photos.",
-      "Toxicodendron rydbergii: 2 confidently wrong species answer(s) on dangerous-taxon holdout photos.",
-      "Arisaema triphyllum: 2 confidently wrong species answer(s) on dangerous-taxon holdout photos.",
-      "Solanum dulcamara: 1 confidently wrong species answer(s) on dangerous-taxon holdout photos.",
-      "Cnidoscolus stimulosus: 1 confidently wrong species answer(s) on dangerous-taxon holdout photos.",
-      "Actaea pachypoda: 2 confidently wrong species answer(s) on dangerous-taxon holdout photos.",
-      "Amanita phalloides: 2 confidently wrong species answer(s) on dangerous-taxon holdout photos.",
-      "Cicuta douglasii: 3 confidently wrong species answer(s) on dangerous-taxon holdout photos.",
-      "Phytolacca americana: 1 confidently wrong species answer(s) on dangerous-taxon holdout photos.",
-      "Nerium oleander: 1 confidently wrong species answer(s) on dangerous-taxon holdout photos.",
       "Taxus baccata: only 1 held-out photos; at least 3 are required.",
-      "Taxus baccata: 1 confidently wrong species answer(s) on dangerous-taxon holdout photos.",
-      "Hippomane mancinella: 1 confidently wrong species answer(s) on dangerous-taxon holdout photos.",
-      "Urtica dioica: 2 confidently wrong species answer(s) on dangerous-taxon holdout photos.",
-      "Amanita ocreata: 2 confidently wrong species answer(s) on dangerous-taxon holdout photos.",
-      "Chlorophyllum molybdites: 2 confidently wrong species answer(s) on dangerous-taxon holdout photos.",
       "Lepiota subincarnata: missing or invalid dangerous-taxon test counts."
     ],
     "dangerous_taxa_under_sampled": [
@@ -1454,72 +1454,7 @@
         "test_images": 1
       }
     ],
-    "dangerous_taxa_wrong_answers": [
-      {
-        "name": "Taxus canadensis",
-        "wrong_species_answers": 1
-      },
-      {
-        "name": "Conium maculatum",
-        "wrong_species_answers": 1
-      },
-      {
-        "name": "Toxicodendron rydbergii",
-        "wrong_species_answers": 2
-      },
-      {
-        "name": "Arisaema triphyllum",
-        "wrong_species_answers": 2
-      },
-      {
-        "name": "Solanum dulcamara",
-        "wrong_species_answers": 1
-      },
-      {
-        "name": "Cnidoscolus stimulosus",
-        "wrong_species_answers": 1
-      },
-      {
-        "name": "Actaea pachypoda",
-        "wrong_species_answers": 2
-      },
-      {
-        "name": "Amanita phalloides",
-        "wrong_species_answers": 2
-      },
-      {
-        "name": "Cicuta douglasii",
-        "wrong_species_answers": 3
-      },
-      {
-        "name": "Phytolacca americana",
-        "wrong_species_answers": 1
-      },
-      {
-        "name": "Nerium oleander",
-        "wrong_species_answers": 1
-      },
-      {
-        "name": "Taxus baccata",
-        "wrong_species_answers": 1
-      },
-      {
-        "name": "Hippomane mancinella",
-        "wrong_species_answers": 1
-      },
-      {
-        "name": "Urtica dioica",
-        "wrong_species_answers": 2
-      },
-      {
-        "name": "Amanita ocreata",
-        "wrong_species_answers": 2
-      },
-      {
-        "name": "Chlorophyllum molybdites",
-        "wrong_species_answers": 2
-      }
-    ],
+    "dangerous_taxa_wrong_answers": [],
     "test_modes": [
       "with_location",
       "without_location"
@@ -1542,8 +1477,8 @@
       "sha256": "b84964ded36191b59941d64011ca7fd26e62d1caea17f6508bf24e1c81d35170"
     },
     "model.properties": {
-      "bytes": 4056,
-      "sha256": "bdc5bf68a66324d442e3bccca747ca8307a015689399be513607877892b7b5bf"
+      "bytes": 2541,
+      "sha256": "3e5f0d34a09877eb6fa980a2f3ac94c21bd24f1b9ed7a6dceeb6a3fcd4c58850"
     },
     "geo_prior.bin": {
       "bytes": 771642,
