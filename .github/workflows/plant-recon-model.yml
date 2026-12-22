@@ -124,6 +124,8 @@ jobs:
           name: plant-recon-training-manifest
           path: manifest
       - name: Embed shard
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python3 projects/PLANT_RECON/training/embed_shard.py --images manifest/images.csv --shard ${{ matrix.shard }} --shards ${{ needs.setup.outputs.shards }} --out emb
       - uses: actions/upload-artifact@v4
         with:
@@ -164,6 +166,8 @@ jobs:
           got=$(ls emb/*/shard_*.npz | wc -l); echo "shards present: $got / ${{ needs.setup.outputs.shards }}"
           test "$got" -eq "${{ needs.setup.outputs.shards }}"
       - name: Train, evaluate, calibrate, export
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           LICENSE_ARG=""
           if [ "${{ needs.setup.outputs.license_reviewed }}" = "true" ]; then LICENSE_ARG="--license-reviewed"; fi

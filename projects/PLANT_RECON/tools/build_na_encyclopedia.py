@@ -2,20 +2,21 @@
 """PR-NA-03: offline North American encyclopedia (content DB schema v1).
 
 Starts from the hand-sourced sample profiles (data/sample, kept exactly; they hold
-the only safety/hazard data) and adds every accepted North American vascular
+the curated sample safety/hazard data) and adds every accepted North American vascular
 species from the PR-NA-01 inventory. Every generated fact is taken from a cited
 source; nothing is invented:
   wcvp  Kew WCVP (CC BY 3.0): names, synonyms, family, genus, NA native/introduced
         status and regions, Kew life-form words -> category/trait.
   usda  USDA NRCS PLANTS checklist (US Government, public domain): common names.
 Summaries are fixed sentence templates filled only with those facts.
-No safety rows are generated: absence means NOT ASSESSED, never "safe".
+Sourced hazard warnings are overlaid only on exact catalog taxa; absence means NOT ASSESSED, never "safe".
 """
 import argparse, collections, csv, hashlib, io, json, os, re, sqlite3, sys, zipfile
 from datetime import date
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/"data")); import build_sample_db as sample
+from apply_catalog_hazards import apply_hazards, REGISTRY
 
 REGION={"70":"the far north (Alaska, northern Canada and Greenland)","71":"western Canada","72":"eastern Canada","73":"the northwestern US",
         "74":"the north-central US","75":"the northeastern US","76":"the southwestern US","77":"the south-central US","78":"the southeastern US",
@@ -140,10 +141,11 @@ def main():
         status="introduced" if intro=={"1"} else "native" if intro=={"0"} else "mixed"
         con.execute("INSERT INTO distribution VALUES (?,?,?,?)",(tid,"NA","introduced" if status=="introduced" else "native","wcvp"))
         con.execute("INSERT INTO profile_text VALUES (?,?,?,?)",(tid,"summary",summary(sci,fam,life,areas,status),"wcvp")); stats["status_"+status]+=1
+    safety_report = apply_hazards(con)
     con.execute("DELETE FROM meta WHERE key IN ('data_version','built_from','notes')")
-    ver="2026.12.na-wcvp1"
-    con.executemany("INSERT INTO meta VALUES (?,?)",[("data_version",ver),("built_from",f"sample profiles + WCVP sha256={hashlib.sha256(a.wcvp_zip.read_bytes()).hexdigest()} + USDA PLANTS sha256={hashlib.sha256(a.usda_list.read_bytes()).hexdigest()}"),
-        ("notes","Generated entries: source_cited_unreviewed; no safety assessment (absence = not assessed). Hand-sourced sample profiles kept unchanged.")])
+    ver="2026.12.na-wcvp1-hazards1"
+    con.executemany("INSERT INTO meta VALUES (?,?)",[("data_version",ver),("built_from",f"sample profiles + WCVP sha256={hashlib.sha256(a.wcvp_zip.read_bytes()).hexdigest()} + USDA PLANTS sha256={hashlib.sha256(a.usda_list.read_bytes()).hexdigest()} + hazard registry sha256={hashlib.sha256(REGISTRY.read_bytes()).hexdigest()}"),
+        ("notes","Generated entries: source_cited_unreviewed; exact-match sourced hazards are unreviewed. Absence = not assessed. Hand-sourced sample profiles kept unchanged.")])
     con.commit()
     fk=con.execute("PRAGMA foreign_key_check").fetchall()
     if fk: raise SystemExit(f"foreign key violations: {fk[:5]}")
@@ -151,4 +153,5 @@ def main():
     digest=sample.sha256_file(db_path)
     (a.out/"db.properties").write_text(f"db.file={sample.DB_NAME}\ndb.schemaVersion={sample.SCHEMA_VERSION}\ndb.dataVersion={ver}\ndb.sha256={digest}\n",encoding="utf-8",newline="\n")
     stats["db_bytes"]=os.path.getsize(db_path); print(json.dumps(dict(sorted(stats.items())),indent=1))
+    (a.out/"hazard-overlay-report.json").write_text(json.dumps(safety_report, indent=2)+"\n", encoding="utf-8")
 if __name__=="__main__": main()
