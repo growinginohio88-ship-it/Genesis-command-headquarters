@@ -30,6 +30,7 @@ def audit_manifest(manifest):
     images = _read_csv(images_path)
     observers = collections.defaultdict(set)
     photos = collections.Counter()
+    photo_splits = collections.defaultdict(set)
     observations = collections.defaultdict(set)
     train_target_cells = collections.Counter()
     all_target_cells = collections.Counter()
@@ -37,6 +38,7 @@ def audit_manifest(manifest):
     for row in images:
         observers[row["observer_id"]].add(row["split"])
         photos[row["photo_id"]] += 1
+        photo_splits[row["photo_id"]].add(row["split"])
         observations[row["observation_uuid"]].add(row["split"])
         if row.get("role") != "target":
             continue
@@ -51,6 +53,8 @@ def audit_manifest(manifest):
 
     observer_span = sorted(obs for obs, splits in observers.items() if len(splits) > 1)
     duplicate_photos = sorted(pid for pid, n in photos.items() if n > 1)
+    duplicate_photos_cross_split = sorted(pid for pid, splits in photo_splits.items() if len(splits) > 1)
+    duplicate_photos_within_split = sorted(pid for pid in duplicate_photos if pid not in set(duplicate_photos_cross_split))
     observation_span = sorted(uid for uid, splits in observations.items() if len(splits) > 1)
 
     geo_path = os.path.join(manifest, "geo_counts.csv")
@@ -68,6 +72,8 @@ def audit_manifest(manifest):
         "images": len(images),
         "observer_split_violations": len(observer_span),
         "duplicate_photo_ids": len(duplicate_photos),
+        "duplicate_photo_ids_cross_split": len(duplicate_photos_cross_split),
+        "duplicate_photo_ids_within_split": len(duplicate_photos_within_split),
         "observation_uuid_split_violations": len(observation_span),
         "target_images_missing_location": missing_location,
         "train_target_images": train_target_images,
@@ -77,11 +83,14 @@ def audit_manifest(manifest):
         "geo_counts_exceed_train_target_images": geo_exceeds_train_images,
         "observer_split_examples": observer_span[:8],
         "duplicate_photo_examples": duplicate_photos[:8],
+        "duplicate_photo_cross_split_examples": duplicate_photos_cross_split[:8],
+        "duplicate_photo_within_split_examples": duplicate_photos_within_split[:8],
         "observation_span_examples": observation_span[:8],
     }
+    # Repeated photo IDs inside one split are recorded, but only cross-split reuse is leakage.
     report["image_and_observer_clean"] = (
         report["observer_split_violations"] == 0
-        and report["duplicate_photo_ids"] == 0
+        and report["duplicate_photo_ids_cross_split"] == 0
         and report["observation_uuid_split_violations"] == 0
     )
     # Historical geo_counts.csv files included validation and test observers. Evaluation

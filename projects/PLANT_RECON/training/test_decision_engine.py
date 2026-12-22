@@ -94,6 +94,7 @@ class DecisionEngineTest(unittest.TestCase):
         self.assertLessEqual(met["unsupported_false_accept_rate"], 0.10)
         self.assertLessEqual(met["nonplant_false_accept_rate"], 0.01)
         self.assertGreaterEqual(met["species_precision"], 0.95)
+        self.assertGreaterEqual(th.get("selectionPrecision", 0.0), 0.95)
         self.assertTrue(th["targetMetOnValidation"])
 
     def test_legacy_manifests_keep_historical_group_defaults(self):

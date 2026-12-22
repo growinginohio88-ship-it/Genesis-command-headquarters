@@ -43,6 +43,7 @@ class LeakageAuditTest(unittest.TestCase):
         report = audit_leakage.audit_manifest(d)
         self.assertTrue(report["image_and_observer_clean"])
         self.assertEqual(0, report["observer_split_violations"])
+        self.assertEqual(0, report["duplicate_photo_ids_cross_split"])
 
     def test_observer_spanning_splits_is_reported(self):
         d = tempfile.mkdtemp()
@@ -58,6 +59,37 @@ class LeakageAuditTest(unittest.TestCase):
         report = audit_leakage.audit_manifest(d)
         self.assertFalse(report["image_and_observer_clean"])
         self.assertEqual(1, report["observer_split_violations"])
+
+    def test_duplicate_photo_across_splits_is_leakage(self):
+        d = tempfile.mkdtemp()
+        images = [
+            {"photo_id": "1", "ext": "jpg", "label": "601", "taxon_id": "601", "observer_id": "a",
+             "observation_uuid": "u1", "license": "cc0", "split": "train", "role": "target",
+             "kingdom": "plantae", "lat": "40.0", "lon": "-82.0", "month": "6", "region": "US"},
+            {"photo_id": "1", "ext": "jpg", "label": "601", "taxon_id": "601", "observer_id": "b",
+             "observation_uuid": "u2", "license": "cc0", "split": "test", "role": "target",
+             "kingdom": "plantae", "lat": "41.0", "lon": "-82.0", "month": "6", "region": "US"},
+        ]
+        _write_manifest(d, images, [{"taxon_id": "601", "cell": "1", "observations": "1"}])
+        report = audit_leakage.audit_manifest(d)
+        self.assertFalse(report["image_and_observer_clean"])
+        self.assertEqual(1, report["duplicate_photo_ids_cross_split"])
+
+    def test_duplicate_photo_within_one_split_is_recorded_not_failed(self):
+        d = tempfile.mkdtemp()
+        images = [
+            {"photo_id": "1", "ext": "jpg", "label": "601", "taxon_id": "601", "observer_id": "a",
+             "observation_uuid": "u1", "license": "cc0", "split": "train", "role": "target",
+             "kingdom": "plantae", "lat": "40.0", "lon": "-82.0", "month": "6", "region": "US"},
+            {"photo_id": "1", "ext": "jpg", "label": "601", "taxon_id": "601", "observer_id": "a",
+             "observation_uuid": "u1", "license": "cc0", "split": "train", "role": "target",
+             "kingdom": "plantae", "lat": "40.0", "lon": "-82.0", "month": "6", "region": "US"},
+        ]
+        _write_manifest(d, images, [{"taxon_id": "601", "cell": "1", "observations": "1"}])
+        report = audit_leakage.audit_manifest(d)
+        self.assertTrue(report["image_and_observer_clean"])
+        self.assertEqual(1, report["duplicate_photo_ids_within_split"])
+        self.assertEqual(0, report["duplicate_photo_ids_cross_split"])
 
     def test_presence_uses_train_split_images_only(self):
         d = tempfile.mkdtemp()

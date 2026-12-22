@@ -169,10 +169,11 @@ def outcome_metrics(kind, pick, y, n, genus_of, family_of, role):
     return decision_engine.outcome_metrics(_arr(kind), _arr(pick), y, n, _arr(genus_of), _arr(family_of), role)
 
 
-def calibrate(P, gk, y, n, genus_of, family_of, kingdom_of, role, target_precision, max_unknown_fa, max_nonplant_fa):
+def calibrate(P, gk, y, n, genus_of, family_of, kingdom_of, role, target_precision, max_unknown_fa, max_nonplant_fa,
+              dangerous_labels=None):
     return decision_engine.calibrate(
         _arr(P), _arr(gk), y, n, _arr(genus_of), _arr(family_of), _arr(kingdom_of), role,
-        target_precision, max_unknown_fa, max_nonplant_fa)
+        target_precision, max_unknown_fa, max_nonplant_fa, dangerous_labels=dangerous_labels)
 
 
 # ------------------------------------------------------------------------------------ geo prior
@@ -362,7 +363,7 @@ def _rewrite_recalibrated_bundle(a, report, th, gate_th, eligibility, app_test, 
     props["production.license_reviewed"] = str(a.license_reviewed).lower()
     props["production.reasons"] = " | ".join(eligibility["reasons"]) if eligibility["reasons"] else "All release gates passed"
     for k, v in th.items():
-        if k != "targetMetOnValidation":
+        if k not in ("targetMetOnValidation", "selectionPrecision"):
             props[f"threshold.{k}"] = f"{v:.2f}" if isinstance(v, float) else v
     props["gate.minimum"] = f"{gate_th['minimum']:.2f}"
     props["gate.margin"] = f"{gate_th['margin']:.2f}"
@@ -585,21 +586,30 @@ def main():
         print("geo prior", json.dumps(report["geo_prior"]), flush=True)
 
     # ---- calibrate on val, report on test
+    dangerous_labels = [int(c["class_index"]) for c in classes if c.get("forced") == "1"]
     th = calibrate(Pva, gk_va, y[va], n, genus_of, family_of, kingdom_of, role[va],
-                   a.target_precision, a.max_unknown_false_accept, a.max_nonplant_false_accept)
+                   a.target_precision, a.max_unknown_false_accept, a.max_nonplant_false_accept,
+                   dangerous_labels=dangerous_labels)
     gate_th = decision_engine.calibrate_gate_rows(
         _arr(GPva), _arr(Pva), y[va], n, _arr(genus_of), _arr(family_of), _arr(kingdom_of), kingdom[va], role[va],
         th, a.max_unknown_false_accept, a.max_nonplant_false_accept)
     gk_va = gate_kind(GPva, gate_th["minimum"], gate_th["margin"])
     gk_te = gate_kind(GPte, gate_th["minimum"], gate_th["margin"])
     th = calibrate(Pva, gk_va, y[va], n, genus_of, family_of, kingdom_of, role[va],
-                   a.target_precision, a.max_unknown_false_accept, a.max_nonplant_false_accept)
+                   a.target_precision, a.max_unknown_false_accept, a.max_nonplant_false_accept,
+                   dangerous_labels=dangerous_labels)
     if geo_eps is not None and geo_eps < 1.0:
         th_g = calibrate(Pva_g, gk_va, y[va], n, genus_of, family_of, kingdom_of, role[va],
-                         a.target_precision, a.max_unknown_false_accept, a.max_nonplant_false_accept)
+                         a.target_precision, a.max_unknown_false_accept, a.max_nonplant_false_accept,
+                         dangerous_labels=dangerous_labels)
         report["thresholds_without_location"] = dict(th)
         report["thresholds_with_location"] = dict(th_g)
         th = decision_engine.merge_location_thresholds(th, th_g)
+    gate_th = decision_engine.calibrate_gate_rows(
+        _arr(GPva), _arr(Pva), y[va], n, _arr(genus_of), _arr(family_of), _arr(kingdom_of), kingdom[va], role[va],
+        th, a.max_unknown_false_accept, a.max_nonplant_false_accept)
+    gk_va = gate_kind(GPva, gate_th["minimum"], gate_th["margin"])
+    gk_te = gate_kind(GPte, gate_th["minimum"], gate_th["margin"])
     th.update(deepScanMinImages=2)
     k_te, p_te = simulate(Pte, gk_te, th, n, genus_of, family_of, kingdom_of)
     app_test = outcome_metrics(k_te, p_te, y[te], n, genus_of, family_of, role[te])
