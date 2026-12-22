@@ -31,7 +31,7 @@ jobs:
         run: |
           mkdir -p media-audit-evidence
           set -o pipefail
-          node --experimental-default-type=module --test tests/alpha11_art_audit.test.mjs tests/phase101_art.test.mjs tests/art_building_card_coverage.test.mjs tests/art_wo025_building_card_identity.test.mjs tests/alpha_closeout_media.test.mjs | tee media-audit-evidence/route-tests.txt
+          node --experimental-default-type=module --test tests/alpha11_art_audit.test.mjs tests/phase101_art.test.mjs tests/art_building_card_coverage.test.mjs tests/art_wo025_building_card_identity.test.mjs tests/alpha_closeout_media.test.mjs tests/art_wo_009_010_resolver.test.mjs tests/art_wo_019_020_021c_resolvers.test.mjs tests/art_wo_020_rehome.test.mjs | tee media-audit-evidence/route-tests.txt
       - name: Trace actual game artwork choices against approved manifests
         if: always()
         run: |

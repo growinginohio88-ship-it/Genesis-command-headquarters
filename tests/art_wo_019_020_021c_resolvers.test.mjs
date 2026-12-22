@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { artCulture, sprite } from '../honor-of-empires/web/src/ui/map_sprites.js';
 import { MAP } from '../honor-of-empires/web/src/sim/world.js';
-import { unitCardArt } from '../honor-of-empires/web/src/ui/art.js';
+import { unitCardArt, shipCardArt } from '../honor-of-empires/web/src/ui/art.js';
 import { WO020_UNIT_CARD_IDS, WO020_SHIP_CARD_IDS, WO020_CARD_COUNT } from '../honor-of-empires/web/src/ui/unit_card_manifest.js';
 import { UNIT_BY_ID, GOVERNMENTS } from '../honor-of-empires/web/src/data/rules.js';
 import { COVERT_OPS } from '../honor-of-empires/web/src/sim/espionage.js';
@@ -38,33 +38,16 @@ test('WO-020 registers all 310 manifest IDs and routes each to its exact card di
   assert.equal(WO020_UNIT_CARD_IDS.size, 263);
   assert.equal(WO020_SHIP_CARD_IDS.size, 47);
   assert.equal(WO020_CARD_COUNT, 310);
-  const deliveredUnitArt = {
-    cavalry: 'cavalry.webp', horsemen: 'horsemen.webp',
-    spearmen: 'spearmen.webp', swordsmen: 'hoe_iron_swordsman.webp',
-    crossbowmen: 'hoe_medieval_crossbowman.webp', knights: 'hoe_medieval_knight.webp',
-    men_at_arms: 'hoe_medieval_man_at_arms.webp', trebuchet: 'hoe_medieval_trebuchet.webp',
-    cannon: 'hoe_renaissance_cannon.webp', cuirassiers: 'hoe_renaissance_cuirassier.webp',
-    musketeers: 'hoe_renaissance_musketeer.webp', pike_and_shot: 'hoe_renaissance_pike_and_shot.webp',
-    artillery_corps: 'hoe_industrial_artillery.webp', fighter_wing: 'hoe_industrial_interceptor.webp',
-    jet_fighter: 'jet_fighter.webp', rifle_division: 'hoe_industrial_rifle_division.webp',
-    armored_division: 'hoe_industrial_tank.webp', drone_swarm: 'hoe_modern_drone_swarm.webp',
-    main_battle_tank: 'hoe_modern_mbt.webp', mech_infantry: 'hoe_modern_mech_infantry.webp',
-    orbital_drop_support: 'hoe_future_drop_pod.webp', powered_armour: 'hoe_future_exosuit.webp',
-    hover_tank: 'hoe_future_hover_tank.webp', assault_walker: 'hoe_future_mech_walker.webp',
-    galley: 'hoe_bronze_galley.webp', trireme: 'hoe_iron_trireme.webp', cog: 'hoe_medieval_cog.webp',
-    galleon: 'hoe_renaissance_galleon.webp', battleship: 'hoe_industrial_battleship.webp',
-    missile_cruiser: 'hoe_modern_missile_cruiser.webp', void_dreadnought: 'hoe_future_void_dreadnought.webp',
-    longship: 'longship.webp',
-  };
   for (const id of WO020_UNIT_CARD_IDS) {
     assert.ok(UNIT_BY_ID[id], `missing game unit definition: ${id}`);
-    const expected = deliveredUnitArt[id] || `${id}.webp`;
+    const expected = `${id}.webp`;
     assert.equal(unitCardArt({ id }, null), `./src/assets/cards/units/${expected}`, id);
   }
   for (const id of WO020_SHIP_CARD_IDS) {
     assert.ok(UNIT_BY_ID[id], `missing game ship definition: ${id}`);
-    const expected = deliveredUnitArt[id] || `${id}.webp`;
+    const expected = `${id}.webp`;
     assert.equal(unitCardArt({ id }, null), `./src/assets/cards/ships/${expected}`, id);
+    assert.equal(shipCardArt({ id }), `./src/assets/cards/ships/${expected}`, id);
   }
 });
 
