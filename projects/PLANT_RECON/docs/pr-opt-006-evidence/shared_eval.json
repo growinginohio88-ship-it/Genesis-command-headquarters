@@ -1,0 +1,32 @@
+{
+  "research_only": true,
+  "shipping_allowed": false,
+  "primary_sha256": "ea9997fb474c70ae81377197e8a1fce86be0aa59d8a32bbf333c8851e6fba07f",
+  "backbone_sha256": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9",
+  "guard_head_sha256": "d7f1f71ad21908f06d18a1de0afad665c7efa2229069208d4bc72eb795aae364",
+  "primary_output_size": 5015,
+  "embedding_size": 768,
+  "variants": {
+    "float32": {
+      "valid": true,
+      "images": 120,
+      "species_top1_agreement": 1.0,
+      "hazard_alert_agreement": 1.0,
+      "max_primary_probability_difference": 0.0,
+      "max_embedding_difference": 4.474818706512451e-05,
+      "bytes": 103895484,
+      "sha256": "60e357be061a4930750fbd90261e2482e47604082c4502b0bdd44933393b9db5"
+    },
+    "int8": {
+      "valid": true,
+      "images": 120,
+      "species_top1_agreement": 0.975,
+      "hazard_alert_agreement": 0.975,
+      "max_primary_probability_difference": 0.161670982837677,
+      "max_embedding_difference": 0.8537307977676392,
+      "bytes": 28519200,
+      "sha256": "f2ec518adf4f3eda9121e3e760289844820e0b8a2844207c2d6759d54b9b6b33"
+    }
+  },
+  "limitations": "No release approval; no accuracy or safety inference from parity alone."
+}
