@@ -120,6 +120,14 @@ html.force-portrait #game .sheet.open{ transform:none; }
 .banner{ position:absolute; z-index:6; left:50%; transform:translateX(-50%); top:calc(46px + env(safe-area-inset-top)); padding:8px 14px; max-width:92vw; text-align:center; background:rgba(4,9,26,.95); border:1px solid var(--gold-300); font:700 12px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.12em; color:var(--gold-100); }
 .banner .act{ margin-left:8px; }
 
+/* Messages stay off the resource bar, the round map buttons and page titles:
+   over the map they sit under the bar, between the two button columns; while a
+   page is open they sit at its foot, above the main buttons. */
+.toasts,.banner{ top:calc(var(--hud-b, 88px) + 6px); }
+.toasts{ width:min(calc(100% - 120px), 460px); }
+.banner{ max-width:calc(100% - 120px); box-sizing:border-box; }
+.toasts.low{ top:auto; bottom:calc(var(--nav-t, 52px) + 8px); width:min(calc(100% - 44px), 460px); }
+
 /* newspaper (World News) — style evolves with the era */
 .paper{ background:#efe4c6; color:#2a2115; padding:14px 14px 18px; border:1px solid #8a6d2f; font-family:Georgia, serif; }
 .paper.ancient{ background:linear-gradient(180deg,#e9dcb8,#d9c79a); font-family:"Cormorant Garamond", "HOE Serif", Georgia, serif; }
@@ -138,8 +146,6 @@ html.force-portrait #game .sheet.open{ transform:none; }
   #res-strat{ max-width:none; }
   .date{ flex:1; text-align:left; }
   /* map buttons follow the HUD height (set from game_ui.mjs) */
-  .toasts{ top:calc(var(--hud-b, 90px) + 4px); }
-  .banner{ top:var(--hud-b, 88px); }
 }
 .sheet:not(.open){ pointer-events:none; visibility:hidden; transition:transform .22s ease, visibility 0s linear .22s; }
 .map-host{ background:#0f2438; }

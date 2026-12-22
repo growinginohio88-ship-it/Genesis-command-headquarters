@@ -16,7 +16,21 @@ body.no-motion #stage::before,body:has(#game:not([hidden])) #stage::before,body:
 #stage .plaque .sprig {width:15px;height:29px;filter:drop-shadow(0 1px 1px #000);}
 #stage .plaque:focus-visible {clip-path:none;outline:2px solid #f7dfa2;outline-offset:2px;}
 #stage .menu-note {margin-top:9px;}
-#stage footer.colophon {padding-inline:20px;}
+/* the corner laurels are 58px sprays: the credits line keeps clear of them */
+#stage footer.colophon {padding-inline:56px;}
+@media (max-width:480px) and (orientation:portrait) {
+  #stage .corner {width:26px;height:46px;bottom:10px;}
+  #stage .corner.bl {left:4px;}
+  #stage .corner.br {right:4px;}
+  #stage footer.colophon {padding-inline:44px;}
+}
+@media (orientation:landscape) and (max-height:620px) {
+  /* the picture side has its own frame; only the credits side carries a spray */
+  #stage .corner.bl {display:none;}
+  #stage footer.colophon {padding-inline:12px 52px;}
+  /* show the whole title: cover cropped the last letter of EMPIRES */
+  #stage .hero {-webkit-mask-image:linear-gradient(90deg,#000 94%,transparent 100%);mask-image:linear-gradient(90deg,#000 94%,transparent 100%);}
+}
 #stage footer.colophon p {letter-spacing:.12em;text-indent:0;line-height:1.5;}
 /* All current setup controls remain in the DOM and retain their IDs/defaults. */
 #panel-new {width:min(100%,920px);max-width:920px;max-height:94dvh;overflow-x:hidden;padding:clamp(12px,2.5vw,24px);padding-bottom:calc(12px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 0%,#253c6255,transparent 65%),linear-gradient(160deg,#142541,#081327 65%,#080e1d);border:1px solid #c4a15a;box-shadow:inset 0 0 0 3px #081223,inset 0 0 0 4px #b99a5445,0 12px 48px #000a;}

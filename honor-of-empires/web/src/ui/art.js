@@ -1,3 +1,4 @@
+import { stateFlag, cultureFlag } from './state_flags.js';
 import { detailedCharge, clothFinish } from './phase101_art.js';
 import { NATIONAL_CARD_PATHS } from './national_card_manifest.js';
 import { rankDisplay, weaponArmorBadgesSvg } from './rank_badges.js';
@@ -194,6 +195,8 @@ export function flagSvg(entity, size = 'sm') {
   const name = entity.displayName || entity.name || roster?.name || 'Realm';
   const paintedFlag = !entity.customBanner && LATER_FLAG_PATH_BY_NATION_ID[String(roster?.id || (!node && entity.rosterId) || '').toLowerCase()];
   if (paintedFlag) return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true"><image href="${A}${paintedFlag}" x="0" y="0" width="36" height="24" preserveAspectRatio="xMidYMid slice"/><rect x=".4" y=".4" width="35.2" height="23.2" fill="none" stroke="#c4a76e" stroke-width=".55"/></svg></span>`;
+  const real = !entity.customBanner && !node && (stateFlag(entity.historicalRealmId || entity.id) || stateFlag(roster?.id || entity.rosterId) || (!roster && !entity.flagDescription && !entity.flag && (entity.proceduralRealm || entity.historicalRealmId || /^realm_/.test(entity.id)) ? cultureFlag(entity, hashStr(name)) : ''));
+  if (real) return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true">${real}${clothFinish(hashStr(name))}<rect x=".4" y=".4" width="35.2" height="23.2" fill="none" stroke="#cbb78b" stroke-width=".8"/></svg></span>`;
   const historical = !entity.customBanner && phase6Flag(String(roster?.id || (!node&&entity.rosterId) || '').toLowerCase());
   if(historical) return '<span class="hoe-flag '+size+'" title="'+name.replace(/"/g,'&quot;')+'"><svg viewBox="0 0 36 24" aria-hidden="true">'+historical+clothFinish(hashStr(roster?.id||name))+'<rect x=".4" y=".4" width="35.2" height="23.2" fill="none" stroke="#cbb78b" stroke-width=".8"/></svg></span>';
   const seed = hashStr(name + '|' + flagText);
@@ -236,7 +239,7 @@ export function flagSvg(entity, size = 'sm') {
     charge = `<g fill="${fg}" stroke="rgba(0,0,0,.3)" stroke-width=".4"><path d="M18 5.2 L19.8 7.5 L27.5 8.5 L24 12.2 L20.4 12.4 L22.2 18.2 L18 16.2 L13.8 18.2 L15.6 12.4 L12 12.2 L8.5 8.5 L16.2 7.5 Z"/></g>`;
   } else if (/crescent|ottoman|islam|caliph|mamluk|tunis|alger|pakistan|turk/.test(f)) {
     charge = `<g fill="${fg}"><path d="M19.5 6.5 A5.8 5.8 0 1 0 19.5 17.5 A4.4 4.4 0 1 1 19.5 6.5 Z"/><polygon points="23,9.5 23.8,11.3 25.8,11.3 24.2,12.4 24.8,14.2 23,13.1 21.2,14.2 21.8,12.4 20.2,11.3 22.2,11.3"/></g>`;
-  } else if (/dragon|qing|ming|china|chinese|han|tang|song|wales|welsh/.test(f)) {
+  } else if (/dragon|\bqing\b|\bming\b|china|chinese|\bhan\b|\btang\b|\bsong\b|wales|welsh/.test(f)) {
     charge = `<g fill="none" stroke="${fg}" stroke-width="2.1" stroke-linecap="round"><path d="M10 15 C12 8, 17 8, 18 12 C19 16, 24 15, 26 9"/><circle cx="25.5" cy="8.5" r="1.6" fill="${fg}" stroke="none"/><circle cx="13" cy="9" r="1.1" fill="${acc}" stroke="none"/></g>`;
   } else if (/fleur|france|french|bourbon|frank/.test(f)) {
     charge = `<g fill="${fg}"><path d="M18 5 C19.5 8,19.5 11,18 14 C16.5 11,16.5 8,18 5 Z M14 11 C12 9,11 11,13 13.5 L16 14 L15.5 11.5 Z M22 11 C24 9,25 11,23 13.5 L20 14 L20.5 11.5 Z"/><rect x="13.5" y="14" width="9" height="1.6" rx=".7"/><path d="M18 15.6 L19.6 18.8 L18 18 L16.4 18.8 Z"/></g>`;

@@ -568,7 +568,7 @@ const ERA_START_UNITS = {
   medieval: { men_at_arms: 1, longbowmen: 1, knights: 1, trebuchet: 1 },
   renaissance: { musketeers: 1, cuirassiers: 1, field_artillery: 1 },
   industrial: { rifle_division: 1, cavalry_division: 1, artillery_corps: 1 },
-  modern: { motorised_infantry: 1, main_battle_tank: 1, fighter_wing: 1, artillery_corps: 1 },
+  modern: { motorised_infantry: 1, main_battle_tank: 1, jet_fighter: 1, artillery_corps: 1 },
   future: { powered_armour: 1, hover_tank: 1, assault_walker: 1, starfighter_wing: 1, plasma_artillery: 1 },
 };
 export function eraStartConfig(startEra) {

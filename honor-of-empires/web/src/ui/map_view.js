@@ -53,7 +53,7 @@ import { drawFooting, footing, groundOf } from './sprite_ground.js';
 import { armyMarkerWidth } from './army_formations.js';
 import { flagSvg, portraitArt } from './art.js';
 const commanderCache=new Map();
-const phase101FlagCache=new Map();
+const mapFlagCache=new Map(), DOT_FLAG_ZOOM=4.6; // below this only capitals and the selected city fly a flag
 import { cityStatuses, armyStatuses, STATUS } from './map_status.js';
 import { LANDMARKS } from '../data/landmarks.js';
 /* painted terrain (Core Build 0.16): one shared WebGL painter; a plain relief image only if WebGL is missing */
@@ -257,7 +257,7 @@ export class MapView {
     this.wrap.append(this.canvas, this.fxc); host.append(this.wrap, this.fog);
     this.ctx = this.canvas.getContext('2d'); this.fx = this.fxc.getContext('2d');
     this.vfx = new MapVFXEngine(); this.fxMode = 'full'; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.fxFlags=[]; this.fxAirPatrols = []; this.selPos = null;
-    this.fxQueue = []; this.battleUntil = 0; this.lastTurn = null; this.statusCache = new Map();
+    this.fxQueue = []; this.battleUntil = 0; this.lastTurn = null; this.statusCache = new Map(); this.flagCache = new Map();
     this.pick = document.createElement('canvas').getContext('2d');
     for (const g of GEO.list) g.path = new Path2D(g.d);
     for (const z of ZGEO) z.path = new Path2D(z.d);
@@ -352,7 +352,7 @@ export class MapView {
       }
     }
     this.state = state; this.pending = pending;
-    if(this.cityFocus&&(!state?.cities?.[this.cityFocus]||state?.territories?.[this.cityFocus]?.owner!==state?.playerCivilizationId))this.clearCityFocus(); this.statusCache = new Map(); this.invalidate();
+    if(this.cityFocus&&(!state?.cities?.[this.cityFocus]||state?.territories?.[this.cityFocus]?.owner!==state?.playerCivilizationId))this.clearCityFocus(); this.statusCache = new Map(); this.flagCache = new Map(); this.invalidate();
     if (state && state.turn !== this.lastTurn) { const first = this.lastTurn == null; this.lastTurn = state.turn; if (!first) this.onNewTurn(state); }
   }
   /** Map effects: 'full' (animated) or 'minimal' (still; pop-ups only). Reduce Motion also keeps the map still. */
@@ -420,14 +420,22 @@ export class MapView {
     while (this.fxQueue.length) { const q = this.fxQueue.shift(), pt = pointOf(q.tid); if (!pt) continue; const p = this.toScreenFlat(pt.x, pt.y); this.vfx.spawnPopup(p.x, p.y - 18, q.text, q.color, vp); if (on && q.development) this.vfx.spawnDevelopment(p.x,p.y,vp,lod); if(on && q.eventKind) this.vfx.spawnCampaignEvent(p.x,p.y,q.eventKind,vp,lod); }
     if (this.selPos) drawSelectionRing(g, this.selPos.x, this.selPos.y, this.selPos.r, era, { timeSec: this.vfx.timeSec, perfMode: on ? 'full' : 'minimal' });
     this.vfx.updateAndDraw(g, dt, vp, lod);
-    for(const flag of this.fxFlags)this.drawOwnershipFlag(g,flag,on?t*.004:0);
+    for(const flag of this.fxFlags)this.drawCityFlag(g,flag,on?t*.004:null);
   }
-  // Lightweight ownership pennants. Only visible cities at close zoom contribute;
-  // the still variant respects reduced-motion and uses the actual owner colour.
-  drawOwnershipFlag(ctx,{x,y,color,w,phase},time){
-    const h=w*.55, wave=Math.sin(time+phase)*h*.22;
-    ctx.save();ctx.lineCap='round';ctx.strokeStyle='#493b20';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x,y+2);ctx.lineTo(x,y-h-8);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(x,y-h-8);ctx.quadraticCurveTo(x+w*.48,y-h-9+wave,x+w,y-h-8-wave);ctx.lineTo(x+w,y-8-wave);ctx.quadraticCurveTo(x+w*.48,y-9+wave,x,y-8);ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#e4c883';ctx.lineWidth=.8;ctx.stroke();ctx.restore();
+  /** The nation's own flag over one of its cities, on a pole, stirring in the wind (still when motion is reduced).
+   *  The cloth is drawn in narrow strips, each a little higher or lower, so the real design waves. */
+  drawCityFlag(ctx,{x,y,flag,w,phase,dim,pole=7},time){
+    const pic=flag?.pic,h=w*2/3,top=y-h-pole;
+    ctx.save();if(dim)ctx.globalAlpha=.6;
+    ctx.lineCap='round';ctx.strokeStyle='#1d1811';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(x,y+2);ctx.lineTo(x,top-1.5);ctx.stroke();
+    ctx.strokeStyle='#c9ad6a';ctx.lineWidth=1;ctx.stroke();
+    if(pic){
+      const n=time===null?1:Math.max(6,Math.round(w/2)),sw=w/n,at=i=>time===null?0:Math.sin(time+phase-i/n*4.2)*h*.085*(i/n);
+      ctx.fillStyle='rgba(20,15,10,.92)';for(let i=0;i<n;i++)ctx.fillRect(x+i*sw-(i?0:.7),top-.8+at(i),sw+.7,h+1.6);
+      ctx.imageSmoothingQuality='high';
+      for(let i=0;i<n;i++)ctx.drawImage(pic,i*pic.width/n,0,pic.width/n,pic.height,x+i*sw,top+at(i),sw+.25,h);
+    }
+    ctx.restore();
   }
   /** Cached statuses of a city this draw (a new state clears them). */
   statusesOf(tid) {
@@ -1090,21 +1098,28 @@ export class MapView {
     const queue = this.labelQueue || []; this.labelQueue = []; if (!queue.length) return;
     queue.sort((p, q) => q.prio - p.prio || (p.text < q.text ? -1 : p.text > q.text ? 1 : 0) || p.x - q.x);
     const taken = this.badges.map(b => ({ l: b.x - b.r * 0.8, r: b.x + b.r * 0.8, t: b.y - b.r * 0.8, b: b.y + b.r * 0.8, army: true }));
+    // the small flags over far-off cities: a nation's name keeps clear of them where it can, and wins where it cannot
+    const flags = this.fxFlags.filter(f => f.dot).map(f => ({ f, l: f.x - 1, r: f.x + f.w + 1, t: f.y - f.w * 2 / 3 - f.pole - 1, b: f.y + 3 })), named = [], hits = (p, k) => p.l < k.r && p.r > k.l && p.t < k.b && p.b > k.t;
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.62)';
     for (const q of queue) {
       ctx.font = q.nation ? `700 ${q.size}px Cinzel, "HOE Caps", "Trajan Pro", Georgia, serif` : `${q.italic ? 'italic ' : ''}600 ${q.size}px "Cormorant Garamond", "HOE Serif", Georgia, serif`;
       const w = ctx.measureText(q.text).width, iw = q.icons ? q.size * 1.25 * [...q.icons].length : 0, half = w / 2 + 1.5, h = q.size * 0.55 + 1;
       const at = y => ({ l: q.x - half, r: q.x + half + iw, t: y - h, b: y + h }), free = b => !taken.some(k => (!k.army || q.prio < 50) && b.l < k.r && b.r > k.l && b.t < k.b && b.b > k.t);
       let box = at(q.y);
-      if (!free(box)) {   // a nation's name may move up or down a little inside its land; a town's stays with its town
-        const dy = q.nation ? [-2.1, 2.1, -4, 4].map(k => k * h).find(d => free(at(q.y + d))) : undefined;
-        if (dy === undefined) continue;
-        q.y += dy; box = at(q.y);
-      }
+      if (q.nation) {   // a nation's name may move up or down a little inside its land; a town's stays with its town
+        let best = null, low = Infinity;
+        for (const k of [0, -1.1, 1.1, -2.1, 2.1, -3, 3, -4, 4]) {
+          const b = at(q.y + k * h); if (!free(b)) continue;
+          const cost = Math.abs(k) + flags.reduce((n, g) => n + (hits(b, g) ? (g.f.dot > 1 ? 6 : 1.4) : 0), 0); if (cost < low) { low = cost; best = k * h; }
+        }
+        if (best === null) continue;
+        q.y += best; box = at(q.y); named.push(box);
+      } else if (!free(box)) continue;
       taken.push(box); ctx.fillStyle = q.color; ctx.strokeText(q.text, q.x, q.y); ctx.fillText(q.text, q.x, q.y);
       if (q.icons) { ctx.font = `${q.size * 0.92}px system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.strokeText(q.icons, q.x + half + 1, q.y); ctx.fillText(q.icons, q.x + half + 1, q.y); ctx.textAlign = 'center'; }
     }
     ctx.restore();
+    if (named.length && flags.length) { const drop = new Set(flags.filter(g => named.some(b => hits(b, g))).map(g => g.f)); if (drop.size) this.fxFlags = this.fxFlags.filter(f => !drop.has(f)); }
   }
   /** Where nations' names belong: the middle of each large connected block of a nation's known land. */
   nationAnchors() {
@@ -1172,12 +1187,14 @@ export class MapView {
         // The upper silhouette remains tappable without relocating the ground anchor.
         this.hit(x,y-h*.32,Math.max(7,w*.32),info);
         ny=bounds.bottom+7;mx=bounds.left-4;my=bounds.top+h*.32;
-        if(seen&&z>=7&&this.fxFlags.length<32&&x>=0&&x<=this.CW&&y>=0&&y<=this.CH)this.fxFlags.push({x:x+w*.29,y:bounds.top+h*.32,color:hsl(civ.color),w:Math.max(9,Math.min(18,w*.30)),phase:(Number(g.id)||0)%7});
+        // the flag of whoever holds the city (the last known holder where you cannot see)
+        if(!city.ruins&&x>=-10&&x<=this.CW+10&&y>=-10&&y<=this.CH+30)this.fxFlags.push({x:x+w*.27,y:bounds.top+h*.34,flag:this.nationFlag(civ),w:Math.max(12,Math.min(24,w*.42))*(cap?1.12:1),phase:(Number(g.id)||0)%7,dim:!seen});
       } else {
         ctx.save();ctx.beginPath();ctx.arc(x,y,m.r,0,7);ctx.fillStyle=city.ruins?'#807769':CITY_DOT_COLORS[relation]||CITY_DOT_COLORS.neutral;ctx.fill();
         ctx.strokeStyle=selected?'#f6d56a':'rgba(15,12,9,.92)';ctx.lineWidth=selected?2:1.2;ctx.stroke();
         if(cap){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?m.r*.62:m.r*1.65;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();ctx.fillStyle=CITY_DOT_COLORS[relation]||'#f6e3a1';ctx.fill();ctx.strokeStyle='#302419';ctx.lineWidth=1;ctx.stroke();}
         ctx.restore();this.hit(x,y,m.r,info);
+        if(!city.ruins&&(cap||selected||z>=DOT_FLAG_ZOOM)&&x>=0&&x<=this.CW&&y>=0&&y<=this.CH+12)this.fxFlags.push({x,y:y-m.r*(cap?1.5:1)-1.4,flag:this.nationFlag(civ),w:cap?14:10,pole:cap?2:3,dot:cap?2:1,phase:(Number(g.id)||0)%7,dim:!seen});
       }
       // At close zoom, names and statuses accompany models; crowded dots stay uncluttered.
       if(z>=CITY_MODEL_ZOOM&&(model||selected)) {
@@ -1568,18 +1585,30 @@ export class MapView {
     ctx.strokeStyle = '#e6c56f'; ctx.lineWidth = Math.max(1, r * 0.14); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
     return true;
   }
-  /** The nation's own flag; a plain cloth in its colour until the picture is ready. */
-  drawArmyFlag(ctx, civ, x, y, w, h) {
-    const markup = flagSvg(civ, 'sm'); let img = markup && phase101FlagCache.get(markup);
-    if (markup && !img) {
-      const svg = markup.match(/<svg[\s\S]*?<\/svg>/)?.[0];
+  /** The nation's own flag as a small ready-to-draw picture, shared by its cities and armies (pic is null while it loads). */
+  nationFlag(civ) {
+    if (!civ) return null;
+    let entry = this.flagCache.get(civ.id); if (entry) return entry;
+    const markup = flagSvg(civ, 'sm'); entry = markup && mapFlagCache.get(markup);
+    if (markup && !entry) {
+      const svg = markup.match(/<svg[\s\S]*?<\/svg>/)?.[0]; entry = { pic: null, owners: new Set() }; mapFlagCache.set(markup, entry);
       if (svg) {
-        img = new Image(); const external = svg.match(/<image[^>]*href="([^"]+)"/); img.onload = () => this.invalidate();
-        img.src = external ? external[1] : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); phase101FlagCache.set(markup, img);
+        const img = new Image(), external = svg.match(/<image[^>]*href="([^"]+)"/), made = entry;
+        img.onload = () => {
+          const c = document.createElement('canvas'); c.width = 96; c.height = 64; const g = c.getContext('2d');
+          g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, 96, 64); made.pic = c; for (const v of made.owners) v.invalidate(); made.owners.clear();
+        };
+        img.src = external ? external[1] : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="64" '));
       }
     }
-    ctx.fillStyle = hsl(civ.color); ctx.fillRect(x, y, w, h);
-    if (img?.complete && img.naturalWidth) ctx.drawImage(img, x, y, w, h);
+    if (entry && !entry.pic) entry.owners.add(this);
+    if (entry) this.flagCache.set(civ.id, entry);
+    return entry;
+  }
+  /** The nation's own flag; a plain cloth in its colour until the picture is ready. */
+  drawArmyFlag(ctx, civ, x, y, w, h) {
+    const pic = this.nationFlag(civ)?.pic;
+    if (pic) ctx.drawImage(pic, x, y, w, h); else { ctx.fillStyle = hsl(civ.color); ctx.fillRect(x, y, w, h); }
     ctx.strokeStyle = 'rgba(29,24,17,.95)'; ctx.lineWidth = Math.max(0.7, w * 0.05); ctx.strokeRect(x, y, w, h);
   }
   /** Mid zoom, where cities are still dots: an army is a small shield in its nation's colour, a fleet a small sail. */
@@ -1676,10 +1705,10 @@ export class MapView {
         ctx.beginPath();ctx.arc(p.x,p.y+4,20,.2*Math.PI,.8*Math.PI);ctx.lineWidth=5;ctx.strokeStyle='#33271a';ctx.stroke();ctx.lineWidth=2.4;ctx.strokeStyle='#a58557';ctx.stroke();
         ctx.beginPath();for(let i=0;i<=8;i++){const a=(.2+.6*i/8)*Math.PI;ctx.moveTo(p.x+Math.cos(a)*21,p.y+4+Math.sin(a)*21);ctx.lineTo(p.x+Math.cos(a)*25,p.y+4+Math.sin(a)*25);}ctx.lineWidth=1.3;ctx.strokeStyle='#d9bb86';ctx.stroke();
       }
-      if(fw.star_redoubt){ // the plan of a bastion fort
-        ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?3.6:8;ctx[i?'lineTo':'moveTo'](p.x+24+Math.cos(a)*r,p.y+10+Math.sin(a)*r);}ctx.closePath();ctx.fillStyle='#8d7f6a';ctx.fill();ctx.lineWidth=1.3;ctx.strokeStyle='#2b2118';ctx.stroke();
+      if(fw.star_redoubt){ // the plan of a bastion fort, clear of the city name above it
+        ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?3.6:8;ctx[i?'lineTo':'moveTo'](p.x+24+Math.cos(a)*r,p.y+27+Math.sin(a)*r);}ctx.closePath();ctx.fillStyle='#8d7f6a';ctx.fill();ctx.lineWidth=1.3;ctx.strokeStyle='#2b2118';ctx.stroke();
       }
-      if(fw.aa_nest){ctx.strokeStyle='#9ec8d2';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x-7,y,5,0,Math.PI*2);ctx.moveTo(x-11,y);ctx.lineTo(x-3,y);ctx.moveTo(x-7,y-4);ctx.lineTo(x-7,y+4);ctx.stroke();}
+      if(fw.aa_nest){ctx.strokeStyle='#9ec8d2';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x-9,y+7,5,0,Math.PI*2);ctx.moveTo(x-13,y+7);ctx.lineTo(x-5,y+7);ctx.moveTo(x-9,y+3);ctx.lineTo(x-9,y+11);ctx.stroke();}
       if(t?.blockadedBy || (t?.orbitalBlockadeUntil||0)>st.turn){ctx.strokeStyle='#d98a71';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(p.x,p.y,18,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}
       if(city?.buildings?.includes('shield_generator') && (city.shieldDisabledUntil||0)<=st.turn && !city.ruins){ctx.strokeStyle='#78d8e8';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,21,Math.PI,Math.PI*2);ctx.stroke();}
     }

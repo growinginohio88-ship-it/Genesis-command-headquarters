@@ -19,7 +19,7 @@ const EXPECTED_START_UNITS = {
   renaissance: ['musketeers', 'cuirassiers', 'field_artillery'],
   // tanks belong to Mechanised Warfare, which an 1871 start still has to research
   industrial: ['rifle_division', 'cavalry_division', 'artillery_corps'],
-  modern: ['motorised_infantry', 'main_battle_tank', 'fighter_wing', 'artillery_corps'],
+  modern: ['motorised_infantry', 'main_battle_tank', 'jet_fighter', 'artillery_corps'],
   future: ['powered_armour', 'hover_tank', 'assault_walker', 'starfighter_wing', 'plasma_artillery'],
 };
 

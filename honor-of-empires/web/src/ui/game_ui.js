@@ -176,7 +176,7 @@ export class GameUI {
     this.initMapCommand();
     // keep the map buttons clear of the HUD, which wraps to several rows in portrait
     const hud = root.querySelector('.hud-top');
-    const place = () => { const r = hud.getBoundingClientRect(); const b = Math.round(r.bottom - root.getBoundingClientRect().top); root.style.setProperty('--hud-b', `${b}px`); for (const el of root.querySelectorAll('.map-ctl, .modes, .campaign-shortcuts')) el.style.top = `${b + 8}px`; };
+    const place = () => { const r = hud.getBoundingClientRect(); const b = Math.round(r.bottom - root.getBoundingClientRect().top); root.style.setProperty('--hud-b', `${b}px`); const nv = root.querySelector('.hud-nav')?.getBoundingClientRect(); if (nv?.height) root.style.setProperty('--nav-t', `${Math.round(root.getBoundingClientRect().bottom - nv.top)}px`); for (const el of root.querySelectorAll('.map-ctl, .modes, .campaign-shortcuts')) el.style.top = `${b + 8}px`; };
     this._placeHud = place;
     if (typeof ResizeObserver !== 'undefined') { this._hudObserver = new ResizeObserver(place); this._hudObserver.observe(hud); }
     window.addEventListener('resize', place);
@@ -616,6 +616,9 @@ export class GameUI {
     toast(text, bad = false) {
     if ([...this.$('toasts').children].some(c => c.textContent === text)) return;
     const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = text;
+    // an open page has its title and close button where the message would go
+    const sheet = this.$('sheet'), host = this.$('toasts'), hudB = parseFloat(getComputedStyle(this.root).getPropertyValue('--hud-b')) || 90;
+    host.classList.toggle('low', !!sheet?.classList.contains('open') && sheet.getBoundingClientRect().top - this.root.getBoundingClientRect().top < hudB + 120);
     this.$('toasts').append(t); setTimeout(() => t.remove(), bad ? 4200 : 3200);
     while (this.$('toasts').children.length > 3) this.$('toasts').firstChild.remove();
   }
