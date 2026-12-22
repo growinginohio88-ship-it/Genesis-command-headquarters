@@ -61,7 +61,10 @@ object ResearchModelProvider {
                 gate.close()
                 throw e
             }
-            ResearchRecognizer(EngineRecognizer.create(ModelLoadResult.Ready(LoadedModel(manifest, labels, runtime, gate, support, geo)), taxonomy, taxonomy))
+            GuardedRecognizer(
+                ResearchRecognizer(EngineRecognizer.create(ModelLoadResult.Ready(LoadedModel(manifest, labels, runtime, gate, support, geo)), taxonomy, taxonomy)),
+                ReconGuard(taxonomy, taxonomy),
+            )
         }.onFailure { android.util.Log.w("PlantRecon", "Genesis research model refused: ${it.message}") }.getOrNull()
     }
 }
