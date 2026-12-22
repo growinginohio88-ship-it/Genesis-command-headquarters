@@ -1,6 +1,12 @@
 # Honor of Empires — Current Status
 
-Last updated: 2026-12-08 — CEO-approved Imperial V5, canonical Beta consolidation
+Last updated: 2026-12-22 — Alpha 1.1 acceptance fixes on a separate branch, not merged
+
+## Alpha 1.1 acceptance fixes (2026-12-22, branch only)
+
+- `hoe/alpha-1.1-acceptance-fixes` holds the CEO-approved fixes to the Alpha 1.1 candidate `7946e920`: real nation borders from the Bronze Age on, warfare that evolves with technology, one shared battlefield, flags over cities, victory measured from the start, and new campaign and nation pages. Details: `CHANGELOG/2026-12-22-alpha11-acceptance-fixes.md`.
+- Open decisions: map borders and US states (`honor-of-empires/docs/MAP_BORDER_REVIEW_2026-12-22.md`). No map shape was changed.
+- Not done: Android package, physical phone, listening to sounds.
 
 ## Canonical source
 

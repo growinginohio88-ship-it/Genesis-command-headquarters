@@ -2,6 +2,8 @@
 
 **Status updated 2026-12-08:** The CEO approved Imperial V5 for the canonical Beta on `main`. This replaces the isolated UI prototypes; preserve the five navigation tabs, boxed sections, army rows and eight era themes. Physical-phone phased beta testing continues. The current build is produced by the main-only Android workflow. See [project status](../PROJECT_STATUS/HONOR_OF_EMPIRES.md).
 
+**Alpha 1.1 acceptance fixes (2026-12-22):** on the branch `hoe/alpha-1.1-acceptance-fixes`, not merged. See [the change notes](../CHANGELOG/2026-12-22-alpha11-acceptance-fixes.md).
+
 - `web/` is the game: Release 1.0 merged with Core Build 0.35, plus the fixes and art listed below.
 - `native/` is the Capacitor 7 Android project setup (from Build 4.1): `package.json`, `capacitor.config.json`,
   `android-templates/variables.gradle` (API 36) and the app icon/splash sources in `resources/`.
