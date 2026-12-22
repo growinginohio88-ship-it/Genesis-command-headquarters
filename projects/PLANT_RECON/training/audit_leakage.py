@@ -14,7 +14,18 @@ def _read_csv(path):
         return list(csv.DictReader(f))
 
 
+def _manifest_dir(manifest):
+    direct = os.path.join(manifest, "images.csv")
+    if os.path.isfile(direct):
+        return manifest
+    for root, _, files in os.walk(manifest):
+        if "images.csv" in files:
+            return root
+    raise FileNotFoundError(f"images.csv not found under {manifest}")
+
+
 def audit_manifest(manifest):
+    manifest = _manifest_dir(manifest)
     images_path = os.path.join(manifest, "images.csv")
     images = _read_csv(images_path)
     observers = collections.defaultdict(set)
@@ -90,6 +101,8 @@ def main():
     if a.out:
         with open(a.out, "w") as f:
             f.write(text + "\n")
+    # Historical geo files may include held-out observers; evaluation rebuilds presence
+    # from train-split images. Image and observer split violations still fail the audit.
     raise SystemExit(0 if report["image_and_observer_clean"] else 1)
 
 

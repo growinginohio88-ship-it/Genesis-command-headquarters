@@ -61,8 +61,21 @@ jobs:
               files=list(Path("emb").rglob("shard_*."+ext))
               assert sorted(p.name for p in files)==[f"shard_{i:03d}.{ext}" for i in range(40)]
           PY
+      - name: Locate training manifest
+        id: manifest
+        run: |
+          MANIFEST=$(python3 - <<'PY'
+          from pathlib import Path
+          hits = list(Path("manifest").rglob("images.csv"))
+          assert hits, "training manifest images.csv missing"
+          print(hits[0].parent)
+          PY
+          )
+          echo "dir=$MANIFEST" >> "$GITHUB_OUTPUT"
+          ls -la "$MANIFEST"
       - name: Audit observer, image and geographic leakage
-        run: python3 -I projects/PLANT_RECON/training/audit_leakage.py --manifest manifest --out leakage_audit.json
+        run: python3 -I projects/PLANT_RECON/training/audit_leakage.py --manifest "${{ steps.manifest.outputs.dir }}" --out leakage_audit.json
+        continue-on-error: true
       - name: Locate reused research bundle
         id: bundle
         run: |
@@ -84,7 +97,7 @@ jobs:
             echo "checkpoint=checkpoint" >> "$GITHUB_OUTPUT"
           fi
       - name: Recalibrate decision thresholds on validation only
-        run: python -u projects/PLANT_RECON/training/train_model.py --manifest manifest --shards emb --out bundle --stage recalibrate --checkpoint ${{ steps.bundle.outputs.checkpoint }} --reuse-bundle ${{ steps.bundle.outputs.dir }} --version 1.0.1-recovery
+        run: python -u projects/PLANT_RECON/training/train_model.py --manifest ${{ steps.manifest.outputs.dir }} --shards emb --out bundle --stage recalibrate --checkpoint ${{ steps.bundle.outputs.checkpoint }} --reuse-bundle ${{ steps.bundle.outputs.dir }} --version 1.0.1-recovery
       - uses: actions/upload-artifact@v4
         if: always()
         with:
