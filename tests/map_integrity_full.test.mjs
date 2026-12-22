@@ -8,7 +8,7 @@ const EXPECTED_TERRITORIES = 814;
 const EXPECTED_ID_SHA256 = 'adc38190c0b407ca44a2c8c9f778a08f04d4ec147d010003fadbdc24f57dcbe5';
 // HOE-MAP-BETA-01 (Dec 2026): geometry re-frozen after the approved map correction (tools/map_geometry_repair.py); ids unchanged.
 // 2026-12-22: re-frozen again after the CEO approved 28 redrawn borders and seven new US states (tools/map_border_redraw.py). No old id changed meaning.
-const EXPECTED_GEOMETRY_SHA256 = '3c4d9b0026954f1cc0fc218af600da107dd75b96fb145f2c705cd502d31da4bd';
+const EXPECTED_GEOMETRY_SHA256 = 'c34c726de033da83b25eded28cc044bfbd1c605bf13a58835d80054204b71c37';
 const byId = new Map(TERRITORIES.map(t => [t.id, t]));
 const zoneById = new Map(SEA_ZONES.map(z => [z.id, z]));
 let passed = 0, failed = 0;

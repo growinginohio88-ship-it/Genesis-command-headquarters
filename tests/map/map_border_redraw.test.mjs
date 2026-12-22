@@ -38,6 +38,21 @@ test('cities on the redrawn borders are in their own country', () => {
   for (const [name, lat, lon, country] of cases) assert.equal(at(lat, lon)?.country, country, `${name} should be in ${country}`);
 });
 
+test('small leftover lands belong to the neighbour that makes sense', () => {
+  // CEO, 22 December 2026: "the new spots should be merged and re-established into their closest territory that makes sense"
+  const home = (lat, lon) => at(lat, lon)?.id, same = (name, a, b) => { assert.ok(home(...a) && home(...b), name); assert.equal(home(...a), home(...b), name); };
+  same('Rwanda and Burundi', [-1.95, 30.05], [-3.4, 29.9]); same('Bissau and Dakar', [11.9, -15.4], [14.75, -17.1]); same('Gambia and Dakar', [13.4, -15.6], [14.75, -17.1]);
+  same('El Salvador and Honduras', [13.75, -89.1], [14.3, -87.4]); same('Belize and Guatemala', [17.1, -88.7], [15.3, -90.4]); same('Kosovo and Serbia', [42.55, 21.0], [43.3, 21.8]);
+  same('Slovenia and Croatia', [46.1, 14.7], [45.75, 15.9]); same('Panama and San Jose', [8.6, -80.2], [9.95, -84.0]);
+});
+
+test('frontier towns are in the country they belong to', () => {
+  const where = [['Rio Grande', -53.8, -67.9, 'Argentina'], ['Rio Gallegos', -51.6, -69.6, 'Argentina'], ['Punta Arenas', -53.1, -71.1, 'Chile'], ['Leticia', -4.0, -70.0, 'Colombia'], ['Pasto', 1.2, -77.3, 'Colombia'], ['Loja', -3.9, -79.2, 'Ecuador'], ['Cuenca', -2.9, -79.0, 'Ecuador'],
+    ['Zinder', 13.9, 9.0, 'Niger'], ['Kano', 12.0, 8.5, 'Nigeria'], ['Pokhara', 28.2, 84.0, 'Nepal'], ['Najran', 17.6, 44.3, 'Saudi Arabia'], ['Franceville', -1.6, 13.5, 'Gabon'], ['Kigoma', -4.9, 29.9, 'Tanzania'], ['Laredo', 27.7, -99.3, 'United States of America'], ['Monterrey', 25.6, -100.3, 'Mexico'], ['Mandera', 3.8, 41.5, 'Kenya'], ['Abu Simbel', 22.4, 31.5, 'Egypt']];
+  const wrong = where.filter(([, lat, lon, c]) => !at(lat, lon)?.country.includes(c)).map(([n, lat, lon]) => `${n}: ${at(lat, lon)?.country}`);
+  assert.deepEqual(wrong, []); assert.deepEqual(TERRITORY_RENAMES['20'], ['Rio Gallegos', 'Comodoro Rivadavia']);
+});
+
 test('every city and landmark stands on its own land, and every town on or beside it', () => {
   for (const t of TERRITORIES) assert.ok(NEW_STATES.includes(t.id) || !Object.keys(TERRITORY_RENAMES).includes(t.id) || inside(t.id, t.lx, t.ly), `${t.name}: city outside its land`);
   for (const id of NEW_STATES) assert.ok(inside(id, BY.get(id).lx, BY.get(id).ly) && MAP.byId.get(id).adj.length > 0 && TOWN_SITES[id].length >= 3);

@@ -49,7 +49,9 @@ The table keeps the state before the redraw. Names in it are the old ones.
 | 19 Santa Rosa | Argentina holds Santiago | 12% | Argentina in 2000 | Give the west to Antofagasta and Puerto Montt. |
 | 1060 New York | New York holds the coast of Connecticut and Rhode Island | 8% | United States in every start that has it | Give the strip to New England. |
 
-## Needs a new territory (8) — not done
+## Countries without a territory (8) — merged
+By the CEO’s decision of 22 December 2026 no territory is added. Each country is joined whole to one neighbour instead of being split: Rwanda and Burundi to Kigali, Gambia and Guinea-Bissau to Dakar, El Salvador to Tegucigalpa, Belize to Guatemala City, Slovenia to Zagreb, Montenegro and Kosovo to Nis. Panama stays with San Jose, Sierra Leone with Monrovia and Haiti with Santo Domingo. Cut lines: `tools/map_border_cuts_2.py`. The table shows the state before.
+
 | Territory | Problem | Wrong share | Wrong in | Fix |
 |---|---|---|---|---|
 | 1113 San Jose | Costa Rica runs from El Salvador to Colombia | 75% | Costa Rica in 1871 and 2000 | Give the middle to Managua. Panama and El Salvador need new territories. |
@@ -63,7 +65,9 @@ The table keeps the state before the redraw. Names in it are the old ones.
 
 Also without a territory: Togo, Equatorial Guinea, Lesotho, Eswatini, Brunei, Singapore, East Timor (not drawn).
 
-## Smaller misfits, around one town — not done
+## Smaller misfits, around one town — done
+The list shows the state before; all of them are back in their own country.
+
 Ushuaia (Argentina, now in Chile), Leticia (Colombia, now in Brazil), Santa Elena (Venezuela, now in Brazil), Obo (Central African Republic, now in DR Congo), Franceville (Gabon, now in Republic of the Congo), Diffa (Niger, now in Nigeria), Loja (Ecuador, now in Peru), Nzérékoré (Guinea, now in Ivory Coast), Najran (Saudi Arabia, now in Yemen), Brownsville (United States, now in Mexico), Pasto (Colombia, now in Ecuador), Biratnagar (Nepal, now in India), Mandera (Kenya, now in Somalia), Kaédi (Mauritania, now in Senegal), Abu Simbel (Egypt, now in Sudan). El Paso and Laredo are also in Mexico.
 
 ## United States — done

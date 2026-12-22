@@ -22,7 +22,11 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).parent))
 from map_border_core import Partition, Q, area2, bbox, in_rings, rings_area, rough     # noqa: E402
-from map_border_cuts import (CITY, FERTILITY, MOVES, NAMES, NEW, POP_SHARE, STATES, TOWNS)   # noqa: E402
+import importlib      # noqa: E402
+
+# --cuts NAME picks another set of corrections in the same format (map_border_cuts_2.py); the first set is the default
+CUTS = importlib.import_module(sys.argv[sys.argv.index('--cuts') + 1] if '--cuts' in sys.argv else 'map_border_cuts')
+CITY, FERTILITY, MOVES, NAMES, NEW, POP_SHARE, STATES, TOWNS = (getattr(CUTS, n) for n in ('CITY', 'FERTILITY', 'MOVES', 'NAMES', 'NEW', 'POP_SHARE', 'STATES', 'TOWNS'))
 
 DATA = Path(__file__).resolve().parents[1] / 'web' / 'src' / 'data'
 XY = lambda la, lo: ((lo + 180) * 5, (90 - la) * 5)
@@ -139,9 +143,9 @@ def road_points(p):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--report'); args = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--report'); ap.add_argument('--cuts', default='map_border_cuts'); args = ap.parse_args()
     msrc, mm, T = read('map_data.js', 'TERRITORIES'); by = {t['id']: t for t in T}
-    if NEW[0]['id'] in by:
+    if NEW and NEW[0]['id'] in by or getattr(CUTS, 'MARK', None) and CUTS.MARK in msrc:
         sys.exit('the corrections are already in the map')
     zsrc, zm, Z = read('sea_zones.js', 'SEA_ZONES'); _, tzm, TZ = read('sea_zones.js', 'TERRITORY_ZONES'); zone = {z['id']: z for z in Z}
     rsrc, rm, R = read('roads.js', 'ROADS'); wsrc, wm, W = read('town_sites.js', 'TOWN_SITES')
@@ -155,11 +159,13 @@ def main():
             groups[-1].append(m)
         else:
             groups.append([m])
-    for g in groups + [STATES]:
+    for g in groups + ([STATES] if STATES else []):
         changed |= P.apply([(a, b, rough([grid(q) for q in poly])) for a, b, poly in g])
     assert not P.check(), 'borders cross'
     area = {i: rings_area(rs) for i, rs in P.rings.items()}; area0 = {i: rings_area(rs) for i, rs in before.items()}
     moved = {i for i in changed if i not in area0 or abs(area[i] - area0[i]) > 0.05}
+    if getattr(CUTS, 'MARK', None):
+        moved |= set(CITY)               # a city may move without a border
 
     # 2. population goes with the land: how much of each territory went where (counted on a grid of four cells per unit)
     ids = sorted(by.keys() | P.rings.keys(), key=int); num = {i: k + 1 for k, i in enumerate(ids)}
@@ -331,15 +337,17 @@ def main():
         return round(best[1], 1), round(best[2], 1), best[3] or far[1]
     spare = defaultdict(list); lost = defaultdict(list)      # spare: real towns of the new shape, from TOWNS
     renamed = {new for _, new in NAMES.values()}; todo = set(moved)
+    claimed = {n: i for i, L in TOWNS.items() for n, *_ in L} if getattr(CUTS, 'MARK', None) else {}      # a town stands in one land only
+    lost_to = lambda i, s: claimed.get(s['n'], i) != i and claimed[s['n']] in by[i]['adj']
     for i in W:                      # neighbours that kept their shape: a road that is gone, or a town that is now a city next door
         for k, s in enumerate(W[i]):
-            if i not in moved and s['n'] in renamed:
+            if i not in moved and (s['n'] in renamed or lost_to(i, s)):
                 lost[i].append(k); todo.add(i)
             elif i not in moved and s['r'] and s['r'] not in by[i]['adj']:
                 s['r'] = snap(i, s['x'], s['y'])[2]
     for i in sorted(moved & set(W), key=int):
         for k, s in enumerate(W[i]):
-            if s['n'] in renamed and s['n'] != by[i]['name']:
+            if s['n'] in renamed and s['n'] != by[i]['name'] or lost_to(i, s):
                 lost[i].append(k); continue
             if inside(P.rings[i], s['x'], s['y']):
                 if s['r'] not in by[i]['adj']:
@@ -372,7 +380,7 @@ def main():
         for k in lost[i]:
             s = take(); old = own[k]
             if not s:                  # nobody real left: a waystation on the road, as the generator names them
-                best = None
+                best = None; name = next(n for n in (f'{by[i]["name"]} {w}' for w in ('Crossing', 'Ford', 'Market', 'Post', 'Bridge')) if n not in names); names.add(name)
                 for n, pts in lines[i]:
                     for q in pts[1:-1]:
                         if inside(P.rings[i], *q) and edge_dist(P.rings[i], *q) > 0.3:
@@ -380,9 +388,9 @@ def main():
                             if dd > 0.9 and (best is None or dd > best[0]):
                                 best = (dd, q, n)
                 if best:
-                    s = {'n': f'{by[i]["name"]} Crossing', 'x': round(best[1][0], 1), 'y': round(best[1][1], 1), 'k': 0, 'r': best[2], 'h': 0}; placed.append(best[1])
+                    s = {'n': name, 'x': round(best[1][0], 1), 'y': round(best[1][1], 1), 'k': 0, 'r': best[2], 'h': 0}; placed.append(best[1])
                 else:
-                    x, y, _ = deepest(P.rings[i]); s = {'n': f'{by[i]["name"]} Crossing', 'x': x, 'y': y, 'k': 0, 'r': by[i]['adj'][0] if by[i]['adj'] else None, 'h': 0}
+                    x, y, _ = deepest(P.rings[i]); s = {'n': name, 'x': x, 'y': y, 'k': 0, 'r': by[i]['adj'][0] if by[i]['adj'] else None, 'h': 0}
             own[k] = s; rep['towns'].append([i, by[i]['name'], old['n'], s['n']])
         while len(own) < 4:
             s = take()
@@ -402,6 +410,8 @@ def main():
     J = lambda v, a=False: json.dumps(v, ensure_ascii=a, separators=(',', ':'))
     head = msrc[:mm.start(1)].replace('map v3 (807 territories)', f'map v3 (807 territories, {len(T)} since December 2026)')
     head = head.replace(' Ids, count and the area field are unchanged. */', ' Ids, count and the area field are unchanged.\n * December 2026, tools/map_border_redraw.py: 28 borders redrawn along the real ones and seven US states added. */')
+    if getattr(CUTS, 'MARK', None):
+        at = head.index('*/', head.index('Ids, count and the area field')); head = head[:at].rstrip() + '\n * ' + CUTS.MARK + ' ' + head[at:]
     (DATA / 'map_data.js').write_text(head + J(T, True) + msrc[mm.end(1):], encoding='utf-8', newline='\n')
     s = zsrc[:zm.start(1)] + J(Z) + zsrc[zm.end(1):]; m2 = re.search(r'^export const TERRITORY_ZONES = (\{.*\});[ \t]*$', s, re.M)
     (DATA / 'sea_zones.js').write_text(s[:m2.start(1)] + J(tz1) + s[m2.end(1):], encoding='utf-8', newline='\n')

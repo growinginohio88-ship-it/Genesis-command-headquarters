@@ -14,6 +14,7 @@ export const TERRITORY_SPLITS = {
 /** Lands renamed by the December 2026 corrections, because the old name was a place that is not on that land:
  *  id -> [old name, new name]. A city in an old save that still carries the old name follows. */
 export const TERRITORY_RENAMES = {
+  '20': ['Rio Gallegos', 'Comodoro Rivadavia'],
   '52': ['Puerto Montt', 'Santiago'],
   '592': ['Yeghegnadzor', 'Yerevan'],
   '611': ['Phongsaly', 'Vientiane'],
