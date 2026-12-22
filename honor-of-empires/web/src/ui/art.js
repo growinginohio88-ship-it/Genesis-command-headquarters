@@ -17,6 +17,7 @@ import { rankInfo, EQUIP_TIERS } from '../sim/military_xp.js';
  *   - Nation/People selection cultural collage dossiers
  */
 import { ROSTER } from '../data/roster.js';
+import { TECH_BY_ID } from '../data/rules.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { WO020_UNIT_CARD_IDS, WO020_SHIP_CARD_IDS } from './unit_card_manifest.js';
 import { TECH_ICON_PATH_BY_ID, ANCIENT_FLAG_PATH_BY_ROSTER_ID, ANCIENT_EMBLEM_PATH_BY_ROSTER_ID } from '../data/art_asset_paths.js';
@@ -481,9 +482,17 @@ export function getMapShipImage(src, onLoad) {
 /* ── Technology Square Icons ── */
 export function techSquareArt(tech) {
   if (!tech) return `${A}tech/aqueduct.webp`;
-  // Tier II/III nodes reuse their technology's icon; doctrines reuse the icon of the technology that opens them.
-  const directIcon = TECH_ICON_PATH_BY_ID[String(tech.tierOf || tech.iconOf || tech.id || '').toLowerCase()];
-  if (directIcon) return `${A}${directIcon}`;
+  // The delivered icon library contains dedicated artwork for every active
+  // technology, including Tier II/III and doctrines. The earlier shared-icon
+  // rule bypassed 368 delivered images. Only unknown/compatibility nodes use
+  // their parent icon or the generic fallback.
+  const id = String(tech.id || '').toLowerCase();
+  const exact = TECH_ICON_PATH_BY_ID[id];
+  if (exact) return `${A}${exact}`;
+  const canonical = TECH_BY_ID[id];
+  const parent = TECH_ICON_PATH_BY_ID[String(canonical?.tierOf || canonical?.iconOf || tech.tierOf || tech.iconOf || '').toLowerCase()];
+  if (canonical && parent) return `${A}${parent.slice(0,parent.lastIndexOf('/')+1)}HOE_ICON_TECH_${id.toUpperCase()}_01.webp`;
+  if (parent) return `${A}${parent}`;
   return techSquareArtFallback(tech);
 }
 
