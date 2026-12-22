@@ -245,7 +245,9 @@ export function capacity(state, tid) {
   // soft cap: huge, empty territories cannot hold millions (raw capacity flattens toward ~120k at village level)
   const raw = Math.max(3, mt.area * BALANCE.capacityPerArea * f);
   const base = 120 * (1 - Math.exp(-raw / 120)) * (1 + 0.25 * Math.max(0, level - 1));
-  return base * (1 + (tm.capacityPct || 0) / 100) * (t.owner ? 1 : 0.6);
+  const land = base * (1 + (tm.capacityPct || 0) / 100) * (t.owner ? 1 : 0.6);
+  // a great city is fed by its trade: it always has room for the people its own rank requires
+  return level > 1 ? Math.max(land, CITY_LEVELS[level - 1]?.minPop ?? 0) : land;
 }
 
 /** Per-YEAR yields of one owned territory, before nation-wide upkeep. */

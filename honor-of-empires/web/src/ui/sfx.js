@@ -13,6 +13,7 @@
  */
 
 import { UNIT_BY_ID, TECH_BY_ID, ERAS } from "../data/rules.js";
+import { cues, sfxUrl } from "../lab/bc06_assets.js";
 
 let _ac = null;
 let _mix = null;
@@ -310,12 +311,36 @@ export function playBattleImpact(eraId = 'ancient') {
   }
 }
 
+/* ---------- recorded battle sounds (BC-06) ---------- */
+let voices = [], timers = [];
+export function stopRecorded() { for (const t of timers) clearTimeout(t); timers = []; for (const a of voices) { try { a.pause(); } catch {} } voices = []; }
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) stopRecorded(); });
+/** Play a list of [seconds, sound]. A closed battle screen stops its sounds. Returns false where recordings cannot play. */
+function playRecorded(list, volume = 0.4) {
+  if (typeof Audio === 'undefined' || typeof document === 'undefined') return false;
+  if (document.hidden) return true;
+  stopRecorded();
+  let screen = null; setTimeout(() => { screen = [...document.querySelectorAll('#game .modal')].at(-1) || null; }, 0);
+  for (const [delay, id] of list) timers.push(setTimeout(() => {
+    if (screen && !screen.isConnected) { stopRecorded(); return; }
+    const a = new Audio(sfxUrl(id)); a.volume = volume; voices.push(a); a.play().catch(() => {});
+  }, delay * 1000 + 20));
+  return true;
+}
+/** Which battlefield a report describes, for its sounds. */
+export function battleCueList(eraId, report) {
+  const domain = report?.domain || (report?.naval ? 'naval' : report?.siege ? 'siege' : report?.trenches > 0 || report?.trenchLevel > 0 ? 'trench' : 'land');
+  const losses = [report?.attackerLost, report?.defenderLost, report?.attacker?.losses, report?.defender?.losses].map(Number).filter(Number.isFinite);
+  return cues(domain, battleAudioEra(report, eraId), !losses.length || losses.some(n => n > 0));
+}
+
 /** Unified SFX dispatcher used by GameUI.playCue() */
 export function dispatchSfx(tier = 'tap', eraId = 'ancient', extra = null) {
   switch (tier) {
     case 'click': return playClick();
-    case 'battle': return playBattleSfx(eraId, extra);
+    case 'battle': return playRecorded(battleCueList(eraId, extra)) || playBattleSfx(eraId, extra);
     case 'artillery': {
+      if (!['ancient','bronze','iron','medieval'].includes(eraId) && playRecorded([[0, 'artillery_fire'], [0.5, 'shell_whistle'], [1.5, 'ground_impact']])) return;
       const ac = getCtx(); if (!ac) return;
       if (['ancient','bronze','iron','medieval'].includes(eraId)) return playBattleImpact(eraId);
       cannonBoom(ac,0,0.13); cannonBoom(ac,0.29,0.08); return;
@@ -335,6 +360,7 @@ export function dispatchSfx(tier = 'tap', eraId = 'ancient', extra = null) {
       return;
     }
     case 'orbital': {
+      if (playRecorded([[0, 'energy_salvo'], [0.9, 'orbital_explosion']])) return;
       const ac = getCtx(); if (!ac) return;
       tone(ac, { type: 'sawtooth', f0: 760, f1: 88, t: 0, dur: 0.5, gain: 0.12, attack: 0.008 });
       cannonBoom(ac, 0.18, 0.15);

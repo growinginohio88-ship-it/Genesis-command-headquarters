@@ -5,6 +5,7 @@
 import { getMapEmblemImage } from './map_emblems.js';
 import { MAP } from '../sim/world.js';
 import { peopleOfLand } from '../sim/transform.js';
+import { TECH_BY_ID } from '../data/rules.js';
 import { ATLAS } from './map_atlas.js';
 import { ARMY_ATLAS_PATH, composeArmyFormation } from './army_formations.js';
 import { clearPaper } from './sprite_ground.js';
@@ -113,6 +114,13 @@ export function bannerCulture(civ) {
   if (geo && SLAVIC.has(geo.country)) return geo.terrain === 'arctic' ? 'circumpolar' : 'slavic';
   if (c === 'oceanian' && geo) return OCEANIAN_BY_COUNTRY[geo.country] || (Math.abs(geo.lon ?? 0) > 110 || (geo.lat ?? 0) < -10 ? 'austronesian_pacific' : 'middle_eastern');
   return ART_CULTURE[c] || '';
+}
+
+/** Art culture for city panoramas: a historical nation shows its real culture, a people that began in the Ancient
+ *  Era shows its founding people (coast, desert, mountain, plains, woodland or arctic), as on the map. */
+export function cityCulture(civ, territoryId) {
+  const people = typeof civ?.people === 'string' ? civ.people : civ?.people?.name;
+  return (!civ?.historicalRealmId && FOUNDATIONAL_PEOPLE[people] && artCulture(civ, territoryId)) || bannerCulture(civ) || artCulture(civ, territoryId);
 }
 
 /* ---------- loading ---------- */
@@ -381,7 +389,9 @@ export function aircraftSprite(civ, territoryId, units, UNIT_BY_ID) {
   let best = null, rank = -1;
   for (const [u, n] of Object.entries(units || {})) {
     const d = UNIT_BY_ID[u]; if (!d?.air || !(n > 0)) continue;
-    const r = /starfighter|orbital|battlestation/.test(u) ? 3 : /jet|drone/.test(u) ? 2 : d.bomber ? 1 : 0;
+    // the wing's own age decides, and a modern nation flies jets even where the order still says "Fighter Wing"
+    const age = Math.max(eraIdx(d.era || TECH_BY_ID[d.requires]?.era), Math.min(6, eraIdx(civ?.eraId)));
+    const r = /starfighter|orbital|battlestation/.test(u) ? 3 : age >= 6 || /jet|drone/.test(u) ? 2 : d.bomber ? 1 : 0;
     if (r > rank) { rank = r; best = d; }
   }
   if (!best) return null;

@@ -634,7 +634,7 @@ function validateBody(o, state, civ, dup) {
       if (o.flagDescription != null && (typeof o.flagDescription !== 'string' || o.flagDescription.length > 64)) return 'Motif must be under 64 characters';
       return true;
     }
-    case 'build_wonder': return dup(p => p.wonderId === o.wonderId || p.territoryId === o.territoryId) ? 'Wonder construction already queued' : validateWonderOrder(state, o.civId, o.territoryId, o.wonderId, []);
+    case 'build_wonder': return dup(p => p.wonderId === o.wonderId || p.territoryId === o.territoryId) ? 'Wonder construction already queued' : validateWonderOrder(state, o.civId, o.territoryId, o.wonderId, dup.orders);
     case 'resolve_event': return validateEventChoice(state, o.civId, o.eventId, o.choiceIdx);
     case 'assign_council': {
       const seat = seatDef(state, o.civId, o.seatId);

@@ -21,6 +21,7 @@ import { TECH_BY_ID } from '../data/rules.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { WO020_UNIT_CARD_IDS, WO020_SHIP_CARD_IDS } from './unit_card_manifest.js';
 import { TECH_ICON_PATH_BY_ID, ANCIENT_FLAG_PATH_BY_ROSTER_ID, ANCIENT_EMBLEM_PATH_BY_ROSTER_ID } from '../data/art_asset_paths.js';
+import { LATER_FLAG_PATH_BY_NATION_ID, LATER_EMBLEM_PATH_BY_NATION_ID } from '../data/later_heraldry.js';
 
 const A = './src/assets/';
 
@@ -191,6 +192,8 @@ export function flagSvg(entity, size = 'sm') {
 
   const flagText = entity.customBanner ? (entity.flagDescription||'') : node?.flag || evolvedRoster?.flag || entity.flag || entity.flagDescription || roster?.flag || '';
   const name = entity.displayName || entity.name || roster?.name || 'Realm';
+  const paintedFlag = !entity.customBanner && LATER_FLAG_PATH_BY_NATION_ID[String(roster?.id || (!node && entity.rosterId) || '').toLowerCase()];
+  if (paintedFlag) return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true"><image href="${A}${paintedFlag}" x="0" y="0" width="36" height="24" preserveAspectRatio="xMidYMid slice"/><rect x=".4" y=".4" width="35.2" height="23.2" fill="none" stroke="#c4a76e" stroke-width=".55"/></svg></span>`;
   const historical = !entity.customBanner && phase6Flag(String(roster?.id || (!node&&entity.rosterId) || '').toLowerCase());
   if(historical) return '<span class="hoe-flag '+size+'" title="'+name.replace(/"/g,'&quot;')+'"><svg viewBox="0 0 36 24" aria-hidden="true">'+historical+clothFinish(hashStr(roster?.id||name))+'<rect x=".4" y=".4" width="35.2" height="23.2" fill="none" stroke="#cbb78b" stroke-width=".8"/></svg></span>';
   const seed = hashStr(name + '|' + flagText);
@@ -274,11 +277,21 @@ export function ancientEmblemArt(entity) {
   return path ? `${A}${path}` : '';
 }
 
-/** Ancient roster shield emblem artwork; non-Ancient nations keep their procedural identity treatment. */
+/** Painted shield of any nation that has one, of its own age. */
+export function nationEmblemArt(entity) {
+  if (!entity || entity.customBanner) return '';
+  const ancient = !entity.nodeId && ancientEmblemArt(entity); if (ancient) return ancient;
+  const node = entity.nodeId ? TRANSFORMATION_BY_ID[entity.nodeId] : null;
+  const roster = node ? ROSTER_BY_NAME.get(node.name.toLowerCase()) || ROSTER_BY_ID.get(node.id) : ROSTER_BY_ID.get(entity.rosterId) || ROSTER_BY_ID.get(entity.id) || ROSTER_BY_NAME.get((entity.displayName || entity.name || '').toLowerCase());
+  const id = String(roster?.id || (!node && entity.rosterId) || '').toLowerCase();
+  const path = LATER_EMBLEM_PATH_BY_NATION_ID[id] || (roster && ANCIENT_EMBLEM_PATH_BY_ROSTER_ID[roster.rosterId]);
+  return path ? `${A}${path}` : '';
+}
+
+/** Shield emblem artwork; nations without a painted shield keep their procedural identity treatment. */
 export function emblemSvg(entity, size = 'sm') {
   if (!entity) return '';
-  const rosterId = entity.rosterId || (entity.id ? String(entity.id).toUpperCase() : '');
-  const fullPath = ancientEmblemArt(entity);
+  const fullPath = nationEmblemArt(entity);
   if (!fullPath) return '';
   const path = fullPath.replace(A, '');
   const dimensions = size === 'lg' ? 34 : size === 'md' ? 28 : 22;

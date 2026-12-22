@@ -4,7 +4,7 @@
  * the player's campaign, Wonder & Legacy needs the Industrial era, and surviving the Extinction Event is Ascension.
  */
 import { ERA_BY_ID } from '../data/rules.js';
-import { SPACE, SPACE_BODY_BY_ID, MEGAPROJECT_BY_ID } from '../data/future.js';
+import { DOOM, SPACE, SPACE_BODY_BY_ID, MEGAPROJECT_BY_ID } from '../data/future.js';
 import { pairKey } from './util.js';
 import { legacyScoreForCiv } from './legacy_score.js';
 import { advanceVictoryWatch } from './victory_watch.js';
@@ -19,11 +19,14 @@ export const WORLD_MIN_ERA = 6;
 
 export const VICTORY_PATHS = [
   { id: 'ascension',  name: 'Ascension',           icon: '✦', desc: 'Survive the Extinction Event through colonies beyond Earth.' },
-  { id: 'domination', name: 'Imperial Domination', icon: '⚔', desc: 'Control 30% of all inhabited territories (or stand as the sole Great Power).' },
+  { id: 'domination', name: 'Imperial Domination', icon: '⚔', desc: 'Control 30% of all inhabited territories (or stand as the sole Great Power). In a later-era start: 30% more than you began with.' },
   { id: 'exodus',     name: 'Galactic Hegemony',   icon: '🚀', desc: 'Build an off-world civilization and complete Future Megaprojects. Later starts also require developed colonies and interstellar settlements.' },
-  { id: 'cultural',   name: 'Wonder & Legacy',     icon: '★', desc: 'Build 5+ World Wonders and reach 2,500+ Legacy score, in the Industrial era or later, once the world has reached the Modern era.' },
+  { id: 'cultural',   name: 'Wonder & Legacy',     icon: '★', desc: 'Build 5+ World Wonders and reach 2,500+ Legacy score, in the Industrial era or later, once the world has reached the Modern era. A nation of a later-era start must also raise its own Legacy by half.' },
   { id: 'diplomatic', name: 'World Hegemony',      icon: '🕊', desc: 'Ally or vassalize 45%+ of living nations while holding 120+ Influence, once the world has reached the Modern era.' },
 ];
+
+/** True when this nation's own strikes would be (or were) the end of the world (see raiseClock in future.js). */
+export const endedTheWorld = (state, civId) => { const D = state.doomsday; return !!D && (D.extinct ? !!D.culprits?.includes(civId) : (D.blame?.[civId] || 0) >= DOOM.guilt); };
 
 export function evaluateVictoryProgress(state, civId, _cache = null) {
   const civ = state.civilizations?.[civId];
@@ -40,12 +43,20 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
     inhabited = Math.max(1, allTerrs.filter(t => t.owner).length);
     rivalsAlive = Object.values(state.civilizations || {}).filter(c => c.alive && !c.isTribe && c.id !== civId).length;
   }
+  // Ending the world with one's own weapons is no victory: such a nation wins nothing by surviving or by being the
+  // only one left, and its share of land is measured against the whole Earth it must repopulate.
+  const guilty = endedTheWorld(state, civId), ruined = guilty && !!state.doomsday.extinct;
+  if (ruined) inhabited = Object.keys(state.territories || {}).length;
   const domPct = (owned / Math.max(1, inhabited)) * 100;
   const difficulty=state.meta?.settings?.difficulty??state.settings?.difficulty??'Classic';
   // Difficulty adjusts player objectives, not rival rules or hidden economic bonuses.
   const tier=civId===state.playerCivilizationId?difficulty:'Classic';
   const scale=({Story:.85,Classic:1,Legendary:1.15,Grandmaster:1.3})[tier]??1;
-  const dominationGoal=Math.round(30*scale), influenceGoal=Math.round(120*scale);
+  // A nation of a later-era start begins with its true size, so victory is measured from there: great powers and
+  // small states alike must gain the same ground (civ.victoryStart is recorded in createInitialState).
+  const origin=civ.victoryStart||{};
+  const domStart=Math.min(domPct,origin.land||0);
+  const dominationGoal=Math.round(30*scale+(origin.land||0)), influenceGoal=Math.round(120*scale);
 
   const sp = state.space?.[civId] || { colonies: [], done: [] };
   const arrived=(sp.colonies||[]).filter(c=>SPACE_BODY_BY_ID[c.body]&&!SPACE_BODY_BY_ID[c.body].station&&(c.arriveTurn||0)<=(state.turn||0));
@@ -82,7 +93,9 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
   const developedGoal=futureStart?6:lateStart?4:0,interstellarGoal=futureStart?2:lateStart?1:0;
   const share=(n,goal)=>goal?Math.min(1,n/goal):1;
   const exodusProgress=lateStart?40*share(activeColonies,colonyGoal)+30*share(megas,megaGoal)+20*share(developedColonies,developedGoal)+10*share(interstellarColonies,interstellarGoal):60*share(activeColonies,colonyGoal)+40*share(megas,megaGoal);
-  const wonderGoal=Math.ceil((lateStart?7:5)*scale), legacyGoal=Math.round((lateStart?3500:LEGACY_SCORE_TARGET)*scale);
+  const wonderGoal=Math.ceil((lateStart?7:5)*scale), legacyStart=origin.legacy||0;
+  const legacyGoal=Math.round(Math.max(lateStart?3500:LEGACY_SCORE_TARGET,Math.ceil(legacyStart*1.5/100)*100)*scale);
+  const wonderShare=Math.min(1,builtWonders/wonderGoal), legacyShare=share(Math.max(0,legacy-legacyStart),Math.max(1,legacyGoal-legacyStart));
   const allianceGoal=Math.min(90,Math.round((lateStart?60:45)*scale));
   const futureReady=civ.eraId==='future';
   const exodusWon=futureReady&&activeColonies>=colonyGoal&&megas>=megaGoal&&developedColonies>=developedGoal&&interstellarColonies>=interstellarGoal;
@@ -93,17 +106,17 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       id: 'ascension',
       name: 'Ascension',
       icon: '✦',
-      pct: survivedExtinction ? 100 : 0,
-      detail: survivedExtinction ? 'Survived the Extinction Event among the stars' : 'Survive the Extinction Event with a colony beyond Earth',
-      won: survivedExtinction,
+      pct: survivedExtinction && !guilty ? 100 : 0,
+      detail: ruined ? 'Your own weapons ended the world: there is no Ascension from its ashes' : survivedExtinction ? 'Survived the Extinction Event among the stars' : guilty ? 'Your own strikes drove the Doomsday Clock: surviving midnight would be no victory' : 'Survive the Extinction Event with a colony beyond Earth',
+      won: survivedExtinction && !guilty,
     },
     {
       id: 'domination',
       name: 'Imperial Domination',
       icon: '⚔',
-      pct: owned>0 && rivalsAlive === 0 ? 100 : Math.min(domPct >= dominationGoal ? 100 : 99, Math.round((domPct / dominationGoal) * 100)),
+      pct: owned>0 && rivalsAlive === 0 && !ruined ? 100 : Math.min(domPct >= dominationGoal ? 100 : 99, Math.max(0, Math.round(((domPct - domStart) / Math.max(1, dominationGoal - domStart)) * 100))),
       detail: `${owned} provinces (${domPct.toFixed(1)}% / ${dominationGoal}% goal)`,
-      won: owned>0 && (domPct >= dominationGoal || rivalsAlive === 0),
+      won: owned>0 && (domPct >= dominationGoal || (rivalsAlive === 0 && !ruined)),
     },
     {
       id: 'exodus',
@@ -117,7 +130,7 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       id: 'cultural',
       name: 'Wonder & Legacy',
       icon: '★',
-      pct: Math.min(legacyEraOk && worldOk ? 100 : 99, Math.round(((Math.min(wonderGoal, builtWonders) / wonderGoal) * 50) + ((Math.min(legacyGoal, legacy) / legacyGoal) * 50))),
+      pct: Math.min(legacyEraOk && worldOk ? 100 : 99, Math.round(wonderShare * 50 + legacyShare * 50)),
       detail: `${builtWonders}/${wonderGoal} World Wonders · ${legacy}/${legacyGoal} Legacy${legacyEraOk ? '' : ' · needs the Industrial era'}${worldOk ? '' : ' · the world must reach the Modern era'}`,
       won: legacyEraOk && worldOk && builtWonders >= wonderGoal && legacy >= legacyGoal,
     },
@@ -125,7 +138,7 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       id: 'diplomatic',
       name: 'World Hegemony',
       icon: '🕊',
-      pct: Math.min(worldOk && dipPct >= allianceGoal && inf >= influenceGoal ? 100 : 99, Math.round(((Math.min(allianceGoal, dipPct) / allianceGoal) * 70) + ((Math.min(influenceGoal, inf) / influenceGoal) * 30))),
+      pct: Math.min(worldOk && dipPct >= allianceGoal && inf >= influenceGoal ? 100 : 99, Math.round((Math.min(allianceGoal, dipPct) / allianceGoal) * 70 + Math.min(Math.min(allianceGoal, dipPct) / allianceGoal, Math.min(influenceGoal, inf) / influenceGoal) * 30)),   // influence counts only as far as there is a bloc to lead
       detail: `${dipPct.toFixed(1)}%/${allianceGoal}% allies & vassals · ${inf.toFixed(1)}/${influenceGoal} Influence${worldOk ? '' : ' · the world must reach the Modern era'}`,
       won: living.length>0 && worldOk && dipPct >= allianceGoal && inf >= influenceGoal,
     },

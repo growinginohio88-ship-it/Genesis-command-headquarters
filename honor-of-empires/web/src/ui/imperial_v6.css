@@ -298,3 +298,56 @@ html body #game.imperial-prototype .modal .battle-modal .bt-nums{gap:8px;font-si
 html body #game.imperial-prototype .modal .battle-modal .bt-strength>div{min-width:0}
 html body #game.imperial-prototype .modal .battle-modal .bb-meta{color:var(--v6-ink)!important;text-shadow:none!important;font-size:13px}
 html body #game.imperial-prototype .modal .battle-modal .bb-mon{color:#7a4f0e!important;text-shadow:none!important}
+
+/* ---------- Alpha 1.1 acceptance fixes ---------- */
+/* An open window owns the screen: the commands of the selected army or city wait behind it. */
+#game:has(>.modal)>.mc-overlay{display:none!important}
+/* Story events: dark ink on the light card */
+html body #game.imperial-prototype .hist-event-modal .ev-tree-name{color:#7a4f0e;font-size:12px;margin:0 0 6px}
+html body #game.imperial-prototype .hist-event-modal .ev-whatif{color:#5b3d14}
+html body #game.imperial-prototype .hist-event-modal .ev-history{opacity:1;font-size:13px;color:var(--v6-ink)}
+html body #game.imperial-prototype .hist-event-modal .ev-history summary{color:#6b4a1c;min-height:28px}
+html body #game.imperial-prototype .hist-event-modal .ev-tag{font-size:10.5px;font-weight:700}
+html body #game.imperial-prototype .hist-event-modal .ev-hist{background:#7a4f0e;color:#fff3d4}
+html body #game.imperial-prototype .hist-event-modal .ev-alt{background:#24507f;color:#eef5ff}
+html body #game.imperial-prototype .hist-event-modal .ev-lock{color:#8c2f22;font-size:12px}
+html body #game.imperial-prototype .hist-event-modal .cine-kicker{left:12px;right:12px;text-shadow:0 1px 2px #000,0 0 6px #000}
+/* Header date on phones: year, then age and turn on one line */
+#game .hud-top .date i{font-style:normal}
+@media(max-width:450px){
+ html body #game.imperial-prototype .hud-top .date>span{font-size:10.5px;letter-spacing:.02em;white-space:nowrap}
+ #game .hud-top .date .date-era{display:none}
+}
+/* The Council page shares its name with an older grid class: the page itself is a plain column. */
+#game .phase102-page.phase102-council{display:block}
+/* Great People: name on its own line, four attributes side by side */
+html body #game.imperial-prototype .sheet .phase102-person .main>b{display:block;font-size:15px;line-height:1.2}
+html body #game.imperial-prototype .sheet .phase102-person .main>small{display:block;margin:1px 0 4px}
+#game .phase102-person .phase102-gp-stats{display:block}
+#game .phase102-person .phase104-attributes{grid-template-columns:repeat(4,minmax(0,1fr))}
+#game .phase102-person .phase104-attributes>span{overflow-wrap:normal;padding:3px 1px;font-size:11px}
+@media(max-width:450px){
+ #game .phase102-person summary{align-items:flex-start}
+ html #game .phase102-person .phase104-attributes>span{font-size:10.5px;letter-spacing:-.01em}
+ html body #game.imperial-prototype .sheet #sheet-tabs button{letter-spacing:.05em;padding-inline:8px}
+}
+/* City summary strips sit on the light page: dark ink, no grey wash */
+html body #game.imperial-prototype .sheet #sheet-b :is(.stat-strip,.yield-strip){background:#fff8e6;border:1px solid #b89a63;color:var(--v6-ink);font-size:12.5px;text-shadow:none}
+html body #game.imperial-prototype .sheet #sheet-b :is(.stat-strip,.yield-strip) span{color:var(--v6-ink)!important;opacity:1}
+/* Small tags stay readable on a phone */
+html body #game.imperial-prototype .sheet :is(.pill,.tg){font-size:10.5px}
+/* A long page title gets smaller instead of losing its end */
+html body #game.imperial-prototype .sheet .sheet-h h3.long{font-size:clamp(15px,4.4vw,22px)!important;letter-spacing:.02em!important;text-overflow:clip}
+/* The five resource boxes always share the width of the screen: four in the Ancient Era, five from Bronze on. */
+html #game.imperial-prototype .hud-top .resbar .res{flex:1 1 0;min-width:0;width:100%;max-width:100%}
+html #game.imperial-prototype .hud-top #res{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+@media (orientation:portrait){
+ html #game.imperial-prototype .hud-top #res{grid-auto-columns:auto;justify-content:stretch}
+ html #game.imperial-prototype .hud-top #res .phase7-res-chip{gap:1px 2px;padding-inline:1px;letter-spacing:0}
+ html #game.imperial-prototype .hud-top #res .phase7-res-chip b{letter-spacing:0}
+}
+/* Armory headings: dark ink on the light page in every age */
+html body #game.imperial-prototype .sheet .phase104-armory summary,html body #game.imperial-prototype .sheet .phase104-armory summary :is(b,small){color:var(--p7-ink)}
+/* The Future newspaper prints light text on its dark page */
+html body #game.imperial-prototype .sheet #sheet-b .paper.future :is(.note,.t,.item .t,p.note){color:#a9d6e8}
+html body #game.imperial-prototype .sheet #sheet-b .paper.future .item p{color:#e4f6ff}

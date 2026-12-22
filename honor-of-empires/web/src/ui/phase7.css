@@ -72,7 +72,7 @@ html #game.imperial-prototype .phase7-menu-pair button{min-width:0;font-size:12p
 html #game.imperial-prototype .sheet .sheet-h{background:var(--p7-header,var(--v5-trim)) repeat-x center bottom/auto 7px,var(--art-grain),linear-gradient(var(--art-banner),var(--art-banner-deep));border-bottom:3px double var(--art-gold)}
 html #game.imperial-prototype .sheet .sheet-h h3{letter-spacing:.045em;text-shadow:0 2px 2px #0009}
 html #game.imperial-prototype .sheet .sheet-h::after{pointer-events:none}
-html #game.imperial-prototype button[data-a="rename"],html #game.imperial-prototype .phase6-pencil{display:inline-flex!important;vertical-align:middle;align-items:center;justify-content:center;color:inherit!important;background:none!important;border:0!important;box-shadow:none!important;min-width:24px;min-height:24px;padding:0 3px!important;font:700 19px/1 Georgia,serif!important;text-shadow:none!important}
+html #game.imperial-prototype button[data-a="rename"]:not(.named),html #game.imperial-prototype .phase6-pencil{display:inline-flex!important;vertical-align:middle;align-items:center;justify-content:center;color:inherit!important;background:none!important;border:0!important;box-shadow:none!important;min-width:24px;min-height:24px;padding:0 3px!important;font:700 19px/1 Georgia,serif!important;text-shadow:none!important}
 html #game.imperial-prototype .phase7-flag-edit{border:0;background:none;padding:3px;cursor:pointer}
 html #game.imperial-prototype .phase7-government{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:5px;margin:5px 0;padding:5px;border:1px solid var(--art-line);background:var(--art-paper);text-align:center}
 html #game.imperial-prototype .phase7-realm-actions{padding:0;border:0;background:none}

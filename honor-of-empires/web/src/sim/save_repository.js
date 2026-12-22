@@ -10,6 +10,7 @@ const DB_NAME = 'hoe-save-store';
 const DB_VERSION = 1;
 const AUTOSAVE_IDS = ['autosave:1', 'autosave:2', 'autosave:3'];
 const MANUAL_IDS = Array.from({ length: 10 }, (_, i) => 'manual:' + (i + 1));
+const MILESTONE_CAMPAIGNS = 3; // era records are kept for this many campaigns
 const LEGACY_MANUAL = ['1', '2', '3'];
 
 function requestResult(request) {
@@ -153,11 +154,13 @@ class LocalStorageSaveRepository {
     if (old != null && !overwrite) throw new Error('That save slot is already occupied');
     const { env, text } = encodeSession(session);
     const previous = old, timeKey = key + ':savedAt', previousTime = this.storage.getItem(timeKey), savedAt = new Date().toISOString();
+    const sameCampaign = old != null && (await this.getRecord(id))?.campaignId === env.committedState.campaignId;
     try {
       this.storage.setItem(timeKey, savedAt);
       this.storage.setItem(key, text);
       if (this.storage.getItem(key) !== text) throw new Error('Save verification failed');
       validatePayload(this.storage.getItem(key));
+      if (!sameCampaign) this.storage.removeItem(key + ':displayName'); // the slot's name belonged to another campaign
     } catch (error) {
       try { if (previous == null) this.storage.removeItem(key); else this.storage.setItem(key, previous); } catch {}
       try { if (previousTime == null) this.storage.removeItem(timeKey); else this.storage.setItem(timeKey, previousTime); } catch {}
@@ -209,7 +212,16 @@ class LocalStorageSaveRepository {
       try { this.storage.removeItem(key); this.storage.removeItem(timeKey); } catch {}
       throw error;
     }
+    this.pruneMilestones(env.committedState.campaignId, id);
     return this.getRecord(id);
+  }
+  pruneMilestones(campaignId, id) {
+    try {
+      const index = this.key('milestone-index'), list = [...JSON.parse(this.storage.getItem(index) || '[]').filter(x => x.id !== id), { campaignId, id }];
+      const keep = [...new Set(list.map(x => x.campaignId).reverse())].slice(0, MILESTONE_CAMPAIGNS);
+      for (const x of list) if (!keep.includes(x.campaignId)) { this.storage.removeItem(this.key(x.id)); this.storage.removeItem(this.key(x.id) + ':savedAt'); }
+      this.storage.setItem(index, JSON.stringify(list.filter(x => keep.includes(x.campaignId))));
+    } catch (error) { console.warn('Era record cleanup failed', error); }
   }
   async saveRecovery(session) {
     const { text } = encodeSession(session);
@@ -230,6 +242,7 @@ class LocalStorageSaveRepository {
     if (!AUTOSAVE_IDS.includes(id) && !MANUAL_IDS.includes(id)) throw new Error('Only ordinary save slots can be deleted');
     this.storage.removeItem(this.key(id));
     this.storage.removeItem(this.key(id) + ':savedAt');
+    this.storage.removeItem(this.key(id) + ':displayName');
   }
   async exportRecord(id) {
     const record = await this.getRecord(id);
@@ -380,6 +393,8 @@ export class SaveRepository {
     record.id = targetId || candidate.id;
     record.revision = (old?.revision || 0) + 1;
     if (old && preserveCreatedAt) record.createdAt = old.createdAt;
+    // saving the same campaign again into a slot the player named keeps that name
+    if (old?.metadata?.displayName && old.campaignId === record.campaignId) record.metadata = { ...record.metadata, displayName: old.metadata.displayName };
     saves.put(record);
     tx.objectStore('staging').delete(candidate.stageId);
     await transactionDone(tx);
@@ -436,7 +451,20 @@ export class SaveRepository {
     const id = 'milestone:' + encodeURIComponent(env.committedState.campaignId) + ':' + encodeURIComponent(eraId);
     if (await this.getRecord(id)) return this.getRecord(id);
     const candidate = await this.stage(id, 'milestone', text, env);
-    return this.commitCandidate(candidate, { overwrite: false, preserveExisting: true });
+    const record = await this.commitCandidate(candidate, { overwrite: false, preserveExisting: true });
+    await this.pruneMilestones(env.committedState.campaignId).catch(error => console.warn('Era record cleanup failed', error));
+    return record;
+  }
+  /** Era records are kept for the last few campaigns only; without this they fill the phone's storage for ever. */
+  async pruneMilestones(campaignId) {
+    const tx = this.db.transaction(['saves', 'meta'], 'readwrite');
+    const saves = tx.objectStore('saves'), meta = tx.objectStore('meta');
+    const known = (await requestResult(meta.get('milestoneCampaigns')))?.value || [];
+    const keep = [...known.filter(id => id !== campaignId), campaignId].slice(-MILESTONE_CAMPAIGNS);
+    const keys = saves.getAllKeys ? await requestResult(saves.getAllKeys()) : (await requestResult(saves.getAll())).map(r => r.id);
+    for (const key of keys) if (String(key).startsWith('milestone:') && !keep.includes(decodeURIComponent(String(key).split(':')[1]))) saves.delete(key);
+    meta.put({ key: 'milestoneCampaigns', value: keep });
+    await transactionDone(tx);
   }
   async saveRecovery(session) {
     const { env, text } = encodeSession(session);

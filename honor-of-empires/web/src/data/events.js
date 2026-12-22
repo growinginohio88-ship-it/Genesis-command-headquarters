@@ -159,7 +159,7 @@ export const HISTORICAL_EVENTS = [
   },
   // Situational Events (Any Era)
   {
-    id: 'evt_wartime_hero', era: null, condition: 'at_war',
+    id: 'evt_wartime_hero', era: null, fromEra: 'industrial', condition: 'at_war',
     title: 'Hero of the Front', subtitle: 'Wartime Morale',
     text: 'A daring battlefield commander holds a vital pass against the odds, electrifying the entire nation.',
     choices: [
@@ -385,7 +385,7 @@ export const HISTORICAL_EVENTS = [
     ]
   },
   {
-    id: 'evt_war_veteran_corps', era: null, condition: 'at_war',
+    id: 'evt_war_veteran_corps', era: null, fromEra: 'renaissance', condition: 'at_war',
     title: 'Call of the Old Guard', subtitle: 'Veteran Mobilization',
     text: 'Retired sergeants and officers volunteer to drill your front-line regiments and steady raw recruits.',
     choices: [
@@ -394,7 +394,7 @@ export const HISTORICAL_EVENTS = [
     ]
   },
   {
-    id: 'evt_maritime_charts', era: null, condition: 'at_peace',
+    id: 'evt_maritime_charts', era: null, fromEra: 'medieval', toEra: 'renaissance', condition: 'at_peace',
     title: 'Secret Maritime Rutters', subtitle: 'Naval Cartography',
     text: 'Captains return with hand-drawn charts of hidden reefs, trade winds, and faster coastal passages.',
     choices: [
@@ -403,7 +403,7 @@ export const HISTORICAL_EVENTS = [
     ]
   },
   {
-    id: 'evt_civic_renaissance', era: null, condition: 'rich',
+    id: 'evt_civic_renaissance', era: null, fromEra: 'renaissance', condition: 'rich',
     title: 'Flourishing of the Arts', subtitle: 'Cultural Golden Age',
     text: 'Prosperity sparks a wave of theatre, music, and architecture across your major cities.',
     choices: [

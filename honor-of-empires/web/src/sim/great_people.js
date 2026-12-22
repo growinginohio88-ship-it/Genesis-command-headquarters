@@ -57,6 +57,8 @@ export function withGreatPeopleIndex(state, fn) {
 const knowsTech = (state, civId, id) => !!state.research?.[civId]?.known?.includes(id);
 const eraIdOf = (state, civId) => state.civilizations?.[civId]?.eraId || 'ancient';
 
+/** Whose names this nation's people carry (data/nation_names.js). */
+export const nationOf = (state, civId) => { const c = state.civilizations?.[civId]; return c ? { civ: c, country: terr(c.capitalId)?.country } : null; };
 export function cultureOfGpCiv(state, civId) {
   const c = state.civilizations?.[civId];
   const capT = c?.capitalId ? terr(c.capitalId) : null;
@@ -197,7 +199,7 @@ export function candidateOf(state, civId, serial, sources = null) {
   const trait = generatedTrait(state, civId, h32(`t:${h}`));
   const schooling = Math.min(0.5, (sources ?? talentSources(state, civId)).rows.find(r => r.id === 'education')?.value / 3 || 0);
   const tier = unit(h32(`k:${h}`)) < 0.12 + schooling ? 2 : 1;
-  return { serial, ...generatedPersonIdentity(culture.id, h32(`nm:${h}`)), trait, tier, historical: false, track: TRACK_OF_TRAIT[trait] };
+  return { serial, ...generatedPersonIdentity(culture.id, h32(`nm:${h}`), null, nationOf(state, civId)), trait, tier, historical: false, track: TRACK_OF_TRAIT[trait] };
 }
 
 export function listCandidates(state, civId) {
@@ -328,7 +330,7 @@ export function bestCandidate(state, civId) {
 }
 
 /** Turn a candidate into a serving Great Person (no cost is charged here: orders and the AI pay before calling). */
-export function recruitCandidate(state, civId, serial = null) {
+export function recruitCandidate(state, civId, serial = null, { court = false } = {}) {
   const T = talentOf(state, civId);
   pruneLegends(state,civId);
   if(serial!=null&&!T.pool.includes(serial))return null;
@@ -346,7 +348,9 @@ export function recruitCandidate(state, civId, serial = null) {
   const lifeH = h32(`life:${state.meta?.seed ?? 0}:${civId}:${c.serial}`);
   if (!c.historical) { // no two living people of one nation share a generated name
     const taken = new Set(aliveOf(state, civId).map(g => g.name));
-    for (let k = 1; taken.has(c.name) && k < 8; k++) c.name = generatedPersonIdentity(cultureOfGpCiv(state, civId).id, h32(`nm${k}:${lifeH}`),c.portraitPresentation).name;
+    const ends = name => { const w = name.split(' '); return [w[0], w.at(-1)]; }, met = new Set([...taken].flatMap(ends));
+    const clash = name => taken.has(name) || (court && ends(name).some(x => met.has(x))); // the first court: no three Anthonys
+    for (let k = 1; clash(c.name) && k < (court ? 16 : 8); k++) c.name = generatedPersonIdentity(cultureOfGpCiv(state, civId).id, h32(`nm${k}:${lifeH}`),c.portraitPresentation, nationOf(state, civId)).name;
   }
   const gp = {
     id, civId, cultureId: c.cultureId||cultureOfGpCiv(state,civId).id, portraitEra: c.portraitEra||state.civilizations[civId].eraId, portraitName:c.name, ...(c.legendId?{legendId:c.legendId,portraitCultureGroup:c.portraitCultureGroup}:{}), ...(c.portraitPresentation?{portraitPresentation:c.portraitPresentation}:{}), name: c.name, trait: c.trait, historical: !!c.historical, role: 'none', assignment: null, alive: true,
@@ -447,7 +451,7 @@ export function seedStartingPeople(state, civId, { assign = true } = {}) {
     let serial = T.pool.find(sr => !T.legends[sr]);
     if (serial == null) serial = addCandidate(state, civId, used, true);
     if (T.legends[serial]) break;
-    const gp = recruitCandidate(state, civId, serial);
+    const gp = recruitCandidate(state, civId, serial, { court: true });
     if (!gp) break;
     gp.trait = role; gp.track = TRACK_OF_TRAIT[role]; gp.tier = 1; gp.careerXp = 0;
     made++;

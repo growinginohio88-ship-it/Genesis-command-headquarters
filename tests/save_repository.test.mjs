@@ -193,6 +193,29 @@ await test('Era milestones are campaign-and-era scoped and cannot be overwritten
   assert.equal((await repo.getRecord(id)).payloadText,original.payloadText);
 });
 
+await test('Era records are kept for the last three campaigns only, with and without IndexedDB',async()=>{
+  const noDatabase={open(){throw new Error('blocked');}};
+  for(const indexedDB of [new FakeIndexedDB(),noDatabase]){
+    const repo=await openSaveRepository({indexedDB,legacyStorage:memoryStorage()});
+    const runs=[1,2,3,4].map(i=>makeSession(20261300+i)), id=s=>'milestone:'+encodeURIComponent(s.state.campaignId)+':bronze';
+    for(const s of runs)await repo.saveMilestone(s,'bronze');
+    assert.equal(await repo.getRecord(id(runs[0]))??null,null);
+    for(const s of runs.slice(1))assert.ok(await repo.getRecord(id(s)));
+  }
+});
+
+await test('Saving the same campaign again keeps the name the player gave the slot',async()=>{
+  for(const indexedDB of [new FakeIndexedDB(),{open(){throw new Error('blocked');}}]){
+    const repo=await openSaveRepository({indexedDB,legacyStorage:memoryStorage()});
+    const s=makeSession(20261310);
+    await repo.saveManual(1,s); await repo.renameManual(1,'My Rome');
+    await repo.saveManual(1,s,{overwrite:true});
+    assert.equal((await repo.getRecord('manual:1')).metadata.displayName,'My Rome');
+    await repo.saveManual(1,makeSession(20261311),{overwrite:true});
+    assert.ok(!(await repo.getRecord('manual:1')).metadata.displayName,'another campaign does not inherit the name');
+  }
+});
+
 await test('Corrupt or tampered repository payloads fail closed',async()=>{
   const indexedDB=new FakeIndexedDB();
   const repo=await openSaveRepository({indexedDB,legacyStorage:memoryStorage()});

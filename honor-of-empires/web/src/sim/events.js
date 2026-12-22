@@ -3,6 +3,7 @@
  * Evaluates era, technology, war/peace, economy, and wonder triggers each turn,
  * queues player decisions, applies chosen outcomes & timed modifiers, and logs to Chronicle.
  */
+import { ERA_BY_ID } from '../data/rules.js';
 import { HISTORICAL_EVENTS, EVENT_BY_ID } from '../data/events.js';
 import { wondersOf } from './wonders.js';
 import { canLearn, learnTech } from './tech.js';
@@ -356,6 +357,7 @@ export function advanceHistoricalEvents(state, rng, addNews) {
   let candidates = HISTORICAL_EVENTS.filter(ev => {
     if (E.seen.includes(ev.id)) return false;
     if (ev.era && ev.era !== civ.eraId) return false;
+    if ((ev.fromEra && ERA_BY_ID[civ.eraId].index < ERA_BY_ID[ev.fromEra].index) || (ev.toEra && ERA_BY_ID[civ.eraId].index > ERA_BY_ID[ev.toEra].index)) return false;
     if (ev.minTurn && state.turn < ev.minTurn) return false;
     if (ev.reqTech && !known.includes(ev.reqTech)) return false;
     if (!conditionMatches(state, pid, ev)) return false;

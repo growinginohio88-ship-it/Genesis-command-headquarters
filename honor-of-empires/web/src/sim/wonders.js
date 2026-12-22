@@ -20,6 +20,12 @@ export function ensureWonders(state) {
   return state.wonders;
 }
 
+/** Great works a nation can raise at once: one, and two from the Industrial Era. Without a limit a nation that starts
+ *  with fifty cities could begin every wonder of the world on its first turn. */
+export const wonderCrews = (civ) => ((ERA_BY_ID[civ?.eraId]?.index ?? 0) >= 5 ? 2 : 1);
+/** Wonders a nation is building now. */
+export const wondersUnderway = (state, civId) => Object.values(wondersOf(state).inProgress || {}).reduce((n, list) => n + list.filter(x => x.civId === civId).length, 0);
+
 export function paceBuildMult(state) {
   const p = paceSetting(state);
   return p === 'Quick' ? 0.72 : p === 'Slow' ? 1.6 : 1;
@@ -36,7 +42,7 @@ export function validateWonderOrder(state, civId, territoryId, wonderId, pending
   const c = state.cities[territoryId];
   if (!t || t.owner !== civId || !c || c.ruins) return 'Must be built in a city you own';
   const wonderEra = ERA_BY_ID[w.era]; const civEra = ERA_BY_ID[state.civilizations[civId].eraId];
-  if (!wonderEra || !civEra || wonderEra.index > civEra.index) return `${w.name} unlocks in the ${wonderEra?.name || w.era} Era`;
+  if (!wonderEra || !civEra || wonderEra.index > civEra.index) return `${w.name} unlocks in the ${wonderEra?.name || `${w.era} Era`}`;
   const W = wondersOf(state);
   if (W.built[wonderId]) {
     const owner = state.civilizations[W.built[wonderId].owner]?.displayName || 'another nation';
@@ -46,6 +52,8 @@ export function validateWonderOrder(state, civId, territoryId, wonderId, pending
   if (activeList.some(x => x.civId === civId)) return 'Already under construction in one of your cities';
   if (Object.values(W.inProgress).some(list => list.some(x => x.territoryId === territoryId))) return 'This city is already constructing a World Wonder';
   if (pending.some(o => o.civId === civId && o.type === 'build_wonder' && (o.wonderId === wonderId || o.territoryId === territoryId))) return 'Wonder construction already queued';
+  const crews = wonderCrews(state.civilizations[civId]), busy = wondersUnderway(state, civId) + pending.filter(o => o.civId === civId && o.type === 'build_wonder').length;
+  if (busy >= crews) return crews === 1 ? 'Your master builders raise one World Wonder at a time' : `Your builders raise ${crews} World Wonders at a time`;
   if (w.requires && !state.research[civId]?.known?.includes(w.requires)) return `Requires ${TECH_BY_ID[w.requires]?.name ?? w.requires}`;
   const geo = terr(territoryId);
   if (w.coastal && !geo?.coastal) return 'Must be built in a coastal city';

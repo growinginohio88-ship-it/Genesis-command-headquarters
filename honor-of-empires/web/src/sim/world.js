@@ -21,6 +21,8 @@ import { cultureFor, CULTURE_BY_ID } from '../data/cultures.js';
 import { AI_DENSITY, STARTING_STOCKS, CITY_LEVELS, PEOPLES, DIFFICULTY, START_YEAR, ERAS, TECH_BY_ID, UNIT_BY_ID, GOVERNMENTS, BUILDING_BY_ID, completedBuildingList, buildingSlotCount } from '../data/rules.js';
 import { createRng, fromSigned, hashString, pairKey, round1 } from './util.js';
 import { createCampaignState } from '../core/game_core_shell.js';
+import { legacyScores } from './legacy_score.js';
+import { capacity } from './effects.js';
 
 /* ---------- static map index (never stored in CampaignState) ---------- */
 export const MAP = (() => {
@@ -789,6 +791,8 @@ export function createInitialState({ seed, settings, playerName, people, homelan
       (state.towns[id] ??= []).push({ site, level: Math.min(townLevelCap(state, id), 1 + Math.floor(start.index / 3)), focus, founded: 0, focusTurn: -99 });
     }
   }
+  // no land of a later start opens with more people than it can hold (small, crowded states)
+  if (start.index >= 1) for (const id of MAP.ids) { const t = state.territories[id]; if (t.owner) t.pop = Math.round(Math.min(t.pop, capacity(state, id)) * 10) / 10; }
   // starting forces
   for (const civ of Object.values(state.civilizations)) {
     const mine = MAP.ids.filter(id => state.territories[id].owner === civ.id);
@@ -827,7 +831,13 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   state.meta.lastCommittedTurn = 0;
   // R02: every playable nation begins with a useful handful of basic people and a pool of candidates to choose from
   withGreatPeopleIndex(state, () => { for (const id of Object.keys(state.civilizations)) seedStartingPeople(state, id, { assign: !state.civilizations[id].isPlayer }); });
-  pushNews(state, { kind: 'founding', text: `${player.displayName} is founded in ${pTerr.name}.`, civIds: [player.id], territoryId: homelandId, importance: 3 });
+  pushNews(state, { kind: 'founding', text: start.era.id === 'ancient' ? `${player.displayName} is founded in ${pTerr.name}.` : `${player.displayName} stands among the nations of the world, governed from ${state.cities[homelandId]?.name || pTerr.name}.`, civIds: [player.id], territoryId: homelandId, importance: 3 });
+  // Legacy is shown from the first turn, and victory in a later-era start is measured from where each nation begins.
+  const held = {}; let inhabited = 0; for (const t of Object.values(state.territories)) if (t.owner) { inhabited++; held[t.owner] = (held[t.owner] || 0) + 1; }
+  for (const [id, r] of legacyScores(state)) {
+    const c = state.civilizations[id]; c.score = r.score;
+    if (start.era.id !== 'ancient') c.victoryStart = { land: Math.round((held[id] || 0) / Math.max(1, inhabited) * 1000) / 10, legacy: r.score };
+  }
   return state;
 }
 

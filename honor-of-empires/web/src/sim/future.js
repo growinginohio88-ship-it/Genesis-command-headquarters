@@ -39,6 +39,19 @@ export function trackHolders(s, track) {
   }
   return { holders, unprotected };
 }
+/** A nation's own act pushes the clock; its share of the countdown is remembered (D.blame) and fades as the clock falls. */
+function raiseClock(D, civId, points) {
+  D.clock = clamp(D.clock + points, 0, DOOM.midnight);
+  D.blame = { ...(D.blame || {}), [civId]: Math.round(((D.blame?.[civId] || 0) + points) * 100) / 100 };
+}
+
+/** The clock fell from `before`: every nation's share of it falls alike. */
+function coolBlame(D, before) {
+  if (!D.blame || D.clock >= before) return;
+  for (const id of Object.keys(D.blame)) { D.blame[id] = Math.round(D.blame[id] * D.clock / before * 100) / 100; if (D.blame[id] < 0.5) delete D.blame[id]; }
+  if (!Object.keys(D.blame).length) delete D.blame;
+}
+
 /** Per-turn pressure on the clock (positive pushes toward midnight). */
 export function clockDrift(s) {
   const D = doomOf(s); let rise = 0; const parts = {};
@@ -348,14 +361,14 @@ export function applyFuture(s, o, ctx) {
       break;
     }
     case 'sponsor_treaty': {
-      const D = doomW(s); D.treaties[o.track] = s.turn; D.clock = clamp(D.clock + DOOM.treaty.clock, 0, DOOM.midnight);
+      const D = doomW(s), before = D.clock; D.treaties[o.track] = s.turn; D.clock = clamp(D.clock + DOOM.treaty.clock, 0, DOOM.midnight); coolBlame(D, before);
       ctx.news({ kind: 'doom', text: `The World Assembly signs the ${DOOM_TRACKS[o.track].name} Treaty, sponsored by ${civ.displayName}. The Doomsday Clock steps back.`, civIds: alive(s).map(c => c.id), importance: 2 });
       break;
     }
     case 'wmd_strike': {
       const w = strikeWeapon(s, o.civId); const t = s.territories[o.territoryId]; const victim = s.civilizations[t.owner];
       strike(s, t.id, w, ctx.news, o.civId);
-      const D = doomW(s); D.lastStrike[o.civId] = s.turn; D.clock = clamp(D.clock + DOOM.strikeClock[w] * (D.treaties.wmd ? 1.5 : 1), 0, DOOM.midnight);
+      const D = doomW(s); D.lastStrike[o.civId] = s.turn; raiseClock(D, o.civId, DOOM.strikeClock[w] * (D.treaties.wmd ? 1.5 : 1));
       D.struckBy = { ...(D.struckBy || {}), [victim.id]: { by: o.civId, turn: s.turn } };
       for (const c of alive(s)) if (c.id !== o.civId) addOpinion(s, c.id, o.civId, 'wmd', DOOM.strike.opinion * (D.treaties.wmd ? 2 : 1)); // every nation's view of the striker
       const wa = Object.values(s.organisations || {}).find(g => g.kind === 'world');
@@ -366,7 +379,7 @@ export function applyFuture(s, o, ctx) {
       const target = s.civilizations[o.targetCivId];
       const D = doomW(s);
       D.lastCyber = { ...(D.lastCyber || {}), [o.civId]: s.turn };
-      D.clock = clamp(D.clock + DOOM.cyber.clock, 0, DOOM.midnight);
+      raiseClock(D, o.civId, DOOM.cyber.clock);
       if (s.research[target.id]) s.research[target.id].progress = Math.max(0, (s.research[target.id].progress || 0) * 0.7);
       target.cyberDisruptedUntil = s.turn + DOOM.cyber.turns;
       if (s.space?.[target.id]?.project) s.space[target.id].project.turnsLeft += 1; // Build 1.1: delays a Megaproject under way
@@ -378,7 +391,7 @@ export function applyFuture(s, o, ctx) {
       const target = s.civilizations[o.targetCivId];
       const D = doomW(s);
       D.lastProxy = { ...(D.lastProxy || {}), [o.civId]: s.turn };
-      D.clock = clamp(D.clock + DOOM.proxy.clock, 0, DOOM.midnight);
+      raiseClock(D, o.civId, DOOM.proxy.clock);
       if (s.resources[target.id]) {
         s.resources[target.id].gold = (s.resources[target.id].gold || 0) + DOOM.proxy.grantGold;
         s.resources[target.id].manpower = (s.resources[target.id].manpower || 0) + DOOM.proxy.grantManpower;
@@ -400,7 +413,7 @@ export function applyFuture(s, o, ctx) {
       }
       const D = doomW(s);
       D.lastKinetic = { ...(D.lastKinetic || {}), [o.civId]: s.turn };
-      D.clock = clamp(D.clock + DOOM.kinetic.clock, 0, DOOM.midnight);
+      raiseClock(D, o.civId, DOOM.kinetic.clock);
       addOpinion(s, victim.id, o.civId, 'orbital', DOOM.kinetic.opinion);
       ctx.news({ kind: 'war', text: `Kinetic orbital rods strike ${city?.name ?? terr(t.id).name} (${victim.displayName}), shattering fortifications without fallout.`, civIds: [o.civId, victim.id], importance: 2 });
       break;
@@ -503,7 +516,9 @@ export function futureUpdates(s, r, news, { destroyCiv, spawnArmy }) {
   ongoingCatastrophes(s, r, news, D);
   // the clock
   const drift = clockDrift(s);
+  const before = D.clock;
   D.clock = clamp(D.clock + drift.net, 0, DOOM.midnight);
+  coolBlame(D, before);
   const level = DOOM.warnAt.filter(x => D.clock >= x).length;
   if (level > D.warned) news({ kind: 'doom', text: `THE DOOMSDAY CLOCK: ${minutesToMidnight(D.clock)} minutes to midnight. ${level >= 3 ? 'The end is near. Only colonies beyond Earth will survive midnight.' : level === 2 ? 'Catastrophe is now likely. Research the counter-technologies, sponsor treaties, or reach for the stars.' : 'The world grows dangerous.'}`, civIds: alive(s).map(c => c.id), importance: 3 });
   if (level > D.warned) D.warned = level;
@@ -664,6 +679,7 @@ function extinction(s, news, destroyCiv) {
       destroyCiv(s, c.id, null);
     }
   }
+  D.culprits = Object.keys(D.blame || {}).filter(id => D.blame[id] >= DOOM.guilt).sort(); delete D.blame;
   D.extinct = s.turn + 1; D.clock = ex.resetClock; D.warned = 0; D.plague = null; D.tide = null;
   if (playerSurvives) { D.exodus = s.turn + 1; s.victoryStatus = { outcome: 'undetermined' }; }
   else s.victoryStatus = { outcome: 'extinction', turn: s.turn + 1 };
