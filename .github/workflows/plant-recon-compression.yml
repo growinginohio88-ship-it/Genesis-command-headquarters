@@ -1,0 +1,43 @@
+name: Plant Recon model compression benchmark
+on:
+  push:
+    branches: [plant-recon/gpt-model-compression]
+    paths: [".github/workflows/plant-recon-compression.yml", "projects/PLANT_RECON/training/compression_benchmark.py"]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-model-compression
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet "ai-edge-quantizer==0.9.0" numpy pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-research-model-bundle
+          path: model
+          run-id: 51019384444
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - name: Compare candidate formats (no retraining, no release)
+        run: python -u projects/PLANT_RECON/training/compression_benchmark.py --bundle model --manifest manifest --out results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-compression-evidence
+          path: results/compression_report.json
+          if-no-files-found: warn
+          retention-days: 90
+      # Model binaries remain in the original research artifact. Only publish benchmark evidence here.
