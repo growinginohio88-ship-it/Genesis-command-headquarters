@@ -21,9 +21,11 @@ test('WO-020 re-homed unit cards select and preserve audited Alpha 1.1 source bi
  for(const rel of ['ships/submarine.webp','units/drop_pod.webp'])assert.ok(!existsSync(root+'/'+rel),rel);
 });
 
-// CEO-approved dedicated replacement supersedes the former repair-drone placeholder.
-test('medical dropship is the exact approved dedicated replacement',()=>{
+// Phase 10.2 M1 art integration (739e63583e3edb9adf4dfa6c124fda9be13226d0)
+// replaced the earlier approved medical dropship file; keep this later binary pinned.
+test('medical dropship selects the later Phase 10.2 dedicated replacement',()=>{
+ assert.equal(unitCardArt({id:'med_pod_dropship'},null),'./src/assets/cards/units/med_pod_dropship.webp');
  const bytes=readFileSync(root+'/cards/units/med_pod_dropship.webp');
- assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),'0b744aad15a513b358bcd6b623cbe0dfc78bd9ad');
+ assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),'ac79dfa3c6c565a4ac47b6ea5261c4343d43dd7a');
  assert.notDeepEqual(bytes,readFileSync(root+'/units/repair_drone.webp'));
 });
