@@ -49,6 +49,42 @@ async function collectRetired(dir) {
 }
 await collectRetired(path.join(source,'src/assets/map_sprites'));
 await collectRetired(path.join(source,'src/assets/map_armies'));
+// Superseded by the later dedicated WO-020 cards. Source masters stay in Git.
+// Exclude only the specifically audited files; if another runtime reference
+// is discovered, retain that file and report the unresolved dependency.
+const supersededCardCandidates = [
+  'src/assets/cards/ships/hoe_bronze_galley.webp',
+  'src/assets/cards/ships/hoe_iron_trireme.webp',
+  'src/assets/cards/units/hoe_medieval_knight.webp',
+  'src/assets/cards/units/hoe_renaissance_musketeer.webp',
+  'src/assets/cards/units/hoe_renaissance_cannon.webp',
+  'src/assets/cards/ships/hoe_renaissance_galleon.webp',
+  'src/assets/cards/units/hoe_industrial_tank.webp',
+  'src/assets/cards/units/hoe_modern_mbt.webp',
+  'src/assets/cards/units/hoe_future_exosuit.webp',
+  'src/assets/cards/units/hoe_future_drop_pod.webp',
+];
+const runtimeReferences = [];
+async function collectRuntimeText(dir) {
+  for (const e of await readdir(dir,{withFileTypes:true})) {
+    const file=path.join(dir,e.name);
+    if(e.isDirectory()) await collectRuntimeText(file);
+    else if(e.isFile() && /\.(js|mjs|html|css|json|svg)$/i.test(e.name))
+      runtimeReferences.push({file:path.relative(source,file),text:await readFile(file,'utf8')});
+  }
+}
+await collectRuntimeText(source);
+const retiredCards = new Map();
+for(const relative of supersededCardCandidates) {
+  const stem=path.basename(relative,'.webp');
+  const refs=runtimeReferences.filter(x=>x.text.includes(stem));
+  // A dynamically assembled legacy hoe_ card filename also needs review.
+  const dynamic=runtimeReferences.filter(x=>/hoe_\$\{|hoe_['"]\s*\+/.test(x.text)&&/cards\//.test(x.text));
+  if(refs.length||dynamic.length) {
+    console.log('Keep superseded candidate pending reference review: '+relative+' -> '+[...new Set([...refs,...dynamic].map(x=>x.file))].join(', '));
+  } else if(existsSync(path.join(source,relative))) retiredCards.set(relative,(await stat(path.join(source,relative))).size);
+}
+console.log('Superseded card exclusions: '+retiredCards.size+' files / '+[...retiredCards.values()].reduce((a,b)=>a+b,0)+' source bytes; originals retained.');
 await rm(destination, { recursive: true, force: true });
 await mkdir(destination, { recursive: true });
 await cp(source, destination, {
@@ -58,11 +94,13 @@ await cp(source, destination, {
   filter: (entry) => {
     if (['.DS_Store', 'Thumbs.db'].includes(path.basename(entry))) return false;
     if(retiredMapArt(path.relative(source,entry).split(path.sep).join('/')))return false;
+    if(retiredCards.has(path.relative(source,entry).split(path.sep).join('/')))return false;
     if (path.dirname(entry) === sourceMusic && isRecording(entry)) return selectedMusic.has(path.basename(entry));
     return true;
   },
 });
 
+for(const relative of retiredCards.keys())if(existsSync(path.join(destination,relative)))throw Error('Superseded card leaked into staging: '+relative);
 for(const {path:relative} of retired)if(existsSync(path.join(destination,relative)))throw Error('Retired map art leaked into staging: '+relative);
 for(const f of ['src/assets/map_armies/hoe-army-culture-atlas.webp',...['woodland','mountain','plains','coastal','desert','arctic','structures'].map(c=>'src/assets/map_sprites/phase8/'+c+'.bin')])if(!existsSync(path.join(destination,f)))throw Error('Canonical map art missing: '+f);
 console.log('Retired map-art runtime exclusions: '+retired.length+' files / '+retired.reduce((n,f)=>n+f.bytes,0)+' source bytes; original source retained.');
