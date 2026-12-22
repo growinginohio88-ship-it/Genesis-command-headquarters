@@ -344,6 +344,8 @@ function landOf(expression) {
   return [...land];
 }
 const slug = (s) => s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+/** The main warship of an age, where the strongest one known is a special vessel (a bomb ketch only shells towns). */
+const LINE_SHIPS = { renaissance: ['galleon'], industrial: ['ironclad', 'ship_of_the_line'] };
 const PERIOD_GOVERNMENT = { bronze: 'GOV_CHIEFDOM', iron: 'GOV_CHIEFDOM', medieval: 'GOV_FEUDAL', renaissance: 'GOV_ABSOLUTE', industrial: 'GOV_CONST_MONARCHY', modern: 'GOV_DEMO_REPUBLIC', future: 'GOV_DEMO_REPUBLIC' };
 const historicalCache = new Map();
 /** Every nation that can be played at an era's historical start: the approved roster plus the other states of that date. */
@@ -818,7 +820,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
         const posts = mine.filter(id => id !== cap).sort((a, b) => exposed(b) * state.territories[b].pop - exposed(a) * state.territories[a].pop || a.localeCompare(b));
         for (let k = 0; k < more; k++) { const id = `army-${String(armySeq++).padStart(4, '0')}`; state.armies[id] = { id, owner: civ.id, territoryId: posts[k % Math.max(1, posts.length)] ?? cap, units: { ...units }, generalId: null, order: null, name: `${ordinal(k + 2)} Army` }; }
         const ports = mine.filter(id => state.cities[id].buildings.includes('harbor')).sort((a, b) => (b === cap) - (a === cap) || state.territories[b].pop - state.territories[a].pop || a.localeCompare(b));
-        const ship = Object.entries(UNIT_BY_ID).filter(([id, u]) => u.naval && !u.dedicatedTransport && !u.elite && !u.uniqueTo && unitUnlocked(civ, id)).sort((a, b) => b[1].attack + b[1].defense - a[1].attack - a[1].defense || a[0].localeCompare(b[0]))[0]?.[0];
+        const ship = (LINE_SHIPS[start.era.id] || []).find(id => unitUnlocked(civ, id)) || Object.entries(UNIT_BY_ID).filter(([id, u]) => u.naval && !u.dedicatedTransport && !u.elite && !u.uniqueTo && unitUnlocked(civ, id)).sort((a, b) => b[1].attack + b[1].defense - a[1].attack - a[1].defense || a[0].localeCompare(b[0]))[0]?.[0];
         const fleets = ship && ports.length ? Math.max(0, realm.power - 2) + (realm.people === 'Coastal People' && realm.power >= 2 ? 1 : 0) : 0;
         for (let k = 0; k < fleets; k++) { const id = `army-${String(armySeq++).padStart(4, '0')}`; state.armies[id] = { id, owner: civ.id, territoryId: ports[k % ports.length], units: { [ship]: Math.max(1, realm.power - 1) }, generalId: null, order: null, name: `${ordinal(k + 1)} Fleet` }; }
       }

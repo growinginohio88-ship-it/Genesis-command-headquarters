@@ -4,6 +4,7 @@ Branch `hoe/alpha-1.1-acceptance-fixes`, from revision `7946e920`. Approved by t
 
 ## Starts
 - Every era after Ancient opens on real borders with real relative strength: Bronze 1500 BC, Iron 200 BC, Medieval 1200, Renaissance 1600, Industrial 1871, Modern 2000, Future 2050. Only Ancient still chooses a homeland on the map.
+- Fleets sail the main warship of their day.
 - States open with the form of government they had on that date (`data/historical_governments.js`).
 - The New Campaign and nation pages are rebuilt (`ui/campaign_setup.css`). The nation page lists every nation of the era with its flag and a search.
 - National traits take less room and have redrawn emblems. Shadow Network now also improves covert operations by 8%.
