@@ -22,25 +22,47 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def quantize(source, dest, variant):
-    if variant == "fp16":
-        rm = recipe_manager.RecipeManager()
-        rm.add_quantization_config(
-            regex=".*", operation_name=qtyping.TFLOperationName.ALL_SUPPORTED,
-            op_config=qtyping.OpQuantizationConfig(
-                weight_tensor_config=qtyping.TensorQuantizationConfig(
-                    num_bits=16, dtype=qtyping.TensorDataType.FLOAT),
-                compute_precision=qtyping.ComputePrecision.FLOAT),
-            algorithm_key=AlgorithmName.FLOAT_CASTING)
-        config = rm.get_quantization_recipe()
-    elif variant == "weight_int8":
-        config = recipe.weight_only_wi8_afp32()
-    elif variant == "dynamic_int8":
-        config = recipe.dynamic_wi8_afp32()
-    else:
-        raise ValueError(variant)
+    # Keep all weights FP16 by default. Use exact output-tensor names for the
+    # selected large MLP matrices; leave attention, embeddings and the classifier
+    # in FP16. Never apply blanket INT8 to the organism safety gate.
+    import re
+    rm = recipe_manager.RecipeManager()
+    rm.add_quantization_config(
+        regex=".*", operation_name=qtyping.TFLOperationName.ALL_SUPPORTED,
+        op_config=qtyping.OpQuantizationConfig(
+            weight_tensor_config=qtyping.TensorQuantizationConfig(
+                num_bits=16, dtype=qtyping.TensorDataType.FLOAT),
+            compute_precision=qtyping.ComputePrecision.FLOAT),
+        algorithm_key=AlgorithmName.FLOAT_CASTING)
+    scope = []
+    if variant != "fp16":
+        model = Interpreter(model_path=str(source), num_threads=1)
+        tensors = {t["index"]:t for t in model.get_tensor_details()}
+        eligible=[]
+        for op in model._get_ops_details():
+            if op["op_name"] != "FULLY_CONNECTED" or len(op["inputs"]) < 2:
+                continue
+            w=tensors.get(int(op["inputs"][1]))
+            o=tensors.get(int(op["outputs"][0]))
+            if w is None or o is None or w["dtype"] != np.float32:
+                continue
+            # DINOv2-S MLP hidden width 1536, embedding width 384;
+            # do not quantize the 5015-output classifier or attention projections.
+            if sorted(w["shape"].tolist()) == [384,1536]:
+                eligible.append((o["name"], int(np.prod(w["shape"]))))
+        assert eligible, "No matching DINOv2 MLP operators; inspect graph"
+        assert len({name for name,_ in eligible}) == len(eligible), "Ambiguous output names"
+        fraction = .5 if variant.endswith("_half") else 1.
+        scope=eligible[:max(1, int(len(eligible)*fraction))]
+        regex="^(?:"+"|".join(re.escape(name) for name,_ in scope)+")$"
+        fn=rm.add_dynamic_config if variant.startswith("mixed_dynamic") else rm.add_weight_only_config
+        fn(regex=regex, operation_name=qtyping.TFLOperationName.FULLY_CONNECTED, num_bits=8)
+        del model
     q = quantizer.Quantizer(str(source))
-    q.load_quantization_recipe(config)
+    q.load_quantization_recipe(rm.get_quantization_recipe())
     q.quantize().export_model(str(dest))
+    return {"matched_ops":len(scope),"matched_weights":sum(n for _,n in scope),
+            "matched_output_names":[name for name,_ in scope]}
 
 def sample(rows, split, forced, seed):
     rng = np.random.default_rng(seed)
@@ -85,7 +107,15 @@ def metrics(p, ref, samples, label_map, tag, forced):
     truth = np.array([label_map[r["label"]] if r["role"] == "target" else len(label_map)+(r["role"]=="nonplant")
                       for r,_ in samples] if tag=="species" else
                      [{"plantae":0,"fungi":1}.get(r["kingdom"],2) for r,_ in samples])
-    return {"agreement": float(np.mean(pred==base)), "accuracy":float(np.mean(pred==truth)),
+    # Preserve confidence-boundary decisions in addition to top-1 labels.
+    def decisive(x):
+        if tag=="species":
+            return (x.argmax(1)<len(label_map)) & (x.max(1)>=.95)
+        t=np.sort(x,axis=1)
+        return (x.argmax(1)<2) & (t[:,-1]>=.5) & ((t[:,-1]-t[:,-2])>=.2)
+    d, b=decisive(p), decisive(ref)
+    return {"decision_agreement":float(np.mean(d==b)), "new_confident_wrong":int(np.sum(d & (pred!=truth) & ~(b & (base!=truth)))),
+            "agreement": float(np.mean(pred==base)), "accuracy":float(np.mean(pred==truth)),
             "baseline_accuracy":float(np.mean(base==truth)), "max_abs_probability_delta": float(np.max(np.abs(p-ref))),
             "by_role": groups}
 
@@ -126,18 +156,22 @@ def main():
         baseline, baseline_time=predict(source,val)
         rec=report["models"][tag]={"baseline":{"bytes":source.stat().st_size,"sha256":digest(source),**baseline_time},
                                   "variants":{}}
-        for variant in ("fp16","weight_int8","dynamic_int8"):
+        variants=("fp16","mixed_weight_half","mixed_weight_all","mixed_dynamic_half","mixed_dynamic_all") if tag=="species" else ("fp16",)
+        for variant in variants:
             dest=a.out/(tag+"_"+variant+".tflite")
             result=rec["variants"][variant]={}
             try:
-                quantize(source,dest,variant)
+                result["scope"]=quantize(source,dest,variant)
                 p, timing=predict(dest,val)
                 result.update({"bytes":dest.stat().st_size,"sha256":digest(dest),**timing,
                                "validation":metrics(p,baseline,val,labels,tag,forced)})
                 m=result["validation"]
                 result["screen_pass"]=bool(m["agreement"]>=.99 and m["accuracy"]>=m["baseline_accuracy"]-.005
+                                           and m["decision_agreement"]>=.99 and m["new_confident_wrong"]==0
                                            and all(v["n"] and v["agreement"]>=.97 for v in m["by_role"].values())
-                                           and dest.stat().st_size<source.stat().st_size)
+                                           and dest.stat().st_size<source.stat().st_size
+                                           and (variant=="fp16" or dest.stat().st_size<.95*53252576)
+                                           and timing["median_ms"]<=baseline_time["median_ms"]*1.05)
             except Exception as e:
                 result.update({"error":repr(e),"screen_pass":False})
             if not result["screen_pass"]:
@@ -150,10 +184,15 @@ def main():
         chosen=source if selection=="fp32" else a.out/(tag+"_"+selection+".tflite")
         p,timing=predict(chosen,test)
         rec["held_out_selected"]={**metrics(p,base_test,test,labels,tag,forced),**timing,"baseline_timing":base_time}
+        m=rec["held_out_selected"]
+        rec["held_out_screen_pass"]=bool(m["agreement"]>=.99 and m["decision_agreement"]>=.99 and m["new_confident_wrong"]==0
+            and m["accuracy"]>=m["baseline_accuracy"]-.005 and all(v["n"] and v["agreement"]>=.97 for v in m["by_role"].values()))
         save()
     report["selected_pair_bytes"]=sum(v["baseline"]["bytes"] if v["selected_on_validation"]=="fp32"
                                     else v["variants"][v["selected_on_validation"]]["bytes"] for v in report["models"].values())
     report["pair_target_bytes"]=45000000
+    report["selected_pair_screen_pass"]=all(v["held_out_screen_pass"] for v in report["models"].values())
+    report["selected_pair_is_release_candidate"]=False
     save()
     print(json.dumps(report,indent=2),flush=True)
 
