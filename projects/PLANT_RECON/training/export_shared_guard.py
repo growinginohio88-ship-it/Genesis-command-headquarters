@@ -104,3 +104,45 @@ def export_research(species_net, pairs, primary_path, backbone_sha, guard_dir, o
     (out/"shared_eval.json").write_text(json.dumps(report, indent=2, allow_nan=False))
     print("Shared research parity:", json.dumps(results), flush=True)
     return report
+
+
+def paired_guard_benchmark(guard_dir, classes, embeddings, truth, roles, kind, pick, metrics_fn):
+    """Paired held-out abstention experiment. No thresholds tuned here.
+    This only measures aggregate hazard alerts against exact same baseline outcomes.
+    Other catalog classes are not proven safe and unknown taxa may be hazardous.
+    """
+    from export_guard_head import SPECIAL
+    report = json.loads((Path(guard_dir)/"hazard_eval.json").read_text())
+    if report.get("status") != "evaluated" or report.get("shipping_allowed") is not False:
+        raise ValueError("not an evaluated research specialist")
+    labels = report["labels"]
+    flagged = set(labels)-SPECIAL
+    names = [c["name"] for c in sorted(classes,key=lambda c:int(c["class_index"]))]
+    hazard_class = np.array([("species:"+n in flagged or "genus:"+n.split(" ")[0] in flagged) for n in names])
+    with np.load(Path(guard_dir)/"hazard_head_research.npz",allow_pickle=False) as z:
+        mean,scale,weights,bias = (z[k].astype(np.float64) for k in ("mean","scale","weights","bias"))
+    hazard_cols = np.array([l in flagged for l in labels])
+    alerts = []
+    for start in range(0,len(embeddings),2048):
+        x = embeddings[start:start+2048].astype(np.float64)
+        logits = ((x-mean)/scale) @ weights.T + bias
+        p = np.exp(logits-logits.max(axis=1,keepdims=True))
+        p /= p.sum(axis=1,keepdims=True)
+        alerts.extend((p[:,hazard_cols].sum(axis=1) >= float(np.float32(report["threshold"]))).tolist())
+    alert = torch.tensor(alerts,dtype=torch.bool)
+    known_flagged = torch.from_numpy(hazard_class)[pick.clamp(min=0,max=len(names)-1)]
+    withheld = (kind==0) & alert & ~known_flagged
+    revised_kind, revised_pick = kind.clone(),pick.clone()
+    revised_kind[withheld]=3
+    revised_pick[withheld]=-1
+    baseline, guarded = metrics_fn(kind,pick), metrics_fn(revised_kind,revised_pick)
+    hazard_truth = torch.from_numpy(hazard_class[np.clip(truth,0,len(names)-1)]) & torch.from_numpy(roles=="target")
+    correct = (kind==0) & (pick==torch.from_numpy(truth)) & torch.from_numpy(roles=="target")
+    wrong_hazard = (kind==0) & hazard_truth & (pick!=torch.from_numpy(truth))
+    return {"research_only":True,"shipping_allowed":False,"images":len(embeddings),
+            "baseline":baseline,"guarded":guarded,
+            "withheld_correct":int((withheld & correct).sum()),
+            "withheld_wrong_hazard":int((withheld & wrong_hazard).sum()),
+            "baseline_wrong_hazard":int(wrong_hazard.sum()),
+            "guarded_wrong_hazard":int((wrong_hazard & ~withheld).sum()),
+            "limits":"Aggregate alert only; ignores additional catalog lookalike rules, no species reranking, not device performance."}
