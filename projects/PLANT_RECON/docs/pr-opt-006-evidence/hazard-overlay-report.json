@@ -53,10 +53,9 @@
   ],
   "expert_approvals_added": 0,
   "species": 61506,
-  "species_after": 61506,
   "safety_rows_before": 13,
   "safety_rows_after": 45,
-  "integrity": "ok",
-  "fk": [],
+  "source_sha256": "76b93e18c0323edc33bb0963fa333bfa1c95eab8e834631d880e2d8c5989ce1b",
+  "output_sha256": "842b899b6fd6e489bebeea452049ac46c450b24db9f8e7375fb4337485e2c97e",
   "shipping_approved": false
 }
