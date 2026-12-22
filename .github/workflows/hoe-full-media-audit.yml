@@ -1,0 +1,41 @@
+name: HoE isolated full media audit
+on:
+  push:
+    branches: [hoe/alpha11-full-media-audit]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare audit tools
+        run: |
+          python -m pip install Pillow==11.3.0
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+      - name: Prepare exact Android staging inventory
+        run: node honor-of-empires/native/tools/prepare_www.mjs
+      - name: Inventory all media and compare visual and audio content
+        run: python honor-of-empires/native/tools/full_media_audit.py
+      - name: Check representative production art routes
+        if: always()
+        run: |
+          mkdir -p media-audit-evidence
+          set -o pipefail
+          node --experimental-default-type=module --test tests/alpha11_art_audit.test.mjs tests/phase101_art.test.mjs tests/art_building_card_coverage.test.mjs tests/art_wo025_building_card_identity.test.mjs tests/alpha_closeout_media.test.mjs | tee media-audit-evidence/route-tests.txt
+      - name: Upload complete evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HoE-full-media-audit
+          path: media-audit-evidence/
+          if-no-files-found: error
