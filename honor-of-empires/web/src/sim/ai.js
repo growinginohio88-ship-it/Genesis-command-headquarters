@@ -39,6 +39,7 @@ import { maxArmyUnits, maxSupportUnits } from './command_structure.js';
 import { peaceBudget, annexableTerritories, evaluatePeaceDeal } from './peace.js';
 import { pickWarGoal } from './war_goals.js';
 import { willingToSettle } from './peace_policy.js';
+import { frontPowers } from './front_ops.js';
 const capitalOfAI = (s, civId) => { const c = s.civilizations[civId]; return c?.capitalId && s.territories[c.capitalId]?.owner === civId ? c.capitalId : Object.values(s.territories).find(t => t.owner === civId)?.id; };
 
 const rel = (s, a, b) => s.diplomacy[pairKey(a, b)] || { status: 'peace', opinion: 0 };
@@ -675,7 +676,7 @@ export function planAI(s, expectedTurn) {
 
     // war and peace
     // Industrial: ordinary single front; additional sectors only for large wars with reserves
-    if (knows(s, id, 'telegraph')) {
+    if (frontPowers(s, id).fronts) {
       for (const e of enemies) {
         const groups = Object.values(s.fronts || {}).filter(x => x.owner === id && x.enemy === e);
         const want = knows(s,id,'total_war') && P(id) > KP(e, id) * 1.2 ? 'advance' : 'hold';
@@ -692,6 +693,16 @@ export function planAI(s, expectedTurn) {
         }
         const share = free.slice(0, Math.max(1, Math.ceil(free.length / Math.max(1, enemies.length))));
         if (share.length) emit({ type: 'create_front', enemyCivId: e, armyIds: share.map(a => a.id), stance: want });
+      }
+      for (const f of Object.values(s.fronts || {})) if (f.owner === id && !enemies.includes(f.enemy)) emit({ type: 'disband_front', frontId: f.id });
+    } else if (frontPowers(s, id).trenchLine && !civ.isTribe) {
+      // The First World War way: a nation that is outmatched puts half its armies in a trench line and only defends there.
+      for (const e of enemies) {
+        const line = Object.values(s.fronts || {}).find(x => x.owner === id && x.enemy === e), outmatched = KP(e, id) > P(id) * 1.1;
+        if (line) { if (KP(e, id) * 1.3 < P(id)) emit({ type: 'disband_front', frontId: line.id }); continue; }
+        if (!outmatched || !mine.some(t => terr(t.id).adj.some(n => s.territories[n]?.owner === e))) continue;
+        const free = (armiesByOwner.get(id) || []).filter(a => !isFleet(a) && !isAirGroup(a) && !frontOf(s, a.id) && !a.levyUntil);
+        if (free.length > 1) emit({ type: 'create_front', enemyCivId: e, armyIds: free.slice(0, Math.floor(free.length / 2)).map(a => a.id), stance: 'hold' });
       }
       for (const f of Object.values(s.fronts || {})) if (f.owner === id && !enemies.includes(f.enemy)) emit({ type: 'disband_front', frontId: f.id });
     }
@@ -1081,7 +1092,7 @@ export function planAI(s, expectedTurn) {
     const emit = (o) => { const order = { orderId: `auto-${expectedTurn}-${id}-${String(n++).padStart(3, '0')}`, expectedTurn, civId: id, ...o, ...(o.type==='army_move'||o.type==='assault'?{delegatedCommand:true}:{}) }; if (validateOrder(order, s, orders) === true) { orders.push(order); return true; } return false; };
     const enemyTerr = knownEnemyTerritories(s, id, enemies, owned), mineT = owned.get(id) || [];
     const assigned = new Set();
-    if(knows(s,id,'telegraph')) for(const enemy of enemies.sort()){
+    if(frontPowers(s,id).any) for(const enemy of enemies.sort()){
       if(Object.values(s.fronts||{}).some(f=>f.owner===id && f.enemy===enemy)) continue;
       const free=(armiesByOwner.get(id)||[]).filter(a=>a.auto && a.generalId && s.greatPeople[a.generalId]?.alive && !isFleet(a) && !isAirGroup(a) && !a.levyUntil && !a.order && !frontOf(s,a.id) && !assigned.has(a.id) && s.territories[a.territoryId]?.owner===id && terr(a.territoryId)?.adj?.some(n=>s.territories[n]?.owner===enemy));
       if(free.length<2) continue;

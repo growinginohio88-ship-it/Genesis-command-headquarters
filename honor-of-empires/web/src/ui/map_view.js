@@ -458,6 +458,15 @@ export class MapView {
     this.cam.z = Math.max(1, Math.min(4, Math.min(this.W / (x1 - x0 + 80), this.H / (y1 - y0 + 60)) / this.baseScale()));
     this.clamp(); this.invalidate();
   }
+  /** Frame whole territories inside the part of the map that panels leave free. */
+  frame(ids, { top = 0, bottom = 0, max = 16 } = {}) {
+    const list = ids.map(id => GEO.byId.get(id)).filter(Boolean); if (!list.length) return;
+    const x0 = Math.min(...list.map(g => g.x0)), x1 = Math.max(...list.map(g => g.x1)), y0 = Math.min(...list.map(g => g.y0)), y1 = Math.max(...list.map(g => g.y1));
+    const free = Math.max(80, this.H - top - bottom);
+    const z = Math.max(1.5, Math.min(max, Math.min((this.W - 40) / Math.max(1, x1 - x0), (free - 24) / Math.max(1, y1 - y0)) / this.baseScale()));
+    this.cam = { ...this.cam, z, x: (x0 + x1) / 2, y: (y0 + y1) / 2 - ((top + free / 2) - this.H / 2) / (this.baseScale() * z) };
+    this.clamp(); this.invalidate();
+  }
   flyTo(id, z) { const g = GEO.byId.get(id); if (!g) return; this.cam.x = g.lx; this.cam.y = g.ly; if (z) this.cam.z = z; this.clamp(); this.invalidate(); }
   /** Slide the map just enough that a territory is not under a panel (bottom sheet or side panel). */
   reveal(id, { top = 0, bottom = 0, right = 0 } = {}) {
@@ -811,17 +820,19 @@ export class MapView {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.hits = []; this.badges=[]; this.labelQueue=[];this.activeBattleMarkers=[];this.battleMarkers=[]; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.fxFlags=[]; this.fxAirPatrols = []; this.selPos = null;
     const politicalOverview=this.mode==='political'&&this.cam.z<CITY_DOT_ZOOM&&!this.isTargeting?.();
+    this.frontMarks = [];
     if(!politicalOverview){
     this.drawRoads(ctx, vis);
     if(this.cam.z>=CITY_MODEL_ZOOM)this.drawTowns(ctx, vis, s);
-    this.drawFronts(ctx);
     this.drawWarfareInfrastructure(ctx,vis);
     this.drawTrade(ctx);
     this.drawSupply(ctx);
+    this.drawFronts(ctx);
     this.drawArrows(ctx);
     if (this.cam.z >= Math.max(CITY_MODEL_ZOOM,LOD.WORK_ICONS)) this.drawImprovements(ctx, vis, s);
     if(this.cam.z>=CITY_MODEL_ZOOM)this.drawLandmarks(ctx, vis, s);
     }
+    if(politicalOverview)this.drawFronts(ctx); // fronts stay visible on the whole-world view
     this.drawLabels(ctx, vis, s);
     if(!politicalOverview){
     if (this.cam.z >= LOD.CITY_SPRITE_START) this.drawSkiesAndBattles(ctx, vis, s);
@@ -830,9 +841,10 @@ export class MapView {
     if(this.campaignPreview)this.drawPreviewCapitals(ctx,vis);
     if (this.cam.z >= 3.2) this.drawDeposits(ctx, vis);
     this.drawArmies(ctx, s);
+    this.drawFrontBadges(ctx);
     this.flushLabels(ctx);
     this.drawCityFocus(ctx);
-    } else { this.flushLabels(ctx); if(this.campaignPreview)this.drawPreviewCapitals(ctx,vis); }
+    } else { this.drawFrontBadges(ctx); this.flushLabels(ctx); if(this.campaignPreview)this.drawPreviewCapitals(ctx,vis); }
     // a faint vignette in the era's tone frames the map (0.35)
     ctx.setTransform(1, 0, 0, 1, 0, 0); drawEraVignette(ctx, this.canvas.width, this.canvas.height, this.era());
   }
@@ -1305,42 +1317,105 @@ export class MapView {
       ctx.beginPath(); for (const pts of ferries) pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); ctx.restore();
     }
   }
-  /** Front lines (Hearts of Iron style): every border where you are at war is drawn as a line;
-   *  borders assigned to an army group take its stance colour, with teeth pointing at the enemy when advancing. */
+  /** Front lines (Hearts of Iron style). Every border where you are at war is drawn; borders held by a front take the
+   *  colour of its orders: gold holds, blue falls back, red advances with teeth, orange spearheads. A trench line is
+   *  earth-coloured with its barbs. Trenches appear along the line only where they have been built. */
   drawFronts(ctx) {
     const st = this.state; if (!st) return;
     const pid = st.playerCivilizationId;
-    const enemies = new Set(Object.entries(st.diplomacy).filter(([k, r]) => r.status === 'war' && k.split('|').includes(pid)).map(([k]) => k.split('|').find(x => x !== pid)));
-    if (!enemies.size) return;
-    const assigned = new Map(); for (const f of Object.values(st.fronts || {})) if (f.owner === pid) for (const id of f.line || []) assigned.set(id+'|'+f.enemy, f.stance);
-    const segs = [];
+    const enemies = new Set(Object.entries(st.diplomacy || {}).filter(([k, r]) => r.status === 'war' && k.split('|').includes(pid)).map(([k]) => k.split('|').find(x => x !== pid)));
+    const views = (this.frontViews || Object.values(st.fronts || {}).filter(f => f.owner === pid).map(f => ({ ...f, outlook: { line: f.line || [], attacking: 0 } }))).filter(v => !v.closing);
+    this.frontMarks = [];
+    if (!enemies.size && !views.length) return;
+    const assigned = new Map(); for (const v of views) for (const id of v.outlook.line) assigned.set(id + '|' + v.enemy, v);
+    const loose = [], held = new Map(views.map(v => [v.id, []]));
     for (const t of Object.values(st.territories)) {
       if (t.owner !== pid) continue; const g = GEO.byId.get(t.id); if (!g) continue;
       for (const [ax, ay, bx, by, other] of g.edges) {
-        const o = other && st.territories[other]?.owner; if (!o || !enemies.has(o)) continue;
+        const o = other && st.territories[other]?.owner; if (!o || o === pid) continue;
+        const v = assigned.get(t.id + '|' + o); if (!v && !enemies.has(o)) continue;
         const A = this.toScreenFlat(ax, ay), B = this.toScreenFlat(bx, by);
         if (Math.max(A.x, B.x) < -10 || Math.min(A.x, B.x) > this.CW + 10 || Math.max(A.y, B.y) < -10 || Math.min(A.y, B.y) > this.CH + 10) continue;
-        const og = GEO.byId.get(other); segs.push({ A, B, stance: assigned.get(t.id+'|'+o) ?? null, to: og ? this.toScreenFlat(og.lx, og.ly) : null });
+        const len = Math.hypot(B.x - A.x, B.y - A.y) || 1, own = this.toScreenFlat(g.lx, g.ly);
+        let nx = -(B.y - A.y) / len, ny = (B.x - A.x) / len; if (((A.x + B.x) / 2 - own.x) * nx + ((A.y + B.y) / 2 - own.y) * ny < 0) { nx = -nx; ny = -ny; }   // points at the enemy
+        (v ? held.get(v.id) : loose).push({ A, B, len, nx, ny, tid: t.id });
       }
     }
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(15,10,8,.75)'; ctx.lineWidth = 6; ctx.beginPath(); for (const q of segs) { ctx.moveTo(q.A.x, q.A.y); ctx.lineTo(q.B.x, q.B.y); } ctx.stroke();
-    for (const [stance, col] of [[null, '#b8342b'], ['hold', '#f0c75a'], ['advance', '#ff5a45'], ['spearhead','#ff9b55']]) {
-      ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.setLineDash(stance===null?[5,4]:[]); ctx.beginPath();
-      for (const q of segs) if (q.stance === stance) { ctx.moveTo(q.A.x, q.A.y); ctx.lineTo(q.B.x, q.B.y); }
-      ctx.stroke();
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const stroke = (segs, color, width, dash = [], shift = 0) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.beginPath(); for (const q of segs) { ctx.moveTo(q.A.x + q.nx * shift, q.A.y + q.ny * shift); ctx.lineTo(q.B.x + q.nx * shift, q.B.y + q.ny * shift); } ctx.stroke(); ctx.setLineDash([]); };
+    if (loose.length) { stroke(loose, 'rgba(15,10,8,.7)', 5); stroke(loose, '#b8342b', 2.6, [5, 4]); }
+    const zoom = Math.min(1.5, Math.max(0.8, spriteZoomFactor(this.cam.z)));
+    for (const v of views) {
+      const segs = held.get(v.id); if (!segs?.length) continue;
+      const look = v.trenchLine ? FRONT_LOOK.trench : FRONT_LOOK[v.stance] || FRONT_LOOK.hold, sel = this.selectedFront === v.id;
+      // built trenches: one dug line behind the front for each level
+      for (let level = 0; level < 3; level++) {
+        const dug = segs.filter(q => (st.territories[q.tid]?.fieldWorks?.trenches || 0) > level);
+        if (!dug.length) continue; const at = -(6 + level * 4) * zoom;
+        stroke(dug, 'rgba(40,28,18,.85)', 3.4 * zoom, [], at); stroke(dug, '#c8aa79', 1.2 * zoom, [3 * zoom, 2 * zoom], at);
+      }
+      if (sel) stroke(segs, 'rgba(255,248,214,.55)', 11 * zoom);
+      stroke(segs, 'rgba(15,10,8,.78)', 6.5 * zoom); stroke(segs, look.color, 3.4 * zoom, look.dash || []);
+      if (look.barbs || look.teeth) {
+        ctx.fillStyle = look.color; ctx.strokeStyle = look.color; ctx.lineWidth = 1.6 * zoom; ctx.beginPath();
+        const step = (look.teeth ? 15 : 9) * zoom, tall = (look.teeth || look.barbs) * zoom; let carry = step / 2;
+        for (const q of segs) {
+          const dx = (q.B.x - q.A.x) / q.len, dy = (q.B.y - q.A.y) / q.len; let d = carry;
+          for (; d < q.len; d += step) {
+            const x = q.A.x + dx * d, y = q.A.y + dy * d;
+            if (look.teeth) { ctx.moveTo(x - dx * 4.5 * zoom, y - dy * 4.5 * zoom); ctx.lineTo(x + dx * 4.5 * zoom, y + dy * 4.5 * zoom); ctx.lineTo(x + q.nx * tall, y + q.ny * tall); ctx.closePath(); }
+            else { ctx.moveTo(x, y); ctx.lineTo(x + q.nx * tall, y + q.ny * tall); }
+          }
+          carry = d - q.len;
+        }
+        if (look.teeth) ctx.fill(); else ctx.stroke();
+      }
+      const cx = segs.reduce((n, q) => n + (q.A.x + q.B.x) / 2, 0) / segs.length, cy = segs.reduce((n, q) => n + (q.A.y + q.B.y) / 2, 0) / segs.length;
+      const mid = segs.map(q => ({ x: (q.A.x + q.B.x) / 2, y: (q.A.y + q.B.y) / 2, nx: q.nx, ny: q.ny })).sort((p, q) => Math.hypot(p.x - cx, p.y - cy) - Math.hypot(q.x - cx, q.y - cy))[0];
+      this.frontMarks.push({ v, x: mid.x, y: mid.y, nx: mid.nx, ny: mid.ny, color: look.color, sel });
     }
-    ctx.setLineDash([]);
-    // teeth toward the enemy on advancing fronts
-    ctx.fillStyle = '#ff5a45';
-    for (const q of segs) {
-      if (!['advance','spearhead'].includes(q.stance) || !q.to) continue;
-      ctx.fillStyle=q.stance==='spearhead'?'#ff9b55':'#ff5a45';
-      const mx = (q.A.x + q.B.x) / 2, my = (q.A.y + q.B.y) / 2, len = Math.hypot(q.B.x - q.A.x, q.B.y - q.A.y); if (len < 6) continue;
-      let nx = -(q.B.y - q.A.y) / len, ny = (q.B.x - q.A.x) / len; if ((q.to.x - mx) * nx + (q.to.y - my) * ny < 0) { nx = -nx; ny = -ny; }
-      const tx = (q.B.x - q.A.x) / len * 3.5, ty = (q.B.y - q.A.y) / len * 3.5;
-      ctx.beginPath(); ctx.moveTo(mx - tx, my - ty); ctx.lineTo(mx + tx, my + ty); ctx.lineTo(mx + nx * (q.stance==='spearhead'?10:6), my + ny * (q.stance==='spearhead'?10:6)); ctx.closePath(); ctx.fill();
+    // where the armies will strike, and what the offensive is for
+    for (const m of this.frontMarks) {
+      const o = m.v.outlook, offensive = m.v.stance === 'advance' || m.v.stance === 'spearhead';
+      const goal = o.objectiveId ? GEO.byId.get(o.objectiveId) : null;
+      if (goal) { const p = this.toScreenFlat(goal.lx, goal.ly); this.bigArrow(ctx, m, p, (offensive ? 15 : 10) * zoom, offensive ? 'rgba(224,72,60,.42)' : 'rgba(240,199,90,.3)'); drawObjectiveMark(ctx, p.x, p.y, 9 * zoom, offensive ? '#ff5a45' : '#f0c75a'); }
+      if (offensive && o.war && o.plan) for (const [id, order] of o.plan.attacks) {
+        const a = st.armies[id], g = GEO.byId.get(order.targetId), h = a && GEO.byId.get(a.territoryId); if (!g || !h || a.order?.targetId === order.targetId) continue;
+        this.bigArrow(ctx, this.toScreenFlat(h.lx, h.ly), this.toScreenFlat(g.lx, g.ly), 7 * zoom, m.color);
+      }
     }
+    ctx.restore();
+  }
+  /** A tapering battle-plan arrow, slightly curved, as on a staff map. */
+  bigArrow(ctx, from, to, width, color) {
+    const dx = to.x - from.x, dy = to.y - from.y, len = Math.hypot(dx, dy); if (len < 14) return;
+    const ux = dx / len, uy = dy / len, px = -uy, py = ux, head = Math.min(len * 0.45, width * 2.2), bend = Math.min(26, len * 0.12);
+    const nx = to.x - ux * head, ny = to.y - uy * head, cx = (from.x + nx) / 2 + px * bend, cy = (from.y + ny) / 2 + py * bend, w0 = width * 0.35, w1 = width * 0.55;
+    ctx.beginPath(); ctx.moveTo(from.x + px * w0, from.y + py * w0); ctx.quadraticCurveTo(cx + px * w1, cy + py * w1, nx + px * w1, ny + py * w1);
+    ctx.lineTo(nx + px * width, ny + py * width); ctx.lineTo(to.x, to.y); ctx.lineTo(nx - px * width, ny - py * width); ctx.lineTo(nx - px * w1, ny - py * w1);
+    ctx.quadraticCurveTo(cx - px * w1, cy - py * w1, from.x - px * w0, from.y - py * w0); ctx.closePath();
+    ctx.fillStyle = color; ctx.strokeStyle = 'rgba(20,10,8,.7)'; ctx.lineWidth = 1.4; ctx.fill(); ctx.stroke();
+  }
+  /** Front badges: name and orders on the line itself. A tap opens its commands. */
+  drawFrontBadges(ctx) {
+    if (!this.frontMarks?.length || this.isTargeting?.()) return;
+    ctx.save(); ctx.font = '700 11px system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; const placed = [];
+    for (const m of this.frontMarks) {
+      const name = m.v.name.replace(/^Army Group /, 'AG '), w = ctx.measureText(name).width + 28, h = 20;
+      let x = Math.max(w / 2 + 4, Math.min(this.CW - w / 2 - 4, m.x - m.nx * (w * 0.5 * Math.abs(m.nx) + 22))), y = Math.max(h, Math.min(this.CH - h, m.y - m.ny * 34));
+      for (let i = 0; i < 6 && placed.some(p => Math.abs(p.x - x) < (p.w + w) / 2 && Math.abs(p.y - y) < h + 2); i++) y += h + 3;
+      placed.push({ x, y, w });
+      ctx.fillStyle = 'rgba(18,14,10,.9)'; ctx.strokeStyle = m.color; ctx.lineWidth = m.sel ? 2.4 : 1.5; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 5); ctx.fill(); ctx.stroke();
+      const ix = x - w / 2 + 11; ctx.fillStyle = m.color; ctx.strokeStyle = m.color; ctx.lineWidth = 2; ctx.beginPath();
+      const s = m.v.trenchLine ? 'trench' : m.v.stance;
+      if (s === 'advance' || s === 'spearhead') { ctx.moveTo(ix - 4, y - 5); ctx.lineTo(ix + 5, y); ctx.lineTo(ix - 4, y + 5); ctx.closePath(); ctx.fill(); }
+      else if (s === 'fallback') { ctx.moveTo(ix + 4, y - 5); ctx.lineTo(ix - 5, y); ctx.lineTo(ix + 4, y + 5); ctx.closePath(); ctx.fill(); }
+      else if (s === 'trench') { ctx.moveTo(ix - 6, y + 3); ctx.lineTo(ix - 3, y - 3); ctx.lineTo(ix, y + 3); ctx.lineTo(ix + 3, y - 3); ctx.lineTo(ix + 6, y + 3); ctx.stroke(); }
+      else { ctx.fillRect(ix - 4, y - 5, 3, 10); ctx.fillRect(ix + 1, y - 5, 3, 10); }
+      ctx.fillStyle = '#fff3d6'; ctx.fillText(name, x - w / 2 + 21, y + 0.5);
+      for (let i = -1; i <= 1; i++) this.hit(x + i * w / 3, y, h * 0.7, { kind: 'front', frontId: m.v.id });
+    }
+    ctx.restore();
   }
   /** A Hearts of Iron division counter: nation colour, NATO symbol of the army's main arm, divisions, strength bar. */
   drawCounter(ctx, a, civ, x, y, n, label = String(n), ids = [a.id]) {
@@ -1585,16 +1660,24 @@ export class MapView {
   drawWarfareInfrastructure(ctx,vis){
     if(this.cam.z<LOD.ARMY_SPRITE_START)return;
     const st=this.state;if(!st)return;ctx.save();ctx.lineJoin='round';
+    const fronted=new Set((this.frontViews||[]).filter(v=>!v.closing).flatMap(v=>v.outlook.line)); // drawn along the front itself
     for(const g of vis){
       if(!this.isVisible(g.id))continue;
       const t=st.territories[g.id],fw=t?.fieldWorks||{},city=st.cities[g.id], p=this.toScreenFlat(g.lx,g.ly);
       if(p.x<-30||p.y<-30||p.x>this.CW+30||p.y>this.CH+30)continue;
       const x=p.x-14,y=p.y+19;
-      if(fw.trenches){
+      if(fw.trenches&&!fronted.has(g.id)){
         for(let level=0;level<Math.min(3,fw.trenches);level++){
           ctx.beginPath();for(let i=0;i<7;i++){const xx=x+i*4,yy=y+level*5+(i%2?3:0);if(i===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy);}
           ctx.lineWidth=3.5;ctx.strokeStyle='#372b20';ctx.stroke();ctx.lineWidth=1.2;ctx.strokeStyle='#c8aa79';ctx.stroke();
         }
+      }
+      if(fw.earthworks){ // a bank with its ditch: hachures point down the slope
+        ctx.beginPath();ctx.arc(p.x,p.y+4,20,.2*Math.PI,.8*Math.PI);ctx.lineWidth=5;ctx.strokeStyle='#33271a';ctx.stroke();ctx.lineWidth=2.4;ctx.strokeStyle='#a58557';ctx.stroke();
+        ctx.beginPath();for(let i=0;i<=8;i++){const a=(.2+.6*i/8)*Math.PI;ctx.moveTo(p.x+Math.cos(a)*21,p.y+4+Math.sin(a)*21);ctx.lineTo(p.x+Math.cos(a)*25,p.y+4+Math.sin(a)*25);}ctx.lineWidth=1.3;ctx.strokeStyle='#d9bb86';ctx.stroke();
+      }
+      if(fw.star_redoubt){ // the plan of a bastion fort
+        ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?3.6:8;ctx[i?'lineTo':'moveTo'](p.x+24+Math.cos(a)*r,p.y+10+Math.sin(a)*r);}ctx.closePath();ctx.fillStyle='#8d7f6a';ctx.fill();ctx.lineWidth=1.3;ctx.strokeStyle='#2b2118';ctx.stroke();
       }
       if(fw.aa_nest){ctx.strokeStyle='#9ec8d2';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x-7,y,5,0,Math.PI*2);ctx.moveTo(x-11,y);ctx.lineTo(x-3,y);ctx.moveTo(x-7,y-4);ctx.lineTo(x-7,y+4);ctx.stroke();}
       if(t?.blockadedBy || (t?.orbitalBlockadeUntil||0)>st.turn){ctx.strokeStyle='#d98a71';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(p.x,p.y,18,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}
@@ -1856,6 +1939,12 @@ export class MapView {
   }
 }
 
+const FRONT_LOOK = { hold: { color: '#f0c75a' }, fallback: { color: '#8fc0e8', dash: [9, 6] }, advance: { color: '#ff5a45', teeth: 9 }, spearhead: { color: '#ff9b3d', teeth: 14 }, trench: { color: '#d9b983', barbs: 5 } };
+function drawObjectiveMark(ctx, x, y, r, color) {
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(15,10,8,.75)'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 2.4; ctx.strokeStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r * 0.36, 0, Math.PI * 2); ctx.fill();
+}
 const ERA_IDX = { ancient: 0, bronze: 1, iron: 2, medieval: 3, renaissance: 4, industrial: 5, world_wars: 5, modern: 6, future: 7 };
 const TERR_ADJ = new Map(TERRITORIES.map(t => [t.id, t.adj || []]));
 function hashStr(s) { let h = 0; for (let i = 0; i < String(s).length; i++) h = (h * 31 + String(s).charCodeAt(i)) | 0; return Math.abs(h); }

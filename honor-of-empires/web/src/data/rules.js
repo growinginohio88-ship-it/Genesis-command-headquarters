@@ -40,22 +40,26 @@ export const ERAS = [
   { id: 'iron', name: 'Iron Age', yearsPerTurn: 2, calendarYears: 18, startYear: -1200, index: 2, systems: [
     { name: 'Walls', tech: 'iron_working', text: 'Palisades, then Stone and Fortress Walls. Walled cities can no longer be taken in one assault.' },
     { name: 'Sieges', tech: 'iron_working', text: 'Surround a walled city to starve it and wear down its walls, then storm the breach. Catapults batter walls; fleets cut off sea supply.' },
+    { name: 'Earthworks', tech: 'engineering', text: 'Dig a ditch and bank to strengthen the defence of a territory. It stands only where you build it.' },
   ] },
   { id: 'medieval', name: 'Medieval Era', yearsPerTurn: 1, calendarYears: 8.5, startYear: 500, index: 3, systems: [
     { name: 'Religion', tech: 'theology', text: 'Establish a state faith. Faith spreads territory by territory through temples, monasteries and missionaries; lands of another faith grow restless; shared faith brings nations together.' },
     { name: 'Feudal Levies', tech: 'feudalism', text: 'Call the Banners: raise a large army of levies from your lands for a few turns, paid in food rather than gold.' },
+    { name: 'Siege Warfare', tech: 'siege_engines', text: 'Choose how a siege is fought: BREAK THE WALLS with trebuchets and miners, or STARVE THEM OUT behind a tight ring. Storm the city once the walls are down.' },
     { name: 'Commanded Battles', tech: 'chivalry', text: 'Give each army a battle tactic — Charge, Hold the Line, Flank or Skirmish. Each beats one and loses to another.' },
     { name: 'Vassals & Marriages', tech: 'feudalism', text: 'Demand vassalage from a beaten foe (tribute, and they fight beside you); seal friendships with royal marriages.' },
   ] },
   { id: 'renaissance', name: 'Renaissance', yearsPerTurn: 1, calendarYears: 3, startYear: 1450, index: 4, systems: [
+    { name: 'Artillery Bombardment', tech: 'gunpowder', text: 'Armies with cannon can bombard the next territory from the map: walls, earthworks and troops all suffer before a man marches.' },
     { name: 'Ocean Navigation', tech: 'ocean_navigation', text: 'Ships and troops cross the open ocean (deep-sea zones). Galleons rule the waves; voyages reach farther.' },
     { name: 'Colonies', tech: 'cartography', text: 'Send colonists from your ports to unclaimed coasts across the sea. Colonies ship colonial goods home; a large colony can be chartered as a colonial nation — your vassal, until it seeks independence.' },
   ] },
   { id: 'industrial', name: 'Industrial Era & World Wars', yearsPerTurn: 1, calendarYears: 2, startYear: 1760, index: 5, systems: [
     { name: 'Railways', tech: 'railways', text: 'Lay railways over your roads. Armies ride the rails five territories a turn through your own and allied land; rail-linked land trades and integrates faster.' },
     { name: 'Factories', tech: 'industrialization', text: 'Factories pour out gold, materials and research and speed every building and regiment in their city.' },
-    { name: 'Fronts & Army Groups', tech: 'telegraph', text: 'Group armies into a front against one enemy. On HOLD they spread along the border where the threat is greatest; on ADVANCE they pick the weakest points and push. Command several fronts at once.' },
-    { name: 'Total War', tech: 'total_war', text: 'Mass mobilisation puts millions under arms: divisions of ten thousand, armour, artillery and air wings.' },
+    { name: 'Trench Warfare', tech: 'trench_warfare', arrives: true, text: 'Build trenches, up to three levels deep, and set armies along a border as a trench line. A trench line only defends.' },
+    { name: 'Fronts & Army Groups', tech: 'mechanized_warfare', arrives: true, text: 'Group armies into a front against one enemy. On HOLD they spread along the border where the threat is greatest; FALL BACK gives up the border and holds the land behind it. Trenches and other defences can be built along the whole front.' },
+    { name: 'Total War', tech: 'total_war', arrives: true, text: 'Fronts go on the offensive: pick an objective, ADVANCE where the odds are good, or SPEARHEAD with your fastest divisions. Mass mobilisation puts millions under arms: divisions of ten thousand, armour, artillery and air wings.' },
   ] },
   { id: 'modern', name: 'Modern Era', yearsPerTurn: 1, calendarYears: 1.2, startYear: 1945, index: 6, systems: [
     { name: 'Air Power', tech: 'jet_engines', text: 'Fighter wings based in your cities and armies win the skies within their range: the side with air superiority fights harder below it. Bombers strike enemy cities in range; fighters and radar intercept them.' },
@@ -141,15 +145,15 @@ export const TECHS = [
   { id: 'railways', name: 'Railways', era: 'industrial', branch: 'infrastructure', cost: 820, requires: ['steam_power'], text: 'RAILWAYS: lay rail over roads.' },
   { id: 'industrialization', name: 'Industrialization', era: 'industrial', branch: 'economic', cost: 820, requires: ['steam_power'], text: 'FACTORIES.' },
   { id: 'rifling', name: 'Rifling', era: 'industrial', branch: 'military', cost: 820, requires: ['steam_power', 'gunpowder'], text: 'Rifle Divisions.' },
-  { id: 'telegraph', name: 'Telegraph', era: 'industrial', branch: 'infrastructure', cost: 860, requires: ['railways'], text: 'FRONTS & ARMY GROUPS. +10% research.' },
+  { id: 'telegraph', name: 'Telegraph', era: 'industrial', branch: 'infrastructure', cost: 860, requires: ['railways'], text: 'ARMY CORPS: larger armies under one command. +10% research.' },
   { id: 'democracy', name: 'Democracy', era: 'industrial', branch: 'cultural', cost: 860, requires: ['steam_power', 'parliamentarism'], text: 'Democratic Republic.' },
   { id: 'socialism', name: 'Socialism', era: 'industrial', branch: 'cultural', cost: 860, requires: ['industrialization'], text: 'One-Party Vanguard State.' },
   { id: 'artillery', name: 'Modern Artillery', era: 'industrial', branch: 'military', cost: 880, requires: ['rifling'], text: 'Artillery Corps; Fortified Line.' },
   { id: 'dreadnoughts', name: 'Dreadnoughts', era: 'industrial', branch: 'military', cost: 900, requires: ['industrialization', 'ocean_navigation'], text: 'Battleships.' },
   { id: 'combustion', name: 'Combustion', era: 'industrial', branch: 'economic', cost: 900, requires: ['industrialization'], text: '+20% materials; Oil Refinery.' },
   { id: 'aviation', name: 'Aviation', era: 'industrial', branch: 'military', cost: 940, requires: ['combustion'], text: 'Fighter Wings.' },
-  { id: 'mechanized_warfare', name: 'Mechanised Warfare', era: 'industrial', branch: 'military', cost: 980, requires: ['combustion', 'rifling'], text: 'Armoured Divisions.' },
-  { id: 'total_war', name: 'Total War', era: 'industrial', branch: 'military', cost: 1000, requires: ['telegraph', 'mechanized_warfare'], text: 'TOTAL WAR: Mass Mobilisation law; Military Junta.' },
+  { id: 'mechanized_warfare', name: 'Mechanised Warfare', era: 'industrial', branch: 'military', cost: 980, requires: ['combustion', 'trench_warfare'], text: 'FRONTS & ARMY GROUPS. Armoured Divisions.' },
+  { id: 'total_war', name: 'Total War', era: 'industrial', branch: 'military', cost: 1000, requires: ['telegraph', 'mechanized_warfare'], text: 'TOTAL WAR: fronts can ADVANCE and SPEARHEAD toward an objective. Mass Mobilisation law; Military Junta.' },
   { id: 'electronics', name: 'Electronics', era: 'industrial', branch: 'infrastructure', cost: 1100, requires: ['total_war', 'aviation'], breakthrough: true, advancesTo: 'modern', text: 'BREAKTHROUGH: enter the Modern Era.' },
   // Modern Era
   { id: 'mass_media', name: 'Mass Media', era: 'modern', branch: 'cultural', cost: 900, requires: ['electronics'], text: 'IDEOLOGIES.' },
@@ -577,7 +581,9 @@ export const AIR = { superiorityMax: 25, bombDamage: 8, bombDevastation: 15, bom
 export const IDEOLOGY = { changeCost: 80, changeCooldown: 30, opinionSame: 0.4, opinionOther: -0.3 };
 export const ORG = { foundCost: { influence: 50 }, kinds: { defence: { name: 'Defence Pact', text: 'Members fight beside any member who is attacked.' }, trade: { name: 'Trade Bloc', text: 'Members: +1 trade route, +20% trade, and warmer relations.' }, world: { name: 'World Assembly', text: 'Open to all: +5 stability and +0.5 influence a year; declaring war on a member costs 30 influence and the goodwill of every member.' } } };
 export const RAIL = { cost: { wood: 40, stone: 60, gold: 60 }, years: 6, stepCost: 0.2, gold: 0.3, integration: 1 };
-export const FRONT = { maxFronts: 6, advanceRatio: 1.4 };
+/** advanceRatio: strength ÷ defence before ADVANCE attacks a territory (measured: at 2.2 attackers win almost always,
+ *  at 1.6–2 about half the time, below that rarely). SPEARHEAD takes the bigger risk. */
+export const FRONT = { trenchTech: 'trench_warfare', tech: 'mechanized_warfare', offensiveTech: 'total_war', maxFronts: 6, advanceRatio: 2.2, spearheadRatio: 1.6, gatherRadius: 3 };
 export const COLONY = { cost: { gold: 120, food: 60, manpower: 1.5, influence: 10 }, range: 12, goodsPerColony: 0.6, charterSize: 6, mercantilismPct: 50 };
 export const FEUDAL = { leviesPerPop: 1 / 35, minLevies: 2, maxLevies: 40, tribute: 0.2, marriageOpinion: 25, vassalWarscore: 10 };
 export const BALANCE = {
@@ -616,7 +622,11 @@ export const SIEGE = { wallBonusPct: 40, wallDamageBase: 6, wallDamagePerEngine:
   // tripled out of supply, cut by medical support, and avoided by ending the siege sooner.
   besiegerAttrition: 0.006, outOfSupplyAttrition: 3,
   // R10: a garrison below this share of its food stores fights weaker when stormed.
-  hungryStores: 0.25 };
+  hungryStores: 0.25,
+  // Medieval siege warfare (Siege Engines): the besieger chooses between the walls and the granaries.
+  planTech: 'siege_engines', plans: {
+    walls: { name: 'Break the walls', wall: 1.75, eat: 0.7, camp: 1.4, text: 'Engines, miners and ladders go for the walls: they fall much faster, but the camp loses more men.' },
+    starve: { name: 'Starve them out', wall: 0.6, eat: 1.4, camp: 0.8, text: 'A tight ring and patience: food runs out sooner and the camp is safer, but the walls stand longer.' } } };
 
 /** Influence: the currency of statecraft (CEO, 2026-11-25). */
 export const INFLUENCE_COSTS = {

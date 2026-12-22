@@ -3,6 +3,8 @@
  * Fortified River/Bridge Bottlenecks, and 1-Tile Long-Range Artillery Barrage.
  */
 import { UNIT_BY_ID, ERA_BY_ID, TECH_BY_ID } from '../data/rules.js';
+
+const knows = (state, civId, techId) => !!state.research?.[civId]?.known?.includes(techId);
 import { applyArmyCasualties } from './military_xp.js';
 
 export const FIELD_WORKS = [
@@ -27,6 +29,16 @@ export const FIELD_WORKS = [
     defPct: 20,
     riverPenalty: 25,
     text: 'Funnels attackers into a brutal bridge fight (−25% attacker strength without Engineers; +20% defence).',
+  },
+  {
+    id: 'earthworks',
+    name: 'Ditch and Bank',
+    icon: '⛰',
+    minEra: 'iron',
+    requires: 'engineering',
+    cost: { gold: 35, wood: 20 },
+    defPct: 15,
+    text: 'A dug ditch, an earth bank and stakes (+15% territory defence). Siege engines and engineers reduce it.',
   },
   {
     id: 'star_redoubt',
@@ -93,7 +105,7 @@ export function fieldWorkDefensePct(state, tid, { attackerUnits = null } = {}) {
   const fw = t.fieldWorks;
   // Newer main fortifications replace, rather than multiply, the older defensive line.
   const trench=Math.max(0,Math.min(3,Number(fw.trenches)||0))*FIELD_WORK_BY_ID.trenches.defPctPerLevel*trenchProtectionFactor(attackerUnits);
-  pct+=Math.max(fw.watchtower?FIELD_WORK_BY_ID.watchtower.defPct:0,fw.star_redoubt?FIELD_WORK_BY_ID.star_redoubt.defPct:0,trench,fw.laser_bunker?FIELD_WORK_BY_ID.laser_bunker.defPct:0);
+  pct+=Math.max(fw.watchtower?FIELD_WORK_BY_ID.watchtower.defPct:0,fw.star_redoubt?FIELD_WORK_BY_ID.star_redoubt.defPct:0,trench,fw.earthworks?FIELD_WORK_BY_ID.earthworks.defPct*trenchProtectionFactor(attackerUnits):0,fw.laser_bunker?FIELD_WORK_BY_ID.laser_bunker.defPct:0);
   if (fw.aa_nest) pct += FIELD_WORK_BY_ID.aa_nest.defPct;
   if (fw.bridge_fort) {
     pct += FIELD_WORK_BY_ID.bridge_fort.defPct;
@@ -134,27 +146,73 @@ export function buildFieldWork(state, civId, tid, workId) {
   return {ok:true,summary:`${w.name}${q.maxLevel>1?' Lv.'+(q.level+1):''} constructed in ${place}!`};
 }
 
-/** True if an army contains long-range Artillery or Siege guns capable of 1-tile distant bombardment. */
+/** The defences that make sense along a whole border, best first. Each still needs its own technology. */
+export const FRONT_WORKS = ['trenches', 'laser_bunker', 'aa_nest', 'star_redoubt', 'earthworks'];
+/**
+ * One step of a defensive work along a front: every territory of the line that is furthest behind gets the next
+ * level. Nothing is built until the player (or a nation's staff) pays for it. Most threatened territories first,
+ * as far as the treasury reaches.
+ */
+export function quoteFrontWorks(state, civId, tids, workId) {
+  const w = FIELD_WORK_BY_ID[workId]; if (!w) return { ok: false, reason: 'Unknown fortification.' };
+  if (w.requires && !knows(state, civId, w.requires)) return { ok: false, reason: `Requires technology: ${TECH_BY_ID[w.requires]?.name || w.requires}.` };
+  const own = tids.filter(id => state.territories?.[id]?.owner === civId), max = w.maxLevel || 1;
+  if (!own.length) return { ok: false, reason: 'This front has no border to fortify.' };
+  const level = id => state.territories[id].fieldWorks?.[workId] || 0, lowest = Math.min(...own.map(level));
+  const base = { level: lowest, maxLevel: max, count: own.length, built: own.filter(id => level(id) > lowest || level(id) >= max).length };
+  if (lowest >= max) return { ok: false, done: true, reason: `${w.name} complete along the whole front.`, ...base };
+  const each = Object.fromEntries(Object.entries(w.cost || {}).map(([k, v]) => [k, Math.round(v * (1 + lowest * 0.45))]));
+  const todo = own.filter(id => level(id) === lowest), res = state.resources?.[civId] || {};
+  const reach = Math.min(todo.length, ...Object.entries(each).map(([k, n]) => Math.floor((res[k] || 0) / n)));
+  const cost = Object.fromEntries(Object.entries(each).map(([k, n]) => [k, n * Math.max(1, reach)]));
+  if (reach < 1) return { ok: false, reason: 'Need ' + Object.entries(each).filter(([k, n]) => (res[k] || 0) < n).map(([k, n]) => `${n} ${k}`).join(' and ') + ' for each territory.', cost: each, todo, ...base };
+  return { ok: true, cost, todo, tids: todo.slice(0, reach), ...base };
+}
+export function buildFrontWorks(state, civId, tids, workId) {
+  const q = quoteFrontWorks(state, civId, tids, workId); if (!q.ok) return q;
+  let n = 0; for (const tid of q.tids) if (buildFieldWork(state, civId, tid, workId).ok) n++;
+  const w = FIELD_WORK_BY_ID[workId];
+  return { ok: n > 0, built: n, summary: `${w.name}${q.maxLevel > 1 ? ' Lv.' + (q.level + 1) : ''} built on ${n} of ${q.count} border territories.` };
+}
+
+/** Guns that can reach the next territory: cannon and everything after them. Catapults and trebuchets
+ *  fight at the walls; bombardment from the map begins with Gunpowder. */
+export const BOMBARD_TECH = 'gunpowder';
+export function isGun(unitId) {
+  const d = UNIT_BY_ID[unitId];
+  return !!d && (d.role === 'art' || d.role === 'siege') && (ERA_BY_ID[d.era || TECH_BY_ID[d.requires]?.era]?.index ?? 0) >= ERA_BY_ID.renaissance.index;
+}
+/** Hostile territories this army could shell now, or the reason it cannot. */
+export function barrageTargets(state, army, adjacent) {
+  if (!knows(state, army.owner, BOMBARD_TECH)) return { ok: false, reason: `Bombardment requires ${TECH_BY_ID[BOMBARD_TECH].name}.` };
+  if (armyArtilleryPower(army) <= 0) return { ok: false, reason: 'This army has no guns. Train cannon or artillery first.' };
+  if ((army.lastBarrageTurn ?? -1) >= state.turn) return { ok: false, reason: 'This army has already bombarded this turn.' };
+  const tids = (adjacent || []).filter(id => { const o = state.territories?.[id]?.owner; return o && o !== army.owner && state.diplomacy?.[[army.owner, o].sort().join('|')]?.status === 'war'; });
+  return tids.length ? { ok: true, tids } : { ok: false, reason: 'No enemy land next to this army.' };
+}
+
+/** Bombardment strength of an army: the guns that can reach the next territory. */
 export function armyArtilleryPower(army) {
   if (!army?.units) return 0;
   let p = 0;
   for (const [u, n] of Object.entries(army.units)) {
     if (n <= 0) continue;
     const d = UNIT_BY_ID[u];
-    if (d && (d.role === 'art' || d.role === 'siege')) p += (d.attack + (d.siege || 0)) * n * Math.max(0, Math.min(1, army.hp?.[u] ?? 1));
+    if (d && isGun(u)) p += (d.attack + (d.siege || 0)) * n * Math.max(0, Math.min(1, army.hp?.[u] ?? 1));
   }
   return Math.round(p);
 }
 
 /**
- * Fire a 1-Tile Long-Range Artillery Barrage from `armyId` onto adjacent hostile territory `targetTid`.
+ * Artillery bombardment from the map (Gunpowder): `armyId` shells the adjacent hostile territory `targetTid`.
  * Inflicts casualties, damages walls & trenches, without entering melee!
  */
 export function fireArtilleryBarrage(state, civId, armyId, targetTid, terrFn, newsFn) {
   const a = state.armies?.[armyId];
   if (!a || a.owner !== civId) return { ok: false, reason: 'Army not found.' };
+  if (!knows(state, civId, BOMBARD_TECH)) return { ok: false, reason: `Bombardment requires ${TECH_BY_ID[BOMBARD_TECH].name}.` };
   const artP = armyArtilleryPower(a);
-  if (artP <= 0) return { ok: false, reason: 'This army has no Artillery or Siege units.' };
+  if (artP <= 0) return { ok: false, reason: 'This army has no guns. Train cannon or artillery first.' };
   const geo = terrFn ? terrFn(a.territoryId) : null;
   if (!geo || !(geo.adj || []).includes(targetTid)) return { ok: false, reason: 'Target must be an adjacent territory (range 1).' };
   const t = state.territories?.[targetTid];
@@ -204,11 +262,11 @@ export function fireArtilleryBarrage(state, civId, armyId, targetTid, terrFn, ne
   }
   if (t.fieldWorks?.trenches && effective >= 40 && dmgFrac >= 0.13) {
     t.fieldWorks.trenches = Math.max(0, t.fieldWorks.trenches - 1);
-  }
+  } else if (t.fieldWorks?.earthworks && effective >= 40 && dmgFrac >= 0.13) delete t.fieldWorks.earthworks;
   t.devastation = Math.min(80, (t.devastation || 0) + Math.round(12 * damageScale));
 
   const place = city?.name || targetTid;
-  const summary = `Artillery Barrage from ${a.name} shelled ${place} (−${Math.round(dmgFrac * 100)}% to ${hitCount || 'garrison'}, fortifications battered).`;
+  const summary = `${a.name} bombarded ${place}: −${Math.round(dmgFrac * 100)}% to ${hitCount ? `${hitCount} ${hitCount === 1 ? 'army' : 'armies'}` : 'the defences'}, fortifications battered.`;
   if (newsFn) newsFn({ kind: 'battle', text: `💥 ${summary}`, civIds: [civId, t.owner], territoryId: targetTid, importance: 2 });
   return { ok: true, summary, fromTid: a.territoryId, toTid: targetTid };
 }

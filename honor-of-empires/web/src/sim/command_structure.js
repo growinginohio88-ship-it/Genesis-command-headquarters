@@ -58,7 +58,7 @@ export function organizationCapabilities(state, civId) {
     canGroupOOB: hasRegiments || hasDivisions || hasSquads,
     canSplitDivisions: hasDivisions || hasSquads,
     canDetachSquad: hasDivisions || hasSquads,
-    canAssignFront: known.includes('telegraph'),
+    canAssignFront: known.includes('trench_warfare') || known.includes('mechanized_warfare'),
   };
 }
 

@@ -153,6 +153,11 @@ function backdrop(domain,terrain,wall,era,port,shape,front,works){
   works.trenchX.forEach((x,i)=>{for(let y=-(i%2)*tile/2;y<H;y+=tile)h+=work(art,x-w/2,y,w,tile);});
   if(works.trenchX.length>=2&&!['modern','future'].includes(era))for(let y=0;y<H;y+=tile)h+=work('trench_revetment',works.trenchX[0]-w/2,y,w,tile);
  }
+ if(land&&works.bank){ // ditch and bank: the ditch faces the attacker, the men stand behind the bank
+  const x=front+20,line=k=>{let d='M'+(x+k)+' '+top;for(let y=top;y<H;y+=36)d+='q'+(y/36%2<1?7:-7)+' 18 0 36';return d;};
+  h+='<path d="'+line(-13)+'" fill="none" stroke="#241a10" stroke-width="13" opacity=".62"/><path d="'+line(0)+'" fill="none" stroke="#6d5333" stroke-width="12"/><path d="'+line(-2)+'" fill="none" stroke="#a98755" stroke-width="4" opacity=".85"/>';
+  for(let y=top+8;y<H-4;y+=12)h+='<path d="M'+(x-6)+' '+y+'l-9 3" stroke="#c9b083" stroke-width="1.6" opacity=".7"/>';
+ }
  if(domain==='siege'){
   const x=works.wallX,town=[[.965,.16],[.975,.5],[.96,.84]];
   h+='<path d="M'+x+' 0H'+W+'V'+H+'H'+x+'Z" fill="#6b5a3f" opacity=".34"/>';
@@ -189,7 +194,7 @@ export function renderOverheadField(lab,{resolved=false,animate=false,share=50,d
  const blue=s.armies['lab-blue'],red=d==='siege'?{units:s.territories[lab.target]?.owner===lab.enemyId?city?.garrison:{}}:s.armies['lab-red'];
  const sea=d==='naval'||d==='orbital'||d==='air',trenches=sea?0:clamp(Math.trunc(builtTrenchLevel(s,lab.target,lab.enemyId))||0,0,3);
  const narrow=W<430,front=d==='siege'?W*(narrow?.42:.47):clamp(W/2+(share-50)*W/500-(trenches?W*(narrow?.1:.06):0),W*.38,W*.6),lines=narrow?Math.min(2,trenches):trenches,lineStep=Math.min(76,(W-front-90)/(narrow?1.05:2.6));
- const works={wallX:d==='siege'&&city?.walls?W*(narrow?.5:.55):null,level:trenches,trenchX:d==='siege'?[]:Array.from({length:lines},(_,i)=>front+58+i*lineStep)};
+ const works={wallX:d==='siege'&&city?.walls?W*(narrow?.5:.55):null,level:trenches,bank:!sea&&d!=='siege'&&!trenches&&s.territories?.[lab.target]?.owner===lab.enemyId&&!!s.territories[lab.target].fieldWorks?.earthworks,trenchX:d==='siege'?[]:Array.from({length:lines},(_,i)=>front+58+i*lineStep)};
  const terrain=backdrop(d,meta?.terrain,d==='siege'&&!city?.walls?null:(city?.wallHp??100),lab.era,!!(d==='naval'&&city?.buildings?.some?.(b=>/harbor|shipyard|dockyard/.test(b))),shape,front,works);
  const activeFronts=sea?[]:Object.values(s.fronts||{}).filter(f=>[lab.playerId,lab.enemyId].includes(f.owner)&&(f.line||[]).includes(lab.target));
  const frontOverlay=activeFronts.length?'<g class="ov-assigned-front" aria-label="Assigned campaign front"><path d="M'+front+' '+top+'V'+(H-4)+'" stroke="#201916" stroke-width="6" opacity=".7"/><path d="M'+front+' '+top+'V'+(H-4)+'" stroke="#f2c870" stroke-width="2.6" stroke-dasharray="8 4"/></g>':'';

@@ -12,7 +12,7 @@ import { cancelTerritoryAutomationRequests, cancelArmyAutomationRequests, cancel
  * turn resolve in a fixed, predictable order instead of by chance. Defender first, then the higher
  * initiative; see compareOrders and sequenceOrders.
  */
-import { TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, settleCost, CITY_LEVELS, INFLUENCE_COSTS as IC, DECISION_BY_ID, BALANCE, ROAD, ASSIMILATION, FEUDAL, ERA_BY_ID, COLONY, RAIL, FRONT, IDEOLOGY, ORG } from '../data/rules.js';
+import { TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, settleCost, CITY_LEVELS, INFLUENCE_COSTS as IC, DECISION_BY_ID, BALANCE, ROAD, ASSIMILATION, FEUDAL, ERA_BY_ID, COLONY, RAIL, FRONT, SIEGE, IDEOLOGY, ORG } from '../data/rules.js';
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecraft.js';
@@ -36,6 +36,7 @@ import { recruitCost, canGainGreatPerson, clergyPosts } from './great_people.js'
 import { seatDef, remapCouncilOnGovernmentChange, councilSeatTitle } from './government_councils.js';
 import { canEnactLaw, applyLawToggle, lawsReplacedBy, lawCapacity, lapseInvalidLaws } from './laws.js';
 import { armyAvgRank } from './military_xp.js';
+import { FRONT_STANCES, frontName } from './front_ops.js';
 import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders, releaseFrontCommander } from './command_structure.js';
 import { COVERT_OP_BY_ID, covertOpCost, covertOpReady } from './espionage.js';
 import { evaluatePeaceDeal } from './peace.js';
@@ -54,7 +55,7 @@ const PHASE = {
   diplomacy: 0, covert_op: 0, peace_deal: 0, accept_offer: 0, decline_offer: 0,
   research: 1, set_faith: 1, set_ideology: 1, found_org: 1, join_org: 1, leave_org: 1, set_tax: 1, set_tax_exemption: 1, take_loan: 1, repay_loan: 1, set_government: 1, toggle_law: 1, assign_gp: 1, assign_council: 1, promote_officer: 1, set_automation: 1, set_army_auto: 1, rename: 1, customize_banner: 1, resolve_event: 0, build_wonder: 2, transform: 1, decision: 1, seek_great_person: 1, set_gp_automation: 1, integrate: 2,
   settle: 2, colonize: 2, charter_colony: 2, build: 2, build_road: 2, build_rail: 2, cancel_queue: 2, upgrade_city: 2, recruit: 2, upgrade_units: 2, rearm_army: 2, modernize: 2, rebuild_ruins: 2,
-  form_army: 3, reinforce_army: 3, split_army: 3, create_front: 3, set_front: 3, attach_air_group: 3, disband_front: 3, garrison_army: 3, merge_armies: 3, disband: 3, set_tactic: 3, set_bomb_target: 3, army_move: 4, army_stop: 4, assault: 4,
+  form_army: 3, reinforce_army: 3, split_army: 3, create_front: 3, set_front: 3, attach_air_group: 3, disband_front: 3, garrison_army: 3, merge_armies: 3, disband: 3, set_tactic: 3, set_bomb_target: 3, army_move: 4, army_stop: 4, assault: 4, siege_plan: 4,
 };
 Object.assign(PHASE, FUTURE_ORDERS, TOWN_ORDERS);
 export const ORDER_TYPES = Object.keys(PHASE);
@@ -379,27 +380,43 @@ function validateBody(o, state, civ, dup) {
       const f=state.fronts?.[o.frontId];return f?.owner===o.civId&&f.armies?.length?true:'Choose your active army group';
     }
     case 'create_front': {
-      if (!knows(state, o.civId, 'telegraph')) return 'Fronts require the Telegraph';
+      if (!knows(state, o.civId, FRONT.tech)) {
+        // the older system: a trench line only defends
+        if (!knows(state, o.civId, FRONT.trenchTech)) return 'Trench lines require Trench Warfare; fronts require Mechanised Warfare';
+        if (o.stance !== 'hold') return 'A trench line only defends. Fronts require Mechanised Warfare';
+      }
       const e = state.civilizations[o.enemyCivId]; if (!e?.alive || e.id === o.civId) return 'Choose a nation';
       if (Object.values(state.fronts || {}).filter(f => f.owner === o.civId).length >= FRONT.maxFronts) return `At most ${FRONT.maxFronts} fronts`;
       if (Object.values(state.fronts || {}).filter(f=>f.owner===o.civId).length+dup.count(()=>true)>=FRONT.maxFronts) return 'Front limit including queued groups';
       if (!Array.isArray(o.armyIds)||!o.armyIds.length||new Set(o.armyIds).size!==o.armyIds.length) return 'Assign distinct ground formations';
       if (o.delegated && civ.isPlayer && o.armyIds.some(id=>!state.armies[id]?.auto || !state.greatPeople?.[state.armies[id]?.generalId]?.alive)) return 'Delegated fronts require authorized armies with living generals';
       for (const id of o.armyIds) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a) || isAirGroup(a)) return 'Choose a ground army'; if (frontOf(state, id)) return `${a.name} already serves on a front`; }
-      if (!['hold', 'advance', 'spearhead'].includes(o.stance)) return 'Choose hold, advance or spearhead';
-      if (o.stance && o.stance !== 'hold' && !knows(state,o.civId,'total_war')) return 'Offensive fronts require Total War';
+      if (!FRONT_STANCES.includes(o.stance)) return 'Choose hold, fall back, advance or spearhead';
+      if (o.objectiveId) { const v = objectiveCheck(state, o.civId, o.enemyCivId, o.objectiveId); if (v !== true) return v; }
+      if (['advance', 'spearhead'].includes(o.stance) && !knows(state,o.civId,'total_war')) return 'Offensive fronts require Total War';
       if (o.stance === 'spearhead' && !knows(state,o.civId,'mechanized_warfare')) return 'Spearheads require Mechanised Warfare';
 
       return dup.any(p => (p.type==='create_front'?p.armyIds:p.type==='set_front'?p.addArmyIds:[])?.some(id=>o.armyIds.includes(id))) ? 'Formation already assigned in queued orders' : true;
     }
     case 'set_front': {
       const f = state.fronts?.[o.frontId]; if (!f || f.owner !== o.civId) return 'Unknown front';
-      if (o.stance && !['hold', 'advance', 'spearhead'].includes(o.stance)) return 'Choose hold, advance or spearhead';
-      if (o.stance && o.stance !== 'hold' && !knows(state,o.civId,'total_war')) return 'Offensive fronts require Total War';
+      if (o.stance && !FRONT_STANCES.includes(o.stance)) return 'Choose hold, fall back, advance or spearhead';
+      if (o.stance && o.stance !== 'hold' && !knows(state, o.civId, FRONT.tech)) return 'A trench line only defends. Fronts require Mechanised Warfare';
+      if (o.objectiveId) { const v = objectiveCheck(state, o.civId, f.enemy, o.objectiveId); if (v !== true) return v; }
+      if (['advance', 'spearhead'].includes(o.stance) && !knows(state,o.civId,'total_war')) return 'Offensive fronts require Total War';
       if (o.stance === 'spearhead' && !knows(state,o.civId,'mechanized_warfare')) return 'Spearheads require Mechanised Warfare';
 
-      for (const id of o.addArmyIds || []) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a) || isAirGroup(a)) return 'Choose a ground army'; const g = frontOf(state, id); if (g && g.id !== f.id) return `${a.name} already serves on a front`; if(dup.any(p=>(p.type==='create_front'?p.armyIds:p.type==='set_front'&&p.frontId!==f.id?p.addArmyIds:[])?.includes(id)))return 'Formation already assigned in queued orders'; }
+      for (const id of o.addArmyIds || []) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a) || isAirGroup(a)) return 'Choose a ground army'; const g = frontOf(state, id); if (g) return g.id === f.id ? `${a.name} already serves on this front` : `${a.name} already serves on a front`; if(dup.any(p=>(p.type==='create_front'?p.armyIds:p.type==='set_front'?p.addArmyIds:[])?.includes(id)))return 'Formation already assigned in queued orders'; }
       return true;
+    }
+    case 'siege_plan': {
+      const city = state.cities[o.territoryId];
+      if (!city?.siege || city.siege.by !== o.civId) return 'You are not besieging this city';
+      if (!(city.walls > 0)) return 'This city has no walls';
+      if (!SIEGE.plans[o.plan]) return 'Choose to break the walls or starve them out';
+      if (!knows(state, o.civId, SIEGE.planTech)) return `Siege plans require ${TECH_BY_ID[SIEGE.planTech].name}`;
+      if (dup(p => p.territoryId === o.territoryId)) return 'A siege plan is already chosen for this turn';
+      return city.siege.plan === o.plan ? 'That is already the plan' : true;
     }
     case 'disband_front': { const f = state.fronts?.[o.frontId]; return f && f.owner === o.civId ? true : 'Unknown front'; }
     case 'cancel_queue': return ownsT(state, o.civId, o.territoryId) && (state.production[o.territoryId]?.queue ?? []).some(q => q.qid === o.qid) && !dup(p => p.qid === o.qid) ? true : 'Nothing to cancel';
@@ -542,7 +559,7 @@ function validateBody(o, state, civ, dup) {
       if (!state.territories[o.targetId] && !ZONES.has(o.targetId)) return 'Unknown destination';
       if (dup(p => p.armyId === o.armyId)) return 'This army already has an order this turn';
       const engaged = Object.values(state.activeEngagements || {}).some(e => e.territoryId === a.territoryId && [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].includes(a.id));
-      if (frontOf(state, o.armyId) && !(engaged && o.stance === 'retreat')) return `${a.name} serves on ${frontOf(state, o.armyId).name}: release it from the front first`;
+      if (frontOf(state, o.armyId) && !(engaged && o.stance === 'retreat') && !dup.any(p => p.type === 'set_front' && p.removeArmyIds?.includes(a.id))) return `${a.name} serves on ${frontOf(state, o.armyId).name}: release it from the front first`;
       if (engaged && o.stance === 'retreat') {
         const routes = isFleet(a) ? fleetNeighbors(state, a.owner, a.territoryId, friendlyPort(state,a.owner)) : (terr(a.territoryId)?.adj || []);
         if (!routes.includes(o.targetId)) return 'Choose an adjacent withdrawal route';
@@ -876,14 +893,15 @@ export function applyOrder(state, o, ctx) {
     case 'build_rail': state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'rail', id: 'rail', yearsLeft: RAIL.years, totalYears: RAIL.years }); break;
     case 'create_front': {
       state.fronts ??= {}; state.meta.nextIds.front = (state.meta.nextIds.front || 0) + 1;
-      const id = `front-${state.meta.nextIds.front}`; const n = Object.values(state.fronts).filter(f => f.owner === o.civId).length;
-      state.fronts[id] = { id, owner: o.civId, enemy: o.enemyCivId, armies: [...o.armyIds], sectorAnchor: state.armies[o.armyIds[0]]?.territoryId, stance: o.stance, delegated: !!o.delegated, name: o.name || `Army Group ${['North', 'South', 'East', 'West', 'Centre', 'Reserve'][n] ?? n + 1}` };
+      const id = `front-${state.meta.nextIds.front}`;
+      state.fronts[id] = { id, owner: o.civId, enemy: o.enemyCivId, armies: [...o.armyIds], sectorAnchor: state.armies[o.armyIds[0]]?.territoryId, stance: o.stance, delegated: !!o.delegated, name: o.name || frontName(state, o.civId), ...(o.objectiveId ? { objectiveId: o.objectiveId } : {}) };
       break;
     }
     case 'attach_air_group': { const a=state.armies[o.armyId]; if(o.frontId==null)delete a.supportFrontId;else a.supportFrontId=o.frontId;break; }
-    case 'set_front': { const f = state.fronts[o.frontId]; if (state.civilizations[o.civId]?.isPlayer && o.stance) f.delegated = false; if (o.stance) f.stance = o.stance; for (const id of o.addArmyIds || []) if (!f.armies.includes(id)) f.armies.push(id); if (o.removeArmyIds) { f.armies = f.armies.filter(x => !o.removeArmyIds.includes(x)); for (const x of o.removeArmyIds) if (state.armies[x]) state.armies[x].order = null; } break; }
+    case 'set_front': { const f = state.fronts[o.frontId]; if (state.civilizations[o.civId]?.isPlayer && (o.stance || o.addArmyIds?.length)) f.delegated = false; if (o.stance) f.stance = o.stance; if ('objectiveId' in o) { if (o.objectiveId) f.objectiveId = o.objectiveId; else delete f.objectiveId; } for (const id of o.addArmyIds || []) if (!f.armies.includes(id)) f.armies.push(id); if (o.removeArmyIds) { f.armies = f.armies.filter(x => !o.removeArmyIds.includes(x)); for (const x of o.removeArmyIds) if (state.armies[x]) state.armies[x].order = null; } break; }
     case 'disband_front': { releaseFrontCommander(state,state.fronts[o.frontId]); for (const x of state.fronts[o.frontId].armies) if (state.armies[x]) state.armies[x].order = null; delete state.fronts[o.frontId]; for(const a of Object.values(state.armies))if(a.supportFrontId===o.frontId)delete a.supportFrontId; break; }
     case 'build_road': state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'road', id: 'road', yearsLeft: ROAD.years, totalYears: ROAD.years }); break;
+    case 'siege_plan': state.cities[o.territoryId].siege.plan = o.plan; break;
     case 'assault': state.armies[o.armyId].order = { ...state.armies[o.armyId].order, assault: true }; break;
     case 'build': state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'building', id: o.buildingId, yearsLeft: BUILDING_BY_ID[o.buildingId].years, totalYears: BUILDING_BY_ID[o.buildingId].years }); break;
     case 'cancel_queue': { const q = state.production[o.territoryId].queue; const i = q.findIndex(x => x.qid === o.qid); if (i < 0) break; const item = q.splice(i, 1)[0];
@@ -1052,6 +1070,11 @@ export function assignGreatPerson(state, o) {
   if (o.role === 'leader') { const civ = state.civilizations[gp.civId]; if (civ.leaderGpId && state.greatPeople[civ.leaderGpId]) { state.greatPeople[civ.leaderGpId].role = 'none'; state.greatPeople[civ.leaderGpId].assignment = null; } civ.leaderGpId = gp.id; gp.assignment = gp.civId; }
 }
 
+/** An offensive objective: any territory of the front's enemy. */
+function objectiveCheck(state, civId, enemyId, tid) {
+  if (!knows(state, civId, FRONT.tech) || !knows(state, civId, FRONT.offensiveTech)) return 'An objective requires Total War';
+  return state.territories[tid]?.owner === enemyId ? true : 'Choose a territory of the nation this front faces';
+}
 /** Owned colony territories land-connected to tid (one overseas cluster). */
 export const frontOf = (state, armyId) => Object.values(state.fronts || {}).find(f => f.armies.includes(armyId)) || null;
 export function colonyCluster(state, civId, tid) {

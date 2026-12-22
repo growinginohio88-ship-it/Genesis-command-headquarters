@@ -565,7 +565,7 @@ const ERA_START_UNITS = {
   iron: { legionaries: 1, horse_archers: 1, catapult: 1 },
   medieval: { men_at_arms: 1, longbowmen: 1, knights: 1, trebuchet: 1 },
   renaissance: { musketeers: 1, cuirassiers: 1, field_artillery: 1 },
-  industrial: { rifle_division: 1, armored_division: 1, artillery_corps: 1 },
+  industrial: { rifle_division: 1, cavalry_division: 1, artillery_corps: 1 },
   modern: { motorised_infantry: 1, main_battle_tank: 1, fighter_wing: 1, artillery_corps: 1 },
   future: { powered_armour: 1, hover_tank: 1, assault_walker: 1, starfighter_wing: 1, plasma_artillery: 1 },
 };
@@ -583,8 +583,9 @@ export function eraStartConfig(startEra) {
     const id = inherited[group.id] || group.options[0].id;
     if (group.requires.every(req => known.has(req))) known.add(id);
   }
-  // Starting-era systems are assumed established; the era's breakthrough and repeatable research remain researchable.
-  for (const system of era.systems ?? []) if (system.tech && TECH_BY_ID[system.tech] && !TECH_BY_ID[system.tech].repeatable && !TECH_BY_ID[system.tech].locked) known.add(system.tech);
+  // Starting-era systems are assumed established, except those the age itself brings (trenches, fronts, total war):
+  // they open only when researched. The era's breakthrough and repeatable research remain researchable too.
+  for (const system of era.systems ?? []) if (system.tech && !system.arrives && TECH_BY_ID[system.tech] && !TECH_BY_ID[system.tech].repeatable && !TECH_BY_ID[system.tech].locked) known.add(system.tech);
   const units = ERA_START_UNITS[era.id] ?? {};
   for (const id of Object.keys(units)) {
     const unit = UNIT_BY_ID[id];
@@ -603,6 +604,7 @@ export function eraStartConfig(startEra) {
       known.add(id);
       visiting.delete(id);
     };
+    for (const id of profile.techs ?? []) add(id);
     for (const id of [...profile.capital,...profile.regional]) add(BUILDING_BY_ID[id]?.requires);
     add(UNIT_BY_ID[profile.garrison]?.requires);
     for (const id of [...known]) add(id);
