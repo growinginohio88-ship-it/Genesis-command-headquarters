@@ -425,7 +425,8 @@ def calibrate_gate_rows(gate_probs, species_probs, y, n, genus_of, family_of, cl
     row_kingdom = np.asarray(row_kingdom)
     organism = row_kingdom < 2
     best = None
-    fallback = {"minimum": 0.95, "margin": 0.30}
+    rejection_only = None
+    fallback = {"minimum": 0.95, "margin": 0.30, "organism_pass": None, "selection": "strictest_fallback"}
     print("calibrate organism gate on validation rows", flush=True)
     cache = prepare_rows(species_probs, np.zeros(len(np.asarray(species_probs)), dtype=np.int64),
                          n, genus_of, family_of, class_kingdom)
@@ -446,18 +447,28 @@ def calibrate_gate_rows(gate_probs, species_probs, y, n, genus_of, family_of, cl
                 "nonplant_false_accept_rate": met["nonplant_false_accept_rate"],
                 "unsupported_false_accept_rate": met["unsupported_false_accept_rate"],
             }
-            ok = (
-                organism_pass >= min_organism_pass
-                and met["nonplant_false_accept_rate"] <= max_nonplant_fa
+            rejection_ok = (
+                met["nonplant_false_accept_rate"] <= max_nonplant_fa
                 and met["unsupported_false_accept_rate"] <= max_unknown_fa
             )
+            if rejection_ok:
+                rejection_score = (organism_pass, minimum, margin)
+                if rejection_only is None or rejection_score > rejection_only[0]:
+                    rejection_only = (rejection_score, candidate)
+            ok = rejection_ok and organism_pass >= min_organism_pass
             if not ok:
                 continue
             score = (minimum, margin, organism_pass)
             if best is None or score > best[0]:
                 best = (score, candidate)
+    if best is None and rejection_only is not None:
+        chosen = rejection_only[1]
+        print("WARNING: no gate setting kept 98% organism pass; using the highest-pass setting that still meets rejection limits", flush=True)
+        return {"minimum": chosen["minimum"], "margin": chosen["margin"],
+                "organism_pass": chosen["organism_pass"], "selection": "rejection_limits_only"}
     if best is None:
         print("WARNING: no gate setting met validation rejection limits; using strictest gate", flush=True)
         return fallback
     chosen = best[1]
-    return {"minimum": chosen["minimum"], "margin": chosen["margin"]}
+    return {"minimum": chosen["minimum"], "margin": chosen["margin"],
+            "organism_pass": chosen["organism_pass"], "selection": "organism_pass_and_rejection"}

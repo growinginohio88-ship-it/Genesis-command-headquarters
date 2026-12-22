@@ -116,6 +116,23 @@ class DecisionEngineTest(unittest.TestCase):
         np.testing.assert_array_equal(kind, kind2)
         np.testing.assert_array_equal(pick, pick2)
 
+    def test_gate_calibration_does_not_collapse_to_strictest_when_pass_rate_is_short(self):
+        n, genus_of, family_of, kingdom_of = _toy()
+        # Gate is usually correct but never reaches a 98% pass rate.
+        gate_probs = np.array([[0.70, 0.20, 0.10, 0.00]] * 90 + [[0.20, 0.70, 0.10, 0.00]] * 10)
+        species = np.tile(np.array([0.92, 0.03, 0.02, 0.01, 0.01, 0.01]), (100, 1))
+        y = np.array([0] * 100)
+        role = np.array(["target"] * 100)
+        row_kingdom = np.array([0] * 100)
+        th = dict(identifyMinScore=0.85, identifyMinMargin=0.0, groupMinScore=1.01,
+                  nonPlantRejectScore=0.5, possibilityMinScore=0.05)
+        chosen = decision_engine.calibrate_gate_rows(
+            gate_probs, species, y, n, genus_of, family_of, kingdom_of, row_kingdom, role,
+            th, 0.10, 0.01, min_organism_pass=0.98)
+        self.assertNotEqual("strictest_fallback", chosen["selection"])
+        self.assertLess(chosen["minimum"], 0.95)
+        self.assertGreaterEqual(chosen["organism_pass"], 0.90)
+
     def test_location_merge_never_loosens_rejection_thresholds(self):
         without_location = dict(identifyMinScore=0.85, identifyMinMargin=0.0, closeMatchMinScore=0.85,
                                 groupMinScore=0.70, groupMinMargin=0.05, groupMinTopScore=0.10,
