@@ -48,6 +48,20 @@ jobs:
           root = Path("honor-of-empires")
           # Mirrors prepare_www.mjs: superseded city-tier and army-stack art stays in Git but is not packaged.
           retired = re.compile(r"^src/assets/map_sprites/(?:hoe-city-culture-atlas\.webp|towns/town_[^/]+\.webp|cultures/[^/]+/(?:[^/]+_city_tier[123]|(?:[^/]+_)?army_stack)\.webp)$")
+          # Ten older assignments are superseded by the dedicated WO-020 cards.
+          # The source masters remain archived; this is a strict allowlist.
+          retired_cards = {
+              "src/assets/cards/ships/hoe_bronze_galley.webp",
+              "src/assets/cards/ships/hoe_iron_trireme.webp",
+              "src/assets/cards/units/hoe_medieval_knight.webp",
+              "src/assets/cards/units/hoe_renaissance_musketeer.webp",
+              "src/assets/cards/units/hoe_renaissance_cannon.webp",
+              "src/assets/cards/ships/hoe_renaissance_galleon.webp",
+              "src/assets/cards/units/hoe_industrial_tank.webp",
+              "src/assets/cards/units/hoe_modern_mbt.webp",
+              "src/assets/cards/units/hoe_future_exosuit.webp",
+              "src/assets/cards/units/hoe_future_drop_pod.webp",
+          }
           source = root / "web/src/assets"
           packaged = root / "native/www"
           checks = [
@@ -62,11 +76,11 @@ jobs:
               for file in files:
                   rel = file.relative_to(root / "web")
                   target = packaged / rel
-                  if retired.match(rel.as_posix()):
+                  if retired.match(rel.as_posix()) or rel.as_posix() in retired_cards:
                       if target.exists():
                           raise SystemExit(f"Retired art leaked into offline runtime: {rel}")
                       continue
                   if not target.is_file():
                       raise SystemExit(f"Packaged runtime missing {rel}")
-              print(f"PASS {label}: {len(files)} source files; all copied into offline runtime")
+              print(f"PASS {label}: {len(files)} source files; active files copied, retired files excluded")
           PY
