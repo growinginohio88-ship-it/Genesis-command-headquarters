@@ -75,4 +75,50 @@ class ResearchHazardHeadTest {
             assertEquals(fields[2], result.topLabel)
         }
     }
+
+    @Test fun sharedRuntimeUsesOnePassAndPreservesPrimaryScores() {
+        val bytes = fixture()
+        val head = ResearchHazardHead.parse(bytes, ModelLoader.sha256Hex(bytes), backbone)
+        val primary = floatArrayOf(.03f, .01f, .01f, 0f, .92f, .02f, .01f)
+        val vector = primary + FloatArray(768).also { it[0] = 2f }
+        var calls = 0
+        val combined = object : com.genesisentertainment.botanical.recognition.InferenceRuntime {
+            override val runtimeName = "synthetic"
+            override val outputSize = vector.size
+            override fun infer(input: FloatArray): FloatArray { calls++; return vector.copyOf() }
+        }
+        val runtime = com.genesisentertainment.botanical.recognition.SharedGuardRuntime(combined, 7, head, backbone)
+        val pass = runtime.inferWithGuard(FloatArray(1))
+        assertArrayEquals(primary, pass.speciesScores, 0f)
+        assertTrue(pass.hazard!!.aggregateHazardAlert)
+        assertEquals(1, calls)
+        vector[7] = Float.NaN
+        val failed = runtime.inferWithGuard(FloatArray(1))
+        assertArrayEquals(primary, failed.speciesScores, 0f)
+        assertNull(failed.hazard)
+        assertEquals(2, calls)
+    }
+
+    @Test fun sharedRuntimeFlowsThroughScannerWithoutSecondInference() {
+        val bytes = fixture()
+        val head = ResearchHazardHead.parse(bytes, ModelLoader.sha256Hex(bytes), backbone)
+        val primary = floatArrayOf(.03f, .01f, .01f, 0f, .92f, .02f, .01f)
+        val vector = primary + FloatArray(768).also { it[0] = 2f }
+        var calls = 0
+        val combined = object : com.genesisentertainment.botanical.recognition.InferenceRuntime {
+            override val runtimeName = "synthetic"
+            override val outputSize = vector.size
+            override fun infer(input: FloatArray): FloatArray { calls++; return vector.copyOf() }
+        }
+        val runtime = com.genesisentertainment.botanical.recognition.SharedGuardRuntime(combined, 7, head, backbone)
+        val load = ModelLoader.load(Fixtures.assets(), Fixtures.taxonomy, Fixtures.db,
+            com.genesisentertainment.botanical.recognition.RuntimeFactory { _, _ -> runtime })
+        val delegate = com.genesisentertainment.botanical.recognition.EngineRecognizer.create(load, Fixtures.taxonomy)
+        val scanner = com.genesisentertainment.botanical.recognition.GuardedRecognizer(delegate,
+            com.genesisentertainment.botanical.recognition.ReconGuard(Fixtures.taxonomy, Fixtures.safety))
+        val report = scanner.quickScan(com.genesisentertainment.botanical.evidence.EvidenceImage(Fixtures.checkerboard()))
+        assertTrue(report.outcome is com.genesisentertainment.botanical.recognition.RecognitionOutcome.Inconclusive)
+        assertTrue(report.guardNotices!!.any { it.message.contains("possible hazard") })
+        assertEquals(1, calls)
+    }
 }
