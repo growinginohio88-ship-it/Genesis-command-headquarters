@@ -80,7 +80,7 @@ export const ERAS = [
  *  Planned, not built; shown on the Ages tab so players see where the game is going. */
 export const FUTURE_AGES = []; // all eight eras of the master bundle are now built
 // each age's strategic resource joins its list of systems (0.11)
-for (const r of STRATEGIC) { const e = ERAS.find(x => x.id === r.era); if (e) (e.systems ??= []).push({ name: `${r.icon} ${r.name}`, tech: r.reveal, text: r.text, resource: true }); }
+for (const r of STRATEGIC) { const e = ERAS.find(x => x.id === r.era); if (e) (e.systems ??= []).push({ name: `${r.icon} ${r.name}`, tech: r.reveal, text: r.text, resource: true, ...(r.id === 'oil' ? { arrives: true } : {}) }); }
 export const ERA_BY_ID = Object.fromEntries(ERAS.map(e => [e.id, e]));
 export const CORE_BUILD_LAST_ERA = 'future';
 

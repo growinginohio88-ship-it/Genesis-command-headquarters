@@ -1,42 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { buildingCardArt } from '../honor-of-empires/web/src/ui/art.js';
 
-const cases = [
-  ['armory', './src/assets/buildings/armory_illustration.svg'],
-  ['media_network', './src/assets/buildings/media_network_illustration.svg'],
-  ['power_grid', './src/assets/buildings/power_grid_illustration.svg'],
-  ['proving_grounds', './src/assets/buildings/proving_grounds_illustration.svg'],
-  ['stock_exchange', './src/assets/buildings/stock_exchange_illustration.svg'],
-  ['war_college', './src/assets/buildings/war_college_illustration.svg'],
-  ['war_foundry', './src/assets/buildings/war_foundry_illustration.svg'],
-];
+// These seven buildings once showed a flat glyph, then a vector illustration. Phase 10.2 delivered paintings under
+// the original names, and those are the approved art now.
+const BUILDINGS = ['armory', 'media_network', 'power_grid', 'proving_grounds', 'stock_exchange', 'war_college', 'war_foundry'];
+const bytesOf = path => readFileSync(new URL(path.replace('./src/assets/', '../honor-of-empires/web/src/assets/'), import.meta.url));
 
-test('all seven former placeholder buildings resolve to finished illustrations', () => {
-  for (const [id, expected] of cases) {
-    assert.equal(buildingCardArt({ id, name: id }), expected, `${id} should use its approved subject-matched art`);
-  }
+test('all seven former placeholder buildings resolve to their painted card', () => {
+  for (const id of BUILDINGS) assert.equal(buildingCardArt({ id, name: id }), `./src/assets/buildings/${id}.webp`);
 });
 
-test('placeholder replacement routes do not point at the seven flat glyph files', () => {
-  const formerPlaceholders = [
-    'armory.webp', 'media_network.webp', 'power_grid.webp',
-    'proving_grounds.webp', 'stock_exchange.webp', 'war_college.webp', 'war_foundry.webp',
-  ];
-  for (const [id] of cases) {
-    assert.ok(!formerPlaceholders.some(file => buildingCardArt({ id, name: id }).endsWith(file)));
+test('the painted cards are full pictures, not the small flat glyphs they replaced', () => {
+  const seen = new Set();
+  for (const id of BUILDINGS) {
+    const bytes = bytesOf(buildingCardArt({ id, name: id }));
+    assert.equal(bytes.toString('latin1', 0, 4) + bytes.toString('latin1', 8, 12), 'RIFFWEBP', `${id} must be a WebP`);
+    assert.ok(bytes.length > 60000, `${id} must be a painting (${bytes.length} bytes)`);
+    seen.add(bytes.toString('base64', 0, 3000));
   }
-});
-
-test('all seven replacement SVGs are present, parseable vector assets with the approved 4:3 canvas', () => {
-  for (const [id, path] of cases) {
-    const relative = path.replace('./src/assets/', '../honor-of-empires/web/src/assets/');
-    const file = fileURLToPath(new URL(relative, import.meta.url));
-    assert.ok(existsSync(file), `${id} replacement asset should exist at ${path}`);
-    const svg = readFileSync(file, 'utf8');
-    assert.match(svg, /<svg[^>]+viewBox="0 0 1024 768"/, `${id} should use the 4:3 building master canvas`);
-    assert.match(svg, /<title>|aria-label=/, `${id} should include accessible identifying text`);
-  }
+  assert.equal(seen.size, BUILDINGS.length, 'each building has its own painting');
 });
