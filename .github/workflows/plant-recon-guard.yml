@@ -1,0 +1,67 @@
+name: Recon Guard specialist research
+
+on:
+  pull_request:
+    paths:
+      - "projects/PLANT_RECON/training/train_recon_guard.py"
+      - ".github/workflows/plant-recon-guard.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: recon-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  train-specialist:
+    if: github.head_ref == 'plant-recon/gpt-recon-guard' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OPENBLAS_NUM_THREADS: "2"
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CPU classifier dependencies
+        run: pip install --quiet numpy==2.2.6 scikit-learn==1.6.1
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-emb-*
+          path: emb
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - name: Train and independently evaluate specialist head
+        run: |
+          python3 projects/PLANT_RECON/training/train_recon_guard.py --manifest manifest --shards emb --registry projects/PLANT_RECON/data/safety/na_hazards.json --out guard-research --expected-shards 40
+      - name: Research evidence summary
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          r=json.load(open("guard-research/hazard_eval.json"))
+          print("## Research only — NOT approved for shipping")
+          print("Status:", r["status"])
+          print("Threshold:", r.get("threshold"))
+          print("Counts:", r.get("counts"))
+          print("Missing labels:", r.get("missing_labels"))
+          print("Held-out summary:", json.dumps({k:v for k,v in (r.get("held_out_test") or {}).items() if k!="by_label"}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recon-guard-specialist-research
+          path: guard-research/
+          retention-days: 30
+          if-no-files-found: error
