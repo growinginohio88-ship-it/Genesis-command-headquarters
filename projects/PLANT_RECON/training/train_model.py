@@ -46,7 +46,7 @@ def sha256(path):
 
 
 # ----------------------------------------------------------------------------------------- data
-def load(manifest, shards_dir):
+def load(manifest, shards_dir, include_aug=True):
     classes = list(csv.DictReader(open(os.path.join(manifest, "classes.csv"))))
     images = list(csv.DictReader(open(os.path.join(manifest, "images.csv"))))
     infos = [json.load(open(p)) for p in sorted(glob.glob(os.path.join(shards_dir, "**", "shard_*.json"), recursive=True))]
@@ -57,7 +57,7 @@ def load(manifest, shards_dir):
     for p in sorted(glob.glob(os.path.join(shards_dir, "**", "shard_*.npz"), recursive=True)):
         z = np.load(p)
         idx.append(z["idx"]); sp.append(z["species"]); gt.append(z["gate"])
-        if "aug_idx" in z.files:
+        if include_aug and "aug_idx" in z.files:
             aidx.append(z["aug_idx"]); asp.append(z["aug_species"]); agt.append(z["aug_gate"])
     idx = np.concatenate(idx); sp = np.concatenate(sp); gt = np.concatenate(gt)
     order = np.argsort(idx)
@@ -152,6 +152,10 @@ def gate_kind(gp, minimum, margin):
 
 
 def simulate(P, gk, th, n, genus_of, family_of, kingdom_of, use_gate=True):
+    if len(P) > 2048:
+        parts = [simulate(P[i:i+2048], gk[i:i+2048], th, n, genus_of, family_of, kingdom_of, use_gate)
+                 for i in range(0, len(P), 2048)]
+        return torch.cat([p[0] for p in parts]), torch.cat([p[1] for p in parts])
     """Mirror EngineRecognizer.quickScan + AbstentionPolicy. Returns (kind, species_or_group index) per row.
     kind: 0 identified, 1 genus, 2 family, 3 inconclusive, 4 not-a-plant, 5 unsupported."""
     m = P.shape[0]
@@ -495,7 +499,7 @@ def main():
     torch.set_num_threads(os.cpu_count() or 4)
     report = collections.OrderedDict()
 
-    classes, images, idx, X, G, infos, aug = load(a.manifest, a.shards)
+    classes, images, idx, X, G, infos, aug = load(a.manifest, a.shards, include_aug=a.stage != "finish")
     n = len(classes)
     y, kingdom, split, role, true_taxon = labels_for(classes, images, idx)
     print(f"{len(idx):,} embedded images; {n} species classes", flush=True)
@@ -567,7 +571,7 @@ def main():
     gc.collect()
     if a.stage == "fit":
         return
-    Pva, Pte = probs(head, X[va]), probs(head, X[te])
+    Pva, Pte = probs(head, X[va], batch=1024), probs(head, X[te], batch=1024)
 
     def gate_probs(x):
         lg = []
@@ -578,6 +582,8 @@ def main():
         return torch.cat(lg)
     GPva, GPte = gate_probs(G[va]), gate_probs(G[te])
     del X, G
+    if a.stage == "finish":
+        del state
     gc.collect()
 
     # gate thresholds: strictest minimum that keeps >= 98% of val plant/fungus photos passing with the right kingdom
@@ -594,8 +600,9 @@ def main():
     # ---- raw accuracy (no abstention) on held-out observers
     tgt_te = role[te] == "target"
     yt = torch.from_numpy(y[te][tgt_te])
-    P_t = Pte[torch.from_numpy(tgt_te)]
-    top5 = P_t[:, :n].topk(5, 1).indices
+    target_rows = np.flatnonzero(tgt_te)
+    top5 = torch.cat([Pte[target_rows[i:i+2048], :n].topk(5, 1).indices
+                      for i in range(0, len(target_rows), 2048)])
     raw = {
         "species_top1": float((top5[:, 0] == yt).float().mean()),
         "species_top3": float((top5[:, :3] == yt[:, None]).any(1).float().mean()),
@@ -632,14 +639,22 @@ def main():
         yv = torch.from_numpy(y[va])[tgt_va]
         scores = {}
         for eps in (1.0, 0.3, 0.1, 0.03, 0.01):
-            Pg = apply_geo(Pva, geo_weights(presence, cells_va, n, eps), n)
-            scores[eps] = float((Pg[tgt_va][:, :n].argmax(1) == yv).float().mean())
+            hits = total = 0
+            for i in range(0, len(Pva), 2048):
+                q = apply_geo(Pva[i:i+2048], geo_weights(presence, cells_va[i:i+2048], n, eps), n)
+                mask = tgt_va[i:i+2048]
+                hits += int((q[mask, :n].argmax(1) == torch.from_numpy(y[va][i:i+2048])[mask]).sum())
+                total += int(mask.sum())
+            scores[eps] = hits / max(1, total)
         geo_eps = max(scores, key=lambda e: (scores[e], e))
-        Wva = geo_weights(presence, cells_va, n, geo_eps)
-        Wte = geo_weights(presence, cells_te, n, geo_eps)
-        Pva_g, Pte_g = apply_geo(Pva, Wva, n), apply_geo(Pte, Wte, n)
-        Pt_g = Pte_g[torch.from_numpy(tgt_te)]
-        t5g = Pt_g[:, :n].topk(5, 1).indices
+        def geo_batched(P, cells):
+            out = torch.empty_like(P)
+            for i in range(0, len(P), 2048):
+                out[i:i+2048] = apply_geo(P[i:i+2048], geo_weights(presence, cells[i:i+2048], n, geo_eps), n)
+            return out
+        Pva_g, Pte_g = geo_batched(Pva, cells_va), geo_batched(Pte, cells_te)
+        t5g = torch.cat([Pte_g[target_rows[i:i+2048], :n].topk(5, 1).indices
+                         for i in range(0, len(target_rows), 2048)])
         report["geo_prior"] = {
             "cell_degrees": CELL_DEG, "min_neighbourhood_observations": 2, "val_top1_by_epsilon": scores, "epsilon": geo_eps,
             "test_species_top1_with_location": float((t5g[:, 0] == yt).float().mean()),
@@ -723,9 +738,9 @@ def main():
     # Save evaluation independently of converter success.
     with open(os.path.join(a.out, "eval_report_pre_export.json"), "w") as f:
         json.dump(report, f, indent=2, default=str)
-    del Pva, Pte, P_t
+    del Pva, Pte
     if presence:
-        del Pg, Wva, Wte, Pva_g, Pte_g, Pt_g
+        del Pva_g, Pte_g
     gc.collect()
     # ---- export
     import timm
