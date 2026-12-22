@@ -7,10 +7,17 @@ export const ARMY_CULTURES = Object.freeze(['woodland','mountain','plains','coas
 export const ARMY_ATLAS_PATH = './src/assets/map_armies/hoe-army-culture-atlas.webp';
 const CELL = 112;
 const layouts = [
-  { width: 144, height: 112, squad: 64, rows: [1,2], stepX: 55, stepY: 32 },
-  { width: 184, height: 144, squad: 62, rows: [3,3], stepX: 50, stepY: 40 },
-  { width: 224, height: 168, squad: 58, rows: [3,4,3], stepX: 48, stepY: 37 }
+  { width: 116, height: 116, squad: 108, rows: [1], stepX: 0, stepY: 0 },
+  { width: 182, height: 124, squad: 104, rows: [2], stepX: 70, stepY: 0 },
+  { width: 196, height: 164, squad: 102, rows: [1,2], stepX: 82, stepY: 50 }
 ];
+/** On-screen width of an army or fleet at 7x zoom, by strength. A small town is 22 wide and a capital 31, so troops always
+ *  read as smaller than the place they stand beside; both grow together as the map is brought closer. */
+export const ARMY_WIDTHS = Object.freeze([12, 14.5, 17]), FLEET_WIDTHS = Object.freeze([15, 17.5, 20]);
+export function armyMarkerWidth(tier, zoom, landRadiusPx = Infinity, naval = false) {
+  const base = (naval ? FLEET_WIDTHS : ARMY_WIDTHS)[tier === 2 ? 2 : tier === 1 ? 1 : 0] * Math.max(1, (Number(zoom) || 1) / 7);
+  return naval ? base : Math.min(base, Math.max(10, landRadiusPx * 0.52));
+}
 export function formationPlan(era, culture, tier) {
   const e = ARMY_ERAS.indexOf(era === 'world_wars' ? 'industrial' : era);
   const c = ARMY_CULTURES.indexOf(culture);
@@ -34,17 +41,10 @@ export function composeArmyFormation(atlas, era, culture, tier, relation = 'frie
   canvas.width=plan.width; canvas.height=plan.height;
   const ctx=canvas.getContext('2d'); if (!ctx) return null;
   ctx.imageSmoothingQuality='high';
-  // Paint rows from back to front. More troops, not inflated individual soldiers.
+  // Paint rows from back to front. The nation's own flag is added by the map, so the men carry no invented banner.
   for (const [x,y] of plan.positions) ctx.drawImage(atlas,plan.sx,plan.sy,CELL,CELL,x,y,plan.squad,plan.squad);
-  // A compact identification standard above the formation; relation ring/count are supplied by map_view.
-  const x=plan.width*0.5-8, y=5, flagW=33, flagH=22;
-  ctx.lineCap='round';ctx.strokeStyle='#382a1b';ctx.lineWidth=3;
-  ctx.beginPath();ctx.moveTo(x,y+2);ctx.lineTo(x,y+flagH+23);ctx.stroke();
-  ctx.strokeStyle='#c5a46b';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-.6,y+2);ctx.lineTo(x-.6,y+flagH+23);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(x,y+3);ctx.lineTo(x+flagW,y+5);ctx.lineTo(x+flagW-6,y+14);
-  ctx.lineTo(x+flagW,y+flagH);ctx.lineTo(x,y+flagH-1);ctx.closePath();
-  ctx.fillStyle=enemy?'#a93232':'#315c99';ctx.fill();ctx.strokeStyle='#d5bb7e';ctx.lineWidth=1.25;ctx.stroke();
-  ctx.fillStyle='#ead39a';ctx.beginPath();ctx.moveTo(x+13,y+9);ctx.lineTo(x+17,y+14);ctx.lineTo(x+13,y+19);ctx.lineTo(x+9,y+14);ctx.closePath();ctx.fill();
+  // figures this small need a little more light than the full-size paintings
+  if('globalCompositeOperation' in ctx){ctx.globalCompositeOperation='source-atop';ctx.fillStyle='rgba(255,232,190,.17)';ctx.fillRect(0,0,plan.width,plan.height);ctx.globalCompositeOperation='source-over';}
   canvas.spriteKey=key;canvas.isRTK13Army=true;
   if(cache.size>=144) cache.delete(cache.keys().next().value);
   cache.set(key,canvas);return canvas;

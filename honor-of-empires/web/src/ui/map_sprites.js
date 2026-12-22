@@ -7,6 +7,7 @@ import { MAP } from '../sim/world.js';
 import { peopleOfLand } from '../sim/transform.js';
 import { ATLAS } from './map_atlas.js';
 import { ARMY_ATLAS_PATH, composeArmyFormation } from './army_formations.js';
+import { clearPaper } from './sprite_ground.js';
 import { phase8SpritePath } from './phase8_sprite_manifest.js';
 import { isPhase8PackPath, phase8SpriteURL } from './phase8_sprite_pack.js';
 import { townCulture, townEra, townTier, townBadgePath, townOverlayPath } from './town_art.js';
@@ -247,13 +248,14 @@ export function trimmedSprite(img) {
   try {
     const w = img.width, h = img.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
-    const d = g.getImageData(0, 0, w, h).data;
+    const id = g.getImageData(0, 0, w, h), d = id.data;
+    const cleaned = clearPaper(id) > 0; if (cleaned) g.putImageData(id, 0, 0);   // white paper left around the cut-out
     let x0 = w, y0 = h, x1 = -1, y1 = -1;
     for (let y = 0; y < h; y++) for (let x = 0, i = y * w * 4 + 3; x < w; x++, i += 4) if (d[i] > 12) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    if (x1 >= 0 && (x1 - x0 + 1) * (y1 - y0 + 1) < 0.8 * w * h) {
+    if (x1 >= 0 && (cleaned || (x1 - x0 + 1) * (y1 - y0 + 1) < 0.8 * w * h)) {
       const pad = 2; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
       out = document.createElement('canvas'); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
-      out.getContext('2d').drawImage(img, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+      out.getContext('2d').drawImage(cv, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
       out.spriteKey = `${img.spriteKey || 'sprite'}|trim`;
     }
   } catch { out = null; }
