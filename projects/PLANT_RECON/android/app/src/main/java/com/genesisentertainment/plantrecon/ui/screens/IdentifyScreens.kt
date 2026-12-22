@@ -345,7 +345,7 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
             is RecognitionOutcome.InsufficientEvidence -> Text("The photo isn't clear enough to analyse. Try again using the tips above.")
             is RecognitionOutcome.DeepScanUnavailable -> Text(o.detail)
         }
-        val notices = container.safetyAdvisor?.forOutcome(report.outcome).orEmpty()
+        val notices = report.guardNotices ?: container.safetyAdvisor?.forOutcome(report.outcome).orEmpty()
         if (notices.isNotEmpty()) SafetyNoticeList(notices)
         report.unusedEvidence.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
 

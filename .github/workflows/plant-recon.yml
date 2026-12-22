@@ -68,6 +68,8 @@ jobs:
           python3 -m pip install --quiet numpy
           python3 -I training/test_decision_engine.py
           python3 -I training/test_leakage_audit.py
+          python3 -I data/tests/test_apply_catalog_hazards.py
+          python3 -I training/test_evaluate_guard_joint.py
 
       - name: Audit expanded safety on full catalog copy
         run: |

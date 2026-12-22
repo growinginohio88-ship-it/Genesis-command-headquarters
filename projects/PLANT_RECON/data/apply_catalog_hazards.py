@@ -4,12 +4,86 @@
 No new taxa, implied safety, or specialist approvals. Existing documented or
 expert-reviewed records stay intact. Only explicit same_as_genus entries may
 reuse genus warnings, never all species of a genus.
+
+Unmatched registry names are resolved only through verified catalog taxonomy:
+exact scientific name and rank, a documented orthographic alias, a unique
+hyphen/space equivalent accepted name, or a unique catalog synonym of the same
+rank. Common names are never used.
 """
 import collections
 import json
 import pathlib
+import re
 
 REGISTRY = pathlib.Path(__file__).resolve().parent / "safety" / "na_hazards.json"
+
+# Catalog accepted names that differ from the hazard registry only by verified orthography.
+VERIFIED_ALIASES = {
+    ("Atropa belladonna", "species"): (
+        "Atropa bella-donna",
+        "species",
+        "Linnaean binomial orthography; encyclopedia accepted name is Atropa bella-donna",
+    ),
+}
+
+
+def _norm_name(name):
+    return re.sub(r"[\s\-]+", "", name).casefold()
+
+
+def _table_exists(con, name):
+    return con.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
+    ).fetchone() is not None
+
+
+def resolve_catalog_taxon(con, name, rank):
+    """Return (taxon_id, method, accepted_name) or (None, reason, None)."""
+    rows = con.execute(
+        "SELECT taxon_id, scientific_name FROM taxon WHERE scientific_name=? AND rank=?",
+        (name, rank),
+    ).fetchall()
+    if len(rows) == 1:
+        return rows[0][0], "exact", rows[0][1]
+    if len(rows) > 1:
+        return None, "ambiguous_exact", None
+
+    alias = VERIFIED_ALIASES.get((name, rank))
+    if alias:
+        alias_rows = con.execute(
+            "SELECT taxon_id, scientific_name FROM taxon WHERE scientific_name=? AND rank=?",
+            (alias[0], alias[1]),
+        ).fetchall()
+        if len(alias_rows) == 1:
+            return alias_rows[0][0], "verified_alias", alias_rows[0][1]
+
+    target = _norm_name(name)
+    ortho = [
+        row for row in con.execute(
+            "SELECT taxon_id, scientific_name FROM taxon WHERE rank=?", (rank,)
+        )
+        if _norm_name(row[1]) == target
+    ]
+    if len(ortho) == 1:
+        return ortho[0][0], "orthography", ortho[0][1]
+    if len(ortho) > 1:
+        return None, "ambiguous_orthography", None
+
+    if _table_exists(con, "taxon_name"):
+        syn = con.execute(
+            "SELECT t.taxon_id, t.scientific_name, t.rank FROM taxon_name n "
+            "JOIN taxon t ON t.taxon_id=n.taxon_id "
+            "WHERE n.name=? AND n.kind='synonym'",
+            (name,),
+        ).fetchall()
+        syn = [row for row in syn if row[2] == rank]
+        ids = {row[0] for row in syn}
+        if len(ids) == 1:
+            return syn[0][0], "catalog_synonym", syn[0][1]
+        if len(ids) > 1:
+            return None, "ambiguous_synonym", None
+
+    return None, "absent_from_catalog", None
 
 
 def apply_hazards(con, registry=None):
@@ -20,17 +94,21 @@ def apply_hazards(con, registry=None):
         raise ValueError("duplicate hazard registry entry")
     stats = collections.Counter()
     unmatched = []
+    resolved = []
     hazard_id = con.execute("SELECT COALESCE(MAX(hazard_id), 0) FROM hazard").fetchone()[0]
-    # Stage only exact scientific-name + rank matches; never resolve by common name.
+    # Resolve through verified taxonomy only; never match by common name.
     for entry in registry["taxa"]:
         name, rank = entry["name"], entry["rank"]
-        rows = con.execute(
-            "SELECT taxon_id FROM taxon WHERE scientific_name=? AND rank=?",
-            (name, rank)).fetchall()
-        if len(rows) != 1:
-            unmatched.append({"name": name, "rank": rank, "matches": len(rows)})
+        tid, method, accepted = resolve_catalog_taxon(con, name, rank)
+        if tid is None:
+            unmatched.append({"name": name, "rank": rank, "matches": 0, "reason": method})
             continue
-        tid = rows[0][0]
+        if method != "exact":
+            resolved.append({
+                "registry_name": name, "rank": rank, "taxon_id": tid,
+                "accepted_name": accepted, "method": method,
+            })
+            stats["taxonomy_resolved"] += 1
         current = con.execute(
             "SELECT hazard_status, review_status FROM safety WHERE taxon_id=?", (tid,)).fetchone()
         if current and (current[0] != "not_assessed" or current[1] == "expert_reviewed"):
@@ -69,7 +147,8 @@ def apply_hazards(con, registry=None):
         stats["hazard_rows_added"] += len(entries)
     # No lookalike identification instructions imported here: qualified review pending.
     return {"registry_version": registry["version"], **dict(stats),
-            "unmatched": unmatched, "expert_approvals_added": 0}
+            "unmatched": unmatched, "taxonomy_resolutions": resolved,
+            "expert_approvals_added": 0}
 
 def stage_catalog(source, output, report_path):
     """Build a separate auditable catalog copy; never mutate the source."""
@@ -84,7 +163,8 @@ def stage_catalog(source, output, report_path):
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
         work = pathlib.Path(temp) / output.name
         shutil.copyfile(source, work)
-        with sqlite3.connect(work) as con:
+        con = sqlite3.connect(work)
+        try:
             con.execute("PRAGMA foreign_keys=ON")
             before = con.execute("SELECT COUNT(*) FROM safety").fetchone()[0]
             species = con.execute("SELECT COUNT(*) FROM taxon WHERE rank='species'").fetchone()[0]
@@ -96,6 +176,9 @@ def stage_catalog(source, output, report_path):
                 raise ValueError("database integrity failure")
             if species != con.execute("SELECT COUNT(*) FROM taxon WHERE rank='species'").fetchone()[0]:
                 raise ValueError("catalog species count changed")
+            con.commit()
+        finally:
+            con.close()
         report.update(species=species, safety_rows_before=before, safety_rows_after=after,
                       source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
                       output_sha256=hashlib.sha256(work.read_bytes()).hexdigest(),

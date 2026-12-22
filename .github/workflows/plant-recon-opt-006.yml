@@ -1,0 +1,248 @@
+name: Plant Recon Recon Guard joint evaluation
+
+# Reuses existing embeddings, trained heads and the research hazard head.
+# Does not retrain the recognition engine or ship specialist weights.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - plant-recon/pr-opt-006-safety
+    paths:
+      - "projects/PLANT_RECON/training/**"
+      - "projects/PLANT_RECON/data/**"
+      - ".github/workflows/plant-recon-opt-006.yml"
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: plant-recon-opt-006-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  joint-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet "torch<2.13" --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install --quiet numpy pillow scikit-learn
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-emb-*
+          path: emb
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-trained-heads
+          path: checkpoint
+          run-id: 51019384444
+          github-token: ${{ github.token }}
+      - name: Locate manifest and checkpoint
+        id: locate
+        run: |
+          MANIFEST=$(python3 - <<'PY'
+          from pathlib import Path
+          hits = list(Path("manifest").rglob("images.csv"))
+          assert hits, "training manifest images.csv missing"
+          print(hits[0].parent)
+          PY
+          )
+          echo "manifest=$MANIFEST" >> "$GITHUB_OUTPUT"
+          if [ ! -f checkpoint/heads.pt ]; then
+            FOUND=$(find checkpoint -name heads.pt | head -1)
+            mkdir -p checkpoint-flat
+            cp "$FOUND" checkpoint-flat/heads.pt
+            echo "checkpoint=checkpoint-flat" >> "$GITHUB_OUTPUT"
+          else
+            echo "checkpoint=checkpoint" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Materialize held-out scores from cached embeddings
+        run: python -u projects/PLANT_RECON/training/export_joint_holdout.py --manifest "${{ steps.locate.outputs.manifest }}" --shards emb --checkpoint "${{ steps.locate.outputs.checkpoint }}" --out holdout --version 1.0.1-recovery
+      - name: Reuse previously evaluated hazard head when the artifact is still available
+        id: guard
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: recon-guard-specialist-research
+          path: guard
+          run-id: 51004422973
+          github-token: ${{ github.token }}
+      - name: Fit research hazard head on cached embeddings if needed
+        run: |
+          if [ ! -f guard/hazard_eval.json ] && [ ! -f guard/*/hazard_eval.json ]; then
+            python -u projects/PLANT_RECON/training/train_recon_guard.py \
+              --manifest "${{ steps.locate.outputs.manifest }}" --shards emb \
+              --registry projects/PLANT_RECON/data/safety/na_hazards.json --out guard
+          fi
+          GUARD=$(python3 - <<'PY'
+          from pathlib import Path
+          hits = list(Path("guard").rglob("hazard_eval.json"))
+          assert hits, "hazard_eval.json missing"
+          print(hits[0].parent)
+          PY
+          )
+          echo "GUARD=$GUARD" >> "$GITHUB_ENV"
+          python3 projects/PLANT_RECON/training/export_guard_head.py --source "$GUARD" --out portable
+      - name: Joint primary and hazard evaluation
+        run: |
+          python -u projects/PLANT_RECON/training/evaluate_guard_joint.py \
+            --manifest "${{ steps.locate.outputs.manifest }}" \
+            --species-probs holdout/species_probs.npz \
+            --gate-probs holdout/gate_probs.npz \
+            --embeddings holdout/embeddings.npz \
+            --labels holdout/labels.json \
+            --hazard-head "$GUARD/hazard_head_research.npz" \
+            --hazard-eval "$GUARD/hazard_eval.json" \
+            --model-properties projects/PLANT_RECON/docs/pr-opt-005-evidence/model.properties \
+            --registry projects/PLANT_RECON/data/safety/na_hazards.json \
+            --out joint_eval.json
+      - name: Hazard overlay on a catalog copy
+        working-directory: projects/PLANT_RECON
+        run: |
+          python3 -I data/apply_catalog_hazards.py \
+            --db android/app/src/debug/assets/db/plant_recon_content.db \
+            --out build/safety-preview/plant_recon_content.db \
+            --report ../../hazard-overlay-report.json
+      - name: Publish measured summary
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          summary = Path(os.environ["GITHUB_STEP_SUMMARY"])
+          lines = ["# PR-OPT-006 measured joint evaluation", ""]
+          for name in ("holdout/dangerous_holdout_counts.json", "joint_eval.json", "hazard-overlay-report.json", "guard/hazard_eval.json"):
+              p = Path(name)
+              if not p.is_file():
+                  hits = list(Path(".").rglob(Path(name).name))
+                  p = hits[0] if hits else p
+              lines += [f"## {name}", ""]
+              if p.is_file():
+                  lines += ["```json", p.read_text(encoding="utf-8")[:20000], "```", ""]
+              else:
+                  lines += ["missing", ""]
+          summary.write_text("\n".join(lines) + "\n")
+          print("\n".join(lines)[:20000])
+          PY
+      - name: Record measured evidence
+        if: success()
+        run: |
+          mkdir -p projects/PLANT_RECON/docs/pr-opt-006-evidence
+          cp holdout/dangerous_holdout_counts.json projects/PLANT_RECON/docs/pr-opt-006-evidence/
+          cp joint_eval.json projects/PLANT_RECON/docs/pr-opt-006-evidence/
+          cp hazard-overlay-report.json projects/PLANT_RECON/docs/pr-opt-006-evidence/
+          GUARD_EVAL=$(find guard -name hazard_eval.json | head -1)
+          cp "$GUARD_EVAL" projects/PLANT_RECON/docs/pr-opt-006-evidence/hazard_eval.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add projects/PLANT_RECON/docs/pr-opt-006-evidence
+          if git diff --cached --quiet; then
+            echo "No evaluation docs to commit"
+          else
+            git commit -m "Plant Recon: record measured PR-OPT-006 joint safety evaluation."
+            git push origin HEAD:plant-recon/pr-opt-006-safety
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-opt-006-joint-evaluation
+          path: |
+            holdout/dangerous_holdout_counts.json
+            joint_eval.json
+            hazard-overlay-report.json
+            portable/
+          if-no-files-found: warn
+          retention-days: 90
+
+  shared-export:
+    needs: joint-eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet "torch<2.13" --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install --quiet "litert-torch==0.9.2" timm huggingface_hub safetensors pillow numpy scikit-learn --extra-index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-emb-*
+          path: emb
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-trained-heads
+          path: checkpoint
+          run-id: 51019384444
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-research-model-bundle
+          path: bundle
+          run-id: 51019384444
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-opt-006-joint-evaluation
+          path: joint
+      - name: Locate inputs
+        id: locate
+        run: |
+          MANIFEST=$(python3 - <<'PY'
+          from pathlib import Path
+          print(next(Path("manifest").rglob("images.csv")).parent)
+          PY
+          )
+          echo "manifest=$MANIFEST" >> "$GITHUB_OUTPUT"
+          if [ ! -f checkpoint/heads.pt ]; then
+            FOUND=$(find checkpoint -name heads.pt | head -1)
+            mkdir -p checkpoint-flat && cp "$FOUND" checkpoint-flat/heads.pt
+            echo "checkpoint=checkpoint-flat" >> "$GITHUB_OUTPUT"
+          else
+            echo "checkpoint=checkpoint" >> "$GITHUB_OUTPUT"
+          fi
+          BUNDLE=$(python3 - <<'PY'
+          from pathlib import Path
+          print(next(Path("bundle").rglob("species.tflite")).parent)
+          PY
+          )
+          echo "bundle=$BUNDLE" >> "$GITHUB_OUTPUT"
+      - name: Recreate research hazard arrays for shared export
+        run: |
+          python -u projects/PLANT_RECON/training/train_recon_guard.py \
+            --manifest "${{ steps.locate.outputs.manifest }}" --shards emb \
+            --registry projects/PLANT_RECON/data/safety/na_hazards.json --out guard
+      - name: Export shared research graph and measure parity
+        run: |
+          python -u projects/PLANT_RECON/training/export_shared_guard_run.py \
+            --manifest "${{ steps.locate.outputs.manifest }}" --shards emb \
+            --checkpoint "${{ steps.locate.outputs.checkpoint }}" \
+            --bundle "${{ steps.locate.outputs.bundle }}" \
+            --guard-dir guard --out shared --parity-images 120
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-opt-006-shared-research
+          path: shared/
+          if-no-files-found: warn
+          retention-days: 30

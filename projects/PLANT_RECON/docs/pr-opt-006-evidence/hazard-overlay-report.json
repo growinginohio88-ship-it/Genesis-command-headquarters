@@ -1,0 +1,62 @@
+{
+  "registry_version": "2026.12.19-na1",
+  "hazard_taxa_added": 32,
+  "hazard_rows_added": 36,
+  "preserved_existing": 1,
+  "taxonomy_resolved": 1,
+  "unmatched": [
+    {
+      "name": "Toxicodendron rydbergii",
+      "rank": "species",
+      "matches": 0,
+      "reason": "absent_from_catalog"
+    },
+    {
+      "name": "Galerina",
+      "rank": "genus",
+      "matches": 0,
+      "reason": "absent_from_catalog"
+    },
+    {
+      "name": "Lepiota",
+      "rank": "genus",
+      "matches": 0,
+      "reason": "absent_from_catalog"
+    },
+    {
+      "name": "Gyromitra",
+      "rank": "genus",
+      "matches": 0,
+      "reason": "absent_from_catalog"
+    },
+    {
+      "name": "Chlorophyllum molybdites",
+      "rank": "species",
+      "matches": 0,
+      "reason": "absent_from_catalog"
+    },
+    {
+      "name": "Omphalotus",
+      "rank": "genus",
+      "matches": 0,
+      "reason": "absent_from_catalog"
+    }
+  ],
+  "taxonomy_resolutions": [
+    {
+      "registry_name": "Atropa belladonna",
+      "rank": "species",
+      "taxon_id": "atropa_bella_donna",
+      "accepted_name": "Atropa bella-donna",
+      "method": "verified_alias"
+    }
+  ],
+  "expert_approvals_added": 0,
+  "species": 61506,
+  "species_after": 61506,
+  "safety_rows_before": 13,
+  "safety_rows_after": 45,
+  "integrity": "ok",
+  "fk": [],
+  "shipping_approved": false
+}
