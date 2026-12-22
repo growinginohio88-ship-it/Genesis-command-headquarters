@@ -790,9 +790,13 @@ def main():
         android = (Path(HERE).parent / "android").resolve()
         if dest == bundle or bundle in dest.parents or dest == android or android in dest.parents:
             raise ValueError("Research output must be outside the release bundle and Android tree")
-        from export_shared_guard import export_research
+        from export_shared_guard import export_research, paired_guard_benchmark
         export_research(snet, pairs, sp_path, infos[0]["species_weights_sha256"],
                         a.guard_artifact_dir, dest, to_tflite, quantize_int8, Lite)
+        paired = paired_guard_benchmark(a.guard_artifact_dir, classes, X[te], y[te],
+                                        role[te], k_te, p_te,
+                                        lambda k, p: outcome_metrics(k, p, y[te], n, genus_of, family_of, role[te]))
+        (dest / "paired_eval.json").write_text(json.dumps(paired, indent=2, allow_nan=False))
 
     # ---- device acceptance set: held-out-observer test photos, checksummed now so the emulator test is locked
     dev_rows = []
