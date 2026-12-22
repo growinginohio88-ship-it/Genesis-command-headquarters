@@ -56,25 +56,25 @@
     "val": 6178,
     "test": 8493
   },
-  "threshold": 0.73,
+  "threshold": 0.7000000000000001,
   "validation": {
     "hazard_catalog_flags": {
       "n": 643,
-      "alerts": 592,
-      "alert_rate": 0.9206842923794712,
+      "alerts": 594,
+      "alert_rate": 0.9237947122861586,
       "top1": 0.8942457231726283
     },
     "other_catalog_targets_not_certified_safe": {
       "n": 4000,
-      "alerts": 347,
-      "alert_rate": 0.08675,
-      "top1": 0.47775
+      "alerts": 381,
+      "alert_rate": 0.09525,
+      "top1": 0.47925
     },
     "unsupported": {
       "n": 1049,
-      "alerts": 82,
-      "alert_rate": 0.07816968541468065,
-      "top1": 0.45090562440419446
+      "alerts": 87,
+      "alert_rate": 0.08293612964728313,
+      "top1": 0.45281220209723544
     },
     "non_target": {
       "n": 486,
@@ -91,15 +91,15 @@
       },
       "__other_catalog_target__": {
         "n": 4000,
-        "alerts": 347,
-        "alert_rate": 0.08675,
-        "top1": 0.47775
+        "alerts": 381,
+        "alert_rate": 0.09525,
+        "top1": 0.47925
       },
       "__unsupported__": {
         "n": 1049,
-        "alerts": 82,
-        "alert_rate": 0.07816968541468065,
-        "top1": 0.45090562440419446
+        "alerts": 87,
+        "alert_rate": 0.08293612964728313,
+        "top1": 0.45281220209723544
       },
       "genus:Aconitum": {
         "n": 22,
@@ -109,8 +109,8 @@
       },
       "genus:Amanita": {
         "n": 100,
-        "alerts": 95,
-        "alert_rate": 0.95,
+        "alerts": 96,
+        "alert_rate": 0.96,
         "top1": 0.98
       },
       "genus:Angelica": {
@@ -193,8 +193,8 @@
       },
       "genus:Veratrum": {
         "n": 24,
-        "alerts": 23,
-        "alert_rate": 0.9583333333333334,
+        "alerts": 24,
+        "alert_rate": 1.0,
         "top1": 0.9583333333333334
       },
       "species:Chlorophyllum molybdites": {
@@ -316,21 +316,21 @@
   "held_out_test": {
     "hazard_catalog_flags": {
       "n": 911,
-      "alerts": 848,
-      "alert_rate": 0.9308452250274424,
+      "alerts": 850,
+      "alert_rate": 0.9330406147091108,
       "top1": 0.8990120746432492
     },
     "other_catalog_targets_not_certified_safe": {
       "n": 4000,
-      "alerts": 318,
-      "alert_rate": 0.0795,
-      "top1": 0.46175
+      "alerts": 339,
+      "alert_rate": 0.08475,
+      "top1": 0.4615
     },
     "unsupported": {
       "n": 1873,
-      "alerts": 161,
-      "alert_rate": 0.08595835557928456,
-      "top1": 0.44634276561665776
+      "alerts": 170,
+      "alert_rate": 0.09076348104644955,
+      "top1": 0.4458088627869728
     },
     "non_target": {
       "n": 1709,
@@ -347,15 +347,15 @@
       },
       "__other_catalog_target__": {
         "n": 4000,
-        "alerts": 318,
-        "alert_rate": 0.0795,
-        "top1": 0.46175
+        "alerts": 339,
+        "alert_rate": 0.08475,
+        "top1": 0.4615
       },
       "__unsupported__": {
         "n": 1873,
-        "alerts": 161,
-        "alert_rate": 0.08595835557928456,
-        "top1": 0.44634276561665776
+        "alerts": 170,
+        "alert_rate": 0.09076348104644955,
+        "top1": 0.4458088627869728
       },
       "genus:Aconitum": {
         "n": 39,
@@ -395,8 +395,8 @@
       },
       "genus:Delphinium": {
         "n": 125,
-        "alerts": 117,
-        "alert_rate": 0.936,
+        "alerts": 118,
+        "alert_rate": 0.944,
         "top1": 0.952
       },
       "genus:Digitalis": {
@@ -533,8 +533,8 @@
       },
       "species:Solanum dulcamara": {
         "n": 9,
-        "alerts": 8,
-        "alert_rate": 0.8888888888888888,
+        "alerts": 9,
+        "alert_rate": 1.0,
         "top1": 0.8888888888888888
       },
       "species:Toxicodendron diversilobum": {
