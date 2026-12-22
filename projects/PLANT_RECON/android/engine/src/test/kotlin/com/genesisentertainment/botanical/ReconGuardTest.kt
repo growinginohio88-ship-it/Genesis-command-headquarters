@@ -87,4 +87,43 @@ class ReconGuardTest {
         assertTrue(e.guarded.coverage!! < e.baseline.coverage!!)
         assertNull(e.guarded.unsupportedFalseIdRate)
     }
+
+    @Test fun scannerCapturesHazardEvidenceBeforeCandidateTruncationWithoutExtraInference() {
+        val (factory, made) = Fixtures.factory(floatArrayOf(.05f, .01f, .01f, 0f, .90f, .02f, .01f))
+        val load = ModelLoader.load(Fixtures.assets(), Fixtures.taxonomy, Fixtures.db, factory)
+        val manifest = (load as ModelLoadResult.Ready).model.manifest
+        val thresholds = GuardThresholds(manifest.modelSha256, manifest.labelMapSha256, null,
+            .04f, null, "synthetic test only")
+        val delegate = EngineRecognizer.create(load, Fixtures.taxonomy, guardThresholds = thresholds)
+        val scanner = GuardedRecognizer(delegate, guard)
+        val report = scanner.quickScan(com.genesisentertainment.botanical.evidence.EvidenceImage(Fixtures.checkerboard()))
+        assertTrue(report.outcome is RecognitionOutcome.Inconclusive)
+        assertTrue(report.guardNotices!!.any { it.relatedTaxon == id("conium_maculatum") })
+        assertEquals(1, made()!!.calls)
+        assertNull(report.guardEvidence)
+    }
+
+    @Test fun staleThresholdIdentityNeverEnablesRawEvidence() {
+        val (factory, _) = Fixtures.factory(floatArrayOf(.05f, .01f, .01f, 0f, .90f, .02f, .01f))
+        val load = ModelLoader.load(Fixtures.assets(), Fixtures.taxonomy, Fixtures.db, factory)
+        val manifest = (load as ModelLoadResult.Ready).model.manifest
+        val thresholds = GuardThresholds("0".repeat(64), manifest.labelMapSha256, null, .04f, null, "synthetic")
+        val report = EngineRecognizer.create(load, Fixtures.taxonomy, guardThresholds = thresholds)
+            .quickScan(com.genesisentertainment.botanical.evidence.EvidenceImage(Fixtures.checkerboard()))
+        assertNull(report.guardEvidence)
+        assertTrue(report.outcome is RecognitionOutcome.Identified)
+    }
+
+    @Test fun specialistIsNotRunOnRejectedOrLowQualityScan() {
+        val (factory, _) = Fixtures.factory(floatArrayOf(0f,0f,0f,0f,0f,1f,0f))
+        val load = ModelLoader.load(Fixtures.assets(), Fixtures.taxonomy, Fixtures.db, factory)
+        var calls = 0
+        val scanner = GuardedRecognizer(EngineRecognizer.create(load, Fixtures.taxonomy), guard,
+            GuardSpecialist { calls++; hemlock() })
+        val rejected = scanner.quickScan(com.genesisentertainment.botanical.evidence.EvidenceImage(Fixtures.checkerboard()))
+        assertEquals(RecognitionOutcome.NotAPlant, rejected.outcome)
+        val low = scanner.quickScan(com.genesisentertainment.botanical.evidence.EvidenceImage(Fixtures.flat(rgb=0x050505)))
+        assertTrue(low.outcome is RecognitionOutcome.InsufficientEvidence)
+        assertEquals(0, calls)
+    }
 }
