@@ -87,7 +87,7 @@ jobs:
           const report={routes:routes.length,manifest_or_helper_disagreements:mismatches,missing,selected:[...new Set(routes.map(r=>r.actual))].sort(),note:'Manifest disagreements are precedence review candidates; intentional overrides may be newer or approved. Resolver execution is not full device screenshot proof.'};
           writeFileSync('media-audit-evidence/live-art-routes.json',JSON.stringify({...report,details:routes},null,2)+'\n');
           console.log(JSON.stringify({...report,selected:report.selected.length},null,2));
-          if(missing.length)process.exitCode=1;
+          if(missing.length||mismatches.length)process.exitCode=1;
           JS
       - name: Upload complete evidence
         if: always()
