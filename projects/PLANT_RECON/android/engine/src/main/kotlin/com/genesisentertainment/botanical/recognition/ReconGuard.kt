@@ -79,9 +79,10 @@ class ReconGuard(private val taxonomy: TaxonomyRepository, private val safety: S
             .distinctBy { it.taxonId }
         // A recognition class missing from the encyclopedia cannot inherit a catalog warning.
         // Treat that gap as uncertain rather than dropping the candidate silently.
-        val missingCatalog = rawCandidates.filter { taxonomy.taxon(it.taxonId) == null }
-        val all = rawCandidates.filter { taxonomy.taxon(it.taxonId) != null }
-        val hazards = all.flatMap { candidate -> hazardNotices(candidate.taxonId) } +
+        // Cache only within this scan: no stale catalog data or retained photos.
+        val (missingCatalog, all) = rawCandidates.partition { taxonomy.taxon(it.taxonId) == null }
+        val hazardByTaxon = all.associate { it.taxonId to hazardNotices(it.taxonId) }
+        val hazards = all.flatMap { candidate -> hazardByTaxon.getValue(candidate.taxonId) } +
             missingCatalog.map { candidate ->
                 SafetyNotice(
                     NoticeLevel.WARNING, NoticeKind.NO_SAFETY_DATA,
@@ -91,13 +92,13 @@ class ReconGuard(private val taxonomy: TaxonomyRepository, private val safety: S
             }
         val identified = baseline as? RecognitionOutcome.Identified
         val conflictingHazards = all.filter { it.taxonId != identified?.primary?.taxonId &&
-            hazardNotices(it.taxonId).isNotEmpty() } +
+            hazardByTaxon.getValue(it.taxonId).isNotEmpty() } +
             missingCatalog.filter { it.taxonId != identified?.primary?.taxonId }
         // Do not compare numeric scores across models, or put a new species into the
         // recognition result from a safety-only model. Withholding is deliberately conservative.
         val aggregateAlert = specialistEvidence?.aggregateHazardAlert == true
         val withheld = identified != null && (conflictingHazards.isNotEmpty() ||
-            (aggregateAlert && hazardNotices(identified.primary.taxonId).isEmpty()))
+            (aggregateAlert && hazardByTaxon[identified.primary.taxonId].orEmpty().isEmpty()))
         val outcome = if (withheld && identified != null)
             RecognitionOutcome.Inconclusive(listOf(identified.primary) + identified.alternatives)
         else baseline

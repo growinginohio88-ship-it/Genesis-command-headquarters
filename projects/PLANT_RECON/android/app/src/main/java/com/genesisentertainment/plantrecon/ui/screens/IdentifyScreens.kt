@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -96,9 +97,12 @@ private suspend fun addPhoto(container: AppContainer, bitmap: Bitmap, organ: Org
         val previous = container.session.photos.value
         val next = (previous + SessionPhoto(file, image, organ)).takeLast(MAX_PHOTOS)
         val retained = next.mapTo(HashSet()) { it.file }
-        container.session.photos.value = next
-        previous.filter { it.file !in retained }.forEach { container.photos.delete(it.file) }
+        val prior = container.session.lastReport.value
+        val retry = prior?.outcome is RecognitionOutcome.Inconclusive || prior?.outcome is RecognitionOutcome.GroupLevel
         container.session.lastReport.value = null
+        container.session.photos.value = next
+        container.session.pendingAutoScan.value = if (retry && next.size >= 2) ScanMode.DEEP else ScanMode.QUICK
+        previous.filter { it.file !in retained }.forEach { container.photos.delete(it.file) }
     } catch (e: Exception) {
         savedFile?.let { container.photos.delete(it) }
         throw e
@@ -112,6 +116,7 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
     val scope = rememberCoroutineScope()
     val photos by container.session.photos.collectAsState()
     val report by container.session.lastReport.collectAsState()
+    val pendingAutoScan by container.session.pendingAutoScan.collectAsState()
     val organ by container.session.organ.collectAsState()
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -142,7 +147,7 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
     }
 
     fun scan(mode: ScanMode) = scope.launch {
-        val scanPhotos = photos.toList()
+        val scanPhotos = container.session.photos.value.toList()
         if (busy || scanPhotos.isEmpty()) return@launch
         busy = true
         message = null
@@ -177,6 +182,14 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
         }
     }
 
+
+    LaunchedEffect(pendingAutoScan, busy, photos.lastOrNull()?.file) {
+        val mode = pendingAutoScan
+        if (mode != null && !busy && photos.isNotEmpty()) {
+            container.session.pendingAutoScan.value = null
+            scan(mode)
+        }
+    }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ScreenHeading("Identify")
@@ -240,6 +253,7 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
                 }
                 TextButton(onClick = {
                     photos.forEach { container.photos.delete(it.file) }
+                    container.session.pendingAutoScan.value = null
                     container.session.photos.value = emptyList()
                     container.session.lastReport.value = null
                 }) { Text("Start over") }
@@ -253,11 +267,11 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
                 ) { Text("Deep Scan") }
             }
             if (!modelAvailable) StatusTag("Deep Scan unavailable: no recognition model in this build", warning = true)
-            else if (photos.size < 2) Text("Deep Scan combines 2-$MAX_PHOTOS photos of different parts.", style = MaterialTheme.typography.bodySmall)
+            else if (photos.size < 2) Text("If we're not sure, take another photo of a different part. We'll compare both.", style = MaterialTheme.typography.bodySmall)
         } else {
             Text("Fill the frame with one plant part in good light. Add more photos of other parts for Deep Scan.", style = MaterialTheme.typography.bodyMedium)
         }
-        if (busy) Text("Working...", style = MaterialTheme.typography.bodyMedium)
+        if (busy) Text("Checking your photo...", style = MaterialTheme.typography.bodyMedium)
         report?.let { ResultCard(container, it, onOpenProfile, onPremium) }
         ManualEvidenceCard(onBrowseEvidence)
     }
@@ -336,7 +350,8 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
                 o.contributors.forEach { c -> TextButton(onClick = { onOpenProfile(c.taxonId.value) }) { Text(name(c)) } }
             }
             is RecognitionOutcome.Inconclusive -> {
-                Text("No confident identification.", style = MaterialTheme.typography.titleMedium)
+                Text("Not sure yet.", style = MaterialTheme.typography.titleMedium)
+                Text("Take another clear photo of the same plant from a different angle or show a different part. Stay a safe distance away.")
                 if (o.possibilities.isNotEmpty()) Text("Possibilities to compare (not an identification):")
                 o.possibilities.forEach { c -> TextButton(onClick = { onOpenProfile(c.taxonId.value) }) { Text(name(c)) } }
             }

@@ -18,6 +18,7 @@ class ResearchHazardHead private constructor(
     private val weights: Array<FloatArray>,
     private val bias: FloatArray,
 ) {
+    private val hazardColumns = BooleanArray(labels.size) { labels[it] !in SPECIAL }
     data class Result(val alert: Boolean, val aggregateScore: Double, val topLabel: String)
 
     fun evaluate(embedding: FloatArray, embeddingBackboneSha256: String): Result {
@@ -31,9 +32,15 @@ class ResearchHazardHead private constructor(
         }
         require(logits.all { it.isFinite() })
         val top = logits.indices.maxBy { logits[it] }
-        val p = logits.map { exp(it - logits[top]) }
-        val denom = p.sum()
-        val hazardScore = labels.indices.filter { labels[it] !in SPECIAL }.sumOf { p[it] } / denom
+        // Same stable softmax and threshold, without boxed probability lists or index filtering.
+        var denom = 0.0
+        var hazardMass = 0.0
+        for (i in logits.indices) {
+            val p = exp(logits[i] - logits[top])
+            denom += p
+            if (hazardColumns[i]) hazardMass += p
+        }
+        val hazardScore = hazardMass / denom
         return Result(hazardScore >= threshold, hazardScore, labels[top])
     }
 
