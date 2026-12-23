@@ -33,7 +33,16 @@ object ContentDatabase {
             if (!target.exists() || !marker.exists() || marker.readText().trim() != expectedSha) {
                 val tmp = File(dir, "$fileName.tmp")
                 context.assets.open("$ASSET_DIR/$fileName").use { input -> tmp.outputStream().use { input.copyTo(it) } }
-                val actual = ModelLoader.sha256Hex(tmp.readBytes())
+                val digest = java.security.MessageDigest.getInstance("SHA-256")
+                tmp.inputStream().use { input ->
+                    val buf = ByteArray(65536)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        digest.update(buf, 0, n)
+                    }
+                }
+                val actual = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
                 if (actual != expectedSha) {
                     tmp.delete()
                     return ContentDbState.Failed("Bundled database failed its integrity check.")

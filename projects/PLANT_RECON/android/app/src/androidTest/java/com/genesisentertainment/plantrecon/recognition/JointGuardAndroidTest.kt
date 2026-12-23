@@ -15,13 +15,16 @@ import org.junit.runner.RunWith
 class JointGuardAndroidTest {
     @Test fun actualJointBundleLoadsAndScansOffline() {
         val inst = InstrumentationRegistry.getInstrumentation()
-        val recognizer = AppContainer(inst.targetContext).recognizer
-        assertEquals("plant-recon-na-joint-010", recognizer.modelInfo?.modelId)
+        val container = AppContainer(inst.targetContext)
+        val recognizer = container.recognizer
+        assertTrue(requireNotNull(container.data).speciesCount() >= 61506)
+        assertEquals("plant-recon-na-joint-013", recognizer.modelInfo?.modelId)
         assertTrue(recognizer.modelInfo?.researchOnly == true)
         val assets = inst.context.assets
         val names = requireNotNull(assets.list("joint-photos"))
         assertTrue(names.size >= 4)
         var inferred = 0
+        var hazardSignals = 0
         for (name in names) {
             val bitmap = assets.open("joint-photos/$name").use { BitmapFactory.decodeStream(it) }
             val report = try { recognizer.quickScan(EvidenceImage(PhotoStore.toRgbImage(bitmap))) }
@@ -30,7 +33,9 @@ class JointGuardAndroidTest {
             assertFalse(report.outcome is RecognitionOutcome.Identified)
             assertNotNull(report.guardNotices)
             if (report.inferenceMillis != null) inferred++
+            if (name.startsWith("hazard-") && report.guardHazardSignal) hazardSignals++
         }
         assertTrue("No actual inference completed", inferred > 0)
+        assertTrue("No positive Guard signal on reference alert photos", hazardSignals > 0)
     }
 }

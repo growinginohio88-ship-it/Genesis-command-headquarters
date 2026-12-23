@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 from ai_edge_litert.interpreter import Interpreter
 from compression_benchmark import quantize, sample, download
+from joint_catalog import integrate
 
 PRIMARY = "ea9997fb474c70ae81377197e8a1fce86be0aa59d8a32bbf333c8851e6fba07f"
 GATE = "79a25d552d7e1944455b05f215221f94b9ff485c4fcd9c53376281b367f647a0"
@@ -137,43 +138,28 @@ def main():
     (a.out/"heldout.json").write_text(json.dumps(final,indent=2))
     assert passes(final), "selected graph failed held-out Guard/species parity; no APK"
     db=a.app/"src/debug/assets/db/plant_recon_content.db"
-    con=sqlite3.connect(db)
-    ids={r[0]:r[1] for r in con.execute("SELECT taxon_id,scientific_name FROM taxon")}
-    byname={}
-    for taxon,name in ids.items():
-        byname.setdefault(name,[]).append(taxon)
     props=properties(a.properties)
     labels=one(a.bundle,"labels.tsv")
     assert sha(labels)==props["labels.sha256"] and props["model.sha256"]==PRIMARY
     out=a.app/"src/debug/assets/research-genesis"
     shutil.rmtree(out,ignore_errors=True)
     out.mkdir(parents=True)
-    lines=labels.read_text().splitlines()
-    version=props["labels.version"]+"-joint010"
-    rewritten=["#plant-recon-labelmap format=1 version="+version]
-    missing=[]
-    for line in lines[1:]:
-        if not line or line.startswith("#"): continue
-        i,name,target=line.split("\t")
-        assert int(i)==len(rewritten)-1
-        if target.startswith("taxon:"):
-            key=target[6:]
-            if ids.get(key)!=name:
-                keys=byname.get(name,[])
-                if len(keys)==1: target="taxon:"+keys[0]
-                else:
-                    target="unsupported"
-                    missing.append(name)
-        rewritten.append("\t".join((i,name,target)))
-    assert len(rewritten)==n+1
-    assert len(missing)<n//10, "catalog mapping coverage too low"
-    (out/"labels.tsv").write_text("\n".join(rewritten)+"\n")
+    version=props["labels.version"]+"-joint013"
+    rewritten,catalog=integrate(db,classes,labels,a.out/"catalog-mapping.json")
+    assert len(rewritten)==n
+    missing=catalog["unsupported"]
+    (out/"labels.tsv").write_text("#plant-recon-labelmap format=1 version="+version+"\n"+"\n".join(rewritten)+"\n")
+    db_props=db.parent/"db.properties"
+    dp=properties(db_props)
+    dp["db.sha256"]=sha(db)
+    dp["db.dataVersion"]+="+joint-research-013"
+    db_props.write_text("".join(f"{k}={v}\n" for k,v in dp.items()))
     shutil.copy2(selected,out/"species.tflite")
     shutil.copy2(gate,out/"gate.tflite")
     shutil.copy2(head,out/"hazard_head.prgh")
     for k in list(props):
         if k.startswith(("geo.","support.")): del props[k]
-    props.update({"model.id":"plant-recon-na-joint-010","model.version":"1.0.1-joint-research",
+    props.update({"model.id":"plant-recon-na-joint-013","model.version":"1.0.1-joint-013-research",
         "model.sha256":sha(selected),"gate.sha256":sha(gate),"labels.version":version,
         "labels.sha256":sha(out/"labels.tsv"),"quantization":variant+" shared; gate FP16",
         "production.eligible":"false","production.license_reviewed":"false"})
@@ -181,7 +167,7 @@ def main():
     report=dict(final, research_only=True,shipping_allowed=False,selected_variant=variant,
         selected_sha256=sha(selected),gate_sha256=sha(gate),labels_sha256=sha(out/"labels.tsv"),
         guard_head_sha256=HEAD,backbone_sha256=BACKBONE,primary_output_size=n,
-        baseline_sha256=PRIMARY,unmapped_taxa=missing,source_graph_timing=fulltime,
+        baseline_sha256=PRIMARY,catalog_sha256=sha(db),catalog_species=catalog["staged_species"],unmapped_taxa=missing,source_graph_timing=fulltime,
         model_bytes=selected.stat().st_size+gate.stat().st_size+head.stat().st_size,
         limitations="Sample parity only; no release approval. No support head in source recovery model; optional geo prior omitted for this joint test.")
     (out/"joint_eval.json").write_text(json.dumps(report,indent=2))
