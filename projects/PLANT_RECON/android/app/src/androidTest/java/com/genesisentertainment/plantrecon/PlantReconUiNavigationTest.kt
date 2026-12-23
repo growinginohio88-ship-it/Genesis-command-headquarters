@@ -3,6 +3,9 @@ package com.genesisentertainment.plantrecon
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -28,7 +31,7 @@ class PlantReconUiNavigationTest {
         compose.onNodeWithText("Coverage varies by group", substring = true).performScrollTo().assertIsDisplayed()
 
         listOf("Home", "Identify", "Doctor", "Browse", "Journal").forEach { label ->
-            compose.onNodeWithText(label).assertIsDisplayed()
+            compose.onNode(hasText(label) and hasAnyAncestor(hasTestTag("main-bottom-navigation"))).assertIsDisplayed()
         }
     }
 
