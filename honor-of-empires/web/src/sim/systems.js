@@ -6,7 +6,7 @@ import { stabilityBreakdown } from './administration.js';
 import { applyVictoryCheck, victoryRace } from './victory.js';
 import { townsOnCapture, townsOnRaid, governTowns } from './towns.js';
 import { advanceReligion, runReligiousAction, religiousUnity, ensureReligionState, religionPressure, updateFaithHeads, aiReligionR07 } from './religion.js';
-import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultipliers, setAirMission, setIndustrialDoctrine, preferredLandDoctrine, landDoctrineScore } from './warfare_24.js';
+import { buyMaterials, MATERIALS, AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultipliers, setAirMission, setIndustrialDoctrine, preferredLandDoctrine, landDoctrineScore } from './warfare_24.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost, staffAiCommands, staffFrontCommands, releaseFrontCommander, frontCommandMultiplier } from './command_structure.js';
 import { GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply, refreshArmySupply } from './war_depth.js';
@@ -19,6 +19,7 @@ import { advancePiracy } from './piracy.js';
 import { airDefenceAt, flakCanReach, flakLossShare, noteAirDefenceFire } from './air_defence.js';
 import { buildFieldWork, quoteFieldWork, fieldWorkTier, FIELD_WORK_BY_ID, noteBombardment } from './field_works.js';
 import { aiStrikes, launchSitePlace } from './bombardment.js';
+import { advanceProsperity, updateArmsScale, aiBuysMaterials } from './real_powers.js';
 import { setGalacticDoctrine, resolveOrbitalEngagements, orbitalPower } from './galactic_war.js';
 import { runCouncilAutomation, councilAutomationSkill } from './council_auto.js';
 import { authorizeAutomationOrder, automationCategory } from './automation_approval.js';
@@ -38,7 +39,7 @@ import { medianResearchEra, researchPointsPerTurn } from './research_pace.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '../data/faiths.js';
 import { MAP, terr, createCity, pushNews, makeCiv, eraStartConfig } from './world.js';
 import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
-import { nationAtWar, battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
+import { strategicIncome, nationAtWar, battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, sequenceOrders, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, zoneLinks, canalLinks, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet, armyLiftPersonnel, usedLiftPersonnel } from './sea.js';
 import { planAI, knownPower, strategicPriorities } from './ai.js';
@@ -196,6 +197,7 @@ function civilizationAndCityUpdates(s) {
   // stability
   const integrityCapacity=new Map();
   for (const id of civIds(s)) {const b=stabilityBreakdown(s,id);s.civilizations[id].stability=b.total;integrityCapacity.set(id,b.admin);}
+  advanceProsperity(s); updateArmsScale(s); aiBuysMaterials(s); // real economies and economies of scale (sim/real_powers.js)
   // Integrity is updated once per nation/turn, following the current stability calculation.
   const integrityLands=new Map();
   for(const t of Object.values(s.territories))if(t.owner){if(!integrityLands.has(t.owner))integrityLands.set(t.owner,[]);integrityLands.get(t.owner).push(t);}
@@ -1051,7 +1053,11 @@ export function governorChoose(s, t) {
     if (e.stone && (stock.stone || 0) < 120) v += 3;
     // Build 1.1: manpower, fuel plants and storage
     v += (e.manpowerPct || 0) / 10 * (pr.military || 0);
-    if (e.produce) v += 3 * (((pr.industry ?? 3) + (pr.military ?? 2)) / 5);
+    if (e.produce) {
+      const gap = Math.max(...Object.keys(e.produce).map(k => fuelGap(s, civId)[k] || 0));
+      if (b.upkeep && gap <= 0) return 0; // no point paying to make fuel nobody burns
+      v += (gap > 0 ? 3 + Math.min(40, 6 * gap) : 3) * (((pr.industry ?? 3) + (pr.military ?? 2)) / 5);
+    }
     if (e.fuelCap || e.storeCap) v += (pr.industry ?? 3) / 3;
     // extraction: mines, stud farms and refineries on a revealed deposit of the resource they double
     const dep = depositsOf(mt).filter(id => STRATEGIC_BY_ID[id].extract === b.id && knows(s, civId, STRATEGIC_BY_ID[id].reveal));
@@ -1098,7 +1104,7 @@ function keepsReserve(s, civId, cost) {
   const civ = s.civilizations[civId]; const st = s.resources[civId]; const reserve = civ.isPlayer ? ([.75,.60,.45,.35,.2,.1][civ.automationPolicy?.spending??3]??.35) : .25;
   // Build 1.1: an AI nation at war keeps materials and gold back for its armies before it builds
   const war = !civ.isPlayer && Object.entries(s.diplomacy).some(([k, r]) => r.status === 'war' && k.split('|').includes(civId));
-  const floor = war ? { stone: 150, gold: 200 } : {};
+  const floor = !civ.isPlayer && civ.arms?.own >= 0.1 ? { stone: 500, gold: 200 } : war ? { stone: 150, gold: 200 } : {}; // great powers keep materials for their forces in peace too
   return Object.entries(cost).every(([k, v]) => (st[k] - v) >= 0 && (st[k] - v) >= st[k] * reserve - 1 && (st[k] - v) >= (floor[k] || 0));
 }
 
@@ -2477,6 +2483,17 @@ function diplomacyUpdates(s) {
   saveRng(s, r);
 }
 
+/** What the nation's machines burn beyond what it makes and stands ready to make, worked out once a turn. */
+const fuelGaps = new WeakMap();
+function fuelGap(s, civId) {
+  let c = fuelGaps.get(s); if (!c || c.turn !== s.turn) fuelGaps.set(s, c = { turn: s.turn, by: {} });
+  if (!c.by[civId]) {
+    const { income, burn } = strategicIncome(s, civId), gap = c.by[civId] = {}; for (const k of Object.keys(burn)) gap[k] = burn[k] - (income[k] || 0);
+    for (const t of Object.values(s.territories)) if (t.owner === civId) for (const q of s.production?.[t.id]?.queue || []) for (const [k, n] of Object.entries((q.kind === 'building' && BUILDING_BY_ID[q.id]?.effects?.produce) || {})) gap[k] = (gap[k] || 0) - n;
+  }
+  return c.by[civId];
+}
+
 /* ---------- 11. calendar ---------- */
 function calendarAdvances(s) {
   const player = s.civilizations[s.playerCivilizationId];
@@ -2611,6 +2628,11 @@ function advanceAiEvolution(s) {
     }
     if (!civ.galacticDoctrine && known.includes('orbital_mechanics') && (st.influence || 0) >= 25) {
       setGalacticDoctrine(s, id, arch.galDoctrine || 'imperial_armada');
+    }
+    // a full treasury buys the materials its forces and works are waiting for
+    if (known.includes(MATERIALS.requires) && civ.arms) {
+      const income = realmYield(s, id).gold, room = Math.min(storeCap(s, id), 3000) - (st.stone || 0);
+      if (room > 200 && st.gold > income * 12) buyMaterials(s, id, 'stone', Math.max(1, Math.min(10, Math.floor(room / MATERIALS.lot), Math.floor((st.gold - income * 10) / 1500))), room);
     }
     if (known.includes('currency') && civ.shortages && (st.gold || 0) > 260) {
       for (const resId of Object.keys(civ.shortages)) {

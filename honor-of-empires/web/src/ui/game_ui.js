@@ -30,7 +30,7 @@ import { PEACE_CLAUSES, clauseCost, peaceBudget, annexableTerritories, evaluateP
 import { COVERT_OPS, covertOpCost, covertOpEligibility, spyBonus, spyNetwork, executeCovertOp } from '../sim/espionage.js';
 import { OP_STANCES } from '../data/sandbox_traits.js';
 import { GALACTIC_DOCTRINES, GALACTIC_OPS, orbitalPower, hasOrbitalSupremacy, hasActivePlanetaryShield, galacticOpCost, galacticOpEligibility, setGalacticDoctrine, executeGalacticOp } from '../sim/galactic_war.js';
-import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, strategicPurchaseCost, isDroneUnit, setAirMission, setIndustrialDoctrine, availableLandDoctrines } from '../sim/warfare_24.js';
+import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, strategicPurchaseCost, MATERIALS, materialsCost, buyMaterials, isDroneUnit, setAirMission, setIndustrialDoctrine, availableLandDoctrines } from '../sim/warfare_24.js';
 import { TECH_SYSTEM_UNLOCKS } from '../data/tech_unlocks.js';
 import { dispatchSfx, playShotCues, stopShots } from './sfx.js';
 import { rankDisplay, personRankDisplay, officerRankTitle, commanderRankFromGp } from './rank_badges.js';
@@ -54,7 +54,9 @@ import { COUNCIL_AUTO_DESC, isCouncilAuto, toggleCouncilAuto } from '../sim/coun
 import { adminCapacity } from '../sim/administration.js';
 import { automationRequests, urgentAutomationRequests, automationOverflow, automationPermissions, resolveAutomationRequest, resetAutomationPermission } from '../sim/automation_approval.js';
 import { FIELD_WORKS, fieldWorkTier, buildFieldWork, quoteFieldWork, armyArtilleryPower, barrageTargets, BOMBARD_TECH } from '../sim/field_works.js';
-import { strikeReach, strikeEstimate, strikeTarget, missilesOf, missileCost, MISSILE_BY_ID, wingsOf, DRONE_BY_ID, dronesOf, carriesDrones } from '../sim/bombardment.js';
+import { fuelContractsHtml, forcesHtml, missileStoreHtml } from './forces_panel.js';
+import { arsenalOf } from '../sim/real_powers.js';
+import { strikeReach, strikeEstimate, strikeTarget, missilesOf, launchCost, seriesOffer, canBuildSeries, MISSILE_BY_ID, wingsOf, DRONE_BY_ID, dronesOf, carriesDrones } from '../sim/bombardment.js';
 import { shotCues } from './bombard_fx.js';
 import { developmentShare } from '../data/spending.js';
 import { refreshFronts, renderFrontBar, frontsSection, frontAction, startFront, showFront, setObjective, armyFrontActions, joinFront, leaveFront } from './front_command.js';
@@ -672,7 +674,7 @@ export class GameUI {
       else if (o.type === 'research') this.playCue('research', curEra);
       else if (o.type === 'army_move' || o.type === 'form_army' || o.type === 'merge_armies' || o.type === 'split_army') this.playCue('march', curEra);
       else if (o.type === 'toggle_law' || o.type === 'set_government' || o.type === 'decision' || o.type === 'set_ideology' || o.type === 'set_faith') this.playCue('decree', curEra);
-      else if ((o.type === 'diplomacy' && (o.action === 'gift_gold' || o.action === 'propose_trade' || o.action === 'buy_land')) || o.type === 'set_programme' || o.type === 'rush_work' || o.type === 'rush_wonder' || o.type === 'hire_company' || o.type === 'take_loan' || o.type === 'repay_loan' || o.type === 'set_tax') this.playCue('coin', curEra);
+      else if ((o.type === 'diplomacy' && (o.action === 'gift_gold' || o.action === 'propose_trade' || o.action === 'buy_land')) || o.type === 'set_programme' || o.type === 'rush_work' || o.type === 'rush_wonder' || o.type === 'hire_company' || o.type === 'build_missiles' || o.type === 'take_loan' || o.type === 'repay_loan' || o.type === 'set_tax') this.playCue('coin', curEra);
       else cued = false;
       if (o.type === 'diplomacy' && o.action === 'declare_war') {
         const tgt = this.st.civilizations?.[o.targetCivId];
@@ -817,6 +819,10 @@ export class GameUI {
     this.map.invalidate();
     this.showBanner(`${this.strikeName(src)}: TAP ENEMY LAND IN RED`, () => this.cancelTargeting());
   }
+  missileStoreHtml() {
+    const st = this.st, pid = this.s.playerId, kinds = [...missilesOf(st, pid).map(m => m.id), ...(st.civilizations[pid].nuclear ? ['warheads'] : [])];
+    return missileStoreHtml(st, pid, kinds.map(k => ({ offer: seriesOffer(st, pid, k), ok: this.pendingFor(o => o.type === 'build_missiles' && o.kind === k).length ? 'Ordered for this turn.' : canBuildSeries(st, pid, k) })), costText);
+  }
   strikeName(src) { return src.kind === 'missile' ? (src.nuclear ? 'NUCLEAR ' : '') + MISSILE_BY_ID[src.missile].name.toUpperCase() : src.kind === 'air' ? 'AIR STRIKE' : src.kind === 'drone' ? DRONE_BY_ID[src.drone].name.toUpperCase() : 'BOMBARD'; }
   /** A tap on a target: show the likely effect first, fire on the second tap. */
   aimStrike(tid) {
@@ -827,7 +833,7 @@ export class GameUI {
     const parts = src.nuclear ? ['most of the people and troops there die', `Doomsday Clock +${DOOM.strikeClock[knows(this.st, this.s.playerId, 'fusion_warheads') ? 'fusion_warheads' : 'atomic']}`, 'every nation will hate you'] : [`troops −${pct(e.share)}`, `defences −${Math.round(e.structure)}`];
     if (e.aim < 1 && !src.nuclear) parts.push(`${pct(e.aim)} chance to hit`); if (e.thinned) parts.push(`${pct(e.thinned)} of the swarm shot down`); if (e.marks) parts.push('marks the target for your guns'); if (e.seen) parts.push('drones guide the guns');
     if (e.loss) parts.push(`about ${pct(e.loss)} of the aircraft lost`); if (e.intercept) parts.push(`${pct(e.intercept)} chance it is shot down`);
-    const price = src.kind === 'missile' ? missileCost(MISSILE_BY_ID[src.missile], src.nuclear) : src.kind === 'drone' ? DRONE_BY_ID[src.drone].cost : null; if (price) parts.push(`costs ${fmt(price.gold)} gold`);
+    const price = src.kind === 'missile' ? launchCost(this.st, this.s.playerId, MISSILE_BY_ID[src.missile], src.nuclear) : src.kind === 'drone' ? DRONE_BY_ID[src.drone].cost : null; if (price) parts.push(price.gold ? `costs ${fmt(price.gold)} gold` : 'from your store');
     this.showBanner(`${placeName(this.st, tid)}: ${parts.join(' · ')}`, () => this.cancelTargeting(), ['FIRE', () => this.aimStrike(tid)]);
   }
   bombard(armyId, tid) { return this.fireStrike({ kind: 'guns', id: armyId }, tid); }
@@ -846,7 +852,7 @@ export class GameUI {
   /** The missiles a site can launch: range, cost and what stands in the way. */
   missileRows(tid) {
     const st = this.st, pid = this.s.playerId, row = (m, nuclear) => { const src = { kind: 'missile', id: tid, missile: m.id, nuclear }, q = strikeReach(st, pid, src);
-      return `<div class="row"><div class="main"><b>${nuclear ? '☢ NUCLEAR WARHEAD ON ' : ''}${esc(m.name.toUpperCase())}</b><span>${nuclear ? 'Kills most of the people and troops in one territory. Every nation will hate you for it.' : esc(m.text)}</span><span class="cost">Range: ${this.reachText(m.radius)}${nuclear ? '' : ` · ${Math.round(m.aim * 100)}% chance to hit`} · ${costText(missileCost(m, nuclear))}</span>${q.ok ? '' : `<span class="why">${esc(q.reason)}</span>`}</div><button class="act sm danger" data-a="missile" data-t="${tid}" data-m="${m.id}" data-n="${nuclear ? 1 : ''}" ${q.ok ? '' : 'disabled'}>AIM</button></div>`; };
+      return `<div class="row"><div class="main"><b>${nuclear ? '☢ NUCLEAR WARHEAD ON ' : ''}${esc(m.name.toUpperCase())}</b><span>${nuclear ? 'Kills most of the people and troops in one territory. Every nation will hate you for it.' : esc(m.text)}</span><span class="cost">Range: ${this.reachText(m.radius)}${nuclear ? '' : ` · ${Math.round(m.aim * 100)}% chance to hit`} · ${fmt(arsenalOf(st, pid)[m.id] || 0)} in store · ${Object.keys(launchCost(st, pid, m, nuclear)).length ? costText(launchCost(st, pid, m, nuclear)) : 'nothing to pay'}</span>${q.ok ? '' : `<span class="why">${esc(q.reason)}</span>`}</div><button class="act sm danger" data-a="missile" data-t="${tid}" data-m="${m.id}" data-n="${nuclear ? 1 : ''}" ${q.ok ? '' : 'disabled'}>AIM</button></div>`; };
     const list = missilesOf(st, pid), top = list.filter(m => m.nuclear).at(-1);
     return `<div class="sec">MISSILES</div>${list.map(m => row(m, false)).join('')}${top && st.civilizations[pid].nuclear ? row(top, true) : ''}`;
   }
@@ -2379,6 +2385,7 @@ export class GameUI {
     const tab=this.setTabs([['army','ARMY'],...(naval?[['fleet','FLEET']]:[]),...(air?[['air','AIR']]:[])],'military');
     const y = realmYield(st, pid), pace = civPace(st, this.s.playerId);
     let h = `<dl class="kv"><dt>MANPOWER</dt><dd>${fmt(r.manpower)}k available</dd><dt>FIELD ARMIES</dt><dd>${armies.length} · ${(() => { const m = armies.reduce((n, a) => n + menOf(a.units), 0); return m >= 1e6 ? (m / 1e6).toFixed(2) + ' million' : fmt(m / 1000) + 'k'; })()} men under arms</dd><dt>UPKEEP</dt><dd>${ICON.gold}${fmt(y.upkeepGold * pace)} ${ICON.food}${fmt(y.upkeepFood * pace)} per turn</dd></dl>`;
+    if (ERA_BY_ID[this.player().eraId].index >= 5) h += forcesHtml(st, pid) + this.missileStoreHtml();
     const activeEngagements = Object.values(st.activeEngagements || {}).filter(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].some(id => st.armies?.[id]?.owner === pid));
     if (activeEngagements.length) h += `<div class="sec">ACTIVE ENGAGEMENTS (${activeEngagements.length})</div>` + activeEngagements.map(e => {
       const ownArmy = [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].map(id => st.armies?.[id]).find(a => a?.owner === pid);
@@ -2855,6 +2862,11 @@ export class GameUI {
       if (res.ok) { this.playCue('coin'); this.refresh(); }
       return;
     }
+    if (a === 'buy-materials') {
+      const id = b.dataset.res, res = this.s.commitImmediate(d => buyMaterials(d, pid, id, 5, storeCap(d, pid) - (d.resources[pid][id] || 0)));
+      this.toast(res.ok ? `Bought ${res.bought} ${id} for ${fmt(res.cost)} gold` : res.reason, !res.ok); if (res.ok) { this.playCue('coin'); this.refresh(); } return;
+    }
+    if (a === 'fuel-contracts') { this.s.commitImmediate(d => { const c = d.civilizations[this.s.playerId]; c.fuelContracts = !c.fuelContracts; return { ok: true }; }); this.renderSheet(); return; }
     if (a === 'buy-strategic') {
       const resId = b.dataset.res, qty = Number(b.dataset.qty || 5);
       const res = this.s.commitImmediate(draft => purchaseStrategic(draft, this.s.playerId, resId, qty, this.s.pending));
@@ -2916,6 +2928,7 @@ export class GameUI {
     if (a === 'front-join') { joinFront(this, b.dataset.id, b.dataset.front); return; }
     if (a === 'front-leave') { leaveFront(this, b.dataset.id); return; }
     if (a === 'drone') { this.startStrike({ kind: 'drone', id: b.dataset.id, drone: b.dataset.m }); return; }
+    if (a === 'build-missiles') { this.order({ type: 'build_missiles', kind: b.dataset.m }); this.renderSheet(); return; }
     if (a === 'missile') { this.startStrike({ kind: 'missile', id: b.dataset.t, missile: b.dataset.m, nuclear: !!b.dataset.n }); return; }
     if (a === 'bombard-pick') { this.startBombard(b.dataset.id); return; }
     if (a === 'front-commander') { this.chooseFrontOfficer(b.dataset.id); return; }
@@ -3713,11 +3726,17 @@ export class GameUI {
     const additional=key==='influence'?'<dt>CAPACITY</dt><dd>'+fmt(influenceCap(st,pid))+'</dd><dt>USES</dt><dd>Laws, decrees, statecraft and diplomacy</dd>':key==='manpower'?'<dt>USES</dt><dd>Recruitment and military reinforcements</dd>':'';
     this.modal(label.toUpperCase(),'RESOURCE LEDGER','<dl class="kv"><dt>STOCK</dt><dd>'+fmt(res[key]||0)+unit+'</dd><dt>INCOME / TURN</dt><dd>+'+fmt(income)+unit+'</dd><dt>ONGOING UPKEEP / TURN</dt><dd>−'+fmt(outgoing)+unit+'</dd><dt>NET / TURN</dt><dd>'+(net>=0?'+':'')+fmt(net)+unit+'</dd><dt>QUEUED ORDERS</dt><dd>−'+fmt(queued)+unit+'</dd><dt>UNCOMMITTED STOCK</dt><dd>'+fmt((res[key]||0)-queued)+unit+'</dd>'+additional+'</dl>',[['CLOSE',null],['FULL LEDGER',()=>this.openLedgerModal('resources')]]);
   }
+  /** Buy 500 units of wood or stone by the shipload. */
+  materialsButton(id) {
+    const st = this.st, pid = this.s.playerId; if (!MATERIALS.price[id] || !knows(st, pid, MATERIALS.requires)) return '';
+    const q = buyMaterials(st, pid, id, 5, storeCap(st, pid) - (st.resources[pid][id] || 0), true);
+    return ` <button class="act" data-a="buy-materials" data-res="${id}" ${q.ok ? '' : 'disabled'}>BUY 500 (${fmt(materialsCost(st, pid, id, 5))}g)</button>${q.ok ? '' : `<small class="why">${esc(q.reason)}</small>`}`;
+  }
   phase7MarketDetails() {
     const st=this.st,pid=this.s.playerId,civ=this.player();
     const marketButton = (id, qty, buy = false, income = null) => { const q = buy ? quoteStrategicPurchase(st, pid, id, qty, this.s.pending, income) : quoteResourceSale(st, pid, id, qty, this.s.pending, income); const price = buy ? strategicPurchaseCost(st,pid,id,qty) : marketSalePrice(id) * qty; return `<button class="act" data-a="${buy ? 'buy-strategic' : 'sell-resource'}" data-res="${id}" data-qty="${qty}" ${q.ok ? '' : 'disabled'}>${buy ? 'BUY' : 'SELL'} ${qty} (${price}g)</button>${q.ok ? '' : '<small class="why">'+esc(q.reason)+'</small>'}`; };
-    return `${knows(st, pid, 'currency') ? '<div class="sec">SURPLUS MARKET</div><p class="note">Sell spare materials for gold. Pending orders are protected.</p><dl class="kv">' + ['food','wood','stone'].map(k => '<dt>' + RESOURCE_LABELS[k].toUpperCase() + '</dt><dd>' + fmt(st.resources[pid][k]) + ' stored · ' + marketButton(k, 10) + '</dd>').join('') + '</dl>' : ''}
-        ${(() => { const si = strategicIncome(st, pid); const rows = STRATEGIC.filter(x => si.revealed.includes(x.id)); if (!rows.length) return ''; const hasMkt = knows(st, pid, 'currency'); return `<div class="sec">STRATEGIC RESOURCES${hasMkt ? ' &amp; MARKET' : ''}</div><dl class="kv">${rows.map(x => { return `<dt>${x.icon} ${x.name.toUpperCase()}</dt><dd>${fmt(st.resources[pid][x.id] || 0)}/${si.cap[x.id]} · +${fmt(si.income[x.id])} (${si.deposits[x.id]} dep)${si.burn[x.id] ? ` · −${fmt(si.burn[x.id])} burn` : ''}${civ.shortages?.[x.id] ? ' · <span class="why">SHORTAGE</span>' : ''}${hasMkt ? ` ${marketButton(x.id, 5, true, si)} ${marketButton(x.id, 5, false, si)}` : ' · <span class="why">Research Currency for market</span>'}</dd>`; }).join('')}</dl>`; })()}
+    return `${knows(st, pid, 'currency') ? '<div class="sec">SURPLUS MARKET</div><p class="note">Sell spare materials for gold. Pending orders are protected.</p><dl class="kv">' + ['food','wood','stone'].map(k => '<dt>' + RESOURCE_LABELS[k].toUpperCase() + '</dt><dd>' + fmt(st.resources[pid][k]) + ' stored · ' + marketButton(k, 10) + this.materialsButton(k) + '</dd>').join('') + '</dl>' : ''}
+        ${(() => { const si = strategicIncome(st, pid); const rows = STRATEGIC.filter(x => si.revealed.includes(x.id)); if (!rows.length) return ''; const hasMkt = knows(st, pid, 'currency'); return `<div class="sec">STRATEGIC RESOURCES${hasMkt ? ' &amp; MARKET' : ''}</div><dl class="kv">${rows.map(x => { return `<dt>${x.icon} ${x.name.toUpperCase()}</dt><dd>${fmt(st.resources[pid][x.id] || 0)}/${si.cap[x.id]} · +${fmt(si.income[x.id])} (${si.deposits[x.id]} dep)${si.burn[x.id] ? ` · −${fmt(si.burn[x.id])} burn` : ''}${civ.shortages?.[x.id] ? ' · <span class="why">SHORTAGE</span>' : ''}${hasMkt ? ` ${marketButton(x.id, 5, true, si)} ${marketButton(x.id, 5, false, si)}` : ' · <span class="why">Research Currency for market</span>'}</dd>`; }).join('')}</dl>${fuelContractsHtml(st, pid)}`; })()}
         ${st.piracy?.active ? `<div class="sec">MARITIME PIRACY</div><p class="note">${pirateEraInfo(st.calendar.eraId).icon} <b>${esc(pirateEraInfo(st.calendar.eraId).name)}</b> threat in your waters: <b>${st.piracy.byCiv?.[pid] || 0}%</b>. At 25%+ they skim your treasury, at 40%+ they cut sea-trade income, at 60%+ they raid your coast. Pressure grows with sea trade, ports and unrest; fleets at sea, harbours, Hunt the Pirates and Letters of Marque (Decisions), the Coastal Watch law and naval techs push them back. <button class="act primary" data-a="anti-piracy">ANTI-PIRACY CHARTER (90g · ✶12)</button></p>` : ''}`;
   }
   openLedgerModal(startTab = 'resources') {
@@ -3814,7 +3833,7 @@ export class GameUI {
       if (treasuryOrder && !treasuryOrder.disabled) {
         this.order(JSON.parse(treasuryOrder.dataset.o)); render(); return;
       }
-      const market=e.target.closest('[data-a="sell-resource"],[data-a="buy-strategic"],[data-a="anti-piracy"]');if(market&&!market.disabled){this.onSheetClick(e);render();return;}
+      const market=e.target.closest('[data-a="sell-resource"],[data-a="buy-strategic"],[data-a="fuel-contracts"],[data-a="buy-materials"],[data-a="anti-piracy"]');if(market&&!market.disabled){this.onSheetClick(e);render();return;}
       const nation=e.target.closest('[data-a="nation"]');if(nation){m.remove();this.selCiv=nation.dataset.c;this.tab.diplomacy='all';this.openPanel('diplomacy');return;}
       const ad = e.target.closest('[data-adet]'); if (ad) { m.remove(); this.openArmyDetailsModal(ad.dataset.adet); return; }
       const x = e.target.closest('[data-x]'); if (!x) return;

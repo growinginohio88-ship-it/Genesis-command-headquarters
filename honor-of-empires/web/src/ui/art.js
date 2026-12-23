@@ -66,6 +66,8 @@ const WO_RUNTIME_BUILDING_ART = Object.freeze({
   bio_vat_barracks: 'buildings/bio_vat_barracks.webp',
   fuel_depot: 'buildings/fuel_depot.webp',
   synthetic_fuel_plant: 'buildings/synthetic_fuel_plant.webp',
+  synthetic_oil_refinery: 'buildings/synthetic_oil_refinery.webp',
+  air_fuel_refinery: 'buildings/air_fuel_refinery.webp',
   strategic_reserve: 'buildings/strategic_reserve.webp',
   breeder_reactor: 'buildings/breeder_reactor.webp',
   helium_refinery: 'buildings/helium_refinery.webp',

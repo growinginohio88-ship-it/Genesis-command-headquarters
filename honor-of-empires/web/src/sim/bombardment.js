@@ -25,6 +25,7 @@ import { airDefenceAt, noteAirDefenceFire } from './air_defence.js';
 import { armyArtilleryPower, barrageTargets, barrageEstimate, fireArtilleryBarrage, hitTerritory, noteBombardment, gunRadius, barrageRoom, isMarked, BARRAGE } from './field_works.js';
 import { launchNuclearStrike, nuclearReady } from './future.js';
 import { DOOM } from '../data/future.js';
+import { fromStore, store, missilePrice, seriesSize, arsenalOf } from './real_powers.js';
 
 const knows = (s, civ, tech) => !!s.research?.[civ]?.known?.includes(tech);
 const atWar = (s, a, b) => !!a && !!b && a !== b && s.diplomacy?.[[a, b].sort().join('|')]?.status === 'war';
@@ -40,7 +41,7 @@ export const MISSILES = [
   { id: 'tactical', name: 'Tactical Missile', requires: 'guided_missiles', radius: 70, cost: { gold: 900 }, share: 0.17, structure: 18, aim: 0.8, speed: 'ballistic', text: 'A short-range guided missile against troops near the front.' },
   { id: 'cruise', name: 'Cruise Missile', requires: 'smart_munitions', radius: 150, cost: { gold: 1800 }, share: 0.16, structure: 28, aim: 0.95, precise: true, speed: 'cruise', text: 'Flies low and strikes exactly: knocks out one field work. Easier to shoot down than a ballistic missile.' },
   { id: 'medium', name: 'Medium-Range Ballistic Missile', requires: 'satellite_recon', radius: 280, cost: { gold: 4000 }, share: 0.22, structure: 32, aim: 0.85, speed: 'ballistic', nuclear: true, text: 'Reaches across a continent. Can carry a nuclear warhead.' },
-  { id: 'icbm', name: 'Intercontinental Missile (ICBM)', requires: 'space_flight', radius: Infinity, cost: { gold: 9000 }, share: 0.26, structure: 35, aim: 0.9, speed: 'space', nuclear: true, text: 'Reaches any land on Earth. Can carry a nuclear warhead.' },
+  { id: 'icbm', name: 'Intercontinental Missile (ICBM)', requires: 'satellite_recon_3', radius: Infinity, cost: { gold: 9000 }, share: 0.26, structure: 35, aim: 0.9, speed: 'space', nuclear: true, text: 'Reaches any land on Earth. Can carry a nuclear warhead.' },
 ];
 export const MISSILE_BY_ID = Object.fromEntries(MISSILES.map(m => [m.id, m]));
 export const missilesOf = (s, civId) => MISSILES.filter(m => knows(s, civId, m.requires));
@@ -137,10 +138,29 @@ export function strikeReach(s, civId, src) {
   if ((s.territories[src.id].gunsSilencedUntil || 0) > s.turn) return { ok: false, reason: 'The site is out of action.' };
   if ((s.territories[src.id].lastLaunchTurn ?? -1) >= s.turn) return { ok: false, reason: 'This site has already launched this turn.' };
   if (src.nuclear) { if (!m.nuclear) return { ok: false, reason: 'This missile cannot carry a nuclear warhead.' }; const n = nuclearReady(s, civId); if (n !== true) return { ok: false, reason: n }; }
-  const cost = missileCost(m, src.nuclear), short = Object.entries(cost).find(([k, n]) => (s.resources?.[civId]?.[k] || 0) < n);
+  const cost = launchCost(s, civId, m, src.nuclear), short = Object.entries(cost).find(([k, n]) => (s.resources?.[civId]?.[k] || 0) < n);
   if (short) return { ok: false, reason: `Need ${short[1]} ${short[0]}.` };
   const p = pointOf(src.id), tids = Object.keys(s.territories).filter(id => enemyLand(s, civId, id) && (m.radius === Infinity || terr(src.id).adj.includes(id) || gap(p, pointOf(id)) <= m.radius));
   return tids.length ? { ok: true, tids, from: src.id, radius: m.radius, weapon: src.nuclear ? 'nuclear' : m.id } : { ok: false, reason: 'No enemy land within range.', from: src.id, radius: m.radius };
+}
+/** What this launch costs now: missiles and warheads from the store are free, the rest is rushed at the full price. */
+export function launchCost(s, civId, m, nuclear) {
+  const have = fromStore(s, civId, m.id, nuclear), k = missilePrice(s, civId), cost = {};
+  const gold = (have.missiles ? 0 : m.cost.gold) + (nuclear && !have.warheads ? DOOM.atomic.cost.gold : 0); if (gold) cost.gold = Math.round(gold * k);
+  if (nuclear) { cost.influence = DOOM.atomic.cost.influence; if (!have.warheads) cost.uranium = DOOM.atomic.cost.uranium; }
+  return cost;
+}
+/** A series for the store: missiles of one type, or nuclear warheads. */
+export function seriesOffer(s, civId, kind) {
+  const m = MISSILE_BY_ID[kind], k = missilePrice(s, civId); if (!m && kind !== 'warheads') return null;
+  return { kind, count: seriesSize(kind), name: m ? m.name : 'Nuclear Warheads', cost: m ? { gold: Math.round(m.cost.gold * k) } : { gold: Math.round(DOOM.atomic.cost.gold * k), uranium: DOOM.atomic.cost.uranium } };
+}
+export function canBuildSeries(s, civId, kind) {
+  const o = seriesOffer(s, civId, kind), c = s.civilizations[civId]; if (!o) return 'Unknown missile';
+  if (kind === 'warheads') { if (c.nuclearDisarmed) return 'Your nuclear arsenal has been stood down by treaty.'; if (!c.nuclear) return 'Build a Nuclear Deterrent first (Decisions).'; }
+  else if (!knows(s, civId, MISSILE_BY_ID[kind].requires)) return `Requires ${TECH_BY_ID[MISSILE_BY_ID[kind].requires]?.name}.`;
+  if (!Object.values(s.territories).some(t => t.owner === civId && t.fieldWorks?.missile_site)) return 'Build a missile site first.';
+  const short = Object.entries(o.cost).find(([r, n]) => (s.resources[civId]?.[r] || 0) < n); return short ? `Need ${short[1]} ${short[0]}.` : true;
 }
 export const missileCost = (m, nuclear) => nuclear ? { gold: m.cost.gold + DOOM.atomic.cost.gold, influence: DOOM.atomic.cost.influence, uranium: DOOM.atomic.cost.uranium } : m.cost;
 
@@ -188,7 +208,9 @@ export function strikeTarget(s, civId, src, tid, news) {
     return { ok: true, summary, fromTid: q.from, toTid: tid, weapon: 'drone_' + d.id, down, wide };
   }
   const m = MISSILE_BY_ID[src.missile], res = s.resources[civId];
-  for (const [k, n] of Object.entries(missileCost(m, src.nuclear))) res[k] -= n;
+  const have = fromStore(s, civId, m.id, src.nuclear);
+  for (const [k, n] of Object.entries(launchCost(s, civId, m, src.nuclear))) res[k] -= n;
+  if (have.missiles) store(s, civId, m.id, -have.missiles); if (have.warheads) store(s, civId, 'warheads', -1);
   s.territories[src.id].lastLaunchTurn = s.turn;
   const down = (hashString(`missile|${s.rngSeed ?? s.meta?.seed ?? 0}|${s.turn}|${src.id}|${tid}`) % 1000) / 1000 < (e.intercept || 0);
   const wide = !down && !src.nuclear && roll(s, 'aim', src.id, tid) >= e.aim, k = wide ? 0.25 : 1;
@@ -230,9 +252,15 @@ export function aiStrikes(s, sees, news) {
     const gold = s.resources[t.owner]?.gold || 0, hit = s.doomsday?.struckBy?.[t.owner], foe = hit && s.turn - hit.turn <= 3 && atWar(s, t.owner, hit.by) && !((s.doomsday.lastStrike?.[t.owner] ?? -1) >= hit.turn) ? hit.by : null;
     if (foe) { const m = missilesOf(s, t.owner).filter(x => x.nuclear).at(-1), src = m && { kind: 'missile', id: t.id, missile: m.id, nuclear: true }, q = m && strikeReach(s, t.owner, src), tid = q?.ok && (q.tids.includes(s.civilizations[foe].capitalId) ? s.civilizations[foe].capitalId : q.tids.find(id => s.territories[id].owner === foe)); if (tid && strikeTarget(s, t.owner, src, tid, news).ok) { done.add(t.owner + 'm'); fired++; continue; } }
     if ((s.turn + hashString(t.owner)) % 3) continue;
-    for (const m of missilesOf(s, t.owner).reverse()) if (gold > m.cost.gold * 4 && shoot(t.owner, { kind: 'missile', id: t.id, missile: m.id })) { done.add(t.owner + 'm'); break; }
+    for (const m of missilesOf(s, t.owner).reverse()) if ((fromStore(s, t.owner, m.id).missiles || gold > (launchCost(s, t.owner, m).gold || 0) * 4) && shoot(t.owner, { kind: 'missile', id: t.id, missile: m.id })) { done.add(t.owner + 'm'); break; }
   }
   return fired;
+}
+/** The series a computer nation adds to its store: a small part of a full treasury, up to what its size asks for. */
+export function aiMissileSeries(s, civId, purse) {
+  const c = s.civilizations[civId], own = c.arms?.own || 0; if (own < 0.06) return null;
+  const have = arsenalOf(s, civId), kinds = [...missilesOf(s, civId).map(m => m.id), ...(c.nuclear ? ['warheads'] : [])].reverse();
+  return kinds.map(k => seriesOffer(s, civId, k)).find(o => o.cost.gold <= purse * 0.25 && (have[o.kind] || 0) < o.count * Math.round(34 * own) && canBuildSeries(s, civId, o.kind) === true) || null;
 }
 /** Where a nation at war should put its one launch site: the capital if a missile it knows reaches the enemy from there, else its land closest to one. */
 export function launchSitePlace(s, civId) {

@@ -10,7 +10,7 @@ const PAINTED_REPLACEMENTS = ['armory','media_network','power_grid','proving_gro
 const EXPECTED_UNASSIGNED = ['rail_depot.webp','barracks.webp'];
 
 test('all active building definitions resolve to an existing building-card image', () => {
-  assert.equal(BUILDINGS.length, 77); // MC-12 adds an Airfield and Naval Dockyard
+  assert.equal(BUILDINGS.length, 79); // MC-12 adds an Airfield and Naval Dockyard
   const used = new Set();
   for (const building of BUILDINGS) {
     const path = buildingCardArt(building);

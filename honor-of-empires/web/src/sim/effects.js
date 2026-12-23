@@ -327,7 +327,7 @@ export function territoryYield(state, tid) {
   const tax = (landRate > 75 ? 75 + (landRate - 75) * 0.35 : landRate) / 50; // diminishing revenue above 75%
   const blockaded = !!t.blockadedBy;
   const harborGold = blockaded && tm.harbor ? BUILDING_BY_ID.harbor.effects.gold : 0;
-  let gold = (pop * BALANCE.goldPerPopPerYear * tax + (tm.gold || 0) - harborGold + (t.roads >= 2 ? RAIL.gold : t.roads > 0 ? ROAD.gold : 0)) * (1 + ((cm.goldPct || 0) + (tm.goldPct || 0)) / 100);
+  let gold = (pop * BALANCE.goldPerPopPerYear * tax + (tm.gold || 0) - harborGold + (t.roads >= 2 ? RAIL.gold : t.roads > 0 ? ROAD.gold : 0)) * (1 + ((cm.goldPct || 0) + (tm.goldPct || 0)) / 100) * (t.prosperity ?? 1); // how rich the land is (sim/real_powers.js)
   // Occupation and devastation reduce production, not the upkeep of surviving towns.
   const research = (tm.research || 0); // realm research adds a population term in realmYield
   const influence = (tm.influence || 0);
@@ -445,6 +445,7 @@ function computeRealmYield(state, civId) {
   // Procurement leakage is a financial cost, not additional biological food consumption.
   tot.upkeepGold *= 1+integrity.military;
   // Spending programmes are paid like upkeep, as a share of income (sim/spending.js).
+  if ((ERA_INDEX[_civ?.eraId] ?? 0) >= 5) for (const c of ownedCities(state, civId)) if (!c.ruins) for (const b of c.buildings) tot.upkeepGold += BUILDING_BY_ID[b]?.upkeep?.gold || 0; // plants that cost money to run
   const _dev = developmentShare(TECH_BY_ID[state.research?.[civId]?.current]); if (_dev) { tot.developmentGold = Math.max(0, tot.gold) * _dev; tot.upkeepGold += tot.developmentGold; }
   if (_civ?.programmes) { tot.programmeGold = Math.max(0, tot.gold) * programmeShare(_civ); tot.upkeepGold += tot.programmeGold; }
   return tot;
@@ -823,7 +824,7 @@ export function holyOrderLockReason(state,civId,id) {
 const ERA_INDEX_OF=Object.fromEntries(ERAS.map((e,i)=>[e.id,i]));
 export function obsoleteRecruitmentTarget(state,civId,id,industry) {
   const u=UNIT_BY_ID[id];if(!u||u.levy||u.special)return null;
-  if((u.elite||u.specialty)&&!((ERA_INDEX_OF[state.civilizations?.[civId]?.eraId]??0)>(ERA_INDEX_OF[u.era]??99)))return null;
+  if((u.elite||u.specialty)&&!((ERA_INDEX[state.civilizations?.[civId]?.eraId]??0)>(ERA_INDEX[u.era]??99)))return null;
   let next=u.upgradesTo,best=null;const seen=new Set([id]);while(next&&!seen.has(next)){seen.add(next);const d=UNIT_BY_ID[next];if(!d)break;if((!d.requires||knows(state,civId,d.requires))&&industrialProductionReady(state,civId,d,industry))best=d;next=d.upgradesTo;}return best&&!uniqueUnitFor(state,civId,id)?best:null;
 }
 const _availableFrozen = new WeakMap(); // the AI's planning view and UI snapshots never change
@@ -843,5 +844,6 @@ export function unitCost(state, civId, unitId) {
   const f = u.mounted && cm.mountedCostPct ? 1 + cm.mountedCostPct / 100 : 1;
   const g = !u.naval && !u.air && cm.recruitCostPct ? Math.max(0.4, 1 + cm.recruitCostPct / 100) : 1;
   const variant=uniqueUnitFor(state,civId,unitId),premium=1+Math.max(0,variant?.costPct||0)/100;
-  return Object.fromEntries(Object.entries(u.cost).map(([k, v]) => [k, Math.round(v * f * premium * (k === 'gold' || k === 'stone' ? g : 1))]));
+  const long = ['industrial','modern','future'].includes(u.era || TECH_BY_ID[u.requires]?.era) ? 1 - (state.civilizations?.[civId]?.arms?.scale || 0) : 1; // long production runs of large nations and alliances
+  return Object.fromEntries(Object.entries(u.cost).map(([k, v]) => [k, Math.round(v * f * premium * (k === 'gold' || k === 'stone' ? g : 1) * (k === 'gold' ? long : 1))]));
 }

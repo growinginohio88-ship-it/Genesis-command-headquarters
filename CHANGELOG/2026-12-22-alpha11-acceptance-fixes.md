@@ -103,7 +103,7 @@ No territory is added. Countries without a territory of their own are joined who
 | Tactical Missile | Guided Missiles | 70 | 80% | 900 |
 | Cruise Missile | Smart Munitions | 150 | 95% | 1,800 |
 | Medium-Range Ballistic Missile | Satellite Reconnaissance | 280 | 85% | 4,000 |
-| Intercontinental Missile (ICBM) | Space Flight | everywhere | 90% | 9,000 |
+| Intercontinental Missile (ICBM) | Satellite Reconnaissance III | everywhere | 90% | 9,000 |
 
   Neighbouring territories lie about 20 apart, 12 in Europe; every missile reaches the land next door. One that goes wide does a quarter of the harm.
 - The last two can carry a nuclear warhead once the nation has its Nuclear Deterrent: 10,000 gold, 40 influence and 6 uranium more. It moves the Doomsday Clock and turns every nation against the user. The arsenal then needs three turns.
@@ -132,6 +132,22 @@ No territory is added. Countries without a territory of their own are joined who
 - Development: from the Industrial Era the nation pays a share of its gold income while it studies a technology: usually about 4%, in the Modern Era 8%, in the Future 13%, more for the deeper technologies. With an empty treasury research runs at 60%.
 - Units and buildings of the Modern Era cost up to 35% more gold, those of the Future Era 40% to 110% more, rising with their technology.
 - Orbital and fusion strikes and cyber attacks cost several times more than before.
+
+## Real economies and real armed forces (Industrial, Modern and Future Eras)
+- The Modern Era can open in 2000 or in 2026 ("Present Day"); New Campaign has a choice under the era pictures. 2000 stays the default.
+- Dated openings of 1871, 2000 and 2026 give the listed nations an income in proportion to their real economy and about their real armed forces: soldiers, tanks, aircraft, carriers, escorts, submarines, missiles and warheads. Figures are rounded public estimates in `data/real_powers.js`; rules in `sim/real_powers.js`. A standing force never opens above half of income, so poorer nations of 2000 (Russia, China) field fewer tanks than on paper.
+- Any nation can become a superpower. Every land has a prosperity that stays with the land. Land poorer than the leaders catches up a little each turn, faster in peace, in good order and with the Public Works programme.
+- Economies of scale: nations with large incomes pay up to 35% less gold for units of these eras, and up to 21% less for missiles. Allies count for half of their income, up to three times a nation's own, so small nations gain most from coalitions.
+- Missile store: missiles and warheads are kept in real numbers. A launch uses the store first. A series of four strikes costs what one rushed strike costs. Order: `build_missiles`; one series of a kind per launch site and turn.
+- Intercontinental missiles now need Satellite Reconnaissance III instead of Space Flight, which opens the Future Era.
+- A modern wing stands for 72 aircraft (was 36).
+- Computer great powers keep great forces in peace, buy the iron, coal, oil and uranium they lack, and no longer raise troops more than one age old.
+- Military page: real numbers, defence cost in gold, dollars and share of income, a comparison with the great powers, and the missile store.
+
+## Fuel
+- Synthetic Oil Refinery (Automation): +8 oil a turn for 3 coal and 5 gold a year. Air-to-Fuel Refinery (Fusion Power): +20 oil a turn for 0.3 helium-3 and 14 gold a year. One per city. Enough of them fuel an army of any size; without coal or helium-3 they stand idle.
+- Fuel contracts (Ledger, Resources): when on, missing fuel is bought every turn at the market price. On from the start in the 2000 and 2026 openings.
+- Materials market (Industrialization): wood and stone by the shipload, 3 and 4 gold a unit, dearer the more a nation buys within five turns. Computer nations with a full treasury use it to equip their forces.
 
 ## Known and not changed
 - The length of a full game is as it was. The balance report lists it.

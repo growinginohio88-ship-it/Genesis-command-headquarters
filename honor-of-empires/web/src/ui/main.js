@@ -4,6 +4,7 @@ import { traitSeal } from './phase101_art.js';
 import { SANDBOX_TRAITS } from '../data/sandbox_traits.js';
 /** Entry point: Muse's main menu wired to the real campaign, the settlement sequence, saves and settings. */
 import { terr, eraStartConfig, historicalStartYear } from '../sim/world.js';
+import { PRESENT_DAY } from '../data/real_powers.js';
 import { startingTechOptions, validateStartingTechs } from '../sim/starting_research.js';
 import { PEOPLES, ERAS, TECH_BY_ID } from '../data/rules.js';
 import { ROSTER } from '../data/roster.js';
@@ -119,7 +120,7 @@ function seg(id, attr, fn) { document.querySelectorAll(`#${id} button`).forEach(
 const START_YEAR_BY_ERA = Object.fromEntries(ERAS.map(e => [e.id, e.startYear ?? -4500]));
 /* The founding age never has real borders, so while it is chosen the other ages show the year they would open with. */
 const realBorders = () => setup.placement === 'Realistic' || (setup.startEra === 'ancient' && !setup.placementExplicit);
-const eraLabel = id => yearLabel(fromSigned((realBorders() && historicalStartYear(id)) || (START_YEAR_BY_ERA[id] ?? -4500)));
+const eraLabel = id => yearLabel(fromSigned((realBorders() && historicalStartYear(id, setup.startYear)) || (START_YEAR_BY_ERA[id] ?? -4500)));
 const ERA_NOTE = {
   ancient: 'Begin in 4500 BC. Choose where to settle, then rise through the ages.',
   bronze: 'Begin around 1500 BC: Egypt, the Hittites, Babylon and Shang China hold their true lands.',
@@ -136,7 +137,9 @@ function showEraNote() {
   $('era-choice-label').innerHTML = '<b>' + esc(era.name.toUpperCase()) + '</b> <span>' + esc(eraLabel(era.id)) + '</span>';
   if ($('era-art').dataset.era !== era.id) { $('era-art').dataset.era = era.id; $('era-art').src = eraBannerArt(era.id); }
   document.querySelectorAll('#era-tiles button').forEach((b, i) => { b.setAttribute('aria-pressed', String(ERAS[i].id === era.id)); b.querySelector('small').textContent = eraLabel(ERAS[i].id); });
-  $('era-note').textContent = era.id !== 'ancient' && setup.placement !== 'Realistic' ? SANDBOX_NOTE : ERA_NOTE[era.id] || '';
+  const both = era.id === PRESENT_DAY.era && realBorders(), today = both && setup.startYear === PRESENT_DAY.year;
+  $('era-years').hidden = !both; for (const b of $('era-years').children) b.setAttribute('aria-pressed', String((Number(b.dataset.year) === PRESENT_DAY.year) === today));
+  $('era-note').textContent = today ? 'Begin in 2026: today’s economies, armies, fleets and missile forces, as close to the real numbers as the game allows.' : era.id !== 'ancient' && setup.placement !== 'Realistic' ? SANDBOX_NOTE : ERA_NOTE[era.id] || '';
 }
 /* The slider holds the choice; the pictures are what people press. */
 const pickBySlider = (tiles, slider) => $(tiles).addEventListener('click', e => {
@@ -145,6 +148,7 @@ const pickBySlider = (tiles, slider) => $(tiles).addEventListener('click', e => 
 });
 $('era-tiles').innerHTML = ERAS.map((e, i) => `<button type="button" data-value="${i}" aria-pressed="${!i}"><img src="${eraBannerArt(e.id)}" alt="" loading="lazy"><span>${esc(e.name.replace(/ (Era|Age)\b.*$/i, ''))}</span><small></small></button>`).join('');
 pickBySlider('era-tiles', 'era-slider');
+$('era-years').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setup.startYear = Number(b.dataset.year) === PRESENT_DAY.year ? PRESENT_DAY.year : null; setup.customStartingTechs = null; renderStartingResearch(); showEraNote(); refreshSteps(); });
 $('era-slider').addEventListener('input', () => {
   const era = ERAS[Number($('era-slider').value)] || ERAS[0];
   if(setup.startEra===era.id)return;
@@ -179,7 +183,7 @@ function renderStartingResearch(){
   toggle.checked=Array.isArray(setup.customStartingTechs);
   host.replaceChildren();
   if(block.hidden||!toggle.checked)return;
-  const start=eraStartConfig(setup.startEra,{historical:setup.placement==='Realistic'});
+  const start=eraStartConfig(setup.startEra,{historical:setup.placement==='Realistic',startYear:setup.startYear});
   const options=startingTechOptions(setup.startEra,start.known,TECH_BY_ID);
   const selected=new Set(setup.customStartingTechs);
   const result=validateStartingTechs(setup.startEra,start.known,TECH_BY_ID,[...selected]);
@@ -202,7 +206,7 @@ function renderStartingResearch(){
     host.append(group);
   }
 }
-$('custom-starting-tech').addEventListener('change',()=>{const start=eraStartConfig(setup.startEra,{historical:setup.placement==='Realistic'});const options=startingTechOptions(setup.startEra,start.known,TECH_BY_ID);const historical=validateStartingTechs(setup.startEra,start.known,TECH_BY_ID,options.historical);setup.customStartingTechs=$('custom-starting-tech').checked?(historical.ok?options.historical:[]):null;renderStartingResearch();});
+$('custom-starting-tech').addEventListener('change',()=>{const start=eraStartConfig(setup.startEra,{historical:setup.placement==='Realistic',startYear:setup.startYear});const options=startingTechOptions(setup.startEra,start.known,TECH_BY_ID);const historical=validateStartingTechs(setup.startEra,start.known,TECH_BY_ID,options.historical);setup.customStartingTechs=$('custom-starting-tech').checked?(historical.ok?options.historical:[]):null;renderStartingResearch();});
 renderStartingResearch();
 
 seg('density-seg', 'data-density', v => { setup.aiDensity = v; $('density-note').textContent = DENSITY_NOTE[v]; refreshWorldNote(); });
@@ -370,7 +374,7 @@ function beginSettlement() {
       const [{MapView},{previewWorld}]=await Promise.all([import('./map_view.js'),import('../sim/session.js')]);
       setup.customCapitalName=$('capital-name')?.value.trim()||'';
       setup.customFlagMotif=$('banner-motif-setup')?.value.trim()||'';
-      if(setup.customStartingTechs!==null){const start=eraStartConfig(setup.startEra,{historical:setup.placement==='Realistic'});const result=validateStartingTechs(setup.startEra,start.known,TECH_BY_ID,setup.customStartingTechs);if(!result.ok)throw Error(result.reason);}
+      if(setup.customStartingTechs!==null){const start=eraStartConfig(setup.startEra,{historical:setup.placement==='Realistic',startYear:setup.startYear});const result=validateStartingTechs(setup.startEra,start.known,TECH_BY_ID,setup.customStartingTechs);if(!result.ok)throw Error(result.reason);}
       const settings={...setup,customStartingTechs:setup.customStartingTechs===null?null:[...setup.customStartingTechs],people,seed:Math.floor(Math.random()*1e9)};
       const pv=previewWorld({...settings,deferHomeland:settings.startEra==='ancient'});
       if(!pv.eligible.length)throw Error('No starting territory is available for this setup.');

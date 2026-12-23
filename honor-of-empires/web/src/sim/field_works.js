@@ -120,7 +120,7 @@ export const FIELD_WORKS = [
     tiers: [
       {},
       { requires: 'guided_missiles', name: 'Missile Launch Site', text: 'Launches one tactical, cruise or medium-range missile a turn at enemy land in range. Every missile is paid for when it is fired.' },
-      { requires: 'space_flight', name: 'Missile Silo', text: 'Launches any missile up to the ICBM, one a turn. Every missile is paid for when it is fired.' },
+      { requires: 'satellite_recon_3', name: 'Missile Silo', text: 'Launches any missile up to the ICBM, one strike a turn, from the national store or rushed at full price.' },
     ],
   },
 ];

@@ -12,6 +12,8 @@ import { ROSTER } from '../data/roster.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
 import { DATED_CROSSWALK } from '../data/dated_crosswalk.js';
 import { HISTORICAL_ERAS, PERIOD_NAMES } from '../data/historical_realms.js';
+import { PRESENT_DAY } from '../data/real_powers.js';
+import { openRealPowers } from './real_powers.js';
 import { historicalGovernment } from '../data/historical_governments.js';
 import { ROSTER_HOMELANDS } from '../data/roster_homelands.js';
 import { historicalProfileFor } from '../data/historical_scenarios.js';
@@ -385,7 +387,8 @@ function realmColor(key) {
   const f = n => { const k = (n + hue / 30) % 12, a = s / 100 * Math.min(l / 100, 1 - l / 100); return Math.round(255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };
   return `#${f(0)}${f(8)}${f(4)}`;
 }
-export function historicalStartYear(era) { return HISTORICAL_ERAS[era]?.year ?? null; }
+/** The year an age opens on; the Modern Age can also open on the present day (settings.startYear). */
+export function historicalStartYear(era, startYear = null) { return era === PRESENT_DAY.era && Number(startYear) === PRESENT_DAY.year ? PRESENT_DAY.year : HISTORICAL_ERAS[era]?.year ?? null; }
 function applyHistoricalIdentity(c, n, era) {
   if (n.matchedRosterId) applyRosterIdentity(c, n, era);
   else {
@@ -579,7 +582,7 @@ const ERA_START_UNITS = {
   future: { powered_armour: 1, hover_tank: 1, assault_walker: 1, starfighter_wing: 1, plasma_artillery: 1 },
 };
 /** What a start in this era begins with. A historical start also knows what its own year knew (`opening`). */
-export function eraStartConfig(startEra, { historical = false } = {}) {
+export function eraStartConfig(startEra, { historical = false, startYear = null } = {}) {
   const era = ERAS.find(e => e.id === startEra) ?? ERAS[0];
   const index = era.index ?? 0;
   const known = new Set(['pottery']);
@@ -619,14 +622,14 @@ export function eraStartConfig(startEra, { historical = false } = {}) {
     add(UNIT_BY_ID[profile.garrison]?.requires);
     for (const id of [...known]) add(id);
   }
-  const base = [...known], year = historical ? historicalStartYear(era.id) : null;
+  const base = [...known], year = historical ? historicalStartYear(era.id, startYear) : null;
   const opening = year != null ? openingTechs(era.id, year, base) : [];
   return { era, index, known: [...base, ...opening.filter(id => !known.has(id))], base, opening, units, profile };
 }
 
 export function createInitialState({ seed, settings, playerName, people, homelandId, world }) {
   const state = createCampaignState({ campaignId: `campaign-${seed}`, rngState: String(hashString(`turns:${seed}`)), playerCivilizationId: 'civ-player' });
-  const start = eraStartConfig(settings.startEra ?? 'ancient', { historical: settings.placement === 'Realistic' });
+  const start = eraStartConfig(settings.startEra ?? 'ancient', { historical: settings.placement === 'Realistic', startYear: settings.startYear });
   const custom = settings.customStartingTechs == null ? null : validateStartingTechs(start.era.id,start.known,TECH_BY_ID,settings.customStartingTechs);
   if(custom && !custom.ok) throw Error(custom.reason);
   const learned = new Map();
@@ -640,7 +643,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   const unitUnlocked = (civ,id) => !!UNIT_BY_ID[id] && (!UNIT_BY_ID[id].requires || startingKnown(civ).includes(UNIT_BY_ID[id].requires));
   const startingGarrison = civ => !custom || !civ.isPlayer || unitUnlocked(civ,start.profile?.garrison) ? start.profile?.garrison : Object.entries(UNIT_BY_ID).filter(([id,u])=>!u.naval&&!u.air&&!u.levy&&u.role==='inf'&&unitUnlocked(civ,id)).sort((a,b)=>(b[1].defense||0)-(a[1].defense||0)||a[0].localeCompare(b[0]))[0]?.[0] || 'warriors';
   const historical = settings.placement === 'Realistic' ? historicalRealms(start.era.id) : [];
-  const startYear = (historical.length ? historicalStartYear(start.era.id) : null) ?? start.era.startYear ?? START_YEAR;
+  const startYear = (historical.length ? historicalStartYear(start.era.id, settings.startYear) : null) ?? start.era.startYear ?? START_YEAR;
   const cal = fromSigned(startYear);
   state.calendar = { ...cal, eraId: start.era.id };
   // A later start already knows part of its era; the calendar counts from here instead of leaping ahead on turn one.
@@ -846,6 +849,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   }
   for (const c of CANALS) if (startYear >= c.opened) ((state.canals ??= {}).open ??= {})[c.id] = { builderId: null, partnerId: null, turn: 0, year: c.opened, policy: 'open' };
   if (historical.length) applyHistoricalOpening(state, start.era.id, startYear); else if (start.index > 0) fillManpower(state);
+  if (historical.length) armySeq = openRealPowers(state, startYear, { names: civ => realmOf(civ)?.name ?? civ.displayName, seq: armySeq, keepTech: custom ? player.id : null });
   state.meta.nextIds = { army: armySeq, gp: 1, civ: Object.keys(state.civilizations).length + 1, news: 1 };
   state.meta.lastCommittedTurn = 0;
   // R02: every playable nation begins with a useful handful of basic people and a pool of candidates to choose from

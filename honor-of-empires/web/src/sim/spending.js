@@ -8,6 +8,7 @@ import { ERA_BY_ID, TECH_BY_ID, UNIT_BY_ID, BUILDING_BY_ID, CITY_LEVELS, ROAD, R
 import { WONDER_BY_ID } from '../data/wonders.js';
 import { terr } from './world.js';
 import { knows, availableUnits, territoryYield, realmYield, isFleet, isAirGroup } from './effects.js';
+import { aiMissileSeries } from './bombardment.js';
 import { addOpinion, opinionOf } from './opinion.js';
 import { civPace, pairKey, hashString } from './util.js';
 import { paceBuildMult } from './wonders.js';
@@ -214,6 +215,8 @@ export function aiSpendingOrders(s, civId, gross) {
   if (roll('company', war ? 3 : 9) === 0 && canHireCompany(s, civId) === true) {
     const c = companyOffer(s, civId); if (c.price <= purse * (war ? 0.5 : 0.1)) { out.push({ type: 'hire_company' }); purse -= c.price; }
   }
+  // Missiles and warheads for the store, for nations large enough to keep one.
+  if (roll('missiles', war ? 2 : 4) === 0) { const o = aiMissileSeries(s, civId, purse); if (o) { out.push({ type: 'build_missiles', kind: o.kind }); purse -= o.cost.gold; } }
   // Land: a province that rounds off the realm, now and then.
   if (!war && turnsOfIncome >= 10 && roll('land', 12) === 0 && knows(s, civId, LAND_SALE.requires)) {
     const seen = new Set(); let best = null; const home = s.territories[civ.capitalId]?.cultureId;

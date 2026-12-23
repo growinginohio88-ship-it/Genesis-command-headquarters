@@ -1,5 +1,6 @@
 /** Applies data/historical_opening.js to a new campaign that opens on a historical date. */
 import { UNDATED_SHARE, OPENING_KNOWLEDGE_CAP, LEARNING, LEARNING_RANK, REAL_POPULATION, SMALLER_POPULATION, POPULATION_RULES, COUNTRY_FAITH, STATE_FAITH, REGION_FIX, OPENING_LAWS, WONDER_SITES } from '../data/historical_opening.js';
+import { PRESENT_DAY, PRESENT_POPULATION } from '../data/real_powers.js';
 import { ERAS, ERA_BY_ID, TECHS, START_YEAR, BALANCE } from '../data/rules.js';
 import { TECH_YEAR } from '../data/tech_dates.js';
 import { FAITH_BY_ID, REGION_FOLK } from '../data/faiths.js';
@@ -24,7 +25,7 @@ export function openingTechs(eraId, year, base) {
   const key = `${eraId}|${year}`; if (cache.has(key)) return cache.get(key);
   const known = new Set(base), out = [];
   const list = TECHS.filter(t => t.era === eraId && !t.repeatable && !t.breakthrough && !t.locked && !t.endgame && !t.doctrine).map(t => [t, yearInUse(t)]).filter(([, y]) => y <= year).sort((a, b) => a[1] - b[1] || (a[0].id < b[0].id ? -1 : 1));
-  const most = Math.max(0, Math.floor(OPENING_KNOWLEDGE_CAP * breakthroughNeed(eraId)));
+  const most = Math.max(0, Math.floor((year === PRESENT_DAY.year && eraId === PRESENT_DAY.era ? PRESENT_DAY.knowledge : OPENING_KNOWLEDGE_CAP) * breakthroughNeed(eraId)));
   for (let grew = true; grew && out.length < most;) {
     grew = false;
     for (const [t] of list) if (!known.has(t.id) && (t.requires || []).every(r => known.has(r))) { known.add(t.id); out.push(t.id); grew = true; if (out.length >= most) break; }
@@ -50,14 +51,14 @@ export function weighPopulations(era, realms) {
 
 const SMALLER = Object.fromEntries(Object.entries(SMALLER_POPULATION).map(([era, rows]) => [era, new Map(rows.split('|').map(r => { const cut = r.lastIndexOf(' '); return [r.slice(0, cut), Number(r.slice(cut + 1))]; }))]));
 /** Millions of people a nation really had on the opening date, or null where no estimate is given. */
-export const realPopulation = (era, name) => REAL_POPULATION[era]?.[name] ?? SMALLER[era]?.get(name) ?? null;
+export const realPopulation = (era, name, year = null) => { const then = REAL_POPULATION[era]?.[name] ?? SMALLER[era]?.get(name) ?? null; return year === PRESENT_DAY.year && era === PRESENT_DAY.era ? PRESENT_POPULATION[name] ?? (then && then * PRESENT_POPULATION.usual) : then; };
 /** How densely peopled a land is belongs to the land (`folk`): it changes the number of people shown, not the
  *  land's yields or soldiers, and it stays when the land changes hands. */
-function settlePeople(state, era) {
+function settlePeople(state, era, year) {
   const lands = new Map();
   for (const t of Object.values(state.territories)) if (t.owner) (lands.get(t.owner) ?? lands.set(t.owner, []).get(t.owner)).push(t);
   for (const [id, mine] of lands) {
-    const real = realPopulation(era, state.civilizations[id]?.displayName), shown = peopleOf(state, id);
+    const real = realPopulation(era, state.civilizations[id]?.displayName, year), shown = peopleOf(state, id);
     if (real && shown > 0) for (const t of mine) t.folk = Number((real * 1000 / shown).toPrecision(3));
   }
 }
@@ -122,7 +123,7 @@ function applyWonders(state, year) {
 /** Everything that needs the finished map: faiths, laws, wonders and the men already under arms. */
 export function applyHistoricalOpening(state, era, year) {
   applyFaiths(state, era);
-  settlePeople(state, era);
+  settlePeople(state, era, year);
   applyWonders(state, year);
   for (const civ of Object.values(state.civilizations)) { applyLaws(state, era, civ); civ.governmentEra = era; }
   fillManpower(state);

@@ -17,7 +17,7 @@ import { FAITHS, FAITH_BY_ID, BRANCH_REGIONS, IDEOLOGY_BY_ID } from '../data/fai
 import { terr } from './world.js';
 import { validateOrder, findPath, atWar, orderCost, committed, delegatedCommandActive } from './orders.js';
 import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, industrialProductionReady, hasIndustrialProduction, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, effectiveWalls, nationStability } from './effects.js';
-import { unitManpower, menOf } from './effects.js';
+import { unitManpower, menOf, realmYield } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
 import { ZONES, zonesOf, pointOf, canalLinks, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetLiftPersonnel, armyLiftPersonnel, usedLiftPersonnel, transportFleetForVoyage, navalZoneBlocker, activeNavalFleet, isEscortFleet, isLiftFleet } from './sea.js';
 import { COLONY } from '../data/rules.js';
@@ -626,6 +626,9 @@ export function planAI(s, expectedTurn) {
     // recruitment: keep an army proportional to population, threat and temperament
     const pop = mine.reduce((n, t) => n + t.pop, 0);
     const enemies = Object.keys(s.civilizations).filter(o => o !== id && s.civilizations[o].alive && atWar(s, id, o));
+    // A large economy keeps large standing forces in peace too, for as long as they cost less than a sixth of its income.
+    const books = (civ.arms?.own || 0) >= 0.1 ? realmYield(s, id) : { gold: 0, upkeepGold: 0 }, defence = books.upkeepGold - (books.developmentGold || 0) - (books.programmeGold || 0);
+    const standing = (civ.arms?.own || 0) >= 0.1 && !foodStress && !financialStress && defence < books.gold * (0.12 + 0.1 * (civ.ai.aggression || 0));
     const threat = enemies.reduce((n, e) => n + KP(e, id), 0);
     const desired = (pop * 0.12 * (0.6 + civ.ai.aggression) * D.aiArmy + threat * 0.6) * warMult * (rich ? 1.6 : 1) * (goal === 'domination' ? 1.2 : 1);
     // Build 1.1: armies also follow manpower, so late-era nations field corps and fronts, not a handful of divisions
@@ -633,8 +636,10 @@ export function planAI(s, expectedTurn) {
     const menNow = (armiesByOwner.get(id) || []).filter(a=>!isFleet(a)&&!isAirGroup(a)).reduce((n, a) => n + menOf(a.units), 0);
     const wantMen = strategicLandManpowerTarget(st.manpower,menNow,enemies.length>0,priorities,foodStress||financialStress);
     const lateEra = (ERA_BY_ID[civ.eraId]?.index ?? 0) >= 5;
-    if ((P(id) < desired || menNow < wantMen) && st.gold > 35 && st.manpower >= 1 && (atWarNow || (!foodStress && !financialStress))) {
-      const units = availableUnits(s, id).filter(u => u.id !== 'militia' && !u.naval && !u.air && fuelReady(u));
+    if ((P(id) < desired || menNow < wantMen || (standing && jitter('standing') < 0.5)) && st.gold > 35 && st.manpower >= 1 && (atWarNow || (!foodStress && !financialStress))) {
+      let units = availableUnits(s, id).filter(u => u.id !== 'militia' && !u.naval && !u.air && fuelReady(u));
+      // from the Industrial Age no nation raises troops more than one age old, unless it is at war and has nothing else
+      if (lateEra) { const recent = units.filter(u => (ERA_BY_ID[u.era || TECH_BY_ID[u.requires]?.era]?.index ?? 0) >= ERA_BY_ID[civ.eraId].index - 1); if (recent.length || !enemies.length) units = recent; }
       let pick = chooseUnit(s, id, units.filter(u => !u.levy), enemies, jitter, turnIdx);
       // facing walls: bring siege engines
       if (enemies.length && knows(s, id, 'siege_craft') && jitter('engines') < 0.5) {
@@ -905,7 +910,7 @@ export function planAI(s, expectedTurn) {
       const coastal = mine.filter(t => terr(t.id).coastal).length;
       const shipCountIn = (gar) => Object.entries(gar || {}).reduce((n, [u, c]) => n + (UNIT_BY_ID[u]?.naval ? c : 0), 0);
       const shipsTotal = fleets.reduce((n, a) => n + unitCount(a.units), 0) + ports.reduce((n, t) => n + shipCountIn(s.cities[t.id]?.garrison), 0);
-      const want = Math.min(8, Math.ceil(coastal / 4) * (enemies.length ? 2 : 1));
+      const reach = civ.arms?.own || 0, want = Math.max(Math.min(8, Math.ceil(coastal / 4) * (enemies.length ? 2 : 1)), standing ? Math.round(reach * 150) : 0); // a great power keeps a great fleet
       const fleetRoles={screen:0,carrier:0,capital:0,submarine:0};for(const a of fleets)for(const [id,n] of Object.entries(a.units||{})){const role=navalRole(UNIT_BY_ID[id]);if(role in fleetRoles)fleetRoles[role]+=n;}
 
       // Reposition an idle lift fleet if one exists; otherwise recruit enough lift
@@ -951,7 +956,7 @@ export function planAI(s, expectedTurn) {
         const plan = transportDemandByPort.get(t.id);
         const lift = fleetLiftPersonnel(ships);
         const shouldForm = plan ? lift >= plan.demand : sc >= 2;
-        if (shouldForm && fleets.length < 3) {
+        if (shouldForm && fleets.length < 3 + Math.round((civ.arms?.own || 0) * 25)) {
           emit({ type: 'form_army', territoryId: t.id, units: ships });
           break;
         }
@@ -1013,13 +1018,13 @@ export function planAI(s, expectedTurn) {
       }
     }
     planNationalAirOrders(s,id,mine,armiesByOwner.get(id)||[],emit);
-    if (enemies.length && civ.capitalId && s.cities[civ.capitalId] && !s.cities[civ.capitalId]?.siege && st.gold > 600) {
+    if ((enemies.length || (standing && jitter('air') < 0.5)) && civ.capitalId && s.cities[civ.capitalId] && !s.cities[civ.capitalId]?.siege && st.gold > 600) {
       const cap = s.cities[civ.capitalId]; const air = (armiesByOwner.get(id)||[]).reduce((n,a)=>n+Object.entries(a.units||{}).reduce((sum,[u,k])=>sum+(UNIT_BY_ID[u]?.air?k:0),0),0)+mine.reduce((n,t)=>n+Object.entries(s.cities[t.id]?.garrison||{}).reduce((sum,[u,k])=>sum+(UNIT_BY_ID[u]?.air?k:0),0)+ (s.production[t.id]?.queue||[]).reduce((sum,q)=>sum+(q.kind==='unit'&&UNIT_BY_ID[q.id]?.air?(q.count||1):0),0),0);
       if(knows(s,id,'aviation')&&!cap.buildings?.some(b=>['airfield','factory','nanoforge'].includes(b))&&!(s.production[civ.capitalId]?.queue||[]).some(q=>q.id==='airfield'))emit({type:'build',territoryId:civ.capitalId,buildingId:'airfield'});
       const airAvail = availableUnits(s, id).filter(u => u.air && airRoleProfile(u).fighter>=.5 && fuelReady(u)&&!productionFacility(cap,u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
       const bombAvail = availableUnits(s, id).filter(u => u.air && (airRoleProfile(u).bomb||airRoleProfile(u).land>=.6) && fuelReady(u)&&!productionFacility(cap,u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
-      if (airAvail[0] && air < 5) emit({ type: 'recruit', territoryId: civ.capitalId, unitId: airAvail[0].id, count: 1 });
-      if (bombAvail[0] && air < 6 && st.gold > (bombAvail[0].cost?.gold || 400) * 1.4) emit({ type: 'recruit', territoryId: civ.capitalId, unitId: bombAvail[0].id, count: 1 });
+      const airWant = Math.round((civ.arms?.own || 0) * 100); if (airAvail[0] && air < Math.max(5, airWant)) emit({ type: 'recruit', territoryId: civ.capitalId, unitId: airAvail[0].id, count: 1 });
+      if (bombAvail[0] && air < Math.max(6, airWant + 1) && st.gold > (bombAvail[0].cost?.gold || 400) * 1.4) emit({ type: 'recruit', territoryId: civ.capitalId, unitId: bombAvail[0].id, count: 1 });
     }
     // Modernise (Core Build 0.10): retrain old troops into their successors, armies at the front first
     if (!civ.isTribe && (rich || jitter('modernise') < 0.4)) {

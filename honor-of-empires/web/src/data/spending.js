@@ -31,7 +31,7 @@ export const PROGRAMMES = [
   { id: 'works', requires: 'construction', name: 'Public works',
     names: N('Work Gangs', 'Royal Work Gangs', 'Public Works', 'Bridge and Mill Guilds', 'Crown Works', 'Board of Public Works', 'Infrastructure Fund', 'Autonomous Works Corps'),
     levels: [null, { heal: 1, repair: 1, integrate: 0.4 }, { heal: 2, repair: 2, integrate: 0.8 }, { heal: 4, repair: 4, integrate: 1.5 }],
-    line: (l) => `Each turn, in every province: −${l.heal} devastation, −${l.repair} city damage, +${l.integrate} integration.` },
+    line: (l) => `Each turn, in every province: −${l.heal} devastation, −${l.repair} city damage, +${l.integrate} integration. Poorer lands catch up with the rich faster and further.` },
   { id: 'court', requires: 'code_of_laws', name: 'Court and culture',
     names: N('Feasts', 'Royal Household', 'Games and Theatres', 'Royal Court', 'Patronage of the Arts', 'National Institutions', 'Culture Ministry', 'World Culture Network'),
     levels: [null, { influence: 0.4, stability: 1 }, { influence: 0.9, stability: 2 }, { influence: 1.6, stability: 4 }],

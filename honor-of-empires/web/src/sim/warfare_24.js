@@ -168,6 +168,29 @@ export const MARKET_PRICES = {
   helium3: 55,
 };
 
+/** Building materials by the shipload, from the Industrial Age: dearer the more a nation buys within five turns. */
+export const MATERIALS = { requires: 'industrialization', price: { wood: 3, stone: 4 }, lot: 100, rise: 0.1, most: 4 };
+export function materialsCost(state, civId, id, lots = 1) {
+  const base = MATERIALS.price[id]; if (!base || !Number.isInteger(lots) || lots < 1 || lots > 20) return Infinity;
+  const used = marketWindow(state, civId, id).reduce((n, r) => n + r.qty, 0) / MATERIALS.lot; let cost = 0;
+  for (let i = 0; i < lots; i++) cost += Math.round(base * MATERIALS.lot * Math.min(MATERIALS.most, 1 + MATERIALS.rise * (used + i)));
+  return cost;
+}
+/** room: what the stores can still take. Returns { ok, cost, bought } or { ok: false, reason }. */
+export function buyMaterials(state, civId, id, lots, room, preview = false) {
+  const stock = state.resources?.[civId], known = state.research?.[civId]?.known || [], cost = materialsCost(state, civId, id, lots), qty = lots * MATERIALS.lot;
+  if (!stock || !Number.isFinite(cost)) return { ok: false, reason: 'Not traded here' };
+  if (!known.includes('currency') || !known.includes(MATERIALS.requires)) return { ok: false, reason: 'Requires Industrialization' };
+  if (qty > room) return { ok: false, reason: 'Your stores are too full' };
+  if ((stock.gold || 0) < cost) return { ok: false, reason: `Need ${cost} gold` };
+  if (!preview) {
+    stock.gold = Math.round((stock.gold - cost) * 10) / 10; stock[id] = (stock[id] || 0) + qty;
+    const seen = marketWindow(state, civId, id), today = seen.find(r => r.turn === (state.turn || 0)); if (today) today.qty += qty; else seen.push({ turn: state.turn || 0, qty });
+    ((state.marketPurchases ??= {})[civId] ??= {})[id] = seen;
+  }
+  return { ok: true, cost, bought: qty };
+}
+
 export function setAirMission(state, civId, missionId) {
   const civ = state.civilizations?.[civId];
   if (!civ || !AIR_MISSIONS[missionId]) return { ok: false, reason: 'Invalid air mission' };

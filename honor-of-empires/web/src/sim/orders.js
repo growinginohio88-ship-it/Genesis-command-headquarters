@@ -28,6 +28,8 @@ import { STRATEGIC_IDS } from '../data/resources.js';
 import { futureCost, validateFuture, applyFuture } from './future.js';
 import { FUTURE_ORDERS, TOWN_ORDERS, SPENDING_ORDERS, SIEGE_ORDERS } from '../data/order_phases.js';
 import { canSiegeWork, canSiegeAnswer, siegeWorkCost, siegeAnswerCost, applySiegeWork } from './siege_works.js';
+import { seriesOffer, canBuildSeries } from './bombardment.js';
+import { store } from './real_powers.js';
 import { canSetProgramme, setProgramme, overtimePrice, canRushWork, rushWork, wonderOvertimePrice, canRushWonder, rushWonder, companyOffer, canHireCompany, hireCompany, canBuyLand, landPrice } from './spending.js';
 import { townOrderCost, validateTownOrder, applyTownOrder } from './towns.js';
 import { WONDER_BY_ID, validateWonderOrder, startWonder } from './wonders.js';
@@ -113,6 +115,7 @@ export function orderCost(state, o) {
     case 'rush_work': { const g = overtimePrice(state, o.territoryId); return g ? { gold: g } : {}; }
     case 'rush_wonder': { const g = wonderOvertimePrice(state, o.civId, o.wonderId); return g ? { gold: g } : {}; }
     case 'hire_company': { const c = companyOffer(state, o.civId); return c ? { gold: c.price } : {}; }
+    case 'build_missiles': return seriesOffer(state, o.civId, o.kind)?.cost || {};
     case 'canal_passage': return { influence: CANAL_RULES.passageCost };
     case 'promote_officer': return { influence: 15 };
     case 'rearm_army': {
@@ -204,6 +207,7 @@ export function validateOrder(o, state, pending = []) {
   const own = (pending || []).filter(p => p.civId === o.civId && p.orderId !== o.orderId);
   const dup = (pred) => own.some(p => p.type === o.type && pred(p));
   dup.any = (pred) => own.some(pred);
+  dup.count = (pred) => own.filter(p => p.type === o.type && pred(p)).length;
   dup.orders = own;
   dup.count = (pred) => own.filter(p => p.type === o.type && pred(p)).length;
   const r = validateBody(o, state, civ, dup);
@@ -240,6 +244,7 @@ function validateBody(o, state, civ, dup) {
     case 'set_programme': return dup(p => p.programmeId === o.programmeId) ? 'Already changing this programme this turn' : canSetProgramme(state, o.civId, o.programmeId, o.level);
     case 'rush_work': return dup(p => p.territoryId === o.territoryId) ? 'Already hurried this turn' : canRushWork(state, o.civId, o.territoryId, o.qid);
     case 'rush_wonder': return dup(p => p.wonderId === o.wonderId) ? 'Already hurried this turn' : canRushWonder(state, o.civId, o.wonderId);
+    case 'build_missiles': return dup.count(p => p.kind === o.kind) >= Math.max(1, Object.values(state.territories).filter(t => t.owner === o.civId && t.fieldWorks?.missile_site).length) ? 'Each launch site takes in one series of a kind a turn' : canBuildSeries(state, o.civId, o.kind);
     case 'hire_company': return dup(() => true) ? 'One company a turn' : canHireCompany(state, o.civId);
     case 'take_loan': return dup(() => true) ? 'One loan a turn' : canTakeLoan(state, o.civId, o.amount, grossGoldPerTurn(state, o.civId));
     case 'repay_loan': return civ.debt?.owed ? (dup(() => true) ? 'Already repaying' : true) : 'No debt to repay';
@@ -859,6 +864,7 @@ export function applyOrder(state, o, ctx) {
     }
     case 'join_org': { const g = state.organisations[o.orgId]; g.members.push(o.civId); ctx.news({ kind: 'diplomacy', text: `${civ.displayName} join${civ.isPlayer ? '' : 's'} the ${g.name}.`, civIds: [civ.id, ...g.members], importance: civ.isPlayer || g.members.includes(state.playerCivilizationId) ? 2 : 0, public: true }); break; }
     case 'leave_org': { const g = state.organisations[o.orgId]; g.members = g.members.filter(x => x !== o.civId); if (!g.members.length) delete state.organisations[o.orgId]; else if (g.founder === o.civId) g.founder = g.members[0]; break; }
+    case 'build_missiles': { const q = seriesOffer(state, o.civId, o.kind); store(state, o.civId, o.kind, q.count); break; }
     case 'hire_company': {
       if (!company || !hireCompany(state, o.civId, company, ctx.spawnArmy)) break;
       ctx.news({ kind: 'recruited', text: `${civ.displayName} pays for hired troops (${company.name}): ${company.count} × ${UNIT_BY_ID[company.unitId].name} march in, already seasoned.`, civIds: [civ.id], territoryId: civ.capitalId, importance: civ.isPlayer ? 2 : 0 });

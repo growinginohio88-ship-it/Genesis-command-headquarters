@@ -86,12 +86,12 @@ test('missiles: five types, each with its own technology, each reaching further,
   learn(s, me, 'total_war'); assert.equal(fieldWorkTier(s, me, 'missile_site').level, 0);
   const gold = s.resources[me].gold; const r = strikeTarget(s, me, src, target); assert.ok(r.ok, r.reason); assert.equal(s.resources[me].gold, gold - MISSILES[0].cost.gold);
   assert.equal(strikeReach(s, me, src).ok, false, 'one launch a turn');
-  s.turn++; learn(s, me, 'space_flight'); const far = Object.keys(s.territories).map(id => [Math.abs(pointOf(id).x - pointOf(home).x), id]).sort((a, b) => b[0] - a[0])[0][1]; s.territories[far].owner = s.territories[target].owner;
+  s.turn++; learn(s, me, 'satellite_recon_3'); const far = Object.keys(s.territories).map(id => [Math.abs(pointOf(id).x - pointOf(home).x), id]).sort((a, b) => b[0] - a[0])[0][1]; s.territories[far].owner = s.territories[target].owner;
   assert.ok(strikeReach(s, me, { ...src, missile: 'icbm' }).tids.includes(far)); assert.equal(fieldWorkTier(s, me, 'missile_site').level, 2);
 });
 
 test('nuclear warheads need the deterrent and the longer missiles, devastate, and move the Doomsday Clock', () => {
-  const { s, me, foe, home, target, theirs } = lab(); learn(s, me, 'space_flight', 'guided_missiles'); s.territories[home].fieldWorks = { missile_site: 1 };
+  const { s, me, foe, home, target, theirs } = lab(); learn(s, me, 'satellite_recon_3', 'guided_missiles'); s.territories[home].fieldWorks = { missile_site: 1 };
   s.research[foe].known = s.research[foe].known.filter(t => !['guided_missiles', 'laser_weapons', 'planetary_shield'].includes(t));
   theirs.territoryId = target; const src = { kind: 'missile', id: home, missile: 'icbm', nuclear: true };
   s.civilizations[me].nuclear = false; assert.match(strikeReach(s, me, src).reason, /Deterrent/);
@@ -111,7 +111,7 @@ test('missile defences shoot some missiles down, cruise missiles more often, and
 
 test('computer nations fire back, but use a nuclear warhead only in answer to one', () => {
   const { s, me, foe, home, target, mine, theirs } = lab(); mine.territoryId = home; theirs.territoryId = target; theirs.units = { sp_howitzer: 20 }; theirs.hp = {}; theirs.owner = foe;
-  Object.assign(s.resources[foe], { gold: 1e5, influence: 1e4, uranium: 100 }); learn(s, foe, 'space_flight'); s.civilizations[foe].nuclear = true; s.civilizations[foe].isPlayer = false; s.civilizations[me].isPlayer = true; s.territories[target].fieldWorks = { missile_site: 1 };
+  Object.assign(s.resources[foe], { gold: 1e5, influence: 1e4, uranium: 100 }); learn(s, foe, 'satellite_recon_3'); s.civilizations[foe].nuclear = true; s.civilizations[foe].isPlayer = false; s.civilizations[me].isPlayer = true; s.territories[target].fieldWorks = { missile_site: 1 };
   for (let i = 0; i < 4; i++) { s.turn++; s.bombardFire = []; aiStrikes(s, () => true, () => {}); assert.ok(!s.bombardFire.some(x => x.kind === 'nuclear')); if (!i) assert.ok(s.bombardFire.some(x => x.owner === foe)); }
   s.doomsday.struckBy = { [foe]: { by: me, turn: s.turn } }; s.turn++; s.bombardFire = []; aiStrikes(s, () => true, () => {}); assert.ok(s.bombardFire.some(x => x.kind === 'nuclear' && x.owner === foe));
 });
