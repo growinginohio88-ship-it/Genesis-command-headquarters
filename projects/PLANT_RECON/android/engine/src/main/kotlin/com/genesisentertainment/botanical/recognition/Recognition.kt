@@ -306,14 +306,14 @@ class EngineRecognizer private constructor(
         for (img in usable) {
             val kind = gateKind(m, img)
             if (gateRejection(kind) != null) return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start,
-                unused + "One photo could not be verified as a supported organism.")
+                unused + "One photo could not be verified as a supported organism.", guardEvidence = ScanGuardEvidence.merge(evidence))
             kind?.let { kinds += it }
             val s = try { scoresFor(m, img, location, evidence, kind) } catch (_: Exception) {
-                return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, null, unused)
+                return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, null, unused, guardEvidence = ScanGuardEvidence.merge(evidence))
             }
             val rawDecision = applySupportAgreement(policy.decide(s.combined, m), s, m)
             val decision = checkKingdom(rawDecision, kind)
-            if (rawDecision is RecognitionOutcome.Identified && decision !is RecognitionOutcome.Identified || rawDecision is RecognitionOutcome.GroupLevel && decision !is RecognitionOutcome.GroupLevel) return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start, unused)
+            if (rawDecision is RecognitionOutcome.Identified && decision !is RecognitionOutcome.Identified || rawDecision is RecognitionOutcome.GroupLevel && decision !is RecognitionOutcome.GroupLevel) return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start, unused, guardEvidence = ScanGuardEvidence.merge(evidence))
             individual += decision
             for (i in sum.indices) sum[i] += s.combined[i]
         }
@@ -321,7 +321,7 @@ class EngineRecognizer private constructor(
         if (kinds.distinct().size > 1 || individual.any { it is RecognitionOutcome.NotAPlant || it is RecognitionOutcome.Unsupported } ||
             individual.filterIsInstance<RecognitionOutcome.Identified>().map { it.primary.taxonId }.distinct().size > 1) {
             return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start,
-                unused + "Photos do not appear to show the same supported organism. Try one specimen at a time.")
+                unused + "Photos do not appear to show the same supported organism. Try one specimen at a time.", guardEvidence = ScanGuardEvidence.merge(evidence))
         }
         for (i in sum.indices) sum[i] /= usable.size
         val elapsed = clock() - start

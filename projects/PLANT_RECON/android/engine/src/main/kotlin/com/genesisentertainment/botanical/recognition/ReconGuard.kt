@@ -130,7 +130,7 @@ class ReconGuard(private val taxonomy: TaxonomyRepository, private val safety: S
 
     private fun generalCaution() = SafetyNotice(NoticeLevel.CAUTION,
         NoticeKind.DO_NOT_CONSUME_ON_APP_ID,
-        "Plant Recon cannot tell you whether anything is safe to eat, touch or use as medicine.")
+        "Do not eat, touch or use a specimen as medicine based on Plant Recon.")
 
     private fun ordered(notices: List<SafetyNotice>) = notices.distinctBy {
         Triple(it.kind, it.relatedTaxon, it.message)
