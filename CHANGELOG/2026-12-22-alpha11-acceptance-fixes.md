@@ -172,7 +172,9 @@ No territory is added. Countries without a territory of their own are joined who
 
 ## Final balance check
 - Fixed: a turn could not finish when the computer played the player's own nation at war and no war official was in office (replays only).
-- BALANCELINE
+- Eight starts replayed with the computer in charge of every nation (120 to 160 turns), three of them twice. 9 of 755 nations ended without gold in the first runs, none of 277 in the second. No prices or bonuses needed another change.
+- From 2026 the United States, China, India and Russia keep the four largest incomes; either of the first two can lead.
+- 78% to 87% of the wars a nation starts win it something, about half from the 2000 and 2026 starts.
 
 ## Art
 - Work order `work-orders/art/ART-WO-031_COPIED_ART_AND_NEW_SYSTEMS.md` lists copied pictures to replace and new art for these systems. No existing artwork was replaced.
