@@ -58,6 +58,13 @@ function furniture(wanted, plan, w) {
   return svg(`${wood}${plan.rows.map((_, r) => { const y = 58 + (CELL.h + 4) * (r + 1) + CELL.h / 2, flat = shape === 'rows'; if (flat) return `<rect x="-4" y="${y - 24}" width="${w + 8}" height="12" fill="url(#ccw${id})" stroke="var(--cc-metal)" stroke-opacity=".6"/>`; return `<path d="M-10 ${y - 26}Q${c} ${y + 34} ${w + 10} ${y - 26}v15Q${c} ${y + 49} -10 ${y - 11}z" fill="url(#ccw${id})" stroke="var(--cc-metal)" stroke-opacity=".6"/>`; }).join('')}`);
 }
 
+const AGES = ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial', 'modern', 'future'];
+/** The painted hall of this government. A government kept into an age that has no hall of its own keeps the closest one. */
+export function hallArt(gov, era) {
+  const at = Math.max(0, AGES.indexOf(era)), near = AGES.map((e, i) => [Math.abs(i - at), e]).sort((a, b) => a[0] - b[0]).map(x => phase102Banner('council', x[1], gov));
+  return near.find(u => !u.startsWith('data:')) || near[0];
+}
+
 /* ---------- the officials ---------- */
 const chair = (st, civ, seatId, title, gp, plans, on) => {
   const pos = plans.map((p, i) => `--x${i}:${p[0].toFixed(1)}%;--y${i}:${Math.round(p[1])}px`).join(';'), mode = gp ? modeOf(st, civ.id, seatId) : 'vacant', work = gp && dutiesOf(st, civ.id, seatId).length > 0;
@@ -93,13 +100,13 @@ export function councilChamberHtml(ui, fx) {
   const st = ui.s.state, pid = ui.s.playerId, civ = st.civilizations[pid], shape = SHAPE[civ.government] || 'table';
   const seats = [...COUNCIL_SEATS, ...governmentSeats(civ.government)].filter(x => isSeatUnlocked(st, pid, x)), ruler = holderOf(st, pid, LEADER);
   const held = seats.filter(x => holderOf(st, pid, x.id)), pick = ui.councilDesk === LEADER || seats.some(x => x.id === ui.councilDesk) ? ui.councilDesk : held.find(x => dutiesOf(st, pid, x.id).length)?.id || LEADER;
-  const plans = [[340, 'narrow'], [820, 'wide']].map(([w]) => ({ w, ...seatPlan(shape, seats.length, w) })), all = governmentMode(st, pid), asks = automationRequests(st, pid).length;
+  const plans = [[340, 'narrow'], [820, 'wide']].map(([w]) => ({ w, ...seatPlan(shape, seats.length, w) })), all = governmentMode(st, pid), asks = automationRequests(st, pid).length, hall = hallArt(civ.government, civ.eraId);
   const chairs = seats.map((x, i) => chair(st, civ, x.id, councilSeatTitle(st, pid, x.id), holderOf(st, pid, x.id), plans.map(p => p.seats[i]), x.id === pick)).join('');
   const steps = ['manual', 'ask', 'alone'], at = steps.indexOf(all);
   return `<div class="phase102-page phase102-council cc" data-shape="${shape}" data-era="${esc(civ.eraId)}">
     <div class="cc-bar"><div><b>${esc(councilNameFor(st, pid))}</b><span>${held.length} of ${seats.length} offices filled${asks ? ` · <button class="cc-link" data-a="automation-management">${asks} waiting for your answer</button>` : ''}</span></div>
       <label class="cc-hands"><span>You decide</span><input type="range" min="0" max="2" step="1" value="${at < 0 ? 1 : at}" data-cc="all" aria-label="How much you leave to your officials" ${held.length || ruler ? '' : 'disabled'}><span>They decide</span><output>${all === 'mixed' ? 'Set office by office' : MODES.find(m => m.id === all).name}</output></label></div>
-    <div class="cc-room" style="--h0:${Math.round(plans[0].h)}px;--h1:${Math.round(plans[1].h)}px"><img class="cc-wall" src="${phase102Banner('council', civ.eraId, civ.government)}" alt=""><div class="cc-floor"><img class="cc-shine" src="${phase102Banner('council', civ.eraId, civ.government)}" alt="" aria-hidden="true">${plans.map(p => furniture(shape, p, p.w)).join('')}
+    <div class="cc-room" style="--h0:${Math.round(plans[0].h)}px;--h1:${Math.round(plans[1].h)}px"><img class="cc-wall" src="${hall}" alt=""><div class="cc-floor"><img class="cc-shine" src="${hall}" alt="" aria-hidden="true">${plans.map(p => furniture(shape, p, p.w)).join('')}
       ${chair(st, civ, LEADER, ruler?.name || 'The ruler', ruler, plans.map(p => p.leader), pick === LEADER)}${chairs}</div></div>
     ${deskHtml(st, civ, pick, fx)}</div>`;
 }

@@ -240,12 +240,13 @@ export function aiStrikes(s, sees, news) {
   const shoot = (civId, src) => { const q = strikeReach(s, civId, src); if (!q.ok) return false; const tid = best(civId, q.tids); if (!tid) return false; const r = strikeTarget(s, civId, src, tid, civId === pid || s.civilizations[s.territories[tid].owner]?.isPlayer ? news : null); if (r.ok) fired++; return r.ok; };
   const wars = new Set(Object.entries(s.diplomacy || {}).filter(([, r]) => r.status === 'war').flatMap(([k]) => k.split('|')));
   const pid = s.playerCivilizationId, told = {}; // the player's officials fire only what is their duty, and keep back what they were told to
+  const led = civId => civId === pid && !!s.civilizations[pid]?.isPlayer;   // a nation the computer plays needs no officials for this
   const official = duty => told[duty] ??= wars.has(pid) && dutyActor(s, pid, duty) || { none: true };
-  const acts = (civId, duty) => { const c = s.civilizations[civId]; return wars.has(civId) && c?.alive && !c.isTribe && !c.isRebel && (!c.isPlayer || (civId === pid && !official(duty).none)); };
-  const report = (civId, duty, text) => { if (civId === pid) noteDeed(s, pid, official(duty).seatId, text); };
-  const keep = (civId, duty) => civId === pid ? official(duty).approach.reserve : 1;
+  const acts = (civId, duty) => { const c = s.civilizations[civId]; return wars.has(civId) && c?.alive && !c.isTribe && !c.isRebel && (!c.isPlayer || (led(civId) && !official(duty).none)); };
+  const report = (civId, duty, text) => { if (led(civId)) noteDeed(s, pid, official(duty).seatId, text); };
+  const keep = (civId, duty) => led(civId) ? official(duty).approach.reserve : 1;
   for (const a of Object.values(s.armies || {}).sort((x, y) => x.id.localeCompare(y.id))) {
-    if (a.owner === pid && !a.auto || (s.resources[a.owner]?.gold || 0) < 450) continue;
+    if (led(a.owner) && !a.auto || (s.resources[a.owner]?.gold || 0) < 450) continue;
     const drone = acts(a.owner, 'drones') && !done.has(a.owner + 'd') && !((s.turn + hashString(a.owner)) % 2) ? dronesOf(s, a.owner).filter(d => s.resources[a.owner].gold > d.cost.gold * 8 * keep(a.owner, 'drones')).at(-1) : null;
     if (drone && carriesDrones(a) && shoot(a.owner, { kind: 'drone', id: a.id, drone: drone.id })) { done.add(a.owner + 'd'); report(a.owner, 'drones', `${drone.name} sent by ${a.name}`); }
     const sea = Object.keys(a.units || {}).some(u => UNIT_BY_ID[u]?.naval), key = a.owner + (sea ? 's' : 'l');

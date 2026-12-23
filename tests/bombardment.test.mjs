@@ -186,3 +186,9 @@ test('computer guns fire first at the land their own army is attacking', () => {
   const fire = () => { s.turn++; s.bombardFire = []; aiStrikes(s, () => true, () => {}); return s.bombardFire.find(x => x.kind === 'guns')?.target; };
   theirs.order = null; const usual = fire(); assert.ok([home, other].includes(usual)); const next = usual === home ? other : home; theirs.order = { stance: 'attack', targetId: next }; assert.equal(fire(), next);
 });
+test('a nation the computer plays fires without officials, even when it is the player’s own', () => {
+  const { s, me, foe, home, target, mine, theirs } = lab(); s.civilizations[foe].isPlayer = false; s.civilizations[me].isPlayer = false; s.councilSeats = {}; for (const g of Object.values(s.greatPeople || {})) if (g.civId === me) g.alive = false;
+  mine.territoryId = home; mine.units = { sp_howitzer: 20 }; mine.hp = {}; theirs.territoryId = target; learn(s, me, ...MISSILES.map(m => m.requires), ...DRONES.map(d => d.requires)); s.territories[home].fieldWorks = { missile_site: 1 };
+  const kinds = new Set(); for (let i = 0; i < 6; i++) { s.turn++; s.bombardFire = []; aiStrikes(s, () => true, () => {}); for (const x of s.bombardFire) if (x.owner === me) kinds.add(x.kind); }
+  assert.ok(kinds.has('guns')); assert.ok(kinds.size > 1, [...kinds].join());
+});
