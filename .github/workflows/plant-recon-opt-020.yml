@@ -1,0 +1,38 @@
+name: Plant Recon targeted hazard data inventory OPT-020
+on:
+  push:
+    branches: [plant-recon/gpt-opt-020-targeted-hazard-data]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet numpy scikit-learn
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-preserved-critical-alerts-evidence
+          path: fusion
+          run-id: 51361520427
+          github-token: ${{ github.token }}
+      - name: Inventory new licensed candidates for missing and weak critical taxa
+        run: python -u projects/PLANT_RECON/training/inventory_priority_hazard_candidates.py --manifest manifest --registry projects/PLANT_RECON/data/safety/na_hazards.json --fusion fusion --out safety-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-targeted-hazard-inventory
+          path: safety-results/targeted-hazard-inventory.json
+          if-no-files-found: warn

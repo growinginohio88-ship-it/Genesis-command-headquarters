@@ -1,0 +1,38 @@
+name: Plant Recon medically significant hazard coverage OPT-016
+on:
+  push:
+    branches: [plant-recon/gpt-opt-016-severe-hazard-priority]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prioritize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python projects/PLANT_RECON/training/test_audit_severe_hazard_priority.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-exact-apk-safety-evidence
+          path: evidence
+          run-id: 51355637871
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - name: Report separate priority hazard recall and missing taxa
+        run: python projects/PLANT_RECON/training/audit_severe_hazard_priority.py --registry projects/PLANT_RECON/data/safety/na_hazards.json --manifest manifest --evidence evidence --out results/severity-priority.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-medical-priority-evidence
+          path: results/severity-priority.json
+          if-no-files-found: error
