@@ -1,0 +1,38 @@
+name: Plant Recon exact APK accuracy and safety evidence
+on:
+  push:
+    branches: [plant-recon/gpt-opt-014-safety-validation]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet "ai-edge-quantizer==0.9.0" "ai-edge-litert==2.2.0" numpy pillow psutil
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-opt-013-integrated-research-apk
+          path: apk
+          run-id: 51347011732
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - name: Evaluate exact archived research APK using fixed historical holdout
+        run: python projects/PLANT_RECON/training/validate_exact_joint_apk.py --apk apk --manifest manifest --registry projects/PLANT_RECON/data/safety/na_hazards.json --out safety-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-exact-apk-safety-evidence
+          path: safety-results/exact-apk-evaluation.json
+          if-no-files-found: warn
