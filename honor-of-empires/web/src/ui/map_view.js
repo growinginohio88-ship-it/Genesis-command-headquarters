@@ -396,12 +396,12 @@ export class MapView {
     if (!known || !this.state || this.state.playerCivilizationId !== state?.playerCivilizationId) { this.shotsSeen = new Set(list.map(key)); this.fxShots = []; return; }
     const fresh = list.filter(q => !known.has(key(q)) && (q.owner === state.playerCivilizationId || q.enemyId === state.playerCivilizationId || q.kind === 'nuclear' || (this.isVisible(q.target) && this.isVisible(q.from))));
     this.shotsSeen = new Set(list.map(key)); this.fxShots ??= [];
-    const now = performance.now() / 1000, moving = this.fxOn(), age = q => ERA_INDEX[state.civilizations[q.owner]?.eraId] ?? 0, mine = q => q.owner === state.playerCivilizationId || q.enemyId === state.playerCivilizationId;
+    const moving = this.fxOn(), age = q => ERA_INDEX[state.civilizations[q.owner]?.eraId] ?? 0, mine = q => q.owner === state.playerCivilizationId || q.enemyId === state.playerCivilizationId;
     const says = q => q.down ? '✕ Shot down' : q.wide ? 'Missed the mark' : q.kind === 'nuclear' ? '☢ Nuclear strike' : q.share >= .02 ? `−${Math.round(q.share * 100)}% troops${q.structure >= 5 ? ` · defences −${Math.round(q.structure)}` : ''}` : q.structure >= 2 ? `Defences −${Math.round(q.structure)}` : '✹ Bombarded';
     if (fresh.length) warmShots();
-    fresh.slice(0, MAX_SHOTS).forEach((q, i) => { const wait = .15 + i * .45; this.fxQueue.push({ tid: q.target, text: says(q), color: q.down || q.wide ? '#dfe7ea' : '#fff3df', at: now + (moving ? wait + impactAt(q.kind) + .75 : 0), up: 58 }); this.onShot?.({ ...q, age: age(q), mine: mine(q), order: i }, moving ? wait : 0, impactAt(q.kind), moving); });
-    if (!moving) { this.invalidateFx(); return; }
-    fresh.slice(0, MAX_SHOTS).forEach((q, i) => this.fxShots.push({ ...q, id: key(q), t0: now + .15 + i * .45, seed: (q.target.length * 7 + i * 13 + q.turn) % 97 + rndOf(q.target) }));
+    const begin = (q, i) => { const wait = moving ? .15 + i * .45 : 0; this.fxQueue.push({ tid: q.target, text: says(q), color: q.down || q.wide ? '#dfe7ea' : '#fff3df', at: performance.now() / 1000 + (moving ? wait + impactAt(q.kind) + .75 : 0), up: 58 }); this.onShot?.({ ...q, age: age(q), mine: mine(q), order: i }, wait, impactAt(q.kind), moving); return wait; };
+    if (!moving) { fresh.slice(0, MAX_SHOTS).forEach(begin); this.invalidateFx(); return; }
+    fresh.slice(0, MAX_SHOTS).forEach((q, i) => this.fxShots.push({ ...q, id: key(q), begin: () => begin(q, i), seed: (q.target.length * 7 + i * 13 + q.turn) % 97 + rndOf(q.target) }));
     this.fxShots = this.fxShots.slice(-MAX_SHOTS); if (fresh.length) this.invalidateFx();
   }
   /** Bring a shot into view: both ends on screen and far enough apart to follow. The map stays put if they already are. */
@@ -416,9 +416,12 @@ export class MapView {
   }
   /** The scenes still running; positions follow the map as it moves. */
   drawShots(g) {
-    if (!this.fxShots?.length) return;
-    const now = performance.now() / 1000, k = Math.max(1.35, Math.min(2.5, 1.5 * spriteZoomFactor(this.cam.z)));
+    if (!this.fxShots?.length) { this.shotsDrawn = undefined; return; }
+    const now = performance.now() / 1000, gap = now - (this.shotsDrawn ?? now), k = Math.max(1.35, Math.min(2.5, 1.5 * spriteZoomFactor(this.cam.z)));
+    this.shotsDrawn = now;
     this.fxShots = this.fxShots.filter(q => {
+      // the scene and its sounds start with the first picture; after a stall it goes on where it was
+      if (q.begin) { q.t0 = now + q.begin(); q.begin = null; } else if (gap > .5) q.t0 += gap - .5;
       const p = pointOf(q.from), t = pointOf(q.target); if (!p || !t) return false;
       const age = ERA_INDEX[this.state.civilizations[q.owner]?.eraId] ?? 0;
       const b = this.toScreenFlat(t.x, t.y), s0 = this.toScreenFlat(p.x, p.y), a = { x: b.x - wrapMapDeltaX(p.x, t.x) * this.scale(), y: s0.y };   // the short way round the world
