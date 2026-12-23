@@ -16,6 +16,7 @@ from datetime import date
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/"data")); import build_sample_db as sample
+sys.path.insert(0,str(HERE)); from optimize_catalog_db import optimize_database
 from apply_catalog_hazards import apply_hazards, REGISTRY
 
 REGION={"70":"the far north (Alaska, northern Canada and Greenland)","71":"western Canada","72":"eastern Canada","73":"the northwestern US",
@@ -88,6 +89,7 @@ def main():
     p.add_argument("--usda-list",type=Path,required=True); p.add_argument("--out",type=Path,required=True)
     p.add_argument("--synonyms",action="store_true",help="include ~338k synonyms (+~66 MB raw); off for the base app")
     p.add_argument("--climate",action="store_true",help="include WCVP climate words (+~7 MB raw)"); p.add_argument("--accessed",default=date.today().isoformat())
+    p.add_argument("--hazards",action="store_true",help="apply the unreviewed hazard overlay; research only, not shipping approved")
     a=p.parse_args(); a.out.mkdir(parents=True,exist_ok=False)
     db_path,_=sample.build(str(a.out)); con=sqlite3.connect(db_path); con.execute("PRAGMA foreign_keys=ON")
     con.executemany("INSERT INTO source VALUES (?,?,?,?,?,?,?)",[
@@ -141,17 +143,25 @@ def main():
         status="introduced" if intro=={"1"} else "native" if intro=={"0"} else "mixed"
         con.execute("INSERT INTO distribution VALUES (?,?,?,?)",(tid,"NA","introduced" if status=="introduced" else "native","wcvp"))
         con.execute("INSERT INTO profile_text VALUES (?,?,?,?)",(tid,"summary",summary(sci,fam,life,areas,status),"wcvp")); stats["status_"+status]+=1
-    safety_report = apply_hazards(con)
+    safety_report = apply_hazards(con) if a.hazards else None
     con.execute("DELETE FROM meta WHERE key IN ('data_version','built_from','notes')")
-    ver="2026.12.na-wcvp1-hazards1"
-    con.executemany("INSERT INTO meta VALUES (?,?)",[("data_version",ver),("built_from",f"sample profiles + WCVP sha256={hashlib.sha256(a.wcvp_zip.read_bytes()).hexdigest()} + USDA PLANTS sha256={hashlib.sha256(a.usda_list.read_bytes()).hexdigest()} + hazard registry sha256={hashlib.sha256(REGISTRY.read_bytes()).hexdigest()}"),
-        ("notes","Generated entries: source_cited_unreviewed; exact-match sourced hazards are unreviewed. Absence = not assessed. Hand-sourced sample profiles kept unchanged.")])
+    ver="2026.12.na-wcvp1-hazards1" if a.hazards else "2026.12.na-wcvp1"
+    built=f"sample profiles + WCVP sha256={hashlib.sha256(a.wcvp_zip.read_bytes()).hexdigest()} + USDA PLANTS sha256={hashlib.sha256(a.usda_list.read_bytes()).hexdigest()}"
+    if a.hazards: built += f" + hazard registry sha256={hashlib.sha256(REGISTRY.read_bytes()).hexdigest()}"
+    notes=("Generated entries: source_cited_unreviewed; exact-match sourced hazards are unreviewed. Absence = not assessed. Hand-sourced sample profiles kept unchanged."
+           if a.hazards else
+           "Generated entries: source_cited_unreviewed; no safety assessment (absence = not assessed). Hand-sourced sample profiles kept unchanged.")
+    con.executemany("INSERT INTO meta VALUES (?,?)",[("data_version",ver),("built_from",built),("notes",notes)])
     con.commit()
     fk=con.execute("PRAGMA foreign_key_check").fetchall()
     if fk: raise SystemExit(f"foreign key violations: {fk[:5]}")
     con.execute("INSERT INTO name_fts(name_fts) VALUES('optimize')"); con.commit(); con.execute("VACUUM"); con.close()
+    optimized=a.out/"plant_recon_content.optimized.db"
+    optimize_database(Path(db_path), optimized, page_size=8192)
+    os.replace(optimized, db_path)
     digest=sample.sha256_file(db_path)
     (a.out/"db.properties").write_text(f"db.file={sample.DB_NAME}\ndb.schemaVersion={sample.SCHEMA_VERSION}\ndb.dataVersion={ver}\ndb.sha256={digest}\n",encoding="utf-8",newline="\n")
     stats["db_bytes"]=os.path.getsize(db_path); print(json.dumps(dict(sorted(stats.items())),indent=1))
-    (a.out/"hazard-overlay-report.json").write_text(json.dumps(safety_report, indent=2)+"\n", encoding="utf-8")
+    if safety_report is not None:
+        (a.out/"hazard-overlay-report.json").write_text(json.dumps(safety_report, indent=2)+"\n", encoding="utf-8")
 if __name__=="__main__": main()

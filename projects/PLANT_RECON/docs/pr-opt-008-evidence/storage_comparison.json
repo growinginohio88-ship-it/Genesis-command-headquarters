@@ -1,0 +1,74 @@
+{
+  "baseline": {
+    "path": "android/app/src/debug/assets/db/plant_recon_content.db",
+    "bytes": 60395520,
+    "sha256": "76b93e18c0323edc33bb0963fa333bfa1c95eab8e834631d880e2d8c5989ce1b",
+    "page_size": 4096,
+    "zlib9_bytes": 15649634,
+    "species": 61506,
+    "taxon": 67049,
+    "taxon_name": 90912,
+    "safety": 13,
+    "reference_image": 0
+  },
+  "optimized_before_version_bump": {
+    "bytes": 51191808,
+    "sha256": "da032d2b6c7c48e7afb50a2acf5c0d24e29f2578a1b7f9732563b7fcddc468c5",
+    "page_size": 8192,
+    "zlib9_bytes_before_version_bump": 12255104,
+    "bytes_saved": 9203712
+  },
+  "shipped_debug_catalog": {
+    "bytes": 51191808,
+    "sha256": "21eedaeabd1079000304eca4ee447c2d06b5cf450a06d621e8f0622c1b306b7b",
+    "page_size": 8192,
+    "zlib9_bytes": 12255206,
+    "data_version": "2026.12.na-wcvp1-opt008",
+    "species": 61506,
+    "safety": 13,
+    "reference_image": 0
+  },
+  "sample_main_catalog_unchanged": {
+    "bytes": 204800,
+    "sha256": "0896fa5362b968de4d23416dc8bad0447c5a8a2d6b8ff0747e2858f2450b6dde",
+    "species": 13
+  },
+  "experiments": {
+    "vacuum_1024_bytes": 62993408,
+    "vacuum_4096_bytes": 60395520,
+    "vacuum_8192_bytes": 60080128,
+    "vacuum_16384_bytes": 60260352,
+    "fts_external_bytes": 57929728,
+    "without_rowid_bytes": 53952512,
+    "drop_region_index_bytes": 59744256,
+    "fts_and_without_rowid_4096_bytes": 51486720,
+    "fts_and_without_rowid_8192_bytes": 51191808
+  },
+  "synonym_investigation": {
+    "wcvp_synonym_csv_rows": 338135,
+    "wcvp_synonym_csv_bytes": 20875483,
+    "wcvp_synonym_csv_zlib9_bytes": 5595331,
+    "synonyms_inserted": 304619,
+    "duplicate_synonyms_skipped": 1217,
+    "taxon_name_rows_after": 395531,
+    "db_bytes_after_synonym_insert": 105463808,
+    "db_zlib9_bytes_after_synonym_insert": 26935816,
+    "shipped": false,
+    "reason": "Inserting the WCVP synonym set more than doubled the optimized catalog. The shipping encyclopedia keeps the existing 3 synonym rows."
+  },
+  "desktop_query_timings_ms": {
+    "note": "Workstation SQLite timings only. Not Android device measurements.",
+    "baseline": {
+      "exact_common": 32.87,
+      "fts_maple": 0.231,
+      "profile": 0.078,
+      "na_count": 130.346
+    },
+    "optimized_8192": {
+      "exact_common": 19.306,
+      "fts_maple": 0.177,
+      "profile": 0.16,
+      "na_count": 81.808
+    }
+  }
+}

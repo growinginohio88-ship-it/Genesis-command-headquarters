@@ -1,3 +1,10 @@
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -58,6 +65,46 @@ android {
 
 kotlin {
     compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+}
+
+// The full offline catalog is maintained in src/debug/assets/db alongside the research-only
+// preview assets. Release builds must include that same catalog, but must never include the
+// research model directory. Exclude the tiny sample DB from main assets, then copy only db/ into
+// a generated release asset directory. Unapproved hazard-overlay rows are not in this catalog.
+android.sourceSets.getByName("main").assets.exclude("db/**")
+abstract class PrepareReleaseCatalogAssets : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val catalogDirectory: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun prepare() {
+        val input = catalogDirectory.get().asFile
+        check(input.resolve("plant_recon_content.db").isFile)
+        check(input.resolve("db.properties").isFile)
+        val out = outputDirectory.get().asFile
+        check(!out.exists() || out.deleteRecursively())
+        val dest = out.resolve("db")
+        check(dest.mkdirs())
+        for (name in listOf("plant_recon_content.db", "db.properties")) {
+            input.resolve(name).copyTo(dest.resolve(name))
+        }
+    }
+}
+
+val prepareReleaseCatalogAssets by tasks.registering(PrepareReleaseCatalogAssets::class) {
+    catalogDirectory.set(layout.projectDirectory.dir("src/debug/assets/db"))
+    outputDirectory.set(layout.buildDirectory.dir("generated/release-assets"))
+}
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            prepareReleaseCatalogAssets, PrepareReleaseCatalogAssets::outputDirectory
+        )
+    }
 }
 
 dependencies {
