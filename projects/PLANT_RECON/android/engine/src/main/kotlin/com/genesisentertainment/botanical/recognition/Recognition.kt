@@ -260,10 +260,13 @@ class EngineRecognizer private constructor(
         if (!q.usable) return ScanReport(ScanMode.QUICK, RecognitionOutcome.InsufficientEvidence(q.issues.filter { it.blocking }.toSet()), listOf(q), m.info, null)
         val start = clock()
         val kind = gateKind(m, image)
-        gateRejection(kind)?.let { return ScanReport(ScanMode.QUICK, it, listOf(q), m.info, clock() - start) }
+        gateRejection(kind)?.let {
+            val warning = rejectedSharedEvidence(m, image)
+            return ScanReport(ScanMode.QUICK, it, listOf(q), m.info, clock() - start, guardEvidence = warning)
+        }
         val evidence = ArrayList<ScanGuardEvidence>()
         val scores = try { scoresFor(m, image, location, evidence, kind) } catch (_: Exception) {
-            return ScanReport(ScanMode.QUICK, RecognitionOutcome.Inconclusive(emptyList()), listOf(q), m.info, null)
+            return ScanReport(ScanMode.QUICK, RecognitionOutcome.Inconclusive(emptyList()), listOf(q), m.info, null, guardEvidence = ScanGuardEvidence.merge(evidence))
         }
         val elapsed = clock() - start
         val decided = applySupportAgreement(policy.decide(scores.combined, m), scores, m)
@@ -305,8 +308,11 @@ class EngineRecognizer private constructor(
         val kinds = ArrayList<OrganismKind>()
         for (img in usable) {
             val kind = gateKind(m, img)
-            if (gateRejection(kind) != null) return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start,
-                unused + "One photo could not be verified as a supported organism.", guardEvidence = ScanGuardEvidence.merge(evidence))
+            if (gateRejection(kind) != null) {
+                rejectedSharedEvidence(m, img)?.let { evidence += it }
+                return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start,
+                    unused + "One photo could not be verified as a supported organism.", guardEvidence = ScanGuardEvidence.merge(evidence))
+            }
             kind?.let { kinds += it }
             val s = try { scoresFor(m, img, location, evidence, kind) } catch (_: Exception) {
                 return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, null, unused, guardEvidence = ScanGuardEvidence.merge(evidence))
@@ -348,6 +354,16 @@ class EngineRecognizer private constructor(
         else -> null
     }
 
+    // Discard species scores on rejection; keep only the checked research hazard signal.
+    private fun rejectedSharedEvidence(m: LoadedModel, image: EvidenceImage): ScanGuardEvidence? {
+        val runtime = m.runtime as? SharedGuardRuntime ?: return null
+        val hazard = runCatching {
+            runtime.inferWithGuard(Preprocessor.toInput(image.image, m.manifest)).hazard
+        }.getOrNull()
+        return ScanGuardEvidence(null, null, hazard,
+            if (hazard == null) SpecialistState.UNAVAILABLE else SpecialistState.EVALUATED)
+    }
+
     private fun checkKingdom(outcome: RecognitionOutcome, kind: OrganismKind?): RecognitionOutcome {
         if (kind == null) return outcome
         fun agrees(id: TaxonId): Boolean = when (taxonomy.taxon(id)?.kingdom) {
@@ -375,6 +391,9 @@ class EngineRecognizer private constructor(
         val input = Preprocessor.toInput(image.image, m.manifest)
         // Shared research graphs return species scores and the same-pass embedding. Never rerun the backbone.
         val shared = (m.runtime as? SharedGuardRuntime)?.inferWithGuard(input)
+        // Record the same-pass signal before a later support or identity failure.
+        if (shared != null) evidence?.add(ScanGuardEvidence(null, null, shared.hazard,
+            if (shared.hazard == null) SpecialistState.UNAVAILABLE else SpecialistState.EVALUATED))
         val raw = shared?.speciesScores ?: m.runtime.infer(input)
         check(raw.size == m.labelMap.size) { "runtime returned ${raw.size} scores" }
         val probs = when (m.manifest.outputActivation) {
@@ -413,10 +432,6 @@ class EngineRecognizer private constructor(
                     } },
                 )
             }
-            if (shared != null) evidence += ScanGuardEvidence(
-                null, null, shared.hazard,
-                if (shared.hazard == null) SpecialistState.UNAVAILABLE else SpecialistState.EVALUATED,
-            )
         }
         // Location is optional, approximate, rounded to a coarse grid and applied only on-device.
         val located = if (m.geo != null && location != null) m.geo.apply(combined, m.labelMap, location) else combined

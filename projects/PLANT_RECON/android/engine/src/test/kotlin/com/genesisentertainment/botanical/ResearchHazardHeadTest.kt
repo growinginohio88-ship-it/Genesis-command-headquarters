@@ -1,7 +1,8 @@
 package com.genesisentertainment.botanical
 
-import com.genesisentertainment.botanical.recognition.ModelLoader
-import com.genesisentertainment.botanical.recognition.ResearchHazardHead
+import com.genesisentertainment.botanical.recognition.*
+import com.genesisentertainment.botanical.evidence.EvidenceImage
+import com.genesisentertainment.botanical.evidence.RgbImage
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -97,6 +98,42 @@ class ResearchHazardHeadTest {
         assertArrayEquals(primary, failed.speciesScores, 0f)
         assertNull(failed.hazard)
         assertEquals(2, calls)
+    }
+
+    @Test fun sharedWarningSurvivesOrganismGateWithoutPromotingIdentity() {
+        val bytes = fixture()
+        val head = ResearchHazardHead.parse(bytes, ModelLoader.sha256Hex(bytes), backbone)
+        val primary = floatArrayOf(.03f, .01f, .01f, 0f, .92f, .02f, .01f)
+        for (kind in listOf(OrganismKind.NON_TARGET, OrganismKind.UNKNOWN)) {
+            for (feature in listOf(2f, 0f, Float.NaN)) {
+                val vector = primary + FloatArray(768).also { it[0] = feature }
+                var calls = 0
+                val combined = object : InferenceRuntime {
+                    override val runtimeName = "synthetic"
+                    override val outputSize = vector.size
+                    override fun infer(input: FloatArray): FloatArray { calls++; return vector.copyOf() }
+                }
+                val runtime = SharedGuardRuntime(combined, 7, head, backbone)
+                val gate = object : OrganismGate {
+                    override fun classify(image: RgbImage) = kind
+                    override fun close() {}
+                }
+                val loaded = (ModelLoader.load(Fixtures.assets(), Fixtures.taxonomy, Fixtures.db,
+                    RuntimeFactory { _, _ -> runtime }) as ModelLoadResult.Ready).model
+                val withGate = ModelLoadResult.Ready(LoadedModel(loaded.manifest, loaded.labelMap, runtime, gate))
+                val scanner = GuardedRecognizer(EngineRecognizer.create(withGate, Fixtures.taxonomy),
+                    ReconGuard(Fixtures.taxonomy, Fixtures.safety))
+                val report = scanner.quickScan(EvidenceImage(Fixtures.checkerboard()))
+                if (kind == OrganismKind.NON_TARGET) assertEquals(RecognitionOutcome.NotAPlant, report.outcome)
+                else assertEquals(RecognitionOutcome.Inconclusive(emptyList()), report.outcome)
+                assertEquals(feature == 2f, report.guardHazardSignal)
+                assertEquals(feature == 2f, report.guardNotices!!.any { it.message.contains("possible hazard") })
+                assertTrue(report.guardNotices!!.none { it.relatedTaxon != null })
+                assertEquals(1, calls)
+                scanner.quickScan(EvidenceImage(Fixtures.flat(rgb=0x050505)))
+                assertEquals(1, calls)
+            }
+        }
     }
 
     @Test fun sharedRuntimeFlowsThroughScannerWithoutSecondInference() {

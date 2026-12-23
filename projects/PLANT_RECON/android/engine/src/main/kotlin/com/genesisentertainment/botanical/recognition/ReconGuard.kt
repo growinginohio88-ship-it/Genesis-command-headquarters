@@ -69,7 +69,12 @@ class ReconGuard(private val taxonomy: TaxonomyRepository, private val safety: S
             baseline is RecognitionOutcome.GroupLevel || baseline is RecognitionOutcome.Inconclusive
         if (!eligible) {
             val notices = advisor.forOutcome(baseline).toMutableList()
-            if (baseline !is RecognitionOutcome.NotAPlant) {
+            // The aggregate warning can coexist with rejection, but cannot name a species.
+            val conflictingSignal = (baseline is RecognitionOutcome.NotAPlant || baseline is RecognitionOutcome.Unsupported) &&
+                specialistEvidence?.aggregateHazardAlert == true
+            if (conflictingSignal) notices += SafetyNotice(NoticeLevel.WARNING, NoticeKind.UNCERTAIN_IDENTIFICATION,
+                "The image could not be identified, but the research safety check detected a possible hazard. Avoid touching or eating it. Take another photo from a safe distance.")
+            if (baseline !is RecognitionOutcome.NotAPlant || conflictingSignal) {
                 notices += generalCaution()
             }
             return GuardResult(baseline, ordered(notices), specialistState, false)
