@@ -31,6 +31,7 @@ import { techCost, hasLaunchComplex, strikeWeapon, futureCost, COLONY_UNITS, col
 import { isVisibleToCiv, visibleSetForCiv } from './intelligence.js';
 import { returnOptions, RETURN_UNITS, returnLandingScore } from './exile.js';
 import { hasOrbitalSupremacy } from './galactic_war.js';
+import { commandOdds } from './duties.js';
 import { activeSpyTargets } from './espionage.js';
 import { victoryRace } from './victory.js';
 import { adminCapacity } from './administration.js';
@@ -1130,6 +1131,7 @@ export function planAI(s, expectedTurn) {
     const id = civ.id, enemies = enemiesNow(s, id).map(([k]) => k.split('|').find(x => x !== id)); let n = 0;
     const emit = (o) => { const order = { orderId: `auto-${expectedTurn}-${id}-${String(n++).padStart(3, '0')}`, expectedTurn, civId: id, ...o, ...(o.type==='army_move'||o.type==='assault'?{delegatedCommand:true}:{}) }; if (validateOrder(order, s, orders) === true) { orders.push(order); return true; } return false; };
     const enemyTerr = knownEnemyTerritories(s, id, enemies, owned), mineT = owned.get(id) || [];
+    const odds = commandOdds(s, id, 'command'), stayHome = commandOdds(s, id, 'fleets') > 1.3; // set at the war minister's and the admiral's desks
     const assigned = new Set();
     if(frontPowers(s,id).any) for(const enemy of enemies.sort()){
       if(Object.values(s.fronts||{}).some(f=>f.owner===id && f.enemy===enemy)) continue;
@@ -1151,7 +1153,7 @@ export function planAI(s, expectedTurn) {
       if (here?.siege && here.siege.by === id) {
         const def = unitsStrength(s, ht.owner, here.garrison, { attacking: false, terrainId: ht.id, walls: effectiveWalls(here), vs: a.units }) + 1 + here.level + ht.pop / 12;
         const stormStr = unitsStrength(s, id, a.units, { attacking: true, siege: true, vs: here.garrison });
-        if ((here.wallHp ?? 100) <= 25 ? stormStr > def * 1.1 : stormStr * 0.75 > def * 1.6) emit({ type: 'assault', armyId: a.id });
+        if ((here.wallHp ?? 100) <= 25 ? stormStr > def * 1.1 * odds : stormStr * 0.75 > def * 1.6 * odds) emit({ type: 'assault', armyId: a.id });
         continue;
       }
       let best = null, bestScore = -Infinity;
@@ -1160,7 +1162,7 @@ export function planAI(s, expectedTurn) {
         const city = s.cities[t.id];
         const def = seenDefence(s, id, t, armiesByTerr);
         const score = myStr / Math.max(1, def) - d / 60 + t.pop / 40;
-        if (myStr > def * 1.25 && score > bestScore) { bestScore = score; best = t; }
+        if (myStr > def * 1.25 * odds && score > bestScore) { bestScore = score; best = t; }
       }
       if (best && cachedPath(id, a.territoryId, best.id, 'attack')) {
         const voyage=coordinateVoyage(s,a,best.id,{fleets:navy,reserved:liftReservations,assigned,emit});
@@ -1173,7 +1175,7 @@ export function planAI(s, expectedTurn) {
     }
     for(const f of navy){
       if(assigned.has(f.id)||liftReservations.has(f.id))continue;
-      const command=planDelegatedFleetOrder(s,f,enemyTerr,mineT);if(command)emit(command);
+      const command=planDelegatedFleetOrder(s,f,stayHome?[]:enemyTerr,mineT);if(command)emit(command);
     }
   }
   return orders;

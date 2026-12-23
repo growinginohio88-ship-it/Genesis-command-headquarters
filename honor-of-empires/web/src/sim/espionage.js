@@ -115,8 +115,7 @@ export function spyBonus(state, civId) {
     if (gp.civId === civId && gp.alive && gp.trait === 'spymaster') bonus += 0.14;
   }
   const council = state.councils?.[civId] || {};
-  const diplomacyMinister = state.greatPeople?.[council.diplomacy];
-  if (diplomacyMinister?.alive && diplomacyMinister.civId === civId) bonus += 0.10;
+  if (hasSpyOffice(state, civId)) bonus += 0.10;
   return Math.min(0.30, bonus);
 }
 
@@ -126,7 +125,7 @@ const techSum = (state, civId, table) => Object.entries(table).reduce((a, [t, v]
 let _spymasters = null; // nations with a spymaster, read once while every network is updated
 const listSpymasters = (state) => { const set = new Set(); for (const gp of Object.values(state.greatPeople || {})) if (gp.alive && gp.trait === 'spymaster') set.add(gp.civId); return set; };
 const hasSpymaster = (state, civId) => (_spymasters?.state === state ? _spymasters.set : listSpymasters(state)).has(civId);
-const hasDiplomacySeat = (state, civId) => { const gp = state.greatPeople?.[state.councils?.[civId]?.diplomacy]; return !!(gp?.alive && gp.civId === civId); };
+const hasSpyOffice = (state, civId) => ['intelligence', 'diplomacy'].some(k => { const gp = state.greatPeople?.[state.councils?.[civId]?.[k]]; return !!(gp?.alive && gp.civId === civId); });
 function roll(state, ...parts) { return (hashString([state.meta?.seed ?? 0, state.turn || 0, ...parts].join('|')) >>> 0) / 4294967296; }
 
 /** `civId`'s network in `targetId`: { strength } (strength 0 when there is none). */
@@ -140,9 +139,9 @@ export function networksOf(state, civId) { return Object.entries(state.spyNetwor
 /** How many nations a spy service can work in at once. */
 export function networkSlots(state, civId) { return NETWORK.baseSlots + techSum(state, civId, NETWORK.slotTechs) + (hasSpymaster(state, civId) ? 1 : 0); }
 /** Tradecraft: how well a nation's agents work. */
-export function tradecraft(state, civId) { return techSum(state, civId, NETWORK.tradecraftTechs) + (hasSpymaster(state, civId) ? NETWORK.spymaster : 0) + (hasDiplomacySeat(state, civId) ? NETWORK.council : 0); }
+export function tradecraft(state, civId) { return techSum(state, civId, NETWORK.tradecraftTechs) + (hasSpymaster(state, civId) ? NETWORK.spymaster : 0) + (hasSpyOffice(state, civId) ? NETWORK.council : 0); }
 /** Counter-intelligence: how well a nation keeps foreign agents out. */
-export function counterIntel(state, civId) { return techSum(state, civId, NETWORK.counterTechs) + (hasSpymaster(state, civId) ? NETWORK.spymaster : 0) + (hasDiplomacySeat(state, civId) ? NETWORK.council : 0); }
+export function counterIntel(state, civId) { return techSum(state, civId, NETWORK.counterTechs) + (hasSpymaster(state, civId) ? NETWORK.spymaster : 0) + (hasSpyOffice(state, civId) ? NETWORK.council : 0); }
 /** Growth per turn of a network. */
 export function networkGrowth(state, civId, targetId) {
   const cover = state.diplomacy?.[pairKey(civId, targetId)]?.trade ? NETWORK.tradeCover : 0;

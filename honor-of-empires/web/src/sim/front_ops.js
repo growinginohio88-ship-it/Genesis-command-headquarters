@@ -132,7 +132,7 @@ export function frontTargets(state, front, situation) {
  */
 export function planAttacks(state, front, armies, situation) {
   const attacks = new Map(), gather = new Map(), spear = front.stance === 'spearhead';
-  const ratio = spear ? FRONT.spearheadRatio : FRONT.advanceRatio;
+  const ratio = front.ratio ?? (spear ? FRONT.spearheadRatio : FRONT.advanceRatio);
   const order = frontTargets(state, front, situation), targets = [];
   const power = new Map(armies.map(a => [a.id, armyPowerOf(state, a)]));
   const paths = new Map();

@@ -87,6 +87,61 @@ export const COUNCIL_SEATS = [
     preferredTraits: ['scholar', 'engineer', 'conqueror'],
     text: 'Drives orbital programs, off-world colonies, and future megaprojects.'
   },
+  // offices that come with a new system of war or trade; some governments give the work to another seat (council_duties.js)
+  {
+    id: 'navy',
+    titles: { ancient: 'Shipmaster', medieval: 'Lord Admiral', modern: 'Chief of Naval Operations', future: 'Lord of the Oceans' },
+    unlockEra: 'bronze', unlockTech: 'sailing',
+    area: 'Fleets, Harbours & Coasts',
+    baseEffects: { navalPct: 6 },
+    preferredTraits: ['admiral', 'merchant', 'tactician'],
+    text: 'Commands the fleets under their admirals and keeps the ships up to date.'
+  },
+  {
+    id: 'market',
+    titles: { ancient: 'Market Warden', medieval: 'Master of the Staple', modern: 'Minister of Trade', future: 'Director of World Trade' },
+    unlockEra: 'medieval', unlockTech: 'banking',
+    area: 'Markets, Buying & Selling',
+    baseEffects: { tradePct: 6, goldPct: 2 },
+    preferredTraits: ['merchant', 'industrialist', 'agrarian'],
+    text: 'Buys what the realm lacks and sells what it has too much of.'
+  },
+  {
+    id: 'intelligence',
+    titles: { ancient: 'Master of Informers', medieval: 'Spymaster', modern: 'Director of Intelligence', future: 'Director of Surveillance' },
+    unlockEra: 'iron', unlockTech: 'statecraft',
+    area: 'Spies & Secrets',
+    baseEffects: { stability: 2 },
+    preferredTraits: ['spymaster', 'diplomat'],
+    text: 'Builds spy networks, watches enemies and keeps foreign agents out.'
+  },
+  {
+    id: 'air',
+    titles: { ancient: 'Sky Chief', medieval: 'Marshal of the Air', modern: 'Air Marshal', future: 'Lord of the Skies' },
+    unlockEra: 'industrial', unlockTech: 'aviation',
+    area: 'Air Force & Drones',
+    baseEffects: { airPct: 6 },
+    preferredTraits: ['tactician', 'engineer', 'conqueror'],
+    text: 'Commands the air groups, renews the aircraft and sends the drones.'
+  },
+  {
+    id: 'strategic',
+    titles: { ancient: 'Keeper of the Great Fires', medieval: 'Master of the Arsenal', modern: 'Commander of Strategic Forces', future: 'Keeper of the Last Argument' },
+    unlockEra: 'modern', unlockTech: 'guided_missiles',
+    area: 'Missiles & Warheads',
+    baseEffects: { defensePct: 2 },
+    preferredTraits: ['engineer', 'defender', 'scholar'],
+    text: 'Fills the missile store and fires ordinary missiles in war. Nuclear strikes stay with you.'
+  },
+  {
+    id: 'orbital',
+    titles: { ancient: 'Star Chief', medieval: 'Marshal of Orbit', modern: 'Chief of Orbital Forces', future: 'Orbital Marshal' },
+    unlockEra: 'future', unlockTech: 'orbital_mechanics',
+    area: 'Orbital Fleets & Strikes',
+    baseEffects: { spacePct: 6 },
+    preferredTraits: ['admiral', 'defender', 'conqueror'],
+    text: 'Commands the fleets in orbit and their strikes on the ground.'
+  },
 ];
 
 export const COUNCIL_SEAT_BY_ID = Object.fromEntries(COUNCIL_SEATS.map(s => [s.id, s]));

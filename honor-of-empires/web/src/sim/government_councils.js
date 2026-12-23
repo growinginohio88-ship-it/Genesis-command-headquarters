@@ -8,6 +8,7 @@
  * 'g:' entries is simply a council with its unique seats empty.
  */
 import { GOVERNMENT_COUNCILS, GOV_SEAT_PREFIX } from '../data/government_councils.js';
+import { OFFICE_COVER } from '../data/council_duties.js';
 import { COUNCIL_SEAT_BY_ID, COUNCIL_NAMES, seatTitleForEra } from '../data/council.js';
 import { ERA_BY_ID } from '../data/rules.js';
 import { eraBand } from '../data/great_people.js';
@@ -21,6 +22,9 @@ export function governmentSeats(govId) {
   const def = councilDefFor(govId);
   return (def?.seats || []).map(s => ({ ...s, id: GOV_SEAT_PREFIX + s.id, baseEffects: s.effects, unique: true, government: govId }));
 }
+
+/** Whether this government has the office at all, or gives its work to another seat. */
+export const governmentHasOffice = (govId, seatId) => !OFFICE_COVER[govId]?.[seatId];
 
 /** Resolve any seat id (function or unique) for a nation under its current government. */
 export function seatDef(state, civId, seatId) {
@@ -38,6 +42,7 @@ export function councilNameFor(state, civId) {
 /** The title a seat carries under this nation's government and era (falls back to the era title). */
 export function councilSeatTitle(state, civId, seatId) {
   const civ = state.civilizations?.[civId];
+  if (seatId === 'leader') return 'The ruler';
   const seat = seatDef(state, civId, seatId);
   if (!seat) return seatId;
   if (seat.unique) return pickTitle(seat.title, civ?.eraId);
@@ -86,11 +91,12 @@ export function remapCouncilOnGovernmentChange(state, civId, oldGov, newGov) {
   const moved = [];
   const nextSeats = governmentSeats(newGov).filter(s => isGovSeatUnlocked(state, civId, s));
   for (const [seatId, gpId] of Object.entries(council)) {
-    if (!String(seatId).startsWith(GOV_SEAT_PREFIX)) continue;
+    const covered = OFFICE_COVER[newGov]?.[seatId]; // an office the new government gives to another seat
+    if (!String(seatId).startsWith(GOV_SEAT_PREFIX) && !covered) continue;
     delete council[seatId];
     const gp = state.greatPeople?.[gpId];
     if (!gp?.alive) continue;
-    const fit = nextSeats.find(s => !council[s.id] && (s.preferredTraits || []).includes(gp.trait));
+    const fit = nextSeats.find(s => !council[s.id] && s.id === covered) || nextSeats.find(s => !council[s.id] && (s.preferredTraits || []).includes(gp.trait));
     if (fit) { council[fit.id] = gpId; gp.role = 'council'; gp.assignment = fit.id; moved.push({ gpId, from: seatId, to: fit.id }); }
     else { gp.role = 'none'; gp.assignment = null; moved.push({ gpId, from: seatId, to: null }); }
   }

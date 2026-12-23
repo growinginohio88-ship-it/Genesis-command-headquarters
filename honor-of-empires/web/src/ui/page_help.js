@@ -27,6 +27,7 @@ export const PAGE_HELP=Object.freeze({
  'cityview:towns':['Satellite towns','Found towns at eligible road sites, choose their focus and invest in growth. Available sites depend on the territory and city level. Towns supplement the central city.'],
  'cityview:wonders':['City wonders','Review each available wonder’s cost and completion requirements, then queue it in this city. If another nation finishes first, part of your gold and stone is returned.'],
  'cities':['City directory','Expand an owned city to access construction, garrison and expansion controls. Tap its map control to locate it. Review its development and appoint governors as needed.'],
+ 'military:command':['War command','The whole war on one page. Choose the opponent, how bold you are and who fights: you, your officials with your word, or your officials alone. Each arm has one card with its order and one button. New cards arrive with their technology: guns, fronts, aircraft, drones, missiles and orbit. Below, order single armies; the other tabs hold the details.'],
  'military:army':['Army command','Select a land formation for its roster, organization and orders. Raise forces from trained garrisons and manage fronts or doctrine as technology unlocks them. Watch manpower, supply and upkeep.'],
  'military:fleet':['Fleet command','Select a fleet to inspect its ships, officers, transport and orders. Fleets operate in navigable sea zones; ports support construction and servicing. Naval research unlocks new capabilities.'],
  'military:air':['Air force command','Inspect air groups, bases, recent operations and available missions. Aircraft require operational bases and range. Rebase or assign support when eligible; aircraft cannot occupy land.'],
@@ -52,7 +53,7 @@ export const PAGE_HELP=Object.freeze({
  'history':['World history','Expand turn ranges to read important national events. Distinguished careers appear below. Open the menu’s World History Timelapse to replay territorial changes.'],
  'era-map':['Era map','Inspect all eight eras and their major unlocks. Check the research and breakthrough needed for the next national era. The world calendar is separate from national technological progress.']
 });
-const defaults={realm:'overview',territory:'info',cityview:'build',military:'army',army:'roster',armory:'army',diplomacy:'all',news:'front'};
+const defaults={realm:'overview',territory:'info',cityview:'build',military:'command',army:'roster',armory:'army',diplomacy:'all',news:'front'};
 export function pageHelpFor(panel,tabs={},context={}){
  let key=panel;
  if(panel==='cityview')key='cityview:'+(context.cityPage||'build');

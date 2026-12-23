@@ -242,14 +242,15 @@ try{
     });
     const normalizeTitle = value=>value.replace(/\s+/g,' ').trim().toUpperCase();
     assert.ok(normalizeTitle(await page.locator('#sheet-b').innerText()).includes(normalizeTitle(council.name)));
-    const rendered = await page.locator('#sheet-b .phase102-seat').evaluateAll(cards=>cards.map(card=>({id:card.querySelector('[data-a="council-seat"]')?.dataset.seat,title:card.querySelector(':scope > b')?.textContent})));
+    const rendered = await page.locator('#sheet-b .cc-room .cc-seat:not(.ruler)').evaluateAll(chairs=>chairs.map(chair=>({id:chair.dataset.seat,action:chair.dataset.a,title:chair.querySelector('.cc-name')?.textContent})));
     assert.ok(council.seats.length>0,'At least one standard or government-specific office should be unlocked');
     assert.deepEqual(rendered.map(x=>x.id).sort(),council.seats.map(x=>x.id).sort(),'Council must render exactly its unlocked offices, no locked or duplicate seats');
     for(const seat of council.seats){
-      const card=page.locator('#sheet-b .phase102-seat').filter({has:page.locator('[data-a="council-seat"][data-seat="'+seat.id+'"]')});
+      const card=page.locator('#sheet-b .cc-room .cc-seat[data-seat="'+seat.id+'"]');
       assert.ok(await card.isVisible(),'Council office not visible: '+seat.id);
       assert.equal(normalizeTitle(rendered.find(x=>x.id===seat.id).title),normalizeTitle(seat.title),'Incorrect council office title: '+seat.id);
-      assert.equal(await card.locator('[data-a="council-seat"]').getAttribute('aria-label'),'Appoint '+seat.title);
+      assert.ok((await card.getAttribute('aria-label')).startsWith(seat.title+':'),'Chair must say whose office it is: '+seat.id);
+      assert.equal(rendered.find(x=>x.id===seat.id).action,'council-seat','A vacant chair must open the appointment list: '+seat.id);
     }
     await page.locator('#sheet-tabs [data-tab="overview"]').click();
     const lawsButton=page.locator('#sheet-b [data-a="realm-sub"][data-sub="laws"]');

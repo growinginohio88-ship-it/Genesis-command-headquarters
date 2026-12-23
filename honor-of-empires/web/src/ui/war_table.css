@@ -1,0 +1,43 @@
+/* The war table (war_table.js): one page, one card for each arm that technology has opened. */
+#game .wt{container-type:inline-size;--wt-us:#2f6f9f;--wt-them:#a8412f;color:var(--p7-ink,#312619)}
+#game .wt-top{position:relative;overflow:hidden;border:2px solid var(--p7-edge,#aa905e);border-radius:6px 6px 0 0;border-bottom:0}
+#game .wt-top img{display:block;width:100%;height:clamp(84px,18cqw,132px);object-fit:cover;object-position:50% 40%}
+#game .wt-head{position:absolute;inset:auto 0 0;padding:22px 12px 7px;background:linear-gradient(transparent,rgba(12,8,4,.88));color:#fff1d2}
+#game .wt-head h3{margin:0;font-size:21px;line-height:1.15;color:#fff1d2;letter-spacing:0;text-transform:none}#game .wt-head p{margin:0;font-size:13px;color:#f3e2bb}
+#game .wt-sides{display:grid;grid-template-columns:auto minmax(40px,1fr) auto;align-items:center;gap:10px;padding:7px 12px;border:2px solid var(--p7-edge,#aa905e);border-top:0;border-radius:0 0 6px 6px;background:var(--p7-surface,#f7ebd3)}
+#game .wt-sides b{display:block;font-size:18px;line-height:1.15;font-variant-numeric:tabular-nums}#game .wt-sides span{font-size:12px}#game .wt-sides>div:last-child{text-align:right}
+#game .wt-sides i{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--wt-us) calc(var(--us) - 1px),var(--p7-surface,#fff) calc(var(--us) - 1px) calc(var(--us) + 1px),var(--wt-them) calc(var(--us) + 1px));border:1px solid rgba(0,0,0,.35)}
+#game .wt-bar{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:9px 0;align-items:end}
+#game .wt-foe{grid-column:1/-1;display:flex;align-items:end;gap:8px;min-width:0}#game .wt-foe>:first-child:not(.wt-f){flex:none;margin-bottom:6px}#game .wt-foe .wt-f{flex:1}
+#game .wt-f{display:grid;gap:2px;min-width:0;font-size:12px;font-weight:600}#game .wt-f>span{line-height:1.3}#game .wt-f output{font-weight:700;margin-left:4px}
+#game .wt select{width:100%;min-width:0;min-height:36px;padding:4px 6px;font:600 13.5px system-ui,sans-serif;color:var(--p7-ink,#312619);background:var(--p7-surface,#fff8e8);border:1px solid var(--p7-edge,#aa905e);border-radius:5px;text-overflow:ellipsis}
+#game .wt input[type=range]{width:100%;min-height:30px;margin:0;accent-color:var(--p7-accent,#79502c)}
+#game .wt :is(select,input):focus-visible{outline:2px solid var(--p7-accent,#79502c);outline-offset:1px}
+
+#game .wt-bar>:nth-child(4){grid-column:1/-1}
+#game .wt-bar>.act{justify-self:start}
+#game .wt-cards{display:grid;gap:8px}
+#game .wt-card{display:grid;grid-template-rows:auto 1fr auto;gap:6px;padding:8px 10px 9px;border:1px solid var(--p7-edge,#aa905e);border-radius:6px;background:var(--p7-surface,#f7ebd3)}
+#game .wt-card header{display:flex;align-items:center;gap:8px;min-width:0;padding:0;margin:0;background:none;border:0}
+#game .wt-card header b{font-size:15.5px;line-height:1.2;flex:1;min-width:0}#game .wt-card header span{font-size:12px;text-align:right}
+#game .wt-ico{flex:none;width:26px;height:26px;object-fit:contain}#game svg.wt-ico{fill:none;stroke:var(--p7-accent,#79502c);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#game .wt-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:6px 12px;align-items:end;align-content:start}
+#game .wt-body .wt-f:has(input):last-child:nth-child(odd):not(:first-child){grid-column:1/-1}
+#game .wt-card footer{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;align-self:end;padding:0;margin:0;background:none;border:0}#game .wt-card footer p{flex:1 1 130px;margin:0;font-size:12.5px;line-height:1.35}#game .wt-card footer>div{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto}
+#game .wt .act.sm{min-height:36px;padding:5px 11px;font-size:12px;width:auto;margin:0}
+#game .wt-all{display:flex;justify-content:center;margin-top:9px}
+#game .wt-each{margin-top:9px}#game .wt-each summary{font-size:13px;font-weight:700;padding:6px 0;cursor:pointer}
+#game .wt-army{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,170px);gap:8px;align-items:center;padding:4px 0;border-top:1px solid color-mix(in srgb,var(--p7-edge,#aa905e) 55%,transparent)}
+#game .wt .wt-name{all:unset;cursor:pointer;min-width:0;display:grid;padding:3px 0}#game .wt-name b{font-size:13.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#game .wt-name span{font-size:12px}
+#game .wt .wt-name:focus-visible{outline:2px solid var(--p7-accent,#79502c)}
+/* the first ages have one or two cards: they get room and large figures */
+#game .wt:is([data-arms="1"],[data-arms="2"]) .wt-sides b{font-size:25px}#game .wt:is([data-arms="1"],[data-arms="2"]) .wt-sides i{height:18px;border-radius:3px}
+/* the last ages read as an operations board */
+#game .wt:is([data-era=modern],[data-era=future]) .wt-card{border-left:4px solid var(--p7-accent,#4a7fa8)}
+#game .wt :is([data-arm=guns],[data-arm=air],[data-arm=drones],[data-arm=missiles],[data-arm=orbit]){border-left-color:var(--wt-them)!important}
+@container (min-width:600px){
+  #game :is(.wt-foe,.wt-bar>:nth-child(4)){grid-column:auto}
+  #game .wt-bar{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}#game .wt-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #game .wt[data-arms="1"] .wt-cards{grid-template-columns:1fr}
+}
+@container (min-width:860px){#game .wt:not([data-arms="1"],[data-arms="2"],[data-arms="4"]) .wt-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}

@@ -4,16 +4,24 @@ import { corruptionOf,corruptionScandal } from './corruption.js';
  * Any system that requires ongoing effort can be handed to an appointed Council Minister
  * via a 1-tap AUTO toggle. Effectiveness scales with the Great Person's level and trait match.
  */
-import { TECHS, ERA_BY_ID } from '../data/rules.js';
+import { TECHS, ERA_BY_ID, UNIT_BY_ID, DECISION_BY_ID } from '../data/rules.js';
 import { COUNCIL_SEAT_BY_ID } from '../data/council.js';
-import { councilOf, gpLevel, isSeatUnlocked } from './council.js';
+import { councilOf, isSeatUnlocked } from './council.js';
 import { canLearn } from './tech.js';
 import { setResearch, nextFromQueue } from './research.js';
 import { validateOrder, orderCost, applyOrder, upgradeTarget } from './orders.js';
 import { missionTargetOk, quoteReligiousMission, runReligiousAction } from './religion.js';
 import { faithShares } from './faith_shares.js';
 import { opinionOf } from './opinion.js';
-import { invalidateMods } from './effects.js';
+import { invalidateMods, isFleet, isAirGroup, strategicIncome } from './effects.js';
+import { dutyActor, holderOf, seatActs, officeCanAct, seatSkill, noteDeed } from './duties.js';
+import { aiSpyChoice, COVERT_OP_BY_ID } from './espionage.js';
+import { aiMissileSeries, MISSILE_BY_ID } from './bombardment.js';
+import { quoteStrategicPurchase, sellResource } from './resource_market.js';
+import { buyStrategicResource, buyMaterials, materialsCost, MATERIALS } from './warfare_24.js';
+import { grossGold, programmeLevel, canSetProgramme } from './spending.js';
+import { PROGRAMMES, PROGRAMME_BY_ID } from '../data/spending.js';
+import { setGalacticDoctrine, galacticOpEligibility, galacticOpCost, executeGalacticOp, GALACTIC_OP_BY_ID } from './galactic_war.js';
 import { governanceAutomationProposal, quoteGovernanceAutomation, runGovernanceAction } from './governance.js';
 import { authorizeAutomationOrder, automationRequests, cancelSeatAutomationRequests } from './automation_approval.js';
 import { SPACE_BODIES } from '../data/future.js';
@@ -30,13 +38,15 @@ export const COUNCIL_AUTO_DESC = {
   space:          'Coordinates arrivals and proposes satellite development, launches and wartime defense using normal costs and separate approval permissions.',
 };
 
-// B975-25: the two founding offices can execute routine duties before Code of Laws.
-export const councilAutomationUnlocked=(state,civId,seatId)=>['steward','war'].includes(seatId)||!!state.research?.[civId]?.known?.includes('code_of_laws');
-export function isCouncilAuto(state, civId, seatId) {
-  const seat = COUNCIL_SEAT_BY_ID[seatId];
-  const gp = state.greatPeople?.[councilOf(state,civId)[seatId]];
-  if (!seat || !gp?.alive || gp.civId !== civId || !isSeatUnlocked(state,civId,seat) || !councilAutomationUnlocked(state,civId,seatId)) return false;
-  return state.councilAuto?.[civId]?.[seatId] !== false;
+// B975-25: the founding offices can execute routine duties before Code of Laws.
+export const councilAutomationUnlocked=officeCanAct;
+export const isCouncilAuto=(state,civId,seatId)=>!!holderOf(state,civId,seatId)&&officeCanAct(state,civId,seatId)&&seatActs(state,civId,seatId);
+/** One line for the official's desk about an order they gave. */
+function deedText(state,o) {
+  const place=state.cities?.[o.territoryId||o.targetId]?.name||state.armies?.[o.armyId]?.name||state.civilizations?.[o.targetCivId]?.displayName||'';
+  const what={integrate:'Joined to the realm:',rearm_army:'Rearmed',upgrade_units:`Upgraded ${UNIT_BY_ID[o.unitId]?.name||'troops'} of`,decision:DECISION_BY_ID[o.decisionId]?.name,covert_op:`${COVERT_OP_BY_ID[o.opId]?.name}:`,
+    set_programme:`Raised a programme: ${PROGRAMME_BY_ID[o.programmeId]?.name}`,build_missiles:`Built a series: ${MISSILE_BY_ID[o.kind]?.name||'Nuclear warheads'}`,diplomacy:{propose_trade:'Proposed trade to',propose_map_exchange:'Offered to exchange maps with',propose_intelligence_sharing:'Offered shared intelligence to'}[o.action]}[o.type]||o.type.replace(/_/g,' ');
+  return `${what} ${place}`.trim();
 }
 
 export function toggleCouncilAuto(state, civId, seatId) {
@@ -62,57 +72,66 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
   const res = state.resources?.[pid];
   if (!res) return;
 
-  const skillOf = seatId => councilAutomationSkill(state,pid,seatId);
+  const duty = id => dutyActor(state,pid,id);
   const era = ERA_BY_ID[civ.eraId]?.index || 0;
   const spending=civ.automationPolicy?.spending??3, reserveFactor=[2.2,1.7,1.3,1,.75,.5][spending]??1;
-  const reserve = Object.fromEntries(Object.entries({gold:60+25*era,influence:20+5*era,food:20,wood:20,stone:20}).map(([k,v])=>[k,Math.ceil(v*reserveFactor)]));
-  const spare = cost => Object.entries(cost || {}).every(([k,v])=>(res[k]||0)>=v+(reserve[k]||0));
-  const attempt = (payload, sourceSeat) => {
+  const baseReserve = Object.fromEntries(Object.entries({gold:60+25*era,influence:20+5*era,food:20,wood:20,stone:20}).map(([k,v])=>[k,Math.ceil(v*reserveFactor)]));
+  // each official keeps back as much as you told them to
+  const spare = (cost, who) => Object.entries(cost || {}).every(([k,v])=>(res[k]||0)>=v+(baseReserve[k]||0)*(who?.approach?.reserve??1));
+  const attempt = (payload, who) => {
+    const sourceSeat = who.seatId;
     const o={...payload,civId:pid,expectedTurn:state.turn,orderId:'council-'+state.turn+'-'+payload.type};
     const cost = orderCost(state,o);
-    if (validateOrder(o,state,[])!==true || !spare(cost)) return false;
+    if (validateOrder(o,state,[])!==true || !spare(cost,who)) return false;
     if ((o.type==='diplomacy'&&!ctx.diplomacy)||(o.type==='covert_op'&&!ctx.covertOp)) return false;
     if (!authorizeAutomationOrder(state,pid,o,cost,sourceSeat)) return false;
     applyOrder(state,o,{...ctx,news:newsFn||(()=>{})});
+    noteDeed(state,pid,sourceSeat,deedText(state,o));
     invalidateMods(pid);
     return true;
   };
-  if (skillOf('science')>0) {
+  let who;
+  if (who=duty('research')) {
     const R=state.research?.[pid];
     if (R&&!R.current&&!nextFromQueue(R,state,pid)) {
       const avail=TECHS.filter(t=>canLearn(state,pid,t.id));
       avail.sort((a,b)=>Number(!!b.breakthrough)-Number(!!a.breakthrough)||(a.cost||0)-(b.cost||0));
-      if (avail.length) setResearch(R,avail[0].id);
+      if (avail.length) { setResearch(R,avail[0].id); noteDeed(state,pid,who.seatId,`Began to study ${avail[0].name}`); }
     }
   }
-  if (skillOf('war')>0) {
+  // new weapons: each service looks after its own
+  for (const [id,mine] of [['equip',a=>!isFleet(a)&&!isAirGroup(a)],['refit',isFleet],['jets',isAirGroup]]) {
+    who=duty(id); if(!who)continue;
     let done=false;
     for (const a of Object.values(state.armies||{})) {
-      if (a.owner!==pid||a.automationOverride===false||state.territories?.[a.territoryId]?.owner!==pid||state.cities?.[a.territoryId]?.siege||a.lowSupply) continue;
-      if (attempt({type:'rearm_army',armyId:a.id},'war')) {done=true;break;}
+      if (a.owner!==pid||!mine(a)||a.automationOverride===false||state.territories?.[a.territoryId]?.owner!==pid||state.cities?.[a.territoryId]?.siege||a.lowSupply) continue;
+      if (attempt({type:'rearm_army',armyId:a.id},who)) {done=true;break;}
       for (const uid of Object.keys(a.units||{})) {
-        if (upgradeTarget(state,pid,uid)&&attempt({type:'upgrade_units',armyId:a.id,unitId:uid},'war')) {done=true;break;}
+        if (upgradeTarget(state,pid,uid)&&attempt({type:'upgrade_units',armyId:a.id,unitId:uid},who)) {done=true;break;}
       }
       if (done) break;
     }
   }
-  if (skillOf('steward')>0) {
+  if (who=duty('realm')) {
     if(corruptionOf(state,pid)>=25||corruptionScandal(state,pid)){
       // One anti-corruption proposal at a time: the steward asks once, not four times in a row.
       const asking=()=>automationRequests(state,pid).some(r=>String(r.category).startsWith('decision:integrity_'));
-      for(const decisionId of ['integrity_reform','integrity_inquiry','integrity_pay','integrity_faith']){if(asking()||attempt({type:'decision',decisionId},'steward'))break;}
+      for(const decisionId of ['integrity_reform','integrity_inquiry','integrity_pay','integrity_faith']){if(asking()||attempt({type:'decision',decisionId},who))break;}
     }
     const political=state.research?.[pid]?.known?.includes('code_of_laws')?governanceAutomationProposal(state,pid):null;
     if(political){
       const q=quoteGovernanceAutomation(state,pid,political.action,political.system);
-      if(q.ok&&spare(q.cost)&&authorizeAutomationOrder(state,pid,political,q.cost,'steward')){
+      if(q.ok&&spare(q.cost,who)&&authorizeAutomationOrder(state,pid,political,q.cost,who.seatId)){
         const result=runGovernanceAction(state,pid,political.action);
         if(result.ok){invalidateMods(pid);newsFn?.({kind:'politics',text:result.summary,civIds:[pid],importance:1});}
       }
     }
     const owned=Object.values(state.territories||{}).filter(t=>t.owner===pid);
     const target=owned.filter(t=>(t.integration??100)<100).sort((a,b)=>(a.integration??100)-(b.integration??100)||a.id.localeCompare(b.id))[0];
-    if (target) attempt({type:'integrate',territoryId:target.id},'steward');
+    if (target) attempt({type:'integrate',territoryId:target.id},who);
+  }
+  if (who=duty('faith')) {
+    const owned=Object.values(state.territories||{}).filter(t=>t.owner===pid);
     if(civ.faith){
       const targets=owned.filter(t=>missionTargetOk(state,pid,t.id)===true).sort((a,b)=>(faithShares(a)[civ.faith]||0)-(faithShares(b)[civ.faith]||0)||a.id.localeCompare(b.id));
       // Domestic unity takes priority. Only consider foreign missions to known peaceful
@@ -127,46 +146,76 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
       if(mission){
         const q=quoteReligiousMission(state,pid,mission.id);
         const payload={type:'religious_mission',targetId:mission.id,faith:civ.faith,foreign:mission.owner!==pid,targetOwner:mission.owner};
-        if(q.ok&&spare(q.cost)&&authorizeAutomationOrder(state,pid,payload,q.cost,'steward')){
+        if(q.ok&&spare(q.cost,who)&&authorizeAutomationOrder(state,pid,payload,q.cost,who.seatId)){
           const result=runReligiousAction(state,pid,'send_mission',{targetId:mission.id},newsFn);
           if(result.ok){invalidateMods(pid);newsFn?.({kind:'faith',text:result.summary,civIds:[pid],territoryId:mission.id,importance:1});}
         }
       }
     }
   }
-  if (skillOf('diplomacy')>0) {
+  if (who=duty('spies')) {
     for (const [key,rel] of Object.entries(state.diplomacy||{})) {
       if (rel.status!=='war'||!key.split('|').includes(pid)) continue;
       const other=key.split('|').find(id=>id!==pid);
-      if ((state.spyReveals?.[pid]?.[other]||0)<=state.turn&&attempt({type:'covert_op',targetCivId:other,opId:'recon'},'diplomacy')) break;
+      if ((state.spyReveals?.[pid]?.[other]||0)<=state.turn&&attempt({type:'covert_op',targetCivId:other,opId:'recon'},who)) break;
     }
+    // a spy service of its own also builds networks in peace
+    if (!who.covering&&state.turn%4===0) { const o=aiSpyChoice(state,pid); if (o) attempt({type:'covert_op',targetCivId:o.targetId,opId:o.opId},who); }
   }
-  if (skillOf('infrastructure')>0&&Object.values(state.territories||{}).some(t=>t.owner===pid&&!state.cities?.[t.id]?.siege&&((t.devastation||0)>=20||(state.cities?.[t.id]?.damage||0)>=20))) attempt({type:'decision',decisionId:'rebuild_lands'},'infrastructure');
-  if (skillOf('treasury')>0) {
+  if ((who=duty('envoys'))&&state.turn%5===0) {
+    const friends=Object.entries(state.diplomacy||{}).filter(([k,r])=>k.split('|').includes(pid)&&r.status==='peace').map(([k])=>k.split('|').find(x=>x!==pid)).filter(o=>state.civilizations?.[o]?.alive&&!state.civilizations[o].isTribe).sort((a,b)=>opinionOf(state,b,pid)-opinionOf(state,a,pid)||a.localeCompare(b)).slice(0,3);
+    for (const o of friends) if (opinionOf(state,o,pid)>=35&&attempt({type:'diplomacy',action:'propose_intelligence_sharing',targetCivId:o},who)||opinionOf(state,o,pid)>=15&&attempt({type:'diplomacy',action:'propose_map_exchange',targetCivId:o},who)) break;
+  }
+  if ((who=duty('rebuild'))&&Object.values(state.territories||{}).some(t=>t.owner===pid&&!state.cities?.[t.id]?.siege&&((t.devastation||0)>=20||(state.cities?.[t.id]?.damage||0)>=20))) attempt({type:'decision',decisionId:'rebuild_lands'},who);
+  if (who=duty('trade')) {
     for (const [key,rel] of Object.entries(state.diplomacy||{})) {
       if (!key.split('|').includes(pid)||rel.status==='war'||rel.trade) continue;
       const other=key.split('|').find(id=>id!==pid);
-      if (opinionOf(state,other,pid)>=15&&attempt({type:'diplomacy',action:'propose_trade',targetCivId:other},'treasury')) break;
+      if (opinionOf(state,other,pid)>=15&&attempt({type:'diplomacy',action:'propose_trade',targetCivId:other},who)) break;
+    }
+  }
+  const income=()=>Math.max(1,grossGold(state,pid));
+  if ((who=duty('programmes'))&&state.turn%3===0&&res.gold>income()*10*who.approach.reserve) {
+    const next=PROGRAMMES.map((p,i)=>({id:p.id,level:programmeLevel(civ,p.id),i})).sort((a,b)=>a.level-b.level||a.i-b.i).find(p=>canSetProgramme(state,pid,p.id,p.level+1)===true);
+    if (next) attempt({type:'set_programme',programmeId:next.id,level:next.level+1},who);
+  }
+  if ((who=duty('buying'))&&!civ.isTribe) {
+    const si=strategicIncome(state,pid);
+    for (const id of new Set([...Object.keys(civ.shortages||{}),...si.revealed.filter(k=>(si.burn[k]||0)>0&&(res[k]||0)<si.burn[k]*2)])) {
+      const q=quoteStrategicPurchase(state,pid,id,5,[],si); if (!q.ok||!spare({gold:q.cost},who)||q.cost>res.gold*0.25) continue;
+      if (buyStrategicResource(state,pid,id,5).ok) noteDeed(state,pid,who.seatId,`Bought 5 ${id} for ${q.cost} gold`);
+    }
+    if ((res.stone||0)<200&&ctx.storeCap) { const lots=2,price=materialsCost(state,pid,'stone',lots); if (price<=res.gold*0.1&&spare({gold:price},who)&&buyMaterials(state,pid,'stone',lots,ctx.storeCap(state,pid)-(res.stone||0)).ok) noteDeed(state,pid,who.seatId,`Bought ${lots*MATERIALS.lot} stone for ${price} gold`); }
+  }
+  if ((who=duty('selling'))&&ctx.storeCap) {
+    const room=ctx.storeCap(state,pid);
+    for (const id of ['food','wood','stone']) if ((res[id]||0)>room*0.95&&sellResource(state,pid,id,50).ok) noteDeed(state,pid,who.seatId,`Sold 50 ${id} from full stores`);
+  }
+  if ((who=duty('arsenal'))&&state.turn%2===0) { const o=aiMissileSeries(state,pid,res.gold-income()*6*who.approach.reserve); if (o) attempt({type:'build_missiles',kind:o.kind},who); }
+  if (who=duty('orbit')) {
+    if (!civ.galacticDoctrine&&(res.influence||0)>=60&&setGalacticDoctrine(state,pid,'imperial_armada').ok) noteDeed(state,pid,who.seatId,'Chose a doctrine for the orbital fleets');
+    const foes=Object.entries(state.diplomacy||{}).filter(([k,r])=>r.status==='war'&&k.split('|').includes(pid)).map(([k])=>k.split('|').find(x=>x!==pid));
+    if (foes.length) {
+      const aims=new Set(Object.values(state.armies||{}).filter(a=>a.owner===pid&&a.order?.stance==='attack').map(a=>a.order.targetId));
+      const spots=[...aims,...foes.map(f=>state.civilizations[f]?.capitalId)].filter(t=>foes.includes(state.territories?.[t]?.owner)&&(!ctx.sees||ctx.sees(state,pid,t)));
+      strike: for (const tid of spots) for (const op of ['turbolaser_barrage','orbital_drop','orbital_blockade']) if (galacticOpEligibility(state,pid,tid,op)===true&&spare(galacticOpCost(state,pid,op),who)) { const r=executeGalacticOp(state,pid,tid,op,newsFn); if (r.ok) { invalidateMods(pid); noteDeed(state,pid,who.seatId,r.summary||GALACTIC_OP_BY_ID[op].name); break strike; } }
     }
   }
   // Logistics uses the ordinary manpower-backed reinforcement pipeline.
   // SPACE MINISTER: routine travel coordination plus a single lawful investment proposal.
-  if(skillOf('space')>0){
+  if(who=duty('colonies')){
     const colonies=spaceOf(state,pid).colonies;
     for(const col of colonies)if(col.arriveTurn>state.turn+1&&state.turn%2===0)col.arriveTurn-=1;
     const wartime=Object.entries(state.diplomacy||{}).some(([k,r])=>k.split('|').includes(pid)&&r.status==='war');
     const defenses=wartime?colonies.flatMap(col=>[{type:'fortify_colony',bodyId:col.body,expectedDefense:col.defenseLevel||0},...COLONY_UNITS.map(unitId=>({type:'recruit_colony',bodyId:col.body,unitId}))]):[];
     const transfers=wartime?colonies.flatMap(col=>colonyExpeditionCandidates(state,pid,col).filter(o=>o.type==='transfer_colony_force'&&(spaceOf(state,pid).colonies.find(c=>c.body===o.targetBodyId)?.defenseLevel||0)> (col.defenseLevel||0))):[];
     const candidates=[...defenses,...transfers,...colonies.map(col=>({type:'develop_colony',bodyId:col.body,expectedLevel:col.level})),...SPACE_BODIES.map(b=>({type:'launch_colony',bodyId:b.id}))];
-    const ready=candidates.find(p=>{const o={...p,civId:pid,orderId:'space-probe'};return validateOrder(o,state,[])===true&&spare(orderCost(state,o));});
-    if(ready)attempt(ready,'space');
+    const ready=candidates.find(p=>{const o={...p,civId:pid,orderId:'space-probe'};return validateOrder(o,state,[])===true&&spare(orderCost(state,o),who);});
+    if(ready)attempt(ready,who);
   }
 }
 
 /** Skill improves lawful execution, not permission to evade costs. */
 export function councilAutomationSkill(state,civId,seatId) {
-  if (!isCouncilAuto(state,civId,seatId)) return 0;
-  const gp=state.greatPeople?.[councilOf(state,civId)[seatId]],seat=COUNCIL_SEAT_BY_ID[seatId];
-  if (!gp?.alive||gp.civId!==civId||!seat||!isSeatUnlocked(state,civId,seat)) return 0;
-  return Math.max(1,gpLevel(gp,state,civId)||1)*(seat.preferredTraits?.includes(gp.trait)?1.3:1);
+  return isCouncilAuto(state,civId,seatId) ? seatSkill(state,civId,seatId) : 0;
 }

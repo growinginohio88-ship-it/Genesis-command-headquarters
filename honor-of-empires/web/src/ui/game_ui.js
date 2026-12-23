@@ -50,6 +50,9 @@ import { evaluateVictoryProgress, victoryRace } from '../sim/victory.js';
 import { HOW_TO_STOP } from '../sim/victory_watch.js';
 import { legacyScoreForCiv, rankLegacyScores } from '../sim/legacy_score.js';
 import { RELIGIOUS_STANCES, holyWarTitle, holyOrderUnitFor, religiousUnity, quoteReligiousMission, runReligiousAction } from '../sim/religion.js';
+import { councilChamberHtml, onCouncilClick, onCouncilChange } from './council_chamber.js';
+import { formationPolicy, dutiesOf, officeCanAct } from '../sim/duties.js';
+import { warTableHtml, onWarClick, onWarChange } from './war_table.js';
 import { COUNCIL_AUTO_DESC, isCouncilAuto, toggleCouncilAuto } from '../sim/council_auto.js';
 import { adminCapacity } from '../sim/administration.js';
 import { automationRequests, urgentAutomationRequests, automationOverflow, automationPermissions, resolveAutomationRequest, resetAutomationPermission } from '../sim/automation_approval.js';
@@ -2382,7 +2385,8 @@ export class GameUI {
     const st = this.st, pid = this.s.playerId, r = st.resources[pid];
     const armies = Object.values(st.armies).filter(a => a.owner === pid);
     const naval=knows(st,pid,'sailing')||armies.some(isFleet), air=knows(st,pid,'aviation')||armies.some(a=>Object.keys(a.units||{}).some(u=>UNIT_BY_ID[u]?.air));
-    const tab=this.setTabs([['army','ARMY'],...(naval?[['fleet','FLEET']]:[]),...(air?[['air','AIR']]:[])],'military');
+    const tab=this.setTabs([['command','COMMAND'],['army','ARMY'],...(naval?[['fleet','FLEET']]:[]),...(air?[['air','AIR']]:[])],'military');
+    if (tab === 'command') return ['Military', warTableHtml(this)];
     const y = realmYield(st, pid), pace = civPace(st, this.s.playerId);
     let h = `<dl class="kv"><dt>MANPOWER</dt><dd>${fmt(r.manpower)}k available</dd><dt>FIELD ARMIES</dt><dd>${armies.length} · ${(() => { const m = armies.reduce((n, a) => n + menOf(a.units), 0); return m >= 1e6 ? (m / 1e6).toFixed(2) + ' million' : fmt(m / 1000) + 'k'; })()} men under arms</dd><dt>UPKEEP</dt><dd>${ICON.gold}${fmt(y.upkeepGold * pace)} ${ICON.food}${fmt(y.upkeepFood * pace)} per turn</dd></dl>`;
     if (ERA_BY_ID[this.player().eraId].index >= 5) h += forcesHtml(st, pid) + this.missileStoreHtml();
@@ -2731,6 +2735,7 @@ export class GameUI {
       this.bombard(aid, tid);
       return;
     }
+    if (onCouncilClick(this, b) || onWarClick(this, b)) return;
         if (a === 'council-auto') {
       const sid = b.dataset.seat;
       const res = this.s.commitImmediate(draft => toggleCouncilAuto(draft, this.s.playerId, sid));
@@ -2785,7 +2790,7 @@ export class GameUI {
       return;
     }
     if(a==='gp-position'){const pid=this.s.playerId,gpId=b.dataset.gp,role=b.dataset.role,g=st.greatPeople[gpId];if(!g?.alive||g.civId!==pid)return;let entries=[];if(role==='council'){entries=[...COUNCIL_SEATS,...governmentSeats(this.player().government)].filter(s=>isSeatUnlocked(st,pid,s)&&!councilOf(st,pid)[s.id]).map(s=>[s.id,councilSeatTitle(st,pid,s.id),{type:'assign_council',seatId:s.id,gpId}]);}else if(role==='general'){entries=Object.values(st.armies||{}).filter(a=>a.owner===pid&&!a.generalId).map(a=>[a.id,a.name,{type:'assign_gp',gpId,role,targetId:a.id}]);}else if(role==='governor'){entries=Object.values(st.territories||{}).filter(t=>t.owner===pid&&!t.governorId&&st.cities[t.id]&&!st.cities[t.id].ruins).map(t=>[t.id,st.cities[t.id].name,{type:'assign_gp',gpId,role,targetId:t.id}]);}else if(role==='clergy'){entries=Object.values(st.territories||{}).filter(t=>t.owner===pid&&st.cities[t.id]&&!st.cities[t.id].ruins&&(t.id===this.player().capitalId||!Object.values(st.greatPeople).some(x=>x.alive&&x.role==='clergy'&&x.assignment===t.id))).map(t=>[t.id,st.cities[t.id].name,{type:'assign_gp',gpId,role,targetId:t.id}]);}entries=entries.filter(x=>this.probe(x[2])===true);if(!entries.length){this.toast('No open eligible positions.',true);return;}this.chooserList('Appoint '+g.name,entries.map(([id,label])=>[id,label]),id=>{const entry=entries.find(x=>x[0]===id);if(entry)this.order(entry[2]);},true,'Search positions');return;}
-    if(a==='council-seat'){this.pickLeader={kind:'council',id:b.dataset.seat,from:'realm',returnRealm:'council',appointmentOnly:true};this.tab.realm='people';this.openPanel('realm');return;}
+    if(a==='council-seat'){this.councilDesk=b.dataset.seat;this.pickLeader={kind:'council',id:b.dataset.seat,from:'realm',returnRealm:'council',appointmentOnly:true};this.tab.realm='people';this.openPanel('realm');return;}
     if (a === 'realm-sub') { const page={victory:'victory',chronicle:'history',ages:'era-map'}[b.dataset.sub];if(page){this.openPanel(page);return;}this.tab.realm = b.dataset.sub; this.renderSheet(); return; }
     if (a === 'open-engagement') { this.openEngagementModal(b.dataset.key); return; }
     if (a === 'open-siege-deck') { this.openSiegeDeck(b.dataset.t); return; }
@@ -3010,6 +3015,7 @@ export class GameUI {
     this.root.append(c);
   }
   onSheetChange(e) {
+    if (onCouncilChange(this, e.target) || onWarChange(this, e.target)) return;
     const t = e.target;
     if(t.matches('[data-rec-qty]')){this.updateRecruitQuantity(t);return;}
     if (t.matches('[data-treasury-rate]')) {
@@ -3167,7 +3173,7 @@ export class GameUI {
     const target = this.st.civilizations?.[order.targetCivId]?.displayName || this.st.cities?.[order.territoryId||order.targetId]?.name || (directMission?terr(order.targetId)?.name:'') || this.st.armies?.[order.armyId]?.name || SPACE_BODY_BY_ID[order.bodyId]?.name || '';
     const action = String(order.action || order.decisionId || order.opId || order.type).replace(/_/g,' ');
     const cost = legal===true ? currentCost(order) : request.cost;
-    const detail = '<p class="note">Your '+esc(request.sourceSeat || (directFieldWork?'commander':request.sourceTerritory?'governor':'official'))+' requests: <b>'+esc(action)+'</b>'+ (target?' · '+esc(target):'')+'.</p><p class="note">Current cost: '+esc(costText(cost)||'None')+'</p>'+(directGovernance&&legal===true?'<p class="note">'+esc(quote(order).summary||'')+'</p>':'');
+    const detail = '<p class="note">Your '+esc((request.sourceSeat&&(request.sourceSeat==='leader'?'ruler':councilSeatTitle(this.st,pid,request.sourceSeat))) || (directFieldWork?'commander':request.sourceTerritory?'governor':'official'))+' requests: <b>'+esc(action)+'</b>'+ (target?' · '+esc(target):'')+'.</p><p class="note">Current cost: '+esc(costText(cost)||'None')+'</p>'+(directGovernance&&legal===true?'<p class="note">'+esc(quote(order).summary||'')+'</p>':'');
     let dialog;
     const decline = () => { const res=this.s.commitImmediate(d=>resolveAutomationRequest(d,pid,id,false)); if(!res.ok)this.toast(res.reason||'Request expired.',true); onDone?.(); };
     const accept = () => {
@@ -3289,9 +3295,9 @@ export class GameUI {
   }
   openAutomationManagement() {
     const pid=this.s.playerId, st=this.st,scope=['military','army','armory'].includes(this.panel)?'military':['cities','cityview','territory'].includes(this.panel)?'cities':this.panel==='research'?'research':this.panel==='diplomacy'?'diplomacy':'realm';
-    const policy=this.player().automationPolicy||{};const seatScope={military:['war','logistics'],cities:['steward','infrastructure'],research:['science'],diplomacy:['diplomacy']};
+    const policy=this.player().automationPolicy||{};const seatScope={military:['war','logistics','navy','air','strategic','orbital'],cities:['steward','infrastructure'],research:['science'],diplomacy:['diplomacy']};
     const requests=automationRequests(st,pid), permissions=automationPermissions(st,pid);
-    const active=COUNCIL_SEATS.filter(seat=>(scope==='realm'||seatScope[scope]?.includes(seat.id))&&councilOf(st,pid)[seat.id]&&isSeatUnlocked(st,pid,seat)&&(['steward','war'].includes(seat.id)||knows(st,pid,'code_of_laws')));
+    const active=[...COUNCIL_SEATS,...governmentSeats(this.player().government).filter(seat=>dutiesOf(st,pid,seat.id).length)].filter(seat=>(scope==='realm'||seatScope[scope]?.includes(seat.id))&&councilOf(st,pid)[seat.id]&&isSeatUnlocked(st,pid,seat)&&officeCanAct(st,pid,seat.id));
     const cities=Object.values(st.territories||{}).filter(t=>t.owner===pid&&t.governorId&&st.greatPeople?.[t.governorId]?.alive);
     const armies=Object.values(st.armies||{}).filter(a=>a.owner===pid);
     const row=(name,kind,id,on)=>'<div class="row"><img class="phase102-mini-emblem" src="'+phase102Emblem(kind==='army'?'military':kind==='city'?'cities':'council',this.player().eraId)+'" alt=""><div class="main"><b>'+esc(name)+'</b></div><button class="act" data-am="'+kind+'" data-id="'+esc(id)+'" data-on="'+(on?'1':'0')+'">'+(on?'AUTO ✓':'MANUAL')+'</button></div>';
@@ -3314,9 +3320,9 @@ export class GameUI {
         const on=kind==='department'?b.dataset.on!=='1':kind==='bulk-on',target=kind==='department'?id:scope;
         this.s.commitImmediate(d=>{const civ=d.civilizations[pid];civ.automationPolicy??={};
           const keys=target==='realm'?['military','cities','research','diplomacy','court']:[target];
-          for(const key of keys)civ.automationPolicy[key]=on;
+          for(const key of keys){civ.automationPolicy[key]=on;if(key==='military'){delete civ.automationPolicy.navy;delete civ.automationPolicy.air;}}
           if(keys.includes('court'))civ.gpAutomation=on;
-          const seats=target==='realm'?COUNCIL_SEATS:COUNCIL_SEATS.filter(s=>seatScope[target]?.includes(s.id));
+          const seats=target==='realm'?active:COUNCIL_SEATS.filter(s=>seatScope[target]?.includes(s.id));
           for(const seat of seats)if(councilOf(d,pid)[seat.id]&&isCouncilAuto(d,pid,seat.id)!==on)toggleCouncilAuto(d,pid,seat.id);
           applyPlayerAutomationPolicy(d);return {ok:true};
         });this.toast('Department defaults updated. Individual overrides retained.');
@@ -3332,7 +3338,7 @@ export class GameUI {
     if(tab==='people'){title='GREAT PEOPLE';html=greatPeopleHelpHtml(st,pid);}
     else if(tab==='council'){
       title=councilNameFor(st,pid).toUpperCase();
-      html='<p>Appoint officials to manage their responsibilities. A matching trait increases an office’s bonus by 30%. Shared posts survive government changes; unique office holders move to suitable posts or return to reserve. Auto lets you control permissions and important decisions.</p>';
+      html='<p>Appoint officials to manage their responsibilities. A matching trait increases an office’s bonus by 30%. New offices open with their technology: a ship master with Sailing, an air marshal with Aviation. Pick a seat to choose how much that official may decide, and how boldly. While an office is vacant, the next member in line covers it. Shared posts survive government changes; unique office holders move to suitable posts or return to reserve. Auto lets you control permissions and important decisions.</p>';
       for(const seat of [...COUNCIL_SEATS,...governmentSeats(civ.government)].filter(seat=>isSeatUnlocked(st,pid,seat))){
         const bonus=councilDefFor(civ.government)?.functionBonus?.[seat.id];
         html+='<div class="sec">'+esc(councilSeatTitle(st,pid,seat.id).toUpperCase())+'</div><p>'+esc(seat.text||seat.area||'')+' · '+esc(fx(seat.baseEffects))+(bonus?' · Government bonus: '+esc(fx(bonus)):'')+(COUNCIL_AUTO_DESC[seat.id]?' · Auto: '+esc(COUNCIL_AUTO_DESC[seat.id]):'')+'</p>';
@@ -3342,13 +3348,7 @@ export class GameUI {
     }
     this.modal(title+' · HELP','',html,[['CLOSE',null]],{informational:true,returnFocus:this.$('sheet-help')});
   }
-  vCouncil() {
-    const st=this.st,pid=this.s.playerId,civ=this.player(),seats=councilOf(st,pid),gov=councilDefFor(civ.government),title=councilNameFor(st,pid);
-    const available=[...COUNCIL_SEATS,...governmentSeats(civ.government)].filter(s=>isSeatUnlocked(st,pid,s));
-    const leader=st.greatPeople?.[civ.leaderGpId];
-    const card=seat=>{const gp=st.greatPeople?.[seats[seat.id]],name=councilSeatTitle(st,pid,seat.id),scale=gp?.alive?councilSeatScale(gp,st,pid,seat):0,effects={};for(const [k,v] of Object.entries(seat.baseEffects||{}))if(typeof v==='number')effects[k]=Math.round(v*scale);for(const block of [gov?.functionBonus?.[seat.id],seat.unique?seat.effects:null])for(const [k,v] of Object.entries(block||{}))if(typeof v==='number')effects[k]=Math.round(((effects[k]||0)+v*scale)*100)/100;return '<article class="phase102-seat"><button class="commander-select" data-a="council-seat" data-seat="'+esc(seat.id)+'" aria-label="Appoint '+esc(name)+'">'+(gp?.alive?'<img src="'+portraitArt(gp,civ)+'" alt="">':'<span class="vacant"><img src="'+phase102Emblem('council',civ.eraId)+'" alt=""><b>+</b></span>')+'</button><b>'+esc(name)+'</b><small>'+esc(gp?.alive?gp.name:'Vacant seat')+'</small><small>'+esc(gp?.alive?fx(effects):'No active bonus')+'</small>'+(gp?.alive?'<small>'+esc(seatAttribute(seat))+': '+personAttributes(gp)[seatAttribute(seat)]+'/100</small>':'')+(gp?.alive&&!seat.unique&&COUNCIL_AUTO_DESC[seat.id]?'<button class="act sm" data-a="council-auto" data-seat="'+esc(seat.id)+'">'+(isCouncilAuto(st,pid,seat.id)?'AUTO ✓':'MANUAL')+'</button>':'')+'</article>';};
-    return this.campaignPageHtml('council','<div class="sec">'+esc(title)+' '+optionHelp('Council','Appoint officials using the Great People page. Office bonuses reflect the relevant attribute, career, and specialty.')+'</div><div class="phase104-council-tree"><article class="phase104-ruler">'+(leader?'<img src="'+portraitArt(leader,civ)+'" alt="">':'')+'<b>'+esc(leader?.name||civ.displayName)+'</b><small>National leader</small>'+(leader?attributeCards(leader,'statecraft'):'')+'</article><div class="phase104-tree-connector"></div><div class="phase102-council phase104-offices" data-government="'+esc(civ.government)+'">'+available.map(card).join('')+'</div></div>');
-  }
+  vCouncil() { return councilChamberHtml(this, fx); }
   vWonders() {
     const st = this.st, W = wondersOf(st);
     if (st.settings?.wondersEnabled === false) return '<p class="note">World Wonders are disabled for this campaign.</p>';
@@ -3940,7 +3940,7 @@ function autoState(ui, kind, id) {
     const pend = ui.pendingFor(p => p.type === 'set_automation' && p.territoryId === id);
     return { on: pend.length ? !!pend[pend.length - 1].enabled : on, pending: pend.length > 0, leader: t.governorId ? st.greatPeople[t.governorId] : null };
   }
-  const a = st.armies[id], on = !!(a.automationOverride ?? (a.auto || st.civilizations[a.owner]?.automationPolicy?.military));
+  const a = st.armies[id], on = !!(a.automationOverride ?? (a.auto || formationPolicy(st.civilizations[a.owner]?.automationPolicy, a)));
   const pend = ui.pendingFor(p => p.type === 'set_army_auto' && p.armyId === id);
   return { on: pend.length ? !!pend[pend.length - 1].enabled : on, pending: pend.length > 0, leader: a.generalId ? st.greatPeople[a.generalId] : null };
 }

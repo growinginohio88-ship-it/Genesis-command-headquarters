@@ -13,6 +13,7 @@
  *  - Drones: sent by an army or fleet itself, no site needed. The cheap alternative: less harm, poorer aim and shorter
  *    reach than the missiles of their time, better with every generation. Land they reach is marked for the guns.
  */
+import { dutyActor, noteDeed } from './duties.js';
 import { UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { MAP_WIDTH } from '../data/map_data.js';
 import { terr } from './world.js';
@@ -236,23 +237,27 @@ export function aiStrikes(s, sees, news) {
   // fire goes first where the nation's own armies are about to attack: that is what the guns are for
   const aims = {}; for (const a of Object.values(s.armies || {})) if (a.order?.targetId && ['attack', 'raid'].includes(a.order.stance)) (aims[a.owner] ??= new Set()).add(a.order.targetId);
   const best = (civId, tids) => { const v = id => worth(s, civId, id) + (aims[civId]?.has(id) ? 20 : 0); return tids.filter(id => sees(civId, id) && v(id) > 1).sort((a, b) => v(b) - v(a) || a.localeCompare(b))[0]; };
-  const shoot = (civId, src) => { const q = strikeReach(s, civId, src); if (!q.ok) return false; const tid = best(civId, q.tids); if (!tid) return false; const r = strikeTarget(s, civId, src, tid, s.civilizations[s.territories[tid].owner]?.isPlayer ? news : null); if (r.ok) fired++; return r.ok; };
+  const shoot = (civId, src) => { const q = strikeReach(s, civId, src); if (!q.ok) return false; const tid = best(civId, q.tids); if (!tid) return false; const r = strikeTarget(s, civId, src, tid, civId === pid || s.civilizations[s.territories[tid].owner]?.isPlayer ? news : null); if (r.ok) fired++; return r.ok; };
   const wars = new Set(Object.entries(s.diplomacy || {}).filter(([, r]) => r.status === 'war').flatMap(([k]) => k.split('|')));
-  const acts = civId => { const c = s.civilizations[civId]; return wars.has(civId) && c?.alive && !c.isPlayer && !c.isTribe && !c.isRebel; };
+  const pid = s.playerCivilizationId, told = {}; // the player's officials fire only what is their duty, and keep back what they were told to
+  const official = duty => told[duty] ??= wars.has(pid) && dutyActor(s, pid, duty) || { none: true };
+  const acts = (civId, duty) => { const c = s.civilizations[civId]; return wars.has(civId) && c?.alive && !c.isTribe && !c.isRebel && (!c.isPlayer || (civId === pid && !official(duty).none)); };
+  const report = (civId, duty, text) => { if (civId === pid) noteDeed(s, pid, official(duty).seatId, text); };
+  const keep = (civId, duty) => civId === pid ? official(duty).approach.reserve : 1;
   for (const a of Object.values(s.armies || {}).sort((x, y) => x.id.localeCompare(y.id))) {
-    if (!acts(a.owner) || (s.resources[a.owner]?.gold || 0) < 450) continue;
-    const drone = !done.has(a.owner + 'd') && !((s.turn + hashString(a.owner)) % 2) ? dronesOf(s, a.owner).filter(d => s.resources[a.owner].gold > d.cost.gold * 8).at(-1) : null;
-    if (drone && carriesDrones(a) && shoot(a.owner, { kind: 'drone', id: a.id, drone: drone.id })) done.add(a.owner + 'd');
+    if (a.owner === pid && !a.auto || (s.resources[a.owner]?.gold || 0) < 450) continue;
+    const drone = acts(a.owner, 'drones') && !done.has(a.owner + 'd') && !((s.turn + hashString(a.owner)) % 2) ? dronesOf(s, a.owner).filter(d => s.resources[a.owner].gold > d.cost.gold * 8 * keep(a.owner, 'drones')).at(-1) : null;
+    if (drone && carriesDrones(a) && shoot(a.owner, { kind: 'drone', id: a.id, drone: drone.id })) { done.add(a.owner + 'd'); report(a.owner, 'drones', `${drone.name} sent by ${a.name}`); }
     const sea = Object.keys(a.units || {}).some(u => UNIT_BY_ID[u]?.naval), key = a.owner + (sea ? 's' : 'l');
-    if (done.has(key) || armyArtilleryPower(a) <= 0) continue;
-    if (shoot(a.owner, { kind: 'guns', id: a.id })) done.add(key);
+    if (done.has(key) || !acts(a.owner, sea ? 'shore' : 'guns') || armyArtilleryPower(a) <= 0) continue;
+    if (shoot(a.owner, { kind: 'guns', id: a.id })) { done.add(key); report(a.owner, sea ? 'shore' : 'guns', `${a.name} opened fire`); }
   }
   for (const t of Object.values(s.territories)) {
-    if (!t.fieldWorks?.missile_site || !acts(t.owner) || done.has(t.owner + 'm')) continue;
-    const gold = s.resources[t.owner]?.gold || 0, hit = s.doomsday?.struckBy?.[t.owner], foe = hit && s.turn - hit.turn <= 3 && atWar(s, t.owner, hit.by) && !((s.doomsday.lastStrike?.[t.owner] ?? -1) >= hit.turn) ? hit.by : null;
+    if (!t.fieldWorks?.missile_site || !acts(t.owner, 'launch') || done.has(t.owner + 'm')) continue;
+    const gold = s.resources[t.owner]?.gold || 0, hit = s.doomsday?.struckBy?.[t.owner], foe = t.owner !== pid && hit && s.turn - hit.turn <= 3 && atWar(s, t.owner, hit.by) && !((s.doomsday.lastStrike?.[t.owner] ?? -1) >= hit.turn) ? hit.by : null;
     if (foe) { const m = missilesOf(s, t.owner).filter(x => x.nuclear).at(-1), src = m && { kind: 'missile', id: t.id, missile: m.id, nuclear: true }, q = m && strikeReach(s, t.owner, src), tid = q?.ok && (q.tids.includes(s.civilizations[foe].capitalId) ? s.civilizations[foe].capitalId : q.tids.find(id => s.territories[id].owner === foe)); if (tid && strikeTarget(s, t.owner, src, tid, news).ok) { done.add(t.owner + 'm'); fired++; continue; } }
     if ((s.turn + hashString(t.owner)) % 3) continue;
-    for (const m of missilesOf(s, t.owner).reverse()) if ((fromStore(s, t.owner, m.id).missiles || gold > (launchCost(s, t.owner, m).gold || 0) * 4) && shoot(t.owner, { kind: 'missile', id: t.id, missile: m.id })) { done.add(t.owner + 'm'); break; }
+    for (const m of missilesOf(s, t.owner).reverse()) if ((fromStore(s, t.owner, m.id).missiles || gold > (launchCost(s, t.owner, m).gold || 0) * 4 * keep(t.owner, 'launch')) && shoot(t.owner, { kind: 'missile', id: t.id, missile: m.id })) { done.add(t.owner + 'm'); report(t.owner, 'launch', `Fired: ${m.name}`); break; }
   }
   return fired;
 }

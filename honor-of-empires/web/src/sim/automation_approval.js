@@ -16,6 +16,9 @@ export function automationKeepsReserve(state,civId,cost={}) {
   const reserve=automationReserveFraction(state,civId);
   return Object.entries(cost).every(([id,n])=>!(n>0)||(Number(stock[id])||0)-n>=Math.max(0,(Number(stock[id])||0)*reserve-1));
 }
+// Never left to an official, whatever the player allowed them.
+const PLAYER_ONLY = /^(diplomacy:declare_war|order:(wmd|nuclear|doomsday))/;
+const decidesAlone = (state,civId,seat,category) => !!state.councilDesk?.[civId]?.[seat]?.alone && !PLAYER_ONLY.test(category);
 const keyPart = value => String(value || '').replace(/[^a-zA-Z0-9_-]/g, '');
 export function automationCategory(order, cost = {}, stock = {}, income = {}) {
   if (order.type === 'governance_action') return 'governance:' + keyPart(order.action);
@@ -31,7 +34,9 @@ export function automationCategory(order, cost = {}, stock = {}, income = {}) {
 // Pending approvals are not player orders. A paused or lost source must not keep
 // submitting them; legacy requests without a source continue through normal validation.
 function activeSource(state,civId,request) {
-  if (request.sourceSeat) {
+  if (request.sourceSeat==='leader') {
+    if (state.councilAuto?.[civId]?.leader !== true || !state.greatPeople?.[state.civilizations?.[civId]?.leaderGpId]?.alive) return false;
+  } else if (request.sourceSeat) {
     if (state.councilAuto?.[civId]?.[request.sourceSeat] === false) return false;
     if (state.councils && state.greatPeople) {
       const gp=state.greatPeople[state.councils[civId]?.[request.sourceSeat]];
@@ -99,6 +104,7 @@ export function authorizeAutomationOrder(state, civId, order, cost = {}, sourceS
   const reserveBlocked=configured&&!automationKeepsReserve(state,civId,cost);
   if (!category && reserveBlocked) category='spending:'+keyPart(order.type);
   if (!category) return true;
+  if (!reserveBlocked && decidesAlone(state,civId,sourceSeat||(sourceTerritory?'steward':'war'),category)) return true;
   const a = record(state, civId);
   if (a.permissions[category] === true && !reserveBlocked) return true;
   const { civId: ignoredCiv, expectedTurn, orderId, ...payload } = order;
