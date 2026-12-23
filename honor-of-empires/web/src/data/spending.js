@@ -15,6 +15,17 @@ import { ERA_IDS } from './spending_ages.js';
 export const FUNDING = [0, 0.04, 0.08, 0.14];
 export const FUNDING_NAMES = ['Off', 'Modest', 'Generous', 'Lavish'];
 
+/**
+ * Development: from the Industrial Age a technology is not only thought up but built, tested and staffed. While it is
+ * studied the nation pays a share of its gold income, more in each age and more for the deeper technologies of an age.
+ * With an empty treasury the work goes on at reduced speed. usual: the research cost of an ordinary technology of the age.
+ */
+export const DEVELOPMENT = { unpaid: 0.6, industrial: { share: 0.04, usual: 700 }, modern: { share: 0.08, usual: 1000 }, future: { share: 0.13, usual: 1500 }, least: 0.6, most: 2 };
+export const developmentShare = tech => { const d = tech && DEVELOPMENT[tech.era]; return d ? d.share * Math.max(DEVELOPMENT.least, Math.min(DEVELOPMENT.most, (tech.cost || d.usual) / d.usual)) : 0; };
+
+/** Advanced equipment and works cost more gold than their age's ordinary ones; the later the technology, the dearer. */
+export const ADVANCED = { modern: [1, 1.35], future: [1.4, 2.1] };
+
 const N = (...names) => Object.fromEntries(ERA_IDS.map((e, i) => [e, names[Math.min(i, names.length - 1)]]));
 export const PROGRAMMES = [
   { id: 'works', requires: 'construction', name: 'Public works',

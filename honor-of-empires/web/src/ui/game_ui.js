@@ -23,7 +23,7 @@ import { encodeSession } from '../sim/session.js';
  * orders through the Session; never mutates game state (architecture baseline §2).
  */
 import { LANDMARK_BY_TID } from '../data/landmarks.js';
-import { MapView, hsl, geometry } from './map_view.js';
+import { MapView, hsl, geometry, wrapMapDeltaX } from './map_view.js';
 import { SIEGE, TECHS, TECH_BY_ID, BUILDING_BY_ID, buildingSlotCount, buildingSupersedes, UNIT_BY_ID, UNITS, UNIT_BRANCHES, branchOfUnit, GOVERNMENTS, GOVERNMENT_BY_ID, LAWS, LAW_BY_ID, CITY_LEVELS, ERA_BY_ID, ERAS, FUTURE_AGES, BRANCHES, PEOPLES, settleCost, RESOURCE_LABELS, DECISIONS, INFLUENCE_COSTS, ROAD, TACTICS, COLONY, RAIL, ORG, IDEOLOGY } from '../data/rules.js';
 import { VICTORY_RANKS, DEFEAT_RANKS, resolveCaptiveDisposition, countArmiesMen } from '../sim/battle_reports.js';
 import { PEACE_CLAUSES, clauseCost, peaceBudget, annexableTerritories, evaluatePeaceDeal, executePeaceDeal } from '../sim/peace.js';
@@ -32,7 +32,7 @@ import { OP_STANCES } from '../data/sandbox_traits.js';
 import { GALACTIC_DOCTRINES, GALACTIC_OPS, orbitalPower, hasOrbitalSupremacy, hasActivePlanetaryShield, galacticOpCost, galacticOpEligibility, setGalacticDoctrine, executeGalacticOp } from '../sim/galactic_war.js';
 import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, strategicPurchaseCost, isDroneUnit, setAirMission, setIndustrialDoctrine, availableLandDoctrines } from '../sim/warfare_24.js';
 import { TECH_SYSTEM_UNLOCKS } from '../data/tech_unlocks.js';
-import { dispatchSfx } from './sfx.js';
+import { dispatchSfx, playShotCues, stopShots } from './sfx.js';
 import { rankDisplay, personRankDisplay, officerRankTitle, commanderRankFromGp } from './rank_badges.js';
 import { maxJuniorCommanders, maxArmyUnits, maxSupportUnits, organizationCapabilities, armySizeTier, assignJuniorCommander, removeJuniorCommander, intelTierFor, formationLabel, recruitFormation, commandGroups, armyPersonnel, officerForceShare, frontCommander, frontCommandCapacity, recruitDisplayName } from '../sim/command_structure.js';
 import { renderNewspaperHtml } from './newspaper.js';
@@ -53,7 +53,10 @@ import { RELIGIOUS_STANCES, holyWarTitle, holyOrderUnitFor, religiousUnity, quot
 import { COUNCIL_AUTO_DESC, isCouncilAuto, toggleCouncilAuto } from '../sim/council_auto.js';
 import { adminCapacity } from '../sim/administration.js';
 import { automationRequests, urgentAutomationRequests, automationOverflow, automationPermissions, resolveAutomationRequest, resetAutomationPermission } from '../sim/automation_approval.js';
-import { FIELD_WORKS, fieldWorkTier, buildFieldWork, quoteFieldWork, armyArtilleryPower, fireArtilleryBarrage, barrageTargets, BOMBARD_TECH } from '../sim/field_works.js';
+import { FIELD_WORKS, fieldWorkTier, buildFieldWork, quoteFieldWork, armyArtilleryPower, barrageTargets, BOMBARD_TECH } from '../sim/field_works.js';
+import { strikeReach, strikeEstimate, strikeTarget, missilesOf, missileCost, MISSILE_BY_ID, wingsOf, DRONE_BY_ID, dronesOf, carriesDrones } from '../sim/bombardment.js';
+import { shotCues } from './bombard_fx.js';
+import { developmentShare } from '../data/spending.js';
 import { refreshFronts, renderFrontBar, frontsSection, frontAction, startFront, showFront, setObjective, armyFrontActions, joinFront, leaveFront } from './front_command.js';
 import { frontPowers } from '../sim/front_ops.js';
 import { ERA_MOTTOS } from '../data/cultural_uniques.js';
@@ -75,7 +78,7 @@ import { campaignHistoryOf } from '../sim/campaign_history.js';
 import { realmYield, territoryYield, capacity, knows, availableBuildings, projectedBuildings, availableUnits, requiresIndustrialProduction, hasIndustrialProduction, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, unitsStrength, cityLevelInfo, nationStability, popOf, canCrossSea, isFleet, isAirGroup, canRebaseAirGroup, menOf, menPerUnit, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements } from '../sim/effects.js';
 import { influenceCap, storeCap, overlordOf, vassalsOf, leviesFor } from '../sim/systems.js';
 import { upgradeTarget, frontOf, colonyCluster as colonyClusterUI, validateOrder, findPath, findFleetPath, fleetTargetHostile, friendlyPort, atWar, allied, canEnter, neighbors, orderCost, committed, applyOrder } from '../sim/orders.js';
-import { isZone, zonesOf, fleetNeighbors, fleetLiftPersonnel, usedLiftPersonnel, placeName } from '../sim/sea.js';
+import { isZone, pointOf, zonesOf, fleetNeighbors, fleetLiftPersonnel, usedLiftPersonnel, placeName } from '../sim/sea.js';
 import { transformOptions, currentNode } from '../sim/transform.js';
 import { yearLabel, fromSigned, paceOf, yearsPerTurn, calendarYears, pairKey, civPace, turnSpanLabel } from '../sim/util.js';
 import { ROLES, COUNTER } from '../data/combat.js';
@@ -171,7 +174,7 @@ export class GameUI {
       <div class="toasts" id="toasts"></div>`;
     this.$ = (id) => root.querySelector('#' + id);
     this.recruitBranch = 'all'; this.recruitScope = 'current'; this.recruitQuery = ''; this.recruitQty = 1;
-    this.map = new MapView(this.$('map-host'), { onTap: (tid, cands) => this.onMapTap(tid, cands), onBeforeTap:()=>this.dismissMapOverlays(), onArmyTap: (id, stack) => this.onArmyTap(id, stack), onBattleTap: (id) => this.onBattleTap(id), onZoomChange: (z) => this.syncZoomUi(z), isTargeting:()=>!!this.targeting, onCityOpen:tid=>{if(this.st.territories?.[tid]?.owner!==this.s.playerId||!this.st.cities?.[tid])return;this.onSheetClick({target:{closest:()=>({dataset:{a:'city',t:tid}})}});} });
+    this.map = new MapView(this.$('map-host'), { onTap: (tid, cands) => this.onMapTap(tid, cands), onBeforeTap:()=>this.dismissMapOverlays(), onArmyTap: (id, stack) => this.onArmyTap(id, stack), onBattleTap: (id) => this.onBattleTap(id), onShot: (...a) => this.onShot(...a), onZoomChange: (z) => this.syncZoomUi(z), isTargeting:()=>!!this.targeting, onCityOpen:tid=>{if(this.st.territories?.[tid]?.owner!==this.s.playerId||!this.st.cities?.[tid])return;this.onSheetClick({target:{closest:()=>({dataset:{a:'city',t:tid}})}});} });
     this.map.setFxMode?.(this.prefs?.mapFx === false ? 'minimal' : 'full');   // 0.35 map effects
     if (typeof window !== 'undefined') { window.__mapView = this.map; window.__ui = this; } // for the QA harness
     this.bind();
@@ -205,7 +208,7 @@ export class GameUI {
     const cap = this.player().capitalId; if (cap) this.map.flyTo(cap, 5);
     this.advisor=new NationalAdvisor(this);
   }
-  destroy() { this.advisor?.destroy(); this._hudObserver?.disconnect(); window.removeEventListener('resize', this._placeHud); if (window.__ui === this) delete window.__ui; if (window.__mapView === this.map) delete window.__mapView; document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); this.map?.destroy(); this.root.innerHTML = ''; }
+  destroy() { this.advisor?.destroy(); this._hudObserver?.disconnect(); window.removeEventListener('resize', this._placeHud); if (window.__ui === this) delete window.__ui; if (window.__mapView === this.map) delete window.__mapView; document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); stopShots(); this.map?.destroy(); this.root.innerHTML = ''; }
   /** Build 4.1: Android hardware Back button & Escape handler inside active campaign. */
   handleBack() {
     const modals = this.root.querySelectorAll('.modal');
@@ -610,6 +613,11 @@ export class GameUI {
       dispatchSfx(tier, eraId || this.player?.()?.eraId || 'ancient', extra);
     } catch {}
   }
+  /** A shot on the map: its sounds, and a shake when it lands. A busy turn plays the first few; far-off wars are quieter. */
+  onShot(q, wait, hit, moving) {
+    if (this.prefs?.sfx !== false && q.order < 5) playShotCues(shotCues(q), wait, q.mine ? 1 : .45);
+    if (moving && !q.down && (q.mine || q.kind === 'nuclear')) setTimeout(() => { if (this.root?.isConnected && this.map && !this.map.dead) this.shakeMap(); }, (wait + hit) * 1000);
+  }
   shakeMap() {
     if (reducedMotion() || this.prefs?.motion) return;
     const el = this.$('map-host'); if (!el) return;
@@ -795,21 +803,52 @@ export class GameUI {
     this.closeSheet(true);
     this.showBanner(`${STANCE[stance].toUpperCase()}: TAP A HIGHLIGHTED TERRITORY`, () => this.cancelTargeting());
   }
-  /** Shell the next territory from the map (Gunpowder). */
-  startBombard(armyId) {
-    const a = this.st.armies[armyId]; if (!a) return;
-    const q = barrageTargets(this.st, a, terr(a.territoryId)?.adj); if (!q.ok) { this.toast(q.reason, true); return; }
-    this.clearMapCommand(); const valid = new Set(q.tids);
-    this.targeting = { armyId, stance: 'attack', bombard: true, valid };
-    this.map.highlight = valid; this.map.dimOthers = false; this.map.invalidate();
-    this.closeSheet(true);
-    this.showBanner('BOMBARD: TAP ENEMY LAND', () => this.cancelTargeting());
+  /** Bombard from the map: guns, warships, aircraft and missiles share one way of aiming. The range is laid over the map
+   *  see-through, enemy land in it is red; the first tap shows what a strike would do, FIRE (or a second tap) sends it. */
+  startBombard(armyId) { this.startStrike({ kind: 'guns', id: armyId }); }
+  startStrike(src) {
+    const st = this.st, pid = this.s.playerId, q = strikeReach(st, pid, src); if (!q.ok) { this.toast(q.reason, true); return; }
+    this.clearMapCommand(); this.closeSheet(true);
+    const at = pointOf(q.from), hits = new Set(q.tids), reach = new Set(Object.keys(st.territories).filter(id => q.radius !== Infinity && Math.hypot(wrapMapDeltaX(at.x, terr(id).lx), terr(id).ly - at.y) <= q.radius));
+    if (src.kind !== 'air' && !isZone(q.from)) for (const id of terr(q.from).adj) if (st.territories[id]) reach.add(id);
+    this.targeting = { strike: src, valid: hits };
+    this.map.range = { x: at.x, y: at.y, radius: q.radius, reach, hits, target: null };
+    if (q.radius >= 100) this.map.fitTo(q.radius === Infinity ? [q.from, ...new Set(q.tids.map(id => st.civilizations[st.territories[id].owner]?.capitalId).filter(id => hits.has(id)))] : [...reach, q.from]);
+    this.map.invalidate();
+    this.showBanner(`${this.strikeName(src)}: TAP ENEMY LAND IN RED`, () => this.cancelTargeting());
   }
-  bombard(armyId, tid) {
-    const res = this.s.commitImmediate(draft => fireArtilleryBarrage(draft, this.s.playerId, armyId, tid, terr, (ev) => { draft.newsLog ??= []; draft.newsLog.push({ turn: draft.turn, ...ev }); }));
+  strikeName(src) { return src.kind === 'missile' ? (src.nuclear ? 'NUCLEAR ' : '') + MISSILE_BY_ID[src.missile].name.toUpperCase() : src.kind === 'air' ? 'AIR STRIKE' : src.kind === 'drone' ? DRONE_BY_ID[src.drone].name.toUpperCase() : 'BOMBARD'; }
+  /** A tap on a target: show the likely effect first, fire on the second tap. */
+  aimStrike(tid) {
+    const t = this.targeting, src = t.strike; if (t.aim === tid) { this.cancelTargeting(); this.fireStrike(src, tid); return; }
+    t.aim = tid; this.map.range.target = tid; this.map.invalidate();
+    const e = strikeEstimate(this.st, this.s.playerId, src, tid); if (e.share < .02 && e.structure < 2) { this.showBanner(`${placeName(this.st, tid)}: nothing more to gain here this turn. Choose other land in red`, () => this.cancelTargeting()); return; }
+    const pct = x => Math.round(x * 100) + '%';
+    const parts = src.nuclear ? ['most of the people and troops there die', `Doomsday Clock +${DOOM.strikeClock[knows(this.st, this.s.playerId, 'fusion_warheads') ? 'fusion_warheads' : 'atomic']}`, 'every nation will hate you'] : [`troops −${pct(e.share)}`, `defences −${Math.round(e.structure)}`];
+    if (e.aim < 1 && !src.nuclear) parts.push(`${pct(e.aim)} chance to hit`); if (e.thinned) parts.push(`${pct(e.thinned)} of the swarm shot down`); if (e.marks) parts.push('marks the target for your guns'); if (e.seen) parts.push('drones guide the guns');
+    if (e.loss) parts.push(`about ${pct(e.loss)} of the aircraft lost`); if (e.intercept) parts.push(`${pct(e.intercept)} chance it is shot down`);
+    const price = src.kind === 'missile' ? missileCost(MISSILE_BY_ID[src.missile], src.nuclear) : src.kind === 'drone' ? DRONE_BY_ID[src.drone].cost : null; if (price) parts.push(`costs ${fmt(price.gold)} gold`);
+    this.showBanner(`${placeName(this.st, tid)}: ${parts.join(' · ')}`, () => this.cancelTargeting(), ['FIRE', () => this.aimStrike(tid)]);
+  }
+  bombard(armyId, tid) { return this.fireStrike({ kind: 'guns', id: armyId }, tid); }
+  fireStrike(src, tid) {
+    const res = this.s.commitImmediate(draft => strikeTarget(draft, this.s.playerId, src, tid, ev => { draft.newsLog ??= []; draft.newsLog.push({ turn: draft.turn, ...ev }); }));
     this.toast(res.ok ? res.summary : res.reason, !res.ok);
-    if (res.ok) { this.playCue('artillery'); this.shakeMap(); this.map.triggerEffect('artillery', res.toTid, res.fromTid); this.refresh(); }
+    if (res.ok) { this.map.watchShot(res.fromTid, res.toTid); this.refresh(); }
     return res;
+  }
+  /** The drones an army or fleet can send, newest first. */
+  droneRows(armyId) {
+    const st = this.st, pid = this.s.playerId;
+    return dronesOf(st, pid).reverse().map(d => { const q = strikeReach(st, pid, { kind: 'drone', id: armyId, drone: d.id }); return `<div class="row"><div class="main"><b>${esc(d.name.toUpperCase())}</b><span>${esc(d.text)}</span><span class="cost">Range: ${this.reachText(d.radius)} · ${Math.round(d.aim * 100)}% chance to hit · ${costText(d.cost)}</span>${q.ok ? '' : `<span class="why">${esc(q.reason)}</span>`}</div><button class="act sm danger" data-a="drone" data-id="${armyId}" data-m="${d.id}" ${q.ok ? '' : 'disabled'}>AIM</button></div>`; }).join('') + '<p class="note">Land your drones reach is marked until the turn ends: your guns hit it 20% harder and your missiles aim better.</p>';
+  }
+  reachText(r) { return r === Infinity ? 'the whole world' : r < 35 ? 'the lands next door' : `about ${Math.round(r / 20)} territories`; }
+  /** The missiles a site can launch: range, cost and what stands in the way. */
+  missileRows(tid) {
+    const st = this.st, pid = this.s.playerId, row = (m, nuclear) => { const src = { kind: 'missile', id: tid, missile: m.id, nuclear }, q = strikeReach(st, pid, src);
+      return `<div class="row"><div class="main"><b>${nuclear ? '☢ NUCLEAR WARHEAD ON ' : ''}${esc(m.name.toUpperCase())}</b><span>${nuclear ? 'Kills most of the people and troops in one territory. Every nation will hate you for it.' : esc(m.text)}</span><span class="cost">Range: ${this.reachText(m.radius)}${nuclear ? '' : ` · ${Math.round(m.aim * 100)}% chance to hit`} · ${costText(missileCost(m, nuclear))}</span>${q.ok ? '' : `<span class="why">${esc(q.reason)}</span>`}</div><button class="act sm danger" data-a="missile" data-t="${tid}" data-m="${m.id}" data-n="${nuclear ? 1 : ''}" ${q.ok ? '' : 'disabled'}>AIM</button></div>`; };
+    const list = missilesOf(st, pid), top = list.filter(m => m.nuclear).at(-1);
+    return `<div class="sec">MISSILES</div>${list.map(m => row(m, false)).join('')}${top && st.civilizations[pid].nuclear ? row(top, true) : ''}`;
   }
   chooseFrontOfficer(id) {
     const st = this.st, f = st.fronts?.[id]; if (!f || f.owner !== this.s.playerId) return;
@@ -819,9 +858,9 @@ export class GameUI {
     this.chooserList('Army group officer', choices, x => { this.order(x === 'remove' ? { type: 'assign_gp', gpId: current.id, role: 'none' } : { type: 'assign_gp', gpId: x, role: 'front_commander', targetId: f.id }); this.refresh(); }, true, 'Search officers');
   }
   issueMove(tid) {
+    if (this.targeting.strike) { this.aimStrike(tid); return; }
     const t = this.targeting; this.cancelTargeting();
     if (t.front) { setObjective(this, t.front, tid); return; }
-    if (t.bombard) { this.bombard(t.armyId, tid); return; }
     // an army told to march on its own leaves its front first
     const left = leaveFront(this, t.armyId, false);
     const path = t.fleet ? findFleetPath(this.st, this.s.playerId, this.st.armies[t.armyId].territoryId, tid) : findPath(this.st, this.s.playerId, this.st.armies[t.armyId].territoryId, tid, t.stance);
@@ -830,8 +869,8 @@ export class GameUI {
     const r = this.order({ type: 'army_move', armyId: t.armyId, targetId: tid, stance: t.stance, fate: t.fate });
     if (r.accepted) this.toast(`${(t.fleet ? FLEET_STANCE : STANCE)[t.stance]} order: ${this.st.armies[t.armyId].name} → ${placeName(this.st, tid)} (${Math.max(1, (path?.length ?? 2) - 1)} steps)${left ? `, leaving ${left.name}` : ''}. Carried out at End Turn.`);
   }
-  cancelTargeting() { if (!this.targeting) return; this.targeting = null; this.map.highlight = null; this.map.zonePick = false; this.map.dirty = true; this.hideBanner(); }
-  showBanner(text, onCancel) { this.hideBanner(); const b = document.createElement('div'); b.className = 'banner'; b.innerHTML = `${esc(text)} <button class="act">CANCEL</button>`; b.querySelector('button').onclick = onCancel; this.root.append(b); this.bannerEl = b; }
+  cancelTargeting() { if (!this.targeting) return; this.targeting = null; this.map.highlight = null; this.map.range = null; this.map.zonePick = false; this.map.dirty = true; this.hideBanner(); }
+  showBanner(text, onCancel, act = null) { this.hideBanner(); const b = document.createElement('div'); b.className = 'banner'; b.innerHTML = `${esc(text)} ${act ? `<button class="act danger" data-go>${esc(act[0])}</button> ` : ''}<button class="act" data-stop>CANCEL</button>`; b.querySelector('[data-stop]').onclick = onCancel; if (act) b.querySelector('[data-go]').onclick = act[1]; this.root.append(b); this.bannerEl = b; }
   hideBanner() { this.bannerEl?.remove(); this.bannerEl = null; }
 
   /* ---------- contextual campaign command: map selection, not a modal ---------- */
@@ -879,6 +918,9 @@ export class GameUI {
       expand:'<path d="M5 28H31V33H5Z M8 19H28V24H8Z M12 10H24V15H12Z M18 2L24 8H12Z"/>',
       govern:'<path d="M4 12L18 4 32 12Z M6 28H30V32H6Z M9 15H13V26H9Z M16 15H20V26H16Z M23 15H27V26H23Z"/>',
       front:'<path d="M4 26L10 20 16 25 22 19 32 24V29L22 24 16 30 10 25 4 31Z"/><path d="M10 15V5M18 15V5M26 15V5M7 9L10 5 13 9M15 9L18 5 21 9M23 9L26 5 29 9" fill="none" stroke-width="2"/>',
+      drones:'<g fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 11l14 14M25 11L11 25"/><circle cx="9" cy="9" r="4.5"/><circle cx="27" cy="9" r="4.5"/><circle cx="9" cy="27" r="4.5"/><circle cx="27" cy="27" r="4.5"/></g><path d="M14 14h8v8h-8z"/>',
+      airstrike:'<path d="M18 3L21 13 33 19 33 22 21 19 20 27 24 30 24 32 18 30 12 32 12 30 16 27 15 19 3 22 3 19 15 13Z"/>',
+      missile:'<path d="M18 2Q24 8 23 20L27 27 22 26H14L9 27 13 20Q12 8 18 2Z"/><path d="M16 29L18 34 20 29" fill="none" stroke-width="2"/>',
       bombard:'<path d="M4 27L22 12 27 18 10 31Z"/><circle cx="11" cy="29" r="5"/><path d="M27 10L32 5M29 14L34 13M24 7L25 2" fill="none" stroke-width="2"/>',
       vacant:'<path d="M8 32V27Q18 17 28 27V32Z"/><circle cx="18" cy="12" r="7"/>'
     };
@@ -900,7 +942,7 @@ export class GameUI {
     this.mcOverlay.hidden=false;this.mcOverlay.dataset.era=civ.eraId;
     const war=Object.keys(st.civilizations).some(id=>id!==pid&&atWar(st,pid,id));
     const air=army&&isAirGroup(army),fleet=army&&isFleet(army);
-    let actions=army?(air?[['rebase','Rebase',!Object.values(st.cities||{}).some(c=>c.territoryId!==army.territoryId&&canRebaseAirGroup(st,army,c.territoryId))],['superiority','Air superiority'],['cas','Close support'],...(knows(st,pid,'strategic_bombing')||knows(st,pid,'total_war')?[['bombing','Bombing',!Object.keys(army.units||{}).some(u=>UNIT_BY_ID[u]?.bomber)]]:[]),['manage','Manage']]:fleet?[['move','Sail'],['blockade','Blockade',!war],...(army.order?[['hold','Hold position']]:[]),['manage','Manage']]:[['move','Move'],['attack','Attack',!war],['defend','Defend'],['raid','Raid',!war],...(frontPowers(st,pid).any?[['front',frontPowers(st,pid).fronts?'Front':'Trenches']]:[]),...(knows(st,pid,BOMBARD_TECH)&&armyArtilleryPower(army)>0?[['bombard','Bombard',!barrageTargets(st,army,terr(army.territoryId)?.adj).ok]]:[]),['manage','Manage']]):[['build','Build',city.ruins],['recruit','Recruit',city.ruins||!!city.siege],...(nextCityLevel(st,ctx.id)?[['expand','Expand',this.probe({type:'upgrade_city',territoryId:ctx.id})!==true]]:[]),['govern','Govern'],['manage','Manage']];
+    let actions=army?(air?[['rebase','Rebase',!Object.values(st.cities||{}).some(c=>c.territoryId!==army.territoryId&&canRebaseAirGroup(st,army,c.territoryId))],['superiority','Air superiority'],['cas','Close support'],...(knows(st,pid,'strategic_bombing')||knows(st,pid,'total_war')?[['bombing','Bombing',!Object.keys(army.units||{}).some(u=>UNIT_BY_ID[u]?.bomber)]]:[]),...(wingsOf(st,pid,{kind:'army',id:army.id}).length?[['airstrike','Air strike',!strikeReach(st,pid,{kind:'air',id:army.id}).ok]]:[]),['manage','Manage']]:fleet?[['move','Sail'],['blockade','Blockade',!war],...(knows(st,pid,BOMBARD_TECH)&&armyArtilleryPower(army)>0?[['bombard','Bombard',!barrageTargets(st,army).ok]]:[]),...(dronesOf(st,pid).length&&carriesDrones(army)?[['drones','Drones']]:[]),...(wingsOf(st,pid,{kind:'army',id:army.id}).length?[['airstrike','Air strike',!strikeReach(st,pid,{kind:'air',id:army.id}).ok]]:[]),...(army.order?[['hold','Hold position']]:[]),['manage','Manage']]:[['move','Move'],['attack','Attack',!war],['defend','Defend'],['raid','Raid',!war],...(frontPowers(st,pid).any?[['front',frontPowers(st,pid).fronts?'Front':'Trenches']]:[]),...(knows(st,pid,BOMBARD_TECH)&&armyArtilleryPower(army)>0?[['bombard','Bombard',!barrageTargets(st,army).ok]]:[]),...(dronesOf(st,pid).length&&carriesDrones(army)?[['drones','Drones']]:[]),['manage','Manage']]):[['build','Build',city.ruins],['recruit','Recruit',city.ruins||!!city.siege],...(nextCityLevel(st,ctx.id)?[['expand','Expand',this.probe({type:'upgrade_city',territoryId:ctx.id})!==true]]:[]),...(wingsOf(st,pid,{kind:'city',id:ctx.id}).length?[['airstrike','Air strike',!strikeReach(st,pid,{kind:'air',id:ctx.id,city:true}).ok]]:[]),...(st.territories[ctx.id]?.fieldWorks?.missile_site&&missilesOf(st,pid).length?[['missile','Missiles']]:[]),['govern','Govern'],['manage','Manage']];
     this.mcArch.innerHTML=actions.map(([key,label,disabled],i)=>'<button data-mc="'+key+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" '+(disabled?'disabled':'')+'>'+this.mapCommandIcon(key)+'<small>'+esc(label)+'</small></button>').join('');
     const roman=n=>{let v=n,out='';for(const [k,l] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(v>=k){out+=l;v-=k;}return out;};
     const slot=(image,label,action,id,health,rank='')=>'<button class="mc-slot" data-mc="'+action+'" data-id="'+esc(id||'')+'" title="'+esc(label)+'" aria-label="'+esc(label)+'"><img class="mc-image" src="'+esc(image)+'" alt=""><span class="mc-caption">'+esc(label)+'</span>'+rank+(health===undefined?'':'<i class="mc-health" style="width:'+Math.max(0,Math.min(100,health))+'%"></i>')+'</button>';
@@ -953,6 +995,8 @@ export class GameUI {
     if(ctx.kind==='front'){if(action.startsWith('front:'))frontAction(this,action.slice(6),ctx.id);return;}
     if(ctx.kind==='city'){
       const tid=ctx.id;this.clearMapCommand();
+      if(action==='airstrike'){this.startStrike({kind:'air',id:tid,city:true});return;}
+      if(action==='missile'){const m=this.modal('MISSILES',placeName(this.st,tid),this.missileRows(tid),[['CLOSE','',null]]);m?.addEventListener?.('click',e=>{const b=e.target.closest('[data-a=missile]');if(!b)return;m.remove();this.startStrike({kind:'missile',id:tid,missile:b.dataset.m,nuclear:!!b.dataset.n});});return;}
       const a=({build:'city',recruit:'recruit-menu',expand:'city-expansion',govern:'choose-governor',manage:'city'})[action];
       if(a)this.onSheetClick({target:{closest:()=>({dataset:{a,t:tid}})}});return;
     }
@@ -965,6 +1009,8 @@ export class GameUI {
     }
     if(action==='front'){const v=(this.frontViews||[]).find(x=>x.armies.includes(a.id));if(v)showFront(this,v.id);else startFront(this,a.id);return;}
     if(action==='bombard'){this.startBombard(a.id);return;}
+    if(action==='drones'){this.clearMapCommand();const m=this.modal('DRONES',a.name,this.droneRows(a.id),[['CLOSE','',null]]);m?.addEventListener?.('click',e=>{const b=e.target.closest('[data-a=drone]');if(!b)return;m.remove();this.startStrike({kind:'drone',id:a.id,drone:b.dataset.m});});return;}
+    if(action==='airstrike'){this.startStrike({kind:'air',id:a.id});return;}
     if(action==='hold'){const order={type:'army_stop',armyId:a.id};if(this.probe(order)!==true){this.toast('Cannot halt this formation.',true);return;}this.order(order);return;}
     if(action==='rebase'){
       const bases=Object.values(this.st.cities||{}).filter(c=>c.territoryId!==a.territoryId&&canRebaseAirGroup(this.st,a,c.territoryId));
@@ -1170,7 +1216,7 @@ export class GameUI {
           return `<button class="act sm ${lv > 0 ? 'primary' : ''}" data-a="build-fw" data-t="${tid}" data-fw="${w.id}" title="${esc(form.text)}" ${done ? 'disabled' : ''}>${w.icon} ${esc(form.name.toUpperCase())}${max > 1 ? ` ${lv}/${max}` : done ? ' ✓' : ''}</button>`;
         }).join('') + `</div>`;
       }
-
+      if (t.fieldWorks?.missile_site && missilesOf(st, pid).length) h += this.missileRows(tid);
     return h||'<p class="note">No available roads or territory improvements.</p>';
   }
   vTrainingQueue(tid) {
@@ -1741,7 +1787,7 @@ export class GameUI {
       const pend = this.pendingFor(o => o.armyId === a.id);
       if (pend.length) h += pend.map(o => `<div class="row"><div class="main"><b>${o.type === 'army_move' ? `${STANCE[o.stance]} → ${esc(placeName(st, o.targetId))}` : o.type.replace('_', ' ')} <span class="pill queued">QUEUED</span></b></div><button class="act sm" data-a="cancel" data-id="${o.orderId}">UNDO</button></div>`).join('');
       h += `<div class="acts compact-bar">${[['move', 'MOVE', ''], ['attack', 'ATTACK', 'danger'], ['defend', 'DEFEND', ''], ['raid', 'RAID', '']].map(([sn, lbl, cls]) => `<button class="act sm ${cls}" data-a="target" data-stance="${sn}"><img class="phase102-command-icon" src="${phase102Emblem(sn,civ.eraId)}" alt="">${lbl}</button>`).join('')}${a.order ? `<button class="act sm" data-a="order" data-o='${JSON.stringify({ type: 'army_stop', armyId: a.id })}'>⏹ HALT</button>` : ''}</div>`;
-      if (knows(st, pid, BOMBARD_TECH) && armyArtilleryPower(a) > 0) { const q = barrageTargets(st, a, terr(a.territoryId)?.adj); h += `<div class="acts"><button class="act sm danger" data-a="bombard-pick" data-id="${a.id}" ${q.ok ? '' : `disabled title="${esc(q.reason)}"`}>💥 BOMBARD NEXT TERRITORY</button></div>${q.ok ? '' : `<p class="note">${esc(q.reason)}</p>`}`; }
+      if (knows(st, pid, BOMBARD_TECH) && armyArtilleryPower(a) > 0) { const q = barrageTargets(st, a); h += `<div class="acts"><button class="act sm danger" data-a="bombard-pick" data-id="${a.id}" ${q.ok ? '' : `disabled title="${esc(q.reason)}"`}>💥 BOMBARD</button></div>${q.ok ? '' : `<p class="note">${esc(q.reason)}</p>`}`; }
       h += `<div class="sec">STANCE &amp; TACTICS</div><div class="acts">${Object.values(OP_STANCES).map(os => `<span class="tactic-action"><button class="act sm ${(a.opStance || 'normal') === os.id ? 'primary' : ''}" data-a="set-op-stance" data-id="${a.id}" data-op="${os.id}">${os.icon} ${os.name.toUpperCase()}</button>${optionHelp(os.name, os.text)}</span>`).join('')}</div>`;
       h += this.tacticButtons(a);
       h += `<div class="slider compact"><label>CAPTURE</label><select data-fate>${['occupy', 'sack', 'raze'].map(f => `<option value="${f}" ${this.fate === f ? 'selected' : ''}>${f[0].toUpperCase() + f.slice(1)}</option>`).join('')}</select>${st.territories[a.territoryId].owner === pid && st.cities[a.territoryId] && !a.levyUntil ? `<button class="act sm" data-a="order" data-o='${JSON.stringify({ type: 'garrison_army', armyId: a.id })}'>🏰 GARRISON</button>` : ''}<button class="act sm danger" data-a="order" data-o='${JSON.stringify({ type: 'disband', armyId: a.id })}'>✕</button></div>`;
@@ -2438,7 +2484,8 @@ export class GameUI {
       h += `<div class="rs-now"><span class="rs-k">${pend ? 'FROM END TURN' : 'RESEARCHING'}</span><b>${esc(cur.name)}${cur.repeatable ? ' ' + roman((R.futureLevel || 0) + 1) : ''}</b><span class="rs-t">${turnsOf(cur)} turn${turnsOf(cur) === 1 ? '' : 's'}</span></div><div class="rs-bar"><i style="width:${Math.min(100, prog / Math.max(1, cost) * 100).toFixed(1)}%"></i></div>`;
       if (queue.length > 1) h += `<div class="rs-q">THEN ${queue.slice(1, 6).map(id => esc(TECH_BY_ID[id].name)).join(' › ')}${queue.length > 6 ? ` › +${queue.length - 6}` : ''} · ${planTurns(queue)} turns in all</div>`;
     } else h += `<div class="rs-now"><span class="rs-k">RESEARCHING</span><b class="why">${futureCurrent ? `Locked until the ${esc(ERA_BY_ID[futureCurrent.era]?.name || futureCurrent.era)} Era — choose an available technology.` : 'Nothing — tap a technology'}</b></div>`;
-    h += `<div class="rs-meta"><span>📜 ${fmt(rate)} RP per turn${diffusion > 1 ? ` · +${Math.round((diffusion - 1) * 100)}% knowledge diffusion` : ''}</span>`;
+    const dev = realmYield(st, pid).developmentGold || 0;
+    h += `<div class="rs-meta">${dev >= 1 ? `<span>🪙 Development: ${fmt(dev * civPace(st, pid))} gold a turn</span>` : ''}<span>📜 ${fmt(rate)} RP per turn${diffusion > 1 ? ` · +${Math.round((diffusion - 1) * 100)}% knowledge diffusion` : ''}</span>`;
     h += '</div><div style="display:flex;justify-content:flex-end"><button class="act sm" data-a="automation-management">AUTO</button></div></div>';
     // ── the era's technologies, grouped by branch (0.21: replaces the wide graph; prerequisites now show in the tap-open popup)
     // Tech tiers: one card per technology; tapping it researches its next tier (pips show I / II / III).
@@ -2514,7 +2561,7 @@ export class GameUI {
         ${fx(sel.effects) !== '—' ? `<div class="tp-k">${sel.doctrine ? 'FULL PRIMARY MODIFIER' : 'PASSIVE MODIFIER'}</div><p class="tp-u">${esc(fx(sel.effects))}</p>` : ''}
         ${sel.requires.length ? `<div class="tp-k">NEEDS</div><div class="tp-l">${sel.requires.map(link).join('')}</div>` : ''}
         ${led.length ? `<div class="tp-k">LEADS TO</div><div class="tp-l">${led.slice(0, 8).map(t => `<button class="tl" data-a="tech" data-id="${t.id}">${esc(t.name)}</button>`).join('')}</div>` : ''}
-        <p class="tp-c">${s0 === 'known' ? '✓ Discovered.' : eraLocked ? `Locked until the ${esc(ERA_BY_ID[sel.era]?.name || sel.era)} Era.` : `${fmt(techCost(st, pid, sel))} research · about ${turnsOf(sel)} turn${turnsOf(sel) === 1 ? '' : 's'} at ${fmt(rate)} a turn${aheadOfTime(st, sel) >= 0.01 ? `. Ahead of its time (${techYear(sel) < 0 ? `${-techYear(sel)} BC` : `AD ${techYear(sel)}`}): +${Math.round(aheadOfTime(st, sel) * 100)}% cost, less with every year that passes` : ''}`}</p>
+        <p class="tp-c">${s0 === 'known' ? '✓ Discovered.' : eraLocked ? `Locked until the ${esc(ERA_BY_ID[sel.era]?.name || sel.era)} Era.` : `${fmt(techCost(st, pid, sel))} research · about ${turnsOf(sel)} turn${turnsOf(sel) === 1 ? '' : 's'} at ${fmt(rate)} a turn${aheadOfTime(st, sel) >= 0.01 ? `. Ahead of its time (${techYear(sel) < 0 ? `${-techYear(sel)} BC` : `AD ${techYear(sel)}`}): +${Math.round(aheadOfTime(st, sel) * 100)}% cost, less with every year that passes` : ''}`}${s0 !== 'known' && !eraLocked && developmentShare(sel) ? ` Development costs ${Math.max(1, Math.round(developmentShare(sel) * 100))}% of your gold income while you study it.` : ''}</p>
         <div class="tp-b">${!eraLocked && (s0 === 'open' || (sel.repeatable && s0 !== 'current')) ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id })}'>RESEARCH NOW</button>` : ''}${!eraLocked && s0 === 'locked' && path.length && validateResearchPlan(st,pid,sel.id,path) ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id, path: true })}'>RESEARCH PATH · ${path.length} techs · ~${planTurns(path)} turns</button>` : ''}${s0 === 'current' || s0 === 'queued' ? `<span class="pill queued">${s0 === 'current' ? 'IN PROGRESS' : 'QUEUED'}</span>` : ''}</div>`;
     };
     return ['Research', h];
@@ -2868,6 +2915,8 @@ export class GameUI {
     if (a === 'front-act') { frontAction(this, b.dataset.act, b.dataset.id); return; }
     if (a === 'front-join') { joinFront(this, b.dataset.id, b.dataset.front); return; }
     if (a === 'front-leave') { leaveFront(this, b.dataset.id); return; }
+    if (a === 'drone') { this.startStrike({ kind: 'drone', id: b.dataset.id, drone: b.dataset.m }); return; }
+    if (a === 'missile') { this.startStrike({ kind: 'missile', id: b.dataset.t, missile: b.dataset.m, nuclear: !!b.dataset.n }); return; }
     if (a === 'bombard-pick') { this.startBombard(b.dataset.id); return; }
     if (a === 'front-commander') { this.chooseFrontOfficer(b.dataset.id); return; }
     if (a === 'new-front') { startFront(this, b.dataset.id || null); return; }
@@ -3684,7 +3733,7 @@ export class GameUI {
       if (tab === 'resources') {
         body = `<dl class="kv">
           <dt>🌾 FOOD</dt><dd>${arrow(netFood)} Stock <b>${fmt(res.food)} / ${fmt(nationalFoodCap(st,pid,y.pop))}</b> · +${fmt(y.food * pace)} farms − ${fmt((y.foodUse + y.upkeepFood) * pace)} pop/armies = <b>${netFood >= 0 ? '+' : ''}${fmt(netFood)}/turn</b></dd>
-          <dt>🪙 GOLD</dt><dd>${arrow(netGold)} Treasury <b>${fmt(res.gold)}</b> · +${fmt((y.gold - y.trade) * pace)} tax/colonies + ${fmt(y.trade * pace)} trade − ${fmt((y.upkeepGold - (y.programmeGold || 0)) * pace)} upkeep${y.programmeGold ? ` − ${fmt(y.programmeGold * pace)} programmes` : ''} = <b>${netGold >= 0 ? '+' : ''}${fmt(netGold)}/turn</b></dd>
+          <dt>🪙 GOLD</dt><dd>${arrow(netGold)} Treasury <b>${fmt(res.gold)}</b> · +${fmt((y.gold - y.trade) * pace)} tax/colonies + ${fmt(y.trade * pace)} trade − ${fmt((y.upkeepGold - (y.programmeGold || 0) - (y.developmentGold || 0)) * pace)} upkeep${y.developmentGold ? ` − ${fmt(y.developmentGold * pace)} development` : ''}${y.programmeGold ? ` − ${fmt(y.programmeGold * pace)} programmes` : ''} = <b>${netGold >= 0 ? '+' : ''}${fmt(netGold)}/turn</b></dd>
           <dt>🪵 WOOD</dt><dd>${arrow(y.wood)} Stock <b>${fmt(res.wood)} / ${fmt(storeCap(st,pid))}</b> · +${fmt(y.wood * pace)}/turn</dd>
           <dt>🪨 STONE</dt><dd>${arrow(y.stone)} Stock <b>${fmt(res.stone)} / ${fmt(storeCap(st,pid))}</b> · +${fmt(y.stone * pace)}/turn</dd>
           <dt>👥 MANPOWER</dt><dd>${arrow(y.manpower)} Pool <b>${fmt(res.manpower)}k</b> · +${fmt(y.manpower * pace)}k/turn</dd>

@@ -79,5 +79,59 @@ Medieval walls keep their strength. Armies with siege weapons get three assault 
 ## Leftover map spots
 No territory is added. Countries without a territory of their own are joined whole to one neighbour instead of being split: Rwanda and Burundi, Gambia and Guinea-Bissau, El Salvador, Belize, Panama, Slovenia, Montenegro and Kosovo. Seventeen towns that stood across a border are back in their own country.
 
+## Fair battles, prices and pay
+- Sea: equal fleets win about half the time on either side. Air: a radar station helps moderately instead of deciding every even fight.
+- Nineteen unit prices moved towards what the unit is worth in battle.
+- Stacked discounts can bring army pay close to nothing, never below it. The bonuses are unchanged.
+- Computer nations with Total War send part of their garrisons to the front, join their weakest front, and no longer start wars in which they could not take any land.
+
+## Guns that shoot upwards
+- Anti-aircraft guns (Aviation) become missiles (Guided Missiles) and lasers (Laser Weapons). They shoot down aircraft of nations their owner is at war with, never their own or an ally's.
+- Orbital cannon (Railguns), later an orbital lance (Laser Weapons), hit enemy craft in orbit and weaken orbital barrages.
+- Both stand on the map, follow their target and fire. Rules in `sim/air_defence.js`, drawing in `ui/air_defence_fx.js`.
+
+## Bombardment and missiles
+- One way of aiming for guns, warships, aircraft and missiles: the range lies see-through over the map, enemy land in it is red, a tap shows the likely effect, FIRE sends it.
+- Guns (Gunpowder): Renaissance cannon reach the land next door. Industrial artillery reaches further, railway guns furthest of their age; Modern and Future guns further still.
+- Warships shell every coast on their own waters and, from the Industrial Era, some way inland. Bombers and attack aircraft strike within their flying range, and pay for it where there are fighters or anti-aircraft guns.
+- A strike wears down troops and garrison, morale, walls, the city, field works and the countryside. A territory loses at most 26% of its troops to bombardment in a turn. Each source fires once a turn.
+- Missiles are fired from a missile site (Total War), one a turn:
+
+| Missile | Opens with | Range on the map | Chance to hit | Gold |
+|---|---|---|---|---|
+| Long-Range Rocket | Total War | 45 | 60% | 400 |
+| Tactical Missile | Guided Missiles | 70 | 80% | 900 |
+| Cruise Missile | Smart Munitions | 150 | 95% | 1,800 |
+| Medium-Range Ballistic Missile | Satellite Reconnaissance | 280 | 85% | 4,000 |
+| Intercontinental Missile (ICBM) | Space Flight | everywhere | 90% | 9,000 |
+
+  Neighbouring territories lie about 20 apart, 12 in Europe; every missile reaches the land next door. One that goes wide does a quarter of the harm.
+- The last two can carry a nuclear warhead once the nation has its Nuclear Deterrent: 10,000 gold, 40 influence and 6 uranium more. It moves the Doomsday Clock and turns every nation against the user. The arsenal then needs three turns.
+- Missile sites and lasers of the defender can shoot missiles down, at most 60% of the time.
+- Computer nations use guns, ships, drones and missiles by the same rules, and a nuclear warhead only in answer to one.
+- Code: `sim/bombardment.js`, `sim/field_works.js`, `ui/bombard_fx.js`; tests in `tests/bombardment.test.mjs`.
+
+## Drones
+- Any army or fleet can send drones once a turn, without a site. They are the cheap alternative to missiles: less harm, poorer aim, shorter reach.
+
+| Drone | Opens with | Range on the map | Chance to hit | Gold |
+|---|---|---|---|---|
+| Loitering Drones | Computers | 30 | 55% | 90 |
+| Armed Drones | Satellite Reconnaissance | 60 | 72% | 260 |
+| Drone Swarm | Drone Warfare | 90 | 85% | 700 |
+| Autonomous Hunter Swarm | Self-Replicating Nanites | 150 | 96% | 1,500 |
+
+- Land the drones reach is marked until the turn ends: the nation's guns fire 20% harder there and its missiles aim better.
+- All anti-aircraft guns hit drones. Newer drones slip past more of the fire, and a swarm is only thinned out.
+
+## Sight and sound
+- Bombardment is drawn with the painted explosion sheets over light, sparks and shock waves, and leaves fires and smoke. Each strike shows its result over the target.
+- Every weapon has its own sounds, timed with the picture. They follow the Action SFX setting; Reduce Motion keeps the map still and shows the results only. Code: `ui/bombard_fx.js`, `ui/sfx.js`.
+
+## Advanced technology is expensive
+- Development: from the Industrial Era the nation pays a share of its gold income while it studies a technology: usually about 4%, in the Modern Era 8%, in the Future 13%, more for the deeper technologies. With an empty treasury research runs at 60%.
+- Units and buildings of the Modern Era cost up to 35% more gold, those of the Future Era 40% to 110% more, rising with their technology.
+- Orbital and fusion strikes and cyber attacks cost several times more than before.
+
 ## Known and not changed
-- Unit prices and strengths, sea and air battle odds, and the length of a full game are as they were. The balance report lists them.
+- The length of a full game is as it was. The balance report lists it.

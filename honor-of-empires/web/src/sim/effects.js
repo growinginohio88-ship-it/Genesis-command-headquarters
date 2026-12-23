@@ -37,6 +37,7 @@ import { taxationMods, tariffEffects, titheGold, inflationLoss, lawUpkeep } from
 import { projectEffects } from './projects.js';
 import { canalEffects } from './canals.js';
 import { programmeEffects, programmeShare } from './spending.js';
+import { developmentShare } from '../data/spending.js';
 import { otherFaithWeight } from './faith_shares.js';
 import { INSTITUTIONS } from '../data/religion_r07.js';
 import { EQUIP_TIERS, RANK_BONUS_PCT, eraWarfareBonus, isEncircled } from './military_xp.js';
@@ -444,6 +445,7 @@ function computeRealmYield(state, civId) {
   // Procurement leakage is a financial cost, not additional biological food consumption.
   tot.upkeepGold *= 1+integrity.military;
   // Spending programmes are paid like upkeep, as a share of income (sim/spending.js).
+  const _dev = developmentShare(TECH_BY_ID[state.research?.[civId]?.current]); if (_dev) { tot.developmentGold = Math.max(0, tot.gold) * _dev; tot.upkeepGold += tot.developmentGold; }
   if (_civ?.programmes) { tot.programmeGold = Math.max(0, tot.gold) * programmeShare(_civ); tot.upkeepGold += tot.programmeGold; }
   return tot;
 }

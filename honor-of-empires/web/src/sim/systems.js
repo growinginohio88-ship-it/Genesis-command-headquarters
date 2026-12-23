@@ -17,7 +17,8 @@ import { platformClassOf, modernizationEffects, airSuperiorityCap, airDefenseAdj
 import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
 import { advancePiracy } from './piracy.js';
 import { airDefenceAt, flakCanReach, flakLossShare, noteAirDefenceFire } from './air_defence.js';
-import { buildFieldWork, quoteFieldWork, fieldWorkTier, FIELD_WORK_BY_ID, barrageTargets, fireArtilleryBarrage } from './field_works.js';
+import { buildFieldWork, quoteFieldWork, fieldWorkTier, FIELD_WORK_BY_ID, noteBombardment } from './field_works.js';
+import { aiStrikes } from './bombardment.js';
 import { setGalacticDoctrine, resolveOrbitalEngagements, orbitalPower } from './galactic_war.js';
 import { runCouncilAutomation, councilAutomationSkill } from './council_auto.js';
 import { authorizeAutomationOrder, automationCategory } from './automation_approval.js';
@@ -61,7 +62,7 @@ import { withGreatPeopleIndex, seedStartingPeople, growTalent, candidateOf, care
 import { aiSpendingOrders, programmeTurn, landPrice } from './spending.js';
 import { siegeWorkEffects, aiSiegeOrders, formOf, siegeWorksOpen } from './siege_works.js';
 import { SIEGE_ANSWER_BY_ID, SIEGE_WORK_BY_ID } from '../data/siege_works.js';
-import { LAND_SALE } from '../data/spending.js';
+import { LAND_SALE, DEVELOPMENT } from '../data/spending.js';
 import { nextFromQueue, techEraAvailable, breakthroughShortfall, buildingCostFor } from './research.js';
 import { learnTech } from './tech.js';
 import { eraCalendarStep } from './calendar.js';
@@ -163,6 +164,7 @@ function civilizationAndCityUpdates(s) {
         }
       }
       t.devastation = Math.max(0, (t.devastation || 0) - 2 * y);
+      if (t.worksDamage) t.worksDamage = Math.max(0, t.worksDamage - 10); // field works are patched up
       const c = s.cities[t.id];
       if (c && !c.siege && !c.ruins && !t.blockadedBy && !((t.orbitalBlockadeUntil || 0) > s.turn) && fed) { // supplied, peaceful cities may recover
         if (c.walls) c.wallHp = Math.min(100, (c.wallHp ?? 100) + SIEGE.wallRepairPerTurn);
@@ -549,7 +551,8 @@ function strategicBombing(s, r) {
       const bMult = bMission.bombMult || 1;
       if (hit) {
         if (c) { c.damage = Math.min(100, (c.damage || 0) + Math.round(AIR.bombDamage * bMult)); const q = s.production[target]?.queue?.[0]; if (q) q.yearsLeft += 1; }
-        t.devastation = Math.min(60, (t.devastation || 0) + Math.round(AIR.bombDevastation * bMult));
+        t.devastation = Math.max(t.devastation || 0, Math.min(60, (t.devastation || 0) + Math.round(AIR.bombDevastation * bMult)));
+        noteBombardment(s, { kind: 'air', from: b.sourceArmyId ? s.armies[b.sourceArmyId]?.territoryId || b.id : b.id, target, owner: civId, enemyId: t.owner });
       }
       if (civId === pl || t.owner === pl) news(s)({ kind: 'air', text: hit ? `${civ.displayName} bomb${civ.isPlayer ? '' : 's'} ${c?.name ?? terr(target).name}.${downed ? ` ${downed} bomber${downed === 1 ? ' is' : 's are'} shot down.` : ''}` : `${aa > cover ? 'Anti-aircraft guns turn' : 'Fighters turn'} back ${civ.displayName}'s bombers over ${c?.name ?? terr(target).name}${downed ? `, shooting down ${downed}` : ''}.`, civIds: [civId, t.owner], territoryId: target, importance: 2 });
     }
@@ -1114,7 +1117,7 @@ function researchAndEraChecks(s) {
       R.current = null;
     }
     if (!R.current && !nextFromQueue(R, s, id)) { if (R.progress > 50) R.progress = 50; continue; }
-    R.progress += researchPointsPerTurn(s,id,realmYield(s,id),medianEra);
+    { const Y = realmYield(s, id); R.progress += researchPointsPerTurn(s, id, Y, medianEra) * (Y.developmentGold > 0 && (s.resources[id]?.gold || 0) <= 0 ? DEVELOPMENT.unpaid : 1); }
     const tech = TECH_BY_ID[R.current];
     const cost = techCost(s, id, tech);
     if (R.progress >= cost) {
@@ -1161,7 +1164,7 @@ export function marchOrder(s) {
 }
 /** Review: AI nations also dig in on threatened borders with whatever fortification their technology allows
  *  (watchtowers to orbital bunkers), one work per nation per turn, only from a healthy stockpile. */
-const AI_FIELD_WORK_ORDER=['laser_bunker','aa_nest','orbital_gun','trenches','star_redoubt','bridge_fort','earthworks','watchtower'];
+const AI_FIELD_WORK_ORDER=['laser_bunker','aa_nest','orbital_gun','missile_site','trenches','star_redoubt','bridge_fort','earthworks','watchtower'];
 export function buildAiFieldWorks(s) {
   const built=new Set();
   for(const army of Object.values(s.armies||{}).sort((a,b)=>a.id.localeCompare(b.id))){
@@ -1173,7 +1176,7 @@ export function buildAiFieldWorks(s) {
     // Guns that point upwards are only worth their price against an enemy that flies.
     const foes=Object.keys(s.civilizations).filter(id=>id!==army.owner&&s.civilizations[id].alive&&atWar(s,army.owner,id));
     for(const workId of AI_FIELD_WORK_ORDER){
-      if(workId==='aa_nest'&&!foes.some(id=>knows(s,id,'aviation'))||workId==='orbital_gun'&&!foes.some(id=>orbitalPower(s,id)>0))continue;
+      if(workId==='aa_nest'&&!foes.some(id=>knows(s,id,'aviation'))||workId==='orbital_gun'&&!foes.some(id=>orbitalPower(s,id)>0)||workId==='missile_site'&&((res?.gold||0)<6000||Object.values(s.territories).some(x=>x.owner===army.owner&&x.fieldWorks?.missile_site)))continue;
       const q=quoteFieldWork(s,army.owner,tid,workId);
       if(!q.ok||Object.entries(q.cost).some(([k,n])=>(res?.[k]||0)<3*n))continue;
       if(buildFieldWork(s,army.owner,tid,workId).ok){built.add(army.owner);break;}
@@ -1181,23 +1184,11 @@ export function buildAiFieldWorks(s) {
   }
   return built.size;
 }
-/** Computer nations use their guns as well: once a turn, one army with cannon shells the enemy land next to it
- *  that it can see and that holds troops or walls, when the munitions are a small part of the treasury. */
-export function aiBombardments(s) {
-  const fired = new Set();
-  for (const army of Object.values(s.armies || {}).sort((a, b) => a.id.localeCompare(b.id))) {
-    const civ = s.civilizations[army.owner];
-    if (!civ?.alive || civ.isPlayer || civ.isTribe || civ.isRebel || fired.has(army.owner) || isFleet(army) || isAirGroup(army) || !nationAtWar(s, army.owner) || (s.resources[army.owner]?.gold || 0) < 450) continue;
-    const q = barrageTargets(s, army, terr(army.territoryId)?.adj); if (!q.ok) continue;
-    const worth = tid => (s.cities[tid]?.walls ? 2 : 0) + Object.values(s.armies).filter(x => x.territoryId === tid && atWar(s, army.owner, x.owner) && !isFleet(x)).length;
-    const tid = q.tids.filter(id => isVisibleToCiv(s, army.owner, id) && worth(id) > 0).sort((a, b) => worth(b) - worth(a) || a.localeCompare(b))[0];
-    if (tid && fireArtilleryBarrage(s, army.owner, army.id, tid, terr, s.civilizations[s.territories[tid].owner]?.isPlayer ? news(s) : null).ok) fired.add(army.owner);
-  }
-  return fired.size;
-}
+/** Computer nations use their guns, ships and missiles too (bombardment.js). */
+export function aiBombardments(s) { return aiStrikes(s, (civId, tid) => isVisibleToCiv(s, civId, tid), news(s)); }
 function militaryUpdates(s) {
   pruneEngagementTraining(s);
-  FLAK_TOLL = new Map(); if (s.airDefenceFire) s.airDefenceFire = [];
+  FLAK_TOLL = new Map(); if (s.airDefenceFire) s.airDefenceFire = []; if (s.bombardFire) s.bombardFire = [];
   const r = rngOf(s);
   dismissLevies(s);
   staffAiCommands(s);

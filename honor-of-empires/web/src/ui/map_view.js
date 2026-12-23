@@ -47,6 +47,7 @@ import { townWidth, townCrop } from './town_art.js';
 import { depthSprite, drawDepthSprite, cropSprite, beginDepthFrame, depthPending } from './sprite_depth.js';
 import { drawAirPatrols } from './air_patrols.js';
 import { drawSiteBase, drawAirDefence } from './air_defence_fx.js';
+import { drawShot, drawRangeDisc, shotLife, impactAt, warmShots, MAX_SHOTS } from './bombard_fx.js';
 import { fieldWorkTier } from '../sim/field_works.js';
 import { CITY_DOT_ZOOM, CITY_MODEL_ZOOM, spriteZoomFactor, CITY_DOT_COLORS, cityMiniatureWidth, cityDotRadius, layoutCityMarkers } from './city_visuals.js';
 import { SPRITE_STANDARDS, isPhase8Sprite, cityFootprint, townFootprint, improvementFootprint } from './phase8_sprite_manifest.js';
@@ -243,6 +244,16 @@ export function visibleGeometry(x0, x1, y0, y1) {
     .sort((a, b) => rank.get(a.id) - rank.get(b.id));
 }
 
+const rndOf = id => { let h = 5; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 100) / 100; };
+/** A missile site: a ramp with a rocket (Industrial), a launcher truck (Modern), a silo with its lid open (from Space Flight). */
+function drawLaunchSite(ctx, x, y, k, tier) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ctx.fillStyle = 'rgba(16,12,8,.38)'; ctx.beginPath(); ctx.ellipse(1.5, 2.4, 11, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = tier ? '#7c8385' : '#8a7a5c'; ctx.beginPath(); ctx.ellipse(0, 0, 9.5, 4.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#33322b'; ctx.lineWidth = .7; ctx.stroke();
+  if (tier === 2) { ctx.fillStyle = '#17191b'; ctx.beginPath(); ctx.ellipse(0, 0, 4.6, 2.1, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#ece9df'; ctx.fillRect(-1.6, -5, 3.2, 5.4); ctx.fillStyle = '#c8452f'; ctx.beginPath(); ctx.moveTo(-1.6, -5); ctx.lineTo(0, -8.6); ctx.lineTo(1.6, -5); ctx.fill(); ctx.fillStyle = '#e0b23c'; ctx.fillRect(4.6, -4.4, 1.3, 4.6); }
+  else { ctx.save(); ctx.rotate(tier ? -.75 : -.62); ctx.fillStyle = '#2c2d28'; ctx.fillRect(-7, .6, 15, 1.6); ctx.fillStyle = '#e9e5d6'; ctx.fillRect(-6, -2, 12, 2.6); ctx.fillStyle = '#c8452f'; ctx.beginPath(); ctx.moveTo(6, -2); ctx.lineTo(9.6, -.7); ctx.lineTo(6, .6); ctx.fill(); ctx.fillRect(-6, -3.2, 2, 5); ctx.restore(); if (tier) { ctx.fillStyle = '#56603f'; ctx.fillRect(-7, -.6, 11, 3); ctx.fillStyle = '#20211d'; for (const w of [-5, -1, 3]) { ctx.beginPath(); ctx.arc(w, 2.8, 1.3, 0, Math.PI * 2); ctx.fill(); } } }
+  ctx.restore();
+}
 export class MapView {
   /** Stop the render loop and release observers/listeners (call when leaving a campaign). */
   destroy() {
@@ -250,8 +261,8 @@ export class MapView {
     for (const [tgt, ev, fn] of this.envHandlers || []) tgt.removeEventListener(ev, fn);
     this.envHandlers = []; this.offSpriteLoad?.(); this.offSpriteLoad = null; terrainListeners.delete(this.onTerrain); this.host.replaceChildren?.();
   }
-  constructor(host, { onTap, onArmyTap, onBattleTap, onZoomChange, onCityOpen, isTargeting, onBeforeTap } = {}) {
-    this.host = host;
+  constructor(host, { onTap, onArmyTap, onBattleTap, onZoomChange, onCityOpen, isTargeting, onBeforeTap, onShot } = {}) {
+    this.host = host; this.onShot = onShot;
     this.wrap = document.createElement('div'); this.wrap.className = 'map-wrap';
     this.canvas = document.createElement('canvas'); this.canvas.className = 'map-canvas';
     this.fog = document.createElement('div'); this.fog.className = 'map-fog';
@@ -355,6 +366,7 @@ export class MapView {
         }
       }
     }
+    this.takeShots(state);
     this.state = state; this.pending = pending;
     if(this.cityFocus&&(!state?.cities?.[this.cityFocus]||state?.territories?.[this.cityFocus]?.owner!==state?.playerCivilizationId))this.clearCityFocus(); this.statusCache = new Map(); this.flagCache = new Map(); this.invalidate();
     if (state && state.turn !== this.lastTurn) { const first = this.lastTurn == null; this.lastTurn = state.turn; if (!first) this.onNewTurn(state); }
@@ -378,11 +390,46 @@ export class MapView {
       if (text) this.fxQueue.push({ tid: n.territoryId, text: text.slice(0, 32), color: n.kind === 'recruited' ? '#bfe3ff' : '#f6e3a1', development: ['built','settle','upgrade'].includes(n.kind), eventKind: n.kind === 'conquest' ? 'capture' : n.kind === 'air' ? 'air' : null });
     }
   }
+  /** New bombardments in the state (state.bombardFire) become scenes on the effects layer. A loaded game replays none. */
+  takeShots(state) {
+    const key = q => [q.turn, q.kind, q.from, q.target, q.owner].join('|'), list = state?.bombardFire || [], known = this.shotsSeen;
+    if (!known || !this.state || this.state.playerCivilizationId !== state?.playerCivilizationId) { this.shotsSeen = new Set(list.map(key)); this.fxShots = []; return; }
+    const fresh = list.filter(q => !known.has(key(q)) && (q.owner === state.playerCivilizationId || q.enemyId === state.playerCivilizationId || q.kind === 'nuclear' || (this.isVisible(q.target) && this.isVisible(q.from))));
+    this.shotsSeen = new Set(list.map(key)); this.fxShots ??= [];
+    const now = performance.now() / 1000, moving = this.fxOn(), age = q => ERA_INDEX[state.civilizations[q.owner]?.eraId] ?? 0, mine = q => q.owner === state.playerCivilizationId || q.enemyId === state.playerCivilizationId;
+    const says = q => q.down ? '✕ Shot down' : q.wide ? 'Missed the mark' : q.kind === 'nuclear' ? '☢ Nuclear strike' : q.share >= .02 ? `−${Math.round(q.share * 100)}% troops${q.structure >= 5 ? ` · defences −${Math.round(q.structure)}` : ''}` : q.structure >= 2 ? `Defences −${Math.round(q.structure)}` : '✹ Bombarded';
+    if (fresh.length) warmShots();
+    fresh.slice(0, MAX_SHOTS).forEach((q, i) => { const wait = .15 + i * .45; this.fxQueue.push({ tid: q.target, text: says(q), color: q.down || q.wide ? '#dfe7ea' : '#fff3df', at: now + (moving ? wait + impactAt(q.kind) + .75 : 0), up: 58 }); this.onShot?.({ ...q, age: age(q), mine: mine(q), order: i }, moving ? wait : 0, impactAt(q.kind), moving); });
+    if (!moving) { this.invalidateFx(); return; }
+    fresh.slice(0, MAX_SHOTS).forEach((q, i) => this.fxShots.push({ ...q, id: key(q), t0: now + .15 + i * .45, seed: (q.target.length * 7 + i * 13 + q.turn) % 97 + rndOf(q.target) }));
+    this.fxShots = this.fxShots.slice(-MAX_SHOTS); if (fresh.length) this.invalidateFx();
+  }
+  /** Bring a shot into view: both ends on screen and far enough apart to follow. The map stays put if they already are. */
+  watchShot(from, to) {
+    const p = pointOf(from), t = pointOf(to); if (!p || !t) return;
+    const a = this.toScreenFlat(p.x, p.y), b = this.toScreenFlat(t.x, t.y), inside = q => q.x > 40 && q.y > 90 && q.x < this.CW - 40 && q.y < this.CH - 90;
+    if (inside(a) && inside(b) && Math.hypot(a.x - b.x, a.y - b.y) >= 110) return;
+    const dx = wrapMapDeltaX(p.x, t.x), dy = t.y - p.y;
+    this.cam.x = p.x + dx / 2; this.cam.y = p.y + dy / 2;
+    this.cam.z = Math.max(1, Math.min(9, Math.min(this.W * .45 / Math.max(6, Math.abs(dx)), this.H * .38 / Math.max(6, Math.abs(dy))) / this.baseScale()));
+    this.clamp(); this.invalidate();
+  }
+  /** The scenes still running; positions follow the map as it moves. */
+  drawShots(g) {
+    if (!this.fxShots?.length) return;
+    const now = performance.now() / 1000, k = Math.max(1.35, Math.min(2.5, 1.5 * spriteZoomFactor(this.cam.z)));
+    this.fxShots = this.fxShots.filter(q => {
+      const p = pointOf(q.from), t = pointOf(q.target); if (!p || !t) return false;
+      const age = ERA_INDEX[this.state.civilizations[q.owner]?.eraId] ?? 0;
+      const b = this.toScreenFlat(t.x, t.y), s0 = this.toScreenFlat(p.x, p.y), a = { x: b.x - wrapMapDeltaX(p.x, t.x) * this.scale(), y: s0.y };   // the short way round the world
+      return drawShot(g, { kind: q.kind, seed: q.seed, a, b, k, jet: age >= 6, age, down: q.down, wide: q.wide, thinned: q.thinned, W: this.CW, H: this.CH }, now - q.t0);
+    });
+  }
   /** Something on the effects layer is moving (only in Full mode; pop-ups always finish). */
   animating(t) {
     if (this.vfx.active || this.fxQueue.length) return true;
     if (!this.fxOn()) return false;
-    return !!(this.fxFlows.length || this.fxRoutes.length || this.fxFlags.length || this.fxAirPatrols?.length || this.fxGuns?.length || this.selPos || this.fxSieges.length || ((this.fxBattles.length || this.fxWarfare.length) && t < this.battleUntil));
+    return !!(this.fxShots?.length || this.fxFlows.length || this.fxRoutes.length || this.fxFlags.length || this.fxAirPatrols?.length || this.fxGuns?.length || this.selPos || this.fxSieges.length || ((this.fxBattles.length || this.fxWarfare.length) && t < this.battleUntil));
   }
   /** The effects layer, in the same screen space as the map's labels and armies. */
   drawFx(dt, t) {
@@ -424,11 +471,15 @@ export class MapView {
       }
     }
     else if (this.fxGuns?.length) drawAirDefence(g, this.fxGuns, [], 0, { motion: false });
+    for(const flag of this.fxFlags)this.drawCityFlag(g,flag,on?t*.004:null);
+    if (on) this.drawShots(g); else this.fxShots = [];
+    // what each strike did, over the place it hit, the moment it hits
+    const at = performance.now() / 1000, later = this.fxQueue.filter(q => q.at > at); if (later.length) this.fxQueue = this.fxQueue.filter(q => !(q.at > at));
     // pop-ups for this turn's works and recruits, over their cities
-    while (this.fxQueue.length) { const q = this.fxQueue.shift(), pt = pointOf(q.tid); if (!pt) continue; const p = this.toScreenFlat(pt.x, pt.y); this.vfx.spawnPopup(p.x, p.y - 18, q.text, q.color, vp); if (on && q.development) this.vfx.spawnDevelopment(p.x,p.y,vp,lod); if(on && q.eventKind) this.vfx.spawnCampaignEvent(p.x,p.y,q.eventKind,vp,lod); }
+    while (this.fxQueue.length) { const q = this.fxQueue.shift(), pt = pointOf(q.tid); if (!pt) continue; const p = this.toScreenFlat(pt.x, pt.y); this.vfx.spawnPopup(p.x, p.y - (q.up || 18), q.text, q.color, vp); if (on && q.development) this.vfx.spawnDevelopment(p.x,p.y,vp,lod); if(on && q.eventKind) this.vfx.spawnCampaignEvent(p.x,p.y,q.eventKind,vp,lod); }
+    if (later.length) this.fxQueue.push(...later);
     if (this.selPos) drawSelectionRing(g, this.selPos.x, this.selPos.y, this.selPos.r, era, { timeSec: this.vfx.timeSec, perfMode: on ? 'full' : 'minimal' });
     this.vfx.updateAndDraw(g, dt, vp, lod);
-    for(const flag of this.fxFlags)this.drawCityFlag(g,flag,on?t*.004:null);
   }
   /** The nation's own flag over one of its cities, on a pole, stirring in the wind (still when motion is reduced).
    *  The cloth is drawn in narrow strips, each a little higher or lower, so the real design waves. */
@@ -811,6 +862,17 @@ export class MapView {
         const col = civ.isPlayer ? '#2f6fd0' : this.armyRelation(st, civ) === 'enemy' ? '#c8322a' : hsl(civ.color, -8);
         const pat = getOccupationPattern(ctx, col, 0.62); try { pat.setTransform(new DOMMatrix().scale(1 / s)); } catch { }
         ctx.fillStyle = pat; for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.fill(g.path); ctx.restore(); }
+      }
+    }
+    // the range of what is about to fire: the disc, the land inside it, and in red the enemy land that can be hit
+    if (this.range) {
+      const R = this.range;
+      for (const off of wrapOffsets) {
+        ctx.save(); if (off) ctx.translate(off, 0);
+        for (const g of vis) if (R.reach.has(g.id) && !R.hits.has(g.id)) { ctx.fillStyle = 'rgba(255,196,120,.13)'; ctx.fill(g.path); }
+        drawRangeDisc(ctx, R, s);
+        for (const g of vis) if (R.hits.has(g.id)) { const on = g.id === R.target; ctx.fillStyle = on ? 'rgba(255,60,30,.5)' : 'rgba(235,70,40,.27)'; ctx.fill(g.path); ctx.strokeStyle = on ? '#fff1d6' : 'rgba(255,150,110,.95)'; ctx.lineWidth = (on ? 3 : 1.6) / s; ctx.stroke(g.path); }
+        ctx.restore();
       }
     }
     // highlights
@@ -1745,6 +1807,7 @@ export class MapView {
       if(fw.aa_nest||fw.orbital_gun){
         const k=Math.max(1,Math.min(2.4,1.05*spriteZoomFactor(this.cam.z))),near=15+10*k;
         if(fw.aa_nest)this.addGunSite(ctx,g.id,'aa_nest','air',p.x-near,p.y+near*.55,k);
+        if(fw.missile_site)drawLaunchSite(ctx,p.x,p.y-near*.75,k,fieldWorkTier(st,t.owner,'missile_site').level);
         if(fw.orbital_gun)this.addGunSite(ctx,g.id,'orbital_gun','orbit',p.x+near,p.y+near*.55,k);
       }
       if(t?.blockadedBy || (t?.orbitalBlockadeUntil||0)>st.turn){ctx.strokeStyle='#d98a71';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(p.x,p.y,18,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}

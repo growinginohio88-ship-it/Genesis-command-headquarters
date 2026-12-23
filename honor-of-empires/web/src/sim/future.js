@@ -367,13 +367,8 @@ export function applyFuture(s, o, ctx) {
       break;
     }
     case 'wmd_strike': {
-      const w = strikeWeapon(s, o.civId); const t = s.territories[o.territoryId]; const victim = s.civilizations[t.owner];
-      strike(s, t.id, w, ctx.news, o.civId);
-      const D = doomW(s); D.lastStrike[o.civId] = s.turn; raiseClock(D, o.civId, DOOM.strikeClock[w] * (D.treaties.wmd ? 1.5 : 1));
-      D.struckBy = { ...(D.struckBy || {}), [victim.id]: { by: o.civId, turn: s.turn } };
-      for (const c of alive(s)) if (c.id !== o.civId) addOpinion(s, c.id, o.civId, 'wmd', DOOM.strike.opinion * (D.treaties.wmd ? 2 : 1)); // every nation's view of the striker
-      const wa = Object.values(s.organisations || {}).find(g => g.kind === 'world');
-      if (wa?.members.includes(o.civId)) { s.resources[o.civId].influence = Math.max(0, s.resources[o.civId].influence - DOOM.strike.condemnInfluence); ctx.news({ kind: 'diplomacy', text: `The World Assembly condemns ${civ.displayName} for the use of weapons of mass destruction.`, civIds: [civ.id], importance: 2, public: true }); }
+      const w = strikeWeapon(s, o.civId); const t = s.territories[o.territoryId];
+      warheadFalls(s, o.civId, t.id, w, ctx.news);
       break;
     }
     case 'cyber_strike': {
@@ -421,11 +416,29 @@ export function applyFuture(s, o, ctx) {
     }
   }
 }
+/** A weapon of mass destruction falls: the harm, the Doomsday Clock, and what the world thinks of it. */
+function warheadFalls(s, civId, tid, w, news, intercepted = false) {
+  const civ = s.civilizations[civId], victim = s.civilizations[s.territories[tid].owner], D = doomW(s);
+  if (!intercepted) strike(s, tid, w, news, civId);
+  D.lastStrike[civId] = s.turn; raiseClock(D, civId, DOOM.strikeClock[w] * (D.treaties.wmd ? 1.5 : 1) * (intercepted ? 0.5 : 1));
+  D.struckBy = { ...(D.struckBy || {}), [victim.id]: { by: civId, turn: s.turn } };
+  for (const c of alive(s)) if (c.id !== civId) addOpinion(s, c.id, civId, 'wmd', DOOM.strike.opinion * (D.treaties.wmd ? 2 : 1)); // every nation's view of the striker
+  const wa = Object.values(s.organisations || {}).find(g => g.kind === 'world');
+  if (wa?.members.includes(civId)) { s.resources[civId].influence = Math.max(0, s.resources[civId].influence - DOOM.strike.condemnInfluence); news({ kind: 'diplomacy', text: `The World Assembly condemns ${civ.displayName} for the use of weapons of mass destruction.`, civIds: [civ.id], importance: 2, public: true }); }
+}
+/** Whether a nation can put a nuclear warhead on a missile now: true, or the reason it cannot. */
+export function nuclearReady(s, civId) {
+  const c = s.civilizations?.[civId]; if (c?.nuclearDisarmed) return 'Your nuclear arsenal has been stood down by treaty.';
+  if (!c?.nuclear) return 'Build a Nuclear Deterrent first (Decisions).';
+  const last = doomOf(s).lastStrike?.[civId];
+  return last != null && s.turn - last < DOOM.strike.cooldown ? `Your arsenal is ready again on turn ${last + DOOM.strike.cooldown}` : true;
+}
+export function launchNuclearStrike(s, civId, tid, news, intercepted = false) { warheadFalls(s, civId, tid, knows(s, civId, 'fusion_warheads') ? 'fusion_warheads' : 'atomic', news || (() => {}), intercepted); }
 /** A WMD strike (or a catastrophe's warhead) on one territory. */
 function strike(s, tid, weapon, news, by = null, releaseGeneral = null) {
   const t = s.territories[tid]; const owner = t.owner; const mt = terr(tid);
   const hasSam = owner && (((s.cities[tid]?.garrison?.sam_battery || 0) + (s.cities[tid]?.garrison?.aa_battery || 0)) > 0 || Object.values(s.armies).some(a => a.territoryId === tid && a.owner === owner && ((a.units?.sam_battery || 0) + (a.units?.aa_battery || 0)) > 0));
-  const m = (owner && knows(s, owner, 'planetary_shield') ? DOOM.strike.shieldMult : 1) * (hasSam ? 0.65 : 1);
+  const m = (owner && knows(s, owner, 'planetary_shield') ? DOOM.strike.shieldMult : 1) * (hasSam ? 0.65 : 1) * (weapon === 'atomic' ? DOOM.atomic.mult : 1);
   t.pop = Math.max(0.3, t.pop * (1 - DOOM.strike.popLoss * m));
   t.devastation = Math.min(100, (t.devastation || 0) + DOOM.strike.devastation * m * (weapon === 'orbital_bombardment' ? 0.4 : 1));
   const city = s.cities[tid];
@@ -438,8 +451,8 @@ function strike(s, tid, weapon, news, by = null, releaseGeneral = null) {
   for (const a of Object.values(s.armies)) if (a.territoryId === tid) for (const u of Object.keys(a.units)) { a.units[u] = Math.floor(a.units[u] * (1 - DOOM.strike.armyLoss * m)); if (a.units[u] <= 0) delete a.units[u]; }
   for (const a of Object.values(s.armies)) if (a.territoryId === tid && !Object.keys(a.units).length) { if (a.generalId && s.greatPeople[a.generalId]) { const g = s.greatPeople[a.generalId]; g.role = 'none'; g.assignment = null; } delete s.armies[a.id]; }
   const who = by ? s.civilizations[by] : null;
-  const what = weapon === 'orbital_bombardment' ? 'Kinetic rods fall from orbit on' : 'A fusion warhead strikes';
-  news({ kind: 'doom', text: `${who ? `${who.displayName}: ` : ''}${what} ${city?.name ?? mt.name}${owner ? ` (${s.civilizations[owner].displayName})` : ''}.${m < 1 ? ' The planetary shield takes most of the blow.' : ''}`, civIds: [by, owner].filter(Boolean), territoryId: tid, importance: s.civilizations[owner]?.isPlayer || who?.isPlayer ? 3 : 2 });
+  const what = weapon === 'orbital_bombardment' ? 'Kinetic rods fall from orbit on' : weapon === 'atomic' ? 'A nuclear warhead strikes' : 'A fusion warhead strikes';
+  news({ kind: 'doom', text: `${who ? `${who.displayName}: ` : ''}${what} ${city?.name ?? mt.name}${owner ? ` (${s.civilizations[owner].displayName})` : ''}.${owner && knows(s, owner, 'planetary_shield') ? ' The planetary shield takes most of the blow.' : ''}`, civIds: [by, owner].filter(Boolean), territoryId: tid, importance: s.civilizations[owner]?.isPlayer || who?.isPlayer ? 3 : 2 });
 }
 
 /* ---------- research hook: Future Tech is repeatable ---------- */

@@ -1,4 +1,4 @@
-import { GREAT_PROJECTS } from './spending.js';
+import { GREAT_PROJECTS, ADVANCED } from './spending.js';
 import { CANAL_DECISIONS } from './canals.js';
 import { CORRUPTION_LAWS,CORRUPTION_DECISIONS } from './corruption.js';
 import { EXTRA_TECH_LAWS } from './tech_unlocks.js';
@@ -478,6 +478,11 @@ for(const u of UNITS){
  const fuel=future?'helium3':steam?'coal':'oil';
  if(!Object.keys(u.fuel||{}).length)u.fuel={[fuel]:u.naval ? .12 : u.air ? .12 : .1};
  if(!Object.keys(u.cost).some(k=>['iron','coal','oil','helium3','uranium'].includes(k)))u.cost={...u.cost,iron:u.naval?4:2,[fuel]:u.naval?2:1};
+}
+// Advanced equipment and works are dear (data/spending.js): the deeper into its age a technology lies, the more its products cost.
+for (const era of Object.keys(ADVANCED)) {
+  const [from, to] = ADVANCED[era], order = TECHS.filter(t => t.era === era && t.cost).sort((a, b) => a.cost - b.cost).map(t => t.id);
+  for (const x of [...UNITS, ...BUILDINGS]) if (order.includes(x.requires) && x.cost?.gold) x.cost = { ...x.cost, gold: Math.round(x.cost.gold * (from + (to - from) * order.indexOf(x.requires) / Math.max(1, order.length - 1)) / 5) * 5 };
 }
 export const UNIT_BY_ID = Object.fromEntries(UNITS.map(u => [u.id, u]));
 
