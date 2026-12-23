@@ -55,7 +55,7 @@ jobs:
           python3 tools/test_optimize_catalog_db.py
           python3 tools/test_pr_na02_review.py
           python3 -I training/test_leakage_audit.py
-          python3 -I training/test_audit_severe_hazard_priority.py
+          python3 training/test_audit_severe_hazard_priority.py
           python3 training/test_pack_weights.py
       - name: Test taxonomy mapping against bundled database schema
         run: python projects/PLANT_RECON/training/test_joint_catalog.py
