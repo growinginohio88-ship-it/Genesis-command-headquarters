@@ -66,7 +66,8 @@ jobs:
           python3 -I tools/test_release_model_policy.py
           python3 tools/test_build_na_encyclopedia.py
           python3 tools/test_optimize_catalog_db.py
-          python3 -m pip install --quiet numpy
+          python3 -I tools/test_size_report.py
+          python3 -m pip install --quiet "ai-edge-quantizer==0.9.0" "ai-edge-litert==2.2.0" numpy pillow psutil
           python3 -I training/test_decision_engine.py
           python3 -I training/test_leakage_audit.py
           python3 -I data/tests/test_apply_catalog_hazards.py
