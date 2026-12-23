@@ -1,0 +1,53 @@
+name: Plant Recon same-size Guard accuracy experiment
+on:
+  push:
+    branches: [plant-recon/gpt-opt-011-guard-accuracy]
+    paths:
+      - "projects/PLANT_RECON/training/tune_guard_same_size.py"
+      - ".github/workflows/plant-recon-opt-011.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-opt-011-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      OPENBLAS_NUM_THREADS: 4
+      OMP_NUM_THREADS: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet numpy scikit-learn
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-emb-*
+          path: emb
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-opt-006-shared-research
+          path: shared
+          run-id: 51197897897
+          github-token: ${{ github.token }}
+      - name: Tune same-size Guard, compare against original held-out performance
+        run: python -u projects/PLANT_RECON/training/tune_guard_same_size.py --manifest manifest --shards emb --shared shared --registry projects/PLANT_RECON/data/safety/na_hazards.json --out guard-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-guard-accuracy-research
+          path: guard-results/
+          if-no-files-found: warn
