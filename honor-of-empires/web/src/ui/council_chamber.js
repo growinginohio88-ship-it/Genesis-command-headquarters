@@ -74,10 +74,11 @@ const chair = (st, civ, seatId, title, gp, plans, on) => {
   const say = !gp ? 'vacant, tap to appoint' : work ? MODES.find(m => m.id === mode).name : 'gives advice';
   return `<button class="cc-seat ${gp ? '' : 'empty'} ${seatId === LEADER ? 'ruler' : ''} ${on ? 'on' : ''}" style="${pos}" data-a="${gp || seatId === LEADER ? 'council-desk' : 'council-seat'}" data-seat="${esc(seatId)}" aria-label="${esc(title)}: ${esc(gp?.name || '')} ${esc(say)}" ${on ? 'aria-current="true"' : ''}><i class="cc-back" aria-hidden="true"></i><span class="cc-face">${gp ? `<img src="${portraitArt(gp, civ)}" alt="" loading="lazy">` : seatId === LEADER ? '<b>♛</b>' : '<b>+</b>'}</span>${work ? `<em class="cc-dot ${mode}" aria-hidden="true">${{ manual: '✋', ask: '?', alone: '✓' }[mode]}</em>` : ''}<span class="cc-name">${breakable(esc(title))}</span></button>`;
 };
+const tidy = v => Math.abs(v) < 1 ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10;
 const effectsOf = (st, civ, seat, gp) => {
   const scale = councilSeatScale(gp, st, civ.id, seat), out = {};
   for (const [k, v] of Object.entries(seat.baseEffects || {})) if (typeof v === 'number') out[k] = Math.round(v * scale);
-  for (const block of [councilDefFor(civ.government)?.functionBonus?.[seat.id], seat.unique ? seat.effects : null]) for (const [k, v] of Object.entries(block || {})) if (typeof v === 'number') out[k] = Math.round(((seat.unique ? 0 : out[k] || 0) + v * scale) * 10) / 10;
+  for (const block of [councilDefFor(civ.government)?.functionBonus?.[seat.id], seat.unique ? seat.effects : null]) for (const [k, v] of Object.entries(block || {})) if (typeof v === 'number') out[k] = tidy((seat.unique ? 0 : out[k] || 0) + v * scale);
   return out;
 };
 /** Who does the work of a vacant office until somebody is appointed. */
