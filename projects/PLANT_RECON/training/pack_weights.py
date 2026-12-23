@@ -18,7 +18,10 @@ def pack(raw):
     base = np.frombuffer(raw, dtype=np.uint8).ctypes.data
     for i in ids:
         buf = model.Buffers(i)
-        if buf.DataLength() >= 4096 and buf.DataLength() % 4 == 0:
+        if buf.Offset() > 1 and buf.Size() >= 4096 and buf.Size() % 4 == 0:
+            # Large LiteRT files can use external buffers after the FlatBuffer.
+            spans.append((int(buf.Offset()), int(buf.Size())))
+        elif buf.DataLength() >= 4096 and buf.DataLength() % 4 == 0:
             data = buf.DataAsNumpy()
             if not np.shares_memory(data, np.frombuffer(raw, dtype=np.uint8)):
                 raise ValueError("schema returned copied data")
