@@ -1,0 +1,14 @@
+# PR-OPT-011 — Poisonous specimen safety acceptance (proposed internal research gates)
+
+The objective is to minimize hazardous misidentification without increasing Guard model size or slowing the normal one-photo path. A missed specialist alert is not the same as a hazardous wrong species identification, and neither can be inferred from top-1 agreement. Never claim that a specimen is safe to eat, handle or use medicinally based on recognition or an absent alert.
+
+## Required comparisons
+
+- Compare the frozen Guard with the proposed same-size head on identical observer-disjoint photos; tune only on training/validation. Report hazard recall, missed hazards, per-taxon counts and false warnings for other catalog taxa, unsupported organisms and non-targets. Reject a candidate with a per-hazard-label recall regression or higher false-warning rates in the current screening experiment.
+- Before release, collect a new prospective, licensed, independently reviewed holdout, including hazardous species, lookalikes, non-targets, unknown and out-of-region taxa. Include varied lighting, organs, ages, phones and image quality. Group splits and inference statistics by specimen/observer, not duplicate images. Report missing taxa rather than implying coverage.
+- Evaluate the installed compressed Android app end-to-end: first photo, second distinct view of the same specimen, conflicting views, poor images, organism rejection and model failure. Measure incorrect confident species answers on known hazardous specimens and missed caution notices separately. Record abstentions and correct accepted answers; do not improve safety metrics merely by concealing coverage loss.
+- Require zero confidently incorrect species answers on hazardous specimens in the prospective gate. As an initial statistical benchmark, zero errors in 3,000 independent representative hazardous specimens gives a one-sided 95% binomial upper bound of roughly 0.1% for that tested population (not a guarantee, and not a substitute for adequate per-taxon coverage). Escalate sample requirements by severity and qualified safety review; do not combine repeated photos as independent specimens.
+- Preserve credible hazard evidence across different views; an uncertain or conflicting result remains uncertain. Request a safe-distance photograph of a different visible feature, not handling the plant. No forced answer or safe/edible designation. A warning is always free.
+- Preserve exact model/label/backbone checksums, offline behavior and 100 MB APK ceiling. Require specialist botanical/toxicology review, documented rights, and independent approval before production activation. No automatic release or merge.
+
+These are proposed engineering acceptance criteria, not a demonstrated risk estimate or permission to use the app to decide whether a specimen is safe.

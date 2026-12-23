@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -20,10 +22,10 @@ class PlantReconUiNavigationTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun homeExplainsClosedBetaAndKeepsTheFiveMainTabs() {
+    fun homeExplainsResearchBuildAndKeepsTheFiveMainTabs() {
         compose.onNodeWithText("Plant Recon").assertIsDisplayed()
-        compose.onNodeWithText("CLOSED BETA").assertIsDisplayed()
-        compose.onNodeWithText("Coverage varies by group", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Research build").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Coverage varies by group", substring = true).performScrollTo().assertIsDisplayed()
 
         listOf("Home", "Identify", "Doctor", "Browse", "Journal").forEach { label ->
             compose.onNodeWithText(label).assertIsDisplayed()
@@ -32,29 +34,29 @@ class PlantReconUiNavigationTest {
 
     @Test
     fun photoToolsHelpOpensAndClosesWithoutLeavingIdentify() {
-        compose.onNodeWithText("Explore a photo").performClick()
-        compose.onNodeWithText("Photo tools").assertIsDisplayed()
+        compose.onNodeWithText("Identify a plant").performClick()
+        compose.onNodeWithText("What does the photo show?").assertIsDisplayed()
         compose.onNodeWithContentDescription("Help about Using photo tools").performClick()
         compose.onNodeWithText("Using photo tools").assertIsDisplayed()
         compose.onNodeWithText("Got it").performClick()
-        compose.onNodeWithText("Photo tools").assertIsDisplayed()
+        compose.onNodeWithText("What does the photo show?").assertIsDisplayed()
     }
 
     @Test
     fun browseHelpExplainsCatalogLimits() {
         compose.onNodeWithText("Browse").performClick()
-        compose.onNodeWithText("Browse the field guide").assertIsDisplayed()
+        compose.onNodeWithText("Encyclopedia").assertIsDisplayed()
         compose.onNodeWithContentDescription("Help about About the field guide").performClick()
         compose.onNodeWithText("About the field guide").assertIsDisplayed()
         compose.onNodeWithText("Got it").performClick()
-        compose.onNodeWithText("Browse the field guide").assertIsDisplayed()
+        compose.onNodeWithText("Encyclopedia").assertIsDisplayed()
     }
 
     @Test
     fun homeSearchOpensTheOfflineFieldGuide() {
         compose.onNode(hasSetTextAction()).performTextInput("maple")
-        compose.onNodeWithText("Search offline catalog").performClick()
-        compose.onNodeWithText("Browse the field guide").assertIsDisplayed()
+        compose.onNode(hasSetTextAction()).performImeAction()
+        compose.onNodeWithText("Encyclopedia").assertIsDisplayed()
     }
 
     @Test
@@ -65,7 +67,7 @@ class PlantReconUiNavigationTest {
 
         compose.onNodeWithText("Browse").performClick()
         compose.onNodeWithText("Journal").performClick()
-        compose.onNodeWithText("My Journal").assertIsDisplayed()
+        compose.onNodeWithText("Premium feature").assertIsDisplayed()
     }
 
 
@@ -78,7 +80,7 @@ class PlantReconUiNavigationTest {
         compose.onNode(hasContentDescription("Open profile: Poison ivy", substring = true)).assertIsDisplayed()
         compose.onNode(hasContentDescription("Open profile: Poison ivy", substring = true)).performClick()
         compose.onNodeWithText("Toxicodendron radicans").assertIsDisplayed()
-        compose.onNodeWithText("Browse only").assertIsDisplayed()
+        compose.onNodeWithText("Photo ID supported").assertDoesNotExist()
     }
 
     @Test

@@ -55,7 +55,8 @@ jobs:
           python3 tools/test_optimize_catalog_db.py
           python3 tools/test_pr_na02_review.py
           python3 -I training/test_leakage_audit.py
-          python3 -I training/test_pack_weights.py
+          python3 -I training/test_audit_severe_hazard_priority.py
+          python3 training/test_pack_weights.py
       - name: Test taxonomy mapping against bundled database schema
         run: python projects/PLANT_RECON/training/test_joint_catalog.py
       - name: Preserve pristine release catalog
@@ -129,6 +130,9 @@ jobs:
             adb shell svc data disable
             adb shell am instrument -w -r -e class com.genesisentertainment.plantrecon.recognition.JointGuardAndroidTest com.genesisentertainment.plantrecon.test/androidx.test.runner.AndroidJUnitRunner | tee joint-results/android-test.txt
             grep -q 'OK (2 tests)' joint-results/android-test.txt
+            adb shell am force-stop com.genesisentertainment.plantrecon
+            adb shell am instrument -w -r -e class com.genesisentertainment.plantrecon.PlantReconUiNavigationTest com.genesisentertainment.plantrecon.test/androidx.test.runner.AndroidJUnitRunner | tee joint-results/ui-test.txt
+            grep -q 'OK (7 tests)' joint-results/ui-test.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -143,3 +147,4 @@ jobs:
             projects/PLANT_RECON/android/app/build/outputs/apk/debug/app-debug.apk
             joint-results/*.json
             joint-results/android-test.txt
+            joint-results/ui-test.txt

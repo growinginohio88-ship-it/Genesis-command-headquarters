@@ -1,0 +1,55 @@
+name: Recon Guard specialist research
+
+on:
+  pull_request:
+    paths:
+      - "projects/PLANT_RECON/training/**"
+      - "projects/PLANT_RECON/android/engine/**"
+      - ".github/workflows/plant-recon-guard.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: recon-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  package-specialist:
+    if: github.head_ref == 'plant-recon/gpt-recon-guard' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install packaging dependencies
+        run: pip install --quiet numpy==2.2.6
+      - uses: actions/download-artifact@v4
+        with:
+          name: recon-guard-specialist-research
+          path: evaluated
+          run-id: 51001803798
+          github-token: ${{ github.token }}
+      - name: Package previously evaluated head without retraining
+        run: python3 projects/PLANT_RECON/training/export_guard_head.py --source evaluated --out guard-research
+      - name: Test portable Kotlin runtime against actual exported numeric vectors
+        working-directory: projects/PLANT_RECON/android
+        env:
+          RECON_GUARD_PARITY_DIR: ${{ github.workspace }}/guard-research
+        run: bash ./gradlew :engine:test --tests '*ResearchHazardHeadTest' --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recon-guard-portable-research
+          path: guard-research/
+          retention-days: 30
+          if-no-files-found: error

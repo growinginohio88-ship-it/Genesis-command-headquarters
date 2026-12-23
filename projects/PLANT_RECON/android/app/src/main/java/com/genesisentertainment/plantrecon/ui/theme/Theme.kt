@@ -1,7 +1,9 @@
 package com.genesisentertainment.plantrecon.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -9,10 +11,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.genesisentertainment.plantrecon.ThemeMode
 
-// Preliminary ivory / forest-green field-guide palette. Final UI polish is a later work order.
+// Ivory and forest-green field-guide palette with consistent, soft corner radii.
 private val Ivory = Color(0xFFFBF8EF)
 private val IvoryDeep = Color(0xFFF1ECDD)
 private val Forest = Color(0xFF1F4D2B)
@@ -37,6 +40,14 @@ private val DarkColors = darkColorScheme(
     onError = Color(0xFF601410), errorContainer = Color(0xFF8C1D18), onErrorContainer = Color(0xFFF9DEDC),
 )
 
+private val FieldGuideShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)
+
 private val Serif = FontFamily.Serif
 
 private val AppTypography = Typography().let { t ->
@@ -57,5 +68,5 @@ fun PlantReconTheme(mode: ThemeMode, content: @Composable () -> Unit) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, typography = AppTypography, content = content)
+    MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, typography = AppTypography, shapes = FieldGuideShapes, content = content)
 }

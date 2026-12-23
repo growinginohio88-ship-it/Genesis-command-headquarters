@@ -98,8 +98,8 @@ fun HomeScreen(
             OutlinedButton(onClick = { onOpen(Routes.DOCTOR) }, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Plant Doctor") }
             OutlinedButton(onClick = { onOpen(Routes.JOURNAL) }, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Journal") }
         }
-        SectionCard("Prototype status") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { StatusTag("GF-001 prototype") }
+        SectionCard("Build status") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { StatusTag("Research build", warning = true) }
             Text(
                 when {
                     model == null -> "Checking offline recognition assets..."
@@ -109,7 +109,7 @@ fun HomeScreen(
                 },
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Text("Everything works offline. Photos and searches never leave this device.", style = MaterialTheme.typography.bodyMedium)
+            Text("Coverage varies by group. Photos and searches stay on this device.", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

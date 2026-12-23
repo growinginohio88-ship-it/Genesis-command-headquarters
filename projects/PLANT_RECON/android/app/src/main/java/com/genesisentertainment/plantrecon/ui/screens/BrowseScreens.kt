@@ -65,6 +65,7 @@ import com.genesisentertainment.plantrecon.policy.FeaturePolicy
 import com.genesisentertainment.plantrecon.ui.BackTopBar
 import com.genesisentertainment.plantrecon.ui.SafetyNoticeList
 import com.genesisentertainment.plantrecon.ui.ScreenHeading
+import com.genesisentertainment.plantrecon.ui.InfoHelpButton
 import com.genesisentertainment.plantrecon.ui.SectionCard
 import com.genesisentertainment.plantrecon.ui.StatusTag
 import kotlinx.coroutines.Dispatchers
@@ -130,7 +131,10 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
     }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            ScreenHeading("Encyclopedia", Modifier.padding(top = 20.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                ScreenHeading("Encyclopedia", Modifier.weight(1f))
+                InfoHelpButton("About the field guide", "Catalog coverage varies by region and species. A record does not mean photo recognition or safety is validated. Check the profile sources and review status.")
+            }
             speciesCount?.let { Text("$it species records · Offline", style = MaterialTheme.typography.bodySmall) }
             if (catalogPreview) Text("Catalog preview: newly added names are not verified identification or safety profiles.", style = MaterialTheme.typography.bodySmall)
         }
@@ -248,7 +252,14 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
             Text(p.taxon.scientificName, style = MaterialTheme.typography.titleLarge, fontStyle = FontStyle.Italic)
             p.family?.let { Text("Family $it", style = MaterialTheme.typography.bodyMedium) }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatusTag(if (p.taxon.coverage.name == "RECOGNITION_SUPPORTED") "Photo ID supported" else "Browse only")
+                val modelInfo = container.recognizer.modelInfo
+                val photoStatus = when {
+                    p.taxon.coverage.name != "RECOGNITION_SUPPORTED" -> "Browse only" to false
+                    modelInfo?.researchOnly == true -> "Research comparison only" to true
+                    modelInfo == null -> "Photo ID unavailable" to true
+                    else -> "Photo ID supported" to false
+                }
+                StatusTag(photoStatus.first, warning = photoStatus.second)
                 when (p.review) {
                     ReviewStatus.DRAFT_UNSOURCED -> StatusTag("Draft entry - not yet source-verified", warning = true)
                     ReviewStatus.SOURCE_CITED_UNREVIEWED -> StatusTag("Sources cited - not expert reviewed")

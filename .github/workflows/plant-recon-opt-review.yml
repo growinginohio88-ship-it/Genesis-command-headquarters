@@ -1,0 +1,79 @@
+name: Plant Recon research review package
+on:
+  push:
+    branches: [plant-recon/opt-007-decoder-1222]
+    paths: ['.github/workflows/plant-recon-opt-review.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: opt-007-transport-research
+          run-id: 51252219358
+          path: transport
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-compression-binaries
+          run-id: 51205076558
+          path: half
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: opt-005-006-research
+          run-id: 51251002166
+          path: guard
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-opt-006-dangerous-supplement
+          run-id: 51251797197
+          path: supplement
+          github-token: ${{ github.token }}
+      - name: Assemble and check research files
+        run: |
+          mkdir review
+          cp transport/{species.pr13,transport.json} review/
+          cp "$(find half -name gate_fp16.tflite)" review/
+          cp guard/{audit.json,joint_eval.json} guard/guard/{hazard_eval.json,hazard_head_research.npz} review/
+          cp supplement/supplement_eval.json review/
+          cp projects/PLANT_RECON/training/{RestoreWeights.java,pack_weights.py} review/
+          cd review
+          python - <<'PY'
+          import json, pathlib, hashlib
+          r = json.load(open('transport.json'))
+          assert r["val"]["both_pass"] and r["test"]["both_pass"]
+          assert json.load(open("audit.json"))["pass"]
+          assert not json.load(open("joint_eval.json"))["shipping_allowed"]
+          assert not json.load(open("hazard_eval.json"))["shipping_allowed"]
+          assert sum(pathlib.Path(f).stat().st_size for f in ("species.pr13","gate_fp16.tflite")) == r["transport_bytes"] <= 45000000
+          assert hashlib.sha256(open("gate_fp16.tflite","rb").read()).hexdigest() == r["gate_sha256"]
+          print("delivered pair",r["transport_bytes"],"restored pair",r["runtime_model_bytes"])
+          print("Guard parameters",pathlib.Path("hazard_head_research.npz").stat().st_size)
+          print("paired decision sample",r["test"]["candidate"])
+          PY
+          java -Xmx64m RestoreWeights.java species.pr13 ../decoded.tflite 1ced07c9ccba607f331d1b735a31f0a9dfd6cfd257f25817970fcdb1e1985700 85f9309f3615abb593c8dc4e80ba65753061b559224cc43a5032888c81c465cc
+          cat > README.txt <<'END'
+          Plant Recon research evidence for draft PR 223. Internal review only.
+          Rights and specialist approval pending. No photographs included.
+          The packed classifier and FP16 gate were screened against run 51019384444.
+          Restore species.pr13 before LiteRT use. See transport.json for digests.
+          Guard NPZ requires the pinned 768-dimensional embedding.
+          Guard metrics used the original recognition system. Compressed joint inference
+          with Guard and the support model has not been verified. No mobile timing claims.
+          See the PR for photo checks and outstanding release requirements.
+          END
+          sha256sum * > ../SHA256SUMS
+          cp ../SHA256SUMS .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Plant-Recon-OPT-005-008-RESEARCH-ONLY
+          path: review
+          retention-days: 60
+          if-no-files-found: error

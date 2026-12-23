@@ -84,6 +84,7 @@ import com.genesisentertainment.plantrecon.policy.Feature
 import com.genesisentertainment.plantrecon.policy.FeaturePolicy
 import com.genesisentertainment.plantrecon.ui.SafetyNoticeList
 import com.genesisentertainment.plantrecon.ui.ScreenHeading
+import com.genesisentertainment.plantrecon.ui.InfoHelpButton
 import com.genesisentertainment.plantrecon.ui.SectionCard
 import com.genesisentertainment.plantrecon.ui.StatusTag
 import kotlinx.coroutines.Dispatchers
@@ -210,7 +211,10 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        ScreenHeading("Identify")
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            ScreenHeading("Identify", Modifier.weight(1f))
+            InfoHelpButton("Using photo tools", "Take a clear photo of one plant. If unsure, add a different view from a safe distance. A possible match is never proof of safety.")
+        }
         if (modelInfo?.researchOnly == true) {
             StatusTag("Research preview - comparisons only", warning = true)
             Text("Runs offline. This experimental model covers a limited set of species and can be wrong. Do not eat or handle a plant or mushroom based on its result.", style = MaterialTheme.typography.bodySmall)
@@ -227,7 +231,7 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
                     Text("Use my approximate location", style = MaterialTheme.typography.bodyMedium)
                     Text(
                         when {
-                            !useLocation -> "Off. Helps rule out species not found near you. Stays on this device."
+                            !useLocation -> "Off. Helps rank locally common species. Stays on this device."
                             currentLocation != null -> "On: approximate position used offline, never stored or sent."
                             else -> "On. If no recent position is available, results use photos only."
                         },
@@ -278,7 +282,7 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
                 }) { Text("Start over") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = { scan(ScanMode.QUICK) }, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Quick Scan") }
+                Button(onClick = { scan(ScanMode.QUICK) }, enabled = !busy && modelAvailable, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Quick Scan") }
                 OutlinedButton(
                     onClick = { scan(ScanMode.DEEP) },
                     enabled = !busy && modelAvailable && photos.size >= 2,
