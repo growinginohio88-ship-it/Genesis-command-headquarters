@@ -72,7 +72,7 @@ import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { uniqueUnitFor, nationUniqueUnit } from '../sim/transform.js';
 import { terr, MAP, pushNews } from '../sim/world.js';
 import { campaignHistoryOf } from '../sim/campaign_history.js';
-import { realmYield, territoryYield, capacity, knows, availableBuildings, projectedBuildings, availableUnits, requiresIndustrialProduction, hasIndustrialProduction, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, unitsStrength, cityLevelInfo, nationStability, popOf, canCrossSea, isFleet, isAirGroup, canRebaseAirGroup, menOf, menPerUnit, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements } from '../sim/effects.js';
+import { wallAgeNote, realmYield, territoryYield, capacity, knows, availableBuildings, projectedBuildings, availableUnits, requiresIndustrialProduction, hasIndustrialProduction, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, unitsStrength, cityLevelInfo, nationStability, popOf, canCrossSea, isFleet, isAirGroup, canRebaseAirGroup, menOf, menPerUnit, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements } from '../sim/effects.js';
 import { influenceCap, storeCap, overlordOf, vassalsOf, leviesFor } from '../sim/systems.js';
 import { upgradeTarget, frontOf, colonyCluster as colonyClusterUI, validateOrder, findPath, findFleetPath, fleetTargetHostile, friendlyPort, atWar, allied, canEnter, neighbors, orderCost, committed, applyOrder } from '../sim/orders.js';
 import { isZone, zonesOf, fleetNeighbors, fleetLiftPersonnel, usedLiftPersonnel, placeName } from '../sim/sea.js';
@@ -132,7 +132,7 @@ const plainCostText = (c) => Object.entries(c || {}).filter(([,v])=>v).map(([k,v
 const costText = (c) => Object.entries(c || {}).filter(([, v]) => v).map(([k, v]) => `${ICON[k] || ''}${fmt(v)}`).join(' ');
 const STANCE = { move: 'Move', attack: 'Attack', defend: 'Defend', raid: 'Raid', retreat: 'Withdraw' };
 const FLEET_STANCE = { move: 'Sail', attack: 'Blockade', retreat: 'Withdraw' };
-const WALL_NAME = ['', 'Palisade', 'Stone Walls', 'Fortress Walls', 'Castle'];
+const WALL_NAME = ['', 'Palisade', 'Stone Walls', 'Fortress Walls', 'Castle', 'Star Fort', 'Fortified Line', 'Fortified Line', 'Shield Generator'];
 
 export class GameUI {
   constructor(root, session, { storage, saveRepository, onExitToMenu, prefs, onLoadSlot }) {
@@ -1296,7 +1296,7 @@ export class GameUI {
     this._lastRecruitUnits = units;
     const city=st.cities[tid];
     const defenses=availableBuildings(st,tid).filter(b=>b.effects?.walls).map(b=>{const o={type:'build',territoryId:tid,buildingId:b.id};const ok=this.probe(o);return '<div class="row"><div class="main"><b>'+esc(b.name)+'</b><span class="cost">'+esc(costText(BUILDING_BY_ID[b.id] ? buildingCostFor(this.st, this.s.playerId, b.id) : b.cost))+'</span></div><button class="act" data-a="order" data-o=\''+esc(JSON.stringify(o))+'\' '+(ok===true?'':'disabled')+'>BUILD</button></div>';}).join('');
-    const garrison='<div class="sec">GARRISON &amp; DEFENSES</div><p class="note">'+esc(unitList(city.garrison||{})||'No trained forces')+' · Walls '+esc(WALL_NAME[city.walls]||'None')+'</p><div class="acts"><button class="act" data-a="form-menu" data-t="'+esc(tid)+'">RAISE ARMY</button>'+(Object.keys(city.garrison||{}).some(u=>city.garrison[u]>0&&UNIT_BY_ID[u]?.naval)?'<button class="act" data-a="fleet-menu" data-t="'+esc(tid)+'">RAISE FLEET</button>':'')+'</div>'+defenses+'<div class="sec">RECRUIT</div>';
+    const garrison='<div class="sec">GARRISON &amp; DEFENSES</div><p class="note">'+esc(unitList(city.garrison||{})||'No trained forces')+' · Walls '+esc(WALL_NAME[city.walls]||'None')+esc((n=>n?' ('+n+')':'')(wallAgeNote(city,ERA_BY_ID[this.player()?.eraId]?.index??0)))+'</p><div class="acts"><button class="act" data-a="form-menu" data-t="'+esc(tid)+'">RAISE ARMY</button>'+(Object.keys(city.garrison||{}).some(u=>city.garrison[u]>0&&UNIT_BY_ID[u]?.naval)?'<button class="act" data-a="fleet-menu" data-t="'+esc(tid)+'">RAISE FLEET</button>':'')+'</div>'+defenses+'<div class="sec">RECRUIT</div>';
     return cityTabs(tid, 'recruit') + (this.recruitDestination?'':garrison) + industryHelp + this.vTrainingQueue(tid) + toolsHtml + pillsHtml + `<div class="phase6-recruit-list" id="rec-cards">${this.vRecruitCardsHtml(tid, units)}</div>`;
   }
   updateRecruitQuantity(input) {

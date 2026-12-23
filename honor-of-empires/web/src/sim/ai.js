@@ -186,7 +186,7 @@ const guessGarrison = (s, tid) => ({ militia: Math.max(1, Math.round((s.territor
 /** Defence of a target as the attacker sees it. Walls are visible from afar; troops only within sight. */
 function seenDefence(s, observerId, t, armiesByTerr = null) {
   const city = s.cities[t.id], seen = isVisibleToCiv(s, observerId, t.id);
-  let d = unitsStrength(s, t.owner, seen ? (city?.garrison || {}) : city ? guessGarrison(s, t.id) : {}, { attacking: false, terrainId: t.id, walls: effectiveWalls(city) });
+  let d = unitsStrength(s, t.owner, seen ? (city?.garrison || {}) : city ? guessGarrison(s, t.id) : {}, { attacking: false, terrainId: t.id, walls: effectiveWalls(city, { era: ERA_BY_ID[s.civilizations[observerId]?.eraId]?.index ?? 0 }) });
   if (seen) {
     const here = armiesByTerr ? (armiesByTerr.get(t.id) || []) : Object.values(s.armies).filter(x => x.territoryId === t.id);
     for (const x of here) if (x.owner === t.owner && !isFleet(x) && !isAirGroup(x)) d += unitsStrength(s, x.owner, x.units, { attacking: false, terrainId: t.id, army:x });
@@ -870,7 +870,7 @@ export function planAI(s, expectedTurn) {
       if (!city?.siege || city.siege.by !== id || a.order?.assault || a.order?.targetId !== a.territoryId) continue;
       const t = s.territories[a.territoryId];
       const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true, vs: city.garrison });
-      const def = unitsStrength(s, t.owner, city.garrison, { attacking: false, terrainId: t.id, walls: effectiveWalls(city), vs: a.units }) + 1 + city.level + t.pop / 12;
+      const def = unitsStrength(s, t.owner, city.garrison, { attacking: false, terrainId: t.id, walls: effectiveWalls(city, a.units), vs: a.units }) + 1 + city.level + t.pop / 12;
       if ((city.wallHp ?? 100) <= 25 ? myStr > def * 1.1 : myStr * 0.75 > def * 1.6) emit({ type: 'assault', armyId: a.id });
     }
     // seafaring: a few galleys for coastal realms; fleets blockade enemy ports in war and guard home waters in peace
@@ -1117,7 +1117,7 @@ export function planAI(s, expectedTurn) {
       const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true });
       // storm a breached city we are besieging
       if (here?.siege && here.siege.by === id) {
-        const def = unitsStrength(s, ht.owner, here.garrison, { attacking: false, terrainId: ht.id, walls: effectiveWalls(here), vs: a.units }) + 1 + here.level + ht.pop / 12;
+        const def = unitsStrength(s, ht.owner, here.garrison, { attacking: false, terrainId: ht.id, walls: effectiveWalls(here, a.units), vs: a.units }) + 1 + here.level + ht.pop / 12;
         const stormStr = unitsStrength(s, id, a.units, { attacking: true, siege: true, vs: here.garrison });
         if ((here.wallHp ?? 100) <= 25 ? stormStr > def * 1.1 : stormStr * 0.75 > def * 1.6) emit({ type: 'assault', armyId: a.id });
         continue;

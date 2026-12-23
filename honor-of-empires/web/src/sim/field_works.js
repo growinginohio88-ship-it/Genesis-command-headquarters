@@ -4,6 +4,7 @@
  */
 import { UNIT_BY_ID, ERA_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { BREACH_FIELD } from '../data/siege_works.js';
+import { fortHold } from './effects.js';
 
 const knows = (state, civId, techId) => !!state.research?.[civId]?.known?.includes(techId);
 import { applyArmyCasualties } from './military_xp.js';
@@ -118,10 +119,11 @@ export function fieldWorkDefensePct(state, tid, { attackerUnits = null } = {}) {
   // Newer main fortifications replace, rather than multiply, the older defensive line.
   const trench=Math.max(0,Math.min(3,Number(fw.trenches)||0))*FIELD_WORK_BY_ID.trenches.defPctPerLevel*trenchProtectionFactor(attackerUnits);
   const open=worksProtectionFactor(attackerUnits||{});
-  pct+=Math.max((fw.watchtower?FIELD_WORK_BY_ID.watchtower.defPct:0)*open,(fw.star_redoubt?FIELD_WORK_BY_ID.star_redoubt.defPct:0)*open,trench,(fw.earthworks?FIELD_WORK_BY_ID.earthworks.defPct:0)*open,(fw.laser_bunker?FIELD_WORK_BY_ID.laser_bunker.defPct:0)*open);
+  const aged=id=>attackerUnits?fortHold(ERA_BY_ID[TECH_BY_ID[FIELD_WORK_BY_ID[id].requires]?.era]?.index??0,attackerUnits):1; // old works against later weapons (WALL_AGE)
+  pct+=Math.max((fw.watchtower?FIELD_WORK_BY_ID.watchtower.defPct*aged('watchtower'):0)*open,(fw.star_redoubt?FIELD_WORK_BY_ID.star_redoubt.defPct*aged('star_redoubt'):0)*open,trench,(fw.earthworks?FIELD_WORK_BY_ID.earthworks.defPct*aged('earthworks'):0)*open,(fw.laser_bunker?FIELD_WORK_BY_ID.laser_bunker.defPct:0)*open);
   if (fw.aa_nest) pct += FIELD_WORK_BY_ID.aa_nest.defPct*open;
   if (fw.bridge_fort) {
-    pct += FIELD_WORK_BY_ID.bridge_fort.defPct;
+    pct += FIELD_WORK_BY_ID.bridge_fort.defPct*aged('bridge_fort');
     // Funneling bridgehead penalty unless attacker brought Engineers / Bridging / Hover / Air-Assault!
     const hasEngineers = attackerUnits && Object.entries(attackerUnits).some(([u, n]) => n > 0 && /engineer|sapper|pioneer|grav|air_assault|odst/.test(u));
     if (!hasEngineers) pct += FIELD_WORK_BY_ID.bridge_fort.riverPenalty;

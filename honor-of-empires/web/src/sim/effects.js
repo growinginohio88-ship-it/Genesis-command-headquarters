@@ -26,7 +26,7 @@ import { MAP_WIDTH } from '../data/map_data.js';
 import { SPACE_BODY_BY_ID, MEGAPROJECT_BY_ID, FUTURE_TECH, DOOM } from '../data/future.js';
 import { TECHS, ERAS } from '../data/rules.js';
 const ERA_INDEX = Object.fromEntries(ERAS.map(e => [e.id, e.index]));
-import { COUNTER, ROUGH, ROUGH_PENALTY, SUPPORT, OVERMATCH } from '../data/combat.js';
+import { COUNTER, ROUGH, ROUGH_PENALTY, SUPPORT, OVERMATCH, WALL_AGE } from '../data/combat.js';
 import { STRATEGIC, STRATEGIC_BY_ID, RES, depositsOf } from '../data/resources.js';
 import { transformationEffects, uniqueUnitFor } from './transform.js';
 import { wonderEffects } from './wonders.js';
@@ -151,7 +151,30 @@ export function tradeAgreements(state, civId) {
   return Object.entries(state.diplomacy).filter(([k, r]) => r.trade && k.split('|').includes(civId)).map(([k]) => k.split('|').find(x => x !== civId));
 }
 /** Effective wall level of a city (walls scaled by how much of them still stands). */
-export const effectiveWalls = (city) => city?.walls ? city.walls * Math.max(0, city.wallHp ?? 100) / 100 : 0;
+/** Protection of a city's walls: their level, how whole they are and, when the attacker is known (his units, or just
+ *  his age as { era }), how much of it his weapons leave (WALL_AGE). */
+export const effectiveWalls = (city, attacker = null) => city?.walls ? city.walls * Math.max(0, city.wallHp ?? 100) / 100 * (attacker ? wallHold(city.walls, attacker) : 1) : 0;
+/** Share (0..1) of a fortification's protection that holds against an attacker, by the age it was built for. */
+export function fortHold(builtFor, attacker) {
+  const at = (era, heavy) => era < WALL_AGE.firearmsEraIndex ? 1 : WALL_AGE.byGap[Math.min(WALL_AGE.byGap.length - 1, Math.max(0, era + (heavy && era >= WALL_AGE.heavyEraIndex ? 1 : 0) - builtFor))];
+  if (Number.isFinite(attacker?.era)) return at(attacker.era, false);
+  let total = 0, lost = 0, most = 0;
+  for (const [id, n] of Object.entries(attacker || {})) {
+    const u = UNIT_BY_ID[id]; if (!u || !(n > 0) || u.naval || u.air || u.role === 'support') continue;
+    const w = n * Math.max(1, (u.attack || 0) + (u.defense || 0)); total += w;
+    const share = 1 - at(ERA_INDEX[u.era] ?? 0, u.role === 'armor' || (u.siege || 0) >= WALL_AGE.heavySiege);
+    lost += w * share; most = Math.max(most, share);
+  }
+  return total ? 1 - Math.min(most, 1.5 * lost / total) : 1; // the gap that the newest weapons open serves the whole army
+}
+export const wallHold = (level, attacker) => fortHold(WALL_AGE.builtFor[Math.max(0, Math.min(WALL_AGE.builtFor.length - 1, Math.round(level || 0)))], attacker);
+/** One line for the player when a city's walls belong to an earlier age than the weapons now in use, or ''. */
+export function wallAgeNote(city, eraIndex) {
+  const hold = city?.walls ? wallHold(city.walls, { era: eraIndex }) : 1;
+  return hold >= 1 ? '' : hold < WALL_AGE.overrun ? 'obsolete: they cannot stop the weapons of this age' : `ageing: they keep ${Math.round(hold * 100)}% of their strength against the weapons of this age`;
+}
+/** Walls this attacker does not need to besiege: he drives or shoots straight through them. */
+export const wallsOverrun = (city, attacker) => (city?.walls || 0) > 0 && wallHold(city.walls, attacker) < WALL_AGE.overrun;
 export function foodStoreCap(city) {
   return SIEGE.foodStoreBase + SIEGE.foodStorePerLevel * (city?.level || 1) + (city?.buildings?.includes('granary') ? SIEGE.granaryStore : 0);
 }
@@ -606,7 +629,13 @@ export function battlePlanStrengthMultiplier(state, army, units, { attacking, si
 }
 // Unit definitions are a static catalog; the platform class never changes in battle.
 const PLATFORM_CLASSES_BY_ID = Object.fromEntries(Object.entries(UNIT_BY_ID).map(([id,unit])=>[id,platformClassOf(unit)]));
-export function unitsStrength(state, civId, units, { attacking, terrainId = null, walls = 0, general = null, siege = false, vsMounted = false, naval = false, air = false, vs = null, battleTerrain = null, army = null, vsCivId = null, breach = 0 } = {}) {
+/** Strength of a set of units. There is no ground to hold at sea: both fleets shoot and are shot at, so a fleet fights with
+ *  the mean of its attacking and defending strength whoever sailed in (23 Dec 2026). Tactics do the same (systems.js tacticMult). */
+export function unitsStrength(state, civId, units, options = {}) {
+  if (!options.naval) return sideStrength(state, civId, units, options);
+  return (sideStrength(state, civId, units, { ...options, attacking: true }) + sideStrength(state, civId, units, { ...options, attacking: false })) / 2;
+}
+function sideStrength(state, civId, units, { attacking, terrainId = null, walls = 0, general = null, siege = false, vsMounted = false, naval = false, air = false, vs = null, battleTerrain = null, army = null, vsCivId = null, breach = 0, openCity = false } = {}) {
   const cm = civMods(state, civId);
   const civ = state.civilizations[civId];
   const vsShares = vs ? roleShares(vs) : null;
@@ -652,7 +681,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
       else if (vsShares && !siege) v *= counterMult(d.role, vsShares);
       if (rough && ROUGH_PENALTY[d.role] && !refit?.roughIgnore) v *= 1 - ROUGH_PENALTY[d.role] * rough;
       if (rough && d.rough) v *= 1 + 0.25 * rough;
-      if (siege && !d.siege && d.role !== 'inf' && d.role !== 'support') v *= 0.7; // horses and guns cannot climb walls
+      if (siege && !d.siege && d.role !== 'inf' && d.role !== 'support' && !(openCity && d.role === 'armor')) v *= 0.7; // horses and guns cannot climb walls; tanks need not where nothing stands in their way
     }
     if (cm['role_' + d.role]) v *= 1 + cm['role_' + d.role] / 100; // role bonuses from technology (0.15)
     if (d.mounted && general && TRAIT_BY_ID[general.trait]?.general?.mountedPct) v *= 1 + TRAIT_BY_ID[general.trait].general.mountedPct * attributeFactor(general,'military') / 100;
@@ -811,7 +840,10 @@ const ERA_INDEX_OF=Object.fromEntries(ERAS.map((e,i)=>[e.id,i]));
 export function obsoleteRecruitmentTarget(state,civId,id,industry) {
   const u=UNIT_BY_ID[id];if(!u||u.levy||u.special)return null;
   if((u.elite||u.specialty)&&!((ERA_INDEX_OF[state.civilizations?.[civId]?.eraId]??0)>(ERA_INDEX_OF[u.era]??99)))return null;
-  let next=u.upgradesTo,best=null;const seen=new Set([id]);while(next&&!seen.has(next)){seen.add(next);const d=UNIT_BY_ID[next];if(!d)break;if((!d.requires||knows(state,civId,d.requires))&&industrialProductionReady(state,civId,d,industry))best=d;next=d.upgradesTo;}return best&&!uniqueUnitFor(state,civId,id)?best:null;
+  let next=u.upgradesTo,best=null;const seen=new Set([id]);while(next&&!seen.has(next)){seen.add(next);const d=UNIT_BY_ID[next];if(!d)break;if((!d.requires||knows(state,civId,d.requires))&&industrialProductionReady(state,civId,d,industry))best=d;next=d.upgradesTo;}
+  // A nation's own version of a unit outlives the common one by an age, not for ever: no spearmen beside tanks.
+  const behind=(ERA_INDEX_OF[state.civilizations?.[civId]?.eraId]??0)-(ERA_INDEX_OF[u.era]??99);
+  return best&&(!uniqueUnitFor(state,civId,id)||behind>=2)?best:null;
 }
 const _availableFrozen = new WeakMap(); // the AI's planning view and UI snapshots never change
 export function availableUnits(state, civId) {

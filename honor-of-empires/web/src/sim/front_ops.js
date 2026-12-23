@@ -11,6 +11,7 @@
  * The planner (planFronts) and the screens use the same functions, so what the player is told
  * ("can attack 3 of 5") is what the armies will do at End Turn.
  */
+import { ERA_BY_ID } from '../data/rules.js';
 import { FRONT, UNIT_BY_ID } from '../data/rules.js';
 import { terr, pushNews } from './world.js';
 import { unitsStrength, knows, isFleet, isAirGroup, effectiveWalls, armySpeed } from './effects.js';
@@ -71,17 +72,19 @@ export function frontSituation(state, front, fronts = Object.values(state.fronts
     seen.get(x.territoryId).push(x);
   }
   // Real units only where this commander can see them; otherwise what is publicly known of the land.
+  const field = new Map(); // the part of the defence that is an army in the open
   const estimate = new Map(enemyLine.map(tid => {
     const t = state.territories[tid], visible = isVisibleToCiv(state, front.owner, tid), city = visible ? state.cities[tid] : null;
     let d = 1 + (visible ? (t.pop || 0) : (terr(tid)?.pop || 0)) / 12;
-    if (city) d += unitsStrength(state, t.owner, city.garrison || {}, { attacking: false, terrainId: tid, walls: effectiveWalls(city) });
-    for (const x of seen.get(tid) || []) d += unitsStrength(state, x.owner, x.units, { attacking: false, terrainId: tid });
-    return [tid, d];
+    if (city) d += unitsStrength(state, t.owner, city.garrison || {}, { attacking: false, terrainId: tid, walls: effectiveWalls(city, { era: ERA_BY_ID[state.civilizations[front.owner]?.eraId]?.index ?? 0 }) });
+    const open = (seen.get(tid) || []).reduce((n, x) => n + unitsStrength(state, x.owner, x.units, { attacking: false, terrainId: tid }), 0);
+    field.set(tid, open);
+    return [tid, d + open];
   }));
   const threat = new Map(line.map(tid => [tid, 1 + (terr(tid)?.adj || []).reduce((n, adj) => n + (seen.get(adj) || [])
     .filter(x => x.owner === front.enemy).reduce((v, x) => v + unitsStrength(state, x.owner, x.units, { attacking: true }), 0), 0)]));
   const crowded = peers.length > 1 && !line.length && !enemyLine.length && border.line.length > 0;
-  return { line, enemyLine, estimate, threat, crowded };
+  return { line, enemyLine, estimate, field, threat, crowded };
 }
 
 /** The next line of our own land behind the border, for FALL BACK. */
@@ -106,7 +109,14 @@ function stepsFrom(state, front, goal) {
   return steps;
 }
 
-const armyPowerOf = (state, a) => unitsStrength(state, a.owner, a.units, { attacking: true, army: a, general: state.greatPeople?.[a.generalId] || null });
+/** An army's strength against one territory. As in the battles themselves, an army in the open is met in the field,
+ *  and only the garrison behind it feels the siege guns; the two are weighed by how much of the defence each one is. */
+function armyPowerOf(state, a, tid, situation) {
+  const strength = siege => unitsStrength(state, a.owner, a.units, { attacking: true, siege, army: a, general: state.greatPeople?.[a.generalId] || null });
+  const open = strength(false); if (!state.cities[tid]) return open;
+  const all = Math.max(1, situation.estimate.get(tid) ?? 1), part = Math.min(1, (situation.field?.get(tid) || 0) / all), siege = strength(true);
+  return open > 0 && siege > 0 ? 1 / (part / open + (1 - part) / siege) : 0;
+}
 const isFast = (a) => Object.keys(a.units || {}).some(u => UNIT_BY_ID[u]?.role === 'armor' || UNIT_BY_ID[u]?.mounted || (UNIT_BY_ID[u]?.speed || 1) >= 2);
 
 /** Territories the front would take next, in order: toward the objective first, then the weakest. */
@@ -134,7 +144,8 @@ export function planAttacks(state, front, armies, situation) {
   const attacks = new Map(), gather = new Map(), spear = front.stance === 'spearhead';
   const ratio = spear ? FRONT.spearheadRatio : FRONT.advanceRatio;
   const order = frontTargets(state, front, situation), targets = [];
-  const power = new Map(armies.map(a => [a.id, armyPowerOf(state, a)]));
+  const powers = new Map();
+  const powerAt = (a, tid) => { const key = a.id + '>' + tid; if (!powers.has(key)) powers.set(key, armyPowerOf(state, a, tid, situation)); return powers.get(key); };
   const paths = new Map();
   const pathLen = (a, tid) => {
     const key = a.territoryId + '>' + tid;
@@ -146,15 +157,15 @@ export function planAttacks(state, front, armies, situation) {
   for (const a of armies) if (state.cities[a.territoryId]?.siege?.by === front.owner && a.order?.targetId === a.territoryId) {
     attacks.set(a.id, a.order); free = free.filter(x => x !== a);
   }
-  const total = free.reduce((n, a) => n + power.get(a.id), 0);
+  const total = free.reduce((n, a) => n + powerAt(a, order[0]), 0);
   const list = spear ? order.slice(0, 2) : order;
   for (const tid of list) {
     const defence = situation.estimate.get(tid) ?? 1;
     // armies already fighting there count toward what is needed
-    let need = defence * ratio - Object.values(state.armies).filter(x => x.owner === front.owner && x.territoryId === tid && groundArmy(x)).reduce((n, x) => n + armyPowerOf(state, x), 0);
+    let need = defence * ratio - Object.values(state.armies).filter(x => x.owner === front.owner && x.territoryId === tid && groundArmy(x)).reduce((n, x) => n + armyPowerOf(state, x, tid, situation), 0);
     targets.push({ tid, defence, need: Math.max(0, need) });
     if (!free.length) continue;
-    const able = free.map(a => ({ a, d: pathLen(a, tid), p: power.get(a.id) })).filter(x => Number.isFinite(x.d))
+    const able = free.map(a => ({ a, d: pathLen(a, tid), p: powerAt(a, tid) })).filter(x => Number.isFinite(x.d))
       .sort((x, y) => (spear ? Number(isFast(y.a)) - Number(isFast(x.a)) : 0) || x.d - y.d || y.p - x.p || x.a.id.localeCompare(y.a.id));
     const near = able.filter(x => x.d <= Math.max(1, armySpeed(state, x.a)));
     const take = (from) => { const picked = []; let sum = 0; for (const x of from) { if (sum >= need && (picked.length || need <= 0) && !(spear && tid === list[0])) break; picked.push(x); sum += x.p; } return sum >= need && picked.length ? picked : null; };

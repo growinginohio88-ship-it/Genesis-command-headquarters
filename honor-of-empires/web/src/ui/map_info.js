@@ -1,9 +1,9 @@
 /* Core Build 0.32: map pop-ups — tap a city, a work, a camp or a battle on the map to see its art and what it does.
  * Numbers come from the economy itself: a building's share is the territory's yield with it minus without it. */
 import { townSites, townAt, TOWN_FOCI, TOWN_LEVELS } from '../sim/towns.js';
-import { territoryYield, cityLevelInfo } from '../sim/effects.js';
+import { territoryYield, cityLevelInfo, wallAgeNote } from '../sim/effects.js';
 import { yearsPerTurn } from '../sim/util.js';
-import { BUILDING_BY_ID, UNIT_BY_ID, RAIL, ROAD } from '../data/rules.js';
+import { BUILDING_BY_ID, ERA_BY_ID, UNIT_BY_ID, RAIL, ROAD } from '../data/rules.js';
 import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { MEGAPROJECT_BY_ID } from '../data/future.js';
 import { MAP } from '../sim/world.js';
@@ -79,7 +79,7 @@ export function mapInfo(st, hit) {
         rows.push(['Food / turn', `${fmt(y.food)} grown, ${fmt(y.foodNet)} spare`]);
         for (const [k, n] of RES.slice(1)) if (Math.abs(y[k]) >= 0.05) rows.push([`${n[0].toUpperCase() + n.slice(1)} / turn`, fmt(y[k])]);
       } catch { /* a foreign city we cannot compute */ }
-      if (city.walls) rows.push(['Walls', `level ${city.walls}`]);
+      if (city.walls) { const note = wallAgeNote(city, ERA_BY_ID[st.civilizations[st.playerCivilizationId]?.eraId]?.index ?? 0); rows.push(['Walls', `level ${city.walls}${note ? ` — ${note}` : ''}`]); }
       if (city.siege) rows.push(['Siege', `under siege by ${esc(st.civilizations[city.siege.by]?.displayName ?? 'an enemy')}`]);
       if (city.buildings?.length) rows.push(['Buildings', city.buildings.map(b => esc(BUILDING_BY_ID[b]?.name ?? b)).join(', ')]);
       const g = units(city.garrison); if (g) rows.push(['Garrison', esc(g)]);

@@ -44,12 +44,12 @@ html body #game .siege-deck .sg-bar b{text-align:right;color:#fff}
 html body #game .siege-deck .sg-places{position:absolute;inset:0;pointer-events:none}
 html body #game .siege-deck .sg-place{position:absolute;transform:translate(-50%,-46px);padding:46px 6px 4px;border:0;background:none;box-shadow:none;pointer-events:auto;cursor:pointer;min-width:92px;min-height:0;touch-action:manipulation}
 html body #game .siege-deck .sg-place>span{display:block;width:max-content;max-width:172px;margin:auto;padding:2px 9px 3px;border:1px solid var(--sg-gold);border-radius:3px;background:linear-gradient(rgba(46,35,20,.93),rgba(20,14,8,.93));box-shadow:0 2px 5px #0009;text-align:center}
-html body #game .siege-deck .sg-place b{display:block;font:700 12px/1.15 Georgia,serif;color:#fff3d6}
-html body #game .siege-deck .sg-place small{display:block;font:600 11px/1.25 system-ui,sans-serif;color:var(--sg-gold)}
+html body #game .modal .card.siege-deck .sg-place b{display:block;font:700 12px/1.15 Georgia,serif;color:#fff3d6}
+html body #game .modal .card.siege-deck .sg-place small{display:block;font:600 11px/1.25 system-ui,sans-serif;color:var(--sg-gold)}
 html body #game .siege-deck .sg-place.ordered>span{border-style:dashed;background:rgba(84,60,16,.95)}
-html body #game .siege-deck .sg-place.built>span{border-color:#8dbb7f}html body #game .siege-deck .sg-place.built small{color:#b2e0a4}
-html body #game .siege-deck .sg-place.enemy>span{border-color:#e0866f}html body #game .siege-deck .sg-place.enemy small{color:#ffbdae}
-html body #game .siege-deck .sg-place.shut>span{border-color:#8d8069}html body #game .siege-deck .sg-place.shut small{color:#cdbf9f}
+html body #game .siege-deck .sg-place.built>span{border-color:#8dbb7f}html body #game .modal .card.siege-deck .sg-place.built small{color:#b2e0a4}
+html body #game .siege-deck .sg-place.enemy>span{border-color:#e0866f}html body #game .modal .card.siege-deck .sg-place.enemy small{color:#ffbdae}
+html body #game .siege-deck .sg-place.shut>span{border-color:#8d8069}html body #game .modal .card.siege-deck .sg-place.shut small{color:#cdbf9f}
 html body #game .siege-deck .sg-place.on>span{border-color:#fff3c4;box-shadow:0 0 0 2px #f0c75a,0 2px 8px #000a}
 html body #game .siege-deck .sg-place:focus-visible{outline:none}html body #game .siege-deck .sg-place:focus-visible>span{outline:2px solid #fff;outline-offset:2px}
 @media(hover:hover){html body #game .siege-deck .sg-place:hover>span{border-color:#fff3c4;background:rgba(74,55,24,.96)}}

@@ -40,6 +40,15 @@ export const ROUGH_PENALTY = { cav: 0.25, lightcav: 0.2, elephant: 0.2, armor: 0
  *  behind (index = ages behind). Troops from before firearms can barely harm armour. Counters: research,
  *  unit upgrades, newer recruits, allies, walls and defensive ground, generals and support. */
 export const OVERMATCH = { byGap: [1, 0.85, 0.65, 0.45, 0.3, 0.2, 0.14, 0.1], prefirearmEraIndex: 4, prefirearmVsArmor: 0.5 };
+/** Fortifications age too (23 Dec 2026). `builtFor` is the age index each wall level was designed for (index = wall level);
+ *  `byGap` is the share of its protection left against weapons that many ages later. Only firearms and later weapons
+ *  outdate a wall: a medieval castle keeps its full strength against everything of its own time and before. Tanks,
+ *  walkers and heavy siege guns from the Industrial Era on count as one age later still. Below `overrun` a wall no
+ *  longer stops an army: there is no siege, only the garrison to beat. */
+export const WALL_AGE = { builtFor: [0, 2, 2, 2, 3, 4, 5, 6, 7], byGap: [1, 0.8, 0.35, 0.1, 0], firearmsEraIndex: 4, heavyEraIndex: 5, heavySiege: 14, tankAsEngine: 0.5, overrun: 0.25 };
+/** Radar gives warning, not victory: the share of a city's air-defence bonus that counts in a fighter battle between two
+ *  bases, and the luck of the day for each side. Over its own city the full bonus still applies. */
+export const AIR_DUEL = { radarShare: 0.3, luck: [0.8, 1.2] };
 /** Support units fight at a fraction of their strength; their effects reach `cover` line units each. */
 export const SUPPORT = { combatShare: 0.3 };
 
@@ -111,7 +120,7 @@ export const NEW_UNITS = [
   U('composite_archers', 'Composite Archers', 'composite_bow', 'ranged', 5, 5, 1, { gold: 32, wood: 18 }, { ranged: true, years: 8, text: 'Recurved bows of horn and sinew: archers with real reach.' }),
   U('hoplites', 'Hoplites', 'phalanx', 'spear', 6, 8, 1, { gold: 42, stone: 6 }, { years: 8, text: 'Bronze-armoured spearmen in a shield wall.' }),
   // Iron
-  U('horse_archers', 'Horse Archers', 'horse_archery', 'lightcav', 8, 4, 2, { gold: 70 }, { mounted: true, ranged: true, years: 6, upkeep: { gold: 0.6, food: 0.25 }, text: 'Shoot and ride away. Bleed slow infantry dry.' }),
+  U('horse_archers', 'Horse Archers', 'horse_archery', 'lightcav', 8, 4, 2, { gold: 54 }, { mounted: true, ranged: true, years: 6, upkeep: { gold: 0.6, food: 0.25 }, text: 'Shoot and ride away. Bleed slow infantry dry.' }),
   U('war_elephants', 'War Elephants', 'war_elephants', 'elephant', 13, 10, 1, { gold: 120, food: 40 }, { mounted: true, years: 6, upkeep: { gold: 0.9, food: 0.6 }, text: 'Living siege towers. Terrify men and horses alike.' }),
   U('legionaries', 'Legionaries', 'legions', 'inf', 10, 9, 1, { gold: 62, stone: 12 }, { years: 5, text: 'Drilled professional heavy infantry.' }),
   U('siege_engineers', 'Siege Engineers', 'military_engineering', 'support', 1, 2, 1, { gold: 55, wood: 30 }, { years: 5, support: { siegePct: 40, defensePct: 5 }, cover: 6, text: 'Rams, ladders and mines: sieges go faster and storms succeed more often.' }),
@@ -133,7 +142,7 @@ export const NEW_UNITS = [
   U('cavalry_division', 'Cavalry Division', 'rifling', 'cav', 18, 13, 2, { gold: 150 }, { mounted: true, years: 2, men: 10000, upkeep: { gold: 1.1, food: 0.4 }, text: 'The last horsemen: fast, but helpless against machine guns.' }),
   U('submarine', 'Submarine', 'submarines', 'naval', 34, 14, 4, { gold: 260, stone: 80 }, { naval: true, needsHarbor: true, manpower: 0.25, years: 2, men: 500, upkeep: { gold: 1.6 }, text: 'Hunts warships and merchantmen unseen. Needs a Harbor.' }),
   // Modern
-  U('attack_helicopter', 'Attack Helicopters', 'helicopters', 'gunship', 58, 30, 4, { gold: 420, stone: 60 }, { years: 2, men: 1000, upkeep: { gold: 2.8 }, text: 'Tank-killers that hover over the battlefield.' }),
+  U('attack_helicopter', 'Attack Helicopters', 'helicopters', 'gunship', 58, 30, 4, { gold: 350, stone: 60 }, { years: 2, men: 1000, upkeep: { gold: 2.8 }, text: 'Tank-killers that hover over the battlefield.' }),
   U('sp_artillery', 'Self-Propelled Artillery', 'combined_arms', 'art', 55, 28, 2, { gold: 380, stone: 90 }, { years: 2, men: 3000, siege: 4, support: { attackPct: 15 }, cover: 8, text: 'Armoured guns that keep pace with the tanks.' }),
   U('atgm_team', 'Missile Anti-Tank Battalion', 'guided_missiles', 'at', 50, 52, 2, { gold: 320, stone: 50 }, { years: 2, men: 3000, text: 'Guided missiles designed to defeat tanks.' }),
   U('sam_battery', 'SAM Battery', 'guided_missiles', 'aa', 18, 38, 2, { gold: 360, stone: 60 }, { years: 2, men: 1000, support: { airDefPct: 100 }, cover: 10, text: 'Missiles that protect nearby troops from enemy aircraft.' }),

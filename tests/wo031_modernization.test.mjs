@@ -68,7 +68,10 @@ test('WO031: strength uses national refits on the correct class, never soldiers 
  const units=[['main_battle_tank',{},'armor_radio',1.08],['artillery_corps',{},'art_rifled',1.10],['fighter_wing',{air:true},'air_droptanks',1.10],['fleet_carrier_i',{naval:true},'naval_firecontrol',1.10]];
  const infantry=strength('rifle_division'),support=strength('machine_gun_company');
  for(const [unit,opts,refit,ratio] of units){
-   const before=strength(unit,opts);assert.ok(before>0,unit);assert.ok(applyModernization(s,id,refit));near(strength(unit,opts)/before,ratio);
+   const before=strength(unit,opts);assert.ok(before>0,unit);assert.ok(applyModernization(s,id,refit));const gain=strength(unit,opts)/before;
+   // at sea a fleet fights with the mean of attack and defence, so an attack refit counts for its share of the two, whoever sailed in
+   if(opts.naval){assert.ok(gain>1+(ratio-1)*.5&&gain<ratio,`${gain}`);near(strength(unit,{...opts,attacking:false}),strength(unit,opts));}
+   else near(gain,ratio);
  }
  near(strength('rifle_division'),infantry);near(strength('machine_gun_company'),support);
  assert.equal(modernizationEffects(s,id).armor.atkPct,8);

@@ -270,7 +270,7 @@ try{
       assert.ok(await page.locator('#sheet-b [data-a="order"]').count() > 0);
     }
     await page.locator('#sheet-b [data-a="realm-sub"][data-sub="overview"]').click();
-    assert.ok(await page.locator('#sheet-b .phase8-economy-head [data-a="open-ledger"]').isVisible());
+    assert.ok(await page.locator('#sheet-b .phase8-economy-head [data-a="open-ledger"][data-ltab="resources"]').isVisible());
     for (const res of ['manpower','influence']) {
       const btn=page.locator('#sheet-b .kv [data-a="resource-details"][data-res="'+res+'"]');
       assert.ok(await btn.isVisible());
@@ -279,7 +279,7 @@ try{
     await page.locator('[data-sub="stability"]').click();
     assert.match(await page.locator('#sheet-b').innerText(), /GOVERNING CAPACITY/);
     await page.locator('[data-sub="overview"]').click();
-    await page.locator('[data-a="open-ledger"]').click();
+    await page.locator('#sheet-b .phase8-economy-head [data-a="open-ledger"][data-ltab="resources"]').click();
     await page.locator('.modal [data-treasury-rate="land"]').selectOption('90');
     assert.match(await page.locator('.modal .card').innerText(), /50% → 90%/);
     await page.locator('.modal [data-a="cancel"]').click();

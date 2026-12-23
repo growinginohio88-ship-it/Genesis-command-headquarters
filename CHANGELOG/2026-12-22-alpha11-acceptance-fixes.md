@@ -79,5 +79,20 @@ Medieval walls keep their strength. Armies with siege weapons get three assault 
 ## Leftover map spots
 No territory is added. Countries without a territory of their own are joined whole to one neighbour instead of being split: Rwanda and Burundi, Gambia and Guinea-Bissau, El Salvador, Belize, Panama, Slovenia, Montenegro and Kosovo. Seventeen towns that stood across a border are back in their own country.
 
+## Even battles, obsolescence and costs
+- Sea: both fleets now fight with the mean of their attack and defence, tactics included. Before, the attacker won every even sea battle up to the Renaissance and the defender every one in the Industrial and Modern ages.
+- Air: a radar station gives a small edge instead of deciding every even fight, and each fight has some luck.
+- Walls and field works belong to an age. Firearms wear down older walls and tanks or heavy guns drive through them. Medieval and earlier weapons are not affected.
+- A nation's own version of a unit stops being trained two ages later: no spearmen beside tanks.
+- Seventeen unit prices follow what the unit is worth in battle.
+- Cannon, Hover Tank and Assault Walker drew about half the yearly pay of units at their price. They now pay the common rate.
+- The garrison screen and map name the higher walls (Star Fort, Fortified Line, Shield Generator) and say when walls are ageing.
+- The battle lab's siege uses walls of its own age.
+- Fronts now count siege weapons when they weigh an attack on a city, as the battle itself always did. Before, computer armies stood still beside cities they could take, and the player was shown odds that were too low.
+- Siege screen: the names of the works on the map are light again instead of black on dark. The Battle Lab page loads the siege and front styles.
+
 ## Known and not changed
-- Unit prices and strengths, sea and air battle odds, and the length of a full game are as they were. The balance report lists them.
+- The length of a full game is as it was.
+- Army-pay discounts are still added together and can pass 100% in the Modern and Future ages. This waits for the CEO's choice.
+- Many wars from the 2000 start still end without gains: a computer nation holds its whole front when the enemy is stronger overall, even where the border city is weak. This waits for the CEO's choice.
+- Newer units often need no strategic resource where the older unit of the same kind does.
