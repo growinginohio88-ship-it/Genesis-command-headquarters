@@ -182,7 +182,7 @@ class SafetyAdvisor(private val taxonomy: TaxonomyRepository, private val safety
             )
             HazardStatus.NO_HAZARD_FOUND_IN_REVIEWED_SOURCES -> out += SafetyNotice(
                 NoticeLevel.CAUTION, NoticeKind.NO_HAZARD_FOUND_IS_NOT_SAFE,
-                "The sources reviewed list no hazards for $name. That does not mean it is safe to eat or handle.", id,
+                "The sources reviewed list no hazards for $name. That does not mean it is safe. Avoid eating or handling it based on this result.", id,
             )
             HazardStatus.DOCUMENTED_HAZARDS -> for (h in p!!.hazards) {
                 val level = if (h.severity.rank >= Severity.SEVERE.rank) NoticeLevel.CRITICAL else NoticeLevel.WARNING
@@ -251,7 +251,7 @@ class SafetyAdvisor(private val taxonomy: TaxonomyRepository, private val safety
 
     private fun doNotConsume() = SafetyNotice(
         NoticeLevel.CAUTION, NoticeKind.DO_NOT_CONSUME_ON_APP_ID,
-        "Plant Recon cannot tell you whether anything is safe to eat, touch or use as medicine.",
+        "Do not rely on Plant Recon to decide what to eat, touch or use as medicine.",
     )
 
     private fun sort(list: List<SafetyNotice>) = list.sortedBy { it.level.ordinal }

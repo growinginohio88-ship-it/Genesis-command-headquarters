@@ -1,0 +1,45 @@
+name: Plant Recon packed model evaluation (13-bit weights)
+on:
+  push:
+    branches: [plant-recon/opt-followup-1222]
+    paths: ['.github/workflows/plant-recon-transport.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet "ai-edge-quantizer==0.9.0" "ai-edge-litert==2.2.0" numpy pillow psutil
+      - name: Recipe matching and precedence tests
+        run: python -u projects/PLANT_RECON/training/test_compression_recipe.py
+        working-directory: .
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-research-model-bundle
+          path: model
+          run-id: 51019384444
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-compression-binaries
+          path: half
+          run-id: 51205076558
+          github-token: ${{ github.token }}
+      - run: python -m unittest discover -s projects/PLANT_RECON/training -p test_pack_weights.py
+      - run: python -u projects/PLANT_RECON/training/benchmark_transport.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opt-007-transport-research
+          path: results

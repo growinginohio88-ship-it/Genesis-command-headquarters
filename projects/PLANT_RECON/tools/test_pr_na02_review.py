@@ -1,3 +1,4 @@
+import hashlib
 import csv, http.client, io, json, tempfile, threading, unittest
 from pathlib import Path
 from http.server import ThreadingHTTPServer
@@ -11,7 +12,12 @@ def store_with(rows):
         for pid,name,sha in rows:
             w.writerow({"photo_id":pid,"scientific_name":name,"license":"CC0-1.0","attribution":"<b>x</b>","observer_candidate":"x","source":"javascript:alert(1)","sha256":sha,"dhash":"0"*16,
                         "specimen_type":"live_unconfirmed","organs":"leaf","proposed_split":"train","training_approved":"false"})
-            b=io.BytesIO(); Image.new("RGB",(10,10)).save(b,"JPEG"); (src/"originals"/(sha+".jpg")).write_bytes(b.getvalue())
+            b=io.BytesIO(); Image.new("RGB",(10,10),color=(ord(pid[-1]),0,0)).save(b,"JPEG")
+            (src/"originals"/(sha+".jpg")).write_bytes(b.getvalue())
+            with (src/"verified.jsonl").open("a",encoding="utf-8") as log:
+                log.write(json.dumps(dict(photo_id=pid, scientific_name=name, sha256=sha,
+                    source="javascript:alert(1)", status="original_verified_pending_review",
+                    stored="derivative", stored_sha256=hashlib.sha256(b.getvalue()).hexdigest()))+"\n")
     return s
 class Review(unittest.TestCase):
     def setUp(self):
@@ -20,17 +26,37 @@ class Review(unittest.TestCase):
         self.dec=self.s/"review"/"review_decisions.csv"
         self.srv=ThreadingHTTPServer(("127.0.0.1",0),rv.make_handler(items,by,self.dec,{},"Tester",threading.Lock(),[]))
         self.port=self.srv.server_port; threading.Thread(target=self.srv.serve_forever,daemon=True).start()
-    def tearDown(self): self.srv.shutdown()
+    def tearDown(self): self.srv.shutdown(); self.srv.server_close()
     def req(self,method,path,body=None,host=None,origin=None):
         c=http.client.HTTPConnection("127.0.0.1",self.port); h={"Host":host or f"127.0.0.1:{self.port}"}
         if body is not None: h["Content-Type"]="application/json"
         if origin: h["Origin"]=origin
         c.request(method,path,json.dumps(body) if body is not None else None,h); r=c.getresponse(); return r.status,r.read()
+    def test_unbound_proof_and_changed_bytes_are_held(self):
+        src=self.s/"runs"/"r1"/"gbif"
+        proof=src/"verified.jsonl"
+        proof.write_text(proof.read_text().replace("Quercus alba","Other name"))
+        self.assertEqual(len(rv.load_items(self.s)),1)
+        (src/"originals"/("a"*64+".jpg")).write_bytes(b"changed")
+        self.assertEqual(self.req("GET","/img/"+"a"*64)[0],409)
+        self.assertEqual(self.req("POST","/api/decide",{"sha256":"a"*64,"decision":"approve"})[0],409)
+        self.assertFalse(self.dec.exists())
+
+    def test_conflicting_proofs_are_held(self):
+        log=self.s/"runs"/"r1"/"gbif"/"verified.jsonl"
+        row=json.loads(log.read_text().splitlines()[0])
+        row["stored_sha256"]="0"*64
+        with log.open("a") as f: f.write(json.dumps(row)+"\n")
+        self.assertEqual(len(rv.load_items(self.s)),1)
+
     def test_flow_and_csv(self):
         st,b=self.req("GET","/api/next"); it=json.loads(b)["item"]
         self.assertEqual(it["scientific_name"],"Quercus alba"); self.assertNotIn("<b>",it["attribution_html"]); self.assertEqual(it["source_safe"],"about:blank")
         self.assertEqual(self.req("POST","/api/decide",{"sha256":"a"*64,"decision":"approve"})[0],200)
-        rows=list(csv.DictReader(self.dec.open(encoding="utf-8")))
+        with self.dec.open(encoding="utf-8") as f: rows=list(csv.DictReader(f))
+        item=rv.load_items(self.s)[0]
+        self.assertTrue(rv.applies(rows[0],item))
+        self.assertFalse(rv.applies(rows[0],dict(item,stored_sha256="0"*64)))
         self.assertEqual((rows[0]["decision"],rows[0]["reviewer"]),("approve","Tester"))
     def test_specialist_cannot_be_approved(self):
         self.assertEqual(self.req("POST","/api/decide",{"sha256":"b"*64,"decision":"approve"})[0],409)

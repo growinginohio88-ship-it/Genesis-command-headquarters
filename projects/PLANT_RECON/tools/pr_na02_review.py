@@ -10,6 +10,7 @@ S skip, U undo last. Decisions are appended to <store>/review/review_decisions.c
 (one row per decision, newest row wins). Hazardous, lookalike and fungi photos are
 flagged for a specialist and cannot be approved here.
 """
+import hashlib
 import argparse, csv, datetime, html, json, mimetypes, re, threading, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -38,19 +39,80 @@ def requires_specialist(name, source_group, policy):
 
 FIELDS=["photo_id","sha256","scientific_name","decision","reason","reviewer","reviewed_at","source_run","specialist_required"]
 
-def load_items(store):
+def derivative_records(src):
+    records = {}
+    report = src / "verified.jsonl"
+    if not report.is_file():
+        return records
+    with report.open(encoding="utf-8") as stream:
+        for line in stream:
+            v = json.loads(line)
+            if (v.get("status") == "original_verified_pending_review"
+                    and v.get("stored") == "derivative"
+                    and re.fullmatch("[a-f0-9]{64}", v.get("stored_sha256") or "")):
+                key = tuple(str(v.get(k, "")) for k in ("sha256", "photo_id", "scientific_name", "source"))
+                records.setdefault(key, set()).add(v["stored_sha256"])
+    return records
+
+
+def read_photo(item):
+    try:
+        return Path(item["file"]).read_bytes()
+    except OSError:
+        return b""
+
+
+def verified_bytes(item):
+    data = read_photo(item)
+    if data and hashlib.sha256(data).hexdigest() == item["stored_sha256"]:
+        return data
+    return None
+
+
+def load_items(store, invalid=None):
+    if invalid is None:
+        invalid = {}
+    rejected = set()
     items=[]; seen=set(); policy=specialist_names()
     for man in sorted(store.glob("runs/*/*/stage3/proposed_manifest.csv")):
         src=man.parent.parent; run=src.parent.name
+        records = derivative_records(src)
         originals={p.stem:p for p in (src/"originals").glob("*")} if (src/"originals").exists() else {}
         with man.open(encoding="utf-8",newline="") as f:
             for r in csv.DictReader(f):
                 if r["sha256"] in seen or r["sha256"] not in originals: continue
-                seen.add(r["sha256"]); r["file"]=str(originals[r["sha256"]]); r["run"]=run+"/"+src.name
+                sha = r["sha256"]
+                r["file"] = str(originals[sha])
+                r["run"] = run + "/" + src.name
+                key = tuple(r[k] for k in ("sha256", "photo_id", "scientific_name", "source"))
+                proofs = records.get(key, set())
+                data = read_photo(r)
+                digest = hashlib.sha256(data).hexdigest()
+                if not data or (digest != sha and proofs != {digest}):
+                    rejected.add(sha)
+                    continue
+                r["stored_sha256"] = digest
+                r["storage"] = "original" if digest == sha else "derivative"
+                seen.add(sha)
                 r["specialist_required"]="yes" if requires_specialist(r["scientific_name"], src.name, policy) else "no"
                 items.append(r)
+    invalid["checksum_mismatch_or_unreadable"] = len(rejected - seen)
     items.sort(key=lambda r:(r["scientific_name"],r["sha256"]))
     return items
+def review_reason(item, decision):
+    if decision == "approve" and item["storage"] == "derivative":
+        return "approved derivative " + item["stored_sha256"]
+    return REASONS[decision]
+
+
+def applies(row, item):
+    return (row.get("photo_id") == item["photo_id"]
+            and row.get("source_run") == item["run"]
+            and row.get("scientific_name") == item["scientific_name"]
+            and (row.get("decision") != "approve"
+                 or row.get("reason") == review_reason(item, "approve")))
+
+
 def load_decisions(path):
     d={}
     if path.exists():
@@ -74,7 +136,7 @@ document.getElementById('p').textContent=cur.done+' reviewed, '+cur.left+' left'
 document.getElementById('d').innerHTML='Licence: <b>'+it.license+'</b><br>Credit: '+it.attribution_html+'<br>Organs: '+it.organs+'<br><a target=_blank rel=noopener href="'+it.source_safe+'">source page</a>';
 document.getElementById('s').textContent=it.specialist_required=='yes'?'Specialist species: approval here is disabled (hazardous or lookalike).':''}
 async function go(d){if(!cur||!cur.item)return;if(d=='approve'&&cur.item.specialist_required=='yes')return alert('Needs a specialist reviewer.');
-await fetch('/api/decide',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sha256:cur.item.sha256,decision:d})});load()}
+let response=await fetch('/api/decide',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sha256:cur.item.sha256,decision:d})});if(!response.ok)return alert("Decision was not saved. Check the file and reload.");load()}
 async function undo(){await fetch('/api/undo',{method:'POST'});load()}
 document.onkeydown=e=>{const m={a:'approve',w:'wrong',n:'notplant',q:'quality',d:'duplicate',l:'licence',s:'skip'};const k=e.key.toLowerCase();if(m[k])go(m[k]);if(k=='u')undo()};load()
 </script>"""
@@ -107,7 +169,10 @@ def make_handler(items,by_sha,dec_path,decisions,reviewer,lock,history):
                 return self.send(200,json.dumps(out))
             m=re.fullmatch(r"/img/([0-9a-f]{64})",path)
             if m and m.group(1) in by_sha:
-                f=Path(by_sha[m.group(1)]["file"]); return self.send(200,f.read_bytes(),mimetypes.guess_type(f.name)[0] or "image/jpeg")
+                item = by_sha[m.group(1)]
+                data = verified_bytes(item)
+                if data is None: return self.send(409, "changed image", "text/plain")
+                return self.send(200, data, mimetypes.guess_type(item["file"])[0] or "image/jpeg")
             self.send(404,"not found","text/plain")
         def do_POST(self):
             if not self.local_only(): return
@@ -120,7 +185,8 @@ def make_handler(items,by_sha,dec_path,decisions,reviewer,lock,history):
                 if sha not in by_sha or d not in REASONS: return self.send(400,'{"error":"bad request"}')
                 it=by_sha[sha]
                 if d=="approve" and it["specialist_required"]=="yes": return self.send(409,'{"error":"specialist required"}')
-                row={"photo_id":it["photo_id"],"sha256":sha,"scientific_name":it["scientific_name"],"decision":d,"reason":REASONS[d],"reviewer":reviewer,
+                if d=="approve" and verified_bytes(it) is None: return self.send(409,'{"error":"changed image"}')
+                row={"photo_id":it["photo_id"],"sha256":sha,"scientific_name":it["scientific_name"],"decision":d,"reason":review_reason(it,d),"reviewer":reviewer,
                      "reviewed_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"source_run":it["run"],"specialist_required":it["specialist_required"]}
                 with lock:
                     new=not dec_path.exists()
@@ -150,9 +216,11 @@ def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--store",type=Path,required=True); p.add_argument("--reviewer",required=True); p.add_argument("--port",type=int,default=8765)
     a=p.parse_args()
-    items=load_items(a.store); by_sha={r["sha256"]:r for r in items}
+    invalid = {}
+    items=load_items(a.store, invalid); by_sha={r["sha256"]:r for r in items}
+    print("Held out of review:",invalid)
     (a.store/"review").mkdir(exist_ok=True); dec=a.store/"review"/"review_decisions.csv"
-    decisions={k:v for k,v in load_decisions(dec).items() if v["decision"]!="undone"}
+    decisions={k:v for k,v in load_decisions(dec).items() if v["decision"]!="undone" and k in by_sha and applies(v,by_sha[k])}
     srv=ThreadingHTTPServer(("127.0.0.1",a.port),make_handler(items,by_sha,dec,decisions,a.reviewer.strip()[:80],threading.Lock(),[]))
     print(f"{len(items)} photos to review; {len(decisions)} already decided. Open http://127.0.0.1:{a.port}  (Ctrl+C to stop)")
     webbrowser.open(f"http://127.0.0.1:{a.port}"); srv.serve_forever()

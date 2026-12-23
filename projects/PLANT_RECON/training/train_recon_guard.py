@@ -61,9 +61,12 @@ def select_threshold(y, p, names):
         recall = m["hazard_catalog_flags"]["alert_rate"]
         other = m["other_catalog_targets_not_certified_safe"]["alert_rate"]
         non = m["non_target"]["alert_rate"]
+        unsupported = m["unsupported"]["alert_rate"]
+        if unsupported is None or unsupported > .10:
+            continue
         if recall is None or other is None or non is None or other > .10 or non > .01:
             continue
-        key = (recall, -other, -non, float(t))
+        key = (recall, -other, -unsupported, -non, float(t))
         if best is None or key > best[0]:
             best = (key, float(t))
     return None if best is None else best[1]
@@ -76,6 +79,7 @@ def main():
     a.add_argument("--registry", type=Path, required=True)
     a.add_argument("--out", type=Path, required=True)
     a.add_argument("--expected-shards", type=int, default=40)
+    a.add_argument("--tune", action="store_true")
     a = a.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     registry = json.loads(a.registry.read_text(encoding="utf-8"))
@@ -119,7 +123,7 @@ def main():
     rng = np.random.default_rng(20261222)
     selected = {}
     for (s, name), inds in sorted(buckets.items()):
-        cap = 4000 if name in SPECIAL else len(inds)
+        cap = (12000 if a.tune else 4000) if name in SPECIAL and (s == "train" or not a.tune) else len(inds)
         keep = rng.choice(inds, size=min(cap, len(inds)), replace=False)
         selected.update({int(i): (s, label_idx[name]) for i in keep})
     shards = sorted(a.shards.glob("**/shard_*.npz"))
@@ -161,12 +165,31 @@ def main():
         (a.out / "hazard_eval.json").write_text(json.dumps(report, indent=2))
         return
     scaler = StandardScaler().fit(X["train"])
-    clf = LogisticRegression(C=.5, max_iter=250, class_weight="balanced", random_state=7)
-    clf.fit(scaler.transform(X["train"]), Y["train"])
-    if not np.array_equal(clf.classes_, np.arange(len(names))):
-        raise ValueError("classifier label mismatch")
-    p_val = clf.predict_proba(scaler.transform(X["val"]))
-    threshold = select_threshold(Y["val"], p_val, names)
+    x_train = scaler.transform(X["train"])
+    x_val = scaler.transform(X["val"])
+    trials = []
+    best = None
+    for c in ((.01, .05, .15, .5) if a.tune else (.5,)):
+        model = LogisticRegression(C=c, max_iter=500, class_weight="balanced", random_state=7)
+        model.fit(x_train, Y["train"])
+        if not np.array_equal(model.classes_, np.arange(len(names))):
+            raise ValueError("classifier label mismatch")
+        prob = model.predict_proba(x_val)
+        t = select_threshold(Y["val"], prob, names)
+        trial = {"C": c, "threshold": t}
+        trials.append(trial)
+        if t is None:
+            continue
+        scores = metrics(Y["val"], prob, names, t)
+        trial["validation"] = scores
+        key = (scores["hazard_catalog_flags"]["alert_rate"],
+               -scores["other_catalog_targets_not_certified_safe"]["alert_rate"],
+               -scores["unsupported"]["alert_rate"], -scores["non_target"]["alert_rate"])
+        if best is None or key > best[0]:
+            best = (key, model, prob, t, c)
+    if best is None:
+        raise ValueError("No eligible validation threshold")
+    _, clf, p_val, threshold, selected_c = best
     # The test is never used to choose thresholds or weights.
     p_test = clf.predict_proba(scaler.transform(X["test"]))
     report = {"research_only": True, "shipping_allowed": False,
@@ -174,6 +197,7 @@ def main():
               "registry_version": registry["version"], "registry_sha256": hashlib.sha256(a.registry.read_bytes()).hexdigest(),
               "backbone_sha256": next(iter(versions)), "embedding_shards": len(shards),
               "labels": names, "missing_labels": missing, "counts": {s: len(Y[s]) for s in SPLITS},
+              "validation_trials": trials, "selected_C": selected_c,
               "threshold": threshold, "validation": None, "held_out_test": None,
               "limitations": ["Registry labels are source-cited and not expert-reviewed.",
                   "Other catalog taxa are not certified safe; unsupported taxa may include dangerous plants.",

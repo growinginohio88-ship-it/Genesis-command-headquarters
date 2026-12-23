@@ -12,6 +12,8 @@ COLS = int(360 / CELL_DEG)
 
 
 def cell_of(lat, lon):
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise ValueError("invalid coordinates")
     row = min(ROWS - 1, max(0, int((lat + 90.0) // CELL_DEG)))
     col = min(COLS - 1, max(0, int((lon + 180.0) // CELL_DEG)))
     return row * COLS + col
@@ -81,4 +83,5 @@ def build_presence(manifest, classes, min_count=2):
         counts = train_presence_counts(manifest, classes)
         if any(counts[ci] for ci in range(len(classes))):
             return _presence_from_counts(counts, len(classes), min_count)
-    return build_presence_from_geo_counts(manifest, classes, min_count)
+    # Never fall back to historical counts when training locations are unavailable.
+    return None
