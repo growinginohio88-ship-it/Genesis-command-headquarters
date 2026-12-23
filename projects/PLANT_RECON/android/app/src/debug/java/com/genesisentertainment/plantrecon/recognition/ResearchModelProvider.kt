@@ -61,10 +61,12 @@ object ResearchModelProvider {
                 gate.close()
                 throw e
             }
-            GuardedRecognizer(
-                ResearchRecognizer(EngineRecognizer.create(ModelLoadResult.Ready(LoadedModel(manifest, labels, runtime, gate, support, geo)), taxonomy, taxonomy)),
+            // Let Guard inspect every original candidate and withhold conflicts before
+            // the research UI converts an eligible answer into a comparison.
+            ResearchRecognizer(GuardedRecognizer(
+                EngineRecognizer.create(ModelLoadResult.Ready(LoadedModel(manifest, labels, runtime, gate, support, geo)), taxonomy, taxonomy),
                 ReconGuard(taxonomy, taxonomy),
-            )
+            ))
         }.onFailure { android.util.Log.w("PlantRecon", "Genesis research model refused: ${it.message}") }.getOrNull()
     }
 
@@ -121,11 +123,12 @@ internal class ResearchRecognizer(private val delegate: BotanicalRecognizer) : B
         compare(delegate.quickScan(image, regionCode, location))
     override fun deepScan(bundle: EvidenceBundle): ScanReport = compare(delegate.deepScan(bundle))
     private fun compare(report: ScanReport): ScanReport {
-        // Every positive output remains an unconfirmed comparison; the Journal only accepts
-        // Identified/GroupLevel from a validated production model.
+        // Only the primary species that passed the model policy AND Guard may be
+        // compared. Group contributors and inconclusive possibilities are not species answers.
+        // Preserve all safety notices, even when no comparison is shown.
         val outcome = when (val result = report.outcome) {
-            is RecognitionOutcome.Identified -> RecognitionOutcome.Inconclusive(listOf(result.primary) + result.alternatives)
-            is RecognitionOutcome.GroupLevel -> RecognitionOutcome.Inconclusive(result.contributors)
+            is RecognitionOutcome.Identified -> RecognitionOutcome.Inconclusive(listOf(result.primary))
+            is RecognitionOutcome.GroupLevel, is RecognitionOutcome.Inconclusive -> RecognitionOutcome.Inconclusive(emptyList())
             else -> result
         }
         return report.copy(outcome = outcome, model = modelInfo,
