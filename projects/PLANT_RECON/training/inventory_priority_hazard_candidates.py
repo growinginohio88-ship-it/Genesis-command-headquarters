@@ -4,8 +4,7 @@ No photographs, identities, exact locations or observation IDs in output; no rig
 import argparse,csv,hashlib,json,time
 from pathlib import Path
 from collect_dangerous_holdout import fetch_json,first_licensed_photo,observation_coords
-from audit_severe_hazard_priority import priority
-from evaluate_preserved_hazard_alerts import one
+from audit_severe_hazard_priority import one
 import inat_manifest
 def main():
     p=argparse.ArgumentParser()
