@@ -44,6 +44,9 @@ class CompressionRecipeTest(unittest.TestCase):
         self.assertEqual("mlp", cb.classify_fc(mlp))
         self.assertEqual("classifier", cb.classify_fc(head))
         self.assertEqual("attention", cb.classify_fc(attn))
+        late = {"output_name": "NestedTensorBlock_7/Linear_fc2", "weight": {"name": "w", "shape": [384, 1536]}}
+        self.assertEqual(7, cb.block_index(late))
+        self.assertTrue(cb.is_mlp_fc2(late))
 
 
 @unittest.skipUnless(

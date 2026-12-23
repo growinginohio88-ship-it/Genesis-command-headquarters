@@ -175,7 +175,6 @@ def inspect_model(path):
 def classify_fc(op):
     weight = op.get("weight") or {}
     shape = sorted(weight.get("shape") or [])
-    out_shape = None
     name = (op.get("output_name") or "") + " " + (weight.get("name") or "")
     if shape == MLP_WEIGHT_SHAPE:
         return "mlp"
@@ -186,14 +185,36 @@ def classify_fc(op):
     return "other_fc"
 
 
+def block_index(op):
+    match = re.search(r"NestedTensorBlock_(\d+)", op.get("output_name") or "")
+    return int(match.group(1)) if match else None
+
+
+def is_mlp_fc2(op):
+    return "Linear_fc2" in (op.get("output_name") or "")
+
+
 def select_scopes(inventory, variant):
     selected = []
     for op in inventory["fully_connected"]:
         kind = classify_fc(op)
         take = False
-        if variant in ("mixed_mlp_weight", "mixed_mlp_dynamic", "mixed_mlp_head_weight") and kind == "mlp":
+        if variant in (
+            "mixed_mlp_weight",
+            "mixed_mlp_dynamic",
+            "mixed_mlp_mse",
+            "mixed_mlp_head_weight",
+        ) and kind == "mlp":
             take = True
         if variant == "mixed_mlp_head_weight" and kind == "classifier":
+            take = True
+        if variant == "mixed_mlp_late_weight" and kind == "mlp" and (block_index(op) or -1) >= 6:
+            take = True
+        if variant == "mixed_mlp_midlate_weight" and kind == "mlp" and (block_index(op) or -1) >= 4:
+            take = True
+        if variant == "mixed_fc2_weight" and kind == "mlp" and is_mlp_fc2(op):
+            take = True
+        if variant == "mixed_classifier_weight" and kind == "classifier":
             take = True
         if take:
             selected.append(op)
@@ -239,7 +260,8 @@ def build_recipe(source, variant):
                 algorithm_key=AlgorithmName.FLOAT_CASTING,
             )
             adder = probe.add_dynamic_config if variant.endswith("_dynamic") else probe.add_weight_only_config
-            adder(regex=regex, operation_name=qtyping.TFLOperationName.FULLY_CONNECTED, num_bits=8)
+            algo = AlgorithmName.MSE if variant.endswith("_mse") else AlgorithmName.MIN_MAX_UNIFORM_QUANT
+            adder(regex=regex, operation_name=qtyping.TFLOperationName.FULLY_CONNECTED, num_bits=8, algorithm_key=algo)
             algorithm, config = probe.get_quantization_configs(
                 qtyping.TFLOperationName.FULLY_CONNECTED, op["scope"]
             )
@@ -247,7 +269,8 @@ def build_recipe(source, variant):
             if algorithm == AlgorithmName.FLOAT_CASTING or bits != 8:
                 raise RuntimeError(f"Selective INT8 did not bind to scope {op['scope']}")
         adder = rm.add_dynamic_config if variant.endswith("_dynamic") else rm.add_weight_only_config
-        adder(regex=regex, operation_name=qtyping.TFLOperationName.FULLY_CONNECTED, num_bits=8)
+        algo = AlgorithmName.MSE if variant.endswith("_mse") else AlgorithmName.MIN_MAX_UNIFORM_QUANT
+        adder(regex=regex, operation_name=qtyping.TFLOperationName.FULLY_CONNECTED, num_bits=8, algorithm_key=algo)
     return rm.get_quantization_recipe(), {
         "matched_ops": len(selected),
         "matched_weights": sum(int(np.prod(op["weight"]["shape"])) for op in selected),
@@ -514,7 +537,17 @@ def main():
             "variants": {},
         }
         variants = (
-            ("fp16", "mixed_mlp_weight", "mixed_mlp_dynamic", "mixed_mlp_head_weight")
+            (
+                "fp16",
+                "mixed_mlp_weight",
+                "mixed_mlp_dynamic",
+                "mixed_mlp_mse",
+                "mixed_mlp_head_weight",
+                "mixed_mlp_late_weight",
+                "mixed_mlp_midlate_weight",
+                "mixed_fc2_weight",
+                "mixed_classifier_weight",
+            )
             if tag == "species" else ("fp16",)
         )
         fp16_bytes = None
