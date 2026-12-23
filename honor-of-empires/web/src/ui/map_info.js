@@ -1,7 +1,7 @@
 /* Core Build 0.32: map pop-ups — tap a city, a work, a camp or a battle on the map to see its art and what it does.
  * Numbers come from the economy itself: a building's share is the territory's yield with it minus without it. */
 import { townSites, townAt, TOWN_FOCI, TOWN_LEVELS } from '../sim/towns.js';
-import { territoryYield, cityLevelInfo, wallAgeNote } from '../sim/effects.js';
+import { territoryYield, cityLevelInfo, wallAgeNote, folkScale } from '../sim/effects.js';
 import { yearsPerTurn } from '../sim/util.js';
 import { BUILDING_BY_ID, ERA_BY_ID, UNIT_BY_ID, RAIL, ROAD } from '../data/rules.js';
 import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
@@ -9,6 +9,8 @@ import { MEGAPROJECT_BY_ID } from '../data/future.js';
 import { MAP } from '../sim/world.js';
 import { LANDMARK_TYPES } from '../data/landmarks.js';
 
+/** Thousands of people, as every other screen shows them. */
+const people = (k) => k >= 1000 ? `${(k / 1000).toFixed(1)}M` : `${Math.round(k * 10) / 10}k`;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const RES = [['food', 'food'], ['wood', 'wood'], ['stone', 'stone'], ['gold', 'gold'], ['research', 'research'], ['influence', 'influence'], ['manpower', 'manpower']];
 const fmt = (v) => { const a = Math.abs(v); return (v >= 0 ? '+' : '−') + (a >= 10 ? Math.round(a) : Math.round(a * 10) / 10); };
@@ -73,7 +75,7 @@ export function mapInfo(st, hit) {
       if (city.ruins) return { title: `Ruins of ${esc(city.name)}`, sub: where, rows: [['State', 'Burned to the ground']], note: 'Nothing is produced here until the city is rebuilt.', tid };
       const lv = cityLevelInfo(city.level);
       const t = st.territories[tid];
-      rows.push(['Population', `${Math.round(t.pop * 10) / 10}k`]);
+      rows.push(['Population', people(t.pop * folkScale(st, t, st.civilizations[t.owner] ? t.owner : st.playerCivilizationId))]);
       try {
         const y = yieldPerTurn(st, tid);
         rows.push(['Food / turn', `${fmt(y.food)} grown, ${fmt(y.foodNet)} spare`]);

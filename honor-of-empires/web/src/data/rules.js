@@ -52,7 +52,7 @@ export const ERAS = [
     { name: 'Vassals & Marriages', tech: 'feudalism', text: 'Demand vassalage from a beaten foe (tribute, and they fight beside you); seal friendships with royal marriages.' },
   ] },
   { id: 'renaissance', name: 'Renaissance', yearsPerTurn: 1, calendarYears: 3, startYear: 1450, index: 4, systems: [
-    { name: 'Artillery Bombardment', tech: 'gunpowder', text: 'Armies with cannon can bombard the next territory from the map: walls, earthworks and troops all suffer before a man marches.' },
+    { name: 'Artillery Bombardment', tech: 'gunpowder', text: 'Armies with cannon can bombard the next territory from the map: walls, earthworks and troops all suffer before a man marches. Each age brings new guns that hit harder, and from the Modern Era they reach further.' },
     { name: 'Ocean Navigation', tech: 'ocean_navigation', text: 'Ships and troops cross the open ocean (deep-sea zones). Galleons rule the waves; voyages reach farther.' },
     { name: 'Colonies', tech: 'cartography', text: 'Send colonists from your ports to unclaimed coasts across the sea. Colonies ship colonial goods home; a large colony can be chartered as a colonial nation — your vassal, until it seeks independence.' },
   ] },
@@ -61,7 +61,7 @@ export const ERAS = [
     { name: 'Factories', tech: 'industrialization', text: 'Factories pour out gold, materials and research and speed every building and regiment in their city.' },
     { name: 'Trench Warfare', tech: 'trench_warfare', arrives: true, text: 'Build trenches, up to three levels deep, and set armies along a border as a trench line. A trench line only defends.' },
     { name: 'Fronts & Army Groups', tech: 'mechanized_warfare', arrives: true, text: 'Group armies into a front against one enemy. On HOLD they spread along the border where the threat is greatest; FALL BACK gives up the border and holds the land behind it. Trenches and other defences can be built along the whole front.' },
-    { name: 'Total War', tech: 'total_war', arrives: true, text: 'Fronts go on the offensive: pick an objective, ADVANCE where the odds are good, or SPEARHEAD with your fastest divisions. Mass mobilisation puts millions under arms: divisions of ten thousand, armour, artillery and air wings.' },
+    { name: 'Total War', tech: 'total_war', arrives: true, text: 'Fronts go on the offensive: pick an objective and hold while the staff plan grows, then ADVANCE where the odds are good, or SPEARHEAD with your fastest divisions. Mass mobilisation puts millions under arms: divisions of ten thousand, armour, artillery and air wings.' },
   ] },
   { id: 'modern', name: 'Modern Era', yearsPerTurn: 1, calendarYears: 1.2, startYear: 1945, index: 6, systems: [
     { name: 'Air Power', tech: 'jet_engines', text: 'Fighter wings based in your cities and armies win the skies within their range: the side with air superiority fights harder below it. Bombers strike enemy cities in range; fighters and radar intercept them.' },

@@ -22,12 +22,13 @@ import { scaledTraitEffects } from './great_people.js';
 import { POP_SCALE, MOBILISABLE } from '../data/expansion_11.js';
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr } from './world.js';
+import { civPace } from './util.js';
 import { MAP_WIDTH } from '../data/map_data.js';
 import { SPACE_BODY_BY_ID, MEGAPROJECT_BY_ID, FUTURE_TECH, DOOM } from '../data/future.js';
 import { TECHS, ERAS } from '../data/rules.js';
 const ERA_INDEX = Object.fromEntries(ERAS.map(e => [e.id, e.index]));
 import { COUNTER, ROUGH, ROUGH_PENALTY, SUPPORT, OVERMATCH, WALL_AGE } from '../data/combat.js';
-import { STRATEGIC, STRATEGIC_BY_ID, RES, depositsOf } from '../data/resources.js';
+import { STRATEGIC, STRATEGIC_BY_ID, RES, depositsOf, EXTRACTION_COST } from '../data/resources.js';
 import { transformationEffects, uniqueUnitFor } from './transform.js';
 import { wonderEffects } from './wonders.js';
 import { eventEffects } from './events.js';
@@ -466,6 +467,16 @@ function computeRealmYield(state, civId) {
   for(const e of state.space?.[civId]?.expeditions||[])addUpkeep(tot,{[e.unitId]:e.count},upkeepMult);
   // Procurement leakage is a financial cost, not additional biological food consumption.
   tot.upkeepGold *= 1+integrity.military;
+  // Mines and wells: wages, pit props and machines, a fixed sum each turn for every deposit with its works.
+  const known = r => knows(state, civId, r.reveal), perYear = 1 / Math.max(0.01, civPace(state, civId));
+  for (const t of ownedLand(state, civId)) {
+    const city = state.cities[t.id]; if (!city || city.ruins) continue;
+    for (const id of depositsOf(terr(t.id))) {
+      const run = EXTRACTION_COST[id]?.run, r = STRATEGIC_BY_ID[id]; if (!run || !city.buildings.includes(r.extract) || !known(r)) continue;
+      tot.worksGold = (tot.worksGold || 0) + (run.gold || 0) * perYear; tot.wood -= (run.wood || 0) * perYear; tot.stone -= (run.stone || 0) * perYear;
+    }
+  }
+  tot.upkeepGold += tot.worksGold || 0;
   // Spending programmes are paid like upkeep, as a share of income (sim/spending.js).
   if (_civ?.programmes) { tot.programmeGold = Math.max(0, tot.gold) * programmeShare(_civ); tot.upkeepGold += tot.programmeGold; }
   return tot;
@@ -517,7 +528,7 @@ export function faithUnrest(state, civId, cm = civMods(state, civId)) {
 /** Strategic resources (0.11): per-turn income from revealed deposits (doubled by their extraction building),
  *  the Moon's helium-3, storage caps, and fuel burned by engines and buildings. */
 export function strategicIncome(state, civId) {
-  const out = {}; const deposits = {};
+  const out = {}; const deposits = {}; const works = {};
   for (const r of STRATEGIC) { out[r.id] = 0; deposits[r.id] = 0; }
   const known = (r) => knows(state, civId, r.reveal);
   for (const t of ownedLand(state,civId)) {
@@ -527,6 +538,7 @@ export function strategicIncome(state, civId) {
       deposits[id]++;
       const ext = city && !city.ruins && city.buildings.includes(r.extract);
       out[id] += RES.perDeposit * (ext ? RES.extractMult : 1) * ((t.integration ?? 100) >= 50 ? 1 : 0.5);
+      if (ext) for (const [k, v] of Object.entries(EXTRACTION_COST[id]?.run || {})) works[k] = (works[k] || 0) + v;
     }
     // plants that make strategic resources (synthetic fuel, breeder reactors, helium refineries); idle if starved of their own fuel
     if (city && !city.ruins) for (const b of city.buildings) {
@@ -551,7 +563,7 @@ export function strategicIncome(state, civId) {
   let extraCap = 0;
   for (const c of ownedCities(state,civId)) if (!c.ruins) for (const b of c.buildings) extraCap += BUILDING_BY_ID[b]?.effects?.fuelCap || 0;
   const cap = Object.fromEntries(STRATEGIC.map(r => [r.id, RES.capBase + RES.capPerDeposit * deposits[r.id] + extraCap]));
-  return { income: out, deposits, burn, cap, revealed: STRATEGIC.filter(known).map(r => r.id) };
+  return { income: out, deposits, burn, cap, works, revealed: STRATEGIC.filter(known).map(r => r.id) };
 }
 /** Share of each combat role in a force (by unit count; support, ships and aircraft excluded). */
 export function roleShares(units) {

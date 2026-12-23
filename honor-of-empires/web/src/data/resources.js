@@ -67,8 +67,19 @@ export const BUILDING_RES = {
   nuclear_plant: { uranium: 6 }, fusion_reactor: { helium3: 4 }, antimatter_reactor: { helium3: 6 },
 };
 export const BUILDING_FUEL = { factory: { coal: 0.4 }, refinery: {}, nuclear_plant: { uranium: 0.15 }, fusion_reactor: { helium3: 0.15 }, antimatter_reactor: { helium3: 0.2 } };
+/** What a resource takes in the common materials of its age. The rarer and deeper it lies, the more:
+ *  open  added to the price of the works (mine, stud farm, refinery) for every known deposit of the land;
+ *  run   paid every turn for each deposit that has its works: wages, pit props, machines. A deposit without works is
+ *        only gathered by hand, at half the yield and no cost. Always well under the import price of 4 gold a unit. */
+export const EXTRACTION_COST = {
+  iron: { open: { wood: 20, stone: 20, gold: 20 }, run: {} },
+  saltpetre: { open: { wood: 20, stone: 20, gold: 60 }, run: { gold: 1 } },
+  coal: { open: { wood: 40, stone: 60, gold: 120, iron: 2 }, run: { gold: 2, wood: 0.2 } },
+  oil: { open: { iron: 6 }, run: { gold: 5, stone: 1 } },
+  uranium: { open: { stone: 160, gold: 380, iron: 6 }, run: { gold: 10, stone: 2 } },
+};
 /** Extraction buildings (new in 0.11; the Refinery already exists). */
 export const EXTRACTION_BUILDINGS = [
-  { id: 'mine', name: 'Mine', requires: 'bronze_working', free: true, cost: { wood: 40, stone: 20, gold: 30 }, years: 10, effects: { stone: 0.2 }, text: 'Doubles the bronze, iron, saltpetre, coal or uranium of this land. Takes no building slot.' },
+  { id: 'mine', name: 'Mine', requires: 'bronze_working', free: true, cost: { wood: 40, stone: 20, gold: 30 }, years: 10, effects: { stone: 0.2 }, text: 'Doubles the bronze, iron, saltpetre, coal or uranium of this land. Coal and uranium need far deeper works, and wages every turn. Takes no building slot.' },
   { id: 'stud_farm', name: 'Stud Farm', requires: 'feudalism', free: true, cost: { wood: 40, gold: 40 }, years: 4, effects: {}, text: 'Doubles the horses bred in this land. Takes no building slot.' },
 ];

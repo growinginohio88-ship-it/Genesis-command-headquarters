@@ -1029,7 +1029,7 @@ export function governorChoose(s, t) {
   }
   ranked.sort((a, b) => b[1] - a[1]);
   for (const [b] of ranked) {
-    const bcost = BUILDING_BY_ID[b.id] ? buildingCostFor(s, civId, b.id) : b.cost; // Tier III mastery discount
+    const bcost = BUILDING_BY_ID[b.id] ? buildingCostFor(s, civId, b.id, t.id) : b.cost; // Tier III mastery discount
     if (affordable(s, civId, bcost) === true && keepsReserve(s, civId, bcost)) {
       const type=b.id==='__rail'?'build_rail':b.id==='__road'?'build_road':'build';
       const payload={type,civId,territoryId:t.id,...(type==='build'?{buildingId:b.id}:{})};

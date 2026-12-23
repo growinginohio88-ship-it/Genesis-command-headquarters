@@ -340,3 +340,4 @@ html body #game.imperial-prototype .p7-down,html body #game.imperial-prototype .
 html body #game.imperial-prototype .p7-flat{color:inherit;opacity:.8}
 html body #game.imperial-prototype :is(.hud-top,.modal .card:not(:has(.ledger-body))) .p7-up{color:#7df08a;text-shadow:0 1px 2px #000}
 html body #game.imperial-prototype :is(.hud-top,.modal .card:not(:has(.ledger-body))) .p7-down{color:#ff8d80;text-shadow:0 1px 2px #000}
+html body #game.imperial-prototype :is(.ledger-body,.sheet #sheet-b dl.kv) .why{color:#9c2f12;font-weight:600}

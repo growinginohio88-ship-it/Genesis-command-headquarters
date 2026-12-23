@@ -106,7 +106,7 @@ export function orderCost(state, o) {
   switch (o.type) {
     case 'modernize': return { ...(MODERNIZATION_BY_ID[o.refitId]?.cost || {}) };
     case 'settle': return settleCost(Object.values(state.territories).filter(t => t.owner === o.civId).length + (o.__settleIndex || 0), adminCapacity(state, o.civId).capacity);
-    case 'build': return buildingCostFor(state, o.civId, o.buildingId); // Tier III mastery can make it cheaper
+    case 'build': return buildingCostFor(state, o.civId, o.buildingId, o.territoryId); // Tier III mastery can make it cheaper
     case 'build_wonder': return { ...(WONDER_BY_ID[o.wonderId]?.cost || {}) };
     case 'siege_work': return siegeWorkCost(state, o.civId, o.territoryId, o.workId) || {};
     case 'siege_answer': return siegeAnswerCost(state, o.civId, o.territoryId, o.answerId) || {};

@@ -91,6 +91,38 @@ No territory is added. Countries without a territory of their own are joined who
 - Fronts now count siege weapons when they weigh an attack on a city, as the battle itself always did. Before, computer armies stood still beside cities they could take, and the player was shown odds that were too low.
 - Siege screen: the names of the works on the map are light again instead of black on dark. The Battle Lab page loads the siege and front styles.
 
+## Headers and ledgers
+- Headers use two well-known, legible faces with a raised, metallic look: Cinzel from the Ancient age to the Renaissance, Archivo from the Industrial age on, with a cold glow in the Future. Battle screens use them too. Both fonts are free to use (Open Font License).
+- Rising numbers are green and falling ones red in the top bar, the ledger, the resource pop-ups and the realm page, in shades that read on light and dark. The top bar now shows the change per turn under every resource.
+
+## Artillery
+Before, every gun from the Industrial age on did the same damage for the same price. Now there are four generations:
+
+| Guns | Range | Best salvo | Trenches | Shells |
+|---|---|---|---|---|
+| Field Guns (Renaissance) | 1 | 14%, strong against walls | protect fully | cheap |
+| Heavy Artillery (Industrial) | 1 | 20%, breaks morale | protect less | x1.6 |
+| Guided Artillery (Modern) | 2 | 22% | protect little | x3.2 |
+| Kinetic Batteries (Future) | 3 | 26%, breaks morale | hardly protect | x6 |
+
+- The strength of the target, weapon grade, veteran crews, artillery upgrades and enemy guns all count.
+- While aiming, every target shows its losses. Each generation has its own shells, explosions and sound. Enemy shelling can now be seen on the map.
+- Computer nations choose the target where the salvo does the most.
+
+## Fronts
+- The front's bar compares both sides' strength and shows organisation, supply and the staff plan. Nothing has moved.
+- Staff plan (Total War): +4% attack strength for each turn a front with an objective waits, +6% with an officer, up to 20%. Attacking spends 5% a turn. Computer nations use it as well.
+- Battle bubbles on the map show our share of the fight as a number, green to red. Army group badges are no longer hidden under country names.
+
+## Battlefields
+- Arrows, musketry, tracers, shells, missiles and beams cross the field between the lines, by the weapons that are there. Figures are larger and there are more hits.
+
+## Mines and people
+- Works cost more the rarer their resource. Saltpetre, coal, oil and uranium works also cost gold and materials every turn, always less than importing.
+- A game that starts in the Future opens with 9.5 billion people instead of 5 billion. The number of soldiers is the same.
+- In the Ancient start the Arctic lands no longer hold the most people. Alaska opened with 240,000, now with 60,000.
+- A city's map pop-up and the legacy page show real people instead of the internal number.
+
 ## Known and not changed
 - The length of a full game is as it was.
 - Army-pay discounts are still added together and can pass 100% in the Modern and Future ages. This waits for the CEO's choice.
