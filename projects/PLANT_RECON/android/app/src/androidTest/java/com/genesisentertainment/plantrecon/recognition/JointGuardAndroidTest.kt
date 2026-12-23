@@ -1,0 +1,36 @@
+package com.genesisentertainment.plantrecon.recognition
+
+import android.graphics.BitmapFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.genesisentertainment.plantrecon.AppContainer
+import com.genesisentertainment.plantrecon.platform.PhotoStore
+import com.genesisentertainment.botanical.evidence.EvidenceImage
+import com.genesisentertainment.botanical.recognition.RecognitionOutcome
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class JointGuardAndroidTest {
+    @Test fun actualJointBundleLoadsAndScansOffline() {
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val recognizer = AppContainer(inst.targetContext).recognizer
+        assertEquals("plant-recon-na-joint-010", recognizer.modelInfo?.modelId)
+        assertTrue(recognizer.modelInfo?.researchOnly == true)
+        val assets = inst.context.assets
+        val names = requireNotNull(assets.list("joint-photos"))
+        assertTrue(names.size >= 4)
+        var inferred = 0
+        for (name in names) {
+            val bitmap = assets.open("joint-photos/$name").use { BitmapFactory.decodeStream(it) }
+            val report = try { recognizer.quickScan(EvidenceImage(PhotoStore.toRgbImage(bitmap))) }
+                finally { bitmap.recycle() }
+            assertFalse(report.outcome is RecognitionOutcome.ModelUnavailable)
+            assertFalse(report.outcome is RecognitionOutcome.Identified)
+            assertNotNull(report.guardNotices)
+            if (report.inferenceMillis != null) inferred++
+        }
+        assertTrue("No actual inference completed", inferred > 0)
+    }
+}

@@ -44,7 +44,30 @@ object ResearchModelProvider {
             require(labels.version == manifest.labelMapVersion)
             require(labels.entries.all { e -> val t = e.target; t !is LabelTarget.TaxonLabel || taxonomy.taxon(t.taxonId) != null }) { "unknown taxon" }
             val gate = OrganismGateLoader.load(manifest.gate!!, source, LiteRtRuntime.FACTORY, manifest)
-            val runtime = try { sharedRuntime(context, manifest, labels.size) ?: LiteRtRuntime.FACTORY.create(manifest, model) } catch (e: Exception) { gate.close(); throw e }
+            val runtime = try {
+                if (report.optBoolean("joint_guard_required", false)) {
+                    val joint = JSONObject(requireNotNull(source.read("joint_eval.json")).toString(Charsets.UTF_8))
+                    require(joint.getBoolean("research_only") && !joint.getBoolean("shipping_allowed"))
+                    require(joint.getString("selected_sha256") == manifest.modelSha256)
+                    require(joint.getString("gate_sha256") == manifest.gate!!.sha256)
+                    require(joint.getString("labels_sha256") == manifest.labelMapSha256)
+                    require(joint.getInt("primary_output_size") == labels.size)
+                    require(joint.getInt("images") >= 100)
+                    require(joint.getDouble("species_top1_agreement") >= .99)
+                    require(joint.getDouble("hazard_alert_agreement") >= .99)
+                    require(joint.getInt("lost_reference_alerts") == 0)
+                    require(joint.getDouble("max_primary_probability_difference") <= .02)
+                    val backbone = joint.getString("backbone_sha256")
+                    require(manifest.provenance.contains("backbone sha256 $backbone"))
+                    val head = ResearchHazardHead.parse(requireNotNull(source.read("hazard_head.prgh")),
+                        joint.getString("guard_head_sha256"), backbone)
+                    val combined = LiteRtRuntime.FACTORY.create(manifest, model)
+                    try { SharedGuardRuntime(combined, labels.size, head, backbone) }
+                    catch (e: Exception) { combined.close(); throw e }
+                } else {
+                    sharedRuntime(context, manifest, labels.size) ?: LiteRtRuntime.FACTORY.create(manifest, model)
+                }
+            } catch (e: Exception) { gate.close(); throw e }
             if (runtime.outputSize != labels.size) { runtime.close(); gate.close(); error("output size") }
             // Optional close-up support model: same label map, checked the same way as in ModelLoader.
             val support = try { manifest.support?.let { SupportModelLoader.load(it, source, LiteRtRuntime.FACTORY, manifest, labels.size) } }
