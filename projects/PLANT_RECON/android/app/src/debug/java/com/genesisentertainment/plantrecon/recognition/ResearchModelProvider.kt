@@ -128,7 +128,8 @@ internal class ResearchRecognizer(private val delegate: BotanicalRecognizer) : B
         // Preserve all safety notices, even when no comparison is shown.
         val outcome = when (val result = report.outcome) {
             is RecognitionOutcome.Identified -> RecognitionOutcome.Inconclusive(listOf(result.primary))
-            is RecognitionOutcome.GroupLevel, is RecognitionOutcome.Inconclusive -> RecognitionOutcome.Inconclusive(emptyList())
+            is RecognitionOutcome.GroupLevel -> RecognitionOutcome.Inconclusive(emptyList())
+            is RecognitionOutcome.Inconclusive -> RecognitionOutcome.Inconclusive(emptyList())
             else -> result
         }
         return report.copy(outcome = outcome, model = modelInfo,
