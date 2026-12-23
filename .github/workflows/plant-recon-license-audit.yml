@@ -109,7 +109,14 @@ jobs:
                   name = entry.filename
                   if pattern.search(name) and entry.file_size <= 2_000_000:
                       raw = z.read(entry)
-                      records.append({"component":component,"path":prefix+name,"sha256":digest(raw),"bytes":len(raw)})
+                      # Preserve exact license/notice bytes; use content hash as a safe, deduplicated filename.
+                      sha = digest(raw)
+                      notice_dir = out/"notices"
+                      notice_dir.mkdir(exist_ok=True)
+                      notice_file = notice_dir/(sha+".txt")
+                      notice_file.write_bytes(raw)
+                      assert digest(notice_file.read_bytes()) == sha
+                      records.append({"component":component,"path":prefix+name,"sha256":sha,"bytes":len(raw),"evidence_file":"notices/"+sha+".txt"})
                   if not prefix and name.endswith(".jar") and entry.file_size <= 100_000_000:
                       try:
                           with zipfile.ZipFile(io.BytesIO(z.read(entry))) as nested:
@@ -137,5 +144,5 @@ jobs:
         if: always()
         with:
           name: plant-recon-rights-followup-evidence
-          path: rights-followup/review.json
+          path: rights-followup/
           if-no-files-found: error
