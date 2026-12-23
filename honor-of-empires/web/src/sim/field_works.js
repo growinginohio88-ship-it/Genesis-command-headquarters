@@ -7,7 +7,9 @@ import { BREACH_FIELD } from '../data/siege_works.js';
 import { fortHold } from './effects.js';
 
 const knows = (state, civId, techId) => !!state.research?.[civId]?.known?.includes(techId);
-import { applyArmyCasualties } from './military_xp.js';
+import { applyArmyCasualties, EQUIP_TIERS, RANK_BONUS_PCT } from './military_xp.js';
+import { modernizationEffects as modernizationEffectsOf } from './modernization.js';
+import { unitsStrength } from './effects.js';
 
 export const FIELD_WORKS = [
   {
@@ -197,39 +199,98 @@ export function isGun(unitId) {
   const d = UNIT_BY_ID[unitId];
   return !!d && (d.role === 'art' || d.role === 'siege') && (ERA_BY_ID[d.era || TECH_BY_ID[d.requires]?.era]?.index ?? 0) >= ERA_BY_ID.renaissance.index;
 }
-/** Hostile territories this army could shell now, or the reason it cannot. */
-export function barrageTargets(state, army, adjacent) {
+/**
+ * Four generations of guns, one for each age from Gunpowder on. What changes is how a bombardment works, not only how hard:
+ *  range  territories the guns reach;            power   the share of a target one salvo can destroy at best;
+ *  shock  morale the target loses at best;       walls   damage to city walls, against the same strength of field guns;
+ *  dug    how much of the enemy's trenches and field works still protects the target.
+ */
+export const GUN_GENERATIONS = [
+  { era: 'renaissance', id: 'cannon', name: 'Field Guns', range: 1, power: 0.14, shock: 8, walls: 1.3, dug: 1, text: 'Solid shot: best against walls, weak against men who have dug in.' },
+  { era: 'industrial', id: 'heavy', name: 'Heavy Artillery', range: 1, power: 0.2, shock: 20, walls: 1, dug: 0.75, text: 'High explosive: breaks trenches and nerves.' },
+  { era: 'modern', id: 'guided', name: 'Guided Artillery', range: 2, power: 0.22, shock: 14, walls: 1.1, dug: 0.4, text: 'Rockets and guided shells: reach two territories and find dug-in troops.' },
+  { era: 'future', id: 'kinetic', name: 'Kinetic Batteries', range: 3, power: 0.26, shock: 24, walls: 1.6, dug: 0.15, text: 'Rail and plasma fire: reaches three territories and cuts through any field work.' },
+];
+const gunAge = (unitId) => { const d = UNIT_BY_ID[unitId]; return ERA_BY_ID[d.era || TECH_BY_ID[d.requires]?.era]?.index ?? 0; };
+/** The generation that fires: the newest guns that make up a real part of the battery. */
+export function gunGeneration(army) {
+  const byAge = new Map(); let all = 0;
+  for (const [u, n] of Object.entries(army?.units || {})) if (n > 0 && isGun(u)) { const p = gunPower(army, u, n), g = Math.min(3, gunAge(u) - ERA_BY_ID.renaissance.index); byAge.set(g, (byAge.get(g) || 0) + p); all += p; }
+  if (!all) return null;
+  let share = 0;
+  for (let g = 3; g >= 0; g--) { share += byAge.get(g) || 0; if (share >= all * 0.4) return GUN_GENERATIONS[g]; }
+  return GUN_GENERATIONS[0];
+}
+/** Every territory within the reach of these guns, nearest first. */
+export function gunReach(fromTid, range, terrFn) {
+  const steps = new Map([[fromTid, 0]]), q = [fromTid];
+  for (let i = 0; i < q.length; i++) { const d = steps.get(q[i]); if (d < range) for (const n of terrFn(q[i])?.adj || []) if (!steps.has(n)) { steps.set(n, d + 1); q.push(n); } }
+  steps.delete(fromTid); return steps;
+}
+/** Hostile territories this army could shell now, or the reason it cannot. `terrain` is the map lookup, or the list of
+ *  neighbours when only the next territory matters. */
+export function barrageTargets(state, army, terrain) {
   if (!knows(state, army.owner, BOMBARD_TECH)) return { ok: false, reason: `Bombardment requires ${TECH_BY_ID[BOMBARD_TECH].name}.` };
-  if (armyArtilleryPower(army) <= 0) return { ok: false, reason: 'This army has no guns. Train cannon or artillery first.' };
+  if (armyArtilleryPower(army, state) <= 0) return { ok: false, reason: 'This army has no guns. Train cannon or artillery first.' };
   if ((army.lastBarrageTurn ?? -1) >= state.turn) return { ok: false, reason: 'This army has already bombarded this turn.' };
-  const tids = (adjacent || []).filter(id => { const o = state.territories?.[id]?.owner; return o && o !== army.owner && state.diplomacy?.[[army.owner, o].sort().join('|')]?.status === 'war'; });
-  return tids.length ? { ok: true, tids } : { ok: false, reason: 'No enemy land next to this army.' };
+  const range = gunGeneration(army).range, near = typeof terrain === 'function' ? [...gunReach(army.territoryId, range, terrain).keys()] : terrain || [];
+  const tids = near.filter(id => { const o = state.territories?.[id]?.owner; return o && o !== army.owner && state.diplomacy?.[[army.owner, o].sort().join('|')]?.status === 'war'; });
+  return tids.length ? { ok: true, tids, range } : { ok: false, reason: range > 1 ? `No enemy land within ${range} territories.` : 'No enemy land next to this army.' };
 }
 
-/** Bombardment strength of an army: the guns that can reach the next territory. */
-export function armyArtilleryPower(army) {
+/** One kind of gun in this army: its attack, its siege weight, the state of its crews and the grade of its weapons. */
+function gunPower(army, u, n) {
+  const d = UNIT_BY_ID[u], rank = Math.min(9, Math.floor(army.xp?.[u] || 0));
+  return (d.attack + (d.siege || 0)) * n * Math.max(0, Math.min(1, army.hp?.[u] ?? 1)) * (1 + (EQUIP_TIERS[army.equip?.w || 0]?.atkPct || 0) / 100) * (1 + rank * RANK_BONUS_PCT / 100);
+}
+/** Bombardment strength of an army: its guns, their weapon grade and crews, and the nation's artillery upgrades. */
+export function armyArtilleryPower(army, state = null) {
   if (!army?.units) return 0;
   let p = 0;
-  for (const [u, n] of Object.entries(army.units)) {
-    if (n <= 0) continue;
-    const d = UNIT_BY_ID[u];
-    if (d && isGun(u)) p += (d.attack + (d.siege || 0)) * n * Math.max(0, Math.min(1, army.hp?.[u] ?? 1));
-  }
+  for (const [u, n] of Object.entries(army.units)) if (n > 0 && isGun(u)) p += gunPower(army, u, n);
+  if (p && state) { const refit = modernizationEffectsOf(state, army.owner).artillery; p *= 1 + ((refit?.atkPct || 0) + (refit?.phasePct?.opening || 0)) / 100; }
   return Math.round(p);
 }
 
 /**
- * Artillery bombardment from the map (Gunpowder): `armyId` shells the adjacent hostile territory `targetTid`.
- * Inflicts casualties, damages walls & trenches, without entering melee!
+ * What a bombardment would do, before it is ordered. The screen, the computer nations and the guns themselves use this one
+ * answer. Damage is the generation's best, scaled by the weight of the salvo against the strength of what it hits, so
+ * old cannon hardly mark a modern army and one battery cannot flatten a garrisoned capital.
+ */
+export function barrageForecast(state, army, targetTid) {
+  const gun = gunGeneration(army), t = state.territories?.[targetTid]; if (!gun || !t) return null;
+  const power = armyArtilleryPower(army, state);
+  const ready = Math.max(0, Math.min(1, (army.combatResolve ?? army.morale ?? 70) / 70)), rested = Math.max(0, Math.min(1, 1 - (army.fatigue ?? 0) / 100));
+  const effective = power * ready * rested * (army.lowSupply ? 0.5 : 1);
+  const defenders = Object.values(state.armies || {}).filter(e => e.owner === t.owner && e.territoryId === targetTid), city = state.cities?.[targetTid];
+  const answer = defenders.reduce((sum, e) => sum + armyArtilleryPower(e, state), 0) / (1 + (modernizationEffectsOf(state, army.owner).artillery?.vsPct?.art || 0) / 100);
+  // men and machines under fire; a garrison is sheltered by its city and is hit through the walls instead
+  const mass = 25 + defenders.reduce((n, e) => n + unitsStrength(state, e.owner, e.units, { attacking: false, terrainId: targetTid }), 0) * 0.2;
+  const works = 1 + Math.max(0, fieldWorkDefensePct(state, targetTid, { attackerUnits: army.units })) * gun.dug / 100;
+  const weight = effective / (effective + mass + answer);
+  const spent = t.barrageTurn === state.turn ? Math.max(0, Number(t.barrageShare) || 0) : 0, remaining = Math.max(0, 0.26 - spent);
+  const damage = Math.min(remaining, gun.power * weight / works), scale = damage / 0.26;
+  return { gun, power, effective, answer, spent, remaining, damage, weight,
+    shock: Math.round(gun.shock * weight / works * Math.min(1, remaining / gun.power)),
+    wall: city && !city.ruins && city.walls ? Math.round(Math.min(35, (18 + effective / 20) * gun.walls) * scale * Math.min(1, 6 / (3 + city.walls))) : 0,
+    cityDamage: Math.round(10 * scale), devastation: Math.round(12 * scale),
+    breaksWorks: weight >= 0.5 && damage >= 0.07, cost: shellPrice(army, gun) };
+}
+/** Shells cost more with every generation: a guided salvo is not the price of round shot. */
+const SHELL_PRICE = [1, 1.6, 3.2, 6];
+function shellPrice(army, gun) { const guns = Object.entries(army.units).reduce((n, [u, k]) => n + (isGun(u) ? k : 0), 0); return Math.round(Math.max(15, Math.min(60, 9 + guns * 4)) * SHELL_PRICE[GUN_GENERATIONS.indexOf(gun)]); }
+
+/**
+ * Artillery bombardment from the map (Gunpowder): `armyId` shells the hostile territory `targetTid` within its range.
+ * Inflicts casualties and fear, damages walls and trenches, without entering melee.
  */
 export function fireArtilleryBarrage(state, civId, armyId, targetTid, terrFn, newsFn) {
   const a = state.armies?.[armyId];
   if (!a || a.owner !== civId) return { ok: false, reason: 'Army not found.' };
   if (!knows(state, civId, BOMBARD_TECH)) return { ok: false, reason: `Bombardment requires ${TECH_BY_ID[BOMBARD_TECH].name}.` };
-  const artP = armyArtilleryPower(a);
-  if (artP <= 0) return { ok: false, reason: 'This army has no guns. Train cannon or artillery first.' };
-  const geo = terrFn ? terrFn(a.territoryId) : null;
-  if (!geo || !(geo.adj || []).includes(targetTid)) return { ok: false, reason: 'Target must be an adjacent territory (range 1).' };
+  if (armyArtilleryPower(a, state) <= 0) return { ok: false, reason: 'This army has no guns. Train cannon or artillery first.' };
+  const gun = gunGeneration(a), distance = terrFn ? gunReach(a.territoryId, gun.range, terrFn).get(targetTid) : null;
+  if (!distance) return { ok: false, reason: gun.range > 1 ? `The target must be within ${gun.range} territories.` : 'The target must be the next territory.' };
   const t = state.territories?.[targetTid];
   if (!t || !t.owner || t.owner === civId) return { ok: false, reason: 'Target must be a hostile territory.' };
   const rel = state.diplomacy?.[[civId, t.owner].sort().join('|')];
@@ -237,28 +298,18 @@ export function fireArtilleryBarrage(state, civId, armyId, targetTid, terrFn, ne
 
   if ((a.lastBarrageTurn ?? -1) >= state.turn) return { ok: false, reason: 'This army already fired an artillery barrage this turn.' };
   // B975-05: shared territorial barrage budget, not a fresh allowance per firing army.
-  const spent = t.barrageTurn === state.turn ? Math.max(0, Number(t.barrageShare) || 0) : 0;
-  const remaining = Math.max(0, 0.26 - spent);
-  const ready = Math.max(0, Math.min(1, (a.combatResolve ?? a.morale ?? 70) / 70));
-  const fatigue = Math.max(0, Math.min(1, 1 - (a.fatigue ?? 0) / 100));
-  const effective = artP * ready * fatigue * (a.lowSupply ? 0.5 : 1);
-  const protection = 1 + Math.max(0, fieldWorkDefensePct(state, targetTid, { attackerUnits: a.units })) / 100;
-  const counter = Object.values(state.armies || {}).filter(e => e.owner === t.owner && e.territoryId === targetTid)
-    .reduce((sum, e) => sum + armyArtilleryPower(e), 0);
-  const counterMultiplier = effective / Math.max(1, effective + counter);
-  const dmgFrac = Math.min(remaining, 0.26, effective / 450 / protection * counterMultiplier);
+  const f = barrageForecast(state, a, targetTid), dmgFrac = f.damage;
   // The casualty helper has a 2% minimum; reject sub-minimum fire rather than exceed the budget.
-  if (dmgFrac < 0.02) return { ok: false, reason: remaining < 0.02 ? 'This territory has reached its barrage limit this turn.' : 'Insufficient effective artillery power against this target.' };
-  const res = state.resources?.[civId];
-  const shellCost = Math.max(15, Math.min(75, Math.round(artP * 0.35)));
+  if (dmgFrac < 0.02) return { ok: false, reason: f.remaining < 0.02 ? 'This territory has reached its barrage limit this turn.' : 'These guns are too few or too old to hurt this target.' };
+  const res = state.resources?.[civId], shellCost = f.cost;
   if ((res?.gold || 0) < shellCost) return { ok: false, reason: `Need ${shellCost} Gold for munitions.` };
 
   res.gold -= shellCost;
   a.lastBarrageTurn = state.turn;
+  state.barrages = [...(state.barrages || []).filter(x => x.turn === state.turn), { turn: state.turn, by: civId, on: t.owner, from: a.territoryId, to: targetTid, gun: gun.id, men: Math.round(dmgFrac * 100) }].slice(-60); // shown on the map
 
   t.barrageTurn = state.turn;
-  t.barrageShare = spent + dmgFrac;
-  const damageScale = dmgFrac / 0.26;
+  t.barrageShare = f.spent + dmgFrac;
   let hitCount = 0;
   for (const ea of Object.values(state.armies || {})) {
     if (ea.territoryId === targetTid && ea.owner === t.owner && Object.entries(ea.units||{}).some(([id,n])=>n>0&&!UNIT_BY_ID[id]?.naval&&!UNIT_BY_ID[id]?.air)) {
@@ -267,21 +318,22 @@ export function fireArtilleryBarrage(state, civId, armyId, targetTid, terrFn, ne
       applyArmyCasualties(formation,dmgFrac);
       ea.hp??={};ea.xp??={};
       for(const id of Object.keys(ea.units)){if(UNIT_BY_ID[id]?.naval||UNIT_BY_ID[id]?.air)continue;if(formation.units[id]){ea.units[id]=formation.units[id];ea.hp[id]=formation.hp[id];}else{delete ea.units[id];delete ea.hp[id];delete ea.xp[id];}}
+      ea.morale = Math.max(5, (ea.morale ?? 70) - f.shock);
       hitCount++;
     }
   }
   const city = state.cities?.[targetTid];
   if (city && !city.ruins) {
-    if (city.walls) city.wallHp = Math.max(0, (city.wallHp ?? 100) - Math.round(Math.min(35, 18 + effective / 20) * damageScale));
-    city.damage = Math.min(85, (city.damage || 0) + Math.round(10 * damageScale));
+    if (city.walls) city.wallHp = Math.max(0, (city.wallHp ?? 100) - f.wall);
+    city.damage = Math.min(85, (city.damage || 0) + f.cityDamage);
   }
-  if (t.fieldWorks?.trenches && effective >= 40 && dmgFrac >= 0.13) {
+  if (t.fieldWorks?.trenches && f.breaksWorks) {
     t.fieldWorks.trenches = Math.max(0, t.fieldWorks.trenches - 1);
-  } else if (t.fieldWorks?.earthworks && effective >= 40 && dmgFrac >= 0.13) delete t.fieldWorks.earthworks;
-  t.devastation = Math.min(80, (t.devastation || 0) + Math.round(12 * damageScale));
+  } else if (t.fieldWorks?.earthworks && f.breaksWorks) delete t.fieldWorks.earthworks;
+  t.devastation = Math.min(80, (t.devastation || 0) + f.devastation);
 
   const place = city?.name || targetTid;
-  const summary = `${a.name} bombarded ${place}: −${Math.round(dmgFrac * 100)}% to ${hitCount ? `${hitCount} ${hitCount === 1 ? 'army' : 'armies'}` : 'the defences'}, fortifications battered.`;
+  const summary = `${a.name}, ${gun.name.toLowerCase()}, bombarded ${place}: ${hitCount ? `−${Math.round(dmgFrac * 100)}% men, −${f.shock} morale` : 'no army there'}${f.wall ? `, walls −${f.wall}%` : ''}${f.breaksWorks && t.fieldWorks ? ', field works broken' : ''}.`;
   if (newsFn) newsFn({ kind: 'battle', text: `💥 ${summary}`, civIds: [civId, t.owner], territoryId: targetTid, importance: 2 });
-  return { ok: true, summary, fromTid: a.territoryId, toTid: targetTid };
+  return { ok: true, summary, fromTid: a.territoryId, toTid: targetTid, gun: gun.id };
 }

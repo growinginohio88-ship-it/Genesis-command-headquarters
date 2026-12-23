@@ -18,7 +18,7 @@ const men = (n) => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}m` : n >= 1000 ? `${+(n /
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 export const STANCE_LABEL = { hold: 'HOLD', fallback: 'FALL BACK', advance: 'ADVANCE', spearhead: 'SPEARHEAD' };
 const STANCE_HELP = {
-  hold: 'Spread along the border, most where the enemy masses.',
+  hold: 'Spread along the border, most where the enemy masses. With an objective set, the staff plan grows every turn.',
   fallback: 'Give up the border and hold the land behind it.',
   advance: 'Attack wherever the group is clearly stronger; everyone else holds.',
   spearhead: 'Everything against one point, fast divisions first. A bigger risk.',
@@ -52,7 +52,7 @@ export function frontForecast(st, v) {
   if (v.stance === 'fallback') return o.second.length ? `Withdraws to the next line: ${plural(o.second.length, 'territory', 'territories')}.` : 'No land behind the border: holds where it stands.';
   return `Holds ${plural(o.line.length, 'border territory', 'border territories')}.` + (!v.trenchLine && o.war && o.odds !== 'none' ? ` Attack odds: ${ODDS[o.odds][1]}.` : '');
 }
-const ODDS = { strong: ['STRONG', 'strong, we nearly always win'], even: ['EVEN', 'about even'], weak: ['WEAK', 'weak, we would lose'], none: ['NO BORDER', ''] };
+const ODDS = { strong: ['STRONG', 'strong'], even: ['EVEN', 'about even'], weak: ['WEAK', 'weak'], none: ['NO BORDER', ''] };
 
 /** How well the border is dug in: territories holding a built work, and the lowest and highest trench level. */
 function worksText(st, line) {
@@ -77,7 +77,19 @@ export function frontTitle(ui, v) {
   const count = v.armies.reduce((n, id) => n + (st.armies[id] ? armyPersonnel(st.armies[id], true) : 0), 0);
   const odds = !v.trenchLine && o.war && v.armies.length && o.odds !== 'none' ? `<span class="front-odds ${o.odds}" title="Strength against the weakest point: ${o.best.toFixed(1)} to 1. Attacks start at ${FRONT.advanceRatio} to 1.">${ODDS[o.odds][0]}</span>` : '';
   const loss = v.isNew || v.trenchLine || !v.armies.length ? 0 : Math.round((1 - frontCommandMultiplier(st, st.armies[v.armies[0]])) * 100);
-  return `<div class="front-title"><b>${esc(v.name)}</b><span>vs ${esc(foe)}</span><span>${plural(v.armies.length, 'army', 'armies')} · ${men(count)} men</span>${odds}${loss > 0 ? `<span class="front-loss" title="One staff can lead ${frontCommandCapacity(st, st.fronts[v.id])} armies well. Appoint an OFFICER or split the group.">Command stretched −${loss}%</span>` : ''}${v.queued.length ? '<span class="pill queued">FROM THIS TURN</span>' : ''}</div><p class="front-forecast">${esc(frontForecast(st, v))}</p>`;
+  return `<div class="front-title"><b>${esc(v.name)}</b><span>vs ${esc(foe)}</span><span>${plural(v.armies.length, 'army', 'armies')} · ${men(count)} men</span>${odds}${loss > 0 ? `<span class="front-loss" title="One staff can lead ${frontCommandCapacity(st, st.fronts[v.id])} armies well. Appoint an OFFICER or split the group.">Command stretched −${loss}%</span>` : ''}${v.queued.length ? '<span class="pill queued">FROM THIS TURN</span>' : ''}</div><p class="front-forecast">${esc(frontForecast(st, v))}</p>${frontGauges(ui, v)}`;
+}
+/** Both sides at a glance: strength against strength, then organisation, supply and the staff plan. */
+function frontGauges(ui, v) {
+  const o = v.outlook; if (!v.armies.length || !o.enemyLine.length) return '';
+  const share = Math.round(o.us / Math.max(1, o.us + o.them) * 100), num = n => Math.round(n).toLocaleString('en-US'), plan = frontPowers(ui.st, v.owner).advance;
+  const gauge = (name, value, pct, title, extra = '') => `<span class="front-gauge ${pct >= 60 ? 'good' : pct >= 35 ? 'mid' : 'low'}" title="${esc(title)}"><small>${name}</small><i style="--v:${Math.max(0, Math.min(100, pct))}%"></i><b>${value}</b>${extra}</span>`;
+  const step = o.staffChange ? `<em class="${o.staffChange > 0 ? 'p7-up' : 'p7-down'}">${o.staffChange > 0 ? '▲' : '▼'}</em>` : '';
+  return `<div class="front-gauges"><span class="front-balance" title="Our attack strength against everything known to defend their side of the border"><b class="us">${num(o.us)}</b><i style="--us:${share}%"></i><b class="them">${num(o.them)}</b></span>`
+    + gauge('ORG', String(o.organisation), o.organisation, 'Organisation: the nerve and order of our armies. Tired armies recover before they attack.')
+    + gauge('SUPPLY', o.supplied + '%', o.supplied, 'Armies in supply')
+    + (plan ? gauge('PLAN', `+${o.staff}%`, o.staff / FRONT.plan.max * 100, v.objectiveId ? `Staff plan: +${o.staff}% strength in the attack. Grows ${FRONT.plan.perTurn}% a turn while the group waits (+${FRONT.plan.officer}% with an officer), up to ${FRONT.plan.max}%, and is spent as it attacks.` : 'Choose an OBJECTIVE and hold: the staff prepares the offensive.', step) : '')
+    + '</div>';
 }
 
 /** The bar on the map. */

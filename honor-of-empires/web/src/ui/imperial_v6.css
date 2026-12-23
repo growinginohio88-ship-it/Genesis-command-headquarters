@@ -1,15 +1,10 @@
 /* Honor of Empires — Imperial V6 skin.
    Loaded last. Paint, lettering and the approved layout refinements (UI polish plan, items 1–11).
-   Each era carries its own header lettering and metal; body text keeps one readable family. */
+   Two header letterings: Cinzel up to the Renaissance, Archivo from the Industrial age. Each era has its own metal,
+   struck in relief. Body text keeps one readable family. */
 
 @font-face{font-family:"HOE V6 Caps";font-weight:400 900;font-display:swap;src:url("../fonts/v6/Cinzel-var.woff2") format("woff2")}
-@font-face{font-family:"HOE Ancient";font-display:swap;src:url("../fonts/v6/MarkoOne-400.woff2") format("woff2")}
-@font-face{font-family:"HOE Bronze";font-display:swap;src:url("../fonts/v6/Federo-400.woff2") format("woff2")}
-@font-face{font-family:"HOE Medieval";font-display:swap;src:url("../fonts/v6/AlmendraSC-400.woff2") format("woff2")}
-@font-face{font-family:"HOE Renaissance";font-weight:700;font-display:swap;src:url("../fonts/v6/CormorantSC-700.woff2") format("woff2")}
-@font-face{font-family:"HOE Industrial";font-weight:700;font-display:swap;src:url("../fonts/v6/StardosStencil-700.woff2") format("woff2")}
-@font-face{font-family:"HOE Modern";font-display:swap;src:url("../fonts/v6/BlackOpsOne-400.woff2") format("woff2")}
-@font-face{font-family:"HOE Future";font-weight:900;font-display:swap;src:url("../fonts/v6/Orbitron-900.woff2") format("woff2")}
+@font-face{font-family:"HOE Display";font-weight:500 800;font-display:swap;src:url("../fonts/v6/Archivo-Variable.woff2") format("woff2")}
 
 /* ---------- Tokens ---------- */
 html body #game.imperial-prototype{
@@ -19,50 +14,44 @@ html body #game.imperial-prototype{
  /* Iron is the default kit */
  --v6-hi:#fff3c4;--v6-mid:#e2b44f;--v6-lo:#8a5a18;--v6-edge:#3b2406;
  --v6-plate:#2a1a12;--v6-plate2:#120b07;
- --v6-head-font:"HOE V6 Caps";--v6-head-weight:800;--v6-head-track:.12em;--v6-head-size:clamp(22px,3.3vw,30px);
+ --v6-head-font:"HOE V6 Caps";--v6-head-weight:900;--v6-head-track:.12em;--v6-head-size:clamp(23px,3.4vw,32px);
  --v6-head-fill:#ffe39a;
  --v6-head-shadow:0 -1px 0 #fff8d8,0 1px 0 #b0801f,0 2px 0 #6b4a12,0 3px 0 #2a1904,0 6px 8px #000;
  --v6-orn-l:none;--v6-orn-r:none;--v6-orn-w:4px;
  --v6-ink:#2b1c10;--v6-ink-soft:#4a3523;--v6-good:#1f6b2a;--v6-bad:#9a1c1c;
  --v6-paper:#f1e5c8;--v6-well:#00000010;
+ --v6-metal:linear-gradient(180deg,var(--v6-hi) 22%,var(--v6-head-fill) 48%,var(--v6-mid) 56%,var(--v6-head-fill) 86%);--v6-head-glow:0 0 0 #0000;
 }
 html body #game.imperial-prototype[data-era="ancient"]{
  --v6-hi:#ffe9d2;--v6-mid:#c27a45;--v6-lo:#6d3514;--v6-edge:#3a1a08;--v6-plate:#2b1a10;--v6-plate2:#140b06;
- --v6-head-font:"HOE Ancient";--v6-head-weight:400;--v6-head-track:.2em;
- --v6-head-fill:#d08f5c;--v6-head-shadow:0 -1px 0 #3a1a08,0 1px 0 #f6c99a,0 2px 0 #8a4c22,0 4px 6px #000c;
- --v6-orn-l:url("../assets/ui/v6/cuneiform-l.svg");--v6-orn-r:url("../assets/ui/v6/cuneiform-r.svg");--v6-orn-w:38px;
+   --v6-orn-l:url("../assets/ui/v6/cuneiform-l.svg");--v6-orn-r:url("../assets/ui/v6/cuneiform-r.svg");--v6-orn-w:38px;
+ --v6-head-font:"HOE V6 Caps";--v6-head-weight:900;--v6-head-track:.12em;--v6-head-fill:#eeb07c;--v6-head-shadow:0 -1px 0 #ffe4c8,0 1px 0 #a65f2f,0 2px 0 #6d3514,0 3px 0 #2c1306,0 5px 7px #000c;
 }
 html body #game.imperial-prototype[data-era="bronze"]{
  --v6-hi:#fff1cf;--v6-mid:#d6a35a;--v6-lo:#7c5220;--v6-edge:#3a2508;
- --v6-head-font:"HOE Bronze";--v6-head-weight:400;--v6-head-track:.18em;--v6-head-fill:#f3cf8a;
- --v6-head-shadow:0 -1px 0 #fff6,0 2px 0 #3a2508,0 5px 6px #000c;
+ --v6-head-font:"HOE V6 Caps";--v6-head-weight:900;--v6-head-track:.12em;--v6-head-fill:#f3cf8a;--v6-head-shadow:0 -1px 0 #fff6dc,0 1px 0 #b57f36,0 2px 0 #7c5220,0 3px 0 #2e1c05,0 5px 7px #000c;
 }
 html body #game.imperial-prototype[data-era="medieval"]{
  --v6-hi:#ffffff;--v6-mid:#c9d1de;--v6-lo:#5c6576;--v6-edge:#1d2230;--v6-plate:#14213b;--v6-plate2:#0a1122;
- --v6-head-font:"HOE Medieval";--v6-head-weight:400;--v6-head-track:.14em;--v6-head-fill:#eef1f6;
- --v6-head-shadow:0 -1px 0 #fff,0 1px 0 #6a7385,0 2px 0 #2a3040,0 5px 6px #000d;
+ --v6-head-font:"HOE V6 Caps";--v6-head-weight:900;--v6-head-track:.11em;--v6-head-fill:#eef1f6;--v6-head-shadow:0 -1px 0 #ffffff,0 1px 0 #98a2b4,0 2px 0 #5c6576,0 3px 0 #171c28,0 5px 7px #000c;
 }
 html body #game.imperial-prototype[data-era="renaissance"]{
  --v6-hi:#fffbe8;--v6-mid:#efcf7a;--v6-lo:#9c7428;--v6-edge:#3f2c0a;
- --v6-head-font:"HOE Renaissance";--v6-head-weight:700;--v6-head-track:.12em;--v6-head-fill:#f6dc92;
- --v6-head-shadow:0 -1px 0 #fffbe6,0 1px 0 #a8741f,0 2px 0 #6e470f,0 4px 1px #000,0 7px 9px #000c;
- --v6-orn-l:url("../assets/ui/v6/fleuron-l.svg");--v6-orn-r:url("../assets/ui/v6/fleuron-r.svg");--v6-orn-w:34px;
+   --v6-orn-l:url("../assets/ui/v6/fleuron-l.svg");--v6-orn-r:url("../assets/ui/v6/fleuron-r.svg");--v6-orn-w:34px;
+ --v6-head-font:"HOE V6 Caps";--v6-head-weight:900;--v6-head-track:.11em;--v6-head-fill:#f9dd8c;--v6-head-shadow:0 -1px 0 #fffbe6,0 1px 0 #c2922f,0 2px 0 #80591a,0 3px 0 #2c1c04,0 5px 7px #000c;
 }
 html body #game.imperial-prototype:is([data-era="industrial"],[data-era="world_wars"]){
  --v6-hi:#fff3d6;--v6-mid:#d8a65a;--v6-lo:#7d5220;--v6-edge:#2e1a06;--v6-plate:#3a1712;--v6-plate2:#1d0b08;
- --v6-head-font:"HOE Industrial";--v6-head-weight:700;--v6-head-track:.14em;--v6-head-fill:#f0c879;
- --v6-head-shadow:0 -1px 0 #fff5,0 2px 0 #2e1a06,0 5px 6px #000c;
- --v6-orn-l:url("../assets/ui/v6/gear.svg");--v6-orn-r:url("../assets/ui/v6/gear.svg");--v6-orn-w:24px;
+   --v6-orn-l:url("../assets/ui/v6/gear.svg");--v6-orn-r:url("../assets/ui/v6/gear.svg");--v6-orn-w:24px;
+ --v6-caps:"HOE Display","HOE V6 Caps",system-ui,sans-serif;--v6-head-font:"HOE Display";--v6-head-weight:800;--v6-head-track:.13em;--v6-head-fill:#f6cf84;--v6-head-shadow:0 -1px 0 #fff3d6,0 1px 0 #b37a2e,0 2px 0 #7d5220,0 3px 0 #221203,0 5px 7px #000c;
 }
 html body #game.imperial-prototype[data-era="modern"]{
  --v6-hi:#ffffff;--v6-mid:#c3cad3;--v6-lo:#5d6670;--v6-edge:#14181d;--v6-plate:#1d2328;--v6-plate2:#0d1114;
- --v6-head-font:"HOE Modern";--v6-head-weight:400;--v6-head-track:.14em;--v6-head-fill:#e6eaef;
- --v6-head-shadow:0 -1px 0 #fff9,0 2px 0 #14181d,0 5px 6px #000c;
+ --v6-caps:"HOE Display","HOE V6 Caps",system-ui,sans-serif;--v6-head-font:"HOE Display";--v6-head-weight:800;--v6-head-track:.13em;--v6-head-fill:#eef2f6;--v6-head-shadow:0 -1px 0 #ffffff,0 1px 0 #97a1ad,0 2px 0 #5d6670,0 3px 0 #0e1216,0 5px 7px #000c;
 }
 html body #game.imperial-prototype[data-era="future"]{
- --v6-hi:#fff9c2;--v6-mid:#ffe81f;--v6-lo:#8a7a00;--v6-edge:#1a1600;--v6-plate:#121a22;--v6-plate2:#05090d;
- --v6-head-font:"HOE Future";--v6-head-weight:900;--v6-head-track:.12em;--v6-head-fill:#0b0b0b;
- --v6-head-shadow:0 0 6px #ffe81f88,0 3px 4px #000;
+ --v6-plate:#121a22;--v6-plate2:#05090d;
+ --v6-caps:"HOE Display","HOE V6 Caps",system-ui,sans-serif;--v6-hi:#ffffff;--v6-mid:#8fdcff;--v6-lo:#2b86bd;--v6-edge:#062338;--v6-head-font:"HOE Display";--v6-head-weight:800;--v6-head-track:.18em;--v6-head-fill:#dff5ff;--v6-head-glow:0 0 9px #35c3ffb0;--v6-head-shadow:0 -1px 0 #ffffff,0 1px 0 #6fc3ea,0 2px 0 #2b7dab,0 3px 0 #062338,0 5px 7px #000c,0 0 14px #35c3ff80;
 }
 
 /* ---------- Page header: the era art IS the bar ---------- */
@@ -82,21 +71,15 @@ html body #game.imperial-prototype .sheet .sheet-h h3{
  font-family:var(--v6-head-font),var(--v6-caps);font-weight:var(--v6-head-weight);
  font-size:var(--v6-head-size)!important;line-height:1.1;letter-spacing:var(--v6-head-track);
  text-transform:uppercase;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
- color:var(--v6-head-fill);text-shadow:var(--v6-head-shadow);
- background:var(--v6-orn-l) left center/calc(var(--v6-orn-w) - 4px) auto no-repeat,var(--v6-orn-r) right center/calc(var(--v6-orn-w) - 4px) auto no-repeat;
+ /* struck metal: a lit upper edge, a dark horizon, then two steps of depth and a cast shadow */
+ color:transparent;text-shadow:none;
+ background:var(--v6-orn-l) left center/calc(var(--v6-orn-w) - 4px) auto no-repeat padding-box,var(--v6-orn-r) right center/calc(var(--v6-orn-w) - 4px) auto no-repeat padding-box,var(--v6-metal);
+ -webkit-background-clip:padding-box,padding-box,text;background-clip:padding-box,padding-box,text;
+ filter:drop-shadow(0 -1px 0 #ffffff59) drop-shadow(0 1px 0 var(--v6-lo)) drop-shadow(0 1.5px 0 var(--v6-edge)) drop-shadow(0 3px 3px #000d) drop-shadow(var(--v6-head-glow));
  border:0;box-shadow:none;clip-path:none
 }
-html body #game.imperial-prototype[data-era="bronze"] .sheet .sheet-h h3,
-html body #game.imperial-prototype[data-era="modern"] .sheet .sheet-h h3{
- background:linear-gradient(180deg,var(--v6-hi) 0%,var(--v6-mid) 45%,var(--v6-lo) 56%,var(--v6-mid) 82%,var(--v6-hi) 100%);
- -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;
- filter:drop-shadow(0 -1px 0 #fff6) drop-shadow(0 2px 0 var(--v6-edge)) drop-shadow(0 4px 5px #000c)
-}
-html body #game.imperial-prototype[data-era="future"] .sheet .sheet-h h3{-webkit-text-stroke:1.4px var(--v6-mid);color:#0b0b0b}
 html body #game.imperial-prototype:is([data-era="industrial"],[data-era="world_wars"]) .sheet .sheet-h h3{
- flex:0 1 auto;margin-inline:auto;padding:3px calc(var(--v6-orn-w) + 10px);
- background:url("../assets/ui/v6/gear.svg") 8px center/18px no-repeat,url("../assets/ui/v6/gear.svg") calc(100% - 8px) center/18px no-repeat,linear-gradient(#3a1712d9,#1d0b08d9);
- border:1px solid #d8a65a99;border-radius:3px;box-shadow:inset 0 0 0 3px #0006
+ flex:0 1 auto;margin-inline:auto;padding:3px calc(var(--v6-orn-w) + 4px)
 }
 /* Help and close: matching metal medallions, 40px targets (item 4) */
 html body #game.imperial-prototype .sheet .sheet-h .x{
@@ -170,7 +153,6 @@ html body #game.imperial-prototype .modal .card>h2{
  background:linear-gradient(var(--v6-plate),var(--v6-plate2));margin:-1px -1px 8px;padding:12px 14px 10px;border-bottom:2px solid var(--v6-mid);
  font-size:clamp(20px,3vw,26px)!important;line-height:1.15
 }
-html body #game.imperial-prototype[data-era="future"] .modal .card>h2{-webkit-text-stroke:1.2px var(--v6-mid)}
 html body #game.imperial-prototype .modal .card>.acts{gap:10px;flex-wrap:wrap}
 
 /* ---------- Legibility fixes ---------- */
@@ -350,3 +332,11 @@ html body #game.imperial-prototype .sheet .phase104-armory summary,html body #ga
 /* The Future newspaper prints light text on its dark page */
 html body #game.imperial-prototype .sheet #sheet-b .paper.future :is(.note,.t,.item .t,p.note){color:#a9d6e8}
 html body #game.imperial-prototype .sheet #sheet-b .paper.future .item p{color:#e4f6ff}
+
+/* ---------- Resource changes: green rises, red falls, readable on paper and on the dark bars ---------- */
+html body #game.imperial-prototype :is(.p7-up,.p7-down,.p7-flat){font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+html body #game.imperial-prototype .p7-up,html body #game.imperial-prototype .sheet #sheet-b .p7-up{color:#17632b;text-shadow:none}
+html body #game.imperial-prototype .p7-down,html body #game.imperial-prototype .sheet #sheet-b .p7-down{color:#b01818;text-shadow:none}
+html body #game.imperial-prototype .p7-flat{color:inherit;opacity:.8}
+html body #game.imperial-prototype :is(.hud-top,.modal .card:not(:has(.ledger-body))) .p7-up{color:#7df08a;text-shadow:0 1px 2px #000}
+html body #game.imperial-prototype :is(.hud-top,.modal .card:not(:has(.ledger-body))) .p7-down{color:#ff8d80;text-shadow:0 1px 2px #000}

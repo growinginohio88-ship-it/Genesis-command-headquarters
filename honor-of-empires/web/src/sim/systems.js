@@ -8,7 +8,7 @@ import { townsOnCapture, townsOnRaid, governTowns } from './towns.js';
 import { advanceReligion, runReligiousAction, religiousUnity, ensureReligionState, religionPressure, updateFaithHeads, aiReligionR07 } from './religion.js';
 import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultipliers, setAirMission, setIndustrialDoctrine, preferredLandDoctrine, landDoctrineScore } from './warfare_24.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
-import { recordBattleStats, promoteJuniorIfGeneralLost, staffAiCommands, staffFrontCommands, releaseFrontCommander, frontCommandMultiplier } from './command_structure.js';
+import { recordBattleStats, promoteJuniorIfGeneralLost, staffAiCommands, staffFrontCommands, releaseFrontCommander, frontCommandMultiplier, frontPlanMultiplier } from './command_structure.js';
 import { GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply, refreshArmySupply } from './war_depth.js';
 import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, withdrawalCapabilityForArmy, engagementShouldCollapse, airCombatLossShare, engagementPhaseIntensity, sharedCombatProfile, combatPhases, domainForceProfile, domainPhaseModifier, battleTempo, battleDurationLabel, battleRound, phaseStage, assessEngagement, commanderSkill } from './combat_operations.js';
 import { prepareBattleRound, clearBattleRound, phaseArmyMultiplier, generalsWithdraw, engagementControlOf, withdrawalTerms, recordWithdrawal, averageMorale, logBattleRound } from './battle_command.js';
@@ -16,7 +16,7 @@ import { ROUGH, OVERMATCH, WALL_AGE, AIR_DUEL } from '../data/combat.js';
 import { platformClassOf, modernizationEffects, airSuperiorityCap, airDefenseAdjustedPower, orbitalSupremacyCap, orbitalSupremacyMultipliers, modernizationOrbitalPower, modernizationOrbitalPowerPct } from './modernization.js';
 import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
 import { advancePiracy } from './piracy.js';
-import { buildFieldWork, quoteFieldWork, FIELD_WORK_BY_ID, barrageTargets, fireArtilleryBarrage } from './field_works.js';
+import { buildFieldWork, quoteFieldWork, FIELD_WORK_BY_ID, barrageTargets, barrageForecast, fireArtilleryBarrage } from './field_works.js';
 import { setGalacticDoctrine, resolveOrbitalEngagements, orbitalPower } from './galactic_war.js';
 import { runCouncilAutomation, councilAutomationSkill } from './council_auto.js';
 import { authorizeAutomationOrder, automationCategory } from './automation_approval.js';
@@ -1137,17 +1137,19 @@ export function buildAiFieldWorks(s) {
   }
   return built.size;
 }
-/** Computer nations use their guns as well: once a turn, one army with cannon shells the enemy land next to it
+/** Computer nations use their guns as well: once a turn, one army with cannon shells the enemy land in its range
  *  that it can see and that holds troops or walls, when the munitions are a small part of the treasury. */
 export function aiBombardments(s) {
   const fired = new Set();
   for (const army of Object.values(s.armies || {}).sort((a, b) => a.id.localeCompare(b.id))) {
     const civ = s.civilizations[army.owner];
     if (!civ?.alive || civ.isPlayer || civ.isTribe || civ.isRebel || fired.has(army.owner) || isFleet(army) || isAirGroup(army) || !nationAtWar(s, army.owner) || (s.resources[army.owner]?.gold || 0) < 450) continue;
-    const q = barrageTargets(s, army, terr(army.territoryId)?.adj); if (!q.ok) continue;
+    const q = barrageTargets(s, army, terr); if (!q.ok) continue;
     const worth = tid => (s.cities[tid]?.walls ? 2 : 0) + Object.values(s.armies).filter(x => x.territoryId === tid && atWar(s, army.owner, x.owner) && !isFleet(x)).length;
-    const tid = q.tids.filter(id => isVisibleToCiv(s, army.owner, id) && worth(id) > 0).sort((a, b) => worth(b) - worth(a) || a.localeCompare(b))[0];
-    if (tid && fireArtilleryBarrage(s, army.owner, army.id, tid, terr, s.civilizations[s.territories[tid].owner]?.isPlayer ? news(s) : null).ok) fired.add(army.owner);
+    // the salvo that does the most: men, nerve and walls, by the same forecast the player sees
+    const value = new Map(), rate = tid => { if (!value.has(tid)) { const f = barrageForecast(s, army, tid); value.set(tid, f.damage < 0.04 ? 0 : worth(tid) * (f.damage * 100 + f.shock / 2 + f.wall / 2)); } return value.get(tid); };
+    const tid = q.tids.filter(id => isVisibleToCiv(s, army.owner, id) && worth(id) > 0 && rate(id) > 0).sort((a, b) => rate(b) - rate(a) || a.localeCompare(b))[0];
+    if (tid && (s.resources[army.owner].gold >= barrageForecast(s, army, tid).cost * 6) && fireArtilleryBarrage(s, army.owner, army.id, tid, terr, s.civilizations[s.territories[tid].owner]?.isPlayer ? news(s) : null).ok) fired.add(army.owner);
   }
   return fired.size;
 }
@@ -1354,7 +1356,7 @@ export function armyGroupStrength(s, civId, armies, options = {}) {
     const plan = battlePlanOf(s, army);
     // R10: each battle phase weighs troop roles, suited plans and tactics, command skill and supply.
     const phaseMultiplier = phase ? phaseArmyMultiplier(s, army, phase, { plan: plan.id, tactic: tacticOf(s, army, army.units), rough: strengthOptions.naval ? 0 : (ROUGH[terr(strengthOptions.battleTerrain || strengthOptions.terrainId)?.terrain] || 0) }) : 1;
-    total += strength * phaseMultiplier * (strengthOptions.air||strengthOptions.naval?1:frontCommandMultiplier(s,army)) * (strengthOptions.air
+    total += strength * phaseMultiplier * (strengthOptions.air||strengthOptions.naval?1:frontCommandMultiplier(s,army)*(defending?1:frontPlanMultiplier(s,army))) * (strengthOptions.air
       ? 1
       : armyTacticMultiplier(s, army, opposingArmies, defending));
   }

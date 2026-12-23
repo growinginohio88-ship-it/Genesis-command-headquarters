@@ -334,12 +334,20 @@ export function battleCueList(eraId, report) {
   return cues(domain, battleAudioEra(report, eraId), !losses.length || losses.some(n => n > 0));
 }
 
+/** A bombardment sounds like the guns that fire it. */
+const BARRAGE_SOUNDS = {
+  cannon: [[0, 'sail_cannon'], [0.9, 'ground_impact']],
+  heavy: [[0, 'artillery_fire'], [0.5, 'shell_whistle'], [1.2, 'trench_bombardment']],
+  guided: [[0, 'air_missile'], [0.35, 'air_missile'], [1.2, 'ground_impact'], [1.5, 'ground_impact']],
+  kinetic: [[0, 'energy_salvo'], [0.5, 'orbital_explosion']],
+};
 /** Unified SFX dispatcher used by GameUI.playCue() */
 export function dispatchSfx(tier = 'tap', eraId = 'ancient', extra = null) {
   switch (tier) {
     case 'click': return playClick();
     case 'battle': return playRecorded(battleCueList(eraId, extra)) || playBattleSfx(eraId, extra);
     case 'artillery': {
+      if (BARRAGE_SOUNDS[extra] && playRecorded(BARRAGE_SOUNDS[extra])) return;
       if (!['ancient','bronze','iron','medieval'].includes(eraId) && playRecorded([[0, 'artillery_fire'], [0.5, 'shell_whistle'], [1.5, 'ground_impact']])) return;
       const ac = getCtx(); if (!ac) return;
       if (['ancient','bronze','iron','medieval'].includes(eraId)) return playBattleImpact(eraId);

@@ -606,7 +606,9 @@ export const ORG = { foundCost: { influence: 50 }, kinds: { defence: { name: 'De
 export const RAIL = { cost: { wood: 40, stone: 60, gold: 60 }, years: 6, stepCost: 0.2, gold: 0.3, integration: 1 };
 /** advanceRatio: strength ÷ defence before ADVANCE attacks a territory (measured: at 2.2 attackers win almost always,
  *  at 1.6–2 about half the time, below that rarely). SPEARHEAD takes the bigger risk. */
-export const FRONT = { trenchTech: 'trench_warfare', tech: 'mechanized_warfare', offensiveTech: 'total_war', maxFronts: 6, advanceRatio: 1.6, spearheadRatio: 1.3, gatherRadius: 3 };
+export const FRONT = { trenchTech: 'trench_warfare', tech: 'mechanized_warfare', offensiveTech: 'total_war', maxFronts: 6, advanceRatio: 1.6, spearheadRatio: 1.3, gatherRadius: 3,
+  // The staff plan: a front with an objective that is not yet attacking prepares its offensive, and spends that preparation as it attacks.
+  plan: { perTurn: 4, officer: 2, max: 20, spend: 5 } };
 export const COLONY = { cost: { gold: 120, food: 60, manpower: 1.5, influence: 10 }, range: 12, goodsPerColony: 0.6, charterSize: 6, mercantilismPct: 50 };
 export const FEUDAL = { leviesPerPop: 1 / 35, minLevies: 2, maxLevies: 40, tribute: 0.2, marriageOpinion: 25, vassalWarscore: 10 };
 export const BALANCE = {

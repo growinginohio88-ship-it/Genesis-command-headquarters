@@ -16,6 +16,12 @@ function inBounds(x, y, vp, pad = 40) {
   return x >= vp.minX - pad && x <= vp.maxX + pad && y >= vp.minY - pad && y <= vp.maxY + pad;
 }
 
+const BARRAGE = {
+  cannon: { salvo: 3, gap: 0.2, spread: 3, muzzle: 10, flash: '#ffd98a', smoke: 6, smokeColor: '#d8d2c6', flight: 0.5, perPx: 0.0012, arc: 0.18, size: 3.4, color: '#2b241d', blast: 13, spark: '#b79a6c', debris: 3 },
+  heavy: { salvo: 6, gap: 0.16, spread: 6, muzzle: 14, flash: '#ffc766', smoke: 5, smokeColor: '#77716a', flight: 0.55, perPx: 0.0012, arc: 0.3, size: 3.2, color: '#ff9d47', blast: 21, spark: '#ffb35c', debris: 4 },
+  guided: { salvo: 4, gap: 0.24, spread: 2, muzzle: 13, flash: '#fff0c4', smoke: 4, smokeColor: '#c9ccd0', flight: 0.7, perPx: 0.001, arc: 0.42, size: 3.6, color: '#ffe0a0', blast: 26, spark: '#ffdc8a', debris: 5 },
+  kinetic: { salvo: 3, gap: 0.3, spread: 3, muzzle: 16, flash: '#e6fbff', smoke: 0, smokeColor: '', flight: 0.16, perPx: 0.0002, arc: 0, size: 4.4, color: '#7fe3ff', blast: 30, spark: '#bdf3ff', debris: 6 },
+};
 /** Pick a small deterministic set of visible effects; selected/active battles take priority. */
 export function selectWarfareEffects(sites, viewport, lodTier='mid', limit=6) {
   if(lodTier==='strategic') return [];
@@ -104,6 +110,28 @@ export class MapVFXEngine {
     if(this.perfMode==='minimal'||lodTier==='strategic'||!inBounds(x,y,viewport,40))return;
     const p=this._allocParticle();
     Object.assign(p,{active:true,kind:kind==='electronic'?'network':kind==='naval'?'wake':'impact',x,y,age:0,life:.65,size:kind==='naval'?15:12,color:kind==='electronic'?'#83d1df':kind==='naval'?'#a7d8f2':'#eeb263',alpha:.8});
+  }
+  /**
+   * A bombardment, by the generation of its guns: round shot and powder smoke, a rolling barrage of high explosive,
+   * rockets that curve in on their own smoke, or white-hot kinetic lances.
+   */
+  spawnBarrage(ax, ay, bx, by, gun, viewport, lodTier = 'tactical') {
+    if (this.perfMode === 'minimal' || lodTier === 'strategic' || (!inBounds(ax, ay, viewport, 60) && !inBounds(bx, by, viewport, 60))) return;
+    const B = BARRAGE[gun] || BARRAGE.heavy, far = Math.hypot(bx - ax, by - ay);
+    for (let i = 0; i < B.salvo; i++) {
+      const wait = i * B.gap, a = i * 2.4, r = i ? 5 + (i % 3) * B.spread : 0;
+      const m = this._allocParticle(); Object.assign(m, { active: true, kind: 'flash', x: ax + (i % 3 - 1) * 6, y: ay, age: -wait, life: 0.22, size: B.muzzle, color: B.flash, alpha: 0.9 });
+      if (B.smoke) { const s = this._allocParticle(); Object.assign(s, { active: true, kind: 'smoke', x: ax + (i % 3 - 1) * 6, y: ay - 3, vx: (i % 2 ? 5 : -5), vy: -9, age: -wait, life: 1.5, size: B.smoke, color: B.smokeColor, alpha: 0.5 }); }
+      const p = this._allocParticle(); Object.assign(p, { active: true, kind: 'shell', gun, x: ax + (i % 3 - 1) * 6, y: ay, tx: bx + Math.cos(a) * r, ty: by + Math.sin(a) * r * 0.7, age: -wait, life: B.flight + far * B.perPx, size: B.size, color: B.color, alpha: 1, arc: Math.min(90, 12 + far * B.arc) * (gun === 'guided' && i % 2 ? 0.45 : 1) });
+    }
+  }
+  _shellLands(p, B) {
+    const add = (o) => Object.assign(this._allocParticle(), { active: true, age: 0, x: p.tx, y: p.ty, vx: 0, vy: 0 }, o);
+    add({ kind: 'flash', life: 0.2, size: B.blast * 0.8, color: B.flash, alpha: 0.95 });
+    add({ kind: 'impact', life: 0.5, size: B.blast, color: B.color, alpha: 0.9 });
+    if (B.smoke) add({ kind: 'smoke', life: 1.7, size: B.blast * 0.45, vy: -8, color: '#4a423a', alpha: 0.45 });
+    if (p.gun === 'kinetic') add({ kind: 'future_contact', life: 0.7, color: '#9fe8ff', alpha: 0.9 });
+    for (let i = 0; i < B.debris; i++) { const a = i * 2.1 + p.tx, v = 26 + (i % 3) * 14; add({ kind: 'spark', life: 0.5, size: 3, color: B.spark, alpha: 0.95, vx: Math.cos(a) * v, vy: -Math.abs(Math.sin(a)) * v }); }
   }
   spawnOrbitalStrike(x, y, viewport, lodTier = 'tactical', color = '#3ce6ff') {
     if (this.perfMode === 'minimal' || lodTier === 'strategic' || !inBounds(x, y, viewport, 80)) return;
@@ -203,7 +231,9 @@ export class MapVFXEngine {
         const p = this.particles[i];
         if (!p.active) continue;
         p.age += dt;
+        if (p.age < 0) continue;   // a later shell of a salvo
         if (p.age >= p.life) {
+          if (p.kind === 'shell') { p.active = false; this._shellLands(p, BARRAGE[p.gun] || BARRAGE.heavy); continue; }
           if (p.kind === 'arrow' || p.kind === 'bolt') { const {tx,ty,impactEra}=p; p.active=false; this.spawnClash(tx,ty,impactEra,viewport,lodTier); }
           else p.active=false;
           continue;
@@ -256,6 +286,18 @@ export class MapVFXEngine {
           const px = p.x + (p.tx - p.x) * pt, py = p.y + (p.ty - p.y) * pt - Math.sin(pt * Math.PI) * 14;
           ctx.globalAlpha = p.alpha; ctx.strokeStyle = p.color; ctx.lineWidth = p.size;
           ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(cx, cy); ctx.stroke();
+        } else if (p.kind === 'shell') {
+          const at = (u) => [p.x + (p.tx - p.x) * u, p.y + (p.ty - p.y) * u - Math.sin(u * Math.PI) * p.arc];
+          ctx.lineCap = 'round';
+          if (p.gun === 'kinetic') {
+            const [x0, y0] = at(Math.max(0, t - 0.6)), [x1, y1] = at(t);
+            ctx.globalAlpha = 0.45; ctx.strokeStyle = p.color; ctx.lineWidth = p.size * 2.4; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+            ctx.globalAlpha = 1; ctx.strokeStyle = '#f4feff'; ctx.lineWidth = p.size * 0.8; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+          } else {
+            const tail = p.gun === 'guided' ? 0.34 : p.gun === 'heavy' ? 0.12 : 0;
+            if (tail) { ctx.strokeStyle = p.gun === 'guided' ? '#d9dce0' : p.color; ctx.lineWidth = p.size * 0.8; for (let j = 0; j < 5; j++) { const u = t - tail * (j + 1) / 5; if (u <= 0) break; const [x0, y0] = at(u), [x1, y1] = at(t - tail * j / 5); ctx.globalAlpha = 0.6 * (1 - j / 5); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); } }
+            const [x, y] = at(t); ctx.globalAlpha = 1; ctx.fillStyle = p.color; ctx.strokeStyle = 'rgba(255,240,210,.8)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(x, y, p.size, 0, Math.PI * 2); ctx.fill(); if (p.gun === 'cannon') ctx.stroke();
+          }
         } else if (p.kind === 'bolt') {
           const cx = p.x + (p.tx - p.x) * t, cy = p.y + (p.ty - p.y) * t;
           const pt = Math.max(0, t - 0.22);
