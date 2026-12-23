@@ -65,11 +65,14 @@ export function hallArt(gov, era) {
   return near.find(u => !u.startsWith('data:')) || near[0];
 }
 
+/** Where a long word of a title may be split on a narrow plate. */
+const breakable = t => t.replace('Quartermaster', 'Quarter&shy;master').replace('Superintendent', 'Super&shy;intendent').replace('Administrator', 'Adminis&shy;trator').replace('Infrastructure', 'Infra&shy;structure');
+
 /* ---------- the officials ---------- */
 const chair = (st, civ, seatId, title, gp, plans, on) => {
   const pos = plans.map((p, i) => `--x${i}:${p[0].toFixed(1)}%;--y${i}:${Math.round(p[1])}px`).join(';'), mode = gp ? modeOf(st, civ.id, seatId) : 'vacant', work = gp && dutiesOf(st, civ.id, seatId).length > 0;
   const say = !gp ? 'vacant, tap to appoint' : work ? MODES.find(m => m.id === mode).name : 'gives advice';
-  return `<button class="cc-seat ${gp ? '' : 'empty'} ${seatId === LEADER ? 'ruler' : ''} ${on ? 'on' : ''}" style="${pos}" data-a="${gp || seatId === LEADER ? 'council-desk' : 'council-seat'}" data-seat="${esc(seatId)}" aria-label="${esc(title)}: ${esc(gp?.name || '')} ${esc(say)}" ${on ? 'aria-current="true"' : ''}><i class="cc-back" aria-hidden="true"></i><span class="cc-face">${gp ? `<img src="${portraitArt(gp, civ)}" alt="" loading="lazy">` : seatId === LEADER ? '<b>♛</b>' : '<b>+</b>'}</span>${work ? `<em class="cc-dot ${mode}" aria-hidden="true">${{ manual: '✋', ask: '?', alone: '✓' }[mode]}</em>` : ''}<span class="cc-name">${esc(title)}</span></button>`;
+  return `<button class="cc-seat ${gp ? '' : 'empty'} ${seatId === LEADER ? 'ruler' : ''} ${on ? 'on' : ''}" style="${pos}" data-a="${gp || seatId === LEADER ? 'council-desk' : 'council-seat'}" data-seat="${esc(seatId)}" aria-label="${esc(title)}: ${esc(gp?.name || '')} ${esc(say)}" ${on ? 'aria-current="true"' : ''}><i class="cc-back" aria-hidden="true"></i><span class="cc-face">${gp ? `<img src="${portraitArt(gp, civ)}" alt="" loading="lazy">` : seatId === LEADER ? '<b>♛</b>' : '<b>+</b>'}</span>${work ? `<em class="cc-dot ${mode}" aria-hidden="true">${{ manual: '✋', ask: '?', alone: '✓' }[mode]}</em>` : ''}<span class="cc-name">${breakable(esc(title))}</span></button>`;
 };
 const effectsOf = (st, civ, seat, gp) => {
   const scale = councilSeatScale(gp, st, civ.id, seat), out = {};
