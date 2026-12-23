@@ -153,6 +153,20 @@ class ReconGuardTest {
             it.kind == NoticeKind.NO_SAFETY_DATA && it.relatedTaxon == id("lepiota_subincarnata")
         })
         assertTrue(result.notices.any { it.kind == NoticeKind.DO_NOT_CONSUME_ON_APP_ID })
-        assertTrue(result.notices.none { it.message.contains("safe to eat", ignoreCase = true) })
+        // SafetyAdvisor explicitly says it CANNOT tell whether anything is safe to eat.
+        // A substring check also rejects that required caution, so verify its meaning directly.
+        assertTrue(result.notices.any {
+            it.kind == NoticeKind.NO_SAFETY_DATA &&
+                it.message.contains("Missing information does not mean it is safe.")
+        })
+        assertTrue(result.notices.any {
+            it.kind == NoticeKind.DO_NOT_CONSUME_ON_APP_ID &&
+                it.message.contains("Do not eat, touch or use a specimen")
+        })
+        assertTrue(result.notices.none {
+            it.message.contains("safe to eat", ignoreCase = true) &&
+                !it.message.contains("cannot tell", ignoreCase = true) &&
+                !it.message.contains("does not mean", ignoreCase = true)
+        })
     }
 }
