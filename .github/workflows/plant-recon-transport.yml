@@ -1,4 +1,4 @@
-name: Plant Recon packed model evaluation (inline and external weights)
+name: Plant Recon packed model evaluation (13-bit weights)
 on:
   push:
     branches: [plant-recon/opt-followup-1222]

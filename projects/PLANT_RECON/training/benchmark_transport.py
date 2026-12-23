@@ -22,7 +22,7 @@ def main():
     gate = find("half", "gate_fp16.tflite")
     assert bench.digest(fp16) == bench.FP16_BASELINE["species"]["sha256"]
     assert bench.digest(gate) == "79a25d552d7e1944455b05f215221f94b9ff485c4fcd9c53376281b367f647a0"
-    archive = out / "species.pr12"
+    archive = out / "species.pr13"
     archive.write_bytes(pack(fp16.read_bytes()))
     start = perf_counter()
     restored = Path("restored.tflite")
@@ -58,7 +58,7 @@ def main():
             rec[name] = bench.decision_metrics(probs["species"], probs["gate"], samples, classes, labels)
         rec["both_pass"] = all(rec[k]["screen_pass"] for k in sources)
         (out / "transport.json").write_text(json.dumps(report, indent=2, allow_nan=False))
-        if not rec["both_pass"]:
+        if not rec["both_pass"] or report["transport_bytes"] > report["target_bytes"]:
             archive.unlink()
             break
 
