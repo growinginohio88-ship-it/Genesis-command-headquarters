@@ -13,7 +13,7 @@ import { TECH_YEAR, AHEAD_OF_TIME } from '../data/tech_dates.js';
 import { knows, civMods, withModsCache, unitCost, unitManpower, obsoleteRecruitmentTarget } from './effects.js';
 import { withLegacyCache } from './legacy_score.js';
 import { terr, makeCiv } from './world.js';
-import { pairKey, clamp, toSigned } from './util.js';
+import { pairKey, clamp, toSigned, releaseGeneral } from './util.js';
 import { addOpinion, boundOpinion } from './opinion.js';
 import { RETURN_ORDERS } from '../data/return_to_earth.js';
 import { returnCost, validateReturn, applyReturn, advanceExiles } from './exile.js';
@@ -435,7 +435,7 @@ export function nuclearReady(s, civId) {
 }
 export function launchNuclearStrike(s, civId, tid, news, intercepted = false) { warheadFalls(s, civId, tid, knows(s, civId, 'fusion_warheads') ? 'fusion_warheads' : 'atomic', news || (() => {}), intercepted); }
 /** A WMD strike (or a catastrophe's warhead) on one territory. */
-function strike(s, tid, weapon, news, by = null, releaseGeneral = null) {
+function strike(s, tid, weapon, news, by = null) {
   const t = s.territories[tid]; const owner = t.owner; const mt = terr(tid);
   const hasSam = owner && (((s.cities[tid]?.garrison?.sam_battery || 0) + (s.cities[tid]?.garrison?.aa_battery || 0)) > 0 || Object.values(s.armies).some(a => a.territoryId === tid && a.owner === owner && ((a.units?.sam_battery || 0) + (a.units?.aa_battery || 0)) > 0));
   const m = (owner && knows(s, owner, 'planetary_shield') ? DOOM.strike.shieldMult : 1) * (hasSam ? 0.65 : 1) * (weapon === 'atomic' ? DOOM.atomic.mult : 1);
@@ -449,7 +449,7 @@ function strike(s, tid, weapon, news, by = null, releaseGeneral = null) {
     if (city.damage >= 100 && m === 1) { city.ruins = true; city.buildings = []; city.walls = 0; }
   }
   for (const a of Object.values(s.armies)) if (a.territoryId === tid) for (const u of Object.keys(a.units)) { a.units[u] = Math.floor(a.units[u] * (1 - DOOM.strike.armyLoss * m)); if (a.units[u] <= 0) delete a.units[u]; }
-  for (const a of Object.values(s.armies)) if (a.territoryId === tid && !Object.keys(a.units).length) { if (a.generalId && s.greatPeople[a.generalId]) { const g = s.greatPeople[a.generalId]; g.role = 'none'; g.assignment = null; } delete s.armies[a.id]; }
+  for (const a of Object.values(s.armies)) if (a.territoryId === tid && !Object.keys(a.units).length) { releaseGeneral(s, a); delete s.armies[a.id]; }
   const who = by ? s.civilizations[by] : null;
   const what = weapon === 'orbital_bombardment' ? 'Kinetic rods fall from orbit on' : weapon === 'atomic' ? 'A nuclear warhead strikes' : 'A fusion warhead strikes';
   news({ kind: 'doom', text: `${who ? `${who.displayName}: ` : ''}${what} ${city?.name ?? mt.name}${owner ? ` (${s.civilizations[owner].displayName})` : ''}.${owner && knows(s, owner, 'planetary_shield') ? ' The planetary shield takes most of the blow.' : ''}`, civIds: [by, owner].filter(Boolean), territoryId: tid, importance: s.civilizations[owner]?.isPlayer || who?.isPlayer ? 3 : 2 });

@@ -203,7 +203,7 @@ export function covertOpReady(state, civId, targetId, opId) {
   if (!knowsT(state, civId, 'statecraft')) return `Requires ${TECH_BY_ID.statecraft?.name ?? 'Statecraft'}`;
   if (op.requires && !knowsT(state, civId, op.requires)) return `Requires ${TECH_BY_ID[op.requires]?.name ?? op.requires}`;
   const lvl = networkLevel(state, civId, targetId);
-  if (op.network && lvl < op.network) return `Needs a network of ${op.network}. Yours is ${Math.floor(lvl)}.`;
+  if (op.network && lvl < op.network) return `Needs a network of ${op.network}. Yours is ${Math.floor(lvl)}`;
   if (opId === 'recon' && !lvl && networksOf(state, civId).length >= networkSlots(state, civId)) return `All ${networkSlots(state, civId)} of your spy networks are in use`;
   if (opId === 'arm_separatists' && (target.stability ?? 70) >= 50) return `${target.displayName} are too stable (separatists need stability below 50)`;
   if (opId === 'fabricate_claim' && !spyClaimTarget(state, civId, targetId)) return 'You already claim every province you could';

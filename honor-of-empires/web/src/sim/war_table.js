@@ -11,7 +11,7 @@ import { atWar, findPath, findFleetPath, fleetTargetHostile, frontOf } from './o
 import { knows, isFleet, isAirGroup, hasHarbor, menOf, unitsStrength } from './effects.js';
 import { isVisibleToCiv } from './intelligence.js';
 import { armyArtilleryPower, barrageRoom, BOMBARD_TECH, FIELD_WORK_BY_ID, FRONT_WORKS } from './field_works.js';
-import { strikeReach, strikeEstimate, strikeTarget, wingsOf, carriesDrones, missilesOf, dronesOf, launchCost, MISSILE_BY_ID, DRONE_BY_ID } from './bombardment.js';
+import { strikeReach, strikeEstimate, strikeTarget, wingsOf, carriesDrones, missilesOf, dronesOf, launchesCost, MISSILE_BY_ID, DRONE_BY_ID } from './bombardment.js';
 import { frontSituation, frontArmyReady, frontPowers, planAttacks, sharedBorder } from './front_ops.js';
 import { GALACTIC_OPS, galacticOpEligibility } from './galactic_war.js';
 import { dutyHolder, dutyOpen, modeOf, setMode, setApproach, approachOf } from './duties.js';
@@ -159,8 +159,8 @@ export function firePlan(s, pid, kind, { foe, aim = 'armies', weapon, limit = In
     const best = q.tids.filter(t => s.territories[t]?.owner === foe && (left.get(t) ?? barrageRoom(s, t)) > 0.02).map(t => [t, worth.get(t) || 0]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6);
     for (const [tid] of best) { const e = strikeEstimate(s, pid, src, tid); if (e.share < 0.01 && e.structure < 2) continue; left.set(tid, (left.get(tid) ?? barrageRoom(s, tid)) - e.share); shots.push({ src, tid }); break; }
   }
-  const each = kind === 'drones' ? DRONE_BY_ID[weapon]?.cost.gold || 0 : kind === 'missiles' && MISSILE_BY_ID[weapon] ? launchCost(s, pid, MISSILE_BY_ID[weapon], false).gold || 0 : 0;
-  return { shots, sources: sources.length, each, cost: each * shots.length, reason: shots.length ? '' : why || 'Nothing of theirs in range.' };
+  const cost = kind === 'drones' ? (DRONE_BY_ID[weapon]?.cost.gold || 0) * shots.length : kind === 'missiles' && MISSILE_BY_ID[weapon] ? launchesCost(s, pid, MISSILE_BY_ID[weapon], shots.length) : 0;
+  return { shots, sources: sources.length, cost, reason: shots.length ? '' : why || 'Nothing of theirs in range.' };
 }
 /** Fire them all, choosing again before each shot because the last one changed the target. */
 export function fireAll(s, pid, kind, opts, news, pending = []) {

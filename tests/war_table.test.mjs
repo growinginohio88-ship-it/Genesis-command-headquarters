@@ -5,6 +5,8 @@ import { armsOpen, fireAll, firePlan, forcesFacing, landOrders, seaOrders, setWa
 import { validateOrder } from '../honor-of-empires/web/src/sim/orders.js';
 import { TECHS, ERA_BY_ID, UNIT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { terr } from '../honor-of-empires/web/src/sim/world.js';
+import { MISSILE_BY_ID } from '../honor-of-empires/web/src/sim/bombardment.js';
+import { missilePrice } from '../honor-of-empires/web/src/sim/real_powers.js';
 
 const lab = (era = 'modern') => {
   const l = createBattleLab({ era, domain: 'land', seed: 3 }), s = l.state, me = l.playerId, foe = l.enemyId, k = [me, foe].sort().join('|');
@@ -61,4 +63,17 @@ test('opponents at war come first, and only armies in sight are counted', () => 
 test('WHO FIGHTS sets every war office at once, and says so when there is nobody', () => {
   const { s, me } = lab('modern'); s.councils = { ...(s.councils || {}), [me]: {} }; const c = s.civilizations[me], had = c.leaderGpId; c.leaderGpId = null;
   assert.equal(warMode(s, me), null); assert.equal(setWarMode(s, me, 'alone').ok, false); c.leaderGpId = had;
+});
+
+test('the price of several launches counts the store once and is what the launches really cost', () => {
+  const { s, me, foe, home, target } = lab('modern'); know(s, me, 'modern'); const m = MISSILE_BY_ID.tactical;
+  // the lab gives each side one land on a small island: the four nearest lands join them, two to each side
+  const far = t => Math.hypot(terr(t).lx - terr(home).lx, terr(t).ly - terr(home).ly), near = Object.keys(s.territories).filter(t => t !== home && t !== target && !s.territories[t].owner).sort((a, b) => far(a) - far(b)).slice(0, 4);
+  near.forEach((t, i) => { s.territories[t].owner = i < 2 ? me : foe; if (i > 1) s.armies['y' + i] = { ...structuredClone(s.armies['lab-red']), id: 'y' + i, territoryId: t }; });
+  const lands = [home, near[0], near[1]];
+  for (const t of lands) (s.territories[t].fieldWorks ??= {}).missile_site = 1;
+  s.visibility = undefined; s.resources[me].gold = 1e6; s.arsenals = { [me]: { tactical: 30 } };
+  const p = firePlan(s, me, 'missiles', { foe, weapon: 'tactical', limit: 3 }); assert.ok(p.shots.length >= 2, `${p.shots.length} ${p.reason}`);
+  assert.equal(p.cost, (p.shots.length - 1) * Math.round(m.cost.gold * missilePrice(s, me)));
+  const r = fireAll(s, me, 'missiles', { foe, weapon: 'tactical', limit: p.shots.length }); assert.equal(r.fired, p.shots.length); assert.equal(1e6 - s.resources[me].gold, p.cost);
 });

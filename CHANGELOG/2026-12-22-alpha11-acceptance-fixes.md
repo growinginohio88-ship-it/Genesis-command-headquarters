@@ -181,3 +181,25 @@ No territory is added. Countries without a territory of their own are joined who
 
 ## Known and not changed
 - The length of a full game is as it was. The balance report lists it.
+
+## UI and code check (23 December 2026)
+
+**Question marks**
+- Every question mark opens the same layout: one line on what it is, a few numbered steps, and one thing worth knowing.
+- Every page has its own guide. The cards of the War page and many systems (taxes, loans, claims, spies, trade routes, pirates, towns, wonders, missile store and more) have a question mark right beside their name.
+- Long descriptions and how-to texts moved from the pages to those question marks. What you need at that moment (numbers, warnings, reasons, results) stays on the page.
+- One look in every age. The sign can be read on light and dark pages and no longer runs over buttons on a phone.
+
+**Wording**
+- Plainer words on all pages, for example "Gold lost" for "Gold leakage", "Size of the realm" for "Governing capacity", "Buy missing fuel" for "Fuel contracts".
+
+**Fixes**
+- `sim/ai.js` used the technology table without importing it: a unit without an age could have stopped a turn.
+- An army wiped out by guns, aircraft or a nuclear strike left its junior officers tied to an army that no longer existed. They return to the reserve now.
+- Prices of walls and of automation requests showed raw picture code instead of the pictures.
+- Star Forts, Fortified Lines and Shield Generators showed "undefined" as the name of the walls.
+- The War page called several missile launches free as soon as one of them was in store. It shows the real price now.
+- Full stop shown twice after "Washington, D.C.", needed spy network shown twice, "1 turns" and "1 ships", empty box under Corruption, aircraft names cut off, text below 11 pixels on several pages.
+- Unused code removed from the new modules.
+
+**Tests:** `tests/help_and_wording.test.mjs` (new), `tests/map/ceo_ui_contract.test.mjs`.

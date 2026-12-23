@@ -13,6 +13,7 @@ import { isFleet, isAirGroup, armySpeed } from '../sim/effects.js';
 import { findPath } from '../sim/orders.js';
 import { terr } from '../sim/world.js';
 import { flagSvg } from './art.js';
+import { optionHelp } from './option_help.js';
 import { artCulture, townArtCulture, ERA_SHEET, foundationalCitySpritePath, expansionSpritePath, spriteFile, trimmedSprite, onSpriteLoad } from './map_sprites.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -194,9 +195,13 @@ export const siegeDiary = (s, m) => (s.newsLog || []).filter(x => x.kind === 'si
 const siegeTurnOf = (s, m, turn) => { const n = m.siege.turns || 0; return Math.max(Math.min(1, n), Math.min(n, n - (s.turn - turn))); };
 const diaryCardHtml = (s, m) => `<div class="sg-card-main wide"><small>What has happened</small><h3>The siege so far</h3>${siegeDiary(s, m).map(d => `<p class="sg-entry"><b>Turn ${d.turn}</b> ${esc(d.text)}</p>`).join('') || '<p>Nothing to tell yet.</p>'}</div>`;
 
+const SIEGE_HELP = {
+  attack: ['The city is surrounded. It falls when the walls come down and you storm it, or when its food runs out.', { steps: ['Tap a place in the picture to see what you can build there.', 'Watch the bar below: it shows whether walls or food give out first.', 'Press NEXT TURN to go on, or STORM when the odds are good.'], tip: 'Storming whole walls costs many men. A breach or hunger makes it far easier.' }],
+  defend: ['An enemy surrounds your city. Hold out until help comes or they give up.', { steps: ['Tap a place in the picture to repair the walls or strike their siege works.', 'Press RELIEF to send an army.', 'Press NEXT TURN to go on.'], tip: 'The bar below shows whether walls or food give out first.' }],
+};
 export function siegeScreenHtml(s, m) {
   const era = [m.siege.by, m.t.owner].map(id => ERA_BY_ID[s.civilizations[id]?.eraId]).filter(Boolean).sort((a, b) => b.index - a.index)[0]?.id || 'ancient';
-  return `<div class="card hoe-combat-deck siege-deck" data-era="${esc(era)}" data-domain="siege"><header class="deck-header"><div class="deck-title"><h2>SIEGE · ${esc(m.city.name.toUpperCase())}</h2><div class="yr" data-siege-stage></div></div><button class="act sm" data-siege-close>CLOSE</button></header><main class="sg-main"><section class="sg-scene" data-siege-scene><div class="sg-canvas"></div><div class="sg-banners"></div><div class="sg-places"></div><button class="sg-news" data-siege-open="diary"></button></section><div class="sg-lower"></div><section class="sg-card" hidden></section></main><footer class="deck-footer"></footer></div>`;
+  return `<div class="card hoe-combat-deck siege-deck" data-era="${esc(era)}" data-domain="siege"><header class="deck-header"><div class="deck-title"><h2>SIEGE · ${esc(m.city.name.toUpperCase())} ${optionHelp('Siege', ...SIEGE_HELP[m.attacking ? 'attack' : 'defend'])}</h2><div class="yr" data-siege-stage></div></div><button class="act sm" data-siege-close>CLOSE</button></header><main class="sg-main"><section class="sg-scene" data-siege-scene><div class="sg-canvas"></div><div class="sg-banners"></div><div class="sg-places"></div><button class="sg-news" data-siege-open="diary"></button></section><div class="sg-lower"></div><section class="sg-card" hidden></section></main><footer class="deck-footer"></footer></div>`;
 }
 
 /** Opens the siege, keeps it open from turn to turn and closes it when the siege is over. */

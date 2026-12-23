@@ -48,3 +48,18 @@ test('every shared table a module uses is imported or made there', () => {
       assert.match(code, new RegExp(`(import[^;]*?\\b${name}\\b[^;]*?from)|((const|let|var)\\s[^;]*?\\b${name}\\b)`), `${f} uses ${name} without importing it`);
   }
 });
+
+test('every card of the war page has its own question mark', async () => {
+  const { CARD_HELP } = await import('../honor-of-empires/web/src/ui/war_table.js');
+  const used = [...read('ui/war_table.js').matchAll(/\bcard\('(\w+)'/g)].map(m => m[1]);
+  assert.ok(used.length >= 10);
+  for (const id of used) { const [what, more] = CARD_HELP[id] || []; assert.ok(what && more.steps.length >= 2 && more.tip, id); }
+});
+test('an army that is wiped out by fire gives back its general and its junior officers', async () => {
+  const { releaseGeneral } = await import('../honor-of-empires/web/src/sim/util.js');
+  const s = { greatPeople: { g: { role: 'general', assignment: 'a1' }, j: { role: 'junior_commander', assignment: 'a1' }, k: { role: 'general', assignment: 'a2' } } };
+  releaseGeneral(s, { id: 'a1', generalId: 'g', juniorIds: ['j', 'k', 'gone'] });
+  assert.deepEqual(s.greatPeople, { g: { role: 'none', assignment: null }, j: { role: 'none', assignment: null }, k: { role: 'general', assignment: 'a2' } });
+  // nobody may take an army off the map without it
+  for (const f of ['sim/bombardment.js', 'sim/field_works.js', 'sim/future.js']) for (const line of read(f).split('\n')) if (/delete (s|state)\.armies\[/.test(line)) assert.match(line, /releaseGeneral\(/, f);
+});

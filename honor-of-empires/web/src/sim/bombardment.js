@@ -18,7 +18,7 @@ import { UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { MAP_WIDTH } from '../data/map_data.js';
 import { terr } from './world.js';
 import { isZone, pointOf } from './sea.js';
-import { hashString } from './util.js';
+import { hashString, releaseGeneral } from './util.js';
 import { airRoleProfile } from './military_industry.js';
 import { carrierAirPower, applyCarrierAirLoss } from './carrier_air_warfare.js';
 import { loseAirframes, loseGarrisonWings } from './air_attrition.js';
@@ -26,7 +26,7 @@ import { airDefenceAt, noteAirDefenceFire } from './air_defence.js';
 import { armyArtilleryPower, barrageTargets, barrageEstimate, fireArtilleryBarrage, hitTerritory, noteBombardment, gunRadius, barrageRoom, isMarked, BARRAGE } from './field_works.js';
 import { launchNuclearStrike, nuclearReady } from './future.js';
 import { DOOM } from '../data/future.js';
-import { fromStore, store, missilePrice, seriesSize, arsenalOf } from './real_powers.js';
+import { fromStore, store, missilePrice, seriesSize, arsenalOf, SALVO } from './real_powers.js';
 
 const knows = (s, civ, tech) => !!s.research?.[civ]?.known?.includes(tech);
 const atWar = (s, a, b) => !!a && !!b && a !== b && s.diplomacy?.[[a, b].sort().join('|')]?.status === 'war';
@@ -151,6 +151,11 @@ export function launchCost(s, civId, m, nuclear) {
   if (nuclear) { cost.influence = DOOM.atomic.cost.influence; if (!have.warheads) cost.uranium = DOOM.atomic.cost.uranium; }
   return cost;
 }
+/** Gold for `n` conventional launches in one turn: the store pays for as many as it can, the rest is rushed at the full price. */
+export function launchesCost(s, civId, m, n) {
+  const stored = Math.floor((arsenalOf(s, civId)[m.id] || 0) / SALVO[m.id]);
+  return Math.max(0, n - stored) * Math.round(m.cost.gold * missilePrice(s, civId));
+}
 /** A series for the store: missiles of one type, or nuclear warheads. */
 export function seriesOffer(s, civId, kind) {
   const m = MISSILE_BY_ID[kind], k = missilePrice(s, civId); if (!m && kind !== 'warheads') return null;
@@ -191,7 +196,7 @@ export function strikeTarget(s, civId, src, tid, news) {
     let lost = 0;
     if (e.loss > 0) for (const w of e.wings) lost += w.carrier ? applyCarrierAirLoss(holder, e.loss, UNIT_BY_ID, t => knows(s, civId, t)) : src.city ? loseGarrisonWings(holder, w.id, e.loss).lost : loseAirframes(holder, w.id, e.loss).lost;
     if (e.guns.sites[0]) noteAirDefenceFire(s, e.guns.sites[0], tid, civId, lost);
-    if (!src.city && !Object.keys(holder.units).length) { const g = s.greatPeople?.[holder.generalId]; if (g) { g.role = 'none'; g.assignment = null; } delete s.armies[holder.id]; }
+    if (!src.city && !Object.keys(holder.units).length) { releaseGeneral(s, holder); delete s.armies[holder.id]; }
     const hit = hitTerritory(s, tid, civId, { share: e.share, structure: e.structure });
     noteBombardment(s, { kind: 'air', from: q.from, target: tid, owner: civId, enemyId: owner, share: e.share, structure: e.structure, lost });
     const summary = `${who}: aircraft bombed ${place}. ${hit}${lost ? ` ${lost} aircraft were shot down.` : ''}`; tell(summary);

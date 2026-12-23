@@ -75,9 +75,9 @@ const G = (id, name, category, requires, gold, stone, effects, text, extra = {})
   ({ id, name, category, requires, cost: { gold, ...(stone ? { stone } : {}) }, cooldown: 0, project: true, grand: true, effects, text, ...extra });
 export const GREAT_PROJECTS = [
   G('grand_palace', 'Grand Palace', 'administration', 'construction', 900, 150, { influence: 0.5, stability: 2 }, 'Permanent: +0.5 influence a year and +2 stability.'),
-  G('caravan_stations', 'Chain of Caravan Stations', 'economy', 'caravans', 800, 80, { tradePct: 8, adminCapacity: 1 }, 'Permanent: +8% trade and +1 governing capacity.'),
-  G('imperial_roads', 'Imperial Road System', 'infrastructure', 'engineering', 1600, 200, { integration: 1, adminCapacity: 3 }, 'Roads to fifteen more provinces at once. Permanent: +1 integration a year, +3 governing capacity.', { special: 'build_roads', amount: 15 }),
-  G('veteran_colonies', 'Veteran Colonies', 'military', 'professional_soldiers', 1400, 80, { manpowerPct: 6, adminCapacity: 2, stability: 1 }, 'Permanent: +6% manpower, +2 governing capacity, +1 stability.'),
+  G('caravan_stations', 'Chain of Caravan Stations', 'economy', 'caravans', 800, 80, { tradePct: 8, adminCapacity: 1 }, 'Permanent: +8% trade and room for 1 more provinces.'),
+  G('imperial_roads', 'Imperial Road System', 'infrastructure', 'engineering', 1600, 200, { integration: 1, adminCapacity: 3 }, 'Roads to fifteen more provinces at once. Permanent: +1% new land settled a year, room for 3 more provinces.', { special: 'build_roads', amount: 15 }),
+  G('veteran_colonies', 'Veteran Colonies', 'military', 'professional_soldiers', 1400, 80, { manpowerPct: 6, adminCapacity: 2, stability: 1 }, 'Permanent: +6% manpower, room for 2 more provinces, +1 stability.'),
   G('crown_castles', 'Ring of Crown Castles', 'military', 'castles', 1800, 300, { defensePct: 4, stability: 1 }, 'Raise the walls of three frontier cities a step. Permanent: +4% defence, +1 stability.', { special: 'fortify_frontier' }),
   G('royal_hospitals', 'Royal Hospitals', 'agriculture', 'field_medicine', 1500, 120, { growthPct: 6, disasterPct: -10, warExhaustionPct: -5 }, 'Permanent: +6% growth, 10% less harm from disasters, 5% less war exhaustion.'),
   G('great_palace_gardens', 'Royal Palace and Gardens', 'administration', 'absolutism', 3600, 300, { influence: 1, stability: 3 }, 'Permanent: +1 influence a year and +3 stability.'),
@@ -85,7 +85,7 @@ export const GREAT_PROJECTS = [
   G('deep_water_ports', 'Deep-Water Ports', 'infrastructure', 'steel', 9000, 500, { tradePct: 12, navalPct: 5 }, 'Dredged channels and stone breakwaters. Permanent: +12% trade and +5% naval strength.'),
   G('clean_water', 'Clean Water and Sewers', 'infrastructure', 'sanitation', 7500, 350, { growthPct: 8, disasterPct: -15, stability: 2 }, 'Permanent: +8% growth, 15% less harm from disasters, +2 stability.'),
   G('national_schools', 'Schools for Every Child', 'education', 'public_education', 8000, 250, { influence: 1, stability: 2, gpTalent: 0.4 }, 'Permanent: +1 influence a year, +2 stability, more candidates for the Great People pool.'),
-  G('motorways', 'National Motorways', 'infrastructure', 'consumer_markets', 14000, 500, { integration: 1, buildSpeed: 6 }, 'Railways or motor roads to twelve provinces with roads. Permanent: +1 integration a year, +6% build speed.', { special: 'build_rail', amount: 12 }),
+  G('motorways', 'National Motorways', 'infrastructure', 'consumer_markets', 14000, 500, { integration: 1, buildSpeed: 6 }, 'Railways or motor roads to twelve provinces with roads. Permanent: +1% new land settled a year, +6% build speed.', { special: 'build_rail', amount: 12 }),
   G('health_service', 'National Health Service', 'agriculture', 'antibiotics', 16000, 250, { growthPct: 10, stability: 3, warExhaustionPct: -8 }, 'Permanent: +10% growth, +3 stability, 8% less war exhaustion.'),
   G('moon_landing', 'Moon Landing Programme', 'space', 'space_flight', 24000, 200, { influence: 2.5, stability: 2, gpTalent: 0.4 }, 'Permanent: +2.5 influence a year, +2 stability, more candidates for the Great People pool.'),
   G('missile_defence', 'National Missile Defence', 'military', 'guided_missiles', 20000, 300, { defensePct: 5, stability: 1 }, 'Permanent: +5% defence and +1 stability.'),

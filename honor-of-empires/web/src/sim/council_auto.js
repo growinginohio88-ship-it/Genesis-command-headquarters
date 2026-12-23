@@ -65,7 +65,7 @@ export function toggleCouncilAuto(state, civId, seatId) {
   const next = !isCouncilAuto(state, civId, seatId);
   state.councilAuto[civId][seatId] = next;
   if(!next)cancelSeatAutomationRequests(state,civId,seatId);
-  return { ok: true, enabled: next, summary: `${COUNCIL_SEAT_BY_ID[seatId]?.area || seatId}: Auto-management ${next ? 'ENABLED' : 'PAUSED'}.` };
+  return { ok: true, enabled: next, summary: `${COUNCIL_SEAT_BY_ID[seatId]?.area || seatId}: ${next ? 'runs by itself now' : 'waits for your orders'}.` };
 }
 
 /** Run automated actions each turn for every staffed Council seat with AUTO enabled. */

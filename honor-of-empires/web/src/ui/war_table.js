@@ -20,6 +20,7 @@ import { AIMS, LAND_PLANS, SEA_PLANS, armsOpen, fireAll, firePlan, fireSources, 
 import { STANCE_LABEL, editFront, openFrontArmies, frontView, refreshFronts, showFront, frontForecast } from './front_command.js';
 import { phase102Banner, phase102Emblem } from './phase102_art.js';
 import { flagSvg } from './art.js';
+import { optionHelp } from './option_help.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const big = n => n >= 1e6 ? `${(n / 1e6).toFixed(2)} million` : Math.round(n).toLocaleString('en-US');
@@ -36,7 +37,20 @@ const memory = ui => ui.warTable ??= { plan: 'guard', sea: 'blockade', share: 10
 const select = (key, label, options, value, extra = '') => `<label class="wt-f"><span>${esc(label)}</span><select data-wt="${key}" ${extra}>${options.map(([id, name, off]) => `<option value="${esc(id)}" ${id === value ? 'selected' : ''} ${off ? 'disabled' : ''}>${esc(name)}</option>`).join('')}</select></label>`;
 const slider = (key, label, show, min, max, step, value) => `<label class="wt-f"><span>${esc(label)} <output>${esc(show)}</output></span><input type="range" data-wt="${key}" min="${min}" max="${max}" step="${step}" value="${value}"></label>`;
 const button = (act, text, on, why = '', cls = 'primary') => `<button class="act sm ${cls}" data-a="war-act" data-act="${act}" ${on ? '' : `disabled title="${esc(why)}"`}>${esc(text)}</button>`;
-const card = (id, art, title, count, body, foot, acts) => `<section class="wt-card" data-arm="${id}"><header>${art}<b>${esc(title)}</b><span>${esc(count)}</span></header>${body ? `<div class="wt-body">${body}</div>` : ''}<footer><p>${esc(foot)}</p><div>${acts}</div></footer></section>`;
+/** What the question mark on each card says. */
+export const CARD_HELP = {
+  land: ['Orders for all armies that are not on a front.', { steps: ['Choose an order.', 'Choose how many armies to send.', 'Press GIVE ORDERS. They march when the turn ends.'], tip: 'They attack only where they are strong enough. “How bold” sets how much risk they take.' }],
+  front: ['Armies that hold or push along the whole border together.', { steps: ['Form the front with the armies near the border.', 'Choose an order, such as hold or advance.'], tip: 'Trenches stand only where you build them. Attacks along a front open with Total War.' }],
+  siege: ['Every city you have surrounded.', { steps: ['Break the walls or starve the city.', 'Storm it once the walls are open.'], tip: 'Tap the name of a city to lead that siege yourself.' }],
+  works: ['Trenches, bunkers and guns along your border with this nation.', { steps: ['Choose what to build.', 'Press BUILD to place it along the whole border.'], tip: 'For a single place, tap that land on the map.' }],
+  guns: ['Cannon fire from your armies into nearby enemy land.', { steps: ['Choose what to aim at in the list above.', 'Fire once each turn, best just before an attack.'], tip: 'The first cannon reach only the land next door. Later guns shoot further.' }],
+  sea: ['Orders for all your warships.', { steps: ['Close their harbours, hunt their ships or sail home.', 'Shell the coast when your ships are close enough.'], tip: 'Ships that carry soldiers stay out of these orders.' }],
+  air: ['What your aircraft do each turn, and bombing now.', { steps: ['Choose the task they fly every turn.', 'Press STRIKE to bomb what is within reach.'], tip: 'Enemy fighters and anti-aircraft guns shoot some of them down.' }],
+  drones: ['Cheap machines your armies and fleets send out. They cost no lives.', { steps: ['Choose a type and how many to send.', 'Press SEND, then let your guns fire at the same place.'], tip: 'Your guns hit land that drones have reached 20% harder.' }],
+  missiles: ['Expensive weapons that strike far away.', { steps: ['Build a missile site.', 'Fill your store in peace.', 'Choose a type and launch.'], tip: 'Better types reach further, up to the ICBM. Enemy missile defences can shoot them down.' }],
+  orbit: ['Strikes from space on the enemy.', { steps: ['Choose a doctrine for the war in space.', 'Choose a strike and press STRIKE.'], tip: 'The more ships and stations you have in orbit, the more you can do.' }],
+};
+const card = (id, art, title, count, body, foot, acts) => `<section class="wt-card" data-arm="${id}"><header>${art}<b>${esc(title)}</b>${optionHelp(title, ...CARD_HELP[id])}<span>${esc(count)}</span></header>${body ? `<div class="wt-body">${body}</div>` : ''}<footer><p>${esc(foot)}</p><div>${acts}</div></footer></section>`;
 const GLYPH = { siege: 'M4 20V9l3 2 2-3 3 3 3-3 2 3 3-2v11zM10 20v-5h4v5', works: 'M3 18h18M5 18l3-7h8l3 7M8 14h8', guns: 'M3 15l14-7 2 4-14 7zM8 18a3 3 0 1 0 .1 0', sea: 'M3 15h18l-3 5H6zM11 14V4l7 9M9 14V7l-4 7', air: 'M12 3l2 7 8 4v2l-8-2-1 5 2 2H9l2-2-1-5-8 2v-2l8-4z', drones: 'M6 6h.1M18 6h.1M6 18h.1M18 18h.1M7 7l10 10M17 7L7 17M9 10h6v4H9z', missiles: 'M12 2c3 3 4 7 3 13H9C8 9 9 5 12 2zM9 12l-4 5h4M15 12l4 5h-4M12 16v6', orbit: 'M12 8a4 4 0 1 0 .1 0M3 16c3 3 14-3 18-9' };
 const glyph = k => `<svg class="wt-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPH[k]}"/></svg>`;
 const emblem = (k, era) => `<img class="wt-ico" src="${phase102Emblem(k, era)}" alt="">`;
@@ -97,7 +111,7 @@ function fireCard(ui, x, kind) {
 }
 function orbitCard(ui, x) {
   const { st, pid, m, foe, pending } = x, ops = orbitalOps(), op = ops.find(o => o.id === m.op) || ops[0], t = orbitalTarget(st, pid, op.id, { foe, aim: m.aim }, pending), now = st.civilizations[pid].galacticDoctrine || '';
-  return card('orbit', glyph('orbit'), 'Orbit', `presence ${Math.round(orbitalPresence(st, pid))}`, select('doctrine', 'Doctrine', [...(now ? [] : [['', 'None chosen']]), ...Object.values(GALACTIC_DOCTRINES).map(d => [d.id, `${d.name}${d.id === now ? '' : ` (${d.cost} influence)`}`])], now) + select('op', 'Operation', ops.map(o => [o.id, o.name]), op.id), t.reason || `${st.cities[t.tid]?.name || 'Their land'}: ${priceText(galacticOpCost(st, pid, op.id))}`, button('orbit', 'EXECUTE', !!t.tid, t.reason, 'danger'));
+  return card('orbit', glyph('orbit'), 'Orbit', `strength ${Math.round(orbitalPresence(st, pid))}`, select('doctrine', 'Doctrine', [...(now ? [] : [['', 'None chosen']]), ...Object.values(GALACTIC_DOCTRINES).map(d => [d.id, `${d.name}${d.id === now ? '' : ` (${d.cost} influence)`}`])], now) + select('op', 'Operation', ops.map(o => [o.id, o.name]), op.id), t.reason || `${st.cities[t.tid]?.name || 'Their land'}: ${priceText(galacticOpCost(st, pid, op.id))}`, button('orbit', 'STRIKE', !!t.tid, t.reason, 'danger'));
 }
 
 export function warTableHtml(ui) {

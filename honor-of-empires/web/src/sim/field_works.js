@@ -2,6 +2,7 @@
  * Honor of Empires — Build 2.2 Era-Evolving Field Fortifications,
  * Fortified River/Bridge Bottlenecks, and 1-Tile Long-Range Artillery Barrage.
  */
+import { releaseGeneral } from './util.js';
 import { UNIT_BY_ID, ERA_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { BREACH_FIELD } from '../data/siege_works.js';
 
@@ -324,7 +325,7 @@ export function hitTerritory(state, tid, civId, { share = 0, structure = 0, prec
       if (formation.units[id]) { ea.units[id] = formation.units[id]; ea.hp[id] = formation.hp[id]; } else { delete ea.units[id]; delete ea.hp[id]; delete ea.xp[id]; }
     }
     ea.morale = Math.max(5, (ea.morale ?? 70) - Math.round(30 * share)); // shellfire wears men down as well as killing them
-    if (!Object.keys(ea.units).length) { const g = state.greatPeople?.[ea.generalId]; if (g) { g.role = 'none'; g.assignment = null; } delete state.armies[ea.id]; }
+    if (!Object.keys(ea.units).length) { releaseGeneral(state, ea); delete state.armies[ea.id]; }
     armies++;
   }
   if (city && !city.ruins) {

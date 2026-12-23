@@ -20,7 +20,7 @@ import { unitManpower, menOf, manpowerFactorForCiv, realmYield, nationStability 
 import { tacticEligibility } from './tactics.js';
 import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, holyOrderLockReason, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canalLinks, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors, navalZoneBlocker, activeNavalFleet, fleetLiftPersonnel, armyLiftPersonnel, isEscortFleet } from './sea.js';
-import { pairKey, civPace } from './util.js';
+import { pairKey, civPace, releaseGeneral } from './util.js';
 import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed, infrastructureShortfall, buildingCostFor } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
@@ -1074,10 +1074,7 @@ export function applyOrder(state, o, ctx) {
   }
 }
 
-export function releaseGeneral(state, army) {
-  if (army.generalId && state.greatPeople[army.generalId]?.assignment===army.id) { state.greatPeople[army.generalId].role = 'none'; state.greatPeople[army.generalId].assignment = null; }
-  for (const jid of (army.juniorIds || [])) { const jgp = state.greatPeople?.[jid]; if (jgp && jgp.assignment === army.id) { jgp.role = 'none'; jgp.assignment = null; } }
-}
+export { releaseGeneral };
 /** Only a living, assigned commander may continue delegated operations. */
 export function delegatedCommandActive(state, army) {
   const gp=state.greatPeople?.[army?.generalId];
