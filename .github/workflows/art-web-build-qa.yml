@@ -46,8 +46,8 @@ jobs:
           import re
           from pathlib import Path
           root = Path("honor-of-empires")
-          # Mirrors prepare_www.mjs: superseded city-tier and army-stack art stays in Git but is not packaged.
-          retired = re.compile(r"^src/assets/map_sprites/(?:hoe-city-culture-atlas\.webp|towns/town_[^/]+\.webp|cultures/[^/]+/(?:[^/]+_city_tier[123]|(?:[^/]+_)?army_stack)\.webp)$")
+          # Mirrors prepare_www.mjs: superseded town and army-stack art stays in Git but is not packaged.
+          retired = re.compile(r"^src/assets/map_sprites/(?:hoe-city-culture-atlas\.webp|towns/town_[^/]+\.webp|cultures/[^/]+/(?:[^/]+_)?army_stack\.webp)$")
           # Ten older assignments are superseded by the dedicated WO-020 cards.
           # The source masters remain archived; this is a strict allowlist.
           retired_cards = {

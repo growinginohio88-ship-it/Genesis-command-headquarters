@@ -1,5 +1,5 @@
 /** Stage the isolated tester from the same prepared/compacted game assets. Run after build:web and optional compact_beta_media.py. */
-import {readFile,writeFile,rm,readdir,stat} from 'node:fs/promises';
+import {readFile,writeFile,rm,readdir,stat,mkdir} from 'node:fs/promises';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import path from 'node:path';
 const native=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -44,6 +44,16 @@ await writeFile(path.join(www,'index.html'),html);
    }
    return files;
  }
+ // The lab's siege shows the besieged city, the camp, mines and walls from the map set: keep those of every era.
+ const {createBattleLab,DOMAINS,domainAvailable}=await import(pathToFileURL(path.join(www,'src/lab/battle_lab_model.js')).href);
+ const {ERAS}=await import(pathToFileURL(path.join(www,'src/data/rules.js')).href);
+ const {siegeArtPaths}=await import(pathToFileURL(path.join(www,'src/ui/siege_mode.js')).href);
+ const siegeArt=new Map();
+ for(const era of ERAS)if(domainAvailable(era.id,'siege')){
+   const {state,target,playerId}=createBattleLab({era:era.id,domain:'siege'});
+   for(const file of Object.values(siegeArtPaths(state,{tid:target,t:state.territories[target],city:state.cities[target],walled:true,siege:{by:playerId}})))siegeArt.set(path.join(www,file),null);
+ }
+ for(const file of siegeArt.keys())siegeArt.set(file,await readFile(file));
  let mediaBytes=0;
  for(const folder of campaignOnly){
    const dir=path.join(assets,folder);
@@ -51,6 +61,8 @@ await writeFile(path.join(www,'index.html'),html);
    mediaBytes+=(await Promise.all(files.map(f=>stat(f)))).reduce((n,s)=>n+s.size,0);
    await rm(dir,{recursive:true,force:true});
  }
+ for(const [file,bytes] of siegeArt){await mkdir(path.dirname(file),{recursive:true});await writeFile(file,bytes);mediaBytes-=bytes.length;}
+ console.log('Battle Lab siege allowlist: '+siegeArt.size+' map pictures.');
  // Isolate campaign page banners from the tactical tester. Retain every military page,
  // command icon, resource emblem, full combat card library, portrait and cinematic.
  const militaryPages=new Set(['army-orders','army-organization','army-roster','armory','military','navy','air','orbital','organization','orders','records','auto-military','battle','combat','siege','trench','fleet']);
@@ -64,8 +76,6 @@ await writeFile(path.join(www,'index.html'),html);
  // The isolated simulator has only its generated Blue and Red nations. Resolve flags
  // using the same live game functions for every era; retain exact image-backed flags
  // if the renderer uses them, not the entire campaign's historical flag library.
- const {createBattleLab,DOMAINS,domainAvailable}=await import(pathToFileURL(path.join(www,'src/lab/battle_lab_model.js')).href);
- const {ERAS}=await import(pathToFileURL(path.join(www,'src/data/rules.js')).href);
  const {flagSvg}=await import(pathToFileURL(path.join(www,'src/ui/art.js')).href);
  const neededFlags=new Set();
  for(const era of ERAS)for(const domain of DOMAINS){

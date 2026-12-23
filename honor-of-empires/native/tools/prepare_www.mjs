@@ -38,7 +38,8 @@ const excludedMusic = musicFiles.filter(name => !selectedMusic.has(name));
 const excludedBytes = (await Promise.all(excludedMusic.map(name => stat(path.join(sourceMusic, name))))).reduce((sum, info) => sum + info.size, 0);
 
 // Preserve original art in Git; stage only the active map-art generation.
-const retiredMapArt = relative => /^(?:src\/assets\/map_sprites\/(?:hoe-city-culture-atlas\.webp|towns\/town_[^/]+\.webp|cultures\/[^/]+\/(?:[^/]+_city_tier[123]|(?:[^/]+_)?army_stack)\.webp)|src\/assets\/map_armies\/(?:friendly|enemy)_[^/]+\.png)$/.test(relative);
+// The cultures' city pictures left the map but are the besieged city on the siege screen: they stay in the package.
+const retiredMapArt = relative => /^(?:src\/assets\/map_sprites\/(?:hoe-city-culture-atlas\.webp|towns\/town_[^/]+\.webp|cultures\/[^/]+\/(?:[^/]+_)?army_stack\.webp)|src\/assets\/map_armies\/(?:friendly|enemy)_[^/]+\.png)$/.test(relative);
 const retired = [];
 async function collectRetired(dir) {
  for(const e of await readdir(dir,{withFileTypes:true})){
