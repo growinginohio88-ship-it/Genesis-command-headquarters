@@ -32,7 +32,9 @@ def integrate(db, classes, labels_path, report_path):
         if common: con.execute("INSERT INTO taxon_name(taxon_id,name,kind) VALUES (?,?,?)",(tid,common,"common"))
         if rank=="species":
             stats["new_species"]+=1
-            con.execute("INSERT INTO distribution VALUES (?,?,?,?)",(tid,"NA","recorded",source))
+            # The existing encyclopedia schema does not support an observation-only status.
+            # A training observation does not establish native/introduced/invasive/cultivated.
+            # Leave distribution unknown rather than inventing a geographic status.
             con.execute("INSERT INTO profile_text VALUES (?,?,?,?)",(tid,"summary","Research catalog entry from the training taxonomy. Identity and safety information have not been independently reviewed.",source))
         else: stats["new_higher_taxa"]+=1
         index[key]=[tid];used.add(tid)
@@ -67,6 +69,7 @@ def integrate(db, classes, labels_path, report_path):
     con.execute("UPDATE meta SET value=value||'+joint-research-013' WHERE key='data_version'")
     con.execute("UPDATE meta SET value=value||'; exact pinned class manifest taxonomy, research hazard overlay' WHERE key='built_from'")
     con.execute("INSERT INTO name_fts(name_fts) VALUES('rebuild')")
+    assert con.execute("SELECT COUNT(*) FROM name_fts").fetchone()[0] == con.execute("SELECT COUNT(*) FROM taxon_name").fetchone()[0]
     assert not con.execute("PRAGMA foreign_key_check").fetchall()
     assert con.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
     after=con.execute("SELECT COUNT(*) FROM taxon WHERE rank='species'").fetchone()[0]

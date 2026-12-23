@@ -91,6 +91,23 @@ def main():
     rows = list(csv.DictReader(one(a.manifest,"images.csv").open()))
     classes = list(csv.DictReader(one(a.manifest,"classes.csv").open()))
     forced = {r["taxon_id"] for r in classes if r["forced"]=="1"}
+    db=a.app/"src/debug/assets/db/plant_recon_content.db"
+    props=properties(a.properties)
+    labels=one(a.bundle,"labels.tsv")
+    assert sha(labels)==props["labels.sha256"] and props["model.sha256"]==PRIMARY
+    out=a.app/"src/debug/assets/research-genesis"
+    shutil.rmtree(out,ignore_errors=True)
+    out.mkdir(parents=True)
+    version=props["labels.version"]+"-joint013"
+    rewritten,catalog=integrate(db,classes,labels,a.out/"catalog-mapping.json")
+    assert len(rewritten)==5015
+    missing=catalog["unsupported"]
+    (out/"labels.tsv").write_text("#plant-recon-labelmap format=1 version="+version+"\n"+"\n".join(rewritten)+"\n")
+    db_props=db.parent/"db.properties"
+    dp=properties(db_props)
+    dp["db.sha256"]=sha(db)
+    dp["db.dataVersion"]+="+joint-research-013"
+    db_props.write_text("".join(f"{k}={v}\n" for k,v in dp.items()))
     photos = download(sample(rows,"test",forced,913,counts=(120,40,40)))
     assert len(photos)>=100
     baseline, _ = predict(primary,photos)
@@ -137,23 +154,6 @@ def main():
     final=metrics(selected,photos,baseline,reference_alerts)
     (a.out/"heldout.json").write_text(json.dumps(final,indent=2))
     assert passes(final), "selected graph failed held-out Guard/species parity; no APK"
-    db=a.app/"src/debug/assets/db/plant_recon_content.db"
-    props=properties(a.properties)
-    labels=one(a.bundle,"labels.tsv")
-    assert sha(labels)==props["labels.sha256"] and props["model.sha256"]==PRIMARY
-    out=a.app/"src/debug/assets/research-genesis"
-    shutil.rmtree(out,ignore_errors=True)
-    out.mkdir(parents=True)
-    version=props["labels.version"]+"-joint013"
-    rewritten,catalog=integrate(db,classes,labels,a.out/"catalog-mapping.json")
-    assert len(rewritten)==n
-    missing=catalog["unsupported"]
-    (out/"labels.tsv").write_text("#plant-recon-labelmap format=1 version="+version+"\n"+"\n".join(rewritten)+"\n")
-    db_props=db.parent/"db.properties"
-    dp=properties(db_props)
-    dp["db.sha256"]=sha(db)
-    dp["db.dataVersion"]+="+joint-research-013"
-    db_props.write_text("".join(f"{k}={v}\n" for k,v in dp.items()))
     shutil.copy2(selected,out/"species.tflite")
     shutil.copy2(gate,out/"gate.tflite")
     shutil.copy2(head,out/"hazard_head.prgh")

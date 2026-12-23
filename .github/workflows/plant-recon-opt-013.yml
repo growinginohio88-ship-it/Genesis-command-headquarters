@@ -46,6 +46,8 @@ jobs:
           path: manifest
           run-id: 50721460481
           github-token: ${{ github.token }}
+      - name: Test taxonomy mapping against bundled database schema
+        run: python projects/PLANT_RECON/training/test_joint_catalog.py
       - name: Preserve pristine release catalog
         run: cp -a projects/PLANT_RECON/android/app/src/debug/assets/db pristine-catalog
       - name: Package checked shared graph, gate and tuned Guard
