@@ -6,7 +6,7 @@ https://kew.iro.bl.uk/entities/product/998399a0-4b87-4a93-8303-6abc8a2de281
 https://creativecommons.org/licenses/by/3.0/
 Plant Recon selects North American records, reformats names and distributions, and builds its own searchable database.
 
-Flora of North America North of Mexico vascular plant accepted-names checklist, published by Biodiversity Data Journal via GBIF. CC BY 4.0.
+Authors and Editors of Flora of North America North of Mexico; Sachs J (2023). fna-accepted-names, published by Biodiversity Data Journal via GBIF. CC BY 4.0.
 https://doi.org/10.15468/j4zygc
 https://creativecommons.org/licenses/by/4.0/
 Used for taxonomy cross-checks, not blanket permission to reproduce Flora treatments or images.

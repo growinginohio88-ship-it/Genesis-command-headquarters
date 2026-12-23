@@ -31,3 +31,25 @@ jobs:
           name: plant-recon-rights-metadata-evidence
           path: rights-audit/manifest-rights.json
           if-no-files-found: warn
+
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Resolve actual release runtime dependency metadata
+        working-directory: projects/PLANT_RECON/android
+        run: |
+          test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager "platforms;android-36"
+          ./gradlew --no-daemon -I ../tools/release_dependency_audit.gradle :app:auditReleaseDependencyMetadata
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-release-dependency-inventory
+          path: projects/PLANT_RECON/android/build/rights/dependency-inventory.json
+          if-no-files-found: error

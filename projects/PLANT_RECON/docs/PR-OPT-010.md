@@ -23,3 +23,10 @@ Status: NOT CLEARED. Research-only models remain excluded from release. No legal
 
 ## Signoff evidence still required
 Exact source snapshot, original upstream license and notices, actual dependency BOM, license/attribution completeness for the final shipped assets, excluded rights-uncertain items, model/data rights decision, qualified safety review and independent acceptance. Any decision must identify the approver, scope, dated evidence and artifact hashes. No assumed approval.
+
+
+## Measured follow-up (2026-12-23)
+- Run 51337794953, artifact 17663144816: archived metadata check passed; 711,648 image rows (711,617 unique photo IDs), 521,012 CC BY and 190,636 CC0, all matched to credit records. Zero missing/extra credits, zero numeric creator fallbacks, no detected conflicting licenses. This does not establish actual rights or exact license versions.
+- Run 51337828929: Android build and emulator/real-photo checks passed with preliminary credits. Debug APK 70,944,462 bytes; unsigned release APK 28,104,342 bytes; unsigned AAB 22,783,994 bytes. Not the joint model APK.
+- Separate OPT-013 research run 51333127410: integrated APK 96,504,593 bytes and offline instrumentation passed. No release approval; credits from this branch must still be tested in the joint build.
+- Added releaseRuntimeClasspath dependency inventory with direct Maven POM declarations and explicit missing-license/inherited-license flags. Evidence collection only; not a rights decision. Exact native dependencies and original notices remain review items.
