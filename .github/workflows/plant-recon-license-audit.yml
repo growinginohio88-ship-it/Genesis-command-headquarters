@@ -1,0 +1,33 @@
+name: Plant Recon rights metadata audit
+on:
+  push:
+    branches: [plant-recon/gpt-opt-010-licensing]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Synthetic rights audit regressions
+        run: python projects/PLANT_RECON/training/test_audit_training_rights.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - name: Audit archived manifest; retain aggregate evidence only
+        run: python projects/PLANT_RECON/training/audit_training_rights.py --manifest manifest --out rights-audit/manifest-rights.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-rights-metadata-evidence
+          path: rights-audit/manifest-rights.json
+          if-no-files-found: warn

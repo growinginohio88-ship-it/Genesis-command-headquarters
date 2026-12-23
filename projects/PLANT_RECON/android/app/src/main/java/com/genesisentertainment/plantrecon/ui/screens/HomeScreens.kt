@@ -158,6 +158,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onPremium: () ->
                 val m = container.recognizer.modelInfo
                 Text(if (m == null) "Recognition model: none installed (${container.modelStatus?.reason?.name?.lowercase()})" else "Recognition model: ${m.modelId} ${m.modelVersion}, labels ${m.labelMapVersion}, ${m.runtime}")
                 Text("Developer: Genesis Entertainment")
+                LicenseCreditsButton()
             }
         }
     }
