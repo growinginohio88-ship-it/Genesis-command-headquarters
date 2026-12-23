@@ -123,8 +123,15 @@ Before, every gun from the Industrial age on did the same damage for the same pr
 - In the Ancient start the Arctic lands no longer hold the most people. Alaska opened with 240,000, now with 60,000.
 - A city's map pop-up and the legacy page show real people instead of the internal number.
 
+## Army pay, weak borders, unit resources (chosen by the CEO, 23 December)
+- Army pay: each discount now applies to what the others left. -40% and -10% make -46%, not -50%. Before, discounts were added up and could pass 100%, so that an army earned its nation gold. No bonus was lowered.
+- Wars: with Total War, a computer nation that is weaker as a whole still attacks where the enemy's border is badly held.
+- 149 newer units need the resources of their age, as the older units of their kind do: bronze, iron, horses, saltpetre, coal, oil or helium-3. Seven of them also burn fuel. Every age keeps troops that need nothing.
+- When a resource is missing because its technology is unknown, the game names that technology.
+
+## Android package
+- The packaging step left out all 336 city pictures because the map no longer uses them, but the siege screen does. Besieged cities would have been missing on Android. They are now kept.
+- The Battle Lab package keeps the 12 map pictures its siege scene needs. The packaging asks the siege screen itself for the list.
+
 ## Known and not changed
 - The length of a full game is as it was.
-- Army-pay discounts are still added together and can pass 100% in the Modern and Future ages. This waits for the CEO's choice.
-- Many wars from the 2000 start still end without gains: a computer nation holds its whole front when the enemy is stronger overall, even where the border city is weak. This waits for the CEO's choice.
-- Newer units often need no strategic resource where the older unit of the same kind does.

@@ -43,7 +43,10 @@ import { INSTITUTIONS } from '../data/religion_r07.js';
 import { EQUIP_TIERS, RANK_BONUS_PCT, eraWarfareBonus, isEncircled } from './military_xp.js';
 
 export const WAR_ECONOMY = { upkeepPct: -40, recruitCostPct: -40, goldPct: 20 };
-const add = (acc, eff) => { if (eff) for (const k of Object.keys(eff)) { const v = eff[k]; if (typeof v === 'number') acc[k] = (acc[k] || 0) + v; } return acc; };
+/** Changes to army pay apply one after another to what is left (-40% and -10% make -46%), so pay never reaches zero
+ *  (CEO, 23 Dec 2026). Every other bonus is simply added up. */
+export const stackUpkeep = (a, b) => ((100 + (a || 0)) * Math.max(10, 100 + (b || 0))) / 100 - 100;
+const add = (acc, eff) => { if (eff) for (const k of Object.keys(eff)) { const v = eff[k]; if (typeof v === 'number') acc[k] = k === 'upkeepPct' ? stackUpkeep(acc[k], v) : (acc[k] || 0) + v; } return acc; };
 
 /** Is this nation at war with anyone? Reads the relation keys directly: with 150 nations there are thousands of them. */
 const _warsFrozen = new WeakMap();

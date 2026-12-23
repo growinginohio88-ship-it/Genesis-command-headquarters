@@ -39,7 +39,7 @@ import { maxArmyUnits, maxSupportUnits } from './command_structure.js';
 import { peaceBudget, evaluatePeaceDeal, settlementFor } from './peace.js';
 import { pickWarGoal, warGoalOf, goalHeld } from './war_goals.js';
 import { willingToSettle } from './peace_policy.js';
-import { frontPowers } from './front_ops.js';
+import { frontPowers, frontOutlook } from './front_ops.js';
 const capitalOfAI = (s, civId) => { const c = s.civilizations[civId]; return c?.capitalId && s.territories[c.capitalId]?.owner === civId ? c.capitalId : Object.values(s.territories).find(t => t.owner === civId)?.id; };
 
 const rel = (s, a, b) => s.diplomacy[pairKey(a, b)] || { status: 'peace', opinion: 0 };
@@ -687,7 +687,11 @@ export function planAI(s, expectedTurn) {
         // stronger side or when the war is its own; with narrower odds it masses everything on one breakthrough.
         const ratio = P(id) / Math.max(1, KP(e, id)), mineWar = warGoalOf(rel(s, id, e))?.by === id;
         const want = !knows(s,id,'total_war') ? 'hold' : ratio > 1.35 ? 'advance' : ratio > 1.05 || (mineWar && ratio > 0.8) ? 'spearhead' : 'hold';
-        for(const f of groups)if(f.stance!==want)emit({type:'set_front',frontId:f.id,stance:want});
+        for (const f of groups) {
+          // weaker as a nation, but stronger here: a badly held border is attacked all the same
+          const stance = want === 'hold' && knows(s, id, 'total_war') && frontOutlook(s, f, Object.values(s.fronts)).odds === 'strong' ? 'advance' : want;
+          if (f.stance !== stance) emit({ type: 'set_front', frontId: f.id, stance });
+        }
         const free = (armiesByOwner.get(id) || []).filter(a => !isFleet(a) && !isAirGroup(a) && !frontOf(s, a.id) && !a.levyUntil);
         // Preserve the calibrated ordinary AI policy. A second sector is a genuinely large-war choice,
         // not a way to force all reserves into early offensives.

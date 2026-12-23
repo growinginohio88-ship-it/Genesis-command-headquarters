@@ -54,12 +54,51 @@ export const UNIT_RES = {
   powered_armour: { helium3: 1 }, hover_tank: { iron: 4, helium3: 2 }, assault_walker: { iron: 6, helium3: 3 }, drone_swarm: { iron: 2, oil: 1 }, starfighter_wing: { helium3: 3 },
   railgun_cruiser: { iron: 6, helium3: 2 }, laser_frigate: { iron: 6, helium3: 3 }, void_dreadnought: { iron: 12, helium3: 8 }, orbital_battlestation: { iron: 10, helium3: 6 },
   plasma_artillery: { helium3: 3 }, shield_projector: { helium3: 2 }, railgun_at: { iron: 3, helium3: 1 },
+  // The units added later need what the older ones of their kind need (CEO, 23 Dec 2026). Every age keeps some that need
+  // nothing, so that a nation without iron, horses or oil can still defend itself: slingers, militia, mountain troops.
+  // bronze
+  heavy_chariots: { bronze: 2 }, scythed_chariots: { bronze: 2 }, royal_chariot_guard: { bronze: 2 }, chariot_archers: { bronze: 1 }, bronze_cavalry: { bronze: 1 }, bronze_axemen: { bronze: 2 },
+  khopesh_swordsmen: { bronze: 2 }, bronze_shield_guard: { bronze: 2 }, sea_peoples_raiders: { bronze: 1 }, bronze_armoured_foot: { bronze: 2 }, royal_guard_b: { bronze: 2 }, medjay_archers: { bronze: 1 },
+  assyrian_foot_archers: { bronze: 1 }, phalanx_pikemen: { bronze: 2 },
+  // iron
+  onager: { iron: 2 }, scorpion_ballista: { iron: 2 }, siege_tower: { iron: 1 }, companion_cav: { iron: 1 }, cataphracts: { iron: 2 }, sarmatian_lancers: { iron: 1 },
+  camel_cataphracts: { iron: 2 }, hastati: { iron: 1 }, principes: { iron: 2 }, praetorian_guard: { iron: 2 }, falxmen: { iron: 1 }, immortals: { iron: 1 },
+  iron_auxiliaries: { iron: 1 }, gladiator_legion: { iron: 1 }, triarii: { iron: 1 }, sacred_band: { iron: 1 }, ballista: { iron: 1 }, scorpion_crew: { iron: 1 },
+  armoured_elephants: { iron: 2 }, pioneer_fortifiers: { iron: 1 },
+  // medieval
+  mangonel: { iron: 1 }, bombard: { iron: 3 }, genoese_crossbows: { iron: 1 }, handgonners: { iron: 1 }, sergeant_horse: { iron: 1, horses: 1 }, demi_lancers: { iron: 1, horses: 1 },
+  teutonic_knights: { iron: 2, horses: 2 }, gothic_knights: { iron: 2, horses: 2 }, royal_bodyguard_m: { iron: 2, horses: 2 }, templar_knights: { iron: 2, horses: 2 }, mounted_crossbows: { horses: 1 }, mamluk_cav: { iron: 1, horses: 1 },
+  steppe_heavy_ha: { horses: 1 }, carrack: { iron: 1 }, dromon: { iron: 1 }, war_junk: { iron: 1 }, galley_fuste: { iron: 1 }, fireship_dromon: { iron: 1 },
+  billmen: { iron: 1 }, halberdiers: { iron: 1 }, huscarls: { iron: 1 }, varangian_guard: { iron: 2 }, zweihanders: { iron: 2 }, dismounted_knights: { iron: 2 },
+  foot_men_at_arms: { iron: 2 }, war_wagons: { iron: 1 }, siege_miners_m: { iron: 1 },
+  // renaissance
+  tercio_pikemen: { iron: 1, saltpetre: 1 }, musket_square: { saltpetre: 1 }, arquebusiers: { saltpetre: 1 }, light_jaegers: { saltpetre: 1 }, voltigeurs: { saltpetre: 1 }, winged_hussars: { iron: 1, horses: 2 },
+  heavy_lancers_r: { iron: 1, horses: 2 }, cuirassier_guard: { iron: 2, horses: 2 }, light_hussars: { horses: 2 }, carabiniers: { horses: 2, saltpetre: 1 }, demi_culverin: { iron: 2, saltpetre: 2 }, mortar_battery: { iron: 2, saltpetre: 2 },
+  bombard_mortar: { iron: 3, saltpetre: 2 }, horse_artillery: { iron: 2, saltpetre: 2, horses: 1 }, flying_horse_artillery: { iron: 2, saltpetre: 2, horses: 1 }, congreve_rockets: { iron: 1, saltpetre: 3 }, flintlock_line: { saltpetre: 1 }, highland_regiment: { saltpetre: 1 },
+  janissary_corps: { saltpetre: 1 }, streltsy: { saltpetre: 1 }, royal_grenadiers: { saltpetre: 2 }, royal_marines_r: { saltpetre: 1 }, sapper_corps: { saltpetre: 1 }, ship_of_the_line: { iron: 3, saltpetre: 2 },
+  frigate: { iron: 2, saltpetre: 1 }, sloop_of_war: { iron: 1, saltpetre: 1 }, turtle_ship: { iron: 3, saltpetre: 1 }, bomb_ketch: { iron: 2, saltpetre: 2 }, siege_bomb_ketch: { iron: 2, saltpetre: 2 }, swivel_gun_boats: { iron: 1, saltpetre: 1 },
+  // industrial
+  breech_rifles: { iron: 1 }, trench_infantry: { iron: 2 }, stormtroopers: { iron: 2 }, alpine_jagers: { iron: 1 }, gurkha_rifles: { iron: 1 }, flamethrower_squad: { iron: 1, oil: 1 },
+  paratroopers_i: { iron: 2, oil: 1 }, marine_division_i: { iron: 2 }, commando_unit: { iron: 1 }, trench_mortar_team: { iron: 2 }, heavy_howitzer: { iron: 4, coal: 1 }, rocket_artillery_i: { iron: 3 },
+  chemical_artillery: { iron: 3, coal: 1 }, railway_gun: { iron: 6, coal: 2 }, railway_siege_gun: { iron: 6, coal: 2 }, armored_train: { iron: 4, coal: 2 }, flamethrower_team: { iron: 1, oil: 1 }, mortar_company: { iron: 2 },
+  aa_halftrack: { iron: 2, oil: 1 },
+  // modern
+  special_forces: { iron: 1 }, air_assault_inf: { iron: 2, oil: 2 }, airborne_rangers: { iron: 2, oil: 1 }, marine_meu: { iron: 2, oil: 1 }, urban_warfare_sq: { iron: 2 }, sas_tier1: { iron: 1 },
+  mlrs_battery: { iron: 4, oil: 2 }, cruise_missile_bat: { iron: 4 }, heavy_mortar_m: { iron: 2 }, spaag_unit: { iron: 3, oil: 1 }, long_range_sam: { iron: 4 }, manpads_team: { iron: 1 },
+  manpads_ad_team: { iron: 1 }, light_recon_veh: { iron: 2, oil: 1 }, recon_battalion: { iron: 1, oil: 1 }, logistics_battalion: { iron: 1, oil: 1 }, awacs_wing: { iron: 2, oil: 3 }, counter_battery: { iron: 2 },
+  combat_engineers_m: { iron: 2 },
+  // future
+  heavy_exo_guard: { iron: 3 }, cyber_shock_troops: { iron: 2 }, grav_infantry: { iron: 2, helium3: 1 }, plasma_infantry: { iron: 1, helium3: 1 }, auto_combat_mechs: { iron: 4 }, odst_troopers: { iron: 2 },
+  kinetic_artillery: { iron: 5 }, orbital_rail_bat: { iron: 5, helium3: 1 }, point_defense: { iron: 3 }, swarm_flak: { iron: 2 }, exo_scouts: { iron: 1 }, rail_snipers: { iron: 1 },
+  siege_mech: { iron: 6 }, orbital_mass_driver: { iron: 6, helium3: 2 }, grav_lancers: { iron: 2, helium3: 1 }, nano_shield_unit: { iron: 1, helium3: 1 }, tactical_laser_ciws: { iron: 3 }, med_pod_dropship: { iron: 2 },
+  orbital_drop_support: { iron: 2 }, terra_engineers: { iron: 2 },
 };
 /** Fuel burned per unit per turn. */
 export const UNIT_FUEL = {
   nuclear_sub: { uranium: 0.12 }, supercarrier: { uranium: 0.25, oil: 0.1 }, titan_walker: { helium3: 0.3 }, carrier_dreadnought: { helium3: 0.45 }, antimatter_siege: { helium3: 0.2 },
   motorised_infantry: { oil: 0.1 }, armored_division: { oil: 0.25 }, fighter_wing: { oil: 0.2 }, submarine: { oil: 0.15 }, battleship: { coal: 0.3 },
   mech_infantry: { oil: 0.15 }, main_battle_tank: { oil: 0.3 }, jet_fighter: { oil: 0.3 }, strategic_bomber: { oil: 0.4 }, missile_cruiser: { oil: 0.3 }, attack_helicopter: { oil: 0.25 }, sp_artillery: { oil: 0.15 }, drone_swarm: { oil: 0.1 },
+  armored_train: { coal: 0.15 }, aa_halftrack: { oil: 0.1 }, air_assault_inf: { oil: 0.15 }, mlrs_battery: { oil: 0.15 }, spaag_unit: { oil: 0.15 }, light_recon_veh: { oil: 0.1 }, awacs_wing: { oil: 0.2 },
   hover_tank: { helium3: 0.15 }, assault_walker: { helium3: 0.2 }, starfighter_wing: { helium3: 0.2 }, void_dreadnought: { helium3: 0.5 }, orbital_battlestation: { helium3: 0.3 },
 };
 export const BUILDING_RES = {

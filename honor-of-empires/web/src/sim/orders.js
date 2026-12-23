@@ -24,7 +24,7 @@ import { pairKey, civPace } from './util.js';
 import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed, infrastructureShortfall, buildingCostFor } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
-import { STRATEGIC_IDS } from '../data/resources.js';
+import { STRATEGIC_IDS, STRATEGIC_BY_ID } from '../data/resources.js';
 import { futureCost, validateFuture, applyFuture } from './future.js';
 import { FUTURE_ORDERS, TOWN_ORDERS, SPENDING_ORDERS, SIEGE_ORDERS } from '../data/order_phases.js';
 import { canSiegeWork, canSiegeAnswer, siegeWorkCost, siegeAnswerCost, applySiegeWork } from './siege_works.js';
@@ -175,7 +175,7 @@ export function affordable(state, civId, cost, pending = [], excludeId) {
   const com = committed(state, civId, pending, excludeId);
   for (const k of STOCK_KEYS) {
     const need = (cost[k] || 0) + (com[k] || 0);
-    if (need > 0 && (stock[k] ?? 0) + 1e-9 < need) return `Not enough ${k} (${Math.floor(stock[k] ?? 0)} available${com[k] ? `, ${Math.ceil(com[k])} already committed` : ''})`;
+    if (need > 0 && (stock[k] ?? 0) + 1e-9 < need) return `Not enough ${k} (${Math.floor(stock[k] ?? 0)} available${com[k] ? `, ${Math.ceil(com[k])} already committed` : ''})${STRATEGIC_BY_ID[k] && !state.research?.[civId]?.known?.includes(STRATEGIC_BY_ID[k].reveal) ? `. Research ${TECH_BY_ID[STRATEGIC_BY_ID[k].reveal]?.name} to find it` : ''}`;
   }
   return true;
 }
