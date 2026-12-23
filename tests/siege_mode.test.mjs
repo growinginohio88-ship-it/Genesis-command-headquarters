@@ -100,3 +100,16 @@ test('the screen opens with its technology only, tells the story and is wired in
   const ui = readFileSync(new URL('src/ui/game_ui.js', WEB), 'utf8'), html = readFileSync(new URL('index.html', WEB), 'utf8');
   assert.match(ui, /openSiegeDeck\(tid\) \{ return openSiegeMode\(this, tid\); \}/); assert.match(ui, /this\.siegeMode\?\.afterTurn\(\)/); assert.match(html, /siege_mode\.css/);
 });
+
+test('the diary counts the turns of the siege, like the header', async () => {
+  const g = siege('iron', /Roman Republic/, { units: { battering_ram: 4, legionaries: 8 }, techs: ['siege_craft'] });
+  g.S.commitImmediate(d => {
+    delete d.cities[g.tid].siege; d.cities[g.tid].garrison = { militia: 12 };
+    for (const t of Object.values(d.territories)) if (t.owner === g.foe && t.id !== g.tid && d.cities[t.id]) d.cities[t.id].garrison = {};
+    Object.assign(d.resources[g.foe], { manpower: 0, gold: 0, food: 50, wood: 0, stone: 0 }); return { ok: true };   // nobody comes to relieve the city
+  });
+  for (let turn = 1; turn <= 3; turn++) {
+    await g.S.endTurn(); const m = g.model(); assert.equal(m?.siege.turns, turn);
+    const first = siegeDiary(g.S.state, m).at(-1); assert.match(first.text, /lays siege to/); assert.equal(first.turn, 1, `after turn ${turn}`);
+  }
+});

@@ -1,5 +1,5 @@
 /** Applies data/historical_opening.js to a new campaign that opens on a historical date. */
-import { UNDATED_SHARE, OPENING_KNOWLEDGE_CAP, LEARNING, LEARNING_RANK, REAL_POPULATION, POPULATION_RULES, COUNTRY_FAITH, STATE_FAITH, REGION_FIX, OPENING_LAWS, WONDER_SITES } from '../data/historical_opening.js';
+import { UNDATED_SHARE, OPENING_KNOWLEDGE_CAP, LEARNING, LEARNING_RANK, REAL_POPULATION, SMALLER_POPULATION, POPULATION_RULES, COUNTRY_FAITH, STATE_FAITH, REGION_FIX, OPENING_LAWS, WONDER_SITES } from '../data/historical_opening.js';
 import { ERAS, ERA_BY_ID, TECHS, START_YEAR, BALANCE } from '../data/rules.js';
 import { TECH_YEAR } from '../data/tech_dates.js';
 import { FAITH_BY_ID, REGION_FOLK } from '../data/faiths.js';
@@ -8,7 +8,7 @@ import { breakthroughNeed } from './research.js';
 import { terr } from './world.js';
 import { canEnactLaw, lawCapacity, lawsReplacedBy } from './laws.js';
 import { ensureWonders } from './wonders.js';
-import { realmYield, manpowerFactorForCiv, civMods } from './effects.js';
+import { realmYield, manpowerFactorForCiv, civMods, peopleOf } from './effects.js';
 
 /* ---------- knowledge ---------- */
 /** The year a technology is taken to be in use: its own, or a place in its age by tier. */
@@ -45,6 +45,20 @@ export function weighPopulations(era, realms) {
   for (const r of list) {
     const k = Math.pow((real[r.name] / R) / (units(r) / U), POPULATION_RULES.exponent);
     r.popMult = Math.round(r.popMult * Math.max(r.power >= 5 ? POPULATION_RULES.greatPowerMin : POPULATION_RULES.min, Math.min(POPULATION_RULES.max, k)) * 100) / 100;
+  }
+}
+
+const SMALLER = Object.fromEntries(Object.entries(SMALLER_POPULATION).map(([era, rows]) => [era, new Map(rows.split('|').map(r => { const cut = r.lastIndexOf(' '); return [r.slice(0, cut), Number(r.slice(cut + 1))]; }))]));
+/** Millions of people a nation really had on the opening date, or null where no estimate is given. */
+export const realPopulation = (era, name) => REAL_POPULATION[era]?.[name] ?? SMALLER[era]?.get(name) ?? null;
+/** How densely peopled a land is belongs to the land (`folk`): it changes the number of people shown, not the
+ *  land's yields or soldiers, and it stays when the land changes hands. */
+function settlePeople(state, era) {
+  const lands = new Map();
+  for (const t of Object.values(state.territories)) if (t.owner) (lands.get(t.owner) ?? lands.set(t.owner, []).get(t.owner)).push(t);
+  for (const [id, mine] of lands) {
+    const real = realPopulation(era, state.civilizations[id]?.displayName), shown = peopleOf(state, id);
+    if (real && shown > 0) for (const t of mine) t.folk = Number((real * 1000 / shown).toPrecision(3));
   }
 }
 
@@ -108,6 +122,7 @@ function applyWonders(state, year) {
 /** Everything that needs the finished map: faiths, laws, wonders and the men already under arms. */
 export function applyHistoricalOpening(state, era, year) {
   applyFaiths(state, era);
+  settlePeople(state, era);
   applyWonders(state, year);
   for (const civ of Object.values(state.civilizations)) { applyLaws(state, era, civ); civ.governmentEra = era; }
   fillManpower(state);

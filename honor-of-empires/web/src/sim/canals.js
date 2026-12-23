@@ -69,7 +69,7 @@ export function applyCanalDecision(s, civId, d, say) {
   const holder = canalHolder(s, c), C = s.canals ??= {};
   (C.works ??= {})[c.id] = { builderId: civId, partnerId: null, turn: s.turn, startYear: year(s), seen: year(s), years: c.years };
   if (holder !== civId) { s.resources[holder].gold += Math.round(c.cost.gold * R.concessionFee); }
-  say?.({ kind: 'wonder', text: `${nameOf(s, civId)} ${holder === civId ? 'begin' : `and ${nameOf(s, holder)} agree`} to dig the ${c.name}. It will join ${c.seas}.`, civIds: [...new Set([civId, holder])], territoryId: c.land, importance: 3, public: true });
+  say?.({ kind: 'wonder', text: `${nameOf(s, civId)} ${holder === civId ? 'begins' : `and ${nameOf(s, holder)} agree`} to dig the ${c.name}. It will join ${c.seas}.`, civIds: [...new Set([civId, holder])], territoryId: c.land, importance: 3, public: true });
   queueCard(s, civId, `canal_${c.id}_dig`, c.land);
   return true;
 }

@@ -58,11 +58,11 @@ Large and unstable nations lose gold to corruption. Only technology, laws and de
 
 ### Dates and starts
 - 196 technologies carry their real year; the rest count from the start of their age. Research far ahead of its time costs more.
-- Before 1871 nations opened with a tenth to a quarter of their real people. One unit of population now stands for more of them, and a smaller share can be called up, so the number of soldiers is the same as before (`POP_SCALE` and `MOBILISABLE` in `data/expansion_11.js`). Battle deaths now thin such a nation less.
-- Each historical start knows what was known in its year and opens with fitting faiths, first laws, governments, wonders and more fitting shares of the world's people (`data/historical_opening.js`). Wonders that stand at the start do not count towards victory.
+- Every nation of a historical start shows its real number of people: 65 million in Song China, 282 million in the United States of 2000, 280,000 in Iceland. The figure belongs to the land (`folk`) and is only what is shown. Yields and the number of soldiers are the same as before.
+- Each historical start knows what was known in its year and opens with fitting faiths, first laws, governments, wonders and a fitting share of the world's strength (`data/historical_opening.js`). Wonders that stand at the start do not count towards victory.
 
 ### Canals
-The Suez and Panama canals never open by themselves. Their technology opens a decision for the holder of the land, and another for a foreign power that wants to pay. The decision starts the work and its event; the finished work brings the second event and opens the sea route. Suez is open from the 1871 start, both from the 2000 start.
+The Suez and Panama canals never open by themselves. Their technology opens a decision for the holder of the land, and another for a foreign power that wants to pay. The decision starts the work and its event; the finished work brings the second event and opens the sea route. Suez is open from the 1871 start, both from the 2000 start. The old wonder “Interoceanic Canal” is now the “Great Ship Canal” of one city, so it is not mistaken for them.
 
 ### Siege weapons
 Medieval walls keep their strength. Armies with siege weapons get three assault tactics: Engine Volley (Siege Craft), Breaking Barrage (Siege Engines) and Grand Battery (Field Artillery).
@@ -81,4 +81,3 @@ No territory is added. Countries without a territory of their own are joined who
 
 ## Known and not changed
 - Unit prices and strengths, sea and air battle odds, and the length of a full game are as they were. The balance report lists them.
-- Populations at the historical starts are closer to the real ones, not equal to them.

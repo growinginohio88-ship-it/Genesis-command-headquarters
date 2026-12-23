@@ -188,7 +188,10 @@ function reliefCardHtml(s, m, probe, pending) {
   return `<div class="sg-card-main wide"><small>Break the siege from outside</small><h3>Relief for ${esc(m.city.name)}</h3>${m.relief.length ? `<p>${esc(m.relief[0].name)} already holds the field.</p>` : ''}${rows.join('') || '<p>No army of yours can reach the city. Raise one, or ask an ally.</p>'}</div>`;
 }
 /** What has happened in this siege so far, newest first. */
-export const siegeDiary = (s, m) => (s.newsLog || []).filter(x => x.kind === 'siege' && x.territoryId === m.tid && x.turn >= s.turn - (m.siege.turns || 0) - 1).slice(-8).reverse();
+export const siegeDiary = (s, m) => (s.newsLog || []).filter(x => x.kind === 'siege' && x.territoryId === m.tid && x.turn > s.turn - Math.max(1, m.siege.turns || 0)).slice(-8).reverse()
+  .map(x => ({ text: x.text, turn: siegeTurnOf(s, m, x.turn) }));
+/** The diary counts the turns of the siege, like the header, not those of the campaign. */
+const siegeTurnOf = (s, m, turn) => { const n = m.siege.turns || 0; return Math.max(Math.min(1, n), Math.min(n, n - (s.turn - turn))); };
 const diaryCardHtml = (s, m) => `<div class="sg-card-main wide"><small>What has happened</small><h3>The siege so far</h3>${siegeDiary(s, m).map(d => `<p class="sg-entry"><b>Turn ${d.turn}</b> ${esc(d.text)}</p>`).join('') || '<p>Nothing to tell yet.</p>'}</div>`;
 
 export function siegeScreenHtml(s, m) {

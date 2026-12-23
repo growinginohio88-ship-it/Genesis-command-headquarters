@@ -150,7 +150,7 @@ export const WONDERS = [
     quote: 'Nine thousand halls of state, ordered by mandate and ceremony.',
     text: 'Walled imperial court and chancellery. +30% influence, +15% gold, +8 stability.'
   },
-  // Industrial Era (The Amber Room, Iron Sky-Tower, Interoceanic Canal)
+  // Industrial Era (The Amber Room, Iron Sky-Tower, Great Ship Canal)
   {
     id: 'amber_room', name: 'The Amber Room', era: 'industrial', requires: 'industrialization',
     terrains: null, coastal: false, building: null,
@@ -168,12 +168,12 @@ export const WONDERS = [
     text: 'World exposition steel spire. Requires a Factory. +30% influence, +20% gold.'
   },
   {
-    id: 'grand_canal', name: 'Interoceanic Canal', era: 'industrial', requires: 'steam_power',
+    id: 'grand_canal', name: 'Great Ship Canal', era: 'industrial', requires: 'steam_power',
     terrains: null, coastal: true, building: null,
     cost: { gold: 480, stone: 150 }, turns: 13, legacy: 40, glyph: '≈',
     effects: { tradePct: 40, goldPct: 20 },
-    quote: 'The land divided, the oceans united.',
-    text: 'Continental shipping canal. Requires a coastal city. +40% trade, +20% gold.'
+    quote: 'Bring the sea to the city, and the world will follow.',
+    text: 'Brings ocean ships to the docks of one city. Requires a coastal city. +40% trade, +20% gold.'
   },
   // Modern Era
   {

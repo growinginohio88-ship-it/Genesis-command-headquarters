@@ -1868,7 +1868,7 @@ export function siegeTurn(s, t, city, besiegers, r) {
   const standing = walled && (city.wallHp ?? 100) > 0;
   if (!city.siege || city.siege.by !== att) {
     city.siege = { by: att, turns: 0, walled };
-    if (walled) say({ kind: 'siege', text: `${s.civilizations[att].displayName} lay siege to ${city.name}.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 2 : 0 });
+    if (walled) say({ kind: 'siege', text: `${s.civilizations[att].displayName} lays siege to ${city.name}.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 2 : 0 });
   }
   city.siege.turns++; city.siege.walled = walled;
   const works = siegeWorkEffects(city.siege);

@@ -96,8 +96,9 @@ export const GOVERNMENT_WE_11 = {
 export const LAW_WE_11 = { warrior_code: -10, standing_army: -10, mass_mobilisation: -10 };
 
 /** People represented by one unit of territory population, by the nation's era (agriculture, then industry,
- *  let the same land feed far more). The settled nations of each historical start add up to about 18M in 1500 BC,
- *  140M in 200 BC, 320M in 1200, 550M in 1600, 1.7B in 1871 and 4.9B in 2000 (CEO, 22 Dec 2026: realistic starts). */
+ *  let the same land feed far more). At a historical start each
+ *  land also carries how densely peopled it is (sim/historical_opening.js), so nations show their real numbers:
+ *  about 30M in all in 1500 BC, 170M in 200 BC, 375M in 1200, 490M in 1600, 1.2B in 1871 and 6B in 2000. */
 export const POP_SCALE = { ancient: 1, bronze: 5, iron: 18, medieval: 32, renaissance: 34, industrial: 100, modern: 200, future: 300 };
 /** Share of the people that can be called to arms by default (laws and buildings raise it). Farming realms could
  *  spare very few: about one in two hundred. Industry and conscription raise it to one in forty. */

@@ -286,9 +286,12 @@ export function beginDemographicTransition(state, civId, nextEra) {
   const turns = Math.max(4, Math.ceil(Math.log(ratio) / Math.log(1.25)));
   civ.demographicTransition = { eraId: nextEra, startTurn: Number(state.turn) || 0, turns, fromPopulation, fromManpower };
 }
+/** People (thousands) one unit of population stands for in a land: its nation's age, and how densely peopled it is. */
+export const folkScale = (state, t, civId = t?.owner) => populationScaleForCiv(state, civId) * (t?.folk ?? 1);
 /** Real people (thousands) in a nation. */
 export function peopleOf(state, civId) {
-  return popOf(state,civId) * populationScaleForCiv(state, civId);
+  let n = popOf(state, civId); for (const t of Object.values(state.territories)) if (t.owner === civId && t.folk != null) n += t.pop * (t.folk - 1);
+  return n * populationScaleForCiv(state, civId);
 }
 /** Manpower (thousands of men) one regiment or division costs: its men for land units, its crew for ships and aircraft. */
 export function unitManpower(unitId) {

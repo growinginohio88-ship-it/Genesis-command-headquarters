@@ -99,3 +99,27 @@ test('an established nation knows the borders of its world but not the armies', 
   assert.ok(intel(modern).visible.length < 200);
   assert.ok(intel(bronze).explored.length > 60 && intel(bronze).explored.length < 500, 'Egypt knew its neighbours, not the Americas');
 });
+
+test('every nation of a historical start shows its real number of people, without gaining or losing strength', async () => {
+  // CEO, 22 December 2026: "Adjust historical starts to be realistic."
+  const { peopleOf, realmYield, folkScale } = await import('../honor-of-empires/web/src/sim/effects.js');
+  const { realPopulation } = await import('../honor-of-empires/web/src/sim/historical_opening.js');
+  const world = { bronze: [20, 45], iron: [130, 230], medieval: [300, 450], renaissance: [420, 600], industrial: [1000, 1500], modern: [5500, 6500] };
+  for (const [era, [low, high]] of Object.entries(world)) {
+    for (const r of historicalRealms(era)) assert.ok(realPopulation(era, r.name) > 0, `${era}: no figure for ${r.name}`);
+    const n = historicalRealms(era)[0], settings = { seed: 5, aiDensity: 'Medium', nationSize: 'Single', placement: 'Realistic', startEra: era, selectedNationId: n.id, people: n.people, difficulty: 'Classic' };
+    const p = previewWorld(settings), st = JSON.parse(JSON.stringify(Session.newGame({ settings, people: n.people, playerName: n.name, homelandId: p.eligible[0], seed: p.seed, world: p.world }).state));
+    let sum = 0;
+    for (const c of Object.values(st.civilizations)) {
+      if (!c.alive || c.isTribe) continue;
+      const people = peopleOf(st, c.id) / 1000, real = realPopulation(era, c.displayName); sum += people;
+      assert.ok(Math.abs(people / real - 1) < 0.02, `${era}: ${c.displayName} shows ${people.toFixed(2)} million, really ${real}`);
+    }
+    assert.ok(sum > low && sum < high, `${era}: ${Math.round(sum)} million people in all`);
+    // the figure is only what is shown: yields and soldiers do not know it, and it stays with the land
+    const id = st.playerCivilizationId, before = JSON.stringify(realmYield(st, id)), land = Object.values(st.territories).find(t => t.owner && t.owner !== id && t.folk), folk = land.folk;
+    for (const t of Object.values(st.territories)) if (t.owner === id) t.folk = 1;
+    assert.equal(JSON.stringify(realmYield(st, id)), before);
+    land.owner = id; assert.equal(land.folk, folk); assert.ok(folkScale(st, land) > 0);
+  }
+});

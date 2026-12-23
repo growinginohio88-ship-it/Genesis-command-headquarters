@@ -861,7 +861,7 @@ export function applyOrder(state, o, ctx) {
     case 'leave_org': { const g = state.organisations[o.orgId]; g.members = g.members.filter(x => x !== o.civId); if (!g.members.length) delete state.organisations[o.orgId]; else if (g.founder === o.civId) g.founder = g.members[0]; break; }
     case 'hire_company': {
       if (!company || !hireCompany(state, o.civId, company, ctx.spawnArmy)) break;
-      ctx.news({ kind: 'recruited', text: `${civ.displayName} hire${civ.isPlayer ? '' : 's'} a ${company.name}: ${company.count} regiments of ${UNIT_BY_ID[company.unitId].name} march in, already seasoned.`, civIds: [civ.id], territoryId: civ.capitalId, importance: civ.isPlayer ? 2 : 0 });
+      ctx.news({ kind: 'recruited', text: `${civ.displayName} pays for hired troops (${company.name}): ${company.count} × ${UNIT_BY_ID[company.unitId].name} march in, already seasoned.`, civIds: [civ.id], territoryId: civ.capitalId, importance: civ.isPlayer ? 2 : 0 });
       break;
     }
     case 'set_tax': setTax(state, o.civId, o.kind || 'land', o.rate); break;
