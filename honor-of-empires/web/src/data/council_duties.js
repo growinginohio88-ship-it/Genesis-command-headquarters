@@ -53,7 +53,7 @@ export const CLERGY_SEAT = { tribal_council: 'g:spirit_leader', theocracy: 'g:hi
 /** Who covers an office that is vacant or not open yet. The ruler comes last. */
 export const NEXT_IN_LINE = {
   steward: [], war: [], treasury: ['steward'], science: [], infrastructure: ['steward'], diplomacy: ['steward'], logistics: ['war'], space: ['science'],
-  navy: ['war'], market: ['treasury'], intelligence: ['diplomacy'], air: ['war'], strategic: ['war'], orbital: ['space', 'war'],
+  navy: ['war'], market: ['treasury'], intelligence: ['diplomacy'], air: ['war'], strategic: ['war'], orbital: ['space', 'war'], leader: ['steward'],
 };
 
 /**
@@ -63,8 +63,10 @@ export const NEXT_IN_LINE = {
 export const DUTIES = [
   { id: 'cities', office: 'steward', policy: 'cities', name: 'Cities', text: 'Governors build and grow their own cities.' },
   { id: 'realm', office: 'steward', name: 'Order in the realm', text: 'Joins new land to the realm, calms unrest and fights corruption.' },
+  { id: 'laws', office: 'steward', requires: 'code_of_laws', name: 'Laws and decrees', text: 'Chooses laws and issues decrees that suit the country.' },
   { id: 'faith', office: 'faith', name: 'Missions', text: 'Sends missions to unite the realm in its faith.' },
   { id: 'command', office: 'war', policy: 'military', name: 'Command the armies', text: 'Generals fight the wars you declared. They never start one.' },
+  { id: 'muster', office: 'war', name: 'Raise troops', text: 'Recruits soldiers and sends the reserves of the cities into the field. In peace only what the country can pay.' },
   { id: 'equip', office: 'war', name: 'New weapons', text: 'Rearms and upgrades armies resting in your cities.' },
   { id: 'guns', office: 'war', requires: 'gunpowder', war: true, name: 'Artillery fire', text: 'Guns of armies under a general bombard enemies in reach.' },
   { id: 'fleets', office: 'navy', policy: 'navy', requires: 'sailing', name: 'Command the fleets', text: 'Admirals escort landings and blockade enemy harbours.' },
@@ -76,7 +78,8 @@ export const DUTIES = [
   { id: 'arsenal', office: 'strategic', requires: 'guided_missiles', name: 'Fill the missile store', text: 'Builds missiles in cheap series while the treasury is full.' },
   { id: 'launch', office: 'strategic', requires: 'guided_missiles', war: true, alone: true, name: 'Missile strikes', text: 'Fires ordinary missiles in war. Only you can order a nuclear strike.' },
   { id: 'trade', office: 'treasury', requires: 'currency', name: 'Trade agreements', text: 'Proposes trade to nations that like you.' },
-  { id: 'programmes', office: 'treasury', requires: 'currency', name: 'National programmes', text: 'Raises a programme when gold piles up.' },
+  { id: 'taxes', office: 'treasury', requires: 'currency', name: 'Taxes', text: 'Sets taxes by the mood of the people and the state of the treasury.' },
+  { id: 'programmes', office: 'treasury', requires: 'currency', name: 'National programmes', text: 'Pays for programmes and overtime while gold piles up, and ends them when it runs out.' },
   { id: 'buying', office: 'market', requires: 'currency', name: 'Buy what is missing', text: 'Buys the metal, fuel and stone you run short of.' },
   { id: 'selling', office: 'market', requires: 'currency', name: 'Sell the surplus', text: 'Sells food, wood and stone when the stores overflow.' },
   { id: 'research', office: 'science', name: 'Research', text: 'Chooses the next technology when nothing is being studied.' },
@@ -86,7 +89,7 @@ export const DUTIES = [
   { id: 'supply', office: 'logistics', requires: 'industrialization', name: 'Reinforcements', text: 'Fills up weakened armies faster on friendly land.' },
   { id: 'colonies', office: 'space', requires: 'orbital_mechanics', name: 'Colonies', text: 'Launches, develops and defends colonies in space.' },
   { id: 'orbit', office: 'orbital', requires: 'orbital_mechanics', war: true, alone: true, name: 'Orbital strikes', text: 'Uses orbital operations against nations you are at war with.' },
-  { id: 'court', office: 'leader', policy: 'court', name: 'Fill vacant posts', text: 'Appoints the best free person to every empty post.' },
+  { id: 'court', office: 'leader', policy: 'court', name: 'Fill vacant posts', text: 'Calls new people with your influence and gives every empty post to the best of them.' },
 ];
 export const DUTY_BY_ID = Object.fromEntries(DUTIES.map(d => [d.id, d]));
 
@@ -99,5 +102,5 @@ export const APPROACH = [
 export const MODES = [
   { id: 'manual', name: 'I decide', text: 'You give every order yourself.' },
   { id: 'ask', name: 'Asks me first', text: 'Does the routine work and asks before anything big.' },
-  { id: 'alone', name: 'Decides alone', text: 'Runs the office without asking. War and nuclear weapons stay with you.' },
+  { id: 'alone', name: 'Decides alone', text: 'Runs the office without asking, also cities without a governor and armies without a general. War and nuclear weapons stay with you.' },
 ];

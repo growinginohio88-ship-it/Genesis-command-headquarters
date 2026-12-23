@@ -4,8 +4,9 @@ import { corruptionOf,corruptionScandal } from './corruption.js';
  * Any system that requires ongoing effort can be handed to an appointed Council Minister
  * via a 1-tap AUTO toggle. Effectiveness scales with the Great Person's level and trait match.
  */
-import { TECHS, ERA_BY_ID, UNIT_BY_ID, DECISION_BY_ID } from '../data/rules.js';
-import { COUNCIL_SEAT_BY_ID } from '../data/council.js';
+import { TECHS, ERA_BY_ID, UNIT_BY_ID, DECISION_BY_ID, LAW_BY_ID } from '../data/rules.js';
+import { COUNCIL_SEAT_BY_ID, COUNCIL_SEATS } from '../data/council.js';
+import { governmentSeats } from './government_councils.js';
 import { councilOf, isSeatUnlocked } from './council.js';
 import { canLearn } from './tech.js';
 import { setResearch, nextFromQueue } from './research.js';
@@ -13,14 +14,17 @@ import { validateOrder, orderCost, applyOrder, upgradeTarget } from './orders.js
 import { missionTargetOk, quoteReligiousMission, runReligiousAction } from './religion.js';
 import { faithShares } from './faith_shares.js';
 import { opinionOf } from './opinion.js';
-import { invalidateMods, isFleet, isAirGroup, strategicIncome } from './effects.js';
+import { invalidateMods, isFleet, isAirGroup, strategicIncome, nationStability, knows } from './effects.js';
+import { aiLawChoice, aiDecisionChoice } from './laws.js';
+import { aiTreasuryOrders, landTaxWish } from './taxation.js';
 import { dutyActor, holderOf, seatActs, officeCanAct, seatSkill, noteDeed } from './duties.js';
 import { aiSpyChoice, COVERT_OP_BY_ID } from './espionage.js';
+import { bestCandidate, canGainGreatPerson, recruitCost } from './great_people.js';
 import { aiMissileSeries, MISSILE_BY_ID } from './bombardment.js';
 import { quoteStrategicPurchase, sellResource } from './resource_market.js';
 import { buyStrategicResource, buyMaterials, materialsCost, MATERIALS } from './warfare_24.js';
-import { grossGold, programmeLevel, canSetProgramme } from './spending.js';
-import { PROGRAMMES, PROGRAMME_BY_ID } from '../data/spending.js';
+import { grossGold, aiSpendingOrders } from './spending.js';
+import { PROGRAMME_BY_ID } from '../data/spending.js';
 import { setGalacticDoctrine, galacticOpEligibility, galacticOpCost, executeGalacticOp, GALACTIC_OP_BY_ID } from './galactic_war.js';
 import { governanceAutomationProposal, quoteGovernanceAutomation, runGovernanceAction } from './governance.js';
 import { authorizeAutomationOrder, automationRequests, cancelSeatAutomationRequests } from './automation_approval.js';
@@ -44,8 +48,8 @@ export const isCouncilAuto=(state,civId,seatId)=>!!holderOf(state,civId,seatId)&
 /** One line for the official's desk about an order they gave. */
 function deedText(state,o) {
   const place=state.cities?.[o.territoryId||o.targetId]?.name||state.armies?.[o.armyId]?.name||state.civilizations?.[o.targetCivId]?.displayName||'';
-  const what={integrate:'Joined to the realm:',rearm_army:'Rearmed',upgrade_units:`Upgraded ${UNIT_BY_ID[o.unitId]?.name||'troops'} of`,decision:DECISION_BY_ID[o.decisionId]?.name,covert_op:`${COVERT_OP_BY_ID[o.opId]?.name}:`,
-    set_programme:`Raised a programme: ${PROGRAMME_BY_ID[o.programmeId]?.name}`,build_missiles:`Built a series: ${MISSILE_BY_ID[o.kind]?.name||'Nuclear warheads'}`,diplomacy:{propose_trade:'Proposed trade to',propose_map_exchange:'Offered to exchange maps with',propose_intelligence_sharing:'Offered shared intelligence to'}[o.action]}[o.type]||o.type.replace(/_/g,' ');
+  const what={recruit:`Raised ${o.count} × ${UNIT_BY_ID[o.unitId]?.name} in`,form_army:'Sent an army into the field from',seek_great_person:'Called a new person into service',toggle_law:o.on?`Passed a law: ${LAW_BY_ID[o.lawId]?.name}`:`Repealed a law: ${LAW_BY_ID[o.lawId]?.name}`,set_tax:`Set the ${o.kind||'land'} tax to ${o.rate}%`,repay_loan:'Paid back the loan',rush_work:'Paid overtime in',rush_wonder:'Paid overtime on the wonder',integrate:'Joined to the realm:',rearm_army:'Rearmed',upgrade_units:`Upgraded ${UNIT_BY_ID[o.unitId]?.name||'troops'} of`,decision:DECISION_BY_ID[o.decisionId]?.name,covert_op:`${COVERT_OP_BY_ID[o.opId]?.name}:`,
+    set_programme:`${o.level?'Set':'Ended'} a programme: ${PROGRAMME_BY_ID[o.programmeId]?.name}`,build_missiles:`Built a series: ${MISSILE_BY_ID[o.kind]?.name||'Nuclear warheads'}`,diplomacy:{propose_trade:'Proposed trade to',propose_map_exchange:'Offered to exchange maps with',propose_intelligence_sharing:'Offered shared intelligence to'}[o.action]}[o.type]||o.type.replace(/_/g,' ');
   return `${what} ${place}`.trim();
 }
 
@@ -68,7 +72,7 @@ export function toggleCouncilAuto(state, civId, seatId) {
 export function runCouncilAutomation(state, newsFn, ctx = {}) {
   const pid = state.playerCivilizationId;
   const civ = state.civilizations?.[pid];
-  if (!civ?.alive) return;
+  if (!civ?.alive||civ.isPlayer===false) return;   // a nation the computer plays plans for itself
   const res = state.resources?.[pid];
   if (!res) return;
 
@@ -111,6 +115,19 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
       }
       if (done) break;
     }
+  }
+  // whoever fills the vacant posts also calls new people, while the influence lasts
+  const vacant=duty('court')&&canGainGreatPerson(state,pid)&&[...COUNCIL_SEATS,...governmentSeats(civ.government)].some(x=>isSeatUnlocked(state,pid,x)&&!holderOf(state,pid,x.id));
+  const forPeople=vacant?recruitCost(state,pid)+baseReserve.influence:0;   // decrees leave this much for the next official
+  if ((who=duty('court'))&&ctx.spawnGreatPerson&&canGainGreatPerson(state,pid)&&!Object.values(state.greatPeople||{}).some(g=>g.alive&&g.civId===pid&&(!g.role||g.role==='none'))) {
+    const pick=bestCandidate(state,pid,(res.influence||0)-baseReserve.influence*who.approach.reserve);
+    if (pick) attempt({type:'seek_great_person',candidate:pick.serial},who);
+  }
+  const atWarNow=Object.entries(state.diplomacy||{}).some(([k,r])=>r.status==='war'&&k.split('|').includes(pid));
+  if ((who=duty('muster'))&&ctx.muster) {
+    const plan=ctx.muster(state,pid,{reserve:who.approach.reserve});
+    if (who.alone) for (const o of plan) attempt(o,atWarNow?{...who,approach:{...who.approach,reserve:who.approach.reserve*.25}}:who);   // in war the last gold goes to the army
+    else if (plan.length&&!automationRequests(state,pid).some(r=>r.sourceSeat===who.seatId)&&state.turn%3===0) attempt(plan[0],who);
   }
   if (who=duty('realm')) {
     if(corruptionOf(state,pid)>=25||corruptionScandal(state,pid)){
@@ -166,18 +183,37 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
     const friends=Object.entries(state.diplomacy||{}).filter(([k,r])=>k.split('|').includes(pid)&&r.status==='peace').map(([k])=>k.split('|').find(x=>x!==pid)).filter(o=>state.civilizations?.[o]?.alive&&!state.civilizations[o].isTribe).sort((a,b)=>opinionOf(state,b,pid)-opinionOf(state,a,pid)||a.localeCompare(b)).slice(0,3);
     for (const o of friends) if (opinionOf(state,o,pid)>=35&&attempt({type:'diplomacy',action:'propose_intelligence_sharing',targetCivId:o},who)||opinionOf(state,o,pid)>=15&&attempt({type:'diplomacy',action:'propose_map_exchange',targetCivId:o},who)) break;
   }
+  const waiting=kind=>automationRequests(state,pid).some(r=>String(r.category).startsWith(kind));   // one question of a kind at a time
+  // an official who asks first brings one question at a time, and none on the turn you said no
+  const patient=w=>w.alone||!automationRequests(state,pid).some(r=>r.sourceSeat===w.seatId)&&!Object.values(state.automationApproval?.[pid]?.declined||{}).some(until=>until===state.turn+5);
+  // The same judgement the computer's nations use, for a player who leaves this to an official
+  if ((who=duty('laws'))&&patient(who)) {
+    if (state.turn%3===0&&!waiting('order:toggle_law')) { const law=aiLawChoice(state,pid,atWarNow,{official:true}); if (law) attempt({type:'toggle_law',...law},who); }
+    if ((who.alone||state.turn%4===0)&&patient(who)&&!waiting('decision:')) {
+      const possible=d=>{const o={type:'decision',decisionId:d.id,civId:pid,expectedTurn:state.turn,orderId:'council-probe'};const cost=orderCost(state,o);return validateOrder(o,state,[])===true&&spare(cost,who)&&(!cost.influence||(res.influence||0)-cost.influence>=forPeople)&&(!atWarNow||(cost.gold||0)<=(res.gold||0)*.1);};
+      const act=aiDecisionChoice(state,pid,possible,atWarNow,{official:true}); if (act) attempt({type:'decision',...act},who);
+    }
+  }
   if ((who=duty('rebuild'))&&Object.values(state.territories||{}).some(t=>t.owner===pid&&!state.cities?.[t.id]?.siege&&((t.devastation||0)>=20||(state.cities?.[t.id]?.damage||0)>=20))) attempt({type:'decision',decisionId:'rebuild_lands'},who);
   if (who=duty('trade')) {
     for (const [key,rel] of Object.entries(state.diplomacy||{})) {
       if (!key.split('|').includes(pid)||rel.status==='war'||rel.trade) continue;
       const other=key.split('|').find(id=>id!==pid);
-      if (opinionOf(state,other,pid)>=15&&attempt({type:'diplomacy',action:'propose_trade',targetCivId:other},who)) break;
+      if (opinionOf(state,other,pid)>=(who.alone?-5:15)&&attempt({type:'diplomacy',action:'propose_trade',targetCivId:other},who)) break;
     }
   }
   const income=()=>Math.max(1,grossGold(state,pid));
-  if ((who=duty('programmes'))&&state.turn%3===0&&res.gold>income()*10*who.approach.reserve) {
-    const next=PROGRAMMES.map((p,i)=>({id:p.id,level:programmeLevel(civ,p.id),i})).sort((a,b)=>a.level-b.level||a.i-b.i).find(p=>canSetProgramme(state,pid,p.id,p.level+1)===true);
-    if (next) attempt({type:'set_programme',programmeId:next.id,level:next.level+1},who);
+  if ((who=duty('taxes'))&&patient(who)) {
+    const mine=Object.values(state.territories||{}).filter(t=>t.owner===pid).length, tax=civ.taxRate??50;
+    if (knows(state,pid,'currency')) {
+      const wish=landTaxWish({stability:nationStability(state,pid),stress:res.gold<Math.max(35,mine*5),atWar:atWarNow,perProvince:res.gold/Math.max(1,mine)}), rate=tax+Math.max(-5,Math.min(5,wish-tax));
+      if (rate!==tax&&(who.alone||Math.abs(wish-tax)>=10)) attempt({type:'set_tax',rate:who.alone?rate:wish},who);
+    }
+    for (const o of aiTreasuryOrders(state,pid,income(),{official:true})) if (o.type!=='take_loan'&&patient(who)) attempt(o,who);   // borrowing stays with the player
+  }
+  if (who=duty('programmes')) {
+    const plan=aiSpendingOrders(state,pid,income()*who.approach.reserve,{official:true});
+    for (const o of who.alone?plan:patient(who)?plan.slice(0,1):[]) attempt(o,who);
   }
   if ((who=duty('buying'))&&!civ.isTribe) {
     const si=strategicIncome(state,pid);

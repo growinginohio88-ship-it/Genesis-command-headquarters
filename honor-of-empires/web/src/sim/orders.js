@@ -37,6 +37,7 @@ import { validateEventChoice, applyEventChoice, registerOrderApi } from './event
 import { EQUIP_TIERS, cityEquipTier, cityStartRank, transferArmyUnitProgression } from './military_xp.js';
 import { COUNCIL_SEAT_BY_ID, isSeatUnlocked, assignCouncilSeat, promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { recruitCost, canGainGreatPerson, clergyPosts } from './great_people.js';
+import { officeCommands, officeRunsCities, formationLed } from './duties.js';
 import { seatDef, remapCouncilOnGovernmentChange, councilSeatTitle } from './government_councils.js';
 import { canEnactLaw, applyLawToggle, lawsReplacedBy, lawCapacity, lapseInvalidLaws } from './laws.js';
 import { armyAvgRank } from './military_xp.js';
@@ -410,7 +411,7 @@ function validateBody(o, state, civ, dup) {
       if (Object.values(state.fronts || {}).filter(f => f.owner === o.civId).length >= FRONT.maxFronts) return `At most ${FRONT.maxFronts} fronts`;
       if (Object.values(state.fronts || {}).filter(f=>f.owner===o.civId).length+dup.count(()=>true)>=FRONT.maxFronts) return 'Front limit including queued groups';
       if (!Array.isArray(o.armyIds)||!o.armyIds.length||new Set(o.armyIds).size!==o.armyIds.length) return 'Assign distinct ground formations';
-      if (o.delegated && civ.isPlayer && o.armyIds.some(id=>!state.armies[id]?.auto || !state.greatPeople?.[state.armies[id]?.generalId]?.alive)) return 'Delegated fronts require authorized armies with living generals';
+      if (o.delegated && civ.isPlayer && o.armyIds.some(id=>!state.armies[id]?.auto || !formationLed(state,state.armies[id]))) return 'Delegated fronts require authorized armies with living generals';
       for (const id of o.armyIds) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a) || isAirGroup(a)) return 'Choose a ground army'; if (frontOf(state, id)) return `${a.name} already serves on a front`; }
       if (!FRONT_STANCES.includes(o.stance)) return 'Choose hold, fall back, advance or spearhead';
       if (o.objectiveId) { const v = objectiveCheck(state, o.civId, o.enemyCivId, o.objectiveId); if (v !== true) return v; }
@@ -639,7 +640,7 @@ function validateBody(o, state, civ, dup) {
     }
     case 'set_automation': {
       if (!ownsT(state, o.civId, o.territoryId)) return 'Not your territory';
-      if (o.enabled && state.civilizations[o.civId]?.isPlayer && !state.territories[o.territoryId].governorId && !dup.any(p => p.type === 'assign_gp' && p.role === 'governor' && p.targetId === o.territoryId)) return 'Choose a governor first: a leader runs an automated territory';
+      if (o.enabled && state.civilizations[o.civId]?.isPlayer && !state.territories[o.territoryId].governorId && !officeRunsCities(state, o.civId) && !dup.any(p => p.type === 'assign_gp' && p.role === 'governor' && p.targetId === o.territoryId)) return 'Choose a governor first: a leader runs an automated territory';
       return true;
     }
     case 'set_army_auto': {
@@ -1025,7 +1026,7 @@ export function applyOrder(state, o, ctx) {
     case 'army_stop': { const a = state.armies[o.armyId]; if (civ.isPlayer) reclaimArmyCommand(state,a); a.order = null; break; }
     case 'army_move': { const a=state.armies[o.armyId]; if(civ.isPlayer&&!o.delegatedCommand) reclaimArmyCommand(state,a); a.order = { stance: o.stance, targetId: o.targetId, fate: o.fate || 'occupy', ...(o.delegatedCommand?{delegatedCommand:true}:{}) }; break; }
     case 'assign_gp': assignGreatPerson(state, o); break;
-    case 'set_army_auto': { const a=state.armies[o.armyId]; if(civ.isPlayer){a.automationOverride=o.inherit?null:!!o.enabled;} if(o.enabled&&state.greatPeople?.[a.generalId]?.alive){ a.auto=true; a.battleControl='delegate'; } else { reclaimArmyCommand(state,a); } break; }
+    case 'set_army_auto': { const a=state.armies[o.armyId]; if(civ.isPlayer){a.automationOverride=o.inherit?null:!!o.enabled;} if(o.enabled&&formationLed(state,a)){ a.auto=true; a.battleControl='delegate'; } else { reclaimArmyCommand(state,a); } break; }
     case 'set_automation': { const t = state.territories[o.territoryId]; if(civ.isPlayer)t.automationOverride=o.inherit?null:!!o.enabled; t.automation = !!o.enabled; if(!t.automation && civ.isPlayer)cancelTerritoryAutomationRequests(state,o.civId,t.id); if (o.priorities) t.priorities = { ...o.priorities }; break; }
     case 'rename': {
       if (o.kind === 'civ' && o.id === o.civId) civ.displayName = o.name.trim();
@@ -1080,7 +1081,8 @@ export function releaseGeneral(state, army) {
 /** Only a living, assigned commander may continue delegated operations. */
 export function delegatedCommandActive(state, army) {
   const gp=state.greatPeople?.[army?.generalId];
-  return !!(army?.auto&&gp?.alive&&gp.civId===army.owner&&gp.role==='general'&&gp.assignment===army.id);
+  if(!army?.auto)return false;
+  return !!(gp?.alive&&gp.civId===army.owner&&gp.role==='general'&&gp.assignment===army.id)||(!gp?.alive&&officeCommands(state,army));
 }
 /** Manual commands take precedence over delegated front orders. */
 export function reclaimArmyCommand(state, army) {

@@ -6,10 +6,15 @@ import { DUTIES, OFFICE_TITLES, OFFICE_COVER, CLERGY_SEAT, NEXT_IN_LINE } from '
 import { GOVERNMENT_COUNCILS } from '../honor-of-empires/web/src/data/government_councils.js';
 import { councilSeatTitle, remapCouncilOnGovernmentChange } from '../honor-of-empires/web/src/sim/government_councils.js';
 import { assignCouncilSeat, isSeatUnlocked } from '../honor-of-empires/web/src/sim/council.js';
-import { dutyHolder, dutyActor, dutiesOf, setMode, setApproach, setDuty, setGovernmentMode, governmentMode, modeOf, commandOdds, lineFor } from '../honor-of-empires/web/src/sim/duties.js';
+import { dutyHolder, dutyActor, dutiesOf, setMode, setApproach, setDuty, setGovernmentMode, governmentMode, modeOf, commandOdds, lineFor, officeRunsCities } from '../honor-of-empires/web/src/sim/duties.js';
 import { runCouncilAutomation } from '../honor-of-empires/web/src/sim/council_auto.js';
 import { authorizeAutomationOrder, automationRequests } from '../honor-of-empires/web/src/sim/automation_approval.js';
 import { applyPlayerAutomationPolicy } from '../honor-of-empires/web/src/sim/systems.js';
+import { delegatedCommandActive, validateOrder } from '../honor-of-empires/web/src/sim/orders.js';
+import { planAI, musterOrders } from '../honor-of-empires/web/src/sim/ai.js';
+import { Session, previewWorld } from '../honor-of-empires/web/src/sim/session.js';
+import { historicalRealms, terr } from '../honor-of-empires/web/src/sim/world.js';
+import { autoAppoint, bestCandidate, listCandidates, recruitCost } from '../honor-of-empires/web/src/sim/great_people.js';
 
 const seat = id => COUNCIL_SEATS.find(x => x.id === id);
 const person = (id, trait) => ({ id, civId: 'c', alive: true, name: id.toUpperCase(), trait, role: 'none' });
@@ -75,4 +80,69 @@ test('the market office buys what runs short and the desk remembers it', () => {
 test('a new government without the office sends its holder to the seat that takes over', () => {
   const s = state('monarchy', ['sailing']); assignCouncilSeat(s, 'c', 'navy', 'a'); s.civilizations.c.government = 'city_state';
   remapCouncilOnGovernmentChange(s, 'c', 'monarchy', 'city_state'); assert.equal(s.councils.c.navy, undefined); assert.equal(s.councils.c['g:harbor_master'], 'a');
+});
+test('an office that decides alone also runs cities without a governor and armies without a general', () => {
+  const s = state('monarchy', ['code_of_laws', 'sailing']); assignCouncilSeat(s, 'c', 'steward', 'm'); assignCouncilSeat(s, 'c', 'war', 'b');
+  s.territories = { home: { id: 'home', owner: 'c' } }; s.armies = { land: { id: 'land', owner: 'c', units: { rifle_division: 2 } } };
+  setGovernmentMode(s, 'c', 'ask'); applyPlayerAutomationPolicy(s); assert.ok(!s.territories.home.automation); assert.ok(!delegatedCommandActive(s, s.armies.land), 'asking first needs somebody on the spot');
+  setGovernmentMode(s, 'c', 'alone'); applyPlayerAutomationPolicy(s); assert.ok(officeRunsCities(s, 'c') && s.territories.home.automation); assert.ok(delegatedCommandActive(s, s.armies.land));
+  s.territories.home.automationOverride = false; applyPlayerAutomationPolicy(s); assert.equal(s.territories.home.automation, false, 'a city you took back stays yours');
+  setMode(s, 'c', 'war', 'manual'); applyPlayerAutomationPolicy(s); assert.ok(!delegatedCommandActive(s, s.armies.land));
+});
+test('the setting for the whole government holds for officials appointed later', () => {
+  const s = state('monarchy', ['code_of_laws', 'currency']); assignCouncilSeat(s, 'c', 'war', 'b'); setGovernmentMode(s, 'c', 'alone');
+  assignCouncilSeat(s, 'c', 'treasury', 'm'); assert.equal(modeOf(s, 'c', 'treasury'), 'alone'); setMode(s, 'c', 'treasury', 'ask'); assert.equal(modeOf(s, 'c', 'treasury'), 'ask'); assert.equal(modeOf(s, 'c', 'war'), 'alone');
+});
+test('without a ruler the steward fills the posts', () => {
+  const s = state('monarchy', ['code_of_laws']); s.civilizations.c.leaderGpId = null; delete s.greatPeople.boss; assignCouncilSeat(s, 'c', 'steward', 'm'); assert.equal(dutyHolder(s, 'c', 'court').seatId, 'steward');
+});
+test('officials left alone recruit, pass laws, set taxes and never borrow, hire companies or buy land', async () => {
+  const n = historicalRealms('medieval')[0], set = { seed: 5, aiDensity: 'Low', nationSize: 'Single', placement: 'Realistic', startEra: 'medieval', selectedNationId: n.id, people: n.people, difficulty: 'Classic', aiMix: 'Balanced Mix' }, p = previewWorld(set);
+  const S = Session.newGame({ settings: set, people: n.people, playerName: n.name, homelandId: p.eligible[0], seed: p.seed, world: p.world }), me = S.playerId, done = [];
+  const d = structuredClone(S.state), seats = COUNCIL_SEATS.filter(x => isSeatUnlocked(d, me, x));
+  for (const x of seats) { const g = Object.values(d.greatPeople).find(g => g.alive && g.civId === me && (!g.role || g.role === 'none')); if (g) assignCouncilSeat(d, me, x.id, g.id); }
+  Object.assign(d.resources[me], { influence: 2000, gold: 3000 }); d.civilizations[me].taxRate = 10; setGovernmentMode(d, me, 'alone');
+  for (let i = 0; i < 6; i++) { d.turn++; autoAppoint(d, me); runCouncilAutomation(d, () => {}, { spawnGreatPerson: (id, serial) => done.push(serial), diplomacy: o => done.push(o.action) }); }
+  assert.ok(done.some(x => typeof x !== 'string'), 'called new people'); assert.ok(d.civilizations[me].taxRate > 10); assert.ok(Object.keys(d.lawsAndDecisions[me].lastUsed || {}).length > 0, 'issued decrees');
+  assert.ok(!d.civilizations[me].debt); assert.ok(!done.includes('buy_land'));
+});
+test('a computer nation hires the best candidate it can pay instead of waiting for a legend', () => {
+  const n = historicalRealms('medieval')[0], set = { seed: 5, aiDensity: 'Low', nationSize: 'Single', placement: 'Realistic', startEra: 'medieval', selectedNationId: n.id, people: n.people, difficulty: 'Classic', aiMix: 'Balanced Mix' }, p = previewWorld(set);
+  const d = structuredClone(Session.newGame({ settings: set, people: n.people, playerName: n.name, homelandId: p.eligible[0], seed: p.seed, world: p.world }).state), id = d.playerCivilizationId;
+  const dear = bestCandidate(d, id), price = recruitCost(d, id, dear.serial), rest = listCandidates(d, id).map(c => recruitCost(d, id, c.serial)), low = Math.min(...rest);
+  assert.equal(bestCandidate(d, id, low - 1), null); const pick = bestCandidate(d, id, low); assert.equal(recruitCost(d, id, pick.serial), low); assert.ok(price >= low);
+});
+/** A medieval campaign at war with a neighbour, for the orders of the war office. */
+function warGame() {
+  const n = historicalRealms('medieval').find(x => /France/.test(x.name)), set = { seed: 5, aiDensity: 'Low', nationSize: 'Single', placement: 'Realistic', startEra: 'medieval', selectedNationId: n.id, people: n.people, difficulty: 'Classic', aiMix: 'Balanced Mix' }, p = previewWorld(set);
+  const d = structuredClone(Session.newGame({ settings: set, people: n.people, playerName: n.name, homelandId: p.eligible[0], seed: p.seed, world: p.world }).state), me = d.playerCivilizationId;
+  const own = Object.values(d.territories).filter(t => t.owner === me), foe = own.flatMap(t => terr(t.id).adj).map(x => d.territories[x]?.owner).find(o => o && o !== me);
+  d.diplomacy[[me, foe].sort().join('|')] = { status: 'war', since: 0, opinion: -50 };
+  const g = Object.values(d.greatPeople).find(g => g.alive && g.civId === me && (!g.role || g.role === 'none')); assignCouncilSeat(d, me, 'war', g.id); setMode(d, me, 'war', 'alone');
+  for (const a of Object.values(d.armies)) if ([me, foe].includes(a.owner)) delete d.armies[a.id];
+  const army = (id, owner, at, units, order = null) => d.armies[id] = { id, name: id, owner, territoryId: at, units, morale: 100, order, auto: owner === me };
+  applyPlayerAutomationPolicy(d); return { d, me, foe, own, army };
+}
+const mineOf = (orders, me) => orders.filter(o => o.civId === me);
+test('a commanded army that lies before breached walls storms them', () => {
+  const { d, me, foe, own, army } = warGame(), at = Object.values(d.territories).find(t => t.owner === foe && d.cities[t.id]).id;
+  army('x', me, at, { knights: 12 }, { stance: 'attack', targetId: at, path: [] }); army('y', me, at, { knights: 12 }, { stance: 'attack', targetId: at, path: [] });
+  Object.assign(d.cities[at], { garrison: { militia: 1 }, wallHp: 10, siege: { by: me, turns: 3, walled: true } });
+  assert.ok(delegatedCommandActive(d, d.armies.x)); assert.equal(mineOf(planAI(d), me).filter(o => o.type === 'assault').length, 1, 'one order for all who lie there');
+});
+test('commanded armies march to raise the siege of their own city', () => {
+  const { d, me, foe, own, army } = warGame(), home = own.find(t => d.cities[t.id] && terr(t.id).adj.some(x => own.some(o => o.id === x))), next = terr(home.id).adj.find(x => own.some(o => o.id === x));
+  army('foe', foe, home.id, { militia: 1 }, { stance: 'attack', targetId: home.id, path: [] }); d.cities[home.id].siege = { by: foe, turns: 1, walled: true }; army('x', me, next, { knights: 12 });
+  const o = mineOf(planAI(d), me).find(o => o.armyId === 'x'); assert.equal(o?.type, 'army_move'); assert.equal(o.targetId, home.id); assert.equal(o.stance, 'attack');
+});
+test('commanded armies spread over the towns instead of all marching on one', () => {
+  const { d, me, foe, own, army } = warGame(); const towns = Object.values(d.territories).filter(t => t.owner === foe && d.cities[t.id]); assert.ok(towns.length > 1);
+  for (const t of towns) d.cities[t.id].garrison = { militia: 1 }; const from = own.find(t => terr(t.id).adj.some(x => d.territories[x]?.owner === foe));
+  for (const id of ['a', 'b', 'c']) army(id, me, from.id, { knights: 14 });
+  const targets = mineOf(planAI(d), me).filter(o => o.type === 'army_move' && o.stance === 'attack').map(o => o.targetId); assert.ok(targets.length >= 2); assert.ok(new Set(targets).size > 1, targets.join());
+});
+test('a war minister raises troops in war, and in peace only what the country can pay', () => {
+  const { d, me, foe } = warGame(); Object.assign(d.resources[me], { gold: 3000, manpower: 60, food: 900, iron: 500, wood: 500, stone: 500, horses: 500 });
+  const war = musterOrders(d, me); assert.ok(war.some(o => o.type === 'recruit' && o.count > 0)); for (const o of war) assert.equal(validateOrder({ orderId: 'q', expectedTurn: d.turn, civId: me, ...o }, d, []), true);
+  d.diplomacy[[me, foe].sort().join('|')].status = 'peace'; d.resources[me].gold = 60; assert.ok(!musterOrders(d, me).some(o => o.type === 'recruit'));
 });

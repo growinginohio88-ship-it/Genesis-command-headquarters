@@ -31,7 +31,8 @@ import { techCost, hasLaunchComplex, strikeWeapon, futureCost, COLONY_UNITS, col
 import { isVisibleToCiv, visibleSetForCiv } from './intelligence.js';
 import { returnOptions, RETURN_UNITS, returnLandingScore } from './exile.js';
 import { hasOrbitalSupremacy } from './galactic_war.js';
-import { commandOdds } from './duties.js';
+import { commandOdds, formationLed } from './duties.js';
+import { landTaxWish } from './taxation.js';
 import { activeSpyTargets } from './espionage.js';
 import { victoryRace } from './victory.js';
 import { adminCapacity } from './administration.js';
@@ -128,6 +129,41 @@ export function knownEnemyTerritories(state, civId, enemyIds, owned) {
 
 /** A balanced army that answers the enemy's: fill the role furthest below its share, leaning toward counters. */
 const ROLE_WEIGHT = { inf: 0.34, ranged: 0.18, spear: 0.14, cav: 0.14, lightcav: 0.06, elephant: 0.04, art: 0.1, armor: 0.22, at: 0.08, gunship: 0.05, aa: 0.04 };
+/**
+ * What a war minister does for the player's army: raise troops and give the garrisons that can spare them a field army.
+ * The same aims and choice of troops as the computer's nations. In peace never so many that the country runs at a loss.
+ * reserve: how careful the minister is with gold (1 = the usual).
+ */
+export function musterOrders(s, id, { reserve = 1 } = {}) {
+  const st = s.resources[id], mine = Object.values(s.territories).filter(t => t.owner === id && s.cities[t.id] && !s.cities[t.id].ruins && !s.cities[t.id].siege), out = [];
+  if (!st || !mine.length) return out;
+  const enemies = Object.keys(s.civilizations).filter(o => o !== id && s.civilizations[o].alive && atWar(s, id, o)), war = enemies.length > 0;
+  const land = Object.values(s.armies).filter(a => a.owner === id && !isFleet(a) && !isAirGroup(a));
+  const men = land.reduce((n, a) => n + menOf(a.units), 0) + mine.reduce((n, t) => n + menOf(Object.fromEntries(Object.entries(s.cities[t.id].garrison || {}).filter(([u]) => u !== 'militia' && !UNIT_BY_ID[u]?.naval && !UNIT_BY_ID[u]?.air))), 0);
+  const y = realmYield(s, id), spare = y.gold - y.upkeepGold, gold = (st.gold || 0) - (war ? 40 : 6 * Math.max(10, y.gold)) * reserve;
+  const hungry = (st.food || 0) < 40 && y.food < (y.foodUse || 0) + (y.upkeepFood || 0);
+  const roll = k => (hashString(`muster:${id}:${s.turn}:${k}`) % 1000) / 1000, late = (ERA_BY_ID[s.civilizations[id].eraId]?.index ?? 0) >= 5;
+  // in war the state may live off its treasury, but not for less than about eight turns
+  const canCarry = war ? spare > 0 || (st.gold || 0) > -spare * 8 : spare > 0.12 * y.gold;
+  if (gold > 0 && canCarry && !hungry && (st.manpower || 0) >= 1 && (men < strategicLandManpowerTarget(st.manpower, men, war, null) || (war && power(s, id) < 1.2 * enemies.reduce((n, e) => n + knownPower(s, e, id), 0)))) {
+    let units = availableUnits(s, id).filter(u => u.id !== 'militia' && !u.levy && !u.naval && !u.air && industrialProductionReady(s, id, u) && Object.keys(u.fuel || {}).every(k => (st[k] || 0) >= u.fuel[k]));
+    if (late) { const recent = units.filter(u => (ERA_BY_ID[u.era || TECH_BY_ID[u.requires]?.era]?.index ?? 0) >= ERA_BY_ID[s.civilizations[id].eraId].index - 1); if (recent.length) units = recent; }
+    const count = u => { let n = Math.min(late ? 8 : 4, Math.floor(st.manpower / unitManpower(u.id))); for (const [k, v] of Object.entries(unitCost(s, id, u.id))) if (v > 0) n = Math.min(n, Math.floor((k === 'gold' ? gold * (war ? 0.6 : 0.25) : (st[k] || 0) * 0.7) / v)); return n; };
+    units = units.filter(u => count(u) >= 1);
+    const engines = land.reduce((n, a) => n + Object.entries(a.units).reduce((k, [u, c]) => k + (UNIT_BY_ID[u]?.siege ? c : 0), 0), 0), engine = units.filter(u => u.siege && u.role !== 'inf').sort((a, b) => b.siege * b.attack - a.siege * a.attack)[0];
+    const pick = war && engine && engines < 4 && roll('engines') < 0.4 ? engine : chooseUnit(s, id, units, enemies, roll);
+    const wait = t => (s.production[t.id]?.queue || []).reduce((n, q) => n + (q.yearsLeft || 0), 0), where = mine.slice().sort((a, b) => wait(a) - wait(b) || b.pop - a.pop || a.id.localeCompare(b.id))[0];
+    if (pick && where) out.push({ type: 'recruit', territoryId: where.id, unitId: pick.id, count: count(pick) });
+  }
+  // reserves that wait in a city take the field, and a unit or two of each kind stay as its guard
+  const guard = war ? 1 : 2, cap = maxArmyUnits(s, id).cap;
+  if (land.length < Math.max(2, Math.ceil(mine.length / 2)) + (war ? 2 : 0)) for (const t of mine.slice().sort((a, b) => a.id.localeCompare(b.id))) {
+    let room = cap; const field = {};
+    for (const [u, n] of Object.entries(s.cities[t.id].garrison || {})) if (u !== 'militia' && !UNIT_BY_ID[u]?.naval && !UNIT_BY_ID[u]?.air && !isSupportUnit(u) && n > guard && room > 0) { field[u] = Math.min(n - guard, room); room -= field[u]; }
+    if (combatUnitCount(field) >= 2) { out.push({ type: 'form_army', territoryId: t.id, units: field }); break; }
+  }
+  return out;
+}
 function chooseUnit(s, id, units, enemies, jitter, idx = null) {
   if (!units.length) return null;
   // Strength alone favors expensive elite units even when an affordable regiment is better.
@@ -527,7 +563,7 @@ export function planAI(s, expectedTurn) {
       const tax = civ.taxRate ?? 50, stability = nationStability(s, id);
       const reserve = (st.gold || 0) / Math.max(1, mine.length);
       // Wartime and expansion need revenue; prosperous and unstable realms buy calm.
-      const desired = stability < 40 ? 30 : stability < 50 ? 40 : financialStress ? (stability >= 60 ? 75 : 60) : atWarNow && reserve < 120 && stability >= 55 ? 70 : reserve > 220 ? 40 : civ.aiArchetype === 'militaristic' && stability >= 65 ? 60 : 50;
+      const desired = landTaxWish({ stability, stress: financialStress, atWar: atWarNow, perProvince: reserve, militaristic: civ.aiArchetype === 'militaristic' });
       const target = tax + Math.max(-5, Math.min(5, desired - tax));
       if (target !== tax) emit({ type: 'set_tax', rate: target });
     }
@@ -1135,38 +1171,58 @@ export function planAI(s, expectedTurn) {
     const assigned = new Set();
     if(frontPowers(s,id).any) for(const enemy of enemies.sort()){
       if(Object.values(s.fronts||{}).some(f=>f.owner===id && f.enemy===enemy)) continue;
-      const free=(armiesByOwner.get(id)||[]).filter(a=>a.auto && a.generalId && s.greatPeople[a.generalId]?.alive && !isFleet(a) && !isAirGroup(a) && !a.levyUntil && !a.order && !frontOf(s,a.id) && !assigned.has(a.id) && s.territories[a.territoryId]?.owner===id && terr(a.territoryId)?.adj?.some(n=>s.territories[n]?.owner===enemy));
+      const free=(armiesByOwner.get(id)||[]).filter(a=>a.auto && formationLed(s,a) && !isFleet(a) && !isAirGroup(a) && !a.levyUntil && !a.order && !frontOf(s,a.id) && !assigned.has(a.id) && s.territories[a.territoryId]?.owner===id && terr(a.territoryId)?.adj?.some(n=>s.territories[n]?.owner===enemy));
       if(free.length<2) continue;
       if(emit({type:'create_front',enemyCivId:enemy,armyIds:free.map(a=>a.id),stance:'hold',delegated:true})) for(const a of free) assigned.add(a.id);
     }
     const ownForces=armiesByOwner.get(id)||[],navy=ownForces.filter(isFleet),liftReservations=new Map();
     // Existing orders get first claim; naval commanders support land orders before routine blockades.
     for(const a of ownForces.filter(a=>!isFleet(a)&&!isAirGroup(a)&&a.order))coordinateVoyage(s,a,a.order.targetId,{fleets:navy,reserved:liftReservations,assigned,emit});
+    const ledLand=ownForces.filter(a=>!isFleet(a)&&!isAirGroup(a)&&!assigned.has(a.id)&&delegatedCommandActive(s,a)&&!a.levyUntil&&!frontOf(s,a.id));
+    const span=(x,y)=>Math.hypot(terr(x).lx-terr(y).lx,terr(x).ly-terr(y).ly);
+    // The walls are stormed by everybody who lies before them, so their strength counts together. An army in a siege
+    // carries its order all the while, which is why this comes before the armies with orders are passed over.
+    const stormed=new Set();
+    for(const a of ledLand){
+      const here=s.cities[a.territoryId],ht=s.territories[a.territoryId];
+      if(!here?.siege||here.siege.by!==id||stormed.has(ht.id)||ownForces.some(x=>x.territoryId===ht.id&&x.order?.assault))continue;
+      const all=ownForces.filter(x=>x.territoryId===ht.id&&!isFleet(x)&&!isAirGroup(x)&&x.order?.targetId===ht.id);
+      const join=(o)=>all.reduce((n,x)=>n+unitsStrength(s,id,x.units,{attacking:true,siege:true,...o}),0),mix={};
+      for(const x of all)for(const [u,k] of Object.entries(x.units))mix[u]=(mix[u]||0)+k;
+      const def=unitsStrength(s,ht.owner,here.garrison,{attacking:false,terrainId:ht.id,walls:effectiveWalls(here),vs:mix})+1+here.level+ht.pop/12,storm=join({vs:here.garrison});
+      if(((here.wallHp??100)<=25?storm>def*1.1*odds:storm*0.75>def*1.6*odds)&&emit({type:'assault',armyId:a.id}))stormed.add(ht.id);
+    }
+    // Strength already on its way to a place, so that one town does not draw the whole army while others lie open.
+    const sent=new Map(),str=a=>unitsStrength(s,id,a.units,{attacking:true,siege:true}),send=(tid,v)=>sent.set(tid,(sent.get(tid)||0)+v);
+    for(const a of ownForces)if(!isFleet(a)&&!isAirGroup(a)&&a.order?.targetId)send(a.order.targetId,str(a));
+    // Our own cities come first: the nearest free armies march to raise a siege, together if one is too weak. For the
+    // capital, armies that lie before an enemy town break off as well.
+    const foeAt=tid=>(armiesByTerr.get(tid)||[]).filter(x=>enemies.includes(x.owner)&&!isFleet(x)&&!isAirGroup(x)).reduce((n,x)=>n+unitsStrength(s,x.owner,x.units,{attacking:false,terrainId:tid,army:x}),0);
+    const relieving=new Set();
+    for(const t of mineT.filter(t=>s.cities[t.id]?.siege&&enemies.includes(s.cities[t.id].siege.by)).sort((x,y)=>(y.id===civ.capitalId)-(x.id===civ.capitalId)||y.pop-x.pop||x.id.localeCompare(y.id))){
+      const need=foeAt(t.id)*1.1*odds,free=ledLand.filter(a=>!relieving.has(a.id)&&a.territoryId!==t.id&&!stormed.has(a.territoryId)&&(!a.order||t.id===civ.capitalId&&s.territories[a.territoryId]?.owner!==id&&a.order.targetId===a.territoryId)&&span(a.territoryId,t.id)<=90).sort((x,y)=>span(x.territoryId,t.id)-span(y.territoryId,t.id)||x.id.localeCompare(y.id));
+      let have=(sent.get(t.id)||0)+unitsStrength(s,id,s.cities[t.id].garrison||{},{attacking:true})*0.5;if(have>=need&&sent.get(t.id))continue;
+      const pick=[];for(const a of free){if(have>=need&&pick.length)break;if(!cachedPath(id,a.territoryId,t.id,'attack'))continue;pick.push(a);have+=str(a);}
+      if(have>=need)for(const a of pick)if(emit({type:'army_move',armyId:a.id,targetId:t.id,stance:'attack',fate:'occupy'})){relieving.add(a.id);send(t.id,str(a));}
+    }
     for (const a of ownForces.filter(a=>!isFleet(a))) {
-      if (assigned.has(a.id) || a.owner !== id || !delegatedCommandActive(s,a) || a.levyUntil || frontOf(s, a.id)) continue;
+      if (assigned.has(a.id) || relieving.has(a.id) || a.owner !== id || !delegatedCommandActive(s,a) || a.levyUntil || frontOf(s, a.id)) continue;
       if(a.order)continue;
       if(isAirGroup(a)){const command=planDelegatedAirOrder(s,a);if(command)emit(command);continue;}
       if(!enemies.length)continue;
-      const here = s.cities[a.territoryId], ht = s.territories[a.territoryId];
-      const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true });
-      // storm a breached city we are besieging
-      if (here?.siege && here.siege.by === id) {
-        const def = unitsStrength(s, ht.owner, here.garrison, { attacking: false, terrainId: ht.id, walls: effectiveWalls(here), vs: a.units }) + 1 + here.level + ht.pop / 12;
-        const stormStr = unitsStrength(s, id, a.units, { attacking: true, siege: true, vs: here.garrison });
-        if ((here.wallHp ?? 100) <= 25 ? stormStr > def * 1.1 * odds : stormStr * 0.75 > def * 1.6 * odds) emit({ type: 'assault', armyId: a.id });
-        continue;
-      }
+      const ht = s.territories[a.territoryId], myStr = str(a);
+      if (s.cities[a.territoryId]?.siege?.by === id) continue;
       let best = null, bestScore = -Infinity;
       for (const t of enemyTerr) {
-        const d = Math.hypot(terr(t.id).lx - terr(a.territoryId).lx, terr(t.id).ly - terr(a.territoryId).ly); if (d > 90) continue;
-        const city = s.cities[t.id];
-        const def = seenDefence(s, id, t, armiesByTerr);
-        const score = myStr / Math.max(1, def) - d / 60 + t.pop / 40;
-        if (myStr > def * 1.25 * odds && score > bestScore) { bestScore = score; best = t; }
+        const d = span(t.id, a.territoryId); if (d > 90) continue;
+        const def = Math.max(1, seenDefence(s, id, t, armiesByTerr)), already = sent.get(t.id) || 0;
+        if (already > def * 1.6 * odds) continue;   // enough men are there already
+        const score = myStr / def - d / 60 + t.pop / 40 - already / def;
+        if (myStr + already > def * 1.25 * odds && score > bestScore) { bestScore = score; best = t; }
       }
       if (best && cachedPath(id, a.territoryId, best.id, 'attack')) {
         const voyage=coordinateVoyage(s,a,best.id,{fleets:navy,reserved:liftReservations,assigned,emit});
-        if(voyage.ready)emit({type:'army_move',armyId:a.id,targetId:best.id,stance:'attack',fate:'occupy'});
+        if(voyage.ready&&emit({type:'army_move',armyId:a.id,targetId:best.id,stance:'attack',fate:'occupy'}))send(best.id,myStr);
       }
       else if (ht?.owner !== id && mineT.length) {
         const home = mineT.map(t => [t, Math.hypot(terr(t.id).lx - terr(a.territoryId).lx, terr(t.id).ly - terr(a.territoryId).ly)]).sort((x, y) => x[1] - y[1])[0][0];

@@ -77,7 +77,7 @@ const chair = (st, civ, seatId, title, gp, plans, on) => {
 const effectsOf = (st, civ, seat, gp) => {
   const scale = councilSeatScale(gp, st, civ.id, seat), out = {};
   for (const [k, v] of Object.entries(seat.baseEffects || {})) if (typeof v === 'number') out[k] = Math.round(v * scale);
-  for (const block of [councilDefFor(civ.government)?.functionBonus?.[seat.id], seat.unique ? seat.effects : null]) for (const [k, v] of Object.entries(block || {})) if (typeof v === 'number') out[k] = Math.round(((seat.unique ? 0 : out[k] || 0) + v * scale) * 100) / 100;
+  for (const block of [councilDefFor(civ.government)?.functionBonus?.[seat.id], seat.unique ? seat.effects : null]) for (const [k, v] of Object.entries(block || {})) if (typeof v === 'number') out[k] = Math.round(((seat.unique ? 0 : out[k] || 0) + v * scale) * 10) / 10;
   return out;
 };
 /** Who does the work of a vacant office until somebody is appointed. */

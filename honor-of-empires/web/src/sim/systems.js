@@ -22,7 +22,7 @@ import { aiStrikes, launchSitePlace } from './bombardment.js';
 import { advanceProsperity, updateArmsScale, aiBuysMaterials } from './real_powers.js';
 import { setGalacticDoctrine, resolveOrbitalEngagements, orbitalPower } from './galactic_war.js';
 import { runCouncilAutomation } from './council_auto.js';
-import { dutyActor, formationPolicy } from './duties.js';
+import { dutyActor, formationPolicy, formationLed, officeRunsCities } from './duties.js';
 import { authorizeAutomationOrder, automationCategory } from './automation_approval.js';
 import { purchaseStrategic } from './resource_market.js';
 import { advanceGovernance } from './governance.js';
@@ -43,7 +43,7 @@ import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPe
 import { strategicIncome, nationAtWar, battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, sequenceOrders, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, zoneLinks, canalLinks, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet, armyLiftPersonnel, usedLiftPersonnel } from './sea.js';
-import { planAI, knownPower, strategicPriorities } from './ai.js';
+import { planAI, knownPower, strategicPriorities, musterOrders } from './ai.js';
 import { willingToSettle } from './peace_policy.js';
 import { executeCovertOp, espionageTurn, aiSpyChoice } from './espionage.js';
 import { peopleOfLand, uniqueUnitFor } from './transform.js';
@@ -968,8 +968,8 @@ function productionAndConstruction(s) {
     const y = pace(s, t.owner);
     const city = s.cities[t.id]; if (!city || city.ruins) continue;
     const pq = s.production[t.id] || (s.production[t.id] = { queue: [] });
-    if (t.automation && pq.queue.length === 0 && (t.governorId || !s.civilizations[t.owner]?.isPlayer)) governorChoose(s, t);   // your own land is automatic only under a leader (0.22)
-    if (t.automation && t.governorId && s.civilizations[t.owner]?.isPlayer) governTowns(s, t, news(s)); // a governor also founds and grows the road towns
+    if (t.automation && pq.queue.length === 0 && (t.governorId || !s.civilizations[t.owner]?.isPlayer || officeRunsCities(s, t.owner))) governorChoose(s, t);   // your own land is automatic only under a leader (0.22)
+    if (t.automation && s.civilizations[t.owner]?.isPlayer && (t.governorId || officeRunsCities(s, t.owner))) governTowns(s, t, news(s)); // a governor also founds and grows the road towns
     const cm = civMods(s, t.owner); const tm = territoryMods(s, t.id);
     let speed = 1 + ((tm.buildSpeed || 0) + (cm.buildSpeed || 0) + (knows(s, t.owner, 'construction') ? 20 : 0)) / 100;
     speed *= 1-corruptionEffects(s,t.owner).construction;
@@ -1144,7 +1144,7 @@ export function buildDelegatedTrenches(s) {
   const built=new Set();
   for(const army of Object.values(s.armies||{}).sort((a,b)=>a.id.localeCompare(b.id))){
     const civ=s.civilizations?.[army.owner], tid=army.territoryId, tile=s.territories?.[tid];
-    if(!civ?.isPlayer || !civ.alive || !army.auto || !army.generalId || !s.greatPeople?.[army.generalId]?.alive || isFleet(army) || isAirGroup(army) || tile?.owner!==army.owner || built.has(army.owner) || !knows(s,army.owner,'trench_warfare')) continue;
+    if(!civ?.isPlayer || !civ.alive || !army.auto || !formationLed(s,army) || isFleet(army) || isAirGroup(army) || tile?.owner!==army.owner || built.has(army.owner) || !knows(s,army.owner,'trench_warfare')) continue;
     if(army.order && !['defend','hold'].includes(army.order.stance)) continue;
     if(!terr(tid)?.adj?.some(n=>s.territories?.[n]?.owner && atWar(s,army.owner,s.territories[n].owner))) continue;
     const res=s.resources?.[army.owner], q=quoteFieldWork(s,army.owner,tid,'trenches');
@@ -2447,7 +2447,7 @@ function diplomacyUpdates(s) {
   tickReparations(s);
   advanceGovernance(s, news(s));
   advanceReligion(s);
-  runCouncilAutomation(s, news(s), { diplomacy: o => resolveDiplomacy(s,o), covertOp: o => executeCovertOp(s,o.civId,o.targetCivId,o.opId,news(s),true), storeCap, sees: isVisibleToCiv });
+  runCouncilAutomation(s, news(s), { diplomacy: o => resolveDiplomacy(s,o), covertOp: o => executeCovertOp(s,o.civId,o.targetCivId,o.opId,news(s),true), storeCap, sees: isVisibleToCiv, spawnGreatPerson: (id, serial) => spawnGreatPerson(s, id, null, true, serial), muster: musterOrders });
   const y = years(s);
   claimsTurn(s, news(s));
   warGoalTurn(s);
@@ -2580,12 +2580,13 @@ export function applyPlayerAutomationPolicy(s) {
   if(!policy||!civ.alive)return;
   for(const a of Object.values(s.armies||{})){
     const wanted=a.owner===pid?formationPolicy(policy,a):null; if(typeof wanted!=='boolean')continue;
-    const enabled=(a.automationOverride??wanted)&&!!s.greatPeople?.[a.generalId]?.alive;
+    const enabled=(a.automationOverride??wanted)&&formationLed(s,a);
     if(enabled&&!a.auto){a.auto=true;a.battleControl='delegate';}
     if(!enabled&&a.auto)reclaimArmyCommand(s,a);
   }
+  const steward=policy.cities&&officeRunsCities(s,pid);   // a steward who decides alone also runs the cities without a governor
   if(typeof policy.cities==='boolean')for(const t of Object.values(s.territories||{})){
-    if(t.owner===pid)t.automation=!!((t.automationOverride??policy.cities)&&s.greatPeople?.[t.governorId]?.alive);
+    if(t.owner===pid)t.automation=!!((t.automationOverride??policy.cities)&&(steward||s.greatPeople?.[t.governorId]?.alive));
   }
 }
 export function createSystems() {

@@ -301,11 +301,12 @@ export function careerTick(state, pushNews) {
 }
 
 /* ---------- recruiting ---------- */
+/** What a candidate asks above the usual price. */
+const candidateFee = c => c ? (c.historical ? GP_BALANCE.recruitLegendary : (c.tier - 1) * GP_BALANCE.recruitPerTier) : 0;
 export function recruitCost(state, civId, serial = null) {
   const living = aliveOf(state, civId).length;
   const c = serial != null ? candidateOf(state, civId, serial) : bestCandidate(state, civId);
-  const extra = c ? (c.historical ? GP_BALANCE.recruitLegendary : (c.tier - 1) * GP_BALANCE.recruitPerTier) : 0;
-  return GP_BALANCE.recruitBase + GP_BALANCE.recruitPerLiving * living + extra;
+  return GP_BALANCE.recruitBase + GP_BALANCE.recruitPerLiving * living + candidateFee(c);
 }
 
 /** Which post is most in need of someone, and which traits fit it. */
@@ -321,8 +322,9 @@ export function neededTraits(state, civId) {
   return need;
 }
 
-export function bestCandidate(state, civId) {
-  const list = listCandidates(state, civId);
+export function bestCandidate(state, civId, budget = Infinity) {
+  const base = GP_BALANCE.recruitBase + GP_BALANCE.recruitPerLiving * (budget < Infinity ? aliveOf(state, civId).length : 0);
+  const list = listCandidates(state, civId).filter(c => base + candidateFee(c) <= budget);
   if (!list.length) return null;
   const need = neededTraits(state, civId);
   const score = (c) => (c.historical ? 100 : 0) + c.tier * 10 + Math.max(0, 8 - (need.indexOf(c.trait) < 0 ? 9 : need.indexOf(c.trait)));
@@ -494,9 +496,9 @@ export function aiRecruit(state, civId) {
   if (!talentOf(state, civId).pool.length) return null;
   if (living.some(g => !g.role || g.role === 'none')) return null;
   if (!canGainGreatPerson(state, civId)) return null;
-  const cost = recruitCost(state, civId);
-  if (!stock || stock.influence < cost + 25) return null;
-  const gp = recruitCandidate(state, civId, null);
+  const pick = bestCandidate(state, civId, stock.influence - 25);   // the best they can pay: waiting for a legend left posts empty
+  if (!pick) return null;
+  const cost = recruitCost(state, civId, pick.serial), gp = recruitCandidate(state, civId, pick.serial);
   if (gp) stock.influence -= cost;
   return gp;
 }

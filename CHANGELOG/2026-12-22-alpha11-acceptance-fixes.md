@@ -149,5 +149,33 @@ No territory is added. Countries without a territory of their own are joined who
 - Fuel contracts (Ledger, Resources): when on, missing fuel is bought every turn at the market price. On from the start in the 2000 and 2026 openings.
 - Materials market (Industrialization): wood and stone by the shipload, 3 and 4 gold a unit, dearer the more a nation buys within five turns. Computer nations with a full treasury use it to equip their forces.
 
+## The Council chamber and its offices
+- The Council page shows the chamber itself: the ruler at the head, one seat per office around a fire, a carpet, benches, a table or a globe, depending on the government and age. Click a seat to see the desk of that official: who holds it, the work they run, how bold they are, their last deeds, APPOINT or REPLACE.
+- Six new offices open with their technology: Navy, Market, Intelligence, Air, Strategic Forces and Orbital. Each of the 18 governments has its own title for them (Shipmaster, Grand Admiral and so on).
+- Every system that can run by itself belongs to an office. A government without that office gives the work to its closest member, or to the ruler. A vacant office is covered by the next in line, with less skill.
+- Each official has one of three settings: I decide, Asks me first, Decides alone. One slider sets the whole government. Boldness (five steps) changes the odds they accept and the reserve they keep.
+- The navy and the air force have their own command switch; without one they follow the army.
+- Officials set to Decides alone run their whole department. The steward runs cities without a governor, passes laws and decrees, fills posts and calls new people. The treasurer sets taxes and programmes. The war minister commands armies without a general, raises troops and forms field armies. They never borrow, hire companies, buy land, choose the canals or start a war.
+- Asks me first brings one question at a time per office, and none for a while after you say no.
+- The setting for the whole government holds for officials appointed later. A city or army you take back stays yours.
+- Fixed: automated armies never stormed a city, because an army in a siege already carries an order. They now storm together, spread over several towns, and march back to raise the siege of their own cities.
+- Computer nations hire the best candidate they can pay instead of leaving posts empty while they save for a legend.
+- A government kept into an age that has no painted hall of its own shows its closest one.
+- Code: `data/council_duties.js`, `sim/duties.js`, `sim/council_auto.js`, `ui/council_chamber.js`.
+
+## One war table for every age
+- The Military page opens on COMMAND: all arms of the age on one screen, with sliders and dropdowns. The ARMY, FLEET and AIR tabs are unchanged behind it.
+- It starts with one card for a war band and grows with technology: siege works, artillery, fleets, border defences, trenches and fronts, air force, missiles, drones, orbit.
+- One slider sets who fights: you, your officials asking first, or your officials alone. One slider sets how bold. One dropdown sets what all guns, ships and aircraft aim at. Each army can still be ordered on its own.
+- Nuclear warheads stay a deliberate order on the map.
+- Code: `sim/war_table.js`, `ui/war_table.js`.
+
+## Final balance check
+- Fixed: a turn could not finish when the computer played the player's own nation at war and no war official was in office (replays only).
+- BALANCELINE
+
+## Art
+- Work order `work-orders/art/ART-WO-031_COPIED_ART_AND_NEW_SYSTEMS.md` lists copied pictures to replace and new art for these systems. No existing artwork was replaced.
+
 ## Known and not changed
 - The length of a full game is as it was. The balance report lists it.

@@ -198,9 +198,9 @@ export function aiValueOfEffects(state, civId, effects = {}) {
 }
 
 /** AI law choice for this turn: { lawId, on } or null. Used by the turn system for AI nations (R11 may call it from ai.js). */
-export function aiLawChoice(state, civId, warSnapshot) {
+export function aiLawChoice(state, civId, warSnapshot, { official = false } = {}) {   // official: chosen for the player by their steward
   const civ = state.civilizations[civId];
-  if (!civ || civ.isPlayer || civ.isTribe) return null;
+  if (!civ || (civ.isPlayer && !official) || civ.isTribe) return null;
   const inf = state.resources?.[civId]?.influence ?? 0;
   if (inf < 60) return null;
   const active = lawsOf(state, civId);
@@ -224,15 +224,15 @@ function canRepeal(state, civId, lawId) {
 }
 
 /** AI decision choice: spend surpluses on the most valuable decision it can afford, at most one a turn. */
-export function aiDecisionChoice(state, civId, affordable, warSnapshot) {
+export function aiDecisionChoice(state, civId, affordable, warSnapshot, { official = false } = {}) {
   const civ = state.civilizations[civId];
-  if (!civ || civ.isPlayer || civ.isTribe) return null;
+  if (!civ || (civ.isPlayer && !official) || civ.isTribe) return null;
   const st = state.resources?.[civId] || {};
   const LD = state.lawsAndDecisions?.[civId] || {};
   const candidates = [];
   const weights = aiWeights(state,civId,warSnapshot);
   for (const d of DECISIONS) {
-    if (d.hidden || d.adoptWays || d.deterrent || d.levies || !d.category) continue;
+    if (d.hidden || d.adoptWays || d.deterrent || d.levies || !d.category || (official && d.canal)) continue;
     if (d.requires && !knows(state, civId, d.requires)) continue;
     const last = LD.lastUsed?.[d.id]; if (last != null && state.turn - last < d.cooldown) continue;
     if ((LD.active || []).some(a => a.id === d.id && a.until > state.turn)) continue;

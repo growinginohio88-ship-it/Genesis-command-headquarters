@@ -38,8 +38,10 @@ export const dutiesOf = (s, civId, seatId) => DUTIES.filter(d => { const h = dut
 export const deskOf = (s, civId, seatId) => s.councilDesk?.[civId]?.[seatId] || {};
 const editDesk = (s, civId, seatId) => (((s.councilDesk ??= {})[civId] ??= {})[seatId] ??= {});
 /** An official acts as soon as they are appointed; the ruler only when told to. */
-export const seatActs = (s, civId, seatId) => { const v = s.councilAuto?.[civId]?.[seatId]; return seatId === LEADER ? v === true : v !== false; };
-export const modeOf = (s, civId, seatId) => !seatActs(s, civId, seatId) ? 'manual' : deskOf(s, civId, seatId).alone ? 'alone' : 'ask';
+export const seatActs = (s, civId, seatId) => { const v = s.councilAuto?.[civId]?.[seatId], all = s.councilDefault?.[civId]; return v ?? (all ? all !== 'manual' : seatId !== LEADER); };
+/** A setting for the whole government also holds for whoever is appointed later. */
+export const decidesAloneAt = (s, civId, seatId) => deskOf(s, civId, seatId).alone ?? s.councilDefault?.[civId] === 'alone';
+export const modeOf = (s, civId, seatId) => !seatActs(s, civId, seatId) ? 'manual' : decidesAloneAt(s, civId, seatId) ? 'alone' : 'ask';
 export const approachOf = (s, civId, seatId) => APPROACH[deskOf(s, civId, seatId).approach ?? 2] || APPROACH[2];
 
 /** The department switch for one formation. The navy and the air force follow the army's until they have their own. */
@@ -53,9 +55,18 @@ export function dutyOn(s, civId, dutyId) {
 export function dutyActor(s, civId, dutyId) {
   const d = DUTY_BY_ID[dutyId], h = dutyHolder(s, civId, dutyId);
   if (!h || !seatActs(s, civId, h.seatId) || !officeCanAct(s, civId, h.seatId) || !dutyOn(s, civId, dutyId)) return null;
-  const alone = !!deskOf(s, civId, h.seatId).alone; if (d.alone && !alone) return null;
+  const alone = decidesAloneAt(s, civId, h.seatId); if (d.alone && !alone) return null;
   return { ...h, alone, approach: approachOf(s, civId, h.seatId), skill: seatSkill(s, civId, h.seatId) * (h.covering ? 0.7 : 1) };
 }
+/**
+ * An office whose official decides alone needs nobody on the spot: the steward runs cities without a governor, and the
+ * war minister, the admiral and the air chief command formations without a general of their own.
+ */
+const runsAlone = (s, civId, dutyId) => civId === s.playerCivilizationId && !!s.civilizations?.[civId]?.isPlayer && !!dutyActor(s, civId, dutyId)?.alone;
+export const officeRunsCities = (s, civId) => runsAlone(s, civId, 'cities');
+export const officeCommands = (s, a) => !!a && runsAlone(s, a.owner, isFleet(a) ? 'fleets' : isAirGroup(a) ? 'wings' : 'command');
+/** Somebody leads this formation: its own living general, or an office that decides alone. */
+export const formationLed = (s, a) => !!s.greatPeople?.[a?.generalId]?.alive || officeCommands(s, a);
 export function seatSkill(s, civId, seatId) {
   const gp = holderOf(s, civId, seatId); if (!gp) return 0;
   return Math.max(1, gpLevel(gp, s, civId) || 1) * (seatDef(s, civId, seatId)?.preferredTraits?.includes(gp.trait) ? 1.3 : 1);
@@ -69,7 +80,7 @@ export function setMode(s, civId, seatId, mode) {
   if (!holderOf(s, civId, seatId)) return { ok: false, reason: 'Appoint somebody to this office first.' };
   if (mode !== 'manual' && !officeCanAct(s, civId, seatId)) return { ok: false, reason: 'Requires technology: Code of Laws.' };
   ((s.councilAuto ??= {})[civId] ??= {})[seatId] = mode !== 'manual';
-  const desk = editDesk(s, civId, seatId); if (mode === 'alone') desk.alone = true; else delete desk.alone;
+  const desk = editDesk(s, civId, seatId); desk.alone = mode === 'alone';
   if (mode === 'manual') cancelSeatAutomationRequests(s, civId, seatId);
   // an official who decides runs the whole department; taking it back returns the armies and cities too
   for (const d of dutiesOf(s, civId, seatId)) if (d.policy && (mode !== 'ask' || seatId !== LEADER)) setPolicy(s, civId, d.policy, mode !== 'manual');
@@ -91,6 +102,7 @@ export function setDuty(s, civId, dutyId, on) {
 /** One setting for the whole government: every official at once. */
 export function setGovernmentMode(s, civId, mode) {
   let n = 0; for (const seatId of [...Object.keys(councilOf(s, civId)), LEADER]) if (holderOf(s, civId, seatId) && setMode(s, civId, seatId, mode).ok) n++;
+  if (n) (s.councilDefault ??= {})[civId] = mode;
   return n ? { ok: true, count: n } : { ok: false, reason: 'Appoint your first official to begin.' };
 }
 export function governmentMode(s, civId) {

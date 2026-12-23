@@ -182,9 +182,9 @@ const TASTE = {
   religious: ['court', 'works', 'health', 'envoys', 'training', 'inspectors'], balanced: ['works', 'court', 'health', 'training', 'inspectors', 'envoys'],
 };
 /** What an AI nation buys this turn: the fuller its treasury, the more it spends. */
-export function aiSpendingOrders(s, civId, gross) {
+export function aiSpendingOrders(s, civId, gross, { official = false } = {}) {   // official: proposed to the player by their treasurer
   const civ = s.civilizations[civId]; const st = s.resources?.[civId];
-  if (!civ || !st || civ.isPlayer || civ.isTribe || gross <= 0) return [];
+  if (!civ || !st || (civ.isPlayer && !official) || civ.isTribe || gross <= 0) return [];
   const out = []; const turnsOfIncome = (st.gold || 0) / gross; const roll = (salt, n) => hashString(`${salt}:${civId}:${s.turn}`) % n;
   const war = Object.entries(s.diplomacy || {}).some(([k, r]) => r.status === 'war' && k.split('|').includes(civId));
   // Programmes are reviewed every few turns; an empty treasury closes them at once.
@@ -211,6 +211,7 @@ export function aiSpendingOrders(s, civId, gross) {
       const price = wonderOvertimePrice(s, civId, wid); if (price <= purse * 0.2) { out.push({ type: 'rush_wonder', wonderId: wid }); purse -= price; }
     }
   }
+  if (official) return out;   // hiring companies and buying land stay with the player
   // Companies: at war when they can be paid, in peace only out of a deep treasury.
   if (roll('company', war ? 3 : 9) === 0 && canHireCompany(s, civId) === true) {
     const c = companyOffer(s, civId); if (c.price <= purse * (war ? 0.5 : 0.1)) { out.push({ type: 'hire_company' }); purse -= c.price; }

@@ -198,9 +198,13 @@ export function applyTaxDecisionSpecial(state, civId, d, say) {
 
 /* ---------- AI ---------- */
 /** What an AI nation does with its treasury this turn: orders to validate and queue. */
-export function aiTreasuryOrders(state, civId, grossPerTurn) {
+/** The land tax a careful treasurer aims at. Wartime and expansion need revenue; prosperous and unstable realms buy calm. */
+export function landTaxWish({ stability, stress, atWar, perProvince, militaristic }) {
+  return stability < 40 ? 30 : stability < 50 ? 40 : stress ? (stability >= 60 ? 75 : 60) : atWar && perProvince < 120 && stability >= 55 ? 70 : perProvince > 220 ? 40 : militaristic && stability >= 65 ? 60 : 50;
+}
+export function aiTreasuryOrders(state, civId, grossPerTurn, { official = false } = {}) {
   const civ = state.civilizations[civId]; const st = state.resources[civId] || {};
-  if (!civ || civ.isPlayer || civ.isTribe) return [];
+  if (!civ || (civ.isPlayer && !official) || civ.isTribe) return [];
   const out = [];
   if (civ.debt && (st.gold || 0) > civ.debt.owed * 2) out.push({ type: 'repay_loan' });
   else if (!civ.debt && (st.gold || 0) < 40 && grossPerTurn > 20 && inflationOf(civ) < 10) {

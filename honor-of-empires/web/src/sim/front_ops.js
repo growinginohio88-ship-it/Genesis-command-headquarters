@@ -16,6 +16,7 @@ import { terr, pushNews } from './world.js';
 import { unitsStrength, knows, isFleet, isAirGroup, effectiveWalls, armySpeed } from './effects.js';
 import { atWar, findPath } from './orders.js';
 import { isVisibleToCiv } from './intelligence.js';
+import { formationLed } from './duties.js';
 import { frontSectorAssignment, releaseFrontCommander } from './command_structure.js';
 
 export const FRONT_STANCES = ['hold', 'fallback', 'advance', 'spearhead'];
@@ -247,7 +248,7 @@ export function planFronts(s) {
     if (!owner?.alive || !enemy?.alive) { releaseFrontCommander(s, f); delete s.fronts[f.id]; if (owner?.isPlayer) say({ kind: 'front', text: `${f.name} stands down: the enemy is no more.`, civIds: [f.owner], importance: 2 }); continue; }
     f.armies = f.armies.filter(id => s.armies[id]?.owner === f.owner && groundArmy(s.armies[id]));
     if (f.delegated && owner.isPlayer) {
-      const released = f.armies.filter(id => !s.armies[id]?.auto || !s.greatPeople?.[s.armies[id]?.generalId]?.alive);
+      const released = f.armies.filter(id => !s.armies[id]?.auto || !formationLed(s, s.armies[id]));
       for (const id of released) if (s.armies[id]?.order?.stance !== 'retreat') s.armies[id].order = null;
       f.armies = f.armies.filter(id => !released.includes(id));
       if (!f.armies.length) { releaseFrontCommander(s, f); delete s.fronts[f.id]; continue; }

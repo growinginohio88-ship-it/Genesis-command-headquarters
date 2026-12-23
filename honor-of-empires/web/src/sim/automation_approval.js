@@ -3,6 +3,7 @@
  * B975-01: extraordinary spending is measured against net income with a resource-specific floor, not current stock.
  * Routine expensive proposals are nonurgent; major decisions take priority.
  */
+import { officeRunsCities, decidesAloneAt, seatActs } from './duties.js';
 const ROUTINE = new Set(['integrate', 'rearm_army', 'upgrade_units', 'build', 'build_road', 'build_rail', 'upgrade_city', 'found_town', 'upgrade_town', 'build_field_work', 'religious_mission']);
 const SPEND_FLOOR = Object.freeze({gold:150,wood:100,stone:100,food:100,influence:25,manpower:10});
 export const isUrgentApproval = request => !String(request.category||'').startsWith('spending:');
@@ -18,7 +19,7 @@ export function automationKeepsReserve(state,civId,cost={}) {
 }
 // Never left to an official, whatever the player allowed them.
 const PLAYER_ONLY = /^(diplomacy:declare_war|order:(wmd|nuclear|doomsday))/;
-const decidesAlone = (state,civId,seat,category) => !!state.councilDesk?.[civId]?.[seat]?.alone && !PLAYER_ONLY.test(category);
+const decidesAlone = (state,civId,seat,category) => decidesAloneAt(state,civId,seat) && !PLAYER_ONLY.test(category);
 const keyPart = value => String(value || '').replace(/[^a-zA-Z0-9_-]/g, '');
 export function automationCategory(order, cost = {}, stock = {}, income = {}) {
   if (order.type === 'governance_action') return 'governance:' + keyPart(order.action);
@@ -35,9 +36,9 @@ export function automationCategory(order, cost = {}, stock = {}, income = {}) {
 // submitting them; legacy requests without a source continue through normal validation.
 function activeSource(state,civId,request) {
   if (request.sourceSeat==='leader') {
-    if (state.councilAuto?.[civId]?.leader !== true || !state.greatPeople?.[state.civilizations?.[civId]?.leaderGpId]?.alive) return false;
+    if (!seatActs(state,civId,'leader') || !state.greatPeople?.[state.civilizations?.[civId]?.leaderGpId]?.alive) return false;
   } else if (request.sourceSeat) {
-    if (state.councilAuto?.[civId]?.[request.sourceSeat] === false) return false;
+    if (!seatActs(state,civId,request.sourceSeat)) return false;
     if (state.councils && state.greatPeople) {
       const gp=state.greatPeople[state.councils[civId]?.[request.sourceSeat]];
       if (!gp?.alive || gp.civId!==civId) return false;
@@ -50,7 +51,7 @@ function activeSource(state,civId,request) {
     // their spending approval through that gap, even if the territory flag is still on.
     if (state.greatPeople) {
       const governor=state.greatPeople[t.governorId];
-      if (!governor?.alive || governor.civId!==civId) return false;
+      if ((!governor?.alive || governor.civId!==civId) && !officeRunsCities(state,civId)) return false;
     }
   }
   const armyId=request.payload?.armyId;
