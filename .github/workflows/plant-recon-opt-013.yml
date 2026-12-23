@@ -1,7 +1,7 @@
 name: Plant Recon integrated Android research OPT-013
 on:
   push:
-    branches: [plant-recon/gpt-opt-013-integrated]
+    branches: [plant-recon/gpt-opt-013-integrated, plant-recon/gpt-opt-010-licensing]
     paths:
       - "projects/PLANT_RECON/**"
       - ".github/workflows/plant-recon-opt-013.yml"
@@ -88,6 +88,11 @@ jobs:
           with zipfile.ZipFile(base/"release/app-release-unsigned.apk") as z:
               assert not any(n.startswith(("assets/research-genesis/","assets/research-shared-guard/")) for n in z.namelist())
               assert z.read("assets/db/plant_recon_content.db")==pathlib.Path("pristine-catalog/plant_recon_content.db").read_bytes()
+          for package in (apk, base/"release/app-release-unsigned.apk"):
+              with zipfile.ZipFile(package) as z:
+                  for name in ("CREDITS.txt", "APACHE-2.0.txt"):
+                      expected=pathlib.Path("projects/PLANT_RECON/android/app/src/main/assets/legal")/name
+                      assert z.read("assets/legal/"+name)==expected.read_bytes(), (package,name)
           size=apk.stat().st_size
           pathlib.Path("joint-results/apk-size.json").write_text(json.dumps({"apk_bytes":size,"under_100MB":size<=100000000}))
           print("APK bytes",size)
@@ -113,7 +118,7 @@ jobs:
             adb shell svc wifi disable
             adb shell svc data disable
             adb shell am instrument -w -r -e class com.genesisentertainment.plantrecon.recognition.JointGuardAndroidTest com.genesisentertainment.plantrecon.test/androidx.test.runner.AndroidJUnitRunner | tee joint-results/android-test.txt
-            grep -q 'OK (1 test)' joint-results/android-test.txt
+            grep -q 'OK (2 tests)' joint-results/android-test.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

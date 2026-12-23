@@ -1,0 +1,148 @@
+name: Plant Recon rights metadata audit
+on:
+  push:
+    branches: [plant-recon/gpt-opt-010-licensing]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Synthetic rights audit regressions
+        run: python projects/PLANT_RECON/training/test_audit_training_rights.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - name: Audit archived manifest; retain aggregate evidence only
+        run: python projects/PLANT_RECON/training/audit_training_rights.py --manifest manifest --out rights-audit/manifest-rights.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-rights-metadata-evidence
+          path: rights-audit/manifest-rights.json
+          if-no-files-found: warn
+
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Resolve actual release runtime dependency metadata
+        working-directory: projects/PLANT_RECON/android
+        run: |
+          test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager "platforms;android-36"
+          ./gradlew --no-daemon -I ../tools/release_dependency_audit.gradle :app:auditReleaseDependencyMetadata
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-release-dependency-inventory
+          path: projects/PLANT_RECON/android/build/rights/dependency-inventory.json
+          if-no-files-found: error
+      - name: Resolve missing parent POM licenses and inspect nested binary notices
+        run: |
+          python3 - <<'PY'
+          import hashlib, io, json, pathlib, re, urllib.request, xml.etree.ElementTree as ET, zipfile
+          inventory = json.loads(pathlib.Path("projects/PLANT_RECON/android/build/rights/dependency-inventory.json").read_text())
+          out = pathlib.Path("rights-followup")
+          out.mkdir(exist_ok=True)
+          def digest(b): return hashlib.sha256(b).hexdigest()
+          def tag(root, name): return root.find("{*}"+name)
+          def value(root, name):
+              el = tag(root, name)
+              return (el.text or "").strip() if el is not None else ""
+          def parent_evidence(parent):
+              chain, seen = [], set()
+              while parent:
+                  coord = tuple(parent[k] for k in ("group","artifact","version"))
+                  if coord in seen or len(chain) >= 8 or not all(re.fullmatch(r"[A-Za-z0-9_.-]+", x) for x in coord):
+                      break
+                  seen.add(coord)
+                  group, artifact, version = coord
+                  suffix = group.replace(".", "/") + "/" + artifact + "/" + version + "/" + artifact + "-" + version + ".pom"
+                  url = "https://repo.maven.apache.org/maven2/" + suffix
+                  try:
+                      with urllib.request.urlopen(url, timeout=25) as response:
+                          raw = response.read(2_000_001)
+                      if len(raw) > 2_000_000: raise ValueError("POM too large")
+                      root = ET.fromstring(raw)
+                      licenses = [{"name":value(x,"name"),"url":value(x,"url")} for x in root.findall("{*}licenses/{*}license")]
+                      chain.append({"coordinate":":".join(coord),"url":url,"sha256":digest(raw),"licenses":licenses})
+                      if licenses: break
+                      p = tag(root,"parent")
+                      parent = dict(group=value(p,"groupId"),artifact=value(p,"artifactId"),version=value(p,"version")) if p is not None else None
+                  except Exception as exc:
+                      chain.append({"coordinate":":".join(coord),"url":url,"error":str(exc)})
+                      break
+              return chain
+          exceptions = []
+          for row in inventory["components"]:
+              if not row["declared_licenses"]:
+                  chain = parent_evidence(row["parent"])
+                  exceptions.append({"component":":".join(row[k] for k in ("group","artifact","version")),"chain":chain,
+                                     "inherited_declaration_found":any(x.get("licenses") for x in chain)})
+          # Check the exact resolved binaries by their recorded SHA, including license files in nested JARs.
+          cache = pathlib.Path.home()/".gradle/caches/modules-2/files-2.1"
+          by_name = {}
+          for file in cache.rglob("*"):
+              if file.is_file() and file.suffix in (".aar",".jar"):
+                  by_name.setdefault(file.name,[]).append(file)
+          pattern = re.compile(r"(?:^|/)(?:license|licence|notice|copyright|copying|third.party.notices)(?:[._-].*)?$",re.I)
+          records, missing = [], []
+          def scan(z, component, prefix=""):
+              for entry in z.infolist():
+                  if entry.is_dir(): continue
+                  name = entry.filename
+                  if pattern.search(name) and entry.file_size <= 2_000_000:
+                      raw = z.read(entry)
+                      # Preserve exact license/notice bytes; use content hash as a safe, deduplicated filename.
+                      sha = digest(raw)
+                      notice_dir = out/"notices"
+                      notice_dir.mkdir(exist_ok=True)
+                      notice_file = notice_dir/(sha+".txt")
+                      notice_file.write_bytes(raw)
+                      assert digest(notice_file.read_bytes()) == sha
+                      records.append({"component":component,"path":prefix+name,"sha256":sha,"bytes":len(raw),"evidence_file":"notices/"+sha+".txt"})
+                  if not prefix and name.endswith(".jar") and entry.file_size <= 100_000_000:
+                      try:
+                          with zipfile.ZipFile(io.BytesIO(z.read(entry))) as nested:
+                              scan(nested,component,name+"!/")
+                      except zipfile.BadZipFile:
+                          missing.append({"component":component,"path":name,"reason":"invalid nested archive"})
+          for item in inventory["resolved_artifacts"]:
+              matches = [p for p in by_name.get(item["file"],[]) if digest(p.read_bytes())==item["sha256"]]
+              if not matches:
+                  missing.append({"component":item["component"],"file":item["file"],"reason":"exact cached artifact unavailable"})
+                  continue
+              with zipfile.ZipFile(matches[0]) as z: scan(z,item["component"])
+          report = {"source_revision":__import__("os").environ.get("GITHUB_SHA"),
+                    "license_reviewed":False,"shipping_allowed":False,"parent_exceptions":exceptions,
+                    "notice_entries":records,"unavailable_or_invalid_archives":missing,
+                    "limitations":["Inherited POM declarations and notice inventory are evidence, not final rights approval.",
+                                   "Notice texts must be reviewed and retained as required; native dependency provenance is a separate check.",
+                                   "No model pretraining or photo-rights approval inferred."]}
+          (out/"review.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps({"parent_exceptions":exceptions,"notice_entries":len(records),"missing_archives":len(missing)},indent=2))
+          if not all(x["inherited_declaration_found"] for x in exceptions) or missing:
+              raise SystemExit("Unresolved metadata/archive evidence; consult review.json")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-rights-followup-evidence
+          path: rights-followup/
+          if-no-files-found: error

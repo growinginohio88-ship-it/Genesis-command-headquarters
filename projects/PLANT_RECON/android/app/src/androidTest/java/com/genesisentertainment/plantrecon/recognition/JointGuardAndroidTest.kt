@@ -13,6 +13,17 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class JointGuardAndroidTest {
+    @Test fun offlineLegalCreditsAreBundled() {
+        val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
+        val credits = assets.open("legal/CREDITS.txt").bufferedReader().use { it.readText() }
+        val apache = assets.open("legal/APACHE-2.0.txt").bufferedReader().use { it.readText() }
+        assertTrue(credits.contains("World Checklist of Vascular Plants"))
+        assertTrue(credits.contains("https://doi.org/10.15468/j4zygc"))
+        assertTrue(credits.contains("not approved for release"))
+        assertTrue(apache.contains("Apache License"))
+        assertTrue(apache.contains("Version 2.0"))
+    }
+
     @Test fun actualJointBundleLoadsAndScansOffline() {
         val inst = InstrumentationRegistry.getInstrumentation()
         val container = AppContainer(inst.targetContext)
