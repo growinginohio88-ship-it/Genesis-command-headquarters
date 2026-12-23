@@ -77,5 +77,5 @@ def integrate(db, classes, labels_path, report_path):
     con.commit();con.close()
     stats.update(original_species=before,staged_species=after,overlay=overlay,research_only=True,shipping_allowed=False)
     report_path.write_text(json.dumps(stats,indent=2))
-    assert len(stats["unsupported"])<len(rewritten)//10
+    assert len(stats["unsupported"])*10<len(rewritten)
     return rewritten,stats
