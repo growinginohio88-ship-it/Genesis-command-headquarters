@@ -8,6 +8,7 @@ import { pointOf, zonesOf } from '../honor-of-empires/web/src/sim/sea.js';
 import { developmentShare, DEVELOPMENT } from '../honor-of-empires/web/src/data/spending.js';
 import { realmYield } from '../honor-of-empires/web/src/sim/effects.js';
 import { existsSync } from 'node:fs';
+import { buildAiFieldWorks } from '../honor-of-empires/web/src/sim/systems.js';
 import { TECH_BY_ID, UNITS, UNIT_BY_ID, TECHS } from '../honor-of-empires/web/src/data/rules.js';
 import { drawShot, shotLife, shotCues, impactAt } from '../honor-of-empires/web/src/ui/bombard_fx.js';
 
@@ -168,4 +169,20 @@ test('higher technology costs more: development, equipment and works', () => {
   const { s, me } = lab(); s.research[me].current = null; const free = realmYield(s, me); s.research[me].current = 'space_flight'; const paid = realmYield(s, me);
   assert.ok(paid.developmentGold > 0 && Math.abs(paid.upkeepGold - free.upkeepGold - paid.developmentGold) < .01);
   assert.ok(UNIT_BY_ID.starfighter_wing.cost.gold > UNIT_BY_ID.jet_fighter.cost.gold * 2);
+});
+test('computer nations at war build a launch site when they can afford one, and fire the strongest missile that is a small part of their treasury', () => {
+  const run = gold => {
+    const { s, me, foe, home, target, mine, theirs } = lab(); mine.territoryId = home; theirs.territoryId = target; s.civilizations[foe].isPlayer = false; s.civilizations[me].isPlayer = true;
+    s.research[foe].known = s.research[foe].known.filter(t => !MISSILES.some(m => m.requires === t)); learn(s, foe, 'total_war', 'guided_missiles', 'smart_munitions'); s.territories[target].fieldWorks = {};
+    Object.assign(s.resources[foe], { gold, stone: 1e4, wood: 1e4 }); for (let i = 0; i < 9; i++) buildAiFieldWorks(s);
+    if (!Object.values(s.territories).some(t => t.owner === foe && t.fieldWorks?.missile_site)) return 'no site';
+    s.resources[foe].gold = gold; for (let i = 0; i < 4; i++) { s.turn++; s.bombardFire = []; aiStrikes(s, () => true, () => {}); const q = s.bombardFire.find(x => MISSILES.some(m => m.id === x.kind)); if (q) return q.kind; } return 'none';
+  };
+  assert.equal(run(1500), 'no site'); assert.equal(run(50000), 'cruise');
+});
+test('computer guns fire first at the land their own army is attacking', () => {
+  const { s, me, foe, home, target, mine, theirs } = lab(); s.civilizations[foe].isPlayer = false; s.civilizations[me].isPlayer = true; theirs.territoryId = target; theirs.units = { sp_howitzer: 12 }; theirs.hp = {}; s.resources[foe].gold = 2000;
+  const other = terr(target).adj.find(id => id !== home); s.territories[other].owner = me; mine.territoryId = other; if (s.cities[home]) s.cities[home].garrison = {};
+  const fire = () => { s.turn++; s.bombardFire = []; aiStrikes(s, () => true, () => {}); return s.bombardFire.find(x => x.kind === 'guns')?.target; };
+  theirs.order = null; const usual = fire(); assert.ok([home, other].includes(usual)); const next = usual === home ? other : home; theirs.order = { stance: 'attack', targetId: next }; assert.equal(fire(), next);
 });

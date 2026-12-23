@@ -211,7 +211,9 @@ const worth = (s, civId, tid) => { const c = s.cities[tid]; return (c?.walls ? 2
  *  a small part of its treasury. A nuclear warhead is only used in answer to one. `sees(civId, tid)`: what it can see. */
 export function aiStrikes(s, sees, news) {
   const done = new Set(); let fired = 0;
-  const best = (civId, tids) => tids.filter(id => sees(civId, id) && worth(s, civId, id) > 1).sort((a, b) => worth(s, civId, b) - worth(s, civId, a) || a.localeCompare(b))[0];
+  // fire goes first where the nation's own armies are about to attack: that is what the guns are for
+  const aims = {}; for (const a of Object.values(s.armies || {})) if (a.order?.targetId && ['attack', 'raid'].includes(a.order.stance)) (aims[a.owner] ??= new Set()).add(a.order.targetId);
+  const best = (civId, tids) => { const v = id => worth(s, civId, id) + (aims[civId]?.has(id) ? 20 : 0); return tids.filter(id => sees(civId, id) && v(id) > 1).sort((a, b) => v(b) - v(a) || a.localeCompare(b))[0]; };
   const shoot = (civId, src) => { const q = strikeReach(s, civId, src); if (!q.ok) return false; const tid = best(civId, q.tids); if (!tid) return false; const r = strikeTarget(s, civId, src, tid, s.civilizations[s.territories[tid].owner]?.isPlayer ? news : null); if (r.ok) fired++; return r.ok; };
   const wars = new Set(Object.entries(s.diplomacy || {}).filter(([, r]) => r.status === 'war').flatMap(([k]) => k.split('|')));
   const acts = civId => { const c = s.civilizations[civId]; return wars.has(civId) && c?.alive && !c.isPlayer && !c.isTribe && !c.isRebel; };
@@ -228,8 +230,17 @@ export function aiStrikes(s, sees, news) {
     const gold = s.resources[t.owner]?.gold || 0, hit = s.doomsday?.struckBy?.[t.owner], foe = hit && s.turn - hit.turn <= 3 && atWar(s, t.owner, hit.by) && !((s.doomsday.lastStrike?.[t.owner] ?? -1) >= hit.turn) ? hit.by : null;
     if (foe) { const m = missilesOf(s, t.owner).filter(x => x.nuclear).at(-1), src = m && { kind: 'missile', id: t.id, missile: m.id, nuclear: true }, q = m && strikeReach(s, t.owner, src), tid = q?.ok && (q.tids.includes(s.civilizations[foe].capitalId) ? s.civilizations[foe].capitalId : q.tids.find(id => s.territories[id].owner === foe)); if (tid && strikeTarget(s, t.owner, src, tid, news).ok) { done.add(t.owner + 'm'); fired++; continue; } }
     if ((s.turn + hashString(t.owner)) % 3) continue;
-    for (const m of missilesOf(s, t.owner)) if (gold > m.cost.gold * 6 && shoot(t.owner, { kind: 'missile', id: t.id, missile: m.id })) { done.add(t.owner + 'm'); break; }
+    for (const m of missilesOf(s, t.owner).reverse()) if (gold > m.cost.gold * 4 && shoot(t.owner, { kind: 'missile', id: t.id, missile: m.id })) { done.add(t.owner + 'm'); break; }
   }
   return fired;
+}
+/** Where a nation at war should put its one launch site: the capital if a missile it knows reaches the enemy from there, else its land closest to one. */
+export function launchSitePlace(s, civId) {
+  const m = missilesOf(s, civId), radius = m.length ? Math.max(...m.map(x => x.radius)) : 0; if (!radius) return null;
+  const mine = [], foes = []; for (const t of Object.values(s.territories)) { if (t.fieldWorks?.missile_site && t.owner === civId) return null; if (t.owner === civId) mine.push(t.id); else if (enemyLand(s, civId, t.id)) foes.push(pointOf(t.id)); }
+  if (!foes.length) return null;
+  const near = id => { const p = pointOf(id); let d = Infinity; for (const f of foes) d = Math.min(d, gap(p, f)); return d; }, capital = s.civilizations[civId].capitalId;
+  if (mine.includes(capital) && near(capital) <= radius) return capital;
+  const [d, id] = mine.map(x => [near(x), x]).sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]))[0] || [Infinity]; return d <= radius ? id : null;
 }
 export { siteOf as hasMissileSite };

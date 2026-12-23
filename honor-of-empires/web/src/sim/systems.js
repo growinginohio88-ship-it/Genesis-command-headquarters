@@ -18,7 +18,7 @@ import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './c
 import { advancePiracy } from './piracy.js';
 import { airDefenceAt, flakCanReach, flakLossShare, noteAirDefenceFire } from './air_defence.js';
 import { buildFieldWork, quoteFieldWork, fieldWorkTier, FIELD_WORK_BY_ID, noteBombardment } from './field_works.js';
-import { aiStrikes } from './bombardment.js';
+import { aiStrikes, launchSitePlace } from './bombardment.js';
 import { setGalacticDoctrine, resolveOrbitalEngagements, orbitalPower } from './galactic_war.js';
 import { runCouncilAutomation, councilAutomationSkill } from './council_auto.js';
 import { authorizeAutomationOrder, automationCategory } from './automation_approval.js';
@@ -1176,11 +1176,16 @@ export function buildAiFieldWorks(s) {
     // Guns that point upwards are only worth their price against an enemy that flies.
     const foes=Object.keys(s.civilizations).filter(id=>id!==army.owner&&s.civilizations[id].alive&&atWar(s,army.owner,id));
     for(const workId of AI_FIELD_WORK_ORDER){
-      if(workId==='aa_nest'&&!foes.some(id=>knows(s,id,'aviation'))||workId==='orbital_gun'&&!foes.some(id=>orbitalPower(s,id)>0)||workId==='missile_site'&&((res?.gold||0)<6000||Object.values(s.territories).some(x=>x.owner===army.owner&&x.fieldWorks?.missile_site)))continue;
+      if(workId==='aa_nest'&&!foes.some(id=>knows(s,id,'aviation'))||workId==='orbital_gun'&&!foes.some(id=>orbitalPower(s,id)>0)||workId==='missile_site')continue;
       const q=quoteFieldWork(s,army.owner,tid,workId);
       if(!q.ok||Object.entries(q.cost).some(([k,n])=>(res?.[k]||0)<3*n))continue;
       if(buildFieldWork(s,army.owner,tid,workId).ok){built.add(army.owner);break;}
     }
+  }
+  // a launch site reaches far, so it need not stand at the front (nations fighting overseas build one too)
+  for(const [id,civ] of Object.entries(s.civilizations)){
+    if(civ.isPlayer||!civ.alive||civ.isTribe||civ.isRebel||(s.resources?.[id]?.gold||0)<3500||!knows(s,id,'total_war'))continue;
+    const tid=launchSitePlace(s,id);if(tid&&buildFieldWork(s,id,tid,'missile_site').ok)built.add(id);
   }
   return built.size;
 }
