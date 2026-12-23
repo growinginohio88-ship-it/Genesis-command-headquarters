@@ -152,8 +152,17 @@ export function musterOrders(s, id, { reserve = 1 } = {}) {
     units = units.filter(u => count(u) >= 1);
     const engines = land.reduce((n, a) => n + Object.entries(a.units).reduce((k, [u, c]) => k + (UNIT_BY_ID[u]?.siege ? c : 0), 0), 0), engine = units.filter(u => u.siege && u.role !== 'inf').sort((a, b) => b.siege * b.attack - a.siege * a.attack)[0];
     const pick = war && engine && engines < 4 && roll('engines') < 0.4 ? engine : chooseUnit(s, id, units, enemies, roll);
-    const wait = t => (s.production[t.id]?.queue || []).reduce((n, q) => n + (q.yearsLeft || 0), 0), where = mine.slice().sort((a, b) => wait(a) - wait(b) || b.pop - a.pop || a.id.localeCompare(b.id))[0];
-    if (pick && where) out.push({ type: 'recruit', territoryId: where.id, unitId: pick.id, count: count(pick) });
+    const wait = t => (s.production[t.id]?.queue || []).reduce((n, q) => n + (q.yearsLeft || 0), 0), where = mine.slice().sort((a, b) => wait(a) - wait(b) || b.pop - a.pop || a.id.localeCompare(b.id));
+    // a full war chest arms several cities at once; the orders share the gold, the men and the materials
+    const cities = war ? Math.min(4, where.length, 1 + Math.floor(gold / Math.max(100, y.gold * 3))) : 1, left = { ...st, gold: gold * (war ? 0.6 : 0.25) };
+    const roles = [pick, ...units.filter(u => u !== pick && u.role !== 'support' && u.role !== 'siege').sort((a, b) => b.attack + b.defense - a.attack - a.defense)].filter(Boolean);
+    for (let i = 0, k = 0; i < cities && k < roles.length; k++) {
+      const u = roles[k], cost = unitCost(s, id, u.id); let n = Math.min(count(u), Math.floor(left.manpower / unitManpower(u.id)));
+      for (const [r, v] of Object.entries(cost)) if (v > 0) n = Math.min(n, Math.floor((r === 'gold' ? left.gold : (left[r] || 0) * 0.7) / v));
+      if (n < 1) continue;
+      out.push({ type: 'recruit', territoryId: where[i].id, unitId: u.id, count: n }); i++;
+      left.manpower -= n * unitManpower(u.id); for (const [r, v] of Object.entries(cost)) left[r] = (left[r] || 0) - v * n;
+    }
   }
   // reserves that wait in a city take the field, and a unit or two of each kind stay as its guard
   const guard = war ? 1 : 2, cap = maxArmyUnits(s, id).cap;

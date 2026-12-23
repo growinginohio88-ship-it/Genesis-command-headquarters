@@ -144,5 +144,6 @@ test('commanded armies spread over the towns instead of all marching on one', ()
 test('a war minister raises troops in war, and in peace only what the country can pay', () => {
   const { d, me, foe } = warGame(); Object.assign(d.resources[me], { gold: 3000, manpower: 60, food: 900, iron: 500, wood: 500, stone: 500, horses: 500 });
   const war = musterOrders(d, me); assert.ok(war.some(o => o.type === 'recruit' && o.count > 0)); for (const o of war) assert.equal(validateOrder({ orderId: 'q', expectedTurn: d.turn, civId: me, ...o }, d, []), true);
+  d.resources[me].gold = 60000; const rich = musterOrders(d, me).filter(o => o.type === 'recruit'); assert.ok(rich.length > 1 && new Set(rich.map(o => o.territoryId)).size === rich.length, 'a full war chest arms several cities');
   d.diplomacy[[me, foe].sort().join('|')].status = 'peace'; d.resources[me].gold = 60; assert.ok(!musterOrders(d, me).some(o => o.type === 'recruit'));
 });
