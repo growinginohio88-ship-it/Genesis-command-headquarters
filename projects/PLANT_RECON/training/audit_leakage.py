@@ -7,6 +7,9 @@ import collections
 import csv
 import json
 import os
+from geo_presence import cell_of
+from pathlib import Path
+import shutil
 
 
 def _read_csv(path):
@@ -34,6 +37,7 @@ def audit_manifest(manifest):
     observations = collections.defaultdict(set)
     train_target_cells = collections.Counter()
     all_target_cells = collections.Counter()
+    expected = collections.Counter()
     missing_location = 0
     for row in images:
         observers[row["observer_id"]].add(row["split"])
@@ -44,11 +48,13 @@ def audit_manifest(manifest):
             continue
         try:
             lat, lon = float(row["lat"]), float(row["lon"])
+            cell = cell_of(lat, lon)
         except (KeyError, TypeError, ValueError):
             missing_location += 1
             continue
         all_target_cells[row["taxon_id"]] += 1
         if row["split"] == "train":
+            expected[row["taxon_id"], cell] += 1
             train_target_cells[row["taxon_id"]] += 1
 
     observer_span = sorted(obs for obs, splits in observers.items() if len(splits) > 1)
@@ -58,10 +64,16 @@ def audit_manifest(manifest):
     observation_span = sorted(uid for uid, splits in observations.items() if len(splits) > 1)
 
     geo_path = os.path.join(manifest, "geo_counts.csv")
+    actual = {}
     geo_total = 0
     geo_taxa = 0
     if os.path.isfile(geo_path):
         geo_rows = _read_csv(geo_path)
+        for r in geo_rows:
+            key = (r["taxon_id"], int(r["cell"]))
+            if key in actual or int(r["observations"]) <= 0:
+                raise ValueError("invalid or repeated cell")
+            actual[key] = int(r["observations"])
         geo_taxa = len({r["taxon_id"] for r in geo_rows})
         geo_total = sum(int(r["observations"]) for r in geo_rows)
     train_target_images = int(sum(train_target_cells.values()))
@@ -69,6 +81,7 @@ def audit_manifest(manifest):
     geo_exceeds_train_images = bool(geo_total and geo_total > train_target_images)
 
     report = {
+        "exact_train_geo": bool(expected) and actual == dict(expected),
         "images": len(images),
         "observer_split_violations": len(observer_span),
         "duplicate_photo_ids": len(duplicate_photos),
@@ -95,15 +108,37 @@ def audit_manifest(manifest):
     )
     # Historical geo_counts.csv files included validation and test observers. Evaluation
     # rebuilds presence from train-split images, but a dirty geo file is still reported.
-    report["pass"] = report["image_and_observer_clean"] and not geo_exceeds_train_images
+    report["pass"] = report["image_and_observer_clean"] and report["exact_train_geo"]
     return report
+
+
+def rebuild_copy(source, dest):
+    """Keep the original manifest immutable. Never publish the copy."""
+    src = Path(_manifest_dir(source))
+    dest = Path(dest)
+    dest.mkdir(parents=True, exist_ok=False)
+    for name in ("images.csv", "classes.csv"):
+        shutil.copyfile(src / name, dest / name)
+    counts = collections.Counter()
+    with (dest / "images.csv").open(newline="") as stream:
+        for row in csv.DictReader(stream):
+            if row["role"] == "target" and row["split"] == "train":
+                counts[row["taxon_id"], cell_of(float(row["lat"]), float(row["lon"]))] += 1
+    with (dest / "geo_counts.csv").open("w", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["taxon_id", "cell", "observations"])
+        writer.writerows((k, c, v) for (k, c), v in sorted(counts.items()))
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--out", default="")
+    ap.add_argument("--clean-copy")
     a = ap.parse_args()
+    if a.clean_copy:
+        rebuild_copy(a.manifest, a.clean_copy)
+        a.manifest = a.clean_copy
     report = audit_manifest(a.manifest)
     text = json.dumps(report, indent=2)
     print(text)
@@ -112,7 +147,7 @@ def main():
             f.write(text + "\n")
     # Historical geo files may include held-out observers; evaluation rebuilds presence
     # from train-split images. Image and observer split violations still fail the audit.
-    raise SystemExit(0 if report["image_and_observer_clean"] else 1)
+    raise SystemExit(0 if report["pass" if a.clean_copy else "image_and_observer_clean"] else 1)
 
 
 if __name__ == "__main__":

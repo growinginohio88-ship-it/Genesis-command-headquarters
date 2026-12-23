@@ -1,0 +1,107 @@
+name: Plant Recon location and Guard validation
+on:
+  push:
+    branches: [plant-recon/opt-followup-1222]
+    paths: ['.github/workflows/plant-recon-validation.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: 2
+  OMP_NUM_THREADS: 2
+jobs:
+  joint-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet "torch<2.13" --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install --quiet numpy pillow scikit-learn
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-emb-*
+          path: emb
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-trained-heads
+          path: checkpoint
+          run-id: 51019384444
+          github-token: ${{ github.token }}
+      - name: Locate manifest and checkpoint
+        id: locate
+        run: |
+          MANIFEST=$(python3 - <<'PY'
+          from pathlib import Path
+          hits = list(Path("manifest").rglob("images.csv"))
+          assert hits, "training manifest images.csv missing"
+          print(hits[0].parent)
+          PY
+          )
+          python projects/PLANT_RECON/training/audit_leakage.py --manifest "$MANIFEST" --clean-copy clean --out audit.json
+          echo "manifest=clean" >> "$GITHUB_OUTPUT"
+          if [ ! -f checkpoint/heads.pt ]; then
+            FOUND=$(find checkpoint -name heads.pt | head -1)
+            mkdir -p checkpoint-flat
+            cp "$FOUND" checkpoint-flat/heads.pt
+            echo "checkpoint=checkpoint-flat" >> "$GITHUB_OUTPUT"
+          else
+            echo "checkpoint=checkpoint" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Materialize held-out scores from cached embeddings
+        run: python -u projects/PLANT_RECON/training/export_joint_holdout.py --manifest "${{ steps.locate.outputs.manifest }}" --shards emb --checkpoint "${{ steps.locate.outputs.checkpoint }}" --out holdout --version 1.0.1-recovery
+      - name: Fit research hazard head on cached embeddings if needed
+        run: |
+          if [ ! -f guard/hazard_eval.json ] && [ ! -f guard/*/hazard_eval.json ]; then
+            python -u projects/PLANT_RECON/training/train_recon_guard.py \
+              --manifest "${{ steps.locate.outputs.manifest }}" --shards emb \
+              --registry projects/PLANT_RECON/data/safety/na_hazards.json --out guard --tune
+          fi
+          GUARD=$(python3 - <<'PY'
+          from pathlib import Path
+          hits = list(Path("guard").rglob("hazard_eval.json"))
+          assert hits, "hazard_eval.json missing"
+          print(hits[0].parent)
+          PY
+          )
+          echo "GUARD=$GUARD" >> "$GITHUB_ENV"
+          python3 projects/PLANT_RECON/training/export_guard_head.py --source "$GUARD" --out portable
+      - name: Joint primary and hazard evaluation
+        run: |
+          python -u projects/PLANT_RECON/training/evaluate_guard_joint.py \
+            --manifest "${{ steps.locate.outputs.manifest }}" \
+            --species-probs holdout/species_probs.npz \
+            --gate-probs holdout/gate_probs.npz \
+            --embeddings holdout/embeddings.npz \
+            --labels holdout/labels.json \
+            --hazard-head "$GUARD/hazard_head_research.npz" \
+            --hazard-eval "$GUARD/hazard_eval.json" \
+            --model-properties projects/PLANT_RECON/docs/pr-opt-005-evidence/model.properties \
+            --registry projects/PLANT_RECON/data/safety/na_hazards.json \
+            --out joint_eval.json
+      - name: Report research metrics
+        run: |
+          python - <<'PY'
+          import json
+          j = json.load(open("joint_eval.json"))
+          print(j["baseline_alerts"], j.get("guarded_recognition", {}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: opt-005-006-research
+          path: |
+            audit.json
+            joint_eval.json
+            guard/hazard_eval.json
+            guard/hazard_head_research.npz

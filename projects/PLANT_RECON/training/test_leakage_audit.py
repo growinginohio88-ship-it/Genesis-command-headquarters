@@ -42,6 +42,11 @@ class LeakageAuditTest(unittest.TestCase):
         _write_manifest(d, images, [{"taxon_id": "601", "cell": "1", "observations": "1"}])
         report = audit_leakage.audit_manifest(d)
         self.assertTrue(report["image_and_observer_clean"])
+        self.assertFalse(report["pass"])  # matching totals but wrong cell
+        clean = os.path.join(d, "clean")
+        audit_leakage.rebuild_copy(d, clean)
+        self.assertTrue(audit_leakage.audit_manifest(clean)["pass"])
+        self.assertFalse(audit_leakage.audit_manifest(d)["pass"])
         self.assertEqual(0, report["observer_split_violations"])
         self.assertEqual(0, report["duplicate_photo_ids_cross_split"])
 
