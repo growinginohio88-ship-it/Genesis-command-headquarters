@@ -90,7 +90,7 @@ Sampled held-out decision metrics with the PR-OPT-005 thresholds, without locati
 
 These sampled rates are not a substitute for the full held-out release gates. Classifier-head INT8 answered one fewer species photograph on this sample. Unsupported and non-plant acceptance did not increase.
 
-Validation decision metrics for the passing FP16 and classifier-head variants were identical on this sample: species precision 98.95%, coverage 12.10%, unsupported acceptance 7.33%, non-plant acceptance 0.67%.
+Validation decision metrics for the passing FP16 and classifier-head variants matched on species precision 98.95%, species coverage 12.10%, unsupported acceptance 7.33% and non-plant acceptance 0.67%. Family answers were 35/35 for FP16 and 33/33 for classifier-head INT8.
 
 ## Efficiency measurements
 
@@ -100,9 +100,9 @@ CPU runner measurements from run 51205076558, 4 threads, not Android device resu
 |---|---:|---:|---:|---:|
 | Species float32 | 41.50 | 37.99 | 35.26 | 37.42 |
 | Species FP16 | 29.70 | 44.24 | 35.31 | 37.92 |
-| Species classifier-head INT8 | 27.16 | 50.13 | 36.10 | 38.37 |
+| Species classifier-head INT8 | 26.22 | 46.11 | 36.00 | 37.88 |
 | Gate float32 | 2.15 | 0.93 | 0.65 | 0.73 |
-| Gate FP16 | 2.35 | 0.77 | 0.65 | 0.72 |
+| Gate FP16 | 2.36 | 0.93 | 0.65 | 0.71 |
 
 A previous run of the same FP16 species file on another GitHub-hosted runner measured a warm median of 79.63 ms. Runner timing is not stable enough to claim a speed change. Peak RSS on the hosted runner stayed between 1.58 GB and 1.84 GB while models were loaded; that figure includes the Python process.
 
