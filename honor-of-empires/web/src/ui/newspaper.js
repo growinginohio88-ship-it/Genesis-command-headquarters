@@ -143,7 +143,7 @@ export function renderNewspaperHtml(st, pid, tab = 'front', issueTurn = null, in
     const lead = pickLeadStory(turnNews, turnBattles, st);
     const leadBtns = `${lead.territoryId && canJump(lead.territoryId, curTurn) ? `<button class="act" data-a="goto" data-t="${lead.territoryId}">MAP</button>` : ''}${lead.battle && canShowBattleDetails(lead.battle) ? `<button class="act primary" data-a="battle-report" data-id="${lead.battleId}">FULL REPORT</button>` : ''}`;
     body += `<div style="border:1px solid rgba(212,175,55,0.45);border-radius:8px;padding:10px;margin-bottom:10px;background:rgba(0,0,0,0.05)">
-      <div style="font-size:10px;letter-spacing:.12em;opacity:.8;margin-bottom:4px">${esc(lead.kicker)}</div>
+      <div style="font-size:11px;letter-spacing:.12em;opacity:.8;margin-bottom:4px">${esc(lead.kicker)}</div>
       <div style="display:flex;gap:10px;align-items:center">
         <img data-a="event-art-view" data-event-id="${esc(lead.eventId || '')}" onerror="this.onerror=null;this.src='${eraBannerArt(era)}'" src="${lead.eventId ? eventStillSrc(lead.eventId, era) : eraBannerArt(era)}" alt="Historical event artwork" style="width:88px;height:56px;object-fit:cover;border-radius:6px;border:1px solid rgba(255,255,255,0.18);flex-shrink:0;cursor:zoom-in">
         <div>
@@ -202,7 +202,7 @@ export function renderNewspaperHtml(st, pid, tab = 'front', issueTurn = null, in
   return `<div class="paper ${era}">
     <div class="mast">${mast.title}</div>
     <div class="sub">${yearLabel(st.calendar).toUpperCase()} · ${ERA_BY_ID[era].name.toUpperCase()} · ${mast.price}</div>
-    <div style="text-align:center;font-size:10px;letter-spacing:.12em;opacity:.7;margin-bottom:6px">${mast.kicker}</div>
+    <div style="text-align:center;font-size:11px;letter-spacing:.12em;opacity:.7;margin-bottom:6px">${mast.kicker}</div>
     ${tab === 'front' ? flipper : ''}
     ${body}
   </div>`;

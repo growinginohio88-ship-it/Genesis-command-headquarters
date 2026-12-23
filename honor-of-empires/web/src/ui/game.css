@@ -1504,3 +1504,4 @@ html body #game :is(.sheet-b, .modal .card:not(.hoe-combat-deck)) .act.sm { font
 html body #game .modal .card:not(.hoe-combat-deck) dl.kv dt { font-size: 11px; }
 #game .phase102-full-modal .row .main b { display: inline-block; }
 #game .phase102-full-modal .row .main b::first-letter { text-transform: uppercase; }
+#game .rpill em, #game .au-card .au-cnt { font-size: 11px; }
