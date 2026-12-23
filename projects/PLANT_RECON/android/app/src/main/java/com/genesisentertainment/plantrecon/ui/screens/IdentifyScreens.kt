@@ -63,6 +63,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.genesisentertainment.botanical.evidence.EvidenceBundle
 import com.genesisentertainment.botanical.evidence.EvidenceImage
 import com.genesisentertainment.botanical.evidence.Organ
+import com.genesisentertainment.botanical.recognition.HazardPhotoAction
+import com.genesisentertainment.botanical.recognition.HazardPhotoReview
+import com.genesisentertainment.botanical.recognition.DeepFusion
+import com.genesisentertainment.botanical.safety.HazardStatus
+import com.genesisentertainment.botanical.safety.ReviewStatus
 import com.genesisentertainment.botanical.recognition.Candidate
 import com.genesisentertainment.botanical.recognition.ModelInfo
 import com.genesisentertainment.botanical.recognition.MatchStrength
@@ -98,7 +103,7 @@ private suspend fun addPhoto(container: AppContainer, bitmap: Bitmap, organ: Org
         val next = (previous + SessionPhoto(file, image, organ)).takeLast(MAX_PHOTOS)
         val retained = next.mapTo(HashSet()) { it.file }
         val prior = container.session.lastReport.value
-        val retry = prior?.outcome is RecognitionOutcome.Inconclusive || prior?.outcome is RecognitionOutcome.GroupLevel
+        val retry = container.session.hazardReview.value.active || prior?.outcome is RecognitionOutcome.Inconclusive || prior?.outcome is RecognitionOutcome.GroupLevel
         container.session.lastReport.value = null
         container.session.photos.value = next
         container.session.pendingAutoScan.value = if (retry && next.size >= 2) ScanMode.DEEP else ScanMode.QUICK
@@ -116,6 +121,7 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
     val scope = rememberCoroutineScope()
     val photos by container.session.photos.collectAsState()
     val report by container.session.lastReport.collectAsState()
+    val hazardReview by container.session.hazardReview.collectAsState()
     val pendingAutoScan by container.session.pendingAutoScan.collectAsState()
     val organ by container.session.organ.collectAsState()
     var busy by remember { mutableStateOf(false) }
@@ -157,8 +163,9 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
             } else {
                 null
             }
+            val effectiveMode = if (container.session.hazardReview.value.active && scanPhotos.size >= 2) ScanMode.DEEP else mode
             val result = withContext(Dispatchers.Default) {
-                if (mode == ScanMode.QUICK) {
+                if (effectiveMode == ScanMode.QUICK) {
                     val photo = scanPhotos.last()
                     container.recognizer.quickScan(EvidenceImage(photo.image, photo.organ), location = loc)
                 } else {
@@ -171,7 +178,18 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
                     )
                 }
             }
-            container.session.lastReport.value = result
+            val (review, checked) = withContext(Dispatchers.Default) {
+                val reviewedPhotos = if (effectiveMode == ScanMode.QUICK) scanPhotos.takeLast(1) else scanPhotos
+                val usable = reviewedPhotos.zip(result.quality).filter { it.second.usable }.map { it.first.image }
+                val count = DeepFusion.distinctIndices(usable).size
+                container.session.hazardReview.value.update(result, count) { id ->
+                    container.data?.safetyFor(id)?.let { profile ->
+                        profile.status == HazardStatus.DOCUMENTED_HAZARDS && profile.hazards.isNotEmpty() && profile.review == ReviewStatus.EXPERT_REVIEWED
+                    } == true
+                }
+            }
+            container.session.hazardReview.value = review
+            container.session.lastReport.value = checked
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -254,6 +272,7 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
                 TextButton(onClick = {
                     photos.forEach { container.photos.delete(it.file) }
                     container.session.pendingAutoScan.value = null
+                    container.session.hazardReview.value = HazardPhotoReview()
                     container.session.photos.value = emptyList()
                     container.session.lastReport.value = null
                 }) { Text("Start over") }
@@ -272,7 +291,20 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
             Text("Fill the frame with one plant part in good light. Add more photos of other parts for Deep Scan.", style = MaterialTheme.typography.bodyMedium)
         }
         if (busy) Text("Checking your photo...", style = MaterialTheme.typography.bodyMedium)
-        report?.let { ResultCard(container, it, onOpenProfile, onPremium) }
+        if (hazardReview.active) {
+            SectionCard("Guard safety check") {
+                StatusTag("Possible hazard — avoid contact", warning = true)
+                Text(when (hazardReview.action) {
+                    HazardPhotoAction.ASK_SECOND -> "Take one more clear photo of the same plant from a different angle. Stay a safe distance away."
+                    HazardPhotoAction.ASK_THIRD -> "Still uncertain. Take one final clear photo of another visible feature, only if you can do so safely."
+                    HazardPhotoAction.WARN_STOP -> "We cannot rule out a dangerous plant. No more photos are required. Ask a qualified expert."
+                    HazardPhotoAction.STRONG_HAZARD_MATCH -> "Strong match to a documented hazardous plant. No extra photo is required. Avoid touching or eating it."
+                    HazardPhotoAction.NORMAL -> ""
+                })
+                if (report == null) SafetyNoticeList(hazardReview.notices)
+            }
+        }
+        report?.let { ResultCard(container, it, onOpenProfile, onPremium, hazardReview.active) }
         ManualEvidenceCard(onBrowseEvidence)
     }
 }
@@ -318,7 +350,7 @@ private fun organLabel(o: Organ) = when (o) {
 }
 
 @Composable
-private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfile: (String) -> Unit, onPremium: () -> Unit) {
+private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfile: (String) -> Unit, onPremium: () -> Unit, hazardReviewActive: Boolean) {
     val ent by container.entitlements.entitlement.collectAsState()
     val data = container.data
     fun name(c: Candidate) = data?.taxon(c.taxonId)?.let { "${it.displayName} (${it.scientificName})" } ?: c.taxonId.value
@@ -351,7 +383,7 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
             }
             is RecognitionOutcome.Inconclusive -> {
                 Text("Not sure yet.", style = MaterialTheme.typography.titleMedium)
-                Text("Take another clear photo of the same plant from a different angle or show a different part. Stay a safe distance away.")
+                if (!hazardReviewActive) Text("Take another clear photo of the same plant from a different angle or show a different part. Stay a safe distance away.")
                 if (o.possibilities.isNotEmpty()) Text("Possibilities to compare (not an identification):")
                 o.possibilities.forEach { c -> TextButton(onClick = { onOpenProfile(c.taxonId.value) }) { Text(name(c)) } }
             }

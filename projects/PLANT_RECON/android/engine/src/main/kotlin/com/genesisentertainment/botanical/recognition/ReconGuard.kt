@@ -211,6 +211,6 @@ class GuardedRecognizer(
         }
         val result = guard.inspect(report.outcome, evidence?.primary, evidence?.support, usableEvidence, state)
         return report.copy(outcome = result.outcome, guardNotices = result.notices,
-            guardEvidence = null)
+            guardEvidence = null, guardHazardSignal = combined?.aggregateHazardAlert == true)
     }
 }

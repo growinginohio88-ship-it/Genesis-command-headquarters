@@ -63,6 +63,7 @@ data class ScanReport(
     /** Internal research evidence, never exposed as percentages. */
     val guardEvidence: ScanGuardEvidence? = null,
     val guardNotices: List<com.genesisentertainment.botanical.safety.SafetyNotice>? = null,
+    val guardHazardSignal: Boolean = false,
 )
 
 fun interface DistributionLookup {

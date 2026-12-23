@@ -35,6 +35,7 @@ data class SessionPhoto(val file: String, val image: RgbImage, val organ: Organ)
 /** Survives rotation (lives in the Application). Cleared when the user starts over. */
 class IdentifySession {
     val photos = MutableStateFlow<List<SessionPhoto>>(emptyList())
+    val hazardReview = MutableStateFlow(com.genesisentertainment.botanical.recognition.HazardPhotoReview())
     val pendingAutoScan = MutableStateFlow<com.genesisentertainment.botanical.recognition.ScanMode?>(null)
     val lastReport = MutableStateFlow<com.genesisentertainment.botanical.recognition.ScanReport?>(null)
     val organ = MutableStateFlow(Organ.WHOLE)
