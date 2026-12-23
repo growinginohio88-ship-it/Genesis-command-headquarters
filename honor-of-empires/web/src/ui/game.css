@@ -900,24 +900,50 @@ body.no-motion .bt-front-spark { display:none; } body.no-motion .bt-result-tag {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
+  margin: -6px -4px;
+  padding: 0;
+  vertical-align: middle;
   background: transparent;
   border: 0;
   color: inherit;
   cursor: pointer;
 }
-.tactic-action { display: inline-flex; align-items: center; }
+.tactic-action { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
+.tactic-action > .act { flex: 1 1 auto; min-width: 0; }
+#game .tactic-action > .option-help { width: 26px; margin: 0; }
 .tactic-group > summary { cursor: pointer; padding: 7px 0; }
 .option-help span {
   display: grid;
   place-items: center;
-  width: 16px;
-  height: 16px;
-  border: 1px solid currentColor;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--gold-400, #caa24c);
   border-radius: 50%;
-  font-size: 11px;
+  background: #0f2030;
+  color: #ffe3a3 !important;
+  font: 700 13px/1 Georgia, serif !important;
 }
+.option-help:hover span, .option-help:focus-visible span { background: #ffe3a3; color: #0f2030 !important; }
+.option-help:focus-visible { outline: 2px solid var(--gold-200, #ffdf9a); outline-offset: -4px; border-radius: 50%; }
+@media (pointer: coarse) { .option-help { width: 40px; height: 40px; margin: -10px -6px; } }
+
+/* What a question mark opens: one line, a few steps, one thing worth knowing. */
+#game .help-body { text-align: left; max-width: 56ch; margin: 0 auto; font-size: 14px; line-height: 1.5; }
+#game .help-body p { margin: 0 0 8px; text-align: left; }
+#game .help-body .help-what { font-size: 16px; line-height: 1.45; margin-bottom: 10px; }
+#game .help-body h4 { margin: 14px 0 6px; font-size: 13px; letter-spacing: .02em; color: var(--gold-200, #ffdf9a); }
+#game .help-body ol, #game .help-body ul { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+#game .help-body li { position: relative; margin: 0 0 7px; padding-left: 30px; }
+#game .help-body ol li { counter-increment: step; }
+#game .help-body ol li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 20px; height: 20px; border: 1px solid var(--gold-400, #caa24c); border-radius: 50%; font: 700 11px/19px Georgia, serif; text-align: center; color: var(--gold-200, #ffdf9a); }
+#game .help-body ul li::before { content: ''; position: absolute; left: 9px; top: .6em; width: 5px; height: 5px; border-radius: 50%; background: var(--gold-400, #caa24c); }
+#game .help-body .help-tip { margin-top: 14px; padding-top: 10px; border-top: 1px solid #ffffff2b; }
+#game .help-body details { margin-top: 12px; }
+#game .help-body summary { cursor: pointer; padding: 8px 0; color: var(--gold-200, #ffdf9a); }
+#game .help-body dl { margin: 0 0 8px; }
+#game .help-body .help-tip b, #game .help-body .help-key b { display: block; font-size: 13px; color: var(--gold-200, #ffdf9a); }
 
 /* CEO beta pass: centered management windows and compact controls. */
 html #game .sheet, html.force-portrait #game .sheet, html.force-landscape #game .sheet {
@@ -1464,3 +1490,11 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 .au-card:has(.military-rank) .au-xp .military-rank-title{font-size:10px;line-height:1.05}
 #game .phase6-army-name .military-rank{flex-direction:column;align-items:center;text-align:center;gap:1px}
 #game .phase6-army-name .military-rank-title{font-size:11px}
+
+/* Buttons with their own question mark need room for both. */
+#game .sheet-b .acts:has(> .tactic-action) { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+#game .sheet-b .tactic-action > .act { overflow-wrap: normal; word-break: normal; }
+
+/* UI check, December 2026: nothing on a page is set smaller than 11px. */
+html body #game .sheet-b :is(.item .t, .paper > div, .paper div > div, .cat b, .cat small, .tier, .rs-k, .tier-pips, .paper .sub, .paper .item .t, .cb-gov span, .tile b, .art-badge, .slider.compact label, .sl-h span, .pill, .tg) { font-size: 11px; }
+html body #game .sheet-b .act.sm { font-size: 11px; }

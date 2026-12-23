@@ -32,14 +32,14 @@ import { SPACE_BODIES } from '../data/future.js';
 import { spaceOf, COLONY_UNITS, colonyExpeditionCandidates } from './future.js';
 
 export const COUNCIL_AUTO_DESC = {
-  steward:        'Proposes political stabilization and anti-corruption reforms, uses paid integration and domestic missions; proposes foreign missions to established communities with permission, preserving reserves.',
-  war:            'Auto-upgrades outdated army regiments & rearms armies parked in Smithy/Armorer/Foundry cities.',
-  treasury:       'Proposes trade through normal bilateral rules and trade capacity.',
-  science:        'Auto-selects the next optimal technology (prioritizing Era Breakthroughs) whenever research is idle.',
-  infrastructure: 'Invests surplus in reconstruction using the national decision and cooldown.',
-  diplomacy:      'Runs validated reconnaissance against wartime enemies, keeping reserves.',
-  logistics:      'Improves reinforcement speed in supplied friendly land; replacements consume manpower.',
-  space:          'Coordinates arrivals and proposes satellite development, launches and wartime defense using normal costs and separate approval permissions.',
+  steward:        'Keeps the country calm, fights corruption, settles new land and sends missions. Asks you before going abroad.',
+  war:            'Gives better weapons to armies that stand in a city with a smith or an arms factory.',
+  treasury:       'Offers trade to nations that like you, as long as you have room for more routes.',
+  science:        'Picks the next technology when nothing is being researched, first those that lead to the next age.',
+  infrastructure: 'Uses spare gold to rebuild damaged land.',
+  diplomacy:      'Sends spies to look at your enemies in war.',
+  logistics:      'Fills up losses faster while an army stands on your own land.',
+  space:          'Runs your outposts and suggests launches and defences in space.',
 };
 
 // B975-25: the founding offices can execute routine duties before Code of Laws.

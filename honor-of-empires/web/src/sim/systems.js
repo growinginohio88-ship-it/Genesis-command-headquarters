@@ -62,7 +62,7 @@ import { unrestTurn, taxGrowthPct, addStabilityModifier, REBEL_UNIT, occupationI
 import { treasuryTurn, aiTreasuryOrders } from './taxation.js';
 import { withGreatPeopleIndex, seedStartingPeople, growTalent, candidateOf, careerTick, recruitCandidate, autoAppoint, aiRecruit, recordLegacy, releaseFromPost } from './great_people.js';
 import { aiSpendingOrders, programmeTurn, landPrice } from './spending.js';
-import { siegeWorkEffects, aiSiegeOrders, formOf, siegeWorksOpen } from './siege_works.js';
+import { siegeWorkEffects, aiSiegeOrders, formOf } from './siege_works.js';
 import { SIEGE_ANSWER_BY_ID, SIEGE_WORK_BY_ID } from '../data/siege_works.js';
 import { LAND_SALE, DEVELOPMENT } from '../data/spending.js';
 import { nextFromQueue, techEraAvailable, breakthroughShortfall, buildingCostFor } from './research.js';
@@ -82,7 +82,7 @@ import { breachShare, engineShare, tacticEligibility, tacticsFor, builtTrenchLev
 import { trenchProtectionFactor } from './field_works.js';
 import { allianceEligibility, opinionOf, addOpinion, mutualOpinion, boundOpinion, opinionYear, opinionContext, resentLeader, opinionWhy } from './opinion.js';
 import { noteCapture, claimsTurn, aiForgeChoice, startForge, renounceClaims } from './claims.js';
-import { applyWarGoal, joinWarGoal, warGoalTurn, noteGoalCapture, settleWarGoal, goalName, goalHeld, warGoalOf } from './war_goals.js';
+import { applyWarGoal, joinWarGoal, warGoalTurn, noteGoalCapture, settleWarGoal, goalName, warGoalOf } from './war_goals.js';
 import { WAR_GOALS, OPINION as OPINION_RULES, CLAIMS as CLAIM_RULES } from '../data/diplomacy.js';
 /* ---------- helpers ---------- */
 const civIds = (s) => Object.keys(s.civilizations).filter(id => s.civilizations[id].alive);

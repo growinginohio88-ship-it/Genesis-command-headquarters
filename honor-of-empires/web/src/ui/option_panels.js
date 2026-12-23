@@ -47,7 +47,7 @@ export function spendingPanelHtml(state, civId, ctx = {}) {
   }
   if (knows(state, civId, COMPANIES.requires)) {
     const offer = companyOffer(state, civId), o = { type: 'hire_company' };
-    if (offer) h += `<div class="sec">SOLDIERS FOR HIRE</div><div class="row"><div class="main"><b>${esc(offer.name.toUpperCase())}${pill(o, ctx)}</b><span>${offer.count}× ${esc(UNIT_BY_ID[offer.unitId]?.name)}, already seasoned (rank ${COMPANIES.rank}). They gather at your capital.</span><span class="cost">${n(offer.price)} gold, no manpower</span>${whyNot(o, ctx)}</div>${button(o, 'HIRE', ctx, 'primary')}${optionHelp(offer.name, 'Paid in gold alone: no manpower and no strategic resources.', `One company every ${COMPANIES.cooldown} turns.`, 'After that they draw upkeep like your own soldiers.')}</div>`;
+    if (offer) h += `<div class="sec">SOLDIERS FOR HIRE</div><div class="row"><div class="main"><b>${esc(offer.name.toUpperCase())}${pill(o, ctx)}</b><span>${offer.count}× ${esc(UNIT_BY_ID[offer.unitId]?.name)}, already seasoned (rank ${COMPANIES.rank}). They gather at your capital.</span><span class="cost">${n(offer.price)} gold, no manpower</span>${whyNot(o, ctx)}</div>${button(o, 'HIRE', ctx, 'primary')}${optionHelp(offer.name, 'Soldiers for gold. They need no manpower and no special resources from you.', `One company every ${COMPANIES.cooldown} turns.`, 'You then pay them every turn, like your own soldiers.')}</div>`;
   }
   return h;
 }
@@ -58,7 +58,7 @@ export function overtimeRowHtml(state, civId, tid, ctx = {}, place = '') {
   const it = state.production?.[tid]?.queue?.[0], price = overtimePrice(state, tid);
   if (!it || price == null || !knows(state, civId, OVERTIME.requires)) return '';
   const o = { type: 'rush_work', territoryId: tid, qid: it.qid };
-  return `<div class="row"><div class="main"><b>OVERTIME · ${esc(workName(it).toUpperCase())}${pill(o, ctx)}</b><span>${place ? `${esc(place)}. ` : ''}Finished when this turn ends.</span><span class="cost">${n(price)} gold</span>${whyNot(o, ctx)}</div>${button(o, 'HURRY', ctx)}${optionHelp('Overtime', 'Pay the crews day and night. The first work in the queue is finished when the turn ends.', 'The price follows the unbuilt part and the turns it saves.')}</div>`;
+  return `<div class="row"><div class="main"><b>OVERTIME · ${esc(workName(it).toUpperCase())}${pill(o, ctx)}</b><span>${place ? `${esc(place)}. ` : ''}Finished when this turn ends.</span><span class="cost">${n(price)} gold</span>${whyNot(o, ctx)}</div>${button(o, 'HURRY', ctx)}${optionHelp('Overtime', 'Pay the workers to go on day and night. The first work in the queue is finished when the turn ends.', 'The more is left to build, the more it costs.')}</div>`;
 }
 /** One more turn of work on a wonder. */
 export function wonderOvertimeHtml(state, civId, wonderId, ctx = {}) {

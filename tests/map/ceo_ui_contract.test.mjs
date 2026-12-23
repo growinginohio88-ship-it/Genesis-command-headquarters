@@ -15,9 +15,9 @@ test('every registered page has its own nonempty how-to guide and resolves corre
    const context=panel==='cityview'?{cityPage:tab}:panel==='army'&&tab==='foreign'?{foreign:true}:sub?{domain:tab}:panel==='diplomacy'&&tab==='nation'?{selectedNation:true}:{};
    const tabs={[panel]:sub?'orders':tab==='nation'?'all':tab};
    const actual=pageHelpFor(panel,tabs,context);
-   assert.equal(actual?.key,key);assert.equal(actual?.text,entry[1]);assert.ok(entry[1].length>60);
+   assert.equal(actual?.key,key);assert.equal(actual?.what,entry.what);assert.ok(entry.title&&entry.what.length>=20&&entry.what.length<=190,key);assert.ok(entry.steps.length>=2&&entry.steps.length<=4,key+' needs two to four steps');for(const line of [...entry.steps,entry.tip])assert.ok(line.length>=10&&line.length<=190,key+': '+line);
  }
- assert.equal(new Set(Object.values(PAGE_HELP).map(x=>x[1])).size,Object.keys(PAGE_HELP).length);
+ assert.equal(new Set(Object.values(PAGE_HELP).map(x=>x.what+x.steps.join())).size,Object.keys(PAGE_HELP).length);
  assert.equal(pageHelpFor('unknown'),null);
  assert.match(src,/data-city-help-page/);
 });

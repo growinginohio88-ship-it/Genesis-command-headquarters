@@ -3,7 +3,7 @@
  * Every system that can run by itself is set here: who holds the office, how much you leave to them, and how bold they are.
  * Rules: sim/duties.js. Tables: data/council_duties.js.
  */
-import { COUNCIL_SEATS, councilOf, isSeatUnlocked, councilSeatScale } from '../sim/council.js';
+import { COUNCIL_SEATS, isSeatUnlocked, councilSeatScale } from '../sim/council.js';
 import { councilDefFor, councilNameFor, councilSeatTitle, governmentSeats, seatDef } from '../sim/government_councils.js';
 import { MODES, APPROACH, DUTIES } from '../data/council_duties.js';
 import { LEADER, deskOf, dutiesOf, dutyHolder, dutyOn, governmentMode, holderOf, lineFor, modeOf, officeCanAct, setApproach, setDuty, setGovernmentMode, setMode } from '../sim/duties.js';

@@ -3,7 +3,7 @@
  * Nothing here is a new power. Land plans use the odds of the fronts (front_ops.js), strikes use the rules of
  * bombardment.js, and every order still passes validateOrder. Each arm opens with its own technology.
  */
-import { FRONT, UNIT_BY_ID } from '../data/rules.js';
+import { FRONT } from '../data/rules.js';
 import { APPROACH, DUTIES } from '../data/council_duties.js';
 import { terr } from './world.js';
 import { isZone, zonesOf, isLiftFleet } from './sea.js';

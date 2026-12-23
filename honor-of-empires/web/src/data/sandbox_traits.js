@@ -17,8 +17,8 @@ export const SANDBOX_TRAITS = [
 export const SANDBOX_TRAIT_BY_ID = Object.fromEntries(SANDBOX_TRAITS.map(t => [t.id, t]));
 
 export const OP_STANCES = {
-  normal:         { id: 'normal',         name: 'Standard',       icon: '⚔', text: 'Balanced march and readiness.' },
-  ambush:         { id: 'ambush',         name: 'Ambush',         icon: '🌲', text: '+25% combat power in Woodland or Mountains; −1 movement speed.' },
-  forced_march:   { id: 'forced_march',   name: 'Forced March',   icon: '⚡', text: '+1 movement speed for rapid strikes; −15% defence if caught fighting.' },
-  scorched_earth: { id: 'scorched_earth', name: 'Scorched Earth', icon: '🔥', text: 'Devastates hostile territory each turn (+25 devastation) and drains enemy siege stores.' },
+  normal:         { id: 'normal',         name: 'Standard',       icon: '⚔', text: 'Marches at normal speed and is ready to fight.' },
+  ambush:         { id: 'ambush',         name: 'Ambush',         icon: '🌲', text: '25% stronger in woods and mountains, but one step slower.' },
+  forced_march:   { id: 'forced_march',   name: 'Forced March',   icon: '⚡', text: 'One step faster, but 15% weaker in defence when caught.' },
+  scorched_earth: { id: 'scorched_earth', name: 'Scorched Earth', icon: '🔥', text: 'Burns enemy land every turn, so that a besieged city runs out of food sooner.' },
 };

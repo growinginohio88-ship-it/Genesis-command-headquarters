@@ -225,13 +225,13 @@ try{
     assert.ok(sheet.scroll <= sheet.width + 2, 'court overflows mobile sheet: '+JSON.stringify(sheet));
     await page.screenshot({path:'opening-screens/'+tag+'-7-great-people.png'});
     await page.locator('#sheet-help').click();
-    const peopleHelp=page.locator('.modal[role="presentation"],.modal').filter({has:page.getByRole('heading',{name:'GREAT PEOPLE · HELP',exact:true})});
-    assert.match(await peopleHelp.innerText(),/Base candidate growth/);
+    const peopleHelp=page.locator('.modal[role="presentation"],.modal').filter({has:page.getByRole('heading',{name:'Great people',exact:true})});
+    assert.match(await peopleHelp.innerText(),/How fast new people appear/);
     await peopleHelp.getByRole('button',{name:'CLOSE',exact:true}).click();
     await page.locator('#sheet-tabs [data-tab="council"]').click();
     await page.locator('#sheet-help').click();
-    const councilHelp=page.locator('.modal').filter({has:page.locator('h2').filter({hasText:/ · HELP$/})});
-    assert.match(await councilHelp.innerText(),/matching trait/);
+    const councilHelp=page.locator('.modal').filter({has:page.locator('.help-body')});
+    assert.match(await councilHelp.innerText(),/What each seat does/);
     await councilHelp.getByRole('button',{name:'CLOSE',exact:true}).click();
     const council = await page.evaluate(async () => {
       const { councilNameFor, councilSeatTitle, governmentSeats } = await import('./src/sim/government_councils.js');
@@ -278,7 +278,7 @@ try{
       assert.equal(await page.locator('#sheet-b .phase7-economy [data-res="'+res+'"]').count(),0);
     }
     await page.locator('[data-sub="stability"]').click();
-    assert.match(await page.locator('#sheet-b').innerText(), /GOVERNING CAPACITY/);
+    assert.match(await page.locator('#sheet-b').innerText(), /SIZE OF THE REALM/);
     await page.locator('[data-sub="overview"]').click();
     await page.locator('[data-a="open-ledger"]').click();
     await page.locator('.modal [data-treasury-rate="land"]').selectOption('90');

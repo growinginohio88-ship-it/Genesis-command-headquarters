@@ -131,7 +131,7 @@ export function stabilityBreakdown(state, civId) {
   if (n) push('Temples, governors and local buildings', local / n, 'local');
   if (unint) push('Unintegrated provinces', -Math.min(ADMIN.unintegratedCap, unint), 'integration');
   const admin = adminCapacity(state, civId, cm);
-  if (admin.penalty) push(`Governing capacity exceeded (${admin.load} of ${admin.capacity})`, -admin.penalty, 'admin');
+  if (admin.penalty) push(`More land than your officials can manage (${admin.load} of ${admin.capacity})`, -admin.penalty, 'admin');
   const tax = taxEffects(state, civId, cm);
   if (tax.stability) push(`Land tax at ${tax.rate}%`, tax.stability, 'tax');
   const tariffs = tariffEffects(civ).stability; if (tariffs) push(`Tariffs at ${taxesOf(civ).trade}%`, tariffs, 'tax');

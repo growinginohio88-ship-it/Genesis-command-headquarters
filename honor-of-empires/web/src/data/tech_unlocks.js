@@ -66,7 +66,7 @@ export const EXTRA_TECH_LAWS = [
   { id: 'harvest_tithe', name: 'Harvest Tithe', requires: 'agriculture', effects: { foodPct: 12, stability: -3 }, text: '+12% food from farms, −3 stability.' },
   { id: 'granary_ledger', name: 'Granary Ledger', requires: 'counting', effects: { foodPct: 8, goldPct: 6, upkeepPct: 5 }, text: '+8% food, +6% gold, +5% upkeep.' },
   { id: 'solar_festivals', name: 'Solar Festivals', requires: 'calendar', effects: { stability: 6, influence: 0.2, goldPct: -5 }, text: '+6 stability, +0.2 influence/yr, −5% gold.' },
-  { id: 'kinship_arbitration', name: 'Kinship Arbitration', requires: 'kinship', effects: { integration: 1.5, stability: 4, attackPct: -5 }, text: '+1.5 integration/yr, +4 stability, −5% attack.' },
+  { id: 'kinship_arbitration', name: 'Kinship Arbitration', requires: 'kinship', effects: { integration: 1.5, stability: 4, attackPct: -5 }, text: '+1.5% new land settled/yr, +4 stability, −5% attack.' },
   { id: 'deep_mining_charter', name: 'Mining Charter', requires: 'mining', effects: { stonePct: 20, goldPct: 8, growthPct: -5 }, text: '+20% stone, +8% gold, −5% population growth.' },
   // Bronze
   { id: 'royal_scribal_archive', name: 'Royal Scribal Archive', requires: 'scribes', effects: { researchPct: 12, influence: 0.25, goldPct: -6 }, text: '+12% research, +0.25 influence/yr, −6% gold.' },
@@ -85,7 +85,7 @@ export const EXTRA_TECH_LAWS = [
   { id: 'cathedral_patronage', name: 'Cathedral Patronage', requires: 'gothic_architecture', effects: { influence: 0.5, stability: 6, goldPct: -8 }, text: '+0.5 influence/yr, +6 stability, −8% gold.' },
   // Renaissance
   { id: 'royal_arts_patronage', name: 'Royal Arts Patronage', requires: 'patronage', effects: { influence: 0.6, researchPct: 10, goldPct: -8 }, text: '+0.6 influence/yr, +10% research, −8% gold.' },
-  { id: 'merit_bureaucracy', name: 'Meritocratic Bureaucracy', requires: 'bureaucracy', effects: { integration: 2.0, stability: 5, upkeepPct: 5 }, text: '+2.0 integration/yr, +5 stability, +5% upkeep.' },
+  { id: 'merit_bureaucracy', name: 'Meritocratic Bureaucracy', requires: 'bureaucracy', effects: { integration: 2.0, stability: 5, upkeepPct: 5 }, text: '+2.0% new land settled/yr, +5 stability, +5% upkeep.' },
   { id: 'treasury_audit', name: 'Double-Entry Treasury Audit', requires: 'accounting', effects: { goldPct: 14, upkeepPct: -10, stability: -2 }, text: '+14% gold, −10% army upkeep, −2 stability.' },
   { id: 'enclosure_acts', name: 'Enclosure Acts', requires: 'enclosure', effects: { foodPct: 18, goldPct: 10, stability: -6 }, text: '+18% food, +10% gold, −6 stability.' },
   // Industrial

@@ -7,7 +7,7 @@ import { PROGRAMMES, PROGRAMME_BY_ID, FUNDING, OVERTIME, COMPANIES, LAND_SALE } 
 import { ERA_BY_ID, TECH_BY_ID, UNIT_BY_ID, BUILDING_BY_ID, CITY_LEVELS, ROAD, RAIL } from '../data/rules.js';
 import { WONDER_BY_ID } from '../data/wonders.js';
 import { terr } from './world.js';
-import { knows, availableUnits, territoryYield, realmYield, isFleet, isAirGroup } from './effects.js';
+import { knows, availableUnits, territoryYield, realmYield } from './effects.js';
 import { aiMissileSeries } from './bombardment.js';
 import { addOpinion, opinionOf } from './opinion.js';
 import { civPace, pairKey, hashString } from './util.js';
@@ -16,7 +16,7 @@ import { paceBuildMult } from './wonders.js';
 const eraIdx = (s, civId) => ERA_BY_ID[s.civilizations?.[civId]?.eraId]?.index ?? 0;
 const techName = (id) => TECH_BY_ID[id]?.name ?? id;
 const owned = (s, civId) => Object.values(s.territories).filter(t => t.owner === civId);
-const atWarWith = (s, a, b) => s.diplomacy?.[pairKey(a, b)]?.status === 'war';
+
 export const eraNameOf = (names, s, civId) => names[s.civilizations?.[civId]?.eraId] ?? names.ancient;
 /** Gross gold income a turn, before upkeep. */
 export const grossGold = (s, civId, ry = realmYield(s, civId)) => Math.max(0, ry.gold * civPace(s, civId));

@@ -854,7 +854,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   state.meta.lastCommittedTurn = 0;
   // R02: every playable nation begins with a useful handful of basic people and a pool of candidates to choose from
   withGreatPeopleIndex(state, () => { for (const id of Object.keys(state.civilizations)) seedStartingPeople(state, id, { assign: !state.civilizations[id].isPlayer }); });
-  pushNews(state, { kind: 'founding', text: start.era.id === 'ancient' ? `${player.displayName} is founded in ${pTerr.name}.` : `${player.displayName} stands among the nations of the world, governed from ${state.cities[homelandId]?.name || pTerr.name}.`, civIds: [player.id], territoryId: homelandId, importance: 3 });
+  pushNews(state, { kind: 'founding', text: start.era.id === 'ancient' ? `${player.displayName} is founded in ${pTerr.name}.` : `${player.displayName} stands among the nations of the world, governed from ${(state.cities[homelandId]?.name || pTerr.name).replace(/\.$/, '')}.`, civIds: [player.id], territoryId: homelandId, importance: 3 });
   // Legacy is shown from the first turn, and victory in a later-era start is measured from where each nation begins.
   const held = {}; let inhabited = 0; for (const t of Object.values(state.territories)) if (t.owner) { inhabited++; held[t.owner] = (held[t.owner] || 0) + 1; }
   for (const [id, r] of legacyScores(state)) {

@@ -11,7 +11,7 @@ const techCount = (st, pid) => TECHS.filter(t => knows(st, pid, t.id)).length;
 /** Each ambition: id, name, hint, and progress(st, pid) → [have, need]. Done when have >= need. */
 export const AMBITIONS = [
   { id:'found_gov',name:'Establish your government',hint:'Choose a government in Realm → Overview.',reward:{gold:15},progress:(st,p)=>[st.civilizations[p].foundingGovernmentChosen||st.turn>0?1:0,1] },
-  { id:'found_army',name:'Raise your first formation',hint:'Train and raise a field army.',reward:{food:15,gold:10},progress:(st,p)=>[Object.values(st.armies||{}).some(a=>a.owner===p)?1:0,1] },
+  { id:'found_army',name:'Raise your first army',hint:'Train and raise a field army.',reward:{food:15,gold:10},progress:(st,p)=>[Object.values(st.armies||{}).some(a=>a.owner===p)?1:0,1] },
   { id:'found_faith',name:'Establish your faith',hint:'Adopt a faith from Realm → Faith.',reward:{food:20},progress:(st,p)=>[st.civilizations[p].faith?1:0,1] },
   { id:'found_council',name:'Convene your council',hint:'Appoint your first councillor.',reward:{influence:5},progress:(st,p)=>[Object.values(st.councils?.[p]||{}).some(Boolean)?1:0,1] },
   { id: 'roots', name: 'Put down roots', hint: 'Settle land next to your own. Gold-starred sites are the best.', progress: (st, p) => [mine(st, p).length, 5] },
@@ -34,7 +34,7 @@ export function ambitionState(st, pid) {
   const council=Object.entries(st.councils?.[pid]||{}).filter(([,person])=>!!person);
   const goals=[
     {name:'Develop the realm',hint:'Increase the number of territories under your banner.',reward:{gold:25,food:15},progress:(s,p)=>[mine(s,p).length,5+age*3]},
-    {name:'Build a strong army',hint:'Maintain several active formations.',reward:{gold:20,food:20},progress:(s,p)=>[Object.values(s.armies||{}).filter(a=>a.owner===p).length,2+age]},
+    {name:'Build a strong army',hint:'Keep several armies in the field.',reward:{gold:20,food:20},progress:(s,p)=>[Object.values(s.armies||{}).filter(a=>a.owner===p).length,2+age]},
     {name:'Advance knowledge',hint:'Research technologies to strengthen your nation.',reward:{influence:8},greatPersonReward:true,progress:(s,p)=>[techCount(s,p),8+age*6]},
   ];
   const proposed=council.map(([seat],i)=>({...goals[i%goals.length],id:'council_'+eraId+'_'+seat,seat}));
@@ -59,7 +59,7 @@ export const HANDBOOK = [
   { id: 'wood', title: 'Wood', text: 'Wood builds and repairs. Forests and woodcutters make it. Storehouses decide how much you can keep.' },
   { id: 'stone', title: 'Stone', text: 'Stone is for walls, roads and monuments. Hills and mountains give it. Storehouses decide how much you can keep.' },
   { id: 'gold', title: 'Gold', text: 'Gold pays for troops and buildings and comes from taxes and trade. Roads between your cities raise trade. A tax slider appears in Realm once you learn Currency; high tax makes people unhappy.' },
-  { id: 'spending', title: 'Spending a full treasury', text: 'Open the Ledger and choose Spending. Yearly programmes turn a share of income into repairs, influence, friends, trained soldiers, growth or governing capacity. You can also hire soldiers for gold alone, pay overtime to finish a work this turn, build great projects and buy border provinces from nations willing to sell. Each opens with its own technology.' },
+  { id: 'spending', title: 'Spending a full treasury', text: 'Open the Ledger and choose Spending. Yearly programmes turn a share of income into repairs, influence, friends, trained soldiers, growth or room for more land. You can also hire soldiers for gold alone, pay overtime to finish a work this turn, build great projects and buy border provinces from nations willing to sell. Each opens with its own technology.' },
   { id: 'manpower', title: 'Manpower', text: 'Manpower is the people you can spare to fight, in thousands. Recruiting spends it; it refills slowly as your population grows.' },
   { id: 'territories', title: 'Territories', text: 'The world is divided into territories. Tap one to see its owner, land, people and what you can do there. Land you own makes resources; land beside your own can be settled; enemy land can be taken. Swipe the panel up for more, down to see the map.', see: ['territory'] },
   { id: 'cities', title: 'Cities', text: 'A city turns a territory’s people into buildings, troops and learning. Open Manage City to build, recruit and upgrade. Walls help against sieges.', see: ['cityview', 'cities'] },

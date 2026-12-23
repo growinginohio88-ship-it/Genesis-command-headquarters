@@ -47,7 +47,7 @@ import { townWidth, townCrop } from './town_art.js';
 import { depthSprite, drawDepthSprite, cropSprite, beginDepthFrame, depthPending } from './sprite_depth.js';
 import { drawAirPatrols } from './air_patrols.js';
 import { drawSiteBase, drawAirDefence } from './air_defence_fx.js';
-import { drawShot, drawRangeDisc, shotLife, impactAt, warmShots, MAX_SHOTS } from './bombard_fx.js';
+import { drawShot, drawRangeDisc, impactAt, warmShots, MAX_SHOTS } from './bombard_fx.js';
 import { fieldWorkTier } from '../sim/field_works.js';
 import { CITY_DOT_ZOOM, CITY_MODEL_ZOOM, spriteZoomFactor, CITY_DOT_COLORS, cityMiniatureWidth, cityDotRadius, layoutCityMarkers } from './city_visuals.js';
 import { SPRITE_STANDARDS, isPhase8Sprite, cityFootprint, townFootprint, improvementFootprint } from './phase8_sprite_manifest.js';

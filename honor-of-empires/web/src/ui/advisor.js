@@ -18,7 +18,7 @@ export const FOUNDING_LESSONS=[
  {id:'faith',title:'Choose our faith',panel:'realm',tab:'faith',message:'Choose a faith if available, or retain our present beliefs. Unity and tolerance matter.',orders:['set_faith']},
  {id:'cities',title:'Develop the capital',panel:'cities',message:'Open the capital and choose an affordable building. Food and income sustain our people.',orders:['build']},
  {id:'council',title:'Appoint leadership',panel:'realm',tab:'council',message:'Appoint an available councillor. Their abilities strengthen the realm.',orders:['assign_council']},
- {id:'governor',title:'Organize the cities',panel:'cities',message:'Choose a governor. You may delegate local management, or keep direct control.',orders:['assign_gp','set_automation']},
+ {id:'governor',title:'Organize the cities',panel:'cities',message:'Choose a governor. The governor can run the city for you, or you keep doing it yourself.',orders:['assign_gp','set_automation']},
  {id:'research',title:'Choose research',panel:'research',message:'Select a technology within our era and queue its research. Invest in what the realm needs.',orders:['research']},
  {id:'military',title:'Organize our forces',panel:'military',message:'Review our army, appoint a commander or recruit what we can afford.',orders:['form_army','recruit','assign_gp']},
  {id:'diplomacy',title:'Meet our neighbors',panel:'diplomacy',message:'Select a known nation. A peaceful agreement or envoy can strengthen our position.',orders:['diplomacy']},
