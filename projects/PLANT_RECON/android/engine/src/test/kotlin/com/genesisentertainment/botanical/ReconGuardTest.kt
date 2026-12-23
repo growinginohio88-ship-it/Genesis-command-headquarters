@@ -145,6 +145,33 @@ class ReconGuardTest {
         assertTrue(result.notices.any { it.kind == NoticeKind.DO_NOT_CONSUME_ON_APP_ID })
     }
 
+    @Test fun aggregateAlertSurvivesUnsupportedWithoutInventingAnIdentity() {
+        val result = guard.inspect(RecognitionOutcome.Unsupported,
+            specialistEvidence = GuardEvidence.fromAggregateHazardAlert(true),
+            specialistState = SpecialistState.EVALUATED)
+        assertEquals(RecognitionOutcome.Unsupported, result.outcome)
+        assertFalse(result.withheldSpecies)
+        assertTrue(result.notices.any { it.message.contains("possible hazard") && it.relatedTaxon == null })
+        assertTrue(result.notices.none { it.relatedTaxon != null })
+    }
+
+    @Test fun uncertainGateAlertCannotPromoteSpecies() {
+        val unknown = RecognitionOutcome.Inconclusive(emptyList())
+        val result = guard.inspect(unknown,
+            specialistEvidence = GuardEvidence.fromAggregateHazardAlert(true),
+            specialistState = SpecialistState.EVALUATED)
+        assertEquals(unknown, result.outcome)
+        assertTrue(result.notices.any { it.message.contains("possible hazard") })
+    }
+
+    @Test fun clearNonTargetAndLowQualityRemainRejectedEvenWithAggregateAlert() {
+        val result = guard.inspect(RecognitionOutcome.NotAPlant,
+            specialistEvidence = GuardEvidence.fromAggregateHazardAlert(true),
+            specialistState = SpecialistState.EVALUATED)
+        assertEquals(RecognitionOutcome.NotAPlant, result.outcome)
+        assertTrue(result.notices.none { it.message.contains("possible hazard") })
+    }
+
     @Test fun missingCatalogSafetyIsUncertainNotSafe() {
         val missing = RecognitionOutcome.Identified(
             Candidate(id("lepiota_subincarnata"), .91f), MatchStrength.CLOSE_MATCH, emptyList())

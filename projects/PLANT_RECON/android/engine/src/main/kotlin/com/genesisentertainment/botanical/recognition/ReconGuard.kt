@@ -72,6 +72,12 @@ class ReconGuard(private val taxonomy: TaxonomyRepository, private val safety: S
             if (baseline !is RecognitionOutcome.NotAPlant) {
                 notices += generalCaution()
             }
+            // Unsupported species may already have a valid shared hazard alert.
+            // Keep the rejection and surface only the non-identifying caution.
+            if (baseline is RecognitionOutcome.Unsupported && specialistEvidence?.aggregateHazardAlert == true) {
+                notices += SafetyNotice(NoticeLevel.WARNING, NoticeKind.UNCERTAIN_IDENTIFICATION,
+                    "A possible hazard was detected, but this specimen could not be identified. Avoid touching or eating it.")
+            }
             return GuardResult(baseline, ordered(notices), specialistState, false)
         }
         val rawCandidates = (existing + listOfNotNull(primaryEvidence, supportEvidence, specialistEvidence)

@@ -260,7 +260,13 @@ class EngineRecognizer private constructor(
         if (!q.usable) return ScanReport(ScanMode.QUICK, RecognitionOutcome.InsufficientEvidence(q.issues.filter { it.blocking }.toSet()), listOf(q), m.info, null)
         val start = clock()
         val kind = gateKind(m, image)
-        gateRejection(kind)?.let { return ScanReport(ScanMode.QUICK, it, listOf(q), m.info, clock() - start) }
+        gateRejection(kind)?.let {
+            // A clear non-target remains rejected. For an uncertain organism only,
+            // an installed shared Guard may contribute a caution, NEVER an identity.
+            val evidence = if (kind == OrganismKind.UNKNOWN) sharedCaution(m, image) else null
+            return ScanReport(ScanMode.QUICK, it, listOf(q), m.info, clock() - start,
+                guardEvidence = evidence)
+        }
         val evidence = ArrayList<ScanGuardEvidence>()
         val scores = try { scoresFor(m, image, location, evidence, kind) } catch (_: Exception) {
             return ScanReport(ScanMode.QUICK, RecognitionOutcome.Inconclusive(emptyList()), listOf(q), m.info, null)
@@ -305,8 +311,11 @@ class EngineRecognizer private constructor(
         val kinds = ArrayList<OrganismKind>()
         for (img in usable) {
             val kind = gateKind(m, img)
-            if (gateRejection(kind) != null) return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start,
-                unused + "One photo could not be verified as a supported organism.", guardEvidence = ScanGuardEvidence.merge(evidence))
+            if (gateRejection(kind) != null) {
+                if (kind == OrganismKind.UNKNOWN) sharedCaution(m, img)?.let { evidence += it }
+                return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start,
+                    unused + "One photo could not be verified as a supported organism.", guardEvidence = ScanGuardEvidence.merge(evidence))
+            }
             kind?.let { kinds += it }
             val s = try { scoresFor(m, img, location, evidence, kind) } catch (_: Exception) {
                 return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, null, unused, guardEvidence = ScanGuardEvidence.merge(evidence))
@@ -335,6 +344,17 @@ class EngineRecognizer private constructor(
         if (outcome !is RecognitionOutcome.Identified && outcome !is RecognitionOutcome.GroupLevel) return outcome
         if (SupportFusion.topTaxaAgree(scores.main, support, model.labelMap)) return outcome
         return RecognitionOutcome.Inconclusive(emptyList())
+    }
+
+    // Only the existing shared runtime is used; no new weights or independent second pass.
+    // The caller retains the rejected/uncertain recognition outcome regardless of the alert.
+    private fun sharedCaution(m: LoadedModel, image: EvidenceImage): ScanGuardEvidence? {
+        val runtime = m.runtime as? SharedGuardRuntime ?: return null
+        val hazard = runCatching {
+            runtime.inferWithGuard(Preprocessor.toInput(image.image, m.manifest)).hazard
+        }.getOrNull()
+        return ScanGuardEvidence(null, null, hazard,
+            if (hazard == null) SpecialistState.UNAVAILABLE else SpecialistState.EVALUATED)
     }
 
     private fun gateKind(m: LoadedModel, image: EvidenceImage): OrganismKind? {
