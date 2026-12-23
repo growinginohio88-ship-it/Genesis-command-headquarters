@@ -60,6 +60,9 @@ data class ScanReport(
     val inferenceMillis: Long?,
     /** Evidence that was received but is not yet used in scoring (e.g. manual traits). */
     val unusedEvidence: List<String> = emptyList(),
+    /** Internal research evidence, never exposed as percentages. */
+    val guardEvidence: ScanGuardEvidence? = null,
+    val guardNotices: List<com.genesisentertainment.botanical.safety.SafetyNotice>? = null,
 )
 
 fun interface DistributionLookup {
@@ -210,11 +213,20 @@ class AbstentionPolicy(private val taxonomy: TaxonomyRepository) {
                 val g = taxonomy.ancestorAt(c.taxonId, rank) ?: continue
                 grouped.getOrPut(g.id) { ArrayList() } += c
             }
-            val best = grouped.entries
+            val ranked = grouped.entries
                 .map { (id, cs) -> Triple(id, cs, cs.fold(0f) { acc, c -> acc + c.rawScore }) }
                 .sortedWith(compareByDescending<Triple<TaxonId, MutableList<Candidate>, Float>> { it.third }.thenBy { it.first.value })
-                .firstOrNull()
-            if (best != null && best.third >= th.groupMinScore) {
+            val best = ranked.firstOrNull()
+            val runnerUp = ranked.getOrNull(1)?.third ?: 0f
+            val unknown = nonPlant + unsupported
+            val topInGroup = best?.second?.maxOfOrNull { it.rawScore } ?: 0f
+            if (best != null &&
+                best.third >= th.groupMinScore &&
+                best.third - runnerUp >= th.groupMinMargin &&
+                topInGroup >= th.groupMinTopScore &&
+                unknown <= th.groupMaxUnknownMass &&
+                unknown < best.third
+            ) {
                 val group = taxonomy.taxon(best.first)!!
                 return RecognitionOutcome.GroupLevel(group, best.second.filter { it.rawScore >= th.possibilityMinScore }.take(4))
             }
@@ -234,6 +246,7 @@ class EngineRecognizer private constructor(
     private val distribution: DistributionLookup?,
     private val quality: ImageQualityAnalyzer,
     private val clock: () -> Long,
+    private val guardThresholds: GuardThresholds?,
 ) : BotanicalRecognizer {
 
     private val policy = AbstentionPolicy(taxonomy)
@@ -247,12 +260,15 @@ class EngineRecognizer private constructor(
         val start = clock()
         val kind = gateKind(m, image)
         gateRejection(kind)?.let { return ScanReport(ScanMode.QUICK, it, listOf(q), m.info, clock() - start) }
-        val scores = try { scoresFor(m, image, location) } catch (_: Exception) {
+        val evidence = ArrayList<ScanGuardEvidence>()
+        val scores = try { scoresFor(m, image, location, evidence, kind) } catch (_: Exception) {
             return ScanReport(ScanMode.QUICK, RecognitionOutcome.Inconclusive(emptyList()), listOf(q), m.info, null)
         }
         val elapsed = clock() - start
-        val outcome = annotate(checkKingdom(policy.decide(scores, m), kind), regionCode)
-        return ScanReport(ScanMode.QUICK, outcome, listOf(q), m.info, elapsed)
+        val decided = applySupportAgreement(policy.decide(scores.combined, m), scores, m)
+        val outcome = annotate(checkKingdom(decided, kind), regionCode)
+        return ScanReport(ScanMode.QUICK, outcome, listOf(q), m.info, elapsed,
+            guardEvidence = ScanGuardEvidence.merge(evidence))
     }
 
     /**
@@ -284,20 +300,21 @@ class EngineRecognizer private constructor(
         val start = clock()
         val sum = FloatArray(m.labelMap.size)
         val individual = ArrayList<RecognitionOutcome>()
+        val evidence = ArrayList<ScanGuardEvidence>()
         val kinds = ArrayList<OrganismKind>()
         for (img in usable) {
             val kind = gateKind(m, img)
             if (gateRejection(kind) != null) return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start,
                 unused + "One photo could not be verified as a supported organism.")
             kind?.let { kinds += it }
-            val s = try { scoresFor(m, img, location) } catch (_: Exception) {
+            val s = try { scoresFor(m, img, location, evidence, kind) } catch (_: Exception) {
                 return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, null, unused)
             }
-            val rawDecision = policy.decide(s, m)
+            val rawDecision = applySupportAgreement(policy.decide(s.combined, m), s, m)
             val decision = checkKingdom(rawDecision, kind)
             if (rawDecision is RecognitionOutcome.Identified && decision !is RecognitionOutcome.Identified || rawDecision is RecognitionOutcome.GroupLevel && decision !is RecognitionOutcome.GroupLevel) return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start, unused)
             individual += decision
-            for (i in sum.indices) sum[i] += s[i]
+            for (i in sum.indices) sum[i] += s.combined[i]
         }
         // Do not let a valid-looking photo wash out a clear negative or conflicting species.
         if (kinds.distinct().size > 1 || individual.any { it is RecognitionOutcome.NotAPlant || it is RecognitionOutcome.Unsupported } ||
@@ -308,7 +325,15 @@ class EngineRecognizer private constructor(
         for (i in sum.indices) sum[i] /= usable.size
         val elapsed = clock() - start
         val outcome = annotate(checkKingdom(policy.decide(sum, m), kinds.firstOrNull()), bundle.context.regionCode)
-        return ScanReport(ScanMode.DEEP, outcome, reports, m.info, elapsed, unused)
+        return ScanReport(ScanMode.DEEP, outcome, reports, m.info, elapsed, unused,
+            guardEvidence = ScanGuardEvidence.merge(evidence))
+    }
+
+    private fun applySupportAgreement(outcome: RecognitionOutcome, scores: ScorePass, model: LoadedModel): RecognitionOutcome {
+        val support = scores.support ?: return outcome
+        if (outcome !is RecognitionOutcome.Identified && outcome !is RecognitionOutcome.GroupLevel) return outcome
+        if (SupportFusion.topTaxaAgree(scores.main, support, model.labelMap)) return outcome
+        return RecognitionOutcome.Inconclusive(emptyList())
     }
 
     private fun gateKind(m: LoadedModel, image: EvidenceImage): OrganismKind? {
@@ -337,8 +362,19 @@ class EngineRecognizer private constructor(
         }
     }
 
-    private fun scoresFor(m: LoadedModel, image: EvidenceImage, location: GeoPoint? = null): FloatArray {
-        val raw = m.runtime.infer(Preprocessor.toInput(image.image, m.manifest))
+    private data class ScorePass(val combined: FloatArray, val main: FloatArray, val support: FloatArray?)
+
+    private fun scoresFor(
+        m: LoadedModel,
+        image: EvidenceImage,
+        location: GeoPoint? = null,
+        evidence: MutableList<ScanGuardEvidence>? = null,
+        kind: OrganismKind? = null,
+    ): ScorePass {
+        val input = Preprocessor.toInput(image.image, m.manifest)
+        // Shared research graphs return species scores and the same-pass embedding. Never rerun the backbone.
+        val shared = (m.runtime as? SharedGuardRuntime)?.inferWithGuard(input)
+        val raw = shared?.speciesScores ?: m.runtime.infer(input)
         check(raw.size == m.labelMap.size) { "runtime returned ${raw.size} scores" }
         val probs = when (m.manifest.outputActivation) {
             OutputActivation.PROBABILITIES -> raw
@@ -348,7 +384,7 @@ class EngineRecognizer private constructor(
         // Thresholds are calibrated on the configured ensemble. If the support model fails, abstain;
         // never silently fall back to a different score distribution.
         val support = m.support
-        val combined = if (support == null) probs else {
+        val supportProbs = if (support == null) null else {
             val sRaw = support.runtime.infer(Preprocessor.toInput(image.image, support.inputManifest))
             check(sRaw.size == m.labelMap.size) { "support runtime returned ${sRaw.size} scores" }
             val sProbs = when (support.spec.activation) {
@@ -356,10 +392,34 @@ class EngineRecognizer private constructor(
                 OutputActivation.LOGITS -> Preprocessor.softmax(sRaw)
             }
             require(SupportFusion.isValid(sProbs)) { "Invalid support model scores" }
-            SupportFusion.combine(probs, sProbs, support.spec.weight)
+            sProbs
+        }
+        val combined = if (support == null || supportProbs == null) probs else SupportFusion.combine(probs, supportProbs, support.spec.weight)
+        // Capture independently thresholded evidence BEFORE fusion/location can mask a hazard.
+        // Disabled unless a matching, independently tuned config is supplied. No extra inference.
+        if (evidence != null) {
+            guardThresholds?.takeIf { it.matches(m) }?.let { config ->
+                fun allowed(id: TaxonId) = when (kind) {
+                    OrganismKind.PLANT -> taxonomy.taxon(id)?.kingdom == com.genesisentertainment.botanical.taxonomy.Kingdom.PLANTAE
+                    OrganismKind.FUNGUS_OR_LICHEN -> taxonomy.taxon(id)?.kingdom == com.genesisentertainment.botanical.taxonomy.Kingdom.FUNGI
+                    null -> m.manifest.synthetic
+                    else -> false
+                }
+                evidence += ScanGuardEvidence(
+                    GuardEvidence.fromScores(probs, m.labelMap, config.primaryMinimum).filter(::allowed),
+                    supportProbs?.let { s -> config.supportMinimum?.let { minimum ->
+                        GuardEvidence.fromScores(s, m.labelMap, minimum).filter(::allowed)
+                    } },
+                )
+            }
+            if (shared != null) evidence += ScanGuardEvidence(
+                null, null, shared.hazard,
+                if (shared.hazard == null) SpecialistState.UNAVAILABLE else SpecialistState.EVALUATED,
+            )
         }
         // Location is optional, approximate, rounded to a coarse grid and applied only on-device.
-        return if (m.geo != null && location != null) m.geo.apply(combined, m.labelMap, location) else combined
+        val located = if (m.geo != null && location != null) m.geo.apply(combined, m.labelMap, location) else combined
+        return ScorePass(located, probs, supportProbs)
     }
 
     private fun annotate(outcome: RecognitionOutcome, region: String?): RecognitionOutcome {
@@ -386,10 +446,11 @@ class EngineRecognizer private constructor(
             distribution: DistributionLookup? = null,
             quality: ImageQualityAnalyzer = ImageQualityAnalyzer(),
             clock: () -> Long = System::currentTimeMillis,
+            guardThresholds: GuardThresholds? = null,
         ): EngineRecognizer = when (load) {
-            is ModelLoadResult.Ready -> EngineRecognizer(load.model, null, taxonomy, distribution, quality, clock)
+            is ModelLoadResult.Ready -> EngineRecognizer(load.model, null, taxonomy, distribution, quality, clock, guardThresholds)
             is ModelLoadResult.Unavailable -> EngineRecognizer(
-                null, RecognitionOutcome.ModelUnavailable(load.reason, load.detail), taxonomy, distribution, quality, clock,
+                null, RecognitionOutcome.ModelUnavailable(load.reason, load.detail), taxonomy, distribution, quality, clock, guardThresholds,
             )
         }
     }

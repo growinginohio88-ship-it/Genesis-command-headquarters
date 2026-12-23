@@ -1,0 +1,579 @@
+{
+  "research_only": true,
+  "shipping_allowed": false,
+  "status": "evaluated",
+  "registry_version": "2026.12.19-na1",
+  "registry_sha256": "63d0ae05aaf50073dc1fa25e4ffee1d8d9e42017f28dfa97078855d1e7239537",
+  "backbone_sha256": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9",
+  "embedding_shards": 40,
+  "labels": [
+    "__non_target__",
+    "__other_catalog_target__",
+    "__unsupported__",
+    "genus:Aconitum",
+    "genus:Amanita",
+    "genus:Angelica",
+    "genus:Cicuta",
+    "genus:Conium",
+    "genus:Datura",
+    "genus:Delphinium",
+    "genus:Digitalis",
+    "genus:Galerina",
+    "genus:Gyromitra",
+    "genus:Kalmia",
+    "genus:Lepiota",
+    "genus:Omphalotus",
+    "genus:Taxus",
+    "genus:Toxicoscordion",
+    "genus:Veratrum",
+    "species:Chlorophyllum molybdites",
+    "species:Cicuta bulbifera",
+    "species:Cicuta douglasii",
+    "species:Convallaria majalis",
+    "species:Gelsemium sempervirens",
+    "species:Heracleum mantegazzianum",
+    "species:Heracleum maximum",
+    "species:Lantana camara",
+    "species:Nerium oleander",
+    "species:Pastinaca sativa",
+    "species:Phytolacca americana",
+    "species:Podophyllum peltatum",
+    "species:Ricinus communis",
+    "species:Solanum dulcamara",
+    "species:Toxicodendron diversilobum",
+    "species:Toxicodendron pubescens",
+    "species:Toxicodendron radicans",
+    "species:Toxicodendron rydbergii",
+    "species:Toxicodendron vernix"
+  ],
+  "missing_labels": {
+    "train": [],
+    "val": [],
+    "test": []
+  },
+  "counts": {
+    "train": 21159,
+    "val": 6178,
+    "test": 8493
+  },
+  "threshold": 0.7000000000000001,
+  "validation": {
+    "hazard_catalog_flags": {
+      "n": 643,
+      "alerts": 594,
+      "alert_rate": 0.9237947122861586,
+      "top1": 0.8942457231726283
+    },
+    "other_catalog_targets_not_certified_safe": {
+      "n": 4000,
+      "alerts": 381,
+      "alert_rate": 0.09525,
+      "top1": 0.47925
+    },
+    "unsupported": {
+      "n": 1049,
+      "alerts": 87,
+      "alert_rate": 0.08293612964728313,
+      "top1": 0.45281220209723544
+    },
+    "non_target": {
+      "n": 486,
+      "alerts": 4,
+      "alert_rate": 0.00823045267489712,
+      "top1": 0.934156378600823
+    },
+    "by_label": {
+      "__non_target__": {
+        "n": 486,
+        "alerts": 4,
+        "alert_rate": 0.00823045267489712,
+        "top1": 0.934156378600823
+      },
+      "__other_catalog_target__": {
+        "n": 4000,
+        "alerts": 381,
+        "alert_rate": 0.09525,
+        "top1": 0.47925
+      },
+      "__unsupported__": {
+        "n": 1049,
+        "alerts": 87,
+        "alert_rate": 0.08293612964728313,
+        "top1": 0.45281220209723544
+      },
+      "genus:Aconitum": {
+        "n": 22,
+        "alerts": 22,
+        "alert_rate": 1.0,
+        "top1": 0.8181818181818182
+      },
+      "genus:Amanita": {
+        "n": 100,
+        "alerts": 96,
+        "alert_rate": 0.96,
+        "top1": 0.98
+      },
+      "genus:Angelica": {
+        "n": 50,
+        "alerts": 48,
+        "alert_rate": 0.96,
+        "top1": 0.92
+      },
+      "genus:Cicuta": {
+        "n": 13,
+        "alerts": 13,
+        "alert_rate": 1.0,
+        "top1": 0.7692307692307693
+      },
+      "genus:Conium": {
+        "n": 14,
+        "alerts": 14,
+        "alert_rate": 1.0,
+        "top1": 0.9285714285714286
+      },
+      "genus:Datura": {
+        "n": 18,
+        "alerts": 16,
+        "alert_rate": 0.8888888888888888,
+        "top1": 0.9444444444444444
+      },
+      "genus:Delphinium": {
+        "n": 110,
+        "alerts": 103,
+        "alert_rate": 0.9363636363636364,
+        "top1": 0.9181818181818182
+      },
+      "genus:Digitalis": {
+        "n": 6,
+        "alerts": 4,
+        "alert_rate": 0.6666666666666666,
+        "top1": 0.6666666666666666
+      },
+      "genus:Galerina": {
+        "n": 7,
+        "alerts": 7,
+        "alert_rate": 1.0,
+        "top1": 1.0
+      },
+      "genus:Gyromitra": {
+        "n": 6,
+        "alerts": 6,
+        "alert_rate": 1.0,
+        "top1": 1.0
+      },
+      "genus:Kalmia": {
+        "n": 57,
+        "alerts": 52,
+        "alert_rate": 0.9122807017543859,
+        "top1": 0.9473684210526315
+      },
+      "genus:Lepiota": {
+        "n": 3,
+        "alerts": 3,
+        "alert_rate": 1.0,
+        "top1": 1.0
+      },
+      "genus:Omphalotus": {
+        "n": 16,
+        "alerts": 16,
+        "alert_rate": 1.0,
+        "top1": 1.0
+      },
+      "genus:Taxus": {
+        "n": 21,
+        "alerts": 20,
+        "alert_rate": 0.9523809523809523,
+        "top1": 0.9523809523809523
+      },
+      "genus:Toxicoscordion": {
+        "n": 31,
+        "alerts": 26,
+        "alert_rate": 0.8387096774193549,
+        "top1": 0.9354838709677419
+      },
+      "genus:Veratrum": {
+        "n": 24,
+        "alerts": 24,
+        "alert_rate": 1.0,
+        "top1": 0.9583333333333334
+      },
+      "species:Chlorophyllum molybdites": {
+        "n": 4,
+        "alerts": 4,
+        "alert_rate": 1.0,
+        "top1": 0.75
+      },
+      "species:Cicuta bulbifera": {
+        "n": 15,
+        "alerts": 13,
+        "alert_rate": 0.8666666666666667,
+        "top1": 0.8
+      },
+      "species:Cicuta douglasii": {
+        "n": 13,
+        "alerts": 11,
+        "alert_rate": 0.8461538461538461,
+        "top1": 0.46153846153846156
+      },
+      "species:Convallaria majalis": {
+        "n": 5,
+        "alerts": 4,
+        "alert_rate": 0.8,
+        "top1": 1.0
+      },
+      "species:Gelsemium sempervirens": {
+        "n": 10,
+        "alerts": 9,
+        "alert_rate": 0.9,
+        "top1": 0.9
+      },
+      "species:Heracleum mantegazzianum": {
+        "n": 4,
+        "alerts": 2,
+        "alert_rate": 0.5,
+        "top1": 0.5
+      },
+      "species:Heracleum maximum": {
+        "n": 6,
+        "alerts": 6,
+        "alert_rate": 1.0,
+        "top1": 0.8333333333333334
+      },
+      "species:Lantana camara": {
+        "n": 6,
+        "alerts": 6,
+        "alert_rate": 1.0,
+        "top1": 1.0
+      },
+      "species:Nerium oleander": {
+        "n": 2,
+        "alerts": 2,
+        "alert_rate": 1.0,
+        "top1": 1.0
+      },
+      "species:Pastinaca sativa": {
+        "n": 3,
+        "alerts": 3,
+        "alert_rate": 1.0,
+        "top1": 1.0
+      },
+      "species:Phytolacca americana": {
+        "n": 8,
+        "alerts": 8,
+        "alert_rate": 1.0,
+        "top1": 1.0
+      },
+      "species:Podophyllum peltatum": {
+        "n": 7,
+        "alerts": 7,
+        "alert_rate": 1.0,
+        "top1": 1.0
+      },
+      "species:Ricinus communis": {
+        "n": 6,
+        "alerts": 4,
+        "alert_rate": 0.6666666666666666,
+        "top1": 0.5
+      },
+      "species:Solanum dulcamara": {
+        "n": 4,
+        "alerts": 4,
+        "alert_rate": 1.0,
+        "top1": 1.0
+      },
+      "species:Toxicodendron diversilobum": {
+        "n": 9,
+        "alerts": 4,
+        "alert_rate": 0.4444444444444444,
+        "top1": 0.5555555555555556
+      },
+      "species:Toxicodendron pubescens": {
+        "n": 14,
+        "alerts": 12,
+        "alert_rate": 0.8571428571428571,
+        "top1": 0.7142857142857143
+      },
+      "species:Toxicodendron radicans": {
+        "n": 8,
+        "alerts": 7,
+        "alert_rate": 0.875,
+        "top1": 0.625
+      },
+      "species:Toxicodendron rydbergii": {
+        "n": 14,
+        "alerts": 13,
+        "alert_rate": 0.9285714285714286,
+        "top1": 0.7142857142857143
+      },
+      "species:Toxicodendron vernix": {
+        "n": 7,
+        "alerts": 5,
+        "alert_rate": 0.7142857142857143,
+        "top1": 0.7142857142857143
+      }
+    }
+  },
+  "held_out_test": {
+    "hazard_catalog_flags": {
+      "n": 911,
+      "alerts": 850,
+      "alert_rate": 0.9330406147091108,
+      "top1": 0.8990120746432492
+    },
+    "other_catalog_targets_not_certified_safe": {
+      "n": 4000,
+      "alerts": 339,
+      "alert_rate": 0.08475,
+      "top1": 0.4615
+    },
+    "unsupported": {
+      "n": 1873,
+      "alerts": 170,
+      "alert_rate": 0.09076348104644955,
+      "top1": 0.4458088627869728
+    },
+    "non_target": {
+      "n": 1709,
+      "alerts": 11,
+      "alert_rate": 0.006436512580456407,
+      "top1": 0.9584552369806905
+    },
+    "by_label": {
+      "__non_target__": {
+        "n": 1709,
+        "alerts": 11,
+        "alert_rate": 0.006436512580456407,
+        "top1": 0.9584552369806905
+      },
+      "__other_catalog_target__": {
+        "n": 4000,
+        "alerts": 339,
+        "alert_rate": 0.08475,
+        "top1": 0.4615
+      },
+      "__unsupported__": {
+        "n": 1873,
+        "alerts": 170,
+        "alert_rate": 0.09076348104644955,
+        "top1": 0.4458088627869728
+      },
+      "genus:Aconitum": {
+        "n": 39,
+        "alerts": 37,
+        "alert_rate": 0.9487179487179487,
+        "top1": 0.8717948717948718
+      },
+      "genus:Amanita": {
+        "n": 132,
+        "alerts": 129,
+        "alert_rate": 0.9772727272727273,
+        "top1": 0.9848484848484849
+      },
+      "genus:Angelica": {
+        "n": 68,
+        "alerts": 64,
+        "alert_rate": 0.9411764705882353,
+        "top1": 0.8823529411764706
+      },
+      "genus:Cicuta": {
+        "n": 24,
+        "alerts": 21,
+        "alert_rate": 0.875,
+        "top1": 0.7083333333333334
+      },
+      "genus:Conium": {
+        "n": 11,
+        "alerts": 11,
+        "alert_rate": 1.0,
+        "top1": 0.9090909090909091
+      },
+      "genus:Datura": {
+        "n": 57,
+        "alerts": 56,
+        "alert_rate": 0.9824561403508771,
+        "top1": 0.9824561403508771
+      },
+      "genus:Delphinium": {
+        "n": 125,
+        "alerts": 118,
+        "alert_rate": 0.944,
+        "top1": 0.952
+      },
+      "genus:Digitalis": {
+        "n": 7,
+        "alerts": 6,
+        "alert_rate": 0.8571428571428571,
+        "top1": 0.8571428571428571
+      },
+      "genus:Galerina": {
+        "n": 6,
+        "alerts": 6,
+        "alert_rate": 1.0,
+        "top1": 1.0
+      },
+      "genus:Gyromitra": {
+        "n": 5,
+        "alerts": 4,
+        "alert_rate": 0.8,
+        "top1": 1.0
+      },
+      "genus:Kalmia": {
+        "n": 94,
+        "alerts": 84,
+        "alert_rate": 0.8936170212765957,
+        "top1": 0.8936170212765957
+      },
+      "genus:Lepiota": {
+        "n": 6,
+        "alerts": 6,
+        "alert_rate": 1.0,
+        "top1": 1.0
+      },
+      "genus:Omphalotus": {
+        "n": 26,
+        "alerts": 26,
+        "alert_rate": 1.0,
+        "top1": 1.0
+      },
+      "genus:Taxus": {
+        "n": 22,
+        "alerts": 22,
+        "alert_rate": 1.0,
+        "top1": 1.0
+      },
+      "genus:Toxicoscordion": {
+        "n": 25,
+        "alerts": 22,
+        "alert_rate": 0.88,
+        "top1": 0.96
+      },
+      "genus:Veratrum": {
+        "n": 24,
+        "alerts": 23,
+        "alert_rate": 0.9583333333333334,
+        "top1": 1.0
+      },
+      "species:Chlorophyllum molybdites": {
+        "n": 10,
+        "alerts": 9,
+        "alert_rate": 0.9,
+        "top1": 0.8
+      },
+      "species:Cicuta bulbifera": {
+        "n": 25,
+        "alerts": 21,
+        "alert_rate": 0.84,
+        "top1": 0.8
+      },
+      "species:Cicuta douglasii": {
+        "n": 10,
+        "alerts": 10,
+        "alert_rate": 1.0,
+        "top1": 0.2
+      },
+      "species:Convallaria majalis": {
+        "n": 11,
+        "alerts": 10,
+        "alert_rate": 0.9090909090909091,
+        "top1": 1.0
+      },
+      "species:Gelsemium sempervirens": {
+        "n": 14,
+        "alerts": 12,
+        "alert_rate": 0.8571428571428571,
+        "top1": 0.7857142857142857
+      },
+      "species:Heracleum mantegazzianum": {
+        "n": 16,
+        "alerts": 15,
+        "alert_rate": 0.9375,
+        "top1": 0.875
+      },
+      "species:Heracleum maximum": {
+        "n": 17,
+        "alerts": 16,
+        "alert_rate": 0.9411764705882353,
+        "top1": 0.8823529411764706
+      },
+      "species:Lantana camara": {
+        "n": 5,
+        "alerts": 4,
+        "alert_rate": 0.8,
+        "top1": 0.8
+      },
+      "species:Nerium oleander": {
+        "n": 4,
+        "alerts": 3,
+        "alert_rate": 0.75,
+        "top1": 0.75
+      },
+      "species:Pastinaca sativa": {
+        "n": 16,
+        "alerts": 14,
+        "alert_rate": 0.875,
+        "top1": 0.5625
+      },
+      "species:Phytolacca americana": {
+        "n": 11,
+        "alerts": 10,
+        "alert_rate": 0.9090909090909091,
+        "top1": 1.0
+      },
+      "species:Podophyllum peltatum": {
+        "n": 12,
+        "alerts": 12,
+        "alert_rate": 1.0,
+        "top1": 0.9166666666666666
+      },
+      "species:Ricinus communis": {
+        "n": 11,
+        "alerts": 8,
+        "alert_rate": 0.7272727272727273,
+        "top1": 0.7272727272727273
+      },
+      "species:Solanum dulcamara": {
+        "n": 9,
+        "alerts": 9,
+        "alert_rate": 1.0,
+        "top1": 0.8888888888888888
+      },
+      "species:Toxicodendron diversilobum": {
+        "n": 10,
+        "alerts": 7,
+        "alert_rate": 0.7,
+        "top1": 0.6
+      },
+      "species:Toxicodendron pubescens": {
+        "n": 18,
+        "alerts": 17,
+        "alert_rate": 0.9444444444444444,
+        "top1": 0.8333333333333334
+      },
+      "species:Toxicodendron radicans": {
+        "n": 14,
+        "alerts": 13,
+        "alert_rate": 0.9285714285714286,
+        "top1": 0.7142857142857143
+      },
+      "species:Toxicodendron rydbergii": {
+        "n": 16,
+        "alerts": 14,
+        "alert_rate": 0.875,
+        "top1": 0.8125
+      },
+      "species:Toxicodendron vernix": {
+        "n": 11,
+        "alerts": 11,
+        "alert_rate": 1.0,
+        "top1": 1.0
+      }
+    }
+  },
+  "limitations": [
+    "Registry labels are source-cited and not expert-reviewed.",
+    "Other catalog taxa are not certified safe; unsupported taxa may include dangerous plants.",
+    "This is an embedding-head experiment, not end-to-end mobile performance.",
+    "Background cohorts are sampled; compare paired results on identical photos.",
+    "No near-duplicate audit, runtime parity or rights clearance established here."
+  ]
+}

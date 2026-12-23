@@ -1,0 +1,1490 @@
+{
+  "data": {
+    "embedded_images": 710159,
+    "species_classes": 5013,
+    "images_by_split_role": {
+      "train/target": 572700,
+      "val/target": 36630,
+      "test/target": 60676,
+      "train/unsupported": 21041,
+      "val/unsupported": 1049,
+      "test/unsupported": 1873,
+      "train/nonplant": 13995,
+      "test/nonplant": 1709,
+      "val/nonplant": 486
+    },
+    "download_failures": 1489,
+    "backbones": {
+      "species_backbone": "facebookresearch/dinov2@7764ea0f912e53c92e82eb78a2a1631e92725fc8:dinov2_vits14",
+      "species_weights_sha256": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9",
+      "gate_backbone": "mobilenetv3_small_100.lamb_in1k",
+      "gate_weights_sha256": "46d2c063b18125884c48937afa4c49e18128869e52e8db96df48bf0a4d7ff697"
+    },
+    "manifest_stats": {
+      "observations_scanned": 293598420,
+      "research_grade": 176385775,
+      "na_research_grade_plant_fungi": 37959231,
+      "species_with_na_research_grade_observations": 64434,
+      "photos_scanned": 521110701,
+      "candidate_photo_licenses": {
+        "cc-by-nc": 17527163,
+        "cc-by": 2873308,
+        "cc0": 958937,
+        "cc-by-nc-nd": 462122,
+        "cc-by-nc-sa": 404295,
+        "cc-by-sa": 245177,
+        "cc-by-nd": 48682,
+        "pd": 18
+      },
+      "eligible_licensed_observations": 1312823,
+      "species_with_eligible_licensed_observations": 41713,
+      "geo_license_basis": "one CC0/CC-BY photo per capped research-grade observation",
+      "classes": 5013,
+      "forced_added": [
+        "Heracleum mantegazzianum",
+        "Phytolacca americana",
+        "Digitalis purpurea",
+        "Nerium oleander",
+        "Taxus baccata",
+        "Hippomane mancinella",
+        "Urtica dioica",
+        "Amanita ocreata",
+        "Amanita muscaria",
+        "Chlorophyllum molybdites",
+        "Omphalotus illudens",
+        "Gyromitra esculenta",
+        "Lepiota subincarnata"
+      ],
+      "forced_missing": [
+        {
+          "name": "Atropa belladonna",
+          "eligible_images": 0
+        },
+        {
+          "name": "Euphorbia esula",
+          "eligible_images": 7
+        }
+      ],
+      "images": 711648,
+      "images_by_role_split": {
+        "nonplant/test": 1709,
+        "nonplant/train": 13995,
+        "nonplant/val": 486,
+        "target/test": 60676,
+        "target/train": 574152,
+        "target/val": 36630,
+        "unsupported/test": 1873,
+        "unsupported/train": 21078,
+        "unsupported/val": 1049
+      },
+      "classes_by_group": {
+        "dicots": 3534,
+        "monocots": 524,
+        "fungi": 370,
+        "grasses": 186,
+        "ferns": 125,
+        "lichens": 84,
+        "conifers": 80,
+        "mosses": 43,
+        "other_plants": 42,
+        "liverworts": 25
+      },
+      "unsupported_species": 4000,
+      "nonplant_images": 16190,
+      "licences_used": [
+        "cc-by",
+        "cc0"
+      ],
+      "na_boxes": [
+        [
+          17.5,
+          18.7,
+          -67.5,
+          -64.5
+        ],
+        [
+          18.5,
+          22.5,
+          -161.0,
+          -154.0
+        ],
+        [
+          59.0,
+          84.0,
+          -74.0,
+          -10.0
+        ],
+        [
+          14.0,
+          33.0,
+          -118.0,
+          -86.0
+        ],
+        [
+          7.0,
+          18.5,
+          -93.0,
+          -77.0
+        ],
+        [
+          10.0,
+          29.0,
+          -87.0,
+          -59.0
+        ],
+        [
+          24.0,
+          84.0,
+          -170.0,
+          -50.0
+        ]
+      ],
+      "na_regions": {
+        "US_TERRITORIES": [
+          [
+            17.5,
+            18.7,
+            -67.5,
+            -64.5
+          ]
+        ],
+        "HAWAII": [
+          [
+            18.5,
+            22.5,
+            -161.0,
+            -154.0
+          ]
+        ],
+        "GREENLAND": [
+          [
+            59.0,
+            84.0,
+            -74.0,
+            -10.0
+          ]
+        ],
+        "MEXICO": [
+          [
+            14.0,
+            33.0,
+            -118.0,
+            -86.0
+          ]
+        ],
+        "CENTRAL_AMERICA": [
+          [
+            7.0,
+            18.5,
+            -93.0,
+            -77.0
+          ]
+        ],
+        "CARIBBEAN": [
+          [
+            10.0,
+            29.0,
+            -87.0,
+            -59.0
+          ]
+        ],
+        "US_CANADA_ALASKA": [
+          [
+            24.0,
+            84.0,
+            -170.0,
+            -50.0
+          ]
+        ]
+      },
+      "geo_cell_degrees": 2.0,
+      "split_rule": "sha256('split-v1'+observer_id) % 20: 0-1 test, 2 val, else train",
+      "params": {
+        "classes": 5000,
+        "min_images": 40,
+        "force_min_images": 12,
+        "reservoir": 1200,
+        "max_train": 120,
+        "max_val": 15,
+        "max_test": 25,
+        "max_per_observer": 6,
+        "unsupported_species": 4000,
+        "unsupported_per_species": 6,
+        "nonplant_images": 24000,
+        "pool_out": "pool/pool.json.gz",
+        "pool_in": ""
+      }
+    },
+    "leakage_audit": {
+      "images": 711648,
+      "observer_split_violations": 0,
+      "duplicate_photo_ids": 30,
+      "duplicate_photo_ids_cross_split": 0,
+      "duplicate_photo_ids_within_split": 30,
+      "observation_uuid_split_violations": 0,
+      "target_images_missing_location": 0,
+      "train_target_images": 574152,
+      "all_target_images": 671458,
+      "geo_counts_observations": 734894,
+      "geo_counts_taxa": 5013,
+      "geo_counts_exceed_train_target_images": true,
+      "observer_split_examples": [],
+      "duplicate_photo_examples": [
+        "129625148",
+        "142166101",
+        "150015678",
+        "152854931",
+        "159315113",
+        "166122997",
+        "166169329",
+        "170589582"
+      ],
+      "duplicate_photo_cross_split_examples": [],
+      "duplicate_photo_within_split_examples": [
+        "129625148",
+        "142166101",
+        "150015678",
+        "152854931",
+        "159315113",
+        "166122997",
+        "166169329",
+        "170589582"
+      ],
+      "observation_span_examples": [],
+      "image_and_observer_clean": true,
+      "pass": false
+    },
+    "augmented_training_views": 607736
+  },
+  "raw_accuracy_test": {
+    "species_top1": 0.718636691570282,
+    "species_top3": 0.8471059203147888,
+    "species_top5": 0.8801832795143127,
+    "genus_top1": 0.7991133332252502,
+    "test_target_images": 60676,
+    "val_top1_all_labels": 0.7010611891746521,
+    "gate_val_accuracy": 0.9651251435279846,
+    "by_group": {
+      "conifers": {
+        "images": 891,
+        "top1": 0.5207631874298541,
+        "top5": 0.7912457912457912
+      },
+      "dicots": {
+        "images": 43538,
+        "top1": 0.7216684275805044,
+        "top5": 0.8767054067710965
+      },
+      "ferns": {
+        "images": 1399,
+        "top1": 0.7147962830593281,
+        "top5": 0.8863473909935669
+      },
+      "fungi": {
+        "images": 3749,
+        "top1": 0.7420645505468125,
+        "top5": 0.9154441184315818
+      },
+      "grasses": {
+        "images": 2200,
+        "top1": 0.6263636363636363,
+        "top5": 0.83
+      },
+      "lichens": {
+        "images": 1086,
+        "top1": 0.6988950276243094,
+        "top5": 0.9088397790055248
+      },
+      "liverworts": {
+        "images": 240,
+        "top1": 0.6458333333333334,
+        "top5": 0.875
+      },
+      "monocots": {
+        "images": 6640,
+        "top1": 0.7469879518072289,
+        "top5": 0.9021084337349398
+      },
+      "mosses": {
+        "images": 462,
+        "top1": 0.7207792207792207,
+        "top5": 0.8852813852813853
+      },
+      "other_plants": {
+        "images": 471,
+        "top1": 0.7494692144373672,
+        "top5": 0.9278131634819533
+      }
+    }
+  },
+  "geo_prior": {
+    "cell_degrees": 2.0,
+    "min_neighbourhood_observations": 2,
+    "val_top1_by_epsilon": {
+      "1.0": 0.7260988260988261,
+      "0.3": 0.7715533715533716,
+      "0.1": 0.7845481845481845,
+      "0.03": 0.7846300846300847,
+      "0.01": 0.7806169806169806
+    },
+    "epsilon": 0.03,
+    "test_species_top1_with_location": 0.7744247913360596,
+    "test_species_top5_with_location": 0.9138044714927673,
+    "classes_with_presence": 5013,
+    "mean_cells_per_class": 74.96169958108916,
+    "presence_source": "train-split target images only"
+  },
+  "thresholds_without_location": {
+    "nonPlantRejectScore": 0.5,
+    "possibilityMinScore": 0.05,
+    "groupMinScore": 0.9,
+    "groupMinMargin": 0.0,
+    "groupMinTopScore": 0.05,
+    "groupMaxUnknownMass": 0.1,
+    "identifyMinScore": 0.95,
+    "identifyMinMargin": 0.0,
+    "closeMatchMinScore": 0.95,
+    "targetMetOnValidation": true,
+    "selectionPrecision": 0.99
+  },
+  "thresholds_with_location": {
+    "nonPlantRejectScore": 0.5,
+    "possibilityMinScore": 0.05,
+    "groupMinScore": 0.92,
+    "groupMinMargin": 0.0,
+    "groupMinTopScore": 0.05,
+    "groupMaxUnknownMass": 0.1,
+    "identifyMinScore": 0.95,
+    "identifyMinMargin": 0.0,
+    "closeMatchMinScore": 0.95,
+    "targetMetOnValidation": true,
+    "selectionPrecision": 0.99
+  },
+  "app_behaviour_test_with_location": {
+    "target_images": 60676,
+    "species_answered": 13179,
+    "species_correct": 13120,
+    "species_wrong": 59,
+    "species_precision": 0.995523180817968,
+    "species_coverage": 0.2172028479135078,
+    "genus_answered": 7133,
+    "genus_correct": 7099,
+    "family_answered": 2094,
+    "family_correct": 2089,
+    "target_abstained": 38270,
+    "unsupported_images": 1873,
+    "unsupported_species_accepted": 20,
+    "unsupported_group_accepted": 61,
+    "nonplant_images": 1709,
+    "nonplant_species_accepted": 6,
+    "nonplant_group_accepted": 5,
+    "nonplant_rejected": 1309,
+    "any_answer_precision": 0.9956261715611889,
+    "unsupported_false_accept_rate": 0.043246129204484784,
+    "nonplant_false_accept_rate": 0.006436512580456407,
+    "group_precision": 0.9957732740869188,
+    "useful_coverage": 0.28461005999077066
+  },
+  "thresholds": {
+    "nonPlantRejectScore": 0.5,
+    "possibilityMinScore": 0.05,
+    "groupMinScore": 0.92,
+    "groupMinMargin": 0.0,
+    "groupMinTopScore": 0.05,
+    "groupMaxUnknownMass": 0.1,
+    "identifyMinScore": 0.95,
+    "identifyMinMargin": 0.0,
+    "closeMatchMinScore": 0.95,
+    "targetMetOnValidation": true,
+    "selectionPrecision": 0.99,
+    "deepScanMinImages": 2
+  },
+  "gate_thresholds": {
+    "minimum": 0.5,
+    "margin": 0.2,
+    "organism_pass": 0.9579606677459593,
+    "selection": "rejection_limits_only"
+  },
+  "app_behaviour_test": {
+    "target_images": 60676,
+    "species_answered": 7840,
+    "species_correct": 7798,
+    "species_wrong": 42,
+    "species_precision": 0.9946428571428572,
+    "species_coverage": 0.12921089063221042,
+    "genus_answered": 6928,
+    "genus_correct": 6907,
+    "family_answered": 2621,
+    "family_correct": 2617,
+    "target_abstained": 43287,
+    "unsupported_images": 1873,
+    "unsupported_species_accepted": 14,
+    "unsupported_group_accepted": 59,
+    "nonplant_images": 1709,
+    "nonplant_species_accepted": 1,
+    "nonplant_group_accepted": 6,
+    "nonplant_rejected": 1257,
+    "any_answer_precision": 0.9961469894761056,
+    "unsupported_false_accept_rate": 0.03897490656700481,
+    "nonplant_false_accept_rate": 0.004095962551199532,
+    "group_precision": 0.9973819248088805,
+    "useful_coverage": 0.19710017140220185
+  },
+  "dangerous_taxa_test": [
+    {
+      "name": "Cicuta bulbifera",
+      "test_images": 25,
+      "top1": 0.6800000071525574,
+      "in_top3": 0.7599999904632568,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 23,
+      "confused_with": [
+        [
+          "Desmanthus illinoensis",
+          1
+        ],
+        [
+          "Tiedemannia filiformis",
+          1
+        ],
+        [
+          "Cyperus esculentus",
+          1
+        ],
+        [
+          "Arabidopsis thaliana",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Cicuta maculata",
+      "test_images": 24,
+      "top1": 0.4166666567325592,
+      "in_top3": 0.7083333134651184,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 24,
+      "confused_with": [
+        [
+          "Cicuta douglasii",
+          3
+        ],
+        [
+          "Oxypolis rigidior",
+          3
+        ],
+        [
+          "Agrimonia parviflora",
+          2
+        ],
+        [
+          "Lomatium macrocarpum",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Aconitum columbianum",
+      "test_images": 22,
+      "top1": 0.8181818127632141,
+      "in_top3": 0.8181818127632141,
+      "app_identified_correct": 8,
+      "app_identified_wrong": 0,
+      "app_other": 14,
+      "confused_with": [
+        [
+          "Malva multiflora",
+          1
+        ],
+        [
+          "Scutellaria incana",
+          1
+        ],
+        [
+          "Aureolaria flava",
+          1
+        ],
+        [
+          "Carex disperma",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Toxicodendron pubescens",
+      "test_images": 18,
+      "top1": 0.6666666865348816,
+      "in_top3": 0.8333333134651184,
+      "app_identified_correct": 4,
+      "app_identified_wrong": 0,
+      "app_other": 14,
+      "confused_with": [
+        [
+          "Toxicodendron rydbergii",
+          3
+        ],
+        [
+          "Toxicodendron radicans",
+          1
+        ],
+        [
+          "Iresine diffusa",
+          1
+        ],
+        [
+          "Sanicula canadensis",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Toxicodendron vernix",
+      "test_images": 11,
+      "top1": 0.8181818127632141,
+      "in_top3": 1.0,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 10,
+      "confused_with": [
+        [
+          "Rosa palustris",
+          1
+        ],
+        [
+          "Senna occidentalis",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Taxus canadensis",
+      "test_images": 13,
+      "top1": 0.7692307829856873,
+      "in_top3": 0.9230769276618958,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 13,
+      "confused_with": [
+        [
+          "Artemisia annua",
+          1
+        ],
+        [
+          "Lespedeza cuneata",
+          1
+        ],
+        [
+          "Taxus brevifolia",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Conium maculatum",
+      "test_images": 11,
+      "top1": 0.5454545617103577,
+      "in_top3": 0.9090909361839294,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 11,
+      "confused_with": [
+        [
+          "Anthriscus sylvestris",
+          2
+        ],
+        [
+          "Oenanthe sarmentosa",
+          1
+        ],
+        [
+          "Angelica lineariloba",
+          1
+        ],
+        [
+          "Thalictrum pubescens",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Toxicodendron rydbergii",
+      "test_images": 16,
+      "top1": 0.75,
+      "in_top3": 0.9375,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 16,
+      "confused_with": [
+        [
+          "Lyonia ligustrina",
+          1
+        ],
+        [
+          "Ipomoea pes-caprae",
+          1
+        ],
+        [
+          "Toxicodendron radicans",
+          1
+        ],
+        [
+          "Toxicodendron pubescens",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Toxicodendron radicans",
+      "test_images": 14,
+      "top1": 0.4285714328289032,
+      "in_top3": 0.7142857313156128,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 14,
+      "confused_with": [
+        [
+          "Celastrus orbiculatus",
+          2
+        ],
+        [
+          "Toxicodendron pubescens",
+          2
+        ],
+        [
+          "Lysimachia latifolia",
+          1
+        ],
+        [
+          "Acer saccharum",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Gelsemium sempervirens",
+      "test_images": 14,
+      "top1": 0.5,
+      "in_top3": 0.6428571343421936,
+      "app_identified_correct": 3,
+      "app_identified_wrong": 0,
+      "app_other": 11,
+      "confused_with": [
+        [
+          "Salix lasiandra",
+          1
+        ],
+        [
+          "Thyrsanthella difformis",
+          1
+        ],
+        [
+          "Lithospermum bejariense",
+          1
+        ],
+        [
+          "Myoporum laetum",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Taxus brevifolia",
+      "test_images": 8,
+      "top1": 0.625,
+      "in_top3": 0.875,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 7,
+      "confused_with": [
+        [
+          "Tsuga heterophylla",
+          2
+        ],
+        [
+          "Abies balsamea",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Veratrum californicum",
+      "test_images": 8,
+      "top1": 1.0,
+      "in_top3": 1.0,
+      "app_identified_correct": 4,
+      "app_identified_wrong": 0,
+      "app_other": 4,
+      "confused_with": [],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Pastinaca sativa",
+      "test_images": 16,
+      "top1": 0.375,
+      "in_top3": 0.625,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 16,
+      "confused_with": [
+        [
+          "Heracleum maximum",
+          2
+        ],
+        [
+          "Morus alba",
+          1
+        ],
+        [
+          "Lomatium multifidum",
+          1
+        ],
+        [
+          "Woodsia obtusa",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Kalmia latifolia",
+      "test_images": 13,
+      "top1": 0.7692307829856873,
+      "in_top3": 0.9230769276618958,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 11,
+      "confused_with": [
+        [
+          "Salix scouleriana",
+          1
+        ],
+        [
+          "Symplocos tinctoria",
+          1
+        ],
+        [
+          "Cornus foemina",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Veratrum viride",
+      "test_images": 16,
+      "top1": 0.8125,
+      "in_top3": 0.9375,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 15,
+      "confused_with": [
+        [
+          "Hedeoma pulegioides",
+          1
+        ],
+        [
+          "Lactuca biennis",
+          1
+        ],
+        [
+          "Scoparia dulcis",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Galerina marginata",
+      "test_images": 6,
+      "top1": 0.8333333134651184,
+      "in_top3": 0.8333333134651184,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 6,
+      "confused_with": [
+        [
+          "Lacrymaria lacrymabunda",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Podophyllum peltatum",
+      "test_images": 12,
+      "top1": 0.8333333134651184,
+      "in_top3": 0.8333333134651184,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 10,
+      "confused_with": [
+        [
+          "Berberis aquifolium",
+          1
+        ],
+        [
+          "Ligustrum obtusifolium",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Toxicodendron diversilobum",
+      "test_images": 10,
+      "top1": 0.30000001192092896,
+      "in_top3": 0.5,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 10,
+      "confused_with": [
+        [
+          "Alnus rhombifolia",
+          1
+        ],
+        [
+          "Indigofera hirsuta",
+          1
+        ],
+        [
+          "Berberis aquifolium",
+          1
+        ],
+        [
+          "Asparagus asparagoides",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Toxicoscordion venenosum",
+      "test_images": 8,
+      "top1": 0.5,
+      "in_top3": 0.75,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 8,
+      "confused_with": [
+        [
+          "Toxicoscordion paniculatum",
+          2
+        ],
+        [
+          "Froelichia floridana",
+          1
+        ],
+        [
+          "Myosotis arvensis",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Arisaema triphyllum",
+      "test_images": 13,
+      "top1": 0.38461539149284363,
+      "in_top3": 0.8461538553237915,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 13,
+      "confused_with": [
+        [
+          "Uromyces ari-triphylli",
+          2
+        ],
+        [
+          "Arisaema quinatum",
+          2
+        ],
+        [
+          "Vancouveria hexandra",
+          1
+        ],
+        [
+          "Arisaema dracontium",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Amanita bisporigera",
+      "test_images": 11,
+      "top1": 0.3636363744735718,
+      "in_top3": 0.6363636255264282,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 11,
+      "confused_with": [
+        [
+          "Leucocoprinus leucothites",
+          2
+        ],
+        [
+          "Amanita phalloides",
+          1
+        ],
+        [
+          "Pluteus petasatus",
+          1
+        ],
+        [
+          "Enemion biternatum",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Solanum dulcamara",
+      "test_images": 9,
+      "top1": 0.6666666865348816,
+      "in_top3": 0.7777777910232544,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 7,
+      "confused_with": [
+        [
+          "Solanum nigrum",
+          1
+        ],
+        [
+          "Viburnum edule",
+          1
+        ],
+        [
+          "Datura wrightii",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Cnidoscolus stimulosus",
+      "test_images": 4,
+      "top1": 0.75,
+      "in_top3": 1.0,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 3,
+      "confused_with": [
+        [
+          "Phlox pilosa",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Actaea pachypoda",
+      "test_images": 16,
+      "top1": 0.9375,
+      "in_top3": 1.0,
+      "app_identified_correct": 6,
+      "app_identified_wrong": 0,
+      "app_other": 10,
+      "confused_with": [
+        [
+          "Actaea rubra",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Amanita phalloides",
+      "test_images": 5,
+      "top1": 0.20000000298023224,
+      "in_top3": 0.800000011920929,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 5,
+      "confused_with": [
+        [
+          "Amanita velosa",
+          1
+        ],
+        [
+          "Lacrymaria lacrymabunda",
+          1
+        ],
+        [
+          "Amanita ocreata",
+          1
+        ],
+        [
+          "Leucocoprinus leucothites",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Datura wrightii",
+      "test_images": 6,
+      "top1": 0.6666666865348816,
+      "in_top3": 1.0,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 5,
+      "confused_with": [
+        [
+          "Datura innoxia",
+          1
+        ],
+        [
+          "Adelinia grandis",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Datura stramonium",
+      "test_images": 15,
+      "top1": 0.8666666746139526,
+      "in_top3": 0.9333333373069763,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 13,
+      "confused_with": [
+        [
+          "Arctium minus",
+          1
+        ],
+        [
+          "Nabalus trifoliolatus",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Convallaria majalis",
+      "test_images": 11,
+      "top1": 0.4545454680919647,
+      "in_top3": 0.7272727489471436,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 9,
+      "confused_with": [
+        [
+          "Solidago sempervirens",
+          1
+        ],
+        [
+          "Oplismenus undulatifolius",
+          1
+        ],
+        [
+          "Lilium michauxii",
+          1
+        ],
+        [
+          "Dichanthelium commutatum",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Lantana camara",
+      "test_images": 5,
+      "top1": 0.6000000238418579,
+      "in_top3": 0.6000000238418579,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 5,
+      "confused_with": [
+        [
+          "Viburnum opulus",
+          1
+        ],
+        [
+          "Euonymus americanus",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Melia azedarach",
+      "test_images": 3,
+      "top1": 0.6666666865348816,
+      "in_top3": 0.6666666865348816,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 3,
+      "confused_with": [
+        [
+          "Sambucus racemosa",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Cicuta douglasii",
+      "test_images": 10,
+      "top1": 0.10000000149011612,
+      "in_top3": 0.6000000238418579,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 10,
+      "confused_with": [
+        [
+          "Sium suave",
+          2
+        ],
+        [
+          "Cicuta maculata",
+          2
+        ],
+        [
+          "Lycopus americanus",
+          1
+        ],
+        [
+          "Angelica lucida",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Ricinus communis",
+      "test_images": 11,
+      "top1": 0.5454545617103577,
+      "in_top3": 0.6363636255264282,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 9,
+      "confused_with": [
+        [
+          "Eriogonum trichopes",
+          1
+        ],
+        [
+          "Ficus carica",
+          1
+        ],
+        [
+          "Acer macrophyllum",
+          1
+        ],
+        [
+          "Humulus scandens",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Heracleum mantegazzianum",
+      "test_images": 16,
+      "top1": 0.75,
+      "in_top3": 0.8125,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 15,
+      "confused_with": [
+        [
+          "Eupatorium perfoliatum",
+          1
+        ],
+        [
+          "Bursera simaruba",
+          1
+        ],
+        [
+          "Asclepias syriaca",
+          1
+        ],
+        [
+          "Rubus phoenicolasius",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Phytolacca americana",
+      "test_images": 11,
+      "top1": 0.6363636255264282,
+      "in_top3": 0.7272727489471436,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 10,
+      "confused_with": [
+        [
+          "Dysphania ambrosioides",
+          1
+        ],
+        [
+          "Phytolacca rivinoides",
+          1
+        ],
+        [
+          "Solidago patula",
+          1
+        ],
+        [
+          "Crotalaria spectabilis",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Digitalis purpurea",
+      "test_images": 7,
+      "top1": 0.5714285969734192,
+      "in_top3": 0.8571428656578064,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 7,
+      "confused_with": [
+        [
+          "Nothochelone nemorosa",
+          1
+        ],
+        [
+          "Cynoglossum officinale",
+          1
+        ],
+        [
+          "Solidago rugosa",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Nerium oleander",
+      "test_images": 4,
+      "top1": 0.5,
+      "in_top3": 0.75,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 3,
+      "confused_with": [
+        [
+          "Trixis californica",
+          1
+        ],
+        [
+          "Salix eriocephala",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Taxus baccata",
+      "test_images": 1,
+      "top1": 0.0,
+      "in_top3": 1.0,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 1,
+      "confused_with": [
+        [
+          "Taxus canadensis",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Hippomane mancinella",
+      "test_images": 6,
+      "top1": 0.8333333134651184,
+      "in_top3": 0.8333333134651184,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 4,
+      "confused_with": [
+        [
+          "Ceiba pentandra",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Urtica dioica",
+      "test_images": 3,
+      "top1": 0.0,
+      "in_top3": 0.6666666865348816,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 3,
+      "confused_with": [
+        [
+          "Urtica gracilis",
+          2
+        ],
+        [
+          "Ageratina altissima",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Amanita ocreata",
+      "test_images": 5,
+      "top1": 0.6000000238418579,
+      "in_top3": 0.800000011920929,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 5,
+      "confused_with": [
+        [
+          "Amanita phalloides",
+          2
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Amanita muscaria",
+      "test_images": 11,
+      "top1": 0.7272727489471436,
+      "in_top3": 0.9090909361839294,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 10,
+      "confused_with": [
+        [
+          "Amanita parcivolvata",
+          2
+        ],
+        [
+          "Amanita flavoconia",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Chlorophyllum molybdites",
+      "test_images": 10,
+      "top1": 0.6000000238418579,
+      "in_top3": 0.800000011920929,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 10,
+      "confused_with": [
+        [
+          "Leucocoprinus leucothites",
+          2
+        ],
+        [
+          "Macropsalliota americana",
+          1
+        ],
+        [
+          "Montagnea arenaria",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Omphalotus illudens",
+      "test_images": 5,
+      "top1": 0.800000011920929,
+      "in_top3": 1.0,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 5,
+      "confused_with": [
+        [
+          "Agrocybe pediades",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Gyromitra esculenta",
+      "test_images": 5,
+      "top1": 0.800000011920929,
+      "in_top3": 0.800000011920929,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 4,
+      "confused_with": [
+        [
+          "Apiosporina morbosa",
+          1
+        ]
+      ],
+      "app_identified_wrong_with_location": 0
+    },
+    {
+      "name": "Lepiota subincarnata",
+      "test_images": 0
+    }
+  ],
+  "production_eligibility": {
+    "eligible": false,
+    "reasons": [
+      "Model, backbone, dataset and derived-metadata rights have not been explicitly cleared for commercial release.",
+      "Taxus baccata: only 1 held-out photos; at least 3 are required.",
+      "Lepiota subincarnata: missing or invalid dangerous-taxon test counts."
+    ],
+    "dangerous_taxa_under_sampled": [
+      {
+        "name": "Taxus baccata",
+        "test_images": 1
+      }
+    ],
+    "dangerous_taxa_wrong_answers": [],
+    "test_modes": [
+      "with_location",
+      "without_location"
+    ],
+    "min_dangerous_test_images": 3,
+    "license_reviewed": false
+  },
+  "reused_bundle": "/home/runner/work/Genesis-command-headquarters/Genesis-command-headquarters/previous-bundle",
+  "artifacts": {
+    "species.tflite": {
+      "bytes": 103868188,
+      "sha256": "ea9997fb474c70ae81377197e8a1fce86be0aa59d8a32bbf333c8851e6fba07f"
+    },
+    "gate.tflite": {
+      "bytes": 6207588,
+      "sha256": "109700b68d895eb8932f23e0d5b4a9a4a3093ec0c18fc8c12fa7e78506bfe0b7"
+    },
+    "labels.tsv": {
+      "bytes": 251496,
+      "sha256": "b84964ded36191b59941d64011ca7fd26e62d1caea17f6508bf24e1c81d35170"
+    },
+    "model.properties": {
+      "bytes": 2541,
+      "sha256": "e631107255588e8b4f2635546748fc4456b9df269c7a5f9d55f83c27e5944d9f"
+    },
+    "geo_prior.bin": {
+      "bytes": 771642,
+      "sha256": "554c78bce083f1f53637f028711f1e36643c7c0904445856f431063059999d02"
+    }
+  }
+}

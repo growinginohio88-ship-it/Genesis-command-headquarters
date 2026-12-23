@@ -1,0 +1,50 @@
+{
+  "store": "private Plant Recon photo store; photographs not copied into the repository",
+  "manifests": 45,
+  "manifest_rows": 30719,
+  "unique_candidates_with_original": 28071,
+  "skipped": {
+    "duplicate_sha256": 2648
+  },
+  "taxa_with_verified_candidates": 268,
+  "totals": {
+    "verified_candidates": 7698,
+    "general_review_pending": 7430,
+    "specialist_queue": 268
+  },
+  "invalid": {
+    "checksum_mismatch": 20373
+  },
+  "mismatch_reconfirmation": {
+    "rechecked": 20373,
+    "reconfirmed_mismatch": 20373,
+    "rehash_now_ok": 0,
+    "jpeg_signature": 20373
+  },
+  "licenses_of_checksum_verified_files": {
+    "CC-BY-4.0": 5517,
+    "CC-BY-2.0": 1947,
+    "public-domain": 234
+  },
+  "licenses_of_checksum_mismatches": {
+    "CC0-1.0": 652,
+    "CC-BY-4.0": 19721
+  },
+  "runs_with_all_checksums_matching": [
+    "commons",
+    "commons2",
+    "commons4",
+    "gbif"
+  ],
+  "quality": {
+    "nonzero_byte": 7698,
+    "checksum_mismatch": 20373,
+    "min_bytes": 16714,
+    "max_bytes": 12580616,
+    "median_bytes": 1823347
+  },
+  "review_decisions_present": false,
+  "reference_image_rows_in_shipping_catalog": 0,
+  "shipping_approved": false,
+  "note": "General review is not final commercial-rights, specialist, training or release approval. No reference photographs were promoted to the encyclopedia."
+}

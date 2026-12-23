@@ -1,0 +1,40 @@
+{
+  "source_sha256": "76b93e18c0323edc33bb0963fa333bfa1c95eab8e834631d880e2d8c5989ce1b",
+  "output_sha256": "da032d2b6c7c48e7afb50a2acf5c0d24e29f2578a1b7f9732563b7fcddc468c5",
+  "source_bytes": 60395520,
+  "output_bytes": 51191808,
+  "bytes_saved": 9203712,
+  "page_size": 8192,
+  "species": 61506,
+  "taxon": 67049,
+  "taxon_name": 90912,
+  "profile_text": 61511,
+  "safety": 13,
+  "reference_image": 0,
+  "search": {
+    "exact_red_maple": {
+      "rows": 1,
+      "sha256": "cd0d799bbad30b3407c396ad58cf6ccdbf1bd6ec640e049f619f05375b927ad4"
+    },
+    "fts_maple": {
+      "rows": 25,
+      "sha256": "c3e2b1c29ee60ab14c607fc03799614d5e4c0d2d1b1a3e93ac2aa6e2dafbef01"
+    },
+    "fts_acer": {
+      "rows": 40,
+      "sha256": "069ed8f1e35eea0545d1f283cf4e3a7a06729a58eb6e4e0cb9e5b45458a3c56d"
+    },
+    "trees": {
+      "rows": 9970,
+      "sha256": "9eb1f051710a5371850ad637f0cbf7d6a24ee0d6cc5e6a8b9051a1a25a411f51"
+    },
+    "profile_acer_rubrum": {
+      "rows": 1,
+      "sha256": "a74a62cd3f2ece037a31e1adc771693cbd06c401e11b531b6028b1394423d6d9"
+    }
+  },
+  "integrity_check": "ok",
+  "foreign_key_violations": 0,
+  "logical_content_unchanged": true,
+  "search_results_unchanged": true
+}

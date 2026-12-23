@@ -97,4 +97,20 @@ object SupportFusion {
     }
 
     fun isValid(p: FloatArray): Boolean = p.all { it.isFinite() && it in 0f..1f } && abs(p.sum() - 1f) <= 0.01f
+
+    /** Index of the highest-scoring taxon label, ignoring unsupported and non-plant classes. */
+    fun topTaxonIndex(scores: FloatArray, map: com.genesisentertainment.botanical.taxonomy.LabelMap): Int? {
+        var best = -1
+        var bestScore = -1f
+        for (e in map.entries) {
+            if (e.target is com.genesisentertainment.botanical.taxonomy.LabelTarget.TaxonLabel && scores[e.index] > bestScore) {
+                bestScore = scores[e.index]
+                best = e.index
+            }
+        }
+        return best.takeIf { it >= 0 }
+    }
+
+    fun topTaxaAgree(main: FloatArray, support: FloatArray, map: com.genesisentertainment.botanical.taxonomy.LabelMap): Boolean =
+        topTaxonIndex(main, map) != null && topTaxonIndex(main, map) == topTaxonIndex(support, map)
 }

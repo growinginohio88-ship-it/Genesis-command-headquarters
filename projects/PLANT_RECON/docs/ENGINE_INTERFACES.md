@@ -22,7 +22,7 @@ values, never nulls or empty lists that could pass for an answer.
 2. Unsupported-class mass beats every plant label → `Unsupported`.
 3. Species-rank top score ≥ `identifyMinScore` and margin ≥ `identifyMinMargin` → `Identified`
    (`CLOSE_MATCH` if ≥ `closeMatchMinScore`). Alternatives are those ≥ `possibilityMinScore`, at most 3.
-4. Summed score per genus, then per family, ≥ `groupMinScore` → `GroupLevel` (only when the evidence supports it).
+4. Summed score per genus, then per family, ≥ `groupMinScore`, with a runner-up group margin ≥ `groupMinMargin`, a leading species in that group ≥ `groupMinTopScore`, and unknown (unsupported + non-plant) mass ≤ `groupMaxUnknownMass` and below the group mass → `GroupLevel` (only when the evidence supports it). Missing keys keep the historical defaults (`groupMinMargin=0`, `groupMinTopScore=0`, `groupMaxUnknownMass=1`).
 5. Otherwise → `Inconclusive` with at most 3 possibilities. These are explicitly not an identification.
 
 **Quick Scan** uses one photo. **Deep Scan** is a genuine second pass over 2–5 photos:
@@ -36,7 +36,7 @@ A photo that fails the quality check is never sent to the model (`InsufficientEv
 
 **Location prior (optional).** Used only when the user switches on "Use my approximate location".
 - The app asks for `ACCESS_COARSE_LOCATION` at that moment, takes one recent fix (no background use) and rounds it to 0.1°. The position stays on the device and is never stored.
-- The engine reweights scores by whether each species has been recorded in the surrounding 2° grid cells. The data comes from all research-grade North American iNaturalist observations: a species needs at least 2 records in the 3×3-cell neighbourhood.
+- The engine reweights scores by whether each species has been recorded in the surrounding 2° grid cells. The data comes from train-split research-grade North American iNaturalist observations only; validation and test observers are excluded. A species needs at least 2 records in the 3×3-cell neighbourhood.
 - An unrecorded species is down-weighted by `geo.epsilon`, chosen on validation, and never removed.
 - The thresholds in the manifest are the stricter of those calibrated with and without location, so turning location on cannot loosen any safety threshold.
 - The binary format (`PRGEO1`) is validated against the label map. Tampering or a mismatch makes the model unavailable rather than silently ignoring the prior.

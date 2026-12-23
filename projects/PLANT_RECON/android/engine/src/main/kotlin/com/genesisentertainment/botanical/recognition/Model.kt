@@ -26,13 +26,19 @@ data class AbstentionThresholds(
     val nonPlantRejectScore: Float,
     val possibilityMinScore: Float,
     val deepScanMinImages: Int,
+    val groupMinMargin: Float = 0f,
+    val groupMinTopScore: Float = 0f,
+    val groupMaxUnknownMass: Float = 1f,
 ) {
     init {
         for ((name, v) in listOf(
             "identifyMinScore" to identifyMinScore, "identifyMinMargin" to identifyMinMargin,
-            "closeMatchMinScore" to closeMatchMinScore, "groupMinScore" to groupMinScore,
+            "closeMatchMinScore" to closeMatchMinScore,
             "nonPlantRejectScore" to nonPlantRejectScore, "possibilityMinScore" to possibilityMinScore,
+            "groupMinMargin" to groupMinMargin, "groupMinTopScore" to groupMinTopScore,
+            "groupMaxUnknownMass" to groupMaxUnknownMass,
         )) require(v in 0f..1f) { "$name must be within 0..1" }
+        require(groupMinScore in 0f..1.01f) { "groupMinScore must be within 0..1.01" }
         require(closeMatchMinScore >= identifyMinScore) { "closeMatchMinScore must be >= identifyMinScore" }
         require(deepScanMinImages >= 2) { "Deep Scan needs at least two images" }
     }
@@ -77,6 +83,10 @@ data class ModelManifest(
                 ?: throw IllegalArgumentException("model manifest missing '$key'")
             fun i(key: String): Int = s(key).toIntOrNull() ?: throw IllegalArgumentException("'$key' must be an integer")
             fun f(key: String): Float = s(key).toFloatOrNull() ?: throw IllegalArgumentException("'$key' must be a number")
+            fun optF(key: String, default: Float): Float {
+                val raw = p.getProperty(key)?.trim()?.takeIf { it.isNotEmpty() } ?: return default
+                return raw.toFloatOrNull() ?: throw IllegalArgumentException("'$key' must be a number")
+            }
             val sha = Regex("^[0-9a-f]{64}$")
             val manifest = ModelManifest(
                 modelId = s("model.id"),
@@ -103,6 +113,9 @@ data class ModelManifest(
                     nonPlantRejectScore = f("threshold.nonPlantRejectScore"),
                     possibilityMinScore = f("threshold.possibilityMinScore"),
                     deepScanMinImages = i("threshold.deepScanMinImages"),
+                    groupMinMargin = optF("threshold.groupMinMargin", 0f),
+                    groupMinTopScore = optF("threshold.groupMinTopScore", 0f),
+                    groupMaxUnknownMass = optF("threshold.groupMaxUnknownMass", 1f),
                 ),
                 thresholdEvidence = s("threshold.evidence"),
                 synthetic = s("synthetic").toBooleanStrict(),

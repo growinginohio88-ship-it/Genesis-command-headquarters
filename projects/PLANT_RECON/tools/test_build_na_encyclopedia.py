@@ -29,7 +29,8 @@ class HazardOverlay(unittest.TestCase):
     def test_exact_catalog_match_and_preserved_safety(self):
         with tempfile.TemporaryDirectory() as tmp:
             db, _ = b.sample.build(tmp)
-            with sqlite3.connect(db) as con:
+            con = sqlite3.connect(db)
+            try:
                 con.execute("PRAGMA foreign_keys=ON")
                 con.executemany("INSERT INTO taxon VALUES (?,?,?,?,?,?,?,?,?)", [
                     ("test_kalmia", "Kalmia", None, "genus", "plantae", None, None, "encyclopedia_only", "source_cited_unreviewed"),
@@ -48,4 +49,7 @@ class HazardOverlay(unittest.TestCase):
                 count = con.execute("SELECT COUNT(*) FROM hazard").fetchone()
                 b.apply_hazards(con)
                 self.assertEqual(count, con.execute("SELECT COUNT(*) FROM hazard").fetchone())
+                con.commit()
+            finally:
+                con.close()
 if __name__=="__main__": unittest.main()

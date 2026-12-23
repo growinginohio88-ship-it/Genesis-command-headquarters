@@ -7,9 +7,11 @@ import com.genesisentertainment.botanical.evidence.Organ
 import com.genesisentertainment.botanical.evidence.RgbImage
 import com.genesisentertainment.botanical.recognition.BotanicalRecognizer
 import com.genesisentertainment.botanical.recognition.EngineRecognizer
+import com.genesisentertainment.botanical.recognition.GuardedRecognizer
 import com.genesisentertainment.botanical.recognition.ModelLoadResult
 import com.genesisentertainment.botanical.recognition.ModelLoader
 import com.genesisentertainment.botanical.recognition.RecognitionOutcome
+import com.genesisentertainment.botanical.recognition.ReconGuard
 import com.genesisentertainment.botanical.recognition.UnavailableReason
 import com.genesisentertainment.botanical.safety.SafetyAdvisor
 import com.genesisentertainment.botanical.taxonomy.InMemoryTaxonomy
@@ -58,7 +60,10 @@ class AppContainer(context: Context) {
             )
         } else {
             ResearchModelProvider.create(app, d)
-                ?: EngineRecognizer.create(ModelLoader.load(AssetModelSource(app.assets), d, ready.info, LiteRtRuntime.FACTORY), d, d)
+                ?: GuardedRecognizer(
+                    EngineRecognizer.create(ModelLoader.load(AssetModelSource(app.assets), d, ready.info, LiteRtRuntime.FACTORY), d, d),
+                    ReconGuard(d, d),
+                )
         }
     }
 

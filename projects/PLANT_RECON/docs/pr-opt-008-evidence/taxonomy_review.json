@@ -1,0 +1,53 @@
+{
+  "species": 61506,
+  "species_plantae": 61504,
+  "species_fungi": 2,
+  "fungal_taxa": [
+    {"taxon_id": "amanitaceae", "scientific_name": "Amanitaceae", "rank": "family"},
+    {"taxon_id": "parmeliaceae", "scientific_name": "Parmeliaceae", "rank": "family"},
+    {"taxon_id": "amanita", "scientific_name": "Amanita", "rank": "genus"},
+    {"taxon_id": "flavoparmelia", "scientific_name": "Flavoparmelia", "rank": "genus"},
+    {"taxon_id": "amanita_phalloides", "scientific_name": "Amanita phalloides", "rank": "species"},
+    {"taxon_id": "flavoparmelia_caperata", "scientific_name": "Flavoparmelia caperata", "rank": "species"}
+  ],
+  "encyclopedia_coverage_is_not_recognition_coverage": true,
+  "taxon_coverage_values": {"encyclopedia_only": 67049},
+  "hazard_overlay_unmatched": [
+    {"name": "Toxicodendron rydbergii", "rank": "species", "reason": "absent_from_catalog", "note": "Other Toxicodendron species are present, including T. radicans, T. diversilobum, T. pubescens, T. striatum, T. succedaneum and T. vernix. Those names are not substitutes."},
+    {"name": "Galerina", "rank": "genus", "reason": "absent_from_catalog"},
+    {"name": "Lepiota", "rank": "genus", "reason": "absent_from_catalog"},
+    {"name": "Gyromitra", "rank": "genus", "reason": "absent_from_catalog"},
+    {"name": "Chlorophyllum molybdites", "rank": "species", "reason": "absent_from_catalog"},
+    {"name": "Omphalotus", "rank": "genus", "reason": "absent_from_catalog"}
+  ],
+  "hazard_overlay_resolved": [
+    {"registry_name": "Atropa belladonna", "accepted_name": "Atropa bella-donna", "taxon_id": "atropa_bella_donna", "method": "verified_alias"}
+  ],
+  "recognition_taxa_missing_from_encyclopedia": [
+    {"name": "Lepiota subincarnata", "reason": "absent_from_catalog"}
+  ],
+  "wcvp_unresolved_crosswalk": {
+    "source": "G:/My Drive/Plant Recon - Private Photo Store/inventory_wcvp_2026-12-19/PR_CT_02_Unresolved_Crosswalk_Queue_2026-12-19.csv",
+    "rows": 10116,
+    "reasons": {
+      "no resolved accepted nonhybrid species": 7979,
+      "No exact genus + specific-epithet match in this WCVP snapshot; may be synonymy, authority, hybrid or taxonomic-concept difference. Not automatically a missing species.": 2137
+    },
+    "ranks": {
+      "Genus": 5240,
+      "Species": 2608,
+      "species": 2137,
+      "Variety": 66,
+      "Subspecies": 20,
+      "Form": 19,
+      "nothovar.": 14,
+      "nothosubsp.": 9,
+      "nothof.": 2,
+      "modif.": 1
+    },
+    "resolution_status": {
+      "open": 10116
+    },
+    "note": "These rows were not auto-resolved. Unresolved names were not added to the encyclopedia."
+  }
+}

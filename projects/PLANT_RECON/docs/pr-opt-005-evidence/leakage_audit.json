@@ -1,0 +1,39 @@
+{
+  "images": 711648,
+  "observer_split_violations": 0,
+  "duplicate_photo_ids": 30,
+  "duplicate_photo_ids_cross_split": 0,
+  "duplicate_photo_ids_within_split": 30,
+  "observation_uuid_split_violations": 0,
+  "target_images_missing_location": 0,
+  "train_target_images": 574152,
+  "all_target_images": 671458,
+  "geo_counts_observations": 734894,
+  "geo_counts_taxa": 5013,
+  "geo_counts_exceed_train_target_images": true,
+  "observer_split_examples": [],
+  "duplicate_photo_examples": [
+    "129625148",
+    "142166101",
+    "150015678",
+    "152854931",
+    "159315113",
+    "166122997",
+    "166169329",
+    "170589582"
+  ],
+  "duplicate_photo_cross_split_examples": [],
+  "duplicate_photo_within_split_examples": [
+    "129625148",
+    "142166101",
+    "150015678",
+    "152854931",
+    "159315113",
+    "166122997",
+    "166169329",
+    "170589582"
+  ],
+  "observation_span_examples": [],
+  "image_and_observer_clean": true,
+  "pass": false
+}

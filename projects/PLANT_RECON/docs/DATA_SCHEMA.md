@@ -57,6 +57,9 @@ All taxa are `encyclopedia_only`, because no validated recognition model exists 
 - **Safety net.** If a species has no safety row but an ancestor genus or family has documented hazards, the app shows a group-hazard warning (`SafetyAdvisor`).
 - **Tests.** `data/tests/test_content_db.py` covers the build.
 
+## North American encyclopedia storage (PR-OPT-008)
+The complete 61,506-species catalog keeps schema v1 query contracts. The shipping debug/release encyclopedia uses a compact physical layout: FTS4 external content over `taxon_name`, `WITHOUT ROWID` on `profile_text`, `trait`, `distribution` and `taxon_category`, and 8192-byte pages. The 13-species sample database is unchanged. Unreviewed hazard-overlay rows are not stored in the shipping catalog.
+
 ## Search
 - Name lookup: FTS4 prefix match over all names, including synonyms (for example "lycopersicon" → tomato).
 - Compound queries: `EXISTS` filters per structured facet, combined with AND.

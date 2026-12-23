@@ -65,6 +65,15 @@ jobs:
           python3 -I training/test_release_gate.py
           python3 -I tools/test_release_model_policy.py
           python3 tools/test_build_na_encyclopedia.py
+          python3 tools/test_optimize_catalog_db.py
+          python3 -I tools/test_size_report.py
+          python3 -m pip install --quiet "ai-edge-quantizer==0.9.0" "ai-edge-litert==2.2.0" numpy pillow psutil
+          python3 -I training/test_decision_engine.py
+          python3 -I training/test_leakage_audit.py
+          python3 -I data/tests/test_apply_catalog_hazards.py
+          python3 -I training/test_evaluate_guard_joint.py
+          python3 -I training/test_collect_dangerous_holdout.py
+          python3 -I training/test_compression_recipe.py
 
       - name: Audit expanded safety on full catalog copy
         run: |
@@ -92,6 +101,7 @@ jobs:
           fi
           python3 -I -c "import sys; sys.path.insert(0,'data'); import build_sample_db as b; a=b.logical_dump('/tmp/dbcheck/plant_recon_content.db'); c=b.logical_dump('android/app/src/main/assets/db/plant_recon_content.db'); print(a, c); sys.exit(a!=c)"
           python3 -I -c "import hashlib,pathlib; p=pathlib.Path('android/app/src/main/assets/db'); props=dict(line.split('=',1) for line in (p/'db.properties').read_text().splitlines() if '=' in line); actual=hashlib.sha256((p/'plant_recon_content.db').read_bytes()).hexdigest(); assert props.get('db.sha256') == actual, 'db.properties checksum does not match bundled database'"
+          python3 -I -c "import hashlib,pathlib,sqlite3; p=pathlib.Path('android/app/src/debug/assets/db'); props=dict(line.split('=',1) for line in (p/'db.properties').read_text().splitlines() if '=' in line); actual=hashlib.sha256((p/'plant_recon_content.db').read_bytes()).hexdigest(); assert props.get('db.sha256') == actual, 'debug db.properties checksum does not match bundled encyclopedia'; con=sqlite3.connect(p/'plant_recon_content.db'); species=con.execute(\"SELECT COUNT(*) FROM taxon WHERE rank='species'\").fetchone()[0]; safety=con.execute('SELECT COUNT(*) FROM safety').fetchone()[0]; images=con.execute('SELECT COUNT(*) FROM reference_image').fetchone()[0]; con.close(); assert species==61506, species; assert safety==13, safety; assert images==0, images"
 
       - name: Verify Android SDK
         run: |

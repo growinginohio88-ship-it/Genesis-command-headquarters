@@ -20,6 +20,7 @@ import json
 import math
 import os
 import re
+import shutil
 import sys
 import time
 
@@ -30,7 +31,10 @@ import torch.nn.functional as F
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import audit_leakage  # noqa: E402
+import decision_engine  # noqa: E402
 import embed_shard  # noqa: E402
+import geo_presence  # noqa: E402
 import release_gate  # noqa: E402
 
 GATE_CLASSES = ["PLANT", "FUNGUS_OR_LICHEN", "NON_TARGET", "UNKNOWN"]
@@ -144,174 +148,42 @@ def probs(head, x, batch=8192):
 
 
 # ----------------------------------------------------------------------- app decision simulation
+def _arr(x):
+    if torch.is_tensor(x):
+        return x.detach().cpu().numpy()
+    return np.asarray(x)
+
+
 def gate_kind(gp, minimum, margin):
     """Mirror LoadedOrganismGate.classify (4 ordered softmax classes)."""
-    s, i = gp.sort(1, descending=True)
-    ok = (s[:, 0] >= minimum) & (s[:, 0] - s[:, 1] >= margin)
-    return torch.where(ok, i[:, 0], torch.full_like(i[:, 0], 3))
+    return torch.from_numpy(decision_engine.gate_kind(_arr(gp), minimum, margin))
 
 
 def simulate(P, gk, th, n, genus_of, family_of, kingdom_of, use_gate=True):
-    if len(P) > 2048:
-        parts = [simulate(P[i:i+2048], gk[i:i+2048], th, n, genus_of, family_of, kingdom_of, use_gate)
-                 for i in range(0, len(P), 2048)]
-        return torch.cat([p[0] for p in parts]), torch.cat([p[1] for p in parts])
-    """Mirror EngineRecognizer.quickScan + AbstentionPolicy. Returns (kind, species_or_group index) per row.
-    kind: 0 identified, 1 genus, 2 family, 3 inconclusive, 4 not-a-plant, 5 unsupported."""
-    m = P.shape[0]
-    kind = torch.full((m,), 3, dtype=torch.long)
-    pick = torch.full((m,), -1, dtype=torch.long)
-    sp = P[:, :n]
-    top2 = sp.topk(2, dim=1)
-    top, topi, second_sp = top2.values[:, 0], top2.indices[:, 0], top2.values[:, 1]
-    uns, nonp = P[:, n], P[:, n + 1]
-    undecided = torch.ones(m, dtype=torch.bool)
-    if use_gate:
-        rej_np = gk == 2
-        rej_unk = gk == 3
-        kind[rej_np] = 4
-        undecided &= ~(rej_np | rej_unk)
-    r = undecided & (nonp >= th["nonPlantRejectScore"]) & (nonp >= top)
-    kind[r] = 4; undecided &= ~r
-    r = undecided & (uns > top) & (uns >= th["possibilityMinScore"])
-    kind[r] = 5; undecided &= ~r
-    r = undecided & (nonp + uns >= top) & (nonp + uns >= th["possibilityMinScore"])
-    kind[r] = 3; undecided &= ~r
-    second = torch.maximum(second_sp, torch.maximum(nonp, uns))
-    r = undecided & (top >= th["identifyMinScore"]) & (top - second >= th["identifyMinMargin"])
-    kind[r] = 0; pick[r] = topi[r]; undecided &= ~r
-    for level, mapping in ((1, genus_of), (2, family_of)):
-        if not undecided.any():
-            break
-        g = torch.zeros(m, int(mapping.max()) + 1).index_add_(1, mapping, sp)
-        gs, gi = g.max(1)
-        r = undecided & (gs >= th["groupMinScore"])
-        kind[r] = level; pick[r] = gi[r]; undecided &= ~r
-    if use_gate:  # kingdom check: identified/group must agree with the gate's kingdom
-        k_pred = torch.where(kind == 0, kingdom_of[pick.clamp(min=0)], torch.full_like(kind, -1))
-        bad = (kind == 0) & (k_pred != gk)
-        grp = (kind == 1) | (kind == 2)
-        bad |= grp & (kingdom_of[topi] != gk)  # group answers must agree with the gate's kingdom too
-        kind[bad] = 3; pick[bad] = -1
-    return kind, pick
+    kind, pick = decision_engine.simulate(
+        _arr(P), _arr(gk), th, n, _arr(genus_of), _arr(family_of), _arr(kingdom_of), use_gate)
+    return torch.from_numpy(np.asarray(kind)), torch.from_numpy(np.asarray(pick))
 
 
 def outcome_metrics(kind, pick, y, n, genus_of, family_of, role):
-    tgt = torch.from_numpy(role == "target")
-    unk = torch.from_numpy(role == "unsupported")
-    nonp = torch.from_numpy(role == "nonplant")
-    yt = torch.from_numpy(y)
-    ident = kind == 0
-    correct = ident & tgt & (pick == yt)
-    wrong_t = ident & tgt & (pick != yt)
-    gen = kind == 1
-    fam = kind == 2
-    ycl = yt.clamp(max=n - 1)
-    gen_ok = gen & tgt & (pick == genus_of[ycl])
-    fam_ok = fam & tgt & (pick == family_of[ycl])
-    T = int(tgt.sum())
-    ident_any = int((ident & tgt).sum())
-    d = {
-        "target_images": T,
-        "species_answered": ident_any, "species_correct": int(correct.sum()), "species_wrong": int(wrong_t.sum()),
-        "species_precision": float(correct.sum()) / max(1, ident_any),
-        "species_coverage": ident_any / max(1, T),
-        "genus_answered": int((gen & tgt).sum()), "genus_correct": int(gen_ok.sum()),
-        "family_answered": int((fam & tgt).sum()), "family_correct": int(fam_ok.sum()),
-        "target_abstained": int(((kind >= 3) & tgt).sum()),
-        "unsupported_images": int(unk.sum()), "unsupported_species_accepted": int((ident & unk).sum()),
-        "unsupported_group_accepted": int(((gen | fam) & unk).sum()),
-        "nonplant_images": int(nonp.sum()), "nonplant_species_accepted": int((ident & nonp).sum()),
-        "nonplant_group_accepted": int(((gen | fam) & nonp).sum()),
-        "nonplant_rejected": int(((kind == 4) & nonp).sum()),
-    }
-    d["any_answer_precision"] = (d["species_correct"] + d["genus_correct"] + d["family_correct"]) / max(
-        1, d["species_answered"] + d["genus_answered"] + d["family_answered"])
-    d["unsupported_false_accept_rate"] = (d["unsupported_species_accepted"] + d["unsupported_group_accepted"]) / max(1, d["unsupported_images"])
-    d["nonplant_false_accept_rate"] = (d["nonplant_species_accepted"] + d["nonplant_group_accepted"]) / max(1, d["nonplant_images"])
-    return d
+    return decision_engine.outcome_metrics(_arr(kind), _arr(pick), y, n, _arr(genus_of), _arr(family_of), role)
 
 
-def calibrate(P, gk, y, n, genus_of, family_of, kingdom_of, role, target_precision, max_unknown_fa, max_nonplant_fa):
-    best = None
-    base = dict(nonPlantRejectScore=0.5, possibilityMinScore=0.05, groupMinScore=0.99)
-    for idm in [x / 100 for x in range(30, 96, 5)]:
-        for mg in (0.0, 0.05, 0.1, 0.2, 0.3):
-            th = dict(base, identifyMinScore=idm, identifyMinMargin=mg)
-            k, p = simulate(P, gk, th, n, genus_of, family_of, kingdom_of)
-            met = outcome_metrics(k, p, y, n, genus_of, family_of, role)
-            ok = (met["species_precision"] >= target_precision and
-                  met["unsupported_species_accepted"] / max(1, met["unsupported_images"]) <= max_unknown_fa and
-                  met["nonplant_species_accepted"] / max(1, met["nonplant_images"]) <= max_nonplant_fa)
-            if ok and (best is None or met["species_coverage"] > best[1]["species_coverage"]):
-                best = (th, met)
-    if best is None:  # never silently loosen: fall back to the strictest grid point and flag it
-        print("WARNING: no threshold met the precision target on validation; using strictest settings", flush=True)
-        best = (dict(base, identifyMinScore=0.95, identifyMinMargin=0.3, targetMet=False), None)
-    th = dict(best[0])
-    met_flag = th.pop("targetMet", True)
-    # close-match: smallest score whose identified answers reach 98% precision on val
-    th["closeMatchMinScore"] = th["identifyMinScore"]
-    for cm in [x / 100 for x in range(int(th["identifyMinScore"] * 100), 100, 2)]:
-        k, p = simulate(P, gk, dict(th, identifyMinScore=cm), n, genus_of, family_of, kingdom_of)
-        met = outcome_metrics(k, p, y, n, genus_of, family_of, role)
-        if met["species_answered"] >= 50 and met["species_precision"] >= 0.98:
-            th["closeMatchMinScore"] = cm
-            break
-    else:
-        th["closeMatchMinScore"] = 0.99
-    # genus/family fallback: lowest group threshold keeping group precision >= target on val
-    for gm in [x / 100 for x in range(50, 100, 2)]:
-        k, p = simulate(P, gk, dict(th, groupMinScore=gm), n, genus_of, family_of, kingdom_of)
-        met = outcome_metrics(k, p, y, n, genus_of, family_of, role)
-        ga = met["genus_answered"] + met["family_answered"]
-        gc = met["genus_correct"] + met["family_correct"]
-        if ga == 0 or gc / ga >= target_precision:
-            th["groupMinScore"] = gm
-            break
-    else:
-        th["groupMinScore"] = 0.99
-    th["targetMetOnValidation"] = met_flag
-    return th
+def calibrate(P, gk, y, n, genus_of, family_of, kingdom_of, role, target_precision, max_unknown_fa, max_nonplant_fa,
+              dangerous_labels=None):
+    return decision_engine.calibrate(
+        _arr(P), _arr(gk), y, n, _arr(genus_of), _arr(family_of), _arr(kingdom_of), role,
+        target_precision, max_unknown_fa, max_nonplant_fa, dangerous_labels=dangerous_labels)
 
 
 # ------------------------------------------------------------------------------------ geo prior
-CELL_DEG = 2.0
-ROWS = int(180 / CELL_DEG)
-COLS = int(360 / CELL_DEG)
-
-
-def cell_of(lat, lon):
-    row = min(ROWS - 1, max(0, int((lat + 90.0) // CELL_DEG)))
-    col = min(COLS - 1, max(0, int((lon + 180.0) // CELL_DEG)))
-    return row * COLS + col
-
-
-def build_presence(manifest, classes, min_count=2):
-    """Per class: set of cells whose 3x3 neighbourhood holds >= min_count licensed photo observations.
-    min_count >= 2 means a single (possibly held-out) observation cannot create presence by itself."""
-    path = os.path.join(manifest, "geo_counts.csv")
-    if not os.path.exists(path):
-        return None
-    cls_index = {c["taxon_id"]: int(c["class_index"]) for c in classes}
-    counts = collections.defaultdict(collections.Counter)
-    for r in csv.DictReader(open(path)):
-        ci = cls_index.get(r["taxon_id"])
-        if ci is not None:
-            counts[ci][int(r["cell"])] += int(r["observations"])
-    presence = []
-    for ci in range(len(classes)):
-        hood = collections.Counter()
-        for cell, n in counts[ci].items():
-            row, col = divmod(cell, COLS)
-            for dr in (-1, 0, 1):
-                neighbour_row = row + dr
-                if not 0 <= neighbour_row < ROWS:
-                    continue
-                for dc in (-1, 0, 1):
-                    hood[neighbour_row * COLS + (col + dc) % COLS] += n
-        presence.append(sorted(c for c, n in hood.items() if n >= min_count and c >= 0))
-    return presence
+CELL_DEG = geo_presence.CELL_DEG
+ROWS = geo_presence.ROWS
+COLS = geo_presence.COLS
+cell_of = geo_presence.cell_of
+build_presence = geo_presence.build_presence
+build_presence_from_geo_counts = geo_presence.build_presence_from_geo_counts
+train_presence_counts = geo_presence.train_presence_counts
 
 
 def geo_weights(presence, cells, n, eps):
@@ -471,6 +343,47 @@ class Lite:
         return self.it.get_tensor(self.o["index"])
 
 
+def _rewrite_recalibrated_bundle(a, report, th, gate_th, eligibility, app_test, va, te, geo_eps, presence):
+    """Reuse exported TFLite files and rewrite decision thresholds / geo prior only."""
+    src = a.reuse_bundle
+    for name in ("species.tflite", "gate.tflite", "labels.tsv"):
+        shutil.copy2(os.path.join(src, name), os.path.join(a.out, name))
+    props = {}
+    with open(os.path.join(src, "model.properties")) as f:
+        for line in f:
+            if "=" in line:
+                k, v = line.rstrip("\n").split("=", 1)
+                props[k] = v
+    evidence = (f"Validation precision target met: {bool(th.get('targetMetOnValidation', False))}; "
+                f"validation split {int(va.sum())} images; held-out test split {int(te.sum())} images: "
+                f"species precision {app_test['species_precision']:.3f}, coverage {app_test['species_coverage']:.3f}. "
+                f"Production eligible: {eligibility['eligible']}. See eval_report.json")
+    props["threshold.evidence"] = evidence
+    props["production.eligible"] = str(eligibility["eligible"]).lower()
+    props["production.license_reviewed"] = str(a.license_reviewed).lower()
+    props["production.reasons"] = " | ".join(eligibility["reasons"]) if eligibility["reasons"] else "All release gates passed"
+    for k, v in th.items():
+        if k not in ("targetMetOnValidation", "selectionPrecision"):
+            props[f"threshold.{k}"] = f"{v:.2f}" if isinstance(v, float) else v
+    props["gate.minimum"] = f"{gate_th['minimum']:.2f}"
+    props["gate.margin"] = f"{gate_th['margin']:.2f}"
+    props["model.sha256"] = sha256(os.path.join(a.out, "species.tflite"))
+    props["gate.sha256"] = sha256(os.path.join(a.out, "gate.tflite"))
+    props["labels.sha256"] = sha256(os.path.join(a.out, "labels.tsv"))
+    geo_path = os.path.join(a.out, "geo_prior.bin")
+    if presence and geo_eps is not None and geo_eps < 1.0 and os.path.isfile(geo_path):
+        props.update({"geo.file": "geo_prior.bin", "geo.sha256": sha256(geo_path), "geo.cellDegrees": f"{CELL_DEG}",
+                      "geo.epsilon": f"{geo_eps}",
+                      "geo.evidence": "Presence map from train-split research-grade NA observations; validation and test observers excluded"})
+    with open(os.path.join(a.out, "model.properties"), "w", newline="\n") as f:
+        for k, v in props.items():
+            f.write(f"{k}={v}\n")
+    report["reused_bundle"] = os.path.abspath(src)
+    report["artifacts"] = {f: {"bytes": os.path.getsize(os.path.join(a.out, f)), "sha256": sha256(os.path.join(a.out, f))}
+                           for f in ("species.tflite", "gate.tflite", "labels.tsv", "model.properties", "geo_prior.bin")
+                           if os.path.exists(os.path.join(a.out, f))}
+
+
 # ----------------------------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser()
@@ -490,8 +403,9 @@ def main():
     ap.add_argument("--version", default="1.0.0")
     ap.add_argument("--feat-dropout", type=float, default=0.1)
     ap.add_argument("--feat-noise", type=float, default=0.1)
-    ap.add_argument("--stage", choices=("all", "fit", "finish"), default="all")
+    ap.add_argument("--stage", choices=("all", "fit", "finish", "recalibrate"), default="all")
     ap.add_argument("--checkpoint", default="checkpoint")
+    ap.add_argument("--reuse-bundle", default="", help="existing research bundle whose TFLite files are reused during recalibration")
     a = ap.parse_args()
     if a.min_dangerous_test_images < 1:
         ap.error("--min-dangerous-test-images must be at least 1")
@@ -499,7 +413,7 @@ def main():
     torch.set_num_threads(os.cpu_count() or 4)
     report = collections.OrderedDict()
 
-    classes, images, idx, X, G, infos, aug = load(a.manifest, a.shards, include_aug=a.stage != "finish")
+    classes, images, idx, X, G, infos, aug = load(a.manifest, a.shards, include_aug=a.stage not in ("finish", "recalibrate"))
     n = len(classes)
     y, kingdom, split, role, true_taxon = labels_for(classes, images, idx)
     print(f"{len(idx):,} embedded images; {n} species classes", flush=True)
@@ -509,6 +423,7 @@ def main():
         "download_failures": int(sum(i["failed"] for i in infos)),
         "backbones": {k: infos[0][k] for k in ("species_backbone", "species_weights_sha256", "gate_backbone", "gate_weights_sha256")},
         "manifest_stats": json.load(open(os.path.join(a.manifest, "stats.json"))),
+        "leakage_audit": audit_leakage.audit_manifest(a.manifest),
     }
     tr, va, te = (split == "train"), (split == "val"), (split == "test")
 
@@ -519,18 +434,23 @@ def main():
     kingdom_of = torch.tensor([0 if c["kingdom"] == "plantae" else 1 for c in classes])
 
     # Bind checkpoints to the exact manifest and all embedding shard bytes.
-    fingerprint = hashlib.sha256()
-    for name in ("classes.csv", "images.csv", "stats.json", "geo_counts.csv"):
-        p = os.path.join(a.manifest, name)
-        if os.path.isfile(p):
-            fingerprint.update(name.encode()); fingerprint.update(sha256(p).encode())
-    for p in sorted(glob.glob(os.path.join(a.shards, "**", "shard_*.*"), recursive=True)):
-        fingerprint.update(os.path.basename(p).encode()); fingerprint.update(sha256(p).encode())
-    binding = fingerprint.hexdigest()
+    def _binding(include_geo):
+        fingerprint = hashlib.sha256()
+        names = ["classes.csv", "images.csv", "stats.json"] + (["geo_counts.csv"] if include_geo else [])
+        for name in names:
+            p = os.path.join(a.manifest, name)
+            if os.path.isfile(p):
+                fingerprint.update(name.encode()); fingerprint.update(sha256(p).encode())
+        for p in sorted(glob.glob(os.path.join(a.shards, "**", "shard_*.*"), recursive=True)):
+            fingerprint.update(os.path.basename(p).encode()); fingerprint.update(sha256(p).encode())
+        return fingerprint.hexdigest()
+    binding = _binding(True)
+    core_binding = _binding(False)
     checkpoint = os.path.join(a.checkpoint, "heads.pt")
-    if a.stage == "finish":
+    if a.stage in ("finish", "recalibrate"):
         state = torch.load(checkpoint, map_location="cpu", weights_only=True)
-        if state["binding"] != binding or state["version"] != a.version:
+        allowed = {binding} if a.stage == "finish" else {binding, core_binding}
+        if state["binding"] not in allowed or state["version"] != a.version:
             raise RuntimeError("Checkpoint does not match exact input artifacts/version")
         head = Head(X.shape[1], n + 2, np.zeros(X.shape[1], np.float32), np.ones(X.shape[1], np.float32))
         gate_head = Head(G.shape[1], 3, np.zeros(G.shape[1], np.float32), np.ones(G.shape[1], np.float32))
@@ -582,11 +502,11 @@ def main():
         return torch.cat(lg)
     GPva, GPte = gate_probs(G[va]), gate_probs(G[te])
     del X, G
-    if a.stage == "finish":
+    if a.stage in ("finish", "recalibrate"):
         del state
     gc.collect()
 
-    # gate thresholds: strictest minimum that keeps >= 98% of val plant/fungus photos passing with the right kingdom
+    # Provisional gate: strictest minimum that keeps >= 98% of val plant/fungus photos passing.
     gate_th = {"minimum": 0.5, "margin": 0.2}
     org = torch.from_numpy(kingdom[va] < 2)
     for mn in [x / 100 for x in range(95, 49, -5)]:
@@ -661,20 +581,35 @@ def main():
             "test_species_top5_with_location": float((t5g == yt[:, None]).any(1).float().mean()),
             "classes_with_presence": int(sum(1 for c in presence if c)),
             "mean_cells_per_class": float(np.mean([len(c) for c in presence])),
+            "presence_source": "train-split target images only",
         }
         print("geo prior", json.dumps(report["geo_prior"]), flush=True)
 
     # ---- calibrate on val, report on test
+    dangerous_labels = [int(c["class_index"]) for c in classes if c.get("forced") == "1"]
     th = calibrate(Pva, gk_va, y[va], n, genus_of, family_of, kingdom_of, role[va],
-                   a.target_precision, a.max_unknown_false_accept, a.max_nonplant_false_accept)
+                   a.target_precision, a.max_unknown_false_accept, a.max_nonplant_false_accept,
+                   dangerous_labels=dangerous_labels)
+    gate_th = decision_engine.calibrate_gate_rows(
+        _arr(GPva), _arr(Pva), y[va], n, _arr(genus_of), _arr(family_of), _arr(kingdom_of), kingdom[va], role[va],
+        th, a.max_unknown_false_accept, a.max_nonplant_false_accept)
+    gk_va = gate_kind(GPva, gate_th["minimum"], gate_th["margin"])
+    gk_te = gate_kind(GPte, gate_th["minimum"], gate_th["margin"])
+    th = calibrate(Pva, gk_va, y[va], n, genus_of, family_of, kingdom_of, role[va],
+                   a.target_precision, a.max_unknown_false_accept, a.max_nonplant_false_accept,
+                   dangerous_labels=dangerous_labels)
     if geo_eps is not None and geo_eps < 1.0:
         th_g = calibrate(Pva_g, gk_va, y[va], n, genus_of, family_of, kingdom_of, role[va],
-                         a.target_precision, a.max_unknown_false_accept, a.max_nonplant_false_accept)
+                         a.target_precision, a.max_unknown_false_accept, a.max_nonplant_false_accept,
+                         dangerous_labels=dangerous_labels)
         report["thresholds_without_location"] = dict(th)
         report["thresholds_with_location"] = dict(th_g)
-        for key in ("identifyMinScore", "identifyMinMargin", "closeMatchMinScore", "groupMinScore"):
-            th[key] = max(th[key], th_g[key])  # one threshold set must hold with and without location
-        th["targetMetOnValidation"] = th["targetMetOnValidation"] and th_g["targetMetOnValidation"]
+        th = decision_engine.merge_location_thresholds(th, th_g)
+    gate_th = decision_engine.calibrate_gate_rows(
+        _arr(GPva), _arr(Pva), y[va], n, _arr(genus_of), _arr(family_of), _arr(kingdom_of), kingdom[va], role[va],
+        th, a.max_unknown_false_accept, a.max_nonplant_false_accept)
+    gk_va = gate_kind(GPva, gate_th["minimum"], gate_th["margin"])
+    gk_te = gate_kind(GPte, gate_th["minimum"], gate_th["margin"])
     th.update(deepScanMinImages=2)
     k_te, p_te = simulate(Pte, gk_te, th, n, genus_of, family_of, kingdom_of)
     app_test = outcome_metrics(k_te, p_te, y[te], n, genus_of, family_of, role[te])
@@ -742,6 +677,14 @@ def main():
     if presence:
         del Pva_g, Pte_g
     gc.collect()
+    if a.stage == "recalibrate":
+        if presence and geo_eps is not None and geo_eps < 1.0:
+            write_geo(os.path.join(a.out, "geo_prior.bin"), presence, geo_eps)
+        if a.reuse_bundle:
+            _rewrite_recalibrated_bundle(a, report, th, gate_th, eligibility, app_test, va, te, geo_eps, presence)
+        json.dump(report, open(os.path.join(a.out, "eval_report.json"), "w"), indent=2, default=str)
+        print("RECALIBRATION", json.dumps(report.get("app_behaviour_test", {}), indent=1), flush=True)
+        return
     # ---- export
     import timm
     try:
@@ -904,13 +847,13 @@ def main():
         "gate.height": embed_shard.SIZE, "gate.scaling": "ZERO_TO_ONE", "gate.activation": "PROBABILITIES",
         "gate.minimum": f"{gate_th['minimum']:.2f}", "gate.margin": f"{gate_th['margin']:.2f}",
         "gate.license": "Genesis Entertainment model; MobileNetV3-Small weights Apache-2.0 (timm); ImageNet-1k pretraining data terms require review; trained on CC0/CC-BY iNaturalist photos",
-        "gate.evidence": f"Minimum chosen so >=98% of validation plant/fungus photos pass with the correct kingdom; val accuracy {gate_val:.3f}",
+        "gate.evidence": f"Gate minimum/margin chosen on validation to keep >=98% organism pass and the non-plant rejection limit; val accuracy {gate_val:.3f}",
     }
     if presence and geo_eps is not None and geo_eps < 1.0:
         geo_path = os.path.join(a.out, "geo_prior.bin")
         write_geo(geo_path, presence, geo_eps)
         props.update({"geo.file": "geo_prior.bin", "geo.sha256": sha256(geo_path), "geo.cellDegrees": f"{CELL_DEG}",
-                      "geo.epsilon": f"{geo_eps}", "geo.evidence": f"Presence map from research-grade NA observations with CC0/CC-BY photo evidence (>=2 in 3x3 neighbourhood); epsilon chosen on validation; test top-1 {report['geo_prior']['test_species_top1_with_location']:.3f} with location"})
+                      "geo.epsilon": f"{geo_eps}", "geo.evidence": f"Presence map from train-split research-grade NA observations with CC0/CC-BY photo evidence (>=2 in 3x3 neighbourhood); validation and test observers excluded; epsilon chosen on validation; test top-1 {report['geo_prior']['test_species_top1_with_location']:.3f} with location"})
     with open(os.path.join(a.out, "model.properties"), "w", newline="\n") as f:
         for k, v in props.items():
             f.write(f"{k}={v}\n")
