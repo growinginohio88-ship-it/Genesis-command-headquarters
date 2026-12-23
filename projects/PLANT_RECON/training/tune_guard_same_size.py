@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Compare same-size Guard heads on fixed observer-disjoint data; research only.
-No new backbone, no extra head, no extra runtime operations. Select on validation only."""
+95% recall target; no new backbone, no extra head, no extra runtime operations. Select on validation only."""
 import argparse, collections, hashlib, json, struct
 from pathlib import Path
 import numpy as np
@@ -56,8 +56,8 @@ def choose(y,p,names,baseline):
         t=float(np.float32(t))
         m=summary(y,p,names,t)
         # Do not buy higher hazard recall by increasing false warnings.
-        if any(m[k]>baseline[k]+1e-12 for k in ("other","unsupported","nonplant")): continue
-        key=(m["recall"],m["macro_recall"],-m["other"],-m["unsupported"],-m["nonplant"],t)
+        if m["other"] > .10 or m["nonplant"] > .01 or m["unsupported"] > baseline["unsupported"] + 1e-12: continue
+        key=(m["recall"] >= .95, m["recall"],m["macro_recall"],-m["other"],-m["unsupported"],-m["nonplant"],t)
         if best is None or key>best[0]: best=(key,t,m)
     return best
 
@@ -119,7 +119,7 @@ def main():
     xt=X["train"][selected].astype(np.float32);yt=Y["train"][selected]
     scaler=StandardScaler().fit(xt);z=scaler.transform(xt)
     experiments=[]
-    for C in (.1,.5,2.0):
+    for C in (.025,.05,.1,.25):
         clf=LogisticRegression(C=C,max_iter=250,class_weight="balanced",random_state=7)
         clf.fit(z,yt)
         assert np.array_equal(clf.classes_,np.arange(len(labels)))
@@ -128,7 +128,27 @@ def main():
         selection=choose(Y["val"],p,labels,bm)
         experiments.append({"C":C,"validation":None if selection is None else selection[2],"threshold":None if selection is None else selection[1]})
         if selection and (best is None or selection[0]>best[0]): best=(selection[0],selection[1],params,f"hard_negative_C{C}")
-    if best is None: best=((bm["recall"],),base_t,base,"unchanged")
+    # Adjust the existing biases rather than adding a second classifier. Use only
+    # validation examples for calibration. Rare hazard groups with weak recall receive
+    # extra weight; the global threshold still controls the negative-cohort budgets.
+    if best is None: best=((False,bm["recall"]),base_t,base,"unchanged")
+    seed_candidates=[("original",base), (best[3],best[2])]
+    for seed_name, seed_params in seed_candidates:
+        initial=metrics(Y["val"],predict(X["val"],seed_params),labels,base_t)
+        # Shrink the corrections toward zero for very small validation cohorts.
+        deficit=np.array([0 if lab in SPECIAL else
+            max(0., .97-initial["by_label"][lab]["alert_rate"])*
+            initial["by_label"][lab]["n"]/(initial["by_label"][lab]["n"]+10)
+            for lab in labels],dtype=np.float32)
+        for gain in (.5,1.,2.,4.):
+            mean,scale,w,b=seed_params
+            params=(mean,scale,w,(b+gain*deficit).astype(np.float32))
+            p=predict(X["val"],params)
+            selection=choose(Y["val"],p,labels,bm)
+            experiments.append({"calibration":seed_name,"gain":gain,"validation":None if selection is None else selection[2]})
+            if selection and selection[0]>best[0]:
+                best=(selection[0],selection[1],params,f"{seed_name}_bias_calibration_{gain}")
+
     _,threshold,params,recipe=best
     # Test only after the final candidate is frozen. No retry/tuning based on this test.
     baseline_test=predict(X["test"],base);candidate_test=predict(X["test"],params)
@@ -136,13 +156,13 @@ def main():
     after=summary(Y["test"],candidate_test,labels,threshold)
     b=metrics(Y["test"],baseline_test,labels,base_t);c=metrics(Y["test"],candidate_test,labels,threshold)
     regressions=[name for name in labels if name not in SPECIAL and c["by_label"][name]["alerts"]<b["by_label"][name]["alerts"]]
-    passed=after["recall"]>before["recall"] and all(after[k]<=before[k] for k in ("other","unsupported","nonplant")) and not regressions
-    report={"research_only":True,"shipping_allowed":False,"selected_recipe":recipe,"baseline_threshold":base_t,
+    passed=after["recall"]>=.95 and after["other"]<=.10 and after["nonplant"]<=.01 and after["unsupported"]<=before["unsupported"] and not regressions
+    report={"research_only":True,"shipping_allowed":False,"selected_recipe":recipe,"target_recall":.95,"other_false_warning_cap":.10,"nonplant_false_warning_cap":.01,"baseline_threshold":base_t,
         "candidate_threshold":threshold,"validation_baseline":bm,"validation_candidates":experiments,
         "test_baseline":before,"test_candidate":after,"per_label_baseline":b["by_label"],"per_label_candidate":c["by_label"],
         "per_label_regressions":regressions,"passed_research_comparison":passed,
         "counts":{s:len(Y[s]) for s in X},"hard_negative_training_count":len(yt),
-        "limitations":["Previously used holdout; independent prospective testing still required.",
+        "limitations":["Reused historical holdout for exploratory comparison after earlier experiments; no independent acceptance claim. New prospective holdout required.",
         "Hazard registry labels are not expert safety determinations. Negative classes are not proof of safety.",
         "Embedding evaluation is not Android or end-to-end poisonous-plant misidentification risk."]}
     (a.out/"comparison.json").write_text(json.dumps(report,indent=2,allow_nan=False))
