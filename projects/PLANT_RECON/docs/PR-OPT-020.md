@@ -1,0 +1,2 @@
+# OPT-020 — Targeted high-risk evidence inventory
+Bounded licensed metadata query; excludes all original manifest observers and photos, counts candidate split availability and North America coverage. No personal data, photos or identities written to the artifact. This is an availability audit, not training or independent validation. Verify attribution, duplicates, taxonomy, specialist labels and rights before creating a private training/validation manifest.
