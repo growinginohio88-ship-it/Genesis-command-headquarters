@@ -30,3 +30,8 @@ Exact source snapshot, original upstream license and notices, actual dependency 
 - Run 51337828929: Android build and emulator/real-photo checks passed with preliminary credits. Debug APK 70,944,462 bytes; unsigned release APK 28,104,342 bytes; unsigned AAB 22,783,994 bytes. Not the joint model APK.
 - Separate OPT-013 research run 51333127410: integrated APK 96,504,593 bytes and offline instrumentation passed. No release approval; credits from this branch must still be tested in the joint build.
 - Added releaseRuntimeClasspath dependency inventory with direct Maven POM declarations and explicit missing-license/inherited-license flags. Evidence collection only; not a rights decision. Exact native dependencies and original notices remain review items.
+
+## Dependency inventory follow-up
+- Run 51344757688, artifact 17666034291: 116 resolved runtime components; two lack direct POM license declarations. This is a metadata gap, not a finding of prohibited use.
+- Follow-up resolves actual runtime artifacts, hashes them, inventories top-level license/notice and native library entries, and prints the missing coordinates for targeted review. Nested JAR contents and notice text remain separate checks.
+- Joint research build now also runs on the licensing branch, verifies both credits assets byte-for-byte in debug and unsigned release APKs, and checks offline access from Android instrumentation. No production model activation. Final size and tests pending.

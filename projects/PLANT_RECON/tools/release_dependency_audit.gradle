@@ -3,6 +3,8 @@ import org.gradle.maven.MavenModule
 import org.gradle.maven.MavenPomArtifact
 import groovy.json.JsonOutput
 import groovy.xml.XmlSlurper
+import java.util.zip.ZipFile
+import java.security.MessageDigest
 
 gradle.projectsEvaluated {
     def app = gradle.rootProject.project(':app')
@@ -36,17 +38,59 @@ gradle.projectsEvaluated {
                  pom_available: pom != null, declared_licenses: licenses, parent: parent,
                  review_required: true]
             }
+            def artifactRows = []
+            configuration.incoming.artifacts.artifacts.each { item ->
+                def file = item.file
+                def id = item.id.componentIdentifier
+                if (!(id instanceof ModuleComponentIdentifier) || !file.isFile()) return
+                def sha = MessageDigest.getInstance('SHA-256')
+                file.withInputStream { input ->
+                    byte[] buffer = new byte[65536]
+                    int n
+                    while ((n = input.read(buffer)) != -1) sha.update(buffer, 0, n)
+                }
+                def notices = []
+                def nativeEntries = []
+                if (file.name.endsWith('.aar') || file.name.endsWith('.jar')) {
+                    new ZipFile(file).withCloseable { zip ->
+                        zip.entries().each { entry ->
+                            if (!entry.isDirectory()) {
+                                def name = entry.name
+                                if (name.toLowerCase(java.util.Locale.ROOT).endsWith('.so')) nativeEntries.add(name)
+                                if (name ==~ /(?i)(.*\/)?(license|licence|notice|copyright|copying|third.party.notices)([._-].*)?/) {
+                                    def hash = MessageDigest.getInstance('SHA-256')
+                                    zip.getInputStream(entry).withCloseable { input ->
+                                        byte[] buffer = new byte[65536]
+                                        int n
+                                        while ((n = input.read(buffer)) != -1) hash.update(buffer, 0, n)
+                                    }
+                                    notices.add([path: name, sha256: hash.digest().encodeHex().toString(), bytes: entry.size])
+                                }
+                            }
+                        }
+                    }
+                }
+                artifactRows.add([component: id.displayName, file: file.name,
+                    sha256: sha.digest().encodeHex().toString(), bytes: file.length(),
+                    notice_entries: notices, native_entries: nativeEntries])
+            }
             def report = [configuration: configuration.name,
                 component_count: rows.size(), missing_direct_license_count: rows.count { !it.declared_licenses },
                 license_reviewed: false, shipping_approved: false,
-                limitation: 'POM declarations only; inherited licenses, actual bundled native dependencies, copyright and NOTICE terms require review.',
-                components: rows]
+                limitation: 'POM declarations and top-level archive notice/native-entry inventory only; nested JARs, inherited terms, actual APK contents and notice text still require review.',
+                components: rows, resolved_artifacts: artifactRows]
             def output = new File(app.rootProject.projectDir, 'build/rights/dependency-inventory.json')
             output.parentFile.mkdirs()
             output.text = JsonOutput.prettyPrint(JsonOutput.toJson(report))
             println "Release runtime components: " + rows.size()
             println "Missing direct POM licenses: " + report.missing_direct_license_count
+            rows.findAll { !it.declared_licenses }.each {
+                println "Missing direct license: ${it.group}:${it.artifact}:${it.version}; parent=${it.parent}; pom=${it.pom_available}"
+            }
+            println "Resolved binary artifacts: " + artifactRows.size()
+            println "Artifacts with top-level notice entries: " + artifactRows.count { it.notice_entries }
             assert !rows.isEmpty()
+            assert !artifactRows.isEmpty()
         }
     }
 }
