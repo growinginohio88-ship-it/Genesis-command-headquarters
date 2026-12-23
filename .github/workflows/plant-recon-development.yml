@@ -46,6 +46,16 @@ jobs:
           path: manifest
           run-id: 50721460481
           github-token: ${{ github.token }}
+      - name: Catalog and follow-up regression tests
+        working-directory: projects/PLANT_RECON
+        run: |
+          python3 -I tools/test_pr_ct02_coverage_manifest.py
+          python3 -I tools/test_audit_release_apk.py
+          python3 -I tools/test_wcvp_synonym_index.py
+          python3 tools/test_optimize_catalog_db.py
+          python3 tools/test_pr_na02_review.py
+          python3 -I training/test_leakage_audit.py
+          python3 -I training/test_pack_weights.py
       - name: Test taxonomy mapping against bundled database schema
         run: python projects/PLANT_RECON/training/test_joint_catalog.py
       - name: Preserve pristine release catalog

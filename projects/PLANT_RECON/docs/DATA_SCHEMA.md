@@ -61,7 +61,7 @@ All taxa are `encyclopedia_only`, because no validated recognition model exists 
 The complete 61,506-species catalog keeps schema v1 query contracts. The shipping debug/release encyclopedia uses a compact physical layout: FTS4 external content over `taxon_name`, `WITHOUT ROWID` on `profile_text`, `trait`, `distribution` and `taxon_category`, and 8192-byte pages. The 13-species sample database is unchanged. Unreviewed hazard-overlay rows are not stored in the shipping catalog.
 
 ## Search
-- Name lookup: FTS4 prefix match over all names, including synonyms (for example "lycopersicon" → tomato).
+- Name lookup: FTS4 prefix match over accepted names, common names and synonyms. Exact-name lookup narrows candidates with FTS4 and then checks equality. The WCVP v16 accepted-synonym index builder is integrated; its full index still requires a size and compatibility check against the current compact catalog before bundling. Invalid, Illegitimate and Misapplied names are excluded by the builder.
 - Compound queries: `EXISTS` filters per structured facet, combined with AND.
 - Verified end-to-end on the real DB by golden cases. These cover name lookups (common, synonym
   prefix, scientific) and compound queries: poisonous + white flowers + wetland + North America;
