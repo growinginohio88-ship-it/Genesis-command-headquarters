@@ -71,7 +71,13 @@ export const FIELD_WORKS = [
     cost: { gold: 90, stone: 35 },
     defPct: 8,
     airDefPct: 60,
-    text: 'Heavy anti-aircraft emplacements (+60% local air defence, +8% ground defence).',
+    text: 'Heavy anti-aircraft guns: shoot down enemy aircraft that raid or fight here, and at half strength next door. Never fire at your own or allied aircraft.',
+    // The same site is re-armed as its owner learns: guns, then missiles, then lasers.
+    tiers: [
+      { power: 60, airDefPct: 60 },
+      { requires: 'guided_missiles', power: 95, airDefPct: 80, name: 'Surface-to-Air Missile Site', text: 'Guided missiles: shoot down enemy aircraft here and over every neighbouring territory. Never fire at your own or allied aircraft.' },
+      { requires: 'laser_weapons', power: 140, airDefPct: 100, name: 'Laser Point-Defence Site', text: 'Laser batteries: burn enemy aircraft and drones out of the sky here and over every neighbouring territory. Never fire at your own or allied aircraft.' },
+    ],
   },
   {
     id: 'laser_bunker',
@@ -82,11 +88,31 @@ export const FIELD_WORKS = [
     cost: { gold: 220, stone: 90 },
     defPct: 40,
     airDefPct: 80,
-    text: 'Reinforced sci-fi defense grid (+40% ground defence, +80% air/orbital defence).',
+    text: 'Reinforced defence grid (+40% ground defence, +80% air defence).',
+  },
+  {
+    id: 'orbital_gun',
+    name: 'Orbital Defence Cannon',
+    icon: '⇑',
+    minEra: 'future',
+    requires: 'railguns',
+    cost: { gold: 320, stone: 140 },
+    defPct: 5,
+    text: 'A giant railgun aimed at the sky: hits enemy craft in orbit every turn, and halves an Orbital Plasma Barrage on this or a neighbouring territory. An Ion Cannon silences it for 3 turns.',
+    tiers: [
+      { power: 220 },
+      { requires: 'laser_weapons', power: 320, name: 'Orbital Defence Lance', text: 'A beam weapon aimed at the sky: hits enemy craft in orbit every turn, and halves an Orbital Plasma Barrage on this or a neighbouring territory. An Ion Cannon silences it for 3 turns.' },
+    ],
   },
 ];
 
 export const FIELD_WORK_BY_ID = Object.fromEntries(FIELD_WORKS.map(w => [w.id, w]));
+/** The form a work takes with what its owner knows: { level, power, name, text, airDefPct }. */
+export function fieldWorkTier(state, civId, workId) {
+  const w = FIELD_WORK_BY_ID[workId], tiers = w?.tiers || [{}];
+  let level = 0; tiers.forEach((t, i) => { if (!t.requires || knows(state, civId, t.requires)) level = i; });
+  return { name: w?.name, text: w?.text, airDefPct: w?.airDefPct || 0, power: 0, ...tiers[level], level };
+}
 
 /** Total defensive bonus % from all built field works on territory `tid`. */
 /** Armor, engineers and heavy artillery progressively neutralize the real trench line. */
@@ -120,6 +146,7 @@ export function fieldWorkDefensePct(state, tid, { attackerUnits = null } = {}) {
   const open=worksProtectionFactor(attackerUnits||{});
   pct+=Math.max((fw.watchtower?FIELD_WORK_BY_ID.watchtower.defPct:0)*open,(fw.star_redoubt?FIELD_WORK_BY_ID.star_redoubt.defPct:0)*open,trench,(fw.earthworks?FIELD_WORK_BY_ID.earthworks.defPct:0)*open,(fw.laser_bunker?FIELD_WORK_BY_ID.laser_bunker.defPct:0)*open);
   if (fw.aa_nest) pct += FIELD_WORK_BY_ID.aa_nest.defPct*open;
+  if (fw.orbital_gun) pct += FIELD_WORK_BY_ID.orbital_gun.defPct*open;
   if (fw.bridge_fort) {
     pct += FIELD_WORK_BY_ID.bridge_fort.defPct;
     // Funneling bridgehead penalty unless attacker brought Engineers / Bridging / Hover / Air-Assault!
@@ -156,7 +183,7 @@ export function buildFieldWork(state, civId, tid, workId) {
   t.fieldWorks ??= {};
   t.fieldWorks[workId]=q.level+1;
   const place=state.cities?.[tid]?.name||tid;
-  return {ok:true,summary:`${w.name}${q.maxLevel>1?' Lv.'+(q.level+1):''} constructed in ${place}!`};
+  return {ok:true,summary:`${fieldWorkTier(state,civId,workId).name}${q.maxLevel>1?' Lv.'+(q.level+1):''} constructed in ${place}!`};
 }
 
 /** The defences that make sense along a whole border, best first. Each still needs its own technology. */
@@ -185,7 +212,7 @@ export function buildFrontWorks(state, civId, tids, workId) {
   const q = quoteFrontWorks(state, civId, tids, workId); if (!q.ok) return q;
   let n = 0; for (const tid of q.tids) if (buildFieldWork(state, civId, tid, workId).ok) n++;
   const w = FIELD_WORK_BY_ID[workId];
-  return { ok: n > 0, built: n, summary: `${w.name}${q.maxLevel > 1 ? ' Lv.' + (q.level + 1) : ''} built on ${n} of ${q.count} border territories.` };
+  return { ok: n > 0, built: n, summary: `${fieldWorkTier(state, civId, workId).name}${q.maxLevel > 1 ? ' Lv.' + (q.level + 1) : ''} built on ${n} of ${q.count} border territories.` };
 }
 
 /** Guns that can reach the next territory: cannon and everything after them. Catapults and trebuchets

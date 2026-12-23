@@ -16,7 +16,8 @@ import { ROUGH, OVERMATCH } from '../data/combat.js';
 import { platformClassOf, modernizationEffects, airSuperiorityCap, airDefenseAdjustedPower, orbitalSupremacyCap, orbitalSupremacyMultipliers, modernizationOrbitalPower, modernizationOrbitalPowerPct } from './modernization.js';
 import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
 import { advancePiracy } from './piracy.js';
-import { buildFieldWork, quoteFieldWork, FIELD_WORK_BY_ID, barrageTargets, fireArtilleryBarrage } from './field_works.js';
+import { airDefenceAt, flakCanReach, flakLossShare, noteAirDefenceFire } from './air_defence.js';
+import { buildFieldWork, quoteFieldWork, fieldWorkTier, FIELD_WORK_BY_ID, barrageTargets, fireArtilleryBarrage } from './field_works.js';
 import { setGalacticDoctrine, resolveOrbitalEngagements, orbitalPower } from './galactic_war.js';
 import { runCouncilAutomation, councilAutomationSkill } from './council_auto.js';
 import { authorizeAutomationOrder, automationCategory } from './automation_approval.js';
@@ -371,7 +372,7 @@ export function orbitalSkyMults(s, a, b) {
 }
 function airCombatMults(s, tid, a, b, au = null, bu = null, naval = false) {
   const fw=s.territories?.[tid]?.fieldWorks||{};
-  const aa=Math.max(fw.aa_nest?FIELD_WORK_BY_ID.aa_nest.airDefPct:0,fw.laser_bunker?FIELD_WORK_BY_ID.laser_bunker.airDefPct:0);
+  const aa=Math.max(fw.aa_nest?fieldWorkTier(s,s.territories[tid].owner,'aa_nest').airDefPct:0,fw.laser_bunker?FIELD_WORK_BY_ID.laser_bunker.airDefPct:0);
   const owner=s.territories?.[tid]?.owner;
   const aAir=airAt(s,a,tid,AIRMAP,true), bAir=airAt(s,b,tid,AIRMAP,true);
   // Enemy air defence (support troops, AA nests and, at sea, refitted fleet flak), less what stealth slips past.
@@ -418,6 +419,42 @@ function applyFighterLossAtBase(s, civId, base, lossShare, r) {
   for (const fleetId of base.carrierFleetIds || []) lost += applyCarrierAirLoss(s.armies?.[fleetId], lossShare, UNIT_BY_ID, techId => knows(s, s.armies?.[fleetId]?.owner, techId));
   return {lost,unmanned,wings};
 }
+/* ---------- guns against aircraft (air_defence.js) ---------- */
+/** What each base has already lost to guns this turn, so that three battles under one air wing do not triple its losses. */
+let FLAK_TOLL = new Map();
+/** Shoot at the aircraft one base sends over `tid`. Returns the airframes lost. */
+function fireOnAircraft(s, civId, base, guns, tid, aircraft, reaches = () => true) {
+  const key = civId + '|' + base.id + '|' + (base.sourceArmyId || ''), before = FLAK_TOLL.get(key) || 0;
+  const share = flakLossShare(guns.power, aircraft) - before;
+  if (!(share > 0)) return 0;
+  FLAK_TOLL.set(key, before + share);
+  const hit = id => flakCanReach(UNIT_BY_ID[id]) && reaches(UNIT_BY_ID[id]), part = id => isDroneUnit(id) ? share * .7 : share;
+  let lost = 0;
+  const city = s.cities?.[base.id], army = base.sourceArmyId ? s.armies[base.sourceArmyId] : null;
+  if (base.citySource && city && s.territories[base.id]?.owner === civId) for (const id of Object.keys(city.garrison || {})) if (hit(id)) lost += loseGarrisonWings(city, id, part(id)).lost;
+  if (army?.owner === civId) for (const id of Object.keys(army.units || {})) if (hit(id)) lost += loseAirframes(army, id, part(id)).lost;
+  for (const f of base.carrierFleetIds || []) lost += applyCarrierAirLoss(s.armies?.[f], share, UNIT_BY_ID, techId => knows(s, s.armies?.[f]?.owner, techId));
+  if (guns.sites[0]) noteAirDefenceFire(s, guns.sites[0], tid, civId, lost);
+  return lost;
+}
+const skyNeighbours = tid => isZone(tid) ? [] : terr(tid).adj;
+/** Aircraft supporting a battle fly over the other side's guns. */
+function battleAirDefence(s, tid, civId, enemyId) {
+  if (!knows(s, civId, 'aviation')) return;
+  const guns = airDefenceAt(s, enemyId, civId, tid, skyNeighbours(tid)); if (!guns.power) return;
+  const p = isZone(tid) ? { x: ZONES.get(tid).cx, y: ZONES.get(tid).cy } : { x: terr(tid).lx, y: terr(tid).ly };
+  let lost = 0;
+  for (const base of AIRMAP.get(civId) || []) {
+    const d = Math.hypot(base.x - p.x, base.y - p.y), over = [...(base.fighterBands || []).filter(b => d <= b.radius).map(b => b.power), ...(base.strikeBands || []).filter(b => d <= b.radius).map(b => Math.max(b.land, b.sea))].reduce((a, b) => a + b, 0);
+    if (over > 0) lost += fireOnAircraft(s, civId, base, guns, tid, over, u => d <= (u.radius || 0));
+  }
+  reportShotDown(s, enemyId, civId, tid, lost);
+}
+function reportShotDown(s, gunsOf, civId, tid, lost) {
+  if (!lost || !(s.civilizations[civId]?.isPlayer || s.civilizations[gunsOf]?.isPlayer)) return;
+  const g = s.civilizations[gunsOf], c = s.civilizations[civId];
+  news(s)({ kind: 'air', text: `${placeName(s, tid)}: ${g?.isPlayer ? 'your' : (g?.displayName || gunsOf) + '’s'} anti-aircraft defences shoot down ${lost} ${c?.isPlayer ? 'of your' : (c?.displayName || civId)} aircraft.`, civIds: [gunsOf, civId], territoryId: tid, importance: 2 });
+}
 /** Resolve fighter interception and dogfights between researched air wings each campaign turn. */
 function airCombatUpdates(s, r) {
   s.airBattleReports ??= [];
@@ -453,8 +490,13 @@ function airCombatUpdates(s, r) {
       usedB.add(bBase.id);
       const aMission = AIR_MISSIONS[effectiveAirMission(s, aCiv)] || AIR_MISSIONS.superiority;
       const bMission = AIR_MISSIONS[effectiveAirMission(s, bCiv)] || AIR_MISSIONS.superiority;
-      const aPower = aBase.fight * (aMission.airAtMult || 1) * (aBase.radar || 1);
-      const bPower = bBase.fight * (bMission.airAtMult || 1) * (bBase.radar || 1);
+      // Fighters meet between the bases: radar there is half the help it is right over the city, and height, sun and
+      // surprise go either way, so an even fight is open.
+      // Part of it is each side's form, which holds for a few turns; the rest is the day itself.
+      const form = id => 1 + (hashString(`${s.seed ?? s.meta?.seed ?? ''}|${id}|${aBase.id}|${bBase.id}|${Math.floor(s.turn / 8)}`) % 1000 / 500 - 1) * AIR.dogfightLuck;
+      const luck = id => form(id) * r.range(.88, 1.12), warning = b => 1 + ((b.radar || 1) - 1) / 2;
+      const aPower = aBase.fight * (aMission.airAtMult || 1) * warning(aBase) * luck(aCiv);
+      const bPower = bBase.fight * (bMission.airAtMult || 1) * warning(bBase) * luck(bCiv);
       const aLossShare = airCombatLossShare(aPower, bPower, AIR.fighterLoss);
       const bLossShare = airCombatLossShare(bPower, aPower, AIR.fighterLoss);
       const seen = s.civilizations[aCiv]?.isPlayer || s.civilizations[bCiv]?.isPlayer, forceA = seen && fightersAtBase(s, aCiv, aBase), forceB = seen && fightersAtBase(s, bCiv, bBase);
@@ -486,20 +528,22 @@ function strategicBombing(s, r) {
       if (!target) { let best = -1; for (const c of Object.values(s.cities)) { const t = s.territories[c.territoryId]; if (!t.owner || c.ruins || !atWar(s, civId, t.owner) || !inRange(c.territoryId)) continue; const v = c.level * 2 + (c.buildings.includes('factory') ? 5 : 0) + c.buildings.length; if (v > best) { best = v; target = c.territoryId; } } }
       if (!target) continue;
       const t = s.territories[target], c = s.cities[target];
-      const defenses=t.fieldWorks||{},aa=Math.max(defenses.aa_nest?60:0,defenses.laser_bunker?80:0);
-      const intercept = airAt(s, t.owner, target)+aa;
+      const guns=airDefenceAt(s,t.owner,civId,target,terr(target).adj),aa=guns.power,cover=airAt(s,t.owner,target);
+      const intercept = cover+aa;
       const bombPower=(b.bomberBands||[]).filter(x=>Math.hypot(terr(target).lx-b.x,terr(target).ly-b.y)<=x.radius).reduce((n,x)=>n+x.power,0);
       const hit = r.chance(bombPower / (bombPower + intercept + 1));
       // interceptors take their toll on the bombers either way
       const loss = Math.min(0.5, AIR.bomberLoss * intercept / (bombPower + 1));
+      let downed=0;
       const sourceArmy=b.sourceArmyId?s.armies[b.sourceArmyId]:null;
       const sourceCity=b.citySource&&s.territories[b.id]?.owner===civId?s.cities[b.id]:null;
       const bomberInRange=u=>airRoleProfile(UNIT_BY_ID[u]).bomb&&Math.hypot(terr(target).lx-b.x,terr(target).ly-b.y)<=UNIT_BY_ID[u].radius;
       if (loss > 0) {
-        if(sourceCity)for(const u of Object.keys(sourceCity.garrison||{}))if(bomberInRange(u))loseGarrisonWings(sourceCity,u,isDroneUnit(u)?loss*.5:loss);
-        if(sourceArmy?.owner===civId&&sourceArmy.territoryId===b.id)for(const u of Object.keys(sourceArmy.units||{}))if(bomberInRange(u))loseAirframes(sourceArmy,u,isDroneUnit(u)?loss*.5:loss);
-        for (const fleetId of b.carrierFleetIds || []) applyCarrierAirLoss(s.armies?.[fleetId], loss, UNIT_BY_ID, techId => knows(s, s.armies?.[fleetId]?.owner, techId));
+        if(sourceCity)for(const u of Object.keys(sourceCity.garrison||{}))if(bomberInRange(u))downed+=loseGarrisonWings(sourceCity,u,isDroneUnit(u)?loss*.5:loss).lost;
+        if(sourceArmy?.owner===civId&&sourceArmy.territoryId===b.id)for(const u of Object.keys(sourceArmy.units||{}))if(bomberInRange(u))downed+=loseAirframes(sourceArmy,u,isDroneUnit(u)?loss*.5:loss).lost;
+        for (const fleetId of b.carrierFleetIds || []) downed+=applyCarrierAirLoss(s.armies?.[fleetId], loss, UNIT_BY_ID, techId => knows(s, s.armies?.[fleetId]?.owner, techId));
       }
+      if (guns.sites[0]) noteAirDefenceFire(s, guns.sites[0], target, civId, Math.round(downed * aa / Math.max(1, intercept)));
       const pl = s.playerCivilizationId;
       const bMission = AIR_MISSIONS[civ.airMission || 'superiority'] || AIR_MISSIONS.superiority;
       const bMult = bMission.bombMult || 1;
@@ -507,7 +551,7 @@ function strategicBombing(s, r) {
         if (c) { c.damage = Math.min(100, (c.damage || 0) + Math.round(AIR.bombDamage * bMult)); const q = s.production[target]?.queue?.[0]; if (q) q.yearsLeft += 1; }
         t.devastation = Math.min(60, (t.devastation || 0) + Math.round(AIR.bombDevastation * bMult));
       }
-      if (civId === pl || t.owner === pl) news(s)({ kind: 'air', text: hit ? `${civ.displayName} bomb${civ.isPlayer ? '' : 's'} ${c?.name ?? terr(target).name}.` : `Fighters turn back ${civ.displayName}'s bombers over ${c?.name ?? terr(target).name}.`, civIds: [civId, t.owner], territoryId: target, importance: 2 });
+      if (civId === pl || t.owner === pl) news(s)({ kind: 'air', text: hit ? `${civ.displayName} bomb${civ.isPlayer ? '' : 's'} ${c?.name ?? terr(target).name}.${downed ? ` ${downed} bomber${downed === 1 ? ' is' : 's are'} shot down.` : ''}` : `${aa > cover ? 'Anti-aircraft guns turn' : 'Fighters turn'} back ${civ.displayName}'s bombers over ${c?.name ?? terr(target).name}${downed ? `, shooting down ${downed}` : ''}.`, civIds: [civId, t.owner], territoryId: target, importance: 2 });
     }
   }
 }
@@ -1117,7 +1161,7 @@ export function marchOrder(s) {
 }
 /** Review: AI nations also dig in on threatened borders with whatever fortification their technology allows
  *  (watchtowers to orbital bunkers), one work per nation per turn, only from a healthy stockpile. */
-const AI_FIELD_WORK_ORDER=['laser_bunker','trenches','star_redoubt','bridge_fort','earthworks','watchtower'];
+const AI_FIELD_WORK_ORDER=['laser_bunker','aa_nest','orbital_gun','trenches','star_redoubt','bridge_fort','earthworks','watchtower'];
 export function buildAiFieldWorks(s) {
   const built=new Set();
   for(const army of Object.values(s.armies||{}).sort((a,b)=>a.id.localeCompare(b.id))){
@@ -1126,7 +1170,10 @@ export function buildAiFieldWorks(s) {
     if(army.order&&!['defend','hold'].includes(army.order.stance))continue;
     if(!terr(tid)?.adj?.some(n=>s.territories?.[n]?.owner&&atWar(s,army.owner,s.territories[n].owner)))continue;
     const res=s.resources?.[army.owner];
+    // Guns that point upwards are only worth their price against an enemy that flies.
+    const foes=Object.keys(s.civilizations).filter(id=>id!==army.owner&&s.civilizations[id].alive&&atWar(s,army.owner,id));
     for(const workId of AI_FIELD_WORK_ORDER){
+      if(workId==='aa_nest'&&!foes.some(id=>knows(s,id,'aviation'))||workId==='orbital_gun'&&!foes.some(id=>orbitalPower(s,id)>0))continue;
       const q=quoteFieldWork(s,army.owner,tid,workId);
       if(!q.ok||Object.entries(q.cost).some(([k,n])=>(res?.[k]||0)<3*n))continue;
       if(buildFieldWork(s,army.owner,tid,workId).ok){built.add(army.owner);break;}
@@ -1150,6 +1197,7 @@ export function aiBombardments(s) {
 }
 function militaryUpdates(s) {
   pruneEngagementTraining(s);
+  FLAK_TOLL = new Map(); if (s.airDefenceFire) s.airDefenceFire = [];
   const r = rngOf(s);
   dismissLevies(s);
   staffAiCommands(s);
@@ -1522,7 +1570,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const aDomain = domainPhaseModifier(s,aCiv,aProfile,dProfile,phase,domain,{lowSupply:att.every(a=>a.lowSupply)});
   const dDomain = domainPhaseModifier(s,dCiv,dProfile,aProfile,phase,domain,{lowSupply:def.every(a=>a.lowSupply)});
   const aS = armyGroupStrength(s, aCiv, att, { attacking: true, naval, vs: du, vsCivId: dCiv, battleTerrain: tid, opposingArmies: def, phase }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * sky.attacker * orbit.attacker * (naval ? navalCompositionModifier(au, du, UNIT_BY_ID) : 1) * aDomain * combatReadinessMultiplier(s, att);
-  const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au, vsCivId: aCiv, opposingArmies: att, defending: true, phase, breach: naval ? 0 : breachOf(s, att) }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * sky.defender * orbit.defender * (naval ? navalCompositionModifier(du, au, UNIT_BY_ID) : 1) * dDomain * combatReadinessMultiplier(s, def);
+  const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au, vsCivId: aCiv, opposingArmies: att, defending: true, phase, breach: naval ? 0 : breachOf(s, att) }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (!naval && def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * sky.defender * orbit.defender * (naval ? navalCompositionModifier(du, au, UNIT_BY_ID) : 1) * dDomain * combatReadinessMultiplier(s, def);
   const attackerAhead = aS >= dS;
   const ratio = attackerAhead ? dS / Math.max(1, aS) : aS / Math.max(1, dS);
   // Per-turn losses are intentionally smaller than the old one-turn battle resolver; each phase scales them.
@@ -1557,6 +1605,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
       if(army.generalId&&!trainedCommanders.has(army.generalId)){grantCommanderExperience(s,army,!attackerAhead,dTraining);trainedCommanders.add(army.generalId);}
     }
   }
+  battleAirDefence(s, tid, aCiv, dCiv); battleAirDefence(s, tid, dCiv, aCiv);
   engagement.rounds++;
   engagement.elapsedYears = Number(engagement.elapsedYears || 0) + yearsPerTurn(s.calendar?.eraId || s.civilizations[aCiv]?.eraId || 'ancient');
   engagement.lastAdvancedTurn = s.turn;
@@ -1622,7 +1671,8 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   } else if (generalsWithdraw(s, att, engagement.attackerResolve, engagement.attackerPressure) || generalsWithdraw(s, def, engagement.defenderResolve, defenderPressure)) {
     // R10: a delegated general breaks off a lost battle; the army falls back with retreat losses.
     engagement.decidedBy = "withdrawal";
-    finalizeEngagement(s, engagement, !generalsWithdraw(s, att, engagement.attackerResolve, engagement.attackerPressure), { retreatLosers: true, rng: r });
+    const attLeaves = generalsWithdraw(s, att, engagement.attackerResolve, engagement.attackerPressure), defLeaves = generalsWithdraw(s, def, engagement.defenderResolve, defenderPressure);
+    finalizeEngagement(s, engagement, attLeaves && defLeaves ? attackerAhead : defLeaves, { retreatLosers: true, rng: r }); // both had enough: the side that had the better of the round stays
   } else if (place.endsCycle) {
     // R10: at the end of each phase cycle the commanders assess the field. Forces that still hold fight
     // on into another cycle; a side whose morale has given way falls back, and if both have given way a
@@ -1728,7 +1778,8 @@ export function tacticOf(s, army, units) {
 export function tacticMult(mine, theirs, units, defending) {
   const tactic = TACTICS[mine];
   if (!tactic) return 1;
-  let pct = (defending ? tactic.defPct : tactic.atkPct) || 0;
+  // At sea a tactic works the same for the fleet that sailed up and the one that was found.
+  let pct = (tactic.naval ? Math.max(tactic.defPct || 0, tactic.atkPct || 0) : defending ? tactic.defPct : tactic.atkPct) || 0;
   pct += (tactic.rangedPct || 0) * shareOf(units, d => d.ranged);
   pct += (tactic.armorPct || 0) * shareOf(units, d => d.role === 'armor');
   if (tactic.enginePct && !defending) pct += tactic.enginePct * engineShare(units, tactic);
@@ -2571,7 +2622,7 @@ function advanceAiEvolution(s) {
       }
     }
     if ((s.turn || 0) % 4 === 0 && civ.capitalId && (st.gold || 0) > 220) {
-      const candidates = ['laser_bunker', 'trenches', 'aa_nest', 'star_redoubt', 'bridge_fort', 'watchtower'];
+      const candidates = ['laser_bunker', 'aa_nest', 'orbital_gun', 'trenches', 'star_redoubt', 'bridge_fort', 'watchtower'];
       for (const fwId of candidates) {
         const res = buildFieldWork(s, id, civ.capitalId, fwId);
         if (res.ok) break;

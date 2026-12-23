@@ -46,6 +46,8 @@ import { townArtImages } from './map_sprites.js';
 import { townWidth, townCrop } from './town_art.js';
 import { depthSprite, drawDepthSprite, cropSprite, beginDepthFrame, depthPending } from './sprite_depth.js';
 import { drawAirPatrols } from './air_patrols.js';
+import { drawSiteBase, drawAirDefence } from './air_defence_fx.js';
+import { fieldWorkTier } from '../sim/field_works.js';
 import { CITY_DOT_ZOOM, CITY_MODEL_ZOOM, spriteZoomFactor, CITY_DOT_COLORS, cityMiniatureWidth, cityDotRadius, layoutCityMarkers } from './city_visuals.js';
 import { SPRITE_STANDARDS, isPhase8Sprite, cityFootprint, townFootprint, improvementFootprint } from './phase8_sprite_manifest.js';
 import { TerrainGL, PASS } from './terrain_gl.js';
@@ -258,7 +260,7 @@ export class MapView {
     this.fxc = document.createElement('canvas'); this.fxc.className = 'map-canvas map-fx'; this.fxc.style.pointerEvents = 'none';
     this.wrap.append(this.canvas, this.fxc); host.append(this.wrap, this.fog);
     this.ctx = this.canvas.getContext('2d'); this.fx = this.fxc.getContext('2d');
-    this.vfx = new MapVFXEngine(); this.fxMode = 'full'; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.fxFlags=[]; this.fxAirPatrols = []; this.selPos = null;
+    this.vfx = new MapVFXEngine(); this.fxMode = 'full'; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.fxFlags=[]; this.fxAirPatrols = []; this.fxGuns = []; this.selPos = null;
     this.fxQueue = []; this.battleUntil = 0; this.lastTurn = null; this.statusCache = new Map(); this.flagCache = new Map();
     this.pick = document.createElement('canvas').getContext('2d');
     for (const g of GEO.list) g.path = new Path2D(g.d);
@@ -366,7 +368,7 @@ export class MapView {
   /** A new turn: this turn's battles flare for a moment; works finished and troops raised rise as pop-ups. */
   onNewTurn(st) {
     this.vfx.setPerfMode(this.fxOn() ? 'full' : 'minimal');
-    this.battleUntil = performance.now() + 2600;
+    this.battleUntil = performance.now() + 2600; this.gunsUntil = performance.now() + 9000;   // guns that fired this turn go on a little longer
     const pid = st.playerCivilizationId;
     for (const n of st.newsLog || []) {
       if (n.turn !== st.turn || !n.territoryId || !(n.civIds || []).includes(pid)) continue;
@@ -380,7 +382,7 @@ export class MapView {
   animating(t) {
     if (this.vfx.active || this.fxQueue.length) return true;
     if (!this.fxOn()) return false;
-    return !!(this.fxFlows.length || this.fxRoutes.length || this.fxFlags.length || this.fxAirPatrols?.length || this.selPos || this.fxSieges.length || ((this.fxBattles.length || this.fxWarfare.length) && t < this.battleUntil));
+    return !!(this.fxFlows.length || this.fxRoutes.length || this.fxFlags.length || this.fxAirPatrols?.length || this.fxGuns?.length || this.selPos || this.fxSieges.length || ((this.fxBattles.length || this.fxWarfare.length) && t < this.battleUntil));
   }
   /** The effects layer, in the same screen space as the map's labels and armies. */
   drawFx(dt, t) {
@@ -392,11 +394,14 @@ export class MapView {
       for (const r of this.fxRoutes) this.vfx.drawRouteDots(g, r.pts, era, vp, 'mid', r.seed);
       this.fxT = (this.fxT || 0) + dt;
       // aircraft flying the air cover over fronts (air_patrols.js)
+      let planes = [];
       if (this.fxAirPatrols?.length && lod !== 'strategic') {
         beginDepthFrame(3);
         const w = Math.max(16, Math.min(44, 17 * spriteZoomFactor(this.cam.z)));
-        drawAirPatrols(g, this.fxAirPatrols, t / 1000, w, (x, y) => this.vfx.spawnCombatCue(x, y, vp, lod, 'artillery'));
+        planes = drawAirPatrols(g, this.fxAirPatrols, t / 1000, w, (x, y) => this.vfx.spawnCombatCue(x, y, vp, lod, 'artillery'));
       }
+      // anti-aircraft guns, missiles, lasers and orbital cannon follow and fire at enemy aircraft only
+      if (this.fxGuns?.length) drawAirDefence(g, this.fxGuns, planes, t / 1000, { fresh: t < (this.gunsUntil || 0) });
       this.fxWarT=(this.fxWarT||0)+dt;
       if(this.fxWarT>.7 && t<this.battleUntil){
         this.fxWarT=0;
@@ -418,6 +423,7 @@ export class MapView {
         if (t < this.battleUntil) for (const q of this.fxShields) this.vfx.spawnHexShieldPulse(q.x, q.y, vp, lod);
       }
     }
+    else if (this.fxGuns?.length) drawAirDefence(g, this.fxGuns, [], 0, { motion: false });
     // pop-ups for this turn's works and recruits, over their cities
     while (this.fxQueue.length) { const q = this.fxQueue.shift(), pt = pointOf(q.tid); if (!pt) continue; const p = this.toScreenFlat(pt.x, pt.y); this.vfx.spawnPopup(p.x, p.y - 18, q.text, q.color, vp); if (on && q.development) this.vfx.spawnDevelopment(p.x,p.y,vp,lod); if(on && q.eventKind) this.vfx.spawnCampaignEvent(p.x,p.y,q.eventKind,vp,lod); }
     if (this.selPos) drawSelectionRing(g, this.selPos.x, this.selPos.y, this.selPos.r, era, { timeSec: this.vfx.timeSec, perfMode: on ? 'full' : 'minimal' });
@@ -828,7 +834,7 @@ export class MapView {
     if (this.selected) { const g = GEO.byId.get(this.selected); if (g) { for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.strokeStyle = '#f6e3a1'; ctx.lineWidth = 3 / s; ctx.stroke(g.path); ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1 / s; ctx.stroke(g.path); ctx.restore(); } } }
     // labels, armies and order arrows in screen space
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.hits = []; this.badges=[]; this.labelQueue=[];this.activeBattleMarkers=[];this.battleMarkers=[]; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.fxFlags=[]; this.fxAirPatrols = []; this.selPos = null;
+    this.hits = []; this.badges=[]; this.labelQueue=[];this.activeBattleMarkers=[];this.battleMarkers=[]; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.fxFlags=[]; this.fxAirPatrols = []; this.fxGuns = []; this.selPos = null;
     const politicalOverview=this.mode==='political'&&this.cam.z<CITY_DOT_ZOOM&&!this.isTargeting?.();
     this.frontMarks = [];
     if(!politicalOverview){
@@ -1736,11 +1742,24 @@ export class MapView {
       if(fw.star_redoubt){ // the plan of a bastion fort, clear of the city name above it
         ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?3.6:8;ctx[i?'lineTo':'moveTo'](p.x+24+Math.cos(a)*r,p.y+27+Math.sin(a)*r);}ctx.closePath();ctx.fillStyle='#8d7f6a';ctx.fill();ctx.lineWidth=1.3;ctx.strokeStyle='#2b2118';ctx.stroke();
       }
-      if(fw.aa_nest){ctx.strokeStyle='#9ec8d2';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x-9,y+7,5,0,Math.PI*2);ctx.moveTo(x-13,y+7);ctx.lineTo(x-5,y+7);ctx.moveTo(x-9,y+3);ctx.lineTo(x-9,y+11);ctx.stroke();}
+      if(fw.aa_nest||fw.orbital_gun){
+        const k=Math.max(1,Math.min(2.4,1.05*spriteZoomFactor(this.cam.z))),near=15+10*k;
+        if(fw.aa_nest)this.addGunSite(ctx,g.id,'aa_nest','air',p.x-near,p.y+near*.55,k);
+        if(fw.orbital_gun)this.addGunSite(ctx,g.id,'orbital_gun','orbit',p.x+near,p.y+near*.55,k);
+      }
       if(t?.blockadedBy || (t?.orbitalBlockadeUntil||0)>st.turn){ctx.strokeStyle='#d98a71';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(p.x,p.y,18,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}
       if(city?.buildings?.includes('shield_generator') && (city.shieldDisabledUntil||0)<=st.turn && !city.ruins){ctx.strokeStyle='#78d8e8';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,21,Math.PI,Math.PI*2);ctx.stroke();}
     }
     ctx.restore();
+  }
+  /** One anti-aircraft site or orbital cannon: its base on the map, its weapon on the effects layer (air_defence_fx.js). */
+  addGunSite(ctx,tid,work,kind,x,y,k){
+    const st=this.state,owner=st.territories[tid].owner;if(!owner||this.fxGuns.length>=40)return;
+    const tier=fieldWorkTier(st,owner,work).level,fired=(st.airDefenceFire||[]).find(q=>q.tid===tid&&q.kind===kind&&q.owner===owner),pt=fired&&pointOf(fired.target);
+    this.gunFoes??=new Map();if(this.gunFoes.state!==st){this.gunFoes.clear();this.gunFoes.state=st;}
+    if(!this.gunFoes.has(owner))this.gunFoes.set(owner,new Set(Object.entries(st.diplomacy||{}).filter(([key,r])=>r.status==='war'&&key.split('|').includes(owner)).map(([key])=>key.split('|').find(id=>id!==owner))));
+    drawSiteBase(ctx,{x,y,k,tier,kind});
+    this.fxGuns.push({id:tid+work,x,y,k,tier,kind,reach:(tier?190:130)*k,enemies:this.gunFoes.get(owner),firedAt:pt?this.toScreenFlat(pt.x,pt.y):null});
   }
   /** Air cover over fronts: the player's own, and the enemy's where the player can see it. Labels for the player's
    *  sectors; the aircraft themselves fly on the effects layer (air_patrols.js), or as a quick pass if their art is missing. */
@@ -1761,7 +1780,7 @@ export class MapView {
     ctx.save();ctx.font='700 10px system-ui';ctx.textAlign='center';
     for(const q of chosen){
       const img=flightSprite(q.civ,q.tid);
-      if(img)this.fxAirPatrols.push({id:q.id,tid:q.tid,x:q.x,y:q.y,img,power:q.power,mission:q.mission,kind:q.plane,side:q.side,contested:sides.get(q.tid).size>1});
+      if(img)this.fxAirPatrols.push({id:q.id,tid:q.tid,x:q.x,y:q.y,img,power:q.power,mission:q.mission,kind:q.plane,side:q.side,owner:q.civ.id,contested:sides.get(q.tid).size>1});
       else if(q.side==='player')this.fxWarfare.push(q);
       if(q.side==='player'){ctx.fillStyle=q.color;ctx.fillText(q.mission==='cas'?'CAS':q.superiority?'AIR+':'AIR',q.x,q.y-39);}
     }

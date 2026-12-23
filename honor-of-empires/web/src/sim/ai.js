@@ -184,6 +184,20 @@ export function knownPower(s, civId, observerId, idx = null) {
 }
 const guessGarrison = (s, tid) => ({ militia: Math.max(1, Math.round((s.territories[tid]?.pop || 1) / 8)) });
 /** Defence of a target as the attacker sees it. Walls are visible from afar; troops only within sight. */
+/** In the age of Total War a nation begins a war only if its armies, with the reserves it would call up, could take at
+ *  least one enemy territory on the border. Wars across the sea are judged by the ordinary rules. */
+function canTakeGround(s, id, enemyId, mine, armiesByOwner, armiesByTerr) {
+  if (!knows(s, id, 'total_war')) return true;
+  const border = [...new Set(mine.flatMap(t => terr(t.id).adj))].filter(n => s.territories[n]?.owner === enemyId);
+  if (!border.length) return true;
+  let force = 0;
+  for (const a of armiesByOwner.get(id) || []) if (!isFleet(a) && !isAirGroup(a)) force += unitsStrength(s, id, a.units, { attacking: true, siege: true });
+  for (const t of mine) {
+    const troops = Object.fromEntries(Object.entries(s.cities[t.id]?.garrison || {}).filter(([u]) => UNIT_BY_ID[u] && !UNIT_BY_ID[u].naval && !UNIT_BY_ID[u].air && u !== 'militia'));
+    if (combatUnitCount(troops) >= 8) force += 0.6 * unitsStrength(s, id, troops, { attacking: true, siege: true });
+  }
+  return border.some(n => force >= seenDefence(s, id, s.territories[n], armiesByTerr) * 1.25);
+}
 function seenDefence(s, observerId, t, armiesByTerr = null) {
   const city = s.cities[t.id], seen = isVisibleToCiv(s, observerId, t.id);
   let d = unitsStrength(s, t.owner, seen ? (city?.garrison || {}) : city ? guessGarrison(s, t.id) : {}, { attacking: false, terrainId: t.id, walls: effectiveWalls(city) });
@@ -453,6 +467,7 @@ export function planAI(s, expectedTurn) {
         // Existing wars, defending allies and peace offers remain unaffected.
         const fieldForce=(armiesByOwner.get(id)||[]).some(a=>!isFleet(a)&&!isAirGroup(a)&&!a.lowSupply&&combatUnitCount(a.units)>0);
         if(foodStress||financialStress||overextended||(civ.warExhaustion||0)>=55||!fieldForce)return false;
+        if(!canTakeGround(s,id,o.targetCivId,mine,armiesByOwner,armiesByTerr))return false;
         if(!o.warGoal){const g=pickWarGoal(s,id,o.targetCivId);o={...o,warGoal:g.id,goalTarget:g.target};}
       }
       const order = { orderId: `ai-${expectedTurn}-${id}-${String(seq++).padStart(4, '0')}`, expectedTurn, civId: id, ...o };
@@ -654,10 +669,15 @@ export function planAI(s, expectedTurn) {
     const armyCap = maxArmyUnits(s, id).cap;
     const supCap = maxSupportUnits(s, id);
     const maxArmies = Math.max(1, Math.ceil(mine.length / 4)) + (rich ? 1 : 0);
+    // With Total War known, a nation at war also sends the reserves of its great garrisons to the front, up to three
+    // more armies, and keeps a home guard of two in five. Before, a capital could sit on forty units while five fought.
+    const mobilised = enemies.length > 0 && knows(s, id, 'total_war') && !civ.isTribe;
+    const groundIn = t => Object.entries(s.cities[t.id]?.garrison || {}).reduce((n, [u, c]) => n + (u === 'militia' || UNIT_BY_ID[u]?.naval || UNIT_BY_ID[u]?.air || isSupportUnit(u) ? 0 : c), 0);
     for (const t of mine) {
       const g = s.cities[t.id]?.garrison || {};
       const field = {};
-      let room = armyCap, supRoom = supCap;
+      const reserve = mobilised && groundIn(t) >= 8 && !s.cities[t.id]?.siege;
+      let room = reserve ? Math.min(armyCap, Math.floor(groundIn(t) * 0.6)) : armyCap, supRoom = supCap;
       for (const [u, n] of Object.entries(g)) {
         if (u === 'militia' || UNIT_BY_ID[u]?.naval || UNIT_BY_ID[u]?.air) continue;
         if (isSupportUnit(u)) {
@@ -668,7 +688,7 @@ export function planAI(s, expectedTurn) {
       }
       if (combatUnitCount(field) < 2) continue;
       const here = myArmiesNow.find(a => a.territoryId === t.id);
-      if (!here && myArmiesNow.length < maxArmies) { if (emit({ type: 'form_army', territoryId: t.id, units: field })) break; }
+      if ((!here || reserve) && myArmiesNow.length < maxArmies + (reserve ? 3 : 0)) { if (emit({ type: 'form_army', territoryId: t.id, units: field })) break; }
     }
     // armies sharing a territory join up when combined combat & support stay within tech caps
     const seenAt = new Map();
@@ -687,8 +707,15 @@ export function planAI(s, expectedTurn) {
         // stronger side or when the war is its own; with narrower odds it masses everything on one breakthrough.
         const ratio = P(id) / Math.max(1, KP(e, id)), mineWar = warGoalOf(rel(s, id, e))?.by === id;
         const want = !knows(s,id,'total_war') ? 'hold' : ratio > 1.35 ? 'advance' : ratio > 1.05 || (mineWar && ratio > 0.8) ? 'spearhead' : 'hold';
-        for(const f of groups)if(f.stance!==want)emit({type:'set_front',frontId:f.id,stance:want});
         const free = (armiesByOwner.get(id) || []).filter(a => !isFleet(a) && !isAirGroup(a) && !frontOf(s, a.id) && !a.levyUntil);
+        // Armies raised or freed since the front was opened join it; before, they stood idle at home and most
+        // attacks never had the strength to begin.
+        const joining = groups.length ? free.splice(0, Math.max(1, Math.ceil(free.length / Math.max(1, enemies.length)))) : [];
+        const weakest = groups.slice().sort((x, y) => x.armies.length - y.armies.length || String(x.id).localeCompare(String(y.id)))[0];
+        for (const f of groups) {
+          const add = f === weakest ? joining.map(a => a.id) : [];
+          if (f.stance !== want || add.length) emit({ type: 'set_front', frontId: f.id, ...(f.stance !== want ? { stance: want } : {}), ...(add.length ? { addArmyIds: add } : {}) });
+        }
         // Preserve the calibrated ordinary AI policy. A second sector is a genuinely large-war choice,
         // not a way to force all reserves into early offensives.
         if(groups.length){

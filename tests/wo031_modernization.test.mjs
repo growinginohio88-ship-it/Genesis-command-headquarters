@@ -65,7 +65,8 @@ test('WO031: strength uses national refits on the correct class, never soldiers 
  const session=newSession(),s=structuredClone(session.state),id=s.playerCivilizationId;
  s.research[id].known=allTech.slice();s.civilizations[id].eraId='modern';
  const strength=(unit,opts={})=>unitsStrength(s,id,{[unit]:2},{attacking:true,...opts});
- const units=[['main_battle_tank',{},'armor_radio',1.08],['artillery_corps',{},'art_rifled',1.10],['fighter_wing',{air:true},'air_droptanks',1.10],['fleet_carrier_i',{naval:true},'naval_firecontrol',1.10]];
+ const units=[['main_battle_tank',{},'armor_radio',1.08],['artillery_corps',{},'art_rifled',1.10],['fighter_wing',{air:true},'air_droptanks',1.10],['fleet_carrier_i',{naval:true,side:true},'naval_firecontrol',1.10]];
+ // side: the attack value alone; in a battle at sea a fleet counts the average of attack and defence
  const infantry=strength('rifle_division'),support=strength('machine_gun_company');
  for(const [unit,opts,refit,ratio] of units){
    const before=strength(unit,opts);assert.ok(before>0,unit);assert.ok(applyModernization(s,id,refit));near(strength(unit,opts)/before,ratio);

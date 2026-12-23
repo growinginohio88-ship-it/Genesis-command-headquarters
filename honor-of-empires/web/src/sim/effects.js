@@ -435,7 +435,7 @@ function computeRealmYield(state, civId) {
   const leakedGold=Math.min(Math.max(0,tot.gold),Math.max(0,tot.gold-tot.trade)*integrity.gold+leakedTrade);
   tot.trade-=leakedTrade;tot.gold-=leakedGold;tot.corruptionLoss=leakedGold;
   tot.research*=1-integrity.research;tot.influence*=1-integrity.influence;
-  const upkeepMult = 1 + (cm.upkeepPct || 0) / 100;
+  const upkeepMult = upkeepFactor(cm.upkeepPct);
   for (const a of ownedArmies(state,civId)) addUpkeep(tot, a.units, upkeepMult);
   for (const c of ownedCities(state,civId)) addUpkeep(tot, c.garrison, upkeepMult * 0.6);
   for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn){addUpkeep(tot,col.units,upkeepMult);addUpkeep(tot,col.returnGround,upkeepMult);}
@@ -446,6 +446,12 @@ function computeRealmYield(state, civId) {
   // Spending programmes are paid like upkeep, as a share of income (sim/spending.js).
   if (_civ?.programmes) { tot.programmeGold = Math.max(0, tot.gold) * programmeShare(_civ); tot.upkeepGold += tot.programmeGold; }
   return tot;
+}
+/** What an army costs after every discount and surcharge. Up to 50% off, discounts simply add up; past that each one
+ *  takes its share of the pay that is left, so every bonus still helps but no army is ever paid for existing. */
+export function upkeepFactor(pct) {
+  const p = Number(pct) || 0;
+  return p >= -50 ? 1 + p / 100 : 0.5 * Math.exp((p + 50) / 50);
 }
 function addUpkeep(tot, units, mult) {
   for (const [u, n] of Object.entries(units || {})) {
@@ -606,7 +612,12 @@ export function battlePlanStrengthMultiplier(state, army, units, { attacking, si
 }
 // Unit definitions are a static catalog; the platform class never changes in battle.
 const PLATFORM_CLASSES_BY_ID = Object.fromEntries(Object.entries(UNIT_BY_ID).map(([id,unit])=>[id,platformClassOf(unit)]));
-export function unitsStrength(state, civId, units, { attacking, terrainId = null, walls = 0, general = null, siege = false, vsMounted = false, naval = false, air = false, vs = null, battleTerrain = null, army = null, vsCivId = null, breach = 0 } = {}) {
+export function unitsStrength(state, civId, units, { attacking, terrainId = null, walls = 0, general = null, siege = false, vsMounted = false, naval = false, air = false, vs = null, battleTerrain = null, army = null, vsCivId = null, breach = 0, side = false } = {}) {
+  // On open water nobody holds the ground: a fleet fights with its guns and its hull alike, whoever sailed up first.
+  if (naval && !side) {
+    const o = { terrainId, walls, general, siege, vsMounted, naval, air, vs, battleTerrain, army, vsCivId, breach, side: true };
+    return (unitsStrength(state, civId, units, { ...o, attacking: true }) + unitsStrength(state, civId, units, { ...o, attacking: false })) / 2;
+  }
   const cm = civMods(state, civId);
   const civ = state.civilizations[civId];
   const vsShares = vs ? roleShares(vs) : null;

@@ -60,7 +60,7 @@ export function createBattleLab({era='industrial',domain='land',seed=104,attacke
  s.territories[target].owner=EID;s.territories[target].integration=100;s.territories[target].automation=false;
  const c=createCity(s,target,Math.max(3,s.cities[home].level));
  for(const id of [home,target]){
-  const city=s.cities[id];city.level=Math.max(3,city.level);city.garrison={};city.buildings=[...new Set([...city.buildings,'harbor','barracks','storehouse',...(fullTech(era).includes('aviation')?['airfield']:[]),...(era==='future'?['launch_complex']:[])])];city.foodStore=100;
+  const city=s.cities[id];city.level=Math.max(3,city.level);city.garrison={};city.buildings=[...new Set([...city.buildings,'harbor','barracks','storehouse',...(fullTech(era).includes('aviation')?['airfield']:[]),...(fullTech(era).includes('radar')?['radar_station']:[]),...(era==='future'?['launch_complex']:[])])];city.foodStore=100;
  }
 
  s.diplomacy={[[PID,EID].sort().join('|')]:{status:'war',opinion:-100,trust:0,warSince:0}};

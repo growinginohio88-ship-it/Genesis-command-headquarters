@@ -10,7 +10,7 @@ import { terr } from '../sim/world.js';
 import { atWar, frontOf, validateOrder } from '../sim/orders.js';
 import { knows, isFleet, isAirGroup } from '../sim/effects.js';
 import { armyPersonnel, frontCommander, frontCommandCapacity, frontCommandMultiplier } from '../sim/command_structure.js';
-import { FIELD_WORK_BY_ID, FRONT_WORKS, quoteFrontWorks, buildFrontWorks } from '../sim/field_works.js';
+import { FIELD_WORK_BY_ID, fieldWorkTier, FRONT_WORKS, quoteFrontWorks, buildFrontWorks } from '../sim/field_works.js';
 import { frontPowers, plannedFronts, frontOutlook, frontCandidates, frontEditOrder, sharedBorder } from '../sim/front_ops.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -184,7 +184,7 @@ export function openFrontDefences(ui, v) {
   const draw = () => {
     const st = ui.st, line = frontOutlook(st, v, ui.frontViews).line;
     c.innerHTML = `<div class="hdr">${esc(v.name)} · defences on ${plural(line.length, 'border territory', 'border territories')}</div><div class="chooser-options">${worksKnown(st, v.owner).map(id => {
-      const w = FIELD_WORK_BY_ID[id], q = quoteFrontWorks(st, v.owner, line, id), max = w.maxLevel || 1;
+      const w = { ...FIELD_WORK_BY_ID[id], ...fieldWorkTier(st, v.owner, id) }, q = quoteFrontWorks(st, v.owner, line, id), max = w.maxLevel || 1;
       const pct = w.defPctPerLevel ? w.defPctPerLevel * Math.min(max, (q.level || 0) + 1) : w.defPct;
       const cost = q.cost ? Object.entries(q.cost).map(([k, n]) => `${n} ${k}`).join(' · ') : '';
       const state = q.done ? 'Complete along the whole front.' : q.ok ? `${q.tids.length < q.todo.length ? `The treasury reaches ${q.tids.length} of ${q.todo.length}. ` : ''}${cost}` : q.reason;

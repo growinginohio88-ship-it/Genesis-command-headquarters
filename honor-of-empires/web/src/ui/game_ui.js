@@ -53,7 +53,7 @@ import { RELIGIOUS_STANCES, holyWarTitle, holyOrderUnitFor, religiousUnity, quot
 import { COUNCIL_AUTO_DESC, isCouncilAuto, toggleCouncilAuto } from '../sim/council_auto.js';
 import { adminCapacity } from '../sim/administration.js';
 import { automationRequests, urgentAutomationRequests, automationOverflow, automationPermissions, resolveAutomationRequest, resetAutomationPermission } from '../sim/automation_approval.js';
-import { FIELD_WORKS, buildFieldWork, quoteFieldWork, armyArtilleryPower, fireArtilleryBarrage, barrageTargets, BOMBARD_TECH } from '../sim/field_works.js';
+import { FIELD_WORKS, fieldWorkTier, buildFieldWork, quoteFieldWork, armyArtilleryPower, fireArtilleryBarrage, barrageTargets, BOMBARD_TECH } from '../sim/field_works.js';
 import { refreshFronts, renderFrontBar, frontsSection, frontAction, startFront, showFront, setObjective, armyFrontActions, joinFront, leaveFront } from './front_command.js';
 import { frontPowers } from '../sim/front_ops.js';
 import { ERA_MOTTOS } from '../data/cultural_uniques.js';
@@ -1166,8 +1166,8 @@ export class GameUI {
       if (availFW.length) {
         const fwState = t.fieldWorks || {};
         h += `<div class="sec">FORTIFICATIONS</div><div class="acts">` + availFW.map(w => {
-          const lv = fwState[w.id] || 0, max = w.maxLevel || 1, done = lv >= max;
-          return `<button class="act sm ${lv > 0 ? 'primary' : ''}" data-a="build-fw" data-t="${tid}" data-fw="${w.id}" title="${esc(w.text)}" ${done ? 'disabled' : ''}>${w.icon} ${esc(w.name.toUpperCase())}${max > 1 ? ` ${lv}/${max}` : done ? ' ✓' : ''}</button>`;
+          const lv = fwState[w.id] || 0, max = w.maxLevel || 1, done = lv >= max, form = fieldWorkTier(st, pid, w.id);
+          return `<button class="act sm ${lv > 0 ? 'primary' : ''}" data-a="build-fw" data-t="${tid}" data-fw="${w.id}" title="${esc(form.text)}" ${done ? 'disabled' : ''}>${w.icon} ${esc(form.name.toUpperCase())}${max > 1 ? ` ${lv}/${max}` : done ? ' ✓' : ''}</button>`;
         }).join('') + `</div>`;
       }
 

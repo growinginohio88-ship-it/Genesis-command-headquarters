@@ -95,7 +95,7 @@ export function budgetSites(sites, max = MAX_PLANES) {
 const struck = new Map();   // sector id → last sortie that already struck, so each pass strikes once
 /**
  * Draw every flight on the effects canvas. sites: [{ id, tid, x, y, img, power, mission, kind, side, contested }],
- * t: seconds, w: plane width in px. onStrike(x, y) fires once per close-air-support pass.
+ * t: seconds, w: plane width in px. Returns where each plane was drawn. onStrike(x, y) fires once per close-air-support pass.
  */
 export function drawAirPatrols(ctx, sites, t, w, onStrike) {
   const poses = [];
@@ -122,7 +122,7 @@ export function drawAirPatrols(ctx, sites, t, w, onStrike) {
       ctx.save(); ctx.globalAlpha = p.alpha; ctx.translate(x, y); ctx.rotate(p.heading + p.bank * 0.25); ctx.scale(p.facing * p.size, p.size);
       ctx.drawImage(lit, -w / 2, -h / 2, w, h); ctx.restore();
       if (p.strike && struck.get(site.id) !== p.cycle) { struck.set(site.id, p.cycle); if (struck.size > 64) struck.delete(struck.keys().next().value); onStrike?.(p.gx, p.gy); }
-      poses.push({ site, x, y, facing: p.facing, alpha: p.alpha });
+      poses.push({ site, owner: site.owner, x, y, facing: p.facing, alpha: p.alpha });
     }
   }
   // contested sky: short tracer bursts from each side's planes at the nearest plane of the other side, when in range
@@ -139,5 +139,5 @@ export function drawAirPatrols(ctx, sites, t, w, onStrike) {
     }
     ctx.restore();
   }
-  return poses.length;
+  return poses;
 }
