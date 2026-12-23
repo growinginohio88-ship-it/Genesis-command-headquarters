@@ -26,26 +26,25 @@ def split_of(species,author):
     h=int(hashlib.sha256(f"{SEED}|{species}|{author.strip().casefold()}".encode()).hexdigest(),16)%100
     return "train" if h<70 else "calibration" if h<85 else "test"
 
-def latest_decisions(store):
-    d={}; f=store/"review"/"review_decisions.csv"
-    if f.exists():
-        for r in csv.DictReader(f.open(encoding="utf-8",newline="")):
-            if r["decision"]=="undone": d.pop(r["sha256"],None)
-            else: d[r["sha256"]]=r["decision"]
-    return d
-
 def collect(store,mode):
-    dec=latest_decisions(store); rows=[]; seen=set(); stats=collections.Counter()
-    for man in sorted(store.glob("runs/*/*/stage3/proposed_manifest.csv")):
-        src=man.parent.parent; orig={p.stem:p for p in (src/"originals").glob("*")} if (src/"originals").exists() else {}
-        for r in csv.DictReader(man.open(encoding="utf-8",newline="")):
-            sha=r["sha256"]
-            if sha in seen or sha not in orig: continue
-            seen.add(sha); d=dec.get(sha)
-            if d in REJECT: stats["rejected_by_reviewer"]+=1; continue
-            if mode=="reviewed" and d!="approve": stats["not_approved"]+=1; continue
-            r["file"]=str(orig[sha]); r["split"]=split_of(r["scientific_name"],r["observer_candidate"]); r["approved"]=d=="approve"
-            rows.append(r)
+    from pr_na02_review import load_items, load_decisions, applies
+    decisions = load_decisions(store/"review"/"review_decisions.csv")
+    rows = []
+    stats = collections.Counter()
+    for r in load_items(store, stats):
+        decision = decisions.get(r["sha256"], {})
+        if decision.get("decision") in REJECT:
+            stats["rejected_by_reviewer"] += 1
+            continue
+        approved = (decision.get("decision") == "approve" and applies(decision, r)
+                    and r["specialist_required"] == "no" and decision.get("reviewer", "").strip() != ""
+                    and decision.get("reviewed_at", "").strip() != "")
+        if mode == "reviewed" and not approved:
+            stats["not_approved"] += 1
+            continue
+        r["split"] = split_of(r["scientific_name"], r["observer_candidate"])
+        r["approved"] = approved
+        rows.append(r)
     # cross-run near-duplicate removal within a species (stage 3 only sees one run)
     out=[]; by=collections.defaultdict(list)
     for r in sorted(rows,key=lambda r:r["sha256"]):

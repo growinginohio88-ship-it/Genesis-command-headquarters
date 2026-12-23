@@ -43,7 +43,7 @@ class OptimizeCatalogTests(unittest.TestCase):
     def test_optimization_preserves_content_and_search(self):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp)
-            source = root / "source.db"
+            source = root / "source #1.db"
             output = root / "optimized.db"
             build_tiny(source)
             report = opt.optimize_database(source, output)

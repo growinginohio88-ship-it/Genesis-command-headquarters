@@ -150,7 +150,7 @@ def optimize_database(source: Path, output: Path, page_size: int = 4096) -> dict
     with tempfile.TemporaryDirectory(dir=output.parent, ignore_cleanup_errors=True) as tmp:
         work = Path(tmp) / output.name
         shutil.copyfile(source, work)
-        src = sqlite3.connect(f"file:{source.as_posix()}?mode=ro", uri=True)
+        src = sqlite3.connect(f"{source.resolve().as_uri()}?mode=ro", uri=True)
         try:
             before_content = content_fingerprint(src)
             before_search = search_fingerprint(src)

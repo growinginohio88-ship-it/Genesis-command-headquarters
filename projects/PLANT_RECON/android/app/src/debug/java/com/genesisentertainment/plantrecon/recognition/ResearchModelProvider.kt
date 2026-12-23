@@ -84,10 +84,11 @@ object ResearchModelProvider {
                 gate.close()
                 throw e
             }
-            GuardedRecognizer(
-                ResearchRecognizer(EngineRecognizer.create(ModelLoadResult.Ready(LoadedModel(manifest, labels, runtime, gate, support, geo)), taxonomy, taxonomy)),
+            // Inspect the original decision before research-only display conversion.
+            ResearchRecognizer(GuardedRecognizer(
+                EngineRecognizer.create(ModelLoadResult.Ready(LoadedModel(manifest, labels, runtime, gate, support, geo)), taxonomy, taxonomy),
                 ReconGuard(taxonomy, taxonomy),
-            )
+            ))
         }.onFailure { android.util.Log.w("PlantRecon", "Genesis research model refused: ${it.message}") }.getOrNull()
     }
 
@@ -144,11 +145,12 @@ internal class ResearchRecognizer(private val delegate: BotanicalRecognizer) : B
         compare(delegate.quickScan(image, regionCode, location))
     override fun deepScan(bundle: EvidenceBundle): ScanReport = compare(delegate.deepScan(bundle))
     private fun compare(report: ScanReport): ScanReport {
-        // Every positive output remains an unconfirmed comparison; the Journal only accepts
-        // Identified/GroupLevel from a validated production model.
+        // Only the primary match that passed both model policy and Guard may be compared.
+        // Preserve warnings; do not present withheld or group-level alternatives as species.
         val outcome = when (val result = report.outcome) {
-            is RecognitionOutcome.Identified -> RecognitionOutcome.Inconclusive(listOf(result.primary) + result.alternatives)
-            is RecognitionOutcome.GroupLevel -> RecognitionOutcome.Inconclusive(result.contributors)
+            is RecognitionOutcome.Identified -> RecognitionOutcome.Inconclusive(listOf(result.primary))
+            is RecognitionOutcome.GroupLevel -> RecognitionOutcome.Inconclusive(emptyList())
+            is RecognitionOutcome.Inconclusive -> RecognitionOutcome.Inconclusive(emptyList())
             else -> result
         }
         return report.copy(outcome = outcome, model = modelInfo,

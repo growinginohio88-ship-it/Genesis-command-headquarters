@@ -1,3 +1,4 @@
+import hashlib
 import csv, tempfile, unittest
 from pathlib import Path
 import numpy as np
@@ -23,17 +24,20 @@ class Splits(unittest.TestCase):
 class Collect(unittest.TestCase):
     def test_rejected_dropped_and_reviewed_mode(self):
         s=Path(tempfile.mkdtemp()); src=s/"runs"/"r"/"gbif"; (src/"stage3").mkdir(parents=True); (src/"originals").mkdir()
+        hashes=[hashlib.sha256(bytes([i])).hexdigest() for i in range(3)]
         f=["photo_id","scientific_name","license","attribution","observer_candidate","source","sha256","dhash","specimen_type","organs","proposed_split","training_approved"]
         with (src/"stage3"/"proposed_manifest.csv").open("w",newline="") as fh:
             w=csv.DictWriter(fh,fieldnames=f); w.writeheader()
-            for i,sha in enumerate(("a"*64,"b"*64,"c"*64)):
+            for i,sha in enumerate(hashes):
                 w.writerow({"photo_id":str(i),"scientific_name":"Q a","license":"CC0-1.0","attribution":"x","observer_candidate":f"o{i}","source":"s","sha256":sha,
                             "dhash":f"{(0xFFFF<<(i*20))&(2**64-1):016x}","specimen_type":"live_unconfirmed","organs":"leaf","proposed_split":"train","training_approved":"false"})
-                (src/"originals"/(sha+".jpg")).write_bytes(b"x")
+                (src/"originals"/(sha+".jpg")).write_bytes(bytes([i]))
         (s/"review").mkdir()
         with (s/"review"/"review_decisions.csv").open("w",newline="") as fh:
             w=csv.DictWriter(fh,fieldnames=["photo_id","sha256","scientific_name","decision","reason","reviewer","reviewed_at","source_run","specialist_required"]); w.writeheader()
-            w.writerow({"sha256":"a"*64,"decision":"wrong"}); w.writerow({"sha256":"b"*64,"decision":"approve"})
-        rows,_=t.collect(s,"research"); self.assertEqual(sorted(r["sha256"][0] for r in rows),["b","c"])
-        rows,_=t.collect(s,"reviewed"); self.assertEqual([r["sha256"][0] for r in rows],["b"])
+            w.writerow({"sha256":hashes[0],"decision":"wrong"}); w.writerow({"sha256":hashes[1],"decision":"approve","reviewer":"Test","reviewed_at":"2026-12-19","source_run":"r/gbif","photo_id":"1","scientific_name":"Q a","reason":"approved"})
+        rows,_=t.collect(s,"research"); self.assertEqual(sorted(r["sha256"] for r in rows),sorted(hashes[1:]))
+        rows,_=t.collect(s,"reviewed"); self.assertEqual([r["sha256"] for r in rows],[hashes[1]])
+        (src/"originals"/(hashes[1]+".jpg")).write_bytes(b"replacement")
+        self.assertFalse(t.collect(s,"reviewed")[0])
 if __name__=="__main__": unittest.main()

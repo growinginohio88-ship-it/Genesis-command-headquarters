@@ -1,0 +1,75 @@
+name: Plant Recon fixed supplemental holdout
+on:
+  push:
+    branches: [plant-recon/opt-followup-1222]
+    paths: ['.github/workflows/plant-recon-guard-supplement.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  dangerous-supplement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet "torch<2.13" --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install --quiet timm huggingface_hub safetensors pillow numpy scikit-learn
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: opt-005-006-research
+          path: tuned
+          run-id: 51251002166
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-trained-heads
+          path: checkpoint
+          run-id: 51019384444
+          github-token: ${{ github.token }}
+      - name: Locate inputs
+        id: locate
+        run: |
+          MANIFEST=$(python3 - <<'PY'
+          from pathlib import Path
+          print(next(Path("manifest").rglob("images.csv")).parent)
+          PY
+          )
+          echo "manifest=$MANIFEST" >> "$GITHUB_OUTPUT"
+          if [ ! -f checkpoint/heads.pt ]; then
+            FOUND=$(find checkpoint -name heads.pt | head -1)
+            mkdir -p checkpoint-flat && cp "$FOUND" checkpoint-flat/heads.pt
+            echo "checkpoint=checkpoint-flat" >> "$GITHUB_OUTPUT"
+          else
+            echo "checkpoint=checkpoint" >> "$GITHUB_OUTPUT"
+          fi
+      - run: |
+          cp projects/PLANT_RECON/docs/pr-opt-006-evidence/holdout_candidates.json .
+          python -c "import json; j=json.load(open('tuned/joint_eval.json')); print(j['dangerous_taxa_guarded'])"
+      - name: Score supplemental dangerous-taxon photographs
+        run: |
+          python -u projects/PLANT_RECON/training/evaluate_dangerous_supplement.py \
+            --manifest "${{ steps.locate.outputs.manifest }}" \
+            --checkpoint "${{ steps.locate.outputs.checkpoint }}" \
+            --candidates holdout_candidates.json \
+            --hazard-head tuned/guard/hazard_head_research.npz \
+            --hazard-eval tuned/guard/hazard_eval.json \
+            --model-properties projects/PLANT_RECON/docs/pr-opt-005-evidence/model.properties \
+            --out supplement_eval.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-opt-006-dangerous-supplement
+          path: |
+            holdout_candidates.json
+            supplement_eval.json
+          if-no-files-found: warn
+          retention-days: 90

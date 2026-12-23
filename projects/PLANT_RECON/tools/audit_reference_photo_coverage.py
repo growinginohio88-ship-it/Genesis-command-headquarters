@@ -6,26 +6,17 @@ names of photographers, image files or per-photo identifiers.
 """
 import argparse
 import collections
-import hashlib
 import json
 from pathlib import Path
-from pr_na02_review import load_items, load_decisions
+from pr_na02_review import load_items, load_decisions, applies
 
 
 def audit(store):
     decisions = load_decisions(store / "review" / "review_decisions.csv")
     by_taxon = collections.defaultdict(collections.Counter)
     invalid = collections.Counter()
-    for item in load_items(store):
+    for item in load_items(store, invalid):
         taxon = item["scientific_name"]
-        path = Path(item["file"])
-        digest = hashlib.sha256()
-        with path.open("rb") as src:
-            for chunk in iter(lambda: src.read(1024 * 1024), b""):
-                digest.update(chunk)
-        if digest.hexdigest() != item["sha256"]:
-            invalid["checksum_mismatch"] += 1
-            continue
         if not item.get("attribution", "").strip() or not item.get("source", "").startswith("https://"):
             invalid["missing_attribution_or_source"] += 1
             continue
@@ -33,12 +24,13 @@ def audit(store):
             invalid["license_needs_review"] += 1
             continue
         stats = by_taxon[taxon]
+        stats[item["storage"]] += 1
         stats["verified_candidates"] += 1
         if item["specialist_required"] == "yes":
             stats["specialist_queue"] += 1
         else:
             decision = decisions.get(item["sha256"], {})
-            if (decision.get("decision") == "approve"
+            if (decision.get("decision") == "approve" and applies(decision, item)
                     and decision.get("scientific_name") == taxon
                     and decision.get("reviewer", "").strip()
                     and decision.get("reviewed_at", "").strip()):
