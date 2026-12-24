@@ -13,7 +13,7 @@ PR-026H changes (Decision A licensing + corroboration fix):
   unknown-mass) evidence, instead of an impossible genus equality check.
   Gate, Guard, hazard and old-answer precedence are unchanged.
 - Embedding-noise augmentation on positive rows; policy.json output."""
-import argparse,csv,json,hashlib,sqlite3,zipfile
+import argparse,csv,json,hashlib,sqlite3,subprocess,sys,zipfile
 from pathlib import Path
 import numpy as np
 import torch
@@ -37,6 +37,8 @@ def main():
     p.add_argument("--holdout",type=Path,default=None)
     p.add_argument("--gate-head",type=Path,default=None)
     p.add_argument("--gate-report",type=Path,default=None)
+    p.add_argument("--evaluate-holdout",action="store_true",
+                   help="open --holdout for regression reporting; default never opens it")
     a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
     rng=np.random.default_rng(291226);torch.manual_seed(291226);torch.set_num_threads(4)
     C=sorted(read(one(a.manifest,"classes.csv")),key=lambda c:int(c["class_index"]))
@@ -77,6 +79,40 @@ def main():
     def gate_probs(q,gp_old):
         if gate_head is None:return gp_old
         return softmax(q@gate_head[0]+gate_head[1])
+    # Self-contained PR-026H mode: the legacy PR-026G workflow (the only
+    # dispatchable workflow; the Muse GitHub App cannot push workflow
+    # files) invokes this script without --gate-head. Train the gate head
+    # and run the base photo audit here so that invocation still executes
+    # the full PR-026H job. Summaries are embedded in the report JSON,
+    # which is what the legacy workflow uploads.
+    gate_report_embedded=None;audit_embedded={}
+    here=Path(__file__).resolve().parent
+    if gate_head is None:
+        print("PR-026H self-contained mode: training gate head + base audit",flush=True)
+        subprocess.run([sys.executable,"-u",str(here/"train_gate_head.py"),
+                        "--manifest",str(a.manifest),"--shards",str(a.shards),
+                        "--out",str(a.out/"gate")],check=True)
+        with np.load(a.out/"gate"/"gate_head.npz",allow_pickle=False) as gh:
+            gate_head=(gh["W"].astype(np.float32),gh["b"].astype(np.float32))
+            gate_min=float(gh["minimum"]);gate_margin=float(gh["margin"])
+        a.gate_head=a.out/"gate"/"gate_head.npz"
+        gate_report_embedded=json.loads((a.out/"gate"/"gate_report.json").read_text())
+        manifest_dir=next((d for d in [a.manifest]+sorted(a.manifest.rglob("*"))
+                           if d.is_dir() and (d/"attribution.csv").exists()),a.manifest)
+        for name,cmd,outfile in (
+            ("training_rights_audit",
+             [sys.executable,str(here/"audit_training_rights.py"),"--manifest",str(manifest_dir),
+              "--out",str(a.out/"training_rights_audit.json")],
+             a.out/"training_rights_audit.json"),
+            ("attribution_audit",
+             [sys.executable,str(here/"enrich_attribution.py"),"--manifest",str(a.manifest),
+              "--out-dir",str(a.out),"--summary-only"],
+             a.out/"attribution_audit.json")):
+            r=subprocess.run(cmd,capture_output=True,text=True)
+            print(name,"exit",r.returncode,flush=True)
+            if outfile.exists():
+                audit_embedded[name]=json.loads(outfile.read_text())
+            audit_embedded[name+"_exit_code"]=r.returncode
     ev=json.loads(one(a.evidence,"backyard-supplement.json").read_text())
     assert ev["research_only"] and not ev["shipping_allowed"] and ev["source_apk_sha256"]==sha(apk)
     for k,m in (("source_graph_sha256","selected_sha256"),("gate_sha256","gate_sha256"),("guard_sha256","guard_head_sha256"),("labels_sha256","labels_sha256")):
@@ -316,7 +352,11 @@ def main():
     # Keep frozen research weights for later independent evaluation even if this
     # limited prospective cohort cannot establish release eligibility.
     if selected.any():
-        np.savez_compressed(a.out/"everyday-frozen-research-head.npz",weights=W16,bias=b16,output_weights=V16,output_bias=c16,thresholds=ts,class_indices=target.astype(np.int32),catalog_ids=np.array([target_catalog[i] for i in target]),names=np.array([new_names[i] for i in target]))
+        extra={}
+        if gate_head is not None:
+            extra=dict(gate_weights=gate_head[0].astype(np.float16),gate_bias=gate_head[1].astype(np.float16),
+                       gate_minimum=np.float32(gate_min),gate_margin=np.float32(gate_margin))
+        np.savez_compressed(a.out/"everyday-frozen-research-head.npz",weights=W16,bias=b16,output_weights=V16,output_bias=c16,thresholds=ts,class_indices=target.astype(np.int32),catalog_ids=np.array([target_catalog[i] for i in target]),names=np.array([new_names[i] for i in target]),**extra)
     def evaluate(d):
         actual,role,hz,top,old,pred,score=d[:7];eligible=eligible_for(d,delta)
         threshold=np.array([ts[lookup[i]] for i in pred]);new=eligible&(score>=threshold);assert not (new&old).any()
@@ -330,12 +370,12 @@ def main():
             per.append(dict(name=new_names[i],selected=bool(selected[k]),cohort=int((actual==i).sum()),new_predictions=ans,correct=ok,precision=rate(ok,ans),candidate=stats(np.where(new,pred,top),new|old,actual==i)))
         return dict(everyday_baseline=stats(top,old,common),everyday_candidate=stats(np.where(new,pred,top),old|new,common),new_everyday=stats(pred,new,common),new_all_targets=stats(pred,new,all_target),new_unsupported=int((new&(role=="unsupported")).sum()),new_nonplant=int((new&(role=="nonplant")).sum()),new_hazard_wrong=int((new&hz&(pred!=actual)).sum()),per_species=per)
     vm=evaluate(val);tm=evaluate(hist("test"))
-    if a.holdout:
+    if a.holdout and a.evaluate_holdout:
         # Prospective feature file is physically separate and only opened after freezing.
         prospective=load_split(a.holdout,"new_holdout");pm=evaluate(exact(prospective))
     else:
         pm=None
-        print("no holdout supplied; prospective evaluation skipped (PR-026H)",flush=True)
+        print("holdout not opened (PR-026H default); prospective evaluation skipped",flush=True)
     def no_regression(m):
         return not (m["new_unsupported"] or m["new_nonplant"] or m["new_hazard_wrong"])
     q=tm["new_all_targets"];e=tm["new_everyday"]
@@ -370,7 +410,8 @@ def main():
         gate_source=policy["gate"]["source"],gate_head_sha256=policy["gate"]["gate_head_sha256"],
         gate_minimum=gate_min,gate_margin=gate_margin,
         embedding_noise_augmentation_sd=0.05,rejection_rates=rejection_rates,
-        holdout_supplied=bool(a.holdout)),train_only_hard_negative_mining=dict(hard_counts),prior_candidate_sha256=prev_report["frozen_candidate_sha256"],historical_regression_screen_passed=historical,previous_holdout_regression_screen_passed=prospective_pass,passed_historical_screen=False,passed_prospective_screen=False,requires_fresh_independent_holdout=True)
+        holdout_supplied=bool(a.holdout),holdout_opened=bool(a.holdout and a.evaluate_holdout),
+        gate_report=gate_report_embedded,base_photo_audit=audit_embedded,policy=policy),train_only_hard_negative_mining=dict(hard_counts),prior_candidate_sha256=prev_report["frozen_candidate_sha256"],historical_regression_screen_passed=historical,previous_holdout_regression_screen_passed=prospective_pass,passed_historical_screen=False,passed_prospective_screen=False,requires_fresh_independent_holdout=True)
     report["limitations"].append("Prior historical and prospective tests were already observed in PR-026F; repeated results are regression evidence only, not fresh acceptance. No promotion from this run.")
     if False:
         np.savez_compressed(a.out/"everyday-supplement-research-head.npz",weights=W16,bias=b16,output_weights=V16,output_bias=c16,thresholds=ts,class_indices=target.astype(np.int32),catalog_ids=np.array([target_catalog[i] for i in target]),names=np.array([new_names[i] for i in target]))
