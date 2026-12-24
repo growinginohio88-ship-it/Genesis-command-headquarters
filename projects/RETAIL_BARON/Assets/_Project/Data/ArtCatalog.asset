@@ -12,75 +12,233 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dcc01db84e739a1f5a357f1dfca4ee60, type: 3}
   m_Name: ArtCatalog
   m_EditorClassIdentifier: RetailBaron.Game::RetailBaron.Data.ArtCatalog
-  gondolaPerDepartment:
-  - {fileID: 6339829374178371377, guid: 0b1411468d5f55814814bebf632b2572, type: 3}
-  - {fileID: 3499611776229569238, guid: dab60a9c47cbcee7c813eafdd0befdd6, type: 3}
-  - {fileID: 2220244784192781731, guid: 261a25df5efe368599094158d9ee1dd8, type: 3}
-  - {fileID: 2062349406227114427, guid: 4f710e5ea60dbb2acba0c0386c9bba18, type: 3}
-  register: {fileID: 4730085367465302684, guid: 0cd10dd34cadaf3f29cbee5b97afaaef, type: 3}
-  floorTilePerTier:
-  - {fileID: 7465686487677444549, guid: 24f5ac8b15e131d5da8f9f8ff4f6f99d, type: 3}
-  - {fileID: -3354553504553449641, guid: 17b05433eda7166ffaecc61ca942ba3e, type: 3}
-  - {fileID: -438503990285992148, guid: d15aea8fc5784e509ba2852ac954d681, type: 3}
-  - {fileID: -761040628189057917, guid: 1cd866596562994be9fd7f7d95124c5a, type: 3}
-  - {fileID: -6966222441568072183, guid: 5a8bd6408e58bb97eaea9d015cb83949, type: 3}
+  gondolaPerDepartment: []
+  register: {fileID: 0}
+  floorTilePerTier: []
   floorTileSize: 2
   lowStockMarker: {fileID: -637713965173516948, guid: 81818e7ad8f1cfcbf8972721f4f77608, type: 3}
-  patienceGreen: {fileID: -7586782696697599289, guid: 4520a922f0256deb591de1e520507113, type: 3}
-  patienceYellow: {fileID: -6411062966072050676, guid: 87a26244fc44811b1a803fb10e651a98, type: 3}
-  patienceRed: {fileID: 330653155882693254, guid: 6d92d63ce9d572fc69ba91762ed8faee, type: 3}
+  patienceGreen: {fileID: 7990923624605399740, guid: 5e538ef13e2e654c4b8eca2771d4dd7d, type: 3}
+  patienceYellow: {fileID: 8985715444529955048, guid: c8fecc43c0e9a3b5ea99ac4186863557, type: 3}
+  patienceRed: {fileID: 7498433491564640855, guid: 62560bdd0429b0397a67595f53d0fe4c, type: 3}
+  deptSign:
+  - {fileID: 3751552629447009548, guid: 38f899dfd07cad23eaa9765fb72c715c, type: 3}
+  - {fileID: -1284769649200399158, guid: 821f9ab49e1ac847ea1c31879904a57f, type: 3}
+  - {fileID: -7832785637039569437, guid: 3d410f95c2f2e924a80ae1b0eaefe628, type: 3}
+  - {fileID: 3637194120667105240, guid: aedff21b3ec6365fe9b09a857ffe7307, type: 3}
+  deptSignLocked:
+  - {fileID: 4046379470995230231, guid: dc8a3c4f7fbf5c01ba5aab9dd70a5c2a, type: 3}
+  - {fileID: 8328154477358851237, guid: befce73f48bbce2e6880414055edf612, type: 3}
+  - {fileID: -485991339299975471, guid: cb431eb53a795b8ef86675615e17933e, type: 3}
+  - {fileID: 566822145895615840, guid: 6bc893eb6ebe3d05999e0304ffef7bf8, type: 3}
+  floorDecal:
+  - {fileID: -4812211918859214099, guid: 460e076fafbe53cda9c51bdb54bcb828, type: 3}
+  - {fileID: -509221200561335273, guid: 0b86983f0072090848ce0f7bc18cdfb6, type: 3}
+  - {fileID: 1837065602640481763, guid: ae45895c36eccd10d975701d6986e4b3, type: 3}
+  - {fileID: 7228824408952481153, guid: 114567c3a2a2e3bdfa13a603ca5e8287, type: 3}
+  entranceFrame: {fileID: -6963992708108314140, guid: a379b44e832c19a479a2d593d2ee2dd7, type: 3}
+  entranceDoorL: {fileID: -633546171337143425, guid: 40c4b642693ecd3a39d9a2705d678e85, type: 3}
+  entranceDoorR: {fileID: -5822133662399139041, guid: 0aa1d9626bd891263a6488139d0cdca2, type: 3}
+  decor:
+  - {fileID: 6430737093592167244, guid: 7b728264d71a3af9db52d3d3ac23a4b1, type: 3}
+  - {fileID: 4648678443141644921, guid: 566eb5c6727d1ac05b60dff9b1908cc2, type: 3}
+  - {fileID: 6824849896851929102, guid: a2cb071f4227fd834b85fefd1010b46c, type: 3}
+  - {fileID: 727530038829865904, guid: e88eb9074d0adc1bd8376f720843edb8, type: 3}
+  - {fileID: 2894582647425620963, guid: 26892387d39fbc572885af978a2039da, type: 3}
+  - {fileID: 5050492408614739582, guid: ce08200ab16eac46b93959bbaf688a43, type: 3}
+  - {fileID: 5560686220511769917, guid: 3d17ce2f79d53682880a6ca3a8c9f721, type: 3}
+  - {fileID: 895655854662196942, guid: 13cb676354614bb36bfa73135a14cc3c, type: 3}
+  rivals:
+  - rivalId: voltage
+    counter: {fileID: 2653709117593317962, guid: 337a5eb717f5b0ea88f30669a3809427, type: 3}
+    fixtures:
+    - {fileID: 5103073205427920320, guid: f75e3c42146c7c0dead3ec745f5ecfd7, type: 3}
+    - {fileID: 6270847749260189906, guid: 82f1f26426c2438a785532e9bb8da640, type: 3}
+    - {fileID: 6480710791091055248, guid: 141528a3f4d3cd33e9bd5d7bfd26825e, type: 3}
+    - {fileID: 7698317950564591869, guid: a489b9c2d125421549ce914b4568bf23, type: 3}
+    - {fileID: 2652335200185866496, guid: 8a75a367c20dd8f6188094c2288baceb, type: 3}
+    - {fileID: 9044685346998080134, guid: 4ef39ea152084eb18988b8f73c12e649, type: 3}
+    - {fileID: 7438523167879686542, guid: 9811252c4670591be82219acee4d6b42, type: 3}
+    - {fileID: -5739312279901996996, guid: efadcf0abb6c003d3a23197ca3fde5c1, type: 3}
+    - {fileID: -8650751128473678391, guid: 56dd33a568df3df85b6cd91c37670db2, type: 3}
+    - {fileID: -875038522413553294, guid: 7485c15f625c497169dd344d2d5b713e, type: 3}
+    storefront: {fileID: 7503845666312468024, guid: 5ba3b27cddf61f8f393f91bda01bc9e3, type: 3}
+  - rivalId: pagequill
+    counter: {fileID: -6264808247043167785, guid: 9fb4bda3d389a4184b8db5bf9ace4a75, type: 3}
+    fixtures:
+    - {fileID: 5521866542593875099, guid: 721e0c7b29c0e926d84e72744a986973, type: 3}
+    - {fileID: 5859575348014182256, guid: 8af9fe78b59e7851aa26afd689d12aee, type: 3}
+    storefront: {fileID: 0}
+  - rivalId: bloom
+    counter: {fileID: -6621966687718208600, guid: e58e929851b490201ad1d184c8a6a4a3, type: 3}
+    fixtures:
+    - {fileID: 7540834870047192830, guid: a4f742ce991168e66a212d29d9a5deed, type: 3}
+    - {fileID: 7631919246934874741, guid: 520bcf11a5168af4bab0bed49798669f, type: 3}
+    - {fileID: 2869175302687058954, guid: 8e37fed0eb161410ea680e41a88e009d, type: 3}
+    - {fileID: -3009127134936924291, guid: 170b60faeb87045ae8b4185bc41ab1b6, type: 3}
+    - {fileID: 2455433003850007579, guid: f748ebf8a7325e0e3aff61734e716a86, type: 3}
+    - {fileID: 2455433003850007579, guid: 3fbf0431214f77ad891ee1a58c4cf520, type: 3}
+    - {fileID: 2455433003850007579, guid: 31834d61fb986637aa2bfdedd345a522, type: 3}
+    - {fileID: 2455433003850007579, guid: 5c4e9f594bca592deae1cf1f01747f10, type: 3}
+    - {fileID: 2455433003850007579, guid: 724527b51f3adf42ea0c5e535cec19e8, type: 3}
+    - {fileID: 2455433003850007579, guid: c506b874771a0ae8db0eb559533fcb59, type: 3}
+    storefront: {fileID: -7249767860754194181, guid: 6611401f072072751ace748e4e120ee5, type: 3}
+  vpHero: {fileID: 21300000, guid: be77b312efd28ecac949c784a277557f, type: 3}
+  vpPanel: {fileID: 21300000, guid: 451b0c4301fd9f9fe8d905d48e7cdcbf, type: 3}
+  vpButton: {fileID: 21300000, guid: 45a67506d04ea7c218ea83963dd2e32f, type: 3}
+  vpHeader: {fileID: 21300000, guid: 6fb312dd04c961971a84e564438dae0e, type: 3}
+  vpCrest: {fileID: 7390130979142303125, guid: 47392ca35d2b0fa0e80ebcf8540390e8, type: 3}
+  vpFloorTex: {fileID: 2800000, guid: 392829522660cfa70a6e75cd4ac17652, type: 3}
+  vpWallTex: {fileID: 2800000, guid: aa2604fd3237d14208c802c9e276b4a8, type: 3}
+  vpRug: {fileID: 21300000, guid: 871b53298e4aa827fa1fe8b226e92ce1, type: 3}
+  vpTownBackdrop: {fileID: -1675940117872233816, guid: e6f3fa8b5599972bc8365ef9077c3553, type: 3}
+  vpDeptSigns:
+  - {fileID: 8650001884605229181, guid: eaeb1337a7272417eaf12c0ba4a4816a, type: 3}
+  - {fileID: 2332097797423939580, guid: 68ebfe4baacdca702b4469ee75c3c811, type: 3}
+  - {fileID: -3006162490670230650, guid: 5332f1c68d863042d99a9fcc5d2916b6, type: 3}
+  - {fileID: -968263418690353345, guid: 70212fef9a0e881c48e0e30ccebdea7a, type: 3}
+  vpRivalSigns:
+  - {fileID: -8968551360101516063, guid: e6bae58d3457679bb850995eb63f7859, type: 3}
+  - {fileID: -4862569339295125383, guid: 9e45228553c219a36ab7e0a97b8302ef, type: 3}
+  - {fileID: 4491772342947944005, guid: 43782a9c10bb9af4e92d7df7377177ea, type: 3}
+  baronHi: {fileID: 0}
+  vp2Header: {fileID: 21300000, guid: 6fb312dd04c961971a84e564438dae0e, type: 3}
+  vp2ButtonMaroon: {fileID: 21300000, guid: a0cf0e927bf2142d89fd1ae7a6532fd7, type: 3}
+  vp2Card: {fileID: 21300000, guid: 2769cd359273b3889a66418f4e541a41, type: 3}
+  vp2Divider: {fileID: 21300000, guid: 40e2973ad37caa2ffa4d2d9a41a2247b, type: 3}
+  baronTipping: {fileID: 2800000, guid: cdbdfbedf3a3a9f0fa70adeccf60409c, type: 3}
+  vpWoodTex: {fileID: 2800000, guid: 793c0d4c0500c00f490a11b2ded9f7c6, type: 3}
+  vpAsphaltTex: {fileID: 2800000, guid: 8d0a20511f5d02d36bb80ad4a75f3459, type: 3}
+  vpPegboardTex: {fileID: 2800000, guid: a6387459e6343feadb09747ea81452d6, type: 3}
+  flat2D: 1
+  baronAges: []
+  baronShopkeeper: {fileID: 0}
+  baronAgePortraits:
+  - {fileID: 2800000, guid: 49d794b049053290183eba46307be822, type: 3}
+  - {fileID: 2800000, guid: ebb60350a29515f3c9749aa165e1ece3, type: 3}
+  - {fileID: 2800000, guid: 6ded97fc003a9d7e2a86aaea62b00cd9, type: 3}
+  p2Cars: []
+  p2Storefront: {fileID: 0}
+  p2FloorTex: {fileID: 2800000, guid: 72a6ddff32e5df5bd87eb1d0de01e0a5, type: 3}
+  p2WallTex: {fileID: 2800000, guid: 9d5c69e4e6685c114982433c721c799e, type: 3}
+  p2Splash: {fileID: 21300000, guid: 085454d335ea08737a90ef9562e1b61b, type: 2}
+  p2Menu: {fileID: 21300000, guid: 93e60d6e8a3429f09bf2fc990944c3b4, type: 2}
+  p22FloorTex: {fileID: 2800000, guid: ec179fb6ec57a46f789d5c7d6dd595bb, type: 3}
+  p22Carpet: {fileID: 21300000, guid: f1feb6c5dfad4840ebb501d2199c9589, type: 2}
+  p22SidewalkTex: {fileID: 2800000, guid: a62b8fc53ae110c9b869b821c1de21fd, type: 3}
+  p22GrassTex: {fileID: 2800000, guid: 27c3e8b18cedfceb7b729374b657ff63, type: 3}
+  p22Hedge: {fileID: 21300000, guid: b0ae077958f11abe9be0a8e46569dee3, type: 2}
+  p22Lamp: {fileID: 21300000, guid: 645a8e2efeb08099d953bc0bd6851d31, type: 2}
+  p22Neighbour: {fileID: 21300000, guid: b455d040475395a2dbdd63f1f10d265a, type: 2}
+  p22DockIcons:
+  - {fileID: 21300000, guid: 67f70e64f058082da9a65fc951e07c4d, type: 3}
+  - {fileID: 21300000, guid: bb77b94255dd668e3a664f8b9bd0b42d, type: 3}
+  - {fileID: 21300000, guid: 4ee929d267260c3f397ce18ec2932b26, type: 3}
+  - {fileID: 21300000, guid: 430c99195f787e749a49170749b8a2c9, type: 3}
+  - {fileID: 21300000, guid: 5406de3c2ef8e48be9492644d21ccdc8, type: 3}
+  p22ProductIcons:
+  - {fileID: 21300000, guid: 02eee6bd9e4fd4b2c8a8775375eaff6c, type: 3}
+  - {fileID: 21300000, guid: c0d33aff2c49af4e4998ac3d14dc7ea3, type: 3}
+  - {fileID: 21300000, guid: 6ed408490e39ebaa789909b42ab8af52, type: 3}
+  - {fileID: 21300000, guid: ef69ab0dd5ce2a7eeae29ff3526ec626, type: 3}
+  - {fileID: 21300000, guid: fca2f299ae5d20dcf893885901347be0, type: 3}
+  - {fileID: 21300000, guid: 35803a9e1ca6ba49eaa3d05e5a427c99, type: 3}
+  - {fileID: 21300000, guid: 4a93df87fa795c072978a382c5190103, type: 3}
+  - {fileID: 21300000, guid: e5647d867e4d5e7afb053bb206bb1fb8, type: 3}
+  - {fileID: 21300000, guid: 3eeb1b1a59d359df2a73b61022cd545b, type: 3}
+  - {fileID: 21300000, guid: f13fe85ea2238893e90149f7c49d0677, type: 3}
+  - {fileID: 21300000, guid: 9e9e855018a51e3a9a6a3556d63a9651, type: 3}
+  - {fileID: 21300000, guid: b596e2ee1fc585534995ec1eeb925d55, type: 3}
+  - {fileID: 21300000, guid: c4cda4cd38f162ceabfa52b6a1aecaf6, type: 3}
+  - {fileID: 21300000, guid: 6f9f6c955cc5d00d398da81693546a76, type: 3}
+  - {fileID: 21300000, guid: 0f18566656945569f9b8d2061f415756, type: 3}
+  - {fileID: 21300000, guid: ea3755f20490773128d0e0f1ec04112d, type: 3}
+  - {fileID: 21300000, guid: 6474c4a6a5c12ee20a0d847a84f5efc9, type: 3}
+  - {fileID: 21300000, guid: 8871cb7dcaa602e7fadeeb68e54449ed, type: 3}
+  - {fileID: 21300000, guid: 27901c90bf79093ba9d8be4833f9131d, type: 3}
+  - {fileID: 21300000, guid: 1219d5653afabcdf589c0c293ecff8ac, type: 3}
+  - {fileID: 21300000, guid: 68d1383b589bcfdec995f6228616933d, type: 3}
+  - {fileID: 21300000, guid: 4bac4e5e04da58d9e8e4a42423551933, type: 3}
+  - {fileID: 21300000, guid: ee6fc28cec4846f3f8e73fca67a27905, type: 3}
+  p22ProductIconIds:
+  - apples
+  - greens
+  - berries
+  - soda
+  - cereal
+  - pasta
+  - bread
+  - pastry
+  - cake
+  - honey
+  - nectar
+  - cheese
+  - headphones
+  - phone
+  - speaker
+  - tire
+  - battery
+  - oil
+  - seedlings
+  - tools
+  - blooms
+  - icecream
+  - frostpeas
+  p23FixtureIcons:
+  - {fileID: 21300000, guid: 2c9eab180201abe748f758748d0d984b, type: 3}
+  - {fileID: 21300000, guid: 826d8116473008844bbc1e25f2f46751, type: 3}
+  - {fileID: 21300000, guid: 5004f5d158bdacfe293c75a3fcb1c979, type: 3}
+  - {fileID: 21300000, guid: 3fd973a7df7d4eb8fb14b9af802d6446, type: 3}
+  - {fileID: 21300000, guid: 8f9884f0810556b1fb563c04c4e1d18b, type: 3}
+  - {fileID: 21300000, guid: 20a560e019ebad434b130f8f0759eefd, type: 3}
+  - {fileID: 21300000, guid: caeb1c44c442cc8cab10e7178b7f56d1, type: 3}
+  - {fileID: 21300000, guid: fbf41c4d5a8052ffdaa7ac950a175d15, type: 3}
+  p23FixtureIconIds:
+  - ProduceTable
+  - OpenShelf
+  - Fridge
+  - Freezer
+  - BakeryCase
+  - ElectronicsRack
+  - AutoRack
+  - GardenBench
+  p23DecorIcons:
+  - {fileID: 21300000, guid: 98c461f4758e5bd60b5ded02a7e6766e, type: 3}
+  - {fileID: 21300000, guid: 9e0c90b6b6acd9d7d9947dcc3f6f2799, type: 3}
+  - {fileID: 21300000, guid: 57f1e1b4457f19aed8f70b09d6a72254, type: 3}
+  - {fileID: 21300000, guid: fd1b705b23924374e87810d20eec510f, type: 3}
+  - {fileID: 21300000, guid: 612c5e72b40f43cfbaf726ddd044d897, type: 3}
+  - {fileID: 21300000, guid: b5f14e5c727be045b9c3deefee52b0ab, type: 3}
+  - {fileID: 21300000, guid: 4f7b5ccae2145010ca6f3303a67d95de, type: 3}
+  - {fileID: 21300000, guid: f02b8e20ef5958f949f02383be8b3b0f, type: 3}
+  p23DecorIconIds:
+  - plant_round
+  - plant_tall
+  - plant_flower
+  - bench
+  - standee
+  - rug
+  - banner
+  - sconce
+  p23CheckoutIcon: {fileID: 21300000, guid: 568af64b90c52dbf9b1a77bd629edef0, type: 3}
+  dockStaffIcon: {fileID: 21300000, guid: f3f9971aa0d2309cfb2dd1153033f561, type: 3}
+  dockShopIcon: {fileID: 21300000, guid: b05c0b6cf523aa236a94a1a90601ee6a, type: 3}
+  displayFont: {fileID: 12800000, guid: 7035fdb4995d4394b689c3f6d838a4fd, type: 3}
+  bodyFont: {fileID: 12800000, guid: 44ae5d35f0724f5eb26f6c89a86cd5e1, type: 3}
+  sounds: {fileID: 11400000, guid: 5543318366abb651f8755be4510118b4, type: 2}
   shelfBoardHeights:
   - 0.42
   - 0.82
   shelfUsableWidth: 1.3
-  shelfFrontZ: 0.22
-  baron: {fileID: 76932923332143673, guid: b17be91621beedfceabbcef4b938873a, type: 3}
-  shoppers:
-  - {fileID: 8515746683837683381, guid: 071621f8c56aebd839c5b51fb61efc42, type: 3}
-  - {fileID: 6288275683593807389, guid: 36d1ac83060de3040b1a8ab67d1d7303, type: 3}
-  - {fileID: 7592521345088452400, guid: 7b3fe785805957ee79a08f0c632cfce4, type: 3}
-  - {fileID: -5965799000926430364, guid: 3136381eef77c13a8bd70b3aa85ce539, type: 3}
-  - {fileID: 7971149461548595036, guid: 907bf39675e9cd929ab71a9024d96bc6, type: 3}
-  - {fileID: 9223141826519479958, guid: 228e5a8f74ff64535b0be373d976abfe, type: 3}
-  - {fileID: -5404951762936959330, guid: 0b66988312a173a3a8ebe48f1d8a4f4c, type: 3}
-  - {fileID: -2288218249192511209, guid: 91aeb37bdc80f5532885a68bebdd9b9d, type: 3}
-  - {fileID: 2550808586200857151, guid: 2bf8ab1b820ee6c7faf0c2699f46f618, type: 3}
-  - {fileID: -151965272337817169, guid: 97cadc4e86f79afe5844e091133acb3e, type: 3}
-  - {fileID: 631040086148452054, guid: b557b9a6f551d6ecbbc4a25a406d983a, type: 3}
-  - {fileID: -1566155822971931262, guid: 38e590210767864b29bb0d34a5c740ea, type: 3}
-  - {fileID: 2332140016449367088, guid: f52d1a6fd01ed810584c547cbd69e2a4, type: 3}
-  - {fileID: -8791264388707755947, guid: be685e2b33c9e0cdb9804853eb8d22b0, type: 3}
-  - {fileID: 7698356386423676979, guid: fe5de65957c292d3b9b3cf82211f6053, type: 3}
-  - {fileID: 5084849426390419800, guid: 0fb9426d5cf4a12aeb893fb63fa7f796, type: 3}
-  - {fileID: 6019286838165198580, guid: 737967b9bf7826be186c1ac148f8b9e8, type: 3}
-  - {fileID: 1257882167736795802, guid: f4e7b71a4c869de509c3a5c407d7fee1, type: 3}
-  - {fileID: 7182830569169731665, guid: 4e1fc146bea2611f5a4373c6ea0c6590, type: 3}
-  - {fileID: 3238709669763373371, guid: 1b3864a8061a74ac196300f1f66dce0a, type: 3}
-  cashier: {fileID: 9062126773655197586, guid: 08edac73015247f0b9adb652671e8624, type: 3}
-  stocker: {fileID: 9004373453736326940, guid: 8c2990e18cc72b9e19b6817f3f481813, type: 3}
-  basketProp: {fileID: -153503599723888945, guid: 077faf57128aad55eaf4bf0bfe03cbe8, type: 3}
-  products:
-  - productId: apples
-    prefab: {fileID: 7053429886730232112, guid: 932ae8673890d462ca6f5be6a11cc227, type: 3}
-  - productId: greens
-    prefab: {fileID: 756059318116924928, guid: 67eb89a19e3048cdf866a17ec1827794, type: 3}
-  - productId: berries
-    prefab: {fileID: 7987388755269571651, guid: 1ec880c13c45898fd9e9855640611813, type: 3}
-  - productId: soda
-    prefab: {fileID: -2337704399869664691, guid: 6566068a79d5150ef8b09d780d71f4f9, type: 3}
-  - productId: cereal
-    prefab: {fileID: -6998808216306788702, guid: 9b086b43d5ed16e5da32ba11f174db6f, type: 3}
-  - productId: pasta
-    prefab: {fileID: 6540250188594445042, guid: d1e6b840bb5e191368ef74dd5e83aa36, type: 3}
-  - productId: bread
-    prefab: {fileID: -3629995391253420154, guid: c0a30b178a42fff3da3b83ef169980ae, type: 3}
-  - productId: pastry
-    prefab: {fileID: -15026324899080632, guid: 922b3a05a97854467bd12077622bf15e, type: 3}
-  - productId: cake
-    prefab: {fileID: 1912977909738465952, guid: 7eba012239c3bcc68a76107e506a363a, type: 3}
-  - productId: honey
-    prefab: {fileID: -59826024873482497, guid: a4443c6903684aa65bfbabe567b4d7ea, type: 3}
-  - productId: nectar
-    prefab: {fileID: 7236612965814703410, guid: b094e0c3c0fcc028580af506bb1d0025, type: 3}
-  - productId: cheese
-    prefab: {fileID: -6628188647823795588, guid: 15bf6b968e482b355b05bb2f09943bbc, type: 3}
+  shelfFrontZ: 0.1
+  baron: {fileID: 0}
+  shoppers: []
+  cashier: {fileID: 0}
+  stocker: {fileID: 0}
+  basketProp: {fileID: 2969742170358673292, guid: d4f76cb9cc31bd46a828537fd97f6aa1, type: 3}
+  paperBagProp: {fileID: 0}
+  handbagProp: {fileID: 0}
+  baronWelcome: {fileID: 2800000, guid: 49d794b049053290183eba46307be822, type: 3}
+  baronDelighted: {fileID: 2800000, guid: 49d794b049053290183eba46307be822, type: 3}
+  baronThinking: {fileID: 2800000, guid: 49d794b049053290183eba46307be822, type: 3}
+  baronWorried: {fileID: 2800000, guid: 49d794b049053290183eba46307be822, type: 3}
+  products: []

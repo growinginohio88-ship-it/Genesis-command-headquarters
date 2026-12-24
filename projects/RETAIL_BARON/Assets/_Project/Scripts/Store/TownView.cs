@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using RetailBaron.Core;
 using RetailBaron.Data;
+using RetailBaron.Feel;
 using RetailBaron.Simulation;
 using UnityEngine;
 
@@ -29,6 +30,8 @@ namespace RetailBaron.Store
             public RivalDef def;
             public Transform root;
             public Renderer banner;
+            public Renderer sign;      // Visual Pass: generated sign art over the banner
+            public bool signOwned;     // sign currently shows the Baron's crest
             public readonly List<Walker> walkers = new List<Walker>();
         }
 
@@ -142,6 +145,42 @@ namespace RetailBaron.Store
             var banner = Box(it.root, new Vector3(0, 2.0f, -6.4f), new Vector3(3.2f, 0.9f, 0.06f), th.accent, "Banner");
             it.banner = banner.GetComponent<Renderer>();
 
+            // Storefront dressing: the rival's own sign model over the banner, when the art
+            // delivery has one (Voltage neon, Bloom & Stem sign).
+            if (ra != null && ra.storefront != null)
+            {
+                var sign = Instantiate(ra.storefront, it.root, false);
+                sign.name = "StorefrontSign";
+                sign.transform.localPosition = new Vector3(0, 2.0f, -6.3f);
+            }
+
+            // Visual Pass: every rival — Page & Quill included — gets its generated sign art
+            // over the banner. On buyout the sign is replaced by the Baron's crest.
+            //
+            // RB-U07 (deep-scan A6): this was a Quad with a runtime URP-Unlit material
+            // mutated to "transparent" after creation (SetFloat _Surface + override tag,
+            // renderQueue/ZWrite poked by hand, no blend state set) — the sign rendered
+            // MAGENTA, Unity's broken-material colour, in every build since the Visual
+            // Pass, and no PlayMode test ever visited the Town to catch it. It also
+            // sampled sprite.texture across the whole quad, ignoring the sprite's rect.
+            // A SpriteRenderer is the correct primitive for a sprite in 3D space: its
+            // default material is the pipeline's own sprite shader, always included in
+            // the player (no Shader.Find, nothing to pin), and it honours the sprite's
+            // own UVs/alpha. TownSignTests now visits a rival and asserts this shape.
+            var vpSign = RivalSignSprite(r.id);
+            if (vpSign != null)
+            {
+                var signObj = new GameObject("SignArt");
+                signObj.transform.SetParent(it.root, false);
+                signObj.transform.localPosition = new Vector3(0, 2.0f, -6.28f);
+                var sr = signObj.AddComponent<SpriteRenderer>();
+                sr.sprite = vpSign;
+                var b = vpSign.bounds.size;
+                if (b.x > 0.01f && b.y > 0.01f)
+                    signObj.transform.localScale = new Vector3(3.3f / b.x, 2.75f / b.y, 1f);
+                it.sign = sr;
+            }
+
             // A few browsing shoppers and one clerk
             var rng = new System.Random(r.id.GetHashCode());
             for (int i = 0; i < 6; i++)
@@ -211,7 +250,19 @@ namespace RetailBaron.Store
             if (art != null && !staff && art.shoppers != null && art.shoppers.Length > 0) prefab = art.shoppers[rng.Next(art.shoppers.Length)];
             if (art != null && staff) prefab = art.cashier;
             Transform body;
-            if (prefab != null) body = Instantiate(prefab, holder, false).transform;
+            // 2.8.2 cast townsfolk (variants) replace puppet walkers.
+            int seed = rng.Next(100000);
+            var castGo = RetailBaron.Characters.Cast282.Spawn(
+                staff ? RetailBaron.Characters.Cast282.Cashiers[seed % 2]
+                      : RetailBaron.Characters.Cast282.CustomerFor(seed),
+                staff ? "cashier" : "customer", seed);
+            if (castGo != null)
+            {
+                castGo.transform.SetParent(holder, false);
+                castGo.transform.localPosition = Vector3.zero;
+                body = castGo.transform;
+            }
+            else if (prefab != null) body = Instantiate(prefab, holder, false).transform;
             else
             {
                 body = new GameObject("Body").transform;
@@ -232,6 +283,13 @@ namespace RetailBaron.Store
             var w = new Walker { t = holder, anim = body.gameObject.AddComponent<PersonAnimator>(), target = pos, wait = (float)rng.NextDouble() * 2f };
             if (staff) holder.localRotation = Quaternion.Euler(0, 180, 0);
             return w;
+        }
+
+        Sprite RivalSignSprite(string id)
+        {
+            if (art == null || art.vpRivalSigns == null) return null;
+            int idx = id == "voltage" ? 0 : id == "pagequill" ? 1 : id == "bloom" ? 2 : -1;
+            return idx >= 0 && idx < art.vpRivalSigns.Length ? art.vpRivalSigns[idx] : null;
         }
 
         // ------------------------------------------------------------------ visiting
@@ -256,6 +314,7 @@ namespace RetailBaron.Store
             _current = it;
             store.CameraLocked = true;
             store.InputEnabled = false;
+            AudioDirector.Instance?.SetTown(true, r.id); // RB-U07: TownTheme while visiting
             var pose = ViewPose(it);
             _fromPos = cam.position; _fromRot = cam.rotation;
             _toPos = pose.position; _toRot = pose.rotation;
@@ -265,6 +324,7 @@ namespace RetailBaron.Store
         public void Return()
         {
             if (_current == null || store == null) return;
+            AudioDirector.Instance?.SetTown(false); // RB-U07: back to the store theme
             var cam = store.cam.transform;
             _fromPos = cam.position; _fromRot = cam.rotation;
             _toPos = _storePos; _toRot = _storeRot;
@@ -274,14 +334,21 @@ namespace RetailBaron.Store
 
         void Update()
         {
-            if (game == null || game.Sim == null) return;
-            var sim = game.Sim;
+            if (game == null || game.Flagship == null) return;
+            var sim = game.Flagship;
             float dt = Time.deltaTime;
 
             foreach (var it in _interiors.Values)
             {
                 bool owned = sim.Owns(it.def);
                 it.banner.material.color = owned ? new Color(0.98f, 0.8f, 0.08f) : ThemeFor(it.def).accent;
+                // Buyout made visible: the rival's sign comes down, the Baron's crest goes up.
+                if (it.sign != null && owned != it.signOwned)
+                {
+                    it.signOwned = owned;
+                    var spr = owned && art != null ? art.vpCrest : RivalSignSprite(it.def.id);
+                    if (spr != null && it.sign is SpriteRenderer signSr) signSr.sprite = spr;
+                }
                 // Walkers only move when someone is watching.
                 if (it != _current) continue;
                 foreach (var w in it.walkers) StepWalker(w, dt);

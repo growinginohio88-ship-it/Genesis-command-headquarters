@@ -1,0 +1,10 @@
+name: Unity activation file
+on: workflow_dispatch
+jobs:
+  activation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: game-ci/unity-request-activation-file@v2
+        with: { unityVersion: 6000.3.30f1 }
+      - uses: actions/upload-artifact@v4
+        with: { name: Unity_v6000.3.30f1.alf, path: Unity_v6000.3.30f1.alf }

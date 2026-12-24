@@ -24,7 +24,7 @@ namespace RetailBaron.Feel
         StoreSimulation _hooked;
         float _shake;
         Vector3 _shakeOffset;
-        float _doorCooldown, _soldOutCooldown;
+        float _doorCooldown, _soldOutCooldown, _basketCooldown, _happyCooldown;
 
         // ---- pooled burst bits ----
         class Bit { public bool coin; public Transform t; public Renderer r; public Vector3 v; public float age, life, spin; public Vector3 baseScale; public bool gravity; }
@@ -63,9 +63,12 @@ namespace RetailBaron.Feel
             Unhook();
             _hooked = s;
             s.OnSale += Sale;
+            s.OnItemPicked += ItemPicked;
             s.OnRestock += Restock;
             s.OnSoldOut += SoldOut;
             s.OnWalkout += Walkout;
+            s.OnThiefCaught += ThiefCaught;
+            s.OnThiefEscaped += ThiefEscaped;
             s.OnGoalComplete += Goal;
             s.OnTierUp += TierUp;
             s.OnRushStart += RushStart;
@@ -81,7 +84,8 @@ namespace RetailBaron.Feel
         {
             var s = _hooked;
             if (s == null) return;
-            s.OnSale -= Sale; s.OnRestock -= Restock; s.OnSoldOut -= SoldOut; s.OnWalkout -= Walkout;
+            s.OnSale -= Sale; s.OnItemPicked -= ItemPicked; s.OnRestock -= Restock; s.OnSoldOut -= SoldOut; s.OnWalkout -= Walkout;
+            s.OnThiefCaught -= ThiefCaught; s.OnThiefEscaped -= ThiefEscaped;
             s.OnGoalComplete -= Goal; s.OnTierUp -= TierUp; s.OnRushStart -= RushStart; s.OnRushEnd -= RushEnd;
             s.OnBuyout -= Buyout; s.OnShelfBuilt -= ShelfBuilt; s.OnUpgrade -= Upgrade; s.OnCustomerSpawned -= Spawned;
             _hooked = null;
@@ -103,6 +107,9 @@ namespace RetailBaron.Feel
             }
             // Automatic (cashier) sales stay silent on the hands: buzzing every second would wear thin fast.
             if (!Watching) return;
+            // RB-U07: now and then a served shopper hums happily — the WO-10 ShopperHappy
+            // clip, cooled down so it stays a garnish, never a loop.
+            if (_happyCooldown <= 0) { _happyCooldown = 5f; Audio?.Play(Sfx.Happy, 0, 0.35f); }
             Audio?.Play(Sfx.Coin, 0, manual ? 0.9f : 0.5f);
             if (!manual) Audio?.Play(Sfx.Drawer, 0, 0.4f);
             Burst(at, Mathf.Clamp(3 + amount / 15, 4, 14), Gold, 3.2f, 0.8f, 0.09f, true, coin: true); // VFX-01 CoinBurst
@@ -160,9 +167,40 @@ namespace RetailBaron.Feel
             Shake(0.15f);
         }
 
+        // RB-W4: the catch is a celebration, not a punishment — a gold burst and
+        // the "gotcha" sound (SoundBank.thiefCaught slot; the synthesized
+        // fallback plays until a real clip is assigned). The thief's figure is
+        // already despawning happily, so the burst marks the spot.
+        void ThiefCaught(Customer c)
+        {
+            Audio?.Play(Sfx.Caught);
+            Haptics.Play(Haptics.Pattern.SuccessChord);
+            if (!Watching) return;
+            Burst(CustomerPos(c) + Vector3.up * 1.2f, 12, Gold, 2.4f, 0.7f, 0.08f, false);
+            GameHud.Instance?.Toast("Caught! Goods recovered +$10", GoldDeep);
+        }
+
+        // RB-W4: an escape is quiet by design — a small grey puff at the door,
+        // no alarm, no Baron worry (a thief is an event, not a tax).
+        void ThiefEscaped(Customer c)
+        {
+            if (!Watching) return;
+            Burst(CustomerPos(c) + Vector3.up * 1f, 6, Grey, 1.2f, 0.6f, 0.08f, false);
+            Audio?.Play(Sfx.Walkout, 0, 0.35f);
+        }
+
+        // RB-U07: the basket rattle finally has its moment — an item lands in a basket.
+        void ItemPicked(Customer c, Shelf s)
+        {
+            if (!Watching || _basketCooldown > 0) return;
+            _basketCooldown = 0.35f;
+            Audio?.Play(Sfx.Basket, 0, 0.5f);
+        }
+
         void Goal(int n, GoalDef g)
         {
             Audio?.Play(Sfx.Goal);
+            Audio?.Play(Sfx.Chuckle, 0, 0.7f); // RB-U07: the Baron laughs along with his own party
             Haptics.Play(Haptics.Pattern.SuccessChord);
             if (!Watching) return;
             store.Baron?.React("BaronCelebrate", 1.8f, 0.25f);
@@ -172,6 +210,7 @@ namespace RetailBaron.Feel
         void TierUp(int tier)
         {
             Audio?.Play(Sfx.TierUp);
+            Audio?.Play(Sfx.Chuckle, 0, 0.8f); // RB-U07: rank-ups are the Baron's favourite joke
             Haptics.Play(Haptics.Pattern.FanfareBurst);
             store.Baron?.React("BaronCelebrate", 2.4f, 0.35f);
             Shake(0.55f);
@@ -240,6 +279,12 @@ namespace RetailBaron.Feel
 
         public void Shake(float amount) => _shake = Mathf.Max(_shake, amount * shakeStrength);
 
+        /// <summary>Public celebration for systems the event graph doesn't cover (rank-up card, placement confirm).</summary>
+        public void CelebrateAtBaron(int n = 30) => ConfettiAtBaron(n);
+
+        /// <summary>Public one-off burst at a world point (placement pulse, decor placed).</summary>
+        public void BurstAt(Vector3 at, Color color, int count = 10) => Burst(at, count, color, 2.2f, 0.7f, 0.07f, true);
+
         void Squash(Transform t, float amount)
         {
             if (_popping.Contains(t)) return;
@@ -293,7 +338,7 @@ namespace RetailBaron.Feel
             if (store != null && store.cam != null && _shakeOffset != Vector3.zero) { store.cam.transform.position -= _shakeOffset; _shakeOffset = Vector3.zero; }
             if (game != null && game.Sim != null) Hook(game.Sim);
             float dt = Time.deltaTime;
-            _doorCooldown -= dt; _soldOutCooldown -= dt;
+            _doorCooldown -= dt; _soldOutCooldown -= dt; _basketCooldown -= dt; _happyCooldown -= dt;
 
             for (int i = _live.Count - 1; i >= 0; i--)
             {

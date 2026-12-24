@@ -12,6 +12,8 @@ namespace RetailBaron.Data
     {
         public Economy economy = EconomyDefaults.Create();
 
+        void OnEnable() { if (economy != null) CatalogExpansion.Apply(economy); }
+
         [ContextMenu("Reset to prototype defaults")]
         void ResetToDefaults() => economy = EconomyDefaults.Create();
     }

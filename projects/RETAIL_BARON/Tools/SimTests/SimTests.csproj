@@ -15,7 +15,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(RepoRoot)Assets/_Project/Scripts/Simulation/**/*.cs" />
-    <Compile Include="$(RepoRoot)Assets/_Project/Tests/EditMode/**/*.cs" />
+    <Compile Include="$(RepoRoot)Assets/_Project/Tests/EditMode/**/*.cs"
+             Exclude="$(RepoRoot)Assets/_Project/Tests/EditMode/FinalPassTests.cs;$(RepoRoot)Assets/_Project/Tests/EditMode/Proto21Tests.cs;$(RepoRoot)Assets/_Project/Tests/EditMode/Proto22Tests.cs;$(RepoRoot)Assets/_Project/Tests/EditMode/Proto23Tests.cs;$(RepoRoot)Assets/_Project/Tests/EditMode/W5Tests.cs;$(RepoRoot)Assets/_Project/Tests/EditMode/W6Tests.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

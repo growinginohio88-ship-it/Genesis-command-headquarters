@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee822493b47649dfb87543d5f71c20da, type: 3}
+  m_Name: SoundBank
+  m_EditorClassIdentifier: RetailBaron.Game::RetailBaron.Feel.SoundBank
+  coinDrop:
+  - {fileID: 8300000, guid: d35e5c1def47e44218281d17cc799f91, type: 3}
+  - {fileID: 8300000, guid: 3c57be7e4440550b58d5d6d43d4eff89, type: 3}
+  - {fileID: 8300000, guid: 26fd6042288896c3fbd79cb19ebd77c7, type: 3}
+  registerDrawer: {fileID: 8300000, guid: 4687d5d6edd711c18bca95b3052bd563, type: 3}
+  scanBeep:
+  - {fileID: 8300000, guid: 0aa3cb19d94496ed3b0a37517b46b32a, type: 3}
+  - {fileID: 8300000, guid: a632222df18dbf64b8a910ec0614667b, type: 3}
+  - {fileID: 8300000, guid: 59d1c9479380f3ce7b00a2e235922cba, type: 3}
+  - {fileID: 8300000, guid: b09f62f36104c4b20b2dd155131ef2fe, type: 3}
+  - {fileID: 8300000, guid: e73b9c7e1631cceaa9ad9f51d779f458, type: 3}
+  - {fileID: 8300000, guid: 9e697bf256fde21e094e8da398865d3c, type: 3}
+  restockThud: {fileID: 8300000, guid: 7a27540bcf61d272d8643e1d311a7fa0, type: 3}
+  uiError: {fileID: 8300000, guid: a04d66e15f0bf3831ba54273d5a7ce9e, type: 3}
+  walkoutGrumble: {fileID: 8300000, guid: 6f60ba73b204e74dab92b56d870f5917, type: 3}
+  stingGoal: {fileID: 8300000, guid: c9c99049285ab4d9aa7b19eee97d28f7, type: 3}
+  stingTierUp: {fileID: 8300000, guid: e8947b7af4f801760a84f5402d1580d6, type: 3}
+  stingBuyout: {fileID: 8300000, guid: d4a47b4c9504d785fa07efaa297aad1a, type: 3}
+  stingFranchise: {fileID: 8300000, guid: 6c4714fdff89c8d69a0e8a439173a304, type: 3}
+  doorChime: {fileID: 8300000, guid: ac6e89e630e55ce11a8f5be4dcacfdc8, type: 3}
+  uiPurchase: {fileID: 8300000, guid: ee52201c32d9f740f8cb99113721d2b9, type: 3}
+  uiTap: {fileID: 8300000, guid: 9e7f2c5eccc02d4ed93320210413a927, type: 3}
+  music: {fileID: 8300000, guid: fff10efede6629254314abcfdf9fb850, type: 3}
+  rushHourLoop: {fileID: 8300000, guid: a0efb3de163db1ba60ec8d6ba450ec30, type: 3}
+  musicAlt: {fileID: 8300000, guid: eab86d1ecacbd36cec1a1685f8da491c, type: 3}
+  storeAmbience: {fileID: 8300000, guid: e2f3daa6c4f95665087d61b37f1048ca, type: 3}
+  footsteps:
+  - {fileID: 8300000, guid: a23c8d524d4b9d11eb03e40f81505b28, type: 3}
+  - {fileID: 8300000, guid: 7f747916500243dbd9a387c3f456fc61, type: 3}
+  - {fileID: 8300000, guid: e903cbdc4251491d99571cc231889414, type: 3}
+  baronChuckle: {fileID: 8300000, guid: 9ceae83e5f45c058381702575eed4703, type: 3}
+  basketRattle: {fileID: 8300000, guid: 4c6ca16ae0586514e884c873c2b3991a, type: 3}
+  shopperHappy: {fileID: 8300000, guid: 4cea6405e568407ca84070a33e2bef25, type: 3}
+  sheetOpen: {fileID: 8300000, guid: 16ae7845b6ea2641e857e8585a0dd7e8, type: 3}
+  sheetClose: {fileID: 8300000, guid: da970db41736eb3bd8ccf1f6755f25c9, type: 3}
+  townMusic: {fileID: 8300000, guid: 4a3a9b994dae9a390fba5fb3a3ae6748, type: 3}
+  thiefCaught: {fileID: 8300000, guid: 0d1d7eade03a4e1693a3c9f507403e24, type: 3}
+  voltageAmbience: {fileID: 8300000, guid: 60f03dfaf4a7635deb9151852702214d, type: 3}
+  pageQuillAmbience: {fileID: 8300000, guid: c2f10734e692fb5cc9cb8f8a14cd7e9a, type: 3}
+  bloomAmbience: {fileID: 8300000, guid: 2c7148b6b5fa33b12a7b790d9e321080, type: 3}

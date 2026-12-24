@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Economy
   m_EditorClassIdentifier: RetailBaron.Game::RetailBaron.Data.EconomyAsset
   economy:
-    startingCash: 75
+    startingCash: 260
     startingRep: 72
     repGainPerCheckout: 0.55
     repLossWalkout: 5.5
@@ -27,6 +27,7 @@ MonoBehaviour:
       duration: 30
       trafficMult: 2.8
       extraCustomers: 8
+      patienceDrainMult: 1.6
     franchise:
       priceBonus: 0.25
       cashBonus: 150
@@ -34,7 +35,7 @@ MonoBehaviour:
     minPatience: 6
     queuePatience: 11
     walkSpeed: 2.6
-    maxItemsPerCustomer: 0100000002000000020000000300000003000000
+    maxItemsPerCustomer: 0100000002000000020000000300000003000000040000000400000005000000
     multiItemChance: 0.45
     comboGain: 0.15
     comboWindow: 3.4
@@ -78,10 +79,31 @@ MonoBehaviour:
     - name: Imperial Retail Hall
       floorColorHex: '#3d3550'
       floorSize: 17
-      maxShelves: 12
+      maxShelves: 16
       spawnInterval: 1.3
       maxCustomers: 17
       expandCost: 28000
+    - name: Grand Imperial Exchange
+      floorColorHex: '#463a63'
+      floorSize: 18.5
+      maxShelves: 20
+      spawnInterval: 1.04
+      maxCustomers: 20
+      expandCost: 75000
+    - name: Crown Retail Palace
+      floorColorHex: '#5c3a4a'
+      floorSize: 20
+      maxShelves: 24
+      spawnInterval: 0.83
+      maxCustomers: 23
+      expandCost: 180000
+    - name: Heart of the Empire
+      floorColorHex: '#6b4423'
+      floorSize: 21.5
+      maxShelves: 24
+      spawnInterval: 0.67
+      maxCustomers: 26
+      expandCost: 400000
     departments:
     - name: Fresh Market
       icon: 
@@ -103,6 +125,21 @@ MonoBehaviour:
       row: 3
       tier: 4
       colorHex: '#581c87'
+    - name: Electronics
+      icon: 
+      row: 4
+      tier: 3
+      colorHex: '#0e7490'
+    - name: Auto Parts
+      icon: 
+      row: 5
+      tier: 4
+      colorHex: '#4b5563'
+    - name: Garden
+      icon: 
+      row: 6
+      tier: 4
+      colorHex: '#15803d'
     products:
     - id: apples
       name: Crisp Apples
@@ -110,72 +147,218 @@ MonoBehaviour:
       unitCost: 4
       sellPrice: 9
       pickTime: 0.5
+      fixtures: 5
     - id: greens
       name: Fresh Greens
       colorHex: '#22c55e'
       unitCost: 6
       sellPrice: 13
       pickTime: 0.55
+      fixtures: 5
     - id: berries
       name: Sun Berries
       colorHex: '#ec4899'
       unitCost: 8
       sellPrice: 17
       pickTime: 0.6
+      fixtures: 5
     - id: soda
       name: Artisan Soda
       colorHex: '#38bdf8'
       unitCost: 11
       sellPrice: 23
       pickTime: 0.65
+      fixtures: 6
     - id: cereal
       name: Cereal Crunch
       colorHex: '#f59e0b'
       unitCost: 13
       sellPrice: 27
       pickTime: 0.7
+      fixtures: 2
     - id: pasta
       name: Pasta Pantry
       colorHex: '#fde047'
       unitCost: 15
       sellPrice: 31
       pickTime: 0.7
+      fixtures: 2
     - id: bread
       name: Fresh Bread
       colorHex: '#d97706'
       unitCost: 18
       sellPrice: 37
       pickTime: 0.8
+      fixtures: 16
     - id: pastry
       name: Artisan Pastry
       colorHex: '#f97316'
       unitCost: 22
       sellPrice: 45
       pickTime: 0.9
+      fixtures: 16
     - id: cake
       name: Layer Cake
       colorHex: '#f9a8d4'
       unitCost: 26
       sellPrice: 53
       pickTime: 0.95
+      fixtures: 16
     - id: honey
       name: Golden Honey
       colorHex: '#facc15'
       unitCost: 30
       sellPrice: 62
       pickTime: 1
+      fixtures: 2
     - id: nectar
       name: Reserve Nectar
       colorHex: '#a855f7'
       unitCost: 34
       sellPrice: 70
       pickTime: 1.1
+      fixtures: 2
     - id: cheese
       name: Truffle Cheese
       colorHex: '#fef3c7'
       unitCost: 40
       sellPrice: 82
       pickTime: 1.15
+      fixtures: 4
+    - id: headphones
+      name: Headphones
+      colorHex: '#22d3ee'
+      unitCost: 24
+      sellPrice: 49
+      pickTime: 0.8
+      fixtures: 32
+    - id: phone
+      name: Smart Phone
+      colorHex: '#a5b4fc'
+      unitCost: 38
+      sellPrice: 79
+      pickTime: 0.9
+      fixtures: 32
+    - id: speaker
+      name: Speaker
+      colorHex: '#818cf8'
+      unitCost: 30
+      sellPrice: 62
+      pickTime: 0.85
+      fixtures: 32
+    - id: tire
+      name: Touring Tire
+      colorHex: '#1f2937'
+      unitCost: 28
+      sellPrice: 58
+      pickTime: 0.9
+      fixtures: 64
+    - id: battery
+      name: Car Battery
+      colorHex: '#facc15'
+      unitCost: 22
+      sellPrice: 45
+      pickTime: 0.8
+      fixtures: 64
+    - id: oil
+      name: Motor Oil
+      colorHex: '#b45309'
+      unitCost: 14
+      sellPrice: 29
+      pickTime: 0.7
+      fixtures: 64
+    - id: seedlings
+      name: Seedlings
+      colorHex: '#4ade80'
+      unitCost: 9
+      sellPrice: 19
+      pickTime: 0.6
+      fixtures: 128
+    - id: tools
+      name: Garden Tools
+      colorHex: '#a16207'
+      unitCost: 17
+      sellPrice: 35
+      pickTime: 0.75
+      fixtures: 128
+    - id: blooms
+      name: Fresh Blooms
+      colorHex: '#f472b6'
+      unitCost: 12
+      sellPrice: 25
+      pickTime: 0.65
+      fixtures: 128
+    - id: icecream
+      name: Ice Cream Tubs
+      colorHex: '#f9a8d4'
+      unitCost: 12
+      sellPrice: 26
+      pickTime: 0.7
+      fixtures: 4
+    - id: frostpeas
+      name: Frozen Peas
+      colorHex: '#4ade80'
+      unitCost: 6
+      sellPrice: 14
+      pickTime: 0.55
+      fixtures: 4
+    fixtures:
+    - kind: 256
+      name: Cash Register
+      icon: "\U0001F9FE"
+      cost: 60
+      cap: 0
+      homeRow: 0
+      blurb: Where shoppers pay. No register, no sales.
+    - kind: 1
+      name: Produce Table
+      icon: "\U0001F34E"
+      cost: 55
+      cap: 6
+      homeRow: 0
+      blurb: Fresh fruit & veg, out in the open.
+    - kind: 2
+      name: Open Shelf
+      icon: "\U0001F9FA"
+      cost: 55
+      cap: 8
+      homeRow: 1
+      blurb: Dry goods, jars and pantry staples.
+    - kind: 4
+      name: Fridge Case
+      icon: "\U0001F9C0"
+      cost: 75
+      cap: 6
+      homeRow: 0
+      blurb: 'Chilled & frozen: cheese, berries, ice cream.'
+    - kind: 16
+      name: Bakery Case
+      icon: "\U0001F950"
+      cost: 55
+      cap: 8
+      homeRow: 2
+      blurb: Warm bread, pastry and cake.
+    - kind: 32
+      name: Electronics Rack
+      icon: "\U0001F3A7"
+      cost: 65
+      cap: 6
+      homeRow: 4
+      blurb: Gadgets behind glass.
+    - kind: 64
+      name: Auto Rack
+      icon: "\U0001F6DE"
+      cost: 65
+      cap: 8
+      homeRow: 5
+      blurb: Tyres, batteries and oil.
+    - kind: 128
+      name: Garden Bench
+      icon: "\U0001F331"
+      cost: 55
+      cap: 8
+      homeRow: 6
+      blurb: Seedlings, tools and blooms.
     shelfColumns:
     - -2.4
     - 0
@@ -185,6 +368,10 @@ MonoBehaviour:
     - -1.6
     - -3.6
     - -5.6
+    - -7.6
+    - -9.6
+    - -11.6
+    - -13.6
     shelfSlots:
     - col: 0
       row: 0
@@ -234,6 +421,54 @@ MonoBehaviour:
       row: 3
       productIdx: 11
       cap: 10
+    - col: 0
+      row: 4
+      productIdx: 12
+      cap: 6
+    - col: 1
+      row: 4
+      productIdx: 13
+      cap: 6
+    - col: 2
+      row: 4
+      productIdx: 14
+      cap: 6
+    - col: 0
+      row: 5
+      productIdx: 15
+      cap: 8
+    - col: 1
+      row: 5
+      productIdx: 16
+      cap: 8
+    - col: 2
+      row: 5
+      productIdx: 17
+      cap: 8
+    - col: 0
+      row: 6
+      productIdx: 18
+      cap: 8
+    - col: 1
+      row: 6
+      productIdx: 19
+      cap: 8
+    - col: 2
+      row: 6
+      productIdx: 20
+      cap: 8
+    - col: 0
+      row: 7
+      productIdx: 21
+      cap: 6
+    - col: 1
+      row: 7
+      productIdx: 22
+      cap: 6
+    - col: 2
+      row: 7
+      productIdx: 0
+      cap: 6
     baseAddShelfCost: 55
     addShelfGrowth: 1.45
     upgrades:
@@ -243,37 +478,49 @@ MonoBehaviour:
       baseCost: 220
       growth: 3.2
       max: 3
-      desc: Automatically scans customers in line.
+      desc: 'Automatically scans customers in line. You''ll see: a cashier in maroon
+        working the till.'
     - id: 1
       name: Hire Stocker
       icon: 
       baseCost: 550
       growth: 3
       max: 3
-      desc: Refills low shelves across the floor.
+      desc: 'Refills low shelves across the floor. You''ll see: a stocker carrying
+        crates to the shelves.'
     - id: 2
       name: Cashier Training
       icon: 
       baseCost: 300
       growth: 2.1
       max: 6
-      desc: Cashiers scan 22% faster per level.
+      desc: 'Cashiers scan 22% faster per level. You''ll see: staff uniforms gain
+        gold trim.'
     - id: 3
       name: Marketing
       icon: 
       baseCost: 420
       growth: 2
       max: 8
-      desc: +15% customer traffic per level.
+      desc: '+15% customer traffic per level. You''ll see: more imperial banners
+        and awnings each level.'
     - id: 4
       name: Premium Stock
       icon: 
       baseCost: 700
       growth: 2.05
       max: 10
-      desc: +12% sell price on every product per level.
+      desc: '+12% sell price on every product per level — but shoppers buy less at
+        higher prices, and steep prices drag Reputation. You''ll see: gold shelf
+        trim and richer packaging.'
     marketingStep: 0.15
     premiumStep: 0.12
+    priceStep: 0.05
+    priceMinMult: 0.7
+    priceMaxMult: 1.5
+    priceElasticity: 1.2
+    priceDemandFloor: 0.3
+    priceDemandCeil: 1.6
     goals:
     - text: Scan 3 customers at the line
       type: 0
@@ -379,6 +626,54 @@ MonoBehaviour:
       type: 8
       target: 5
       reward: 5000
+    - text: Open your first branch store
+      type: 11
+      target: 1
+      reward: 2000
+    - text: Stock every department
+      type: 12
+      target: 7
+      reward: 3000
+    - text: Operate 16 shelves
+      type: 2
+      target: 16
+      reward: 2500
+    - text: Expand to Grand Imperial Exchange
+      type: 8
+      target: 6
+      reward: 6000
+    - text: Open a second branch store
+      type: 11
+      target: 2
+      reward: 3000
+    - text: Operate 20 shelves
+      type: 2
+      target: 20
+      reward: 4000
+    - text: Expand to Crown Retail Palace
+      type: 8
+      target: 7
+      reward: 8000
+    - text: Open a fourth branch store
+      type: 11
+      target: 4
+      reward: 5000
+    - text: Operate 24 shelves
+      type: 2
+      target: 24
+      reward: 6000
+    - text: Open your fifth branch store
+      type: 11
+      target: 5
+      reward: 8000
+    - text: Earn $750,000 lifetime
+      type: 10
+      target: 750000
+      reward: 10000
+    - text: Reach the Heart of the Empire
+      type: 8
+      target: 8
+      reward: 15000
     rivals:
     - id: voltage
       name: Voltage Electronics
@@ -405,6 +700,120 @@ MonoBehaviour:
       blurb: Fresh cuts, potted plants, and gift traffic that peaks on weekends.
       baseBuyout: 30000
       incomePerMin: 950
+    decor:
+    - id: plant_round
+      name: Imperial Palm
+      desc: A leafy palm in a brass pot. Calms the whole floor.
+      cost: 90
+      repValue: 2
+      wall: 0
+      assetKey: PlantRound
+    - id: plant_tall
+      name: Palace Palm
+      desc: A tall palm for a grand corner.
+      cost: 140
+      repValue: 3
+      wall: 0
+      assetKey: PlantTall
+    - id: plant_flower
+      name: Court Flowers
+      desc: "Fresh blooms by the door \u2014 first impressions count."
+      cost: 110
+      repValue: 2
+      wall: 0
+      assetKey: PlantFlowering
+    - id: bench
+      name: Laurel Bench
+      desc: A resting spot. Tired shoppers stay shoppers.
+      cost: 160
+      repValue: 2
+      wall: 0
+      assetKey: Bench
+    - id: standee
+      name: Crowned-Cart Crest Sign
+      desc: "The Baron's crest on a handsome golden board. One Baron per store \u2014
+        by decree."
+      cost: 200
+      repValue: 3
+      wall: 0
+      assetKey: PromoStandee
+    - id: rug
+      name: Imperial Crest Rug
+      desc: Maroon and gold underfoot, woven with the crest.
+      cost: 250
+      repValue: 3
+      wall: 0
+      assetKey: VP_Rug
+    - id: banner
+      name: Imperial Wall Banner
+      desc: The laurel crest, hung where everyone can see it.
+      cost: 180
+      repValue: 3
+      wall: 1
+      assetKey: VP_Banner
+    - id: sconce
+      name: Gilded Sconce
+      desc: Warm lamplight on the walls. Gold makes everything taste better.
+      cost: 220
+      repValue: 2
+      wall: 1
+      assetKey: WallLamp
+    campaigns:
+    - id: flyers
+      name: Flyer Drop
+      desc: 'Handbills across the neighbourhood. You''ll see: flyers stacked by the
+        entrance.'
+      artifact: Flyers by the door + on the community board
+      cost: 120
+      durationSecs: 240
+      footfallMult: 1.15
+      repNudge: 1
+    - id: paper
+      name: Local Paper Ad
+      desc: 'A quarter page in the Gazette. You''ll see: the poster stand in store.'
+      artifact: Poster stand by the entrance
+      cost: 350
+      durationSecs: 420
+      footfallMult: 1.3
+      repNudge: 2
+    - id: radio
+      name: Radio Spot
+      desc: 'Drive-time spots all week. You''ll see: the radio banner over the entrance.'
+      artifact: "\u201CAs heard on the radio\u201D banner over the door"
+      cost: 600
+      durationSecs: 420
+      footfallMult: 1.4
+      repNudge: 2
+    - id: marquee
+      name: Marquee Event
+      desc: 'A grand event under the marquee. You''ll see: bunting and balloons,
+        and a rush to match.'
+      artifact: Bunting + balloons at the entrance
+      cost: 1200
+      durationSecs: 300
+      footfallMult: 1.7
+      repNudge: 4
+    rankBonuses:
+    - cash: 150
+      freeDecorId: plant_round
+    - cash: 400
+      freeDecorId: banner
+    - cash: 900
+      freeDecorId: rug
+    - cash: 2000
+      freeDecorId: standee
+    - cash: 4500
+      freeDecorId: plant_tall
+    - cash: 9000
+      freeDecorId: sconce
+    - cash: 18000
+      freeDecorId: bench
+    rep:
+      gougePerSec: 0.06
+      fairPricePerSec: 0.02
+      emptyShelfPerSec: 0.03
+      decorPerSec: 0.02
+      queueCalmPatience: 0.1
     rivalBuyoutGrowth: 1.6
     rivalLevelSecs: 360
     rivalMaxLevel: 5

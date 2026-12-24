@@ -1,0 +1,616 @@
+[
+ {
+  "name": "Baron",
+  "base": "Brian",
+  "role": "baron",
+  "textures": {
+   "body": "Baron_body.png"
+  },
+  "hairTexture": "Brian_Ch01_hair_Diffuse.png",
+  "hairTint": [
+   1,
+   1,
+   1
+  ],
+  "hide": [],
+  "hero": true
+ },
+ {
+  "name": "LouiseManager",
+  "base": "Louise",
+  "role": "manager",
+  "textures": {
+   "body": "LouiseManager_body.png"
+  },
+  "hairTexture": "Louise_Ch07_hair_Diffuse.png",
+  "hairTint": [
+   1,
+   1,
+   1
+  ],
+  "hide": [],
+  "hero": true
+ },
+ {
+  "name": "LouiseB",
+  "base": "Louise",
+  "role": "customer",
+  "textures": {
+   "body": "LouiseB_body.png"
+  },
+  "hairTexture": "Louise_Ch07_hair_Diffuse.png",
+  "hairTint": [
+   0.75,
+   0.62,
+   0.5
+  ],
+  "hide": [
+   "Staff",
+   "Guard"
+  ],
+  "hero": false
+ },
+ {
+  "name": "LouiseC",
+  "base": "Louise",
+  "role": "customer",
+  "textures": {
+   "body": "LouiseC_body.png"
+  },
+  "hairTexture": "Louise_Ch07_hair_Diffuse.png",
+  "hairTint": [
+   1.15,
+   0.95,
+   0.7
+  ],
+  "hide": [
+   "Staff",
+   "Guard"
+  ],
+  "hero": false
+ },
+ {
+  "name": "LouiseD",
+  "base": "Louise",
+  "role": "customer",
+  "textures": {
+   "body": "LouiseD_body.png"
+  },
+  "hairTexture": "Louise_Ch07_hair_Diffuse.png",
+  "hairTint": [
+   0.6,
+   0.55,
+   0.55
+  ],
+  "hide": [
+   "Staff",
+   "Guard"
+  ],
+  "hero": false
+ },
+ {
+  "name": "MarthaManager",
+  "base": "Martha",
+  "role": "manager",
+  "textures": {
+   "body": "MarthaManager_body.png"
+  },
+  "hairTexture": "Martha_Ch27_hair_Diffuse.png",
+  "hairTint": [
+   1,
+   1,
+   1
+  ],
+  "hide": [],
+  "hero": true
+ },
+ {
+  "name": "MarthaB",
+  "base": "Martha",
+  "role": "customer",
+  "textures": {
+   "body": "MarthaB_body.png"
+  },
+  "hairTexture": "Martha_Ch27_hair_Diffuse.png",
+  "hairTint": [
+   0.8,
+   0.66,
+   0.52
+  ],
+  "hide": [
+   "Staff",
+   "Guard"
+  ],
+  "hero": false
+ },
+ {
+  "name": "MarthaC",
+  "base": "Martha",
+  "role": "customer",
+  "textures": {
+   "body": "MarthaC_body.png"
+  },
+  "hairTexture": "Martha_Ch27_hair_Diffuse.png",
+  "hairTint": [
+   1.2,
+   0.9,
+   0.62
+  ],
+  "hide": [
+   "Staff",
+   "Guard"
+  ],
+  "hero": false
+ },
+ {
+  "name": "MarthaD",
+  "base": "Martha",
+  "role": "customer",
+  "textures": {
+   "body": "MarthaD_body.png"
+  },
+  "hairTexture": "Martha_Ch27_hair_Diffuse.png",
+  "hairTint": [
+   0.62,
+   0.58,
+   0.58
+  ],
+  "hide": [
+   "Staff",
+   "Guard"
+  ],
+  "hero": false
+ },
+ {
+  "name": "PeteStocker",
+  "base": "Pete",
+  "role": "stocker",
+  "textures": {
+   "body": "PeteStocker_body.png"
+  },
+  "hairTexture": "Pete_Ch17_hair_Diffuse.png",
+  "hairTint": [
+   1,
+   1,
+   1
+  ],
+  "hide": [],
+  "hero": false
+ },
+ {
+  "name": "PeteB",
+  "base": "Pete",
+  "role": "customer",
+  "textures": {
+   "body": "PeteB_body.png"
+  },
+  "hairTexture": "Pete_Ch17_hair_Diffuse.png",
+  "hairTint": [
+   0.78,
+   0.64,
+   0.5
+  ],
+  "hide": [
+   "Helmet",
+   "Vest",
+   "Staff",
+   "Guard"
+  ],
+  "hero": false
+ },
+ {
+  "name": "PeteC",
+  "base": "Pete",
+  "role": "customer",
+  "textures": {
+   "body": "PeteC_body.png"
+  },
+  "hairTexture": "Pete_Ch17_hair_Diffuse.png",
+  "hairTint": [
+   1.18,
+   0.92,
+   0.66
+  ],
+  "hide": [
+   "Helmet",
+   "Vest",
+   "Staff",
+   "Guard"
+  ],
+  "hero": false
+ },
+ {
+  "name": "PeteD",
+  "base": "Pete",
+  "role": "customer",
+  "textures": {
+   "body": "PeteD_body.png"
+  },
+  "hairTexture": "Pete_Ch17_hair_Diffuse.png",
+  "hairTint": [
+   0.6,
+   0.56,
+   0.56
+  ],
+  "hide": [
+   "Helmet",
+   "Vest",
+   "Staff",
+   "Guard"
+  ],
+  "hero": false
+ },
+ {
+  "name": "MeganCashier",
+  "base": "Megan",
+  "role": "cashier",
+  "textures": {
+   "body": "MeganCashier_body.png"
+  },
+  "hairTexture": "Megan_Ch22_hair_Diffuse.png",
+  "hairTint": [
+   1,
+   1,
+   1
+  ],
+  "hide": [],
+  "hero": false
+ },
+ {
+  "name": "MeganB",
+  "base": "Megan",
+  "role": "customer",
+  "textures": {
+   "body": "MeganB_body.png"
+  },
+  "hairTexture": "Megan_Ch22_hair_Diffuse.png",
+  "hairTint": [
+   0.76,
+   0.63,
+   0.5
+  ],
+  "hide": [
+   "Staff",
+   "Guard"
+  ],
+  "hero": false
+ },
+ {
+  "name": "MeganC",
+  "base": "Megan",
+  "role": "customer",
+  "textures": {
+   "body": "MeganC_body.png"
+  },
+  "hairTexture": "Megan_Ch22_hair_Diffuse.png",
+  "hairTint": [
+   1.16,
+   0.94,
+   0.68
+  ],
+  "hide": [
+   "Staff",
+   "Guard"
+  ],
+  "hero": false
+ },
+ {
+  "name": "MeganD",
+  "base": "Megan",
+  "role": "customer",
+  "textures": {
+   "body": "MeganD_body.png"
+  },
+  "hairTexture": "Megan_Ch22_hair_Diffuse.png",
+  "hairTint": [
+   0.61,
+   0.57,
+   0.57
+  ],
+  "hide": [
+   "Staff",
+   "Guard"
+  ],
+  "hero": false
+ },
+ {
+  "name": "AdamCashier",
+  "base": "Adam",
+  "role": "cashier",
+  "textures": {
+   "body": "AdamCashier_body.png",
+   "cloth": "AdamCashier_cloth.png"
+  },
+  "hairTexture": "Adam_Ch08_hair_Diffuse.png",
+  "hairTint": [
+   1,
+   1,
+   1
+  ],
+  "hide": [
+   "Guard"
+  ],
+  "hero": false
+ },
+ {
+  "name": "AdamGuard",
+  "base": "Adam",
+  "role": "guard",
+  "textures": {
+   "body": "AdamGuard_body.png",
+   "cloth": "AdamGuard_cloth.png"
+  },
+  "hairTexture": "Adam_Ch08_hair_Diffuse.png",
+  "hairTint": [
+   0.9,
+   0.9,
+   0.9
+  ],
+  "hide": [],
+  "hero": false
+ },
+ {
+  "name": "AdamB",
+  "base": "Adam",
+  "role": "customer",
+  "textures": {
+   "body": "AdamB_body.png",
+   "cloth": "AdamB_cloth.png"
+  },
+  "hairTexture": "Adam_Ch08_hair_Diffuse.png",
+  "hairTint": [
+   0.77,
+   0.64,
+   0.51
+  ],
+  "hide": [
+   "Staff",
+   "Guard"
+  ],
+  "hero": false
+ },
+ {
+  "name": "AdamC",
+  "base": "Adam",
+  "role": "customer",
+  "textures": {
+   "body": "AdamC_body.png",
+   "cloth": "AdamC_cloth.png"
+  },
+  "hairTexture": "Adam_Ch08_hair_Diffuse.png",
+  "hairTint": [
+   1.17,
+   0.93,
+   0.67
+  ],
+  "hide": [
+   "Staff",
+   "Guard"
+  ],
+  "hero": false
+ },
+ {
+  "name": "AdamD",
+  "base": "Adam",
+  "role": "customer",
+  "textures": {
+   "body": "AdamD_body.png",
+   "cloth": "AdamD_cloth.png"
+  },
+  "hairTexture": "Adam_Ch08_hair_Diffuse.png",
+  "hairTint": [
+   0.6,
+   0.56,
+   0.56
+  ],
+  "hide": [
+   "Staff",
+   "Guard"
+  ],
+  "hero": false
+ },
+ {
+  "name": "SophieA",
+  "base": "Sophie",
+  "role": "customer",
+  "textures": {
+   "body": "SophieA_body.png"
+  },
+  "hairTexture": "Sophie_Ch02_hair_Diffuse.png",
+  "hairTint": [
+   1,
+   1,
+   1
+  ],
+  "hide": [],
+  "hero": false
+ },
+ {
+  "name": "SophieB",
+  "base": "Sophie",
+  "role": "customer",
+  "textures": {
+   "body": "SophieB_body.png"
+  },
+  "hairTexture": "Sophie_Ch02_hair_Diffuse.png",
+  "hairTint": [
+   0.77,
+   0.64,
+   0.5
+  ],
+  "hide": [],
+  "hero": false
+ },
+ {
+  "name": "SophieC",
+  "base": "Sophie",
+  "role": "customer",
+  "textures": {
+   "body": "SophieC_body.png"
+  },
+  "hairTexture": "Sophie_Ch02_hair_Diffuse.png",
+  "hairTint": [
+   1.18,
+   0.94,
+   0.68
+  ],
+  "hide": [],
+  "hero": false
+ },
+ {
+  "name": "SophieD",
+  "base": "Sophie",
+  "role": "customer",
+  "textures": {
+   "body": "SophieD_body.png"
+  },
+  "hairTexture": "Sophie_Ch02_hair_Diffuse.png",
+  "hairTint": [
+   0.61,
+   0.57,
+   0.57
+  ],
+  "hide": [],
+  "hero": false
+ },
+ {
+  "name": "RemyA",
+  "base": "Remy",
+  "role": "customer",
+  "textures": {
+   "body": "RemyA_body.png",
+   "top": "RemyA_top.png",
+   "bottom": "RemyA_bottom.png",
+   "shoes": "RemyA_shoes.png"
+  },
+  "hairTexture": "Remy_Hairmat_Diffuse.png",
+  "hairTint": [
+   1,
+   1,
+   1
+  ],
+  "hide": [],
+  "hero": false
+ },
+ {
+  "name": "RemyB",
+  "base": "Remy",
+  "role": "customer",
+  "textures": {
+   "body": "RemyB_body.png",
+   "top": "RemyB_top.png",
+   "bottom": "RemyB_bottom.png",
+   "shoes": "RemyB_shoes.png"
+  },
+  "hairTexture": "Remy_Hairmat_Diffuse.png",
+  "hairTint": [
+   0.78,
+   0.65,
+   0.52
+  ],
+  "hide": [],
+  "hero": false
+ },
+ {
+  "name": "RemyC",
+  "base": "Remy",
+  "role": "customer",
+  "textures": {
+   "body": "RemyC_body.png",
+   "top": "RemyC_top.png",
+   "bottom": "RemyC_bottom.png",
+   "shoes": "RemyC_shoes.png"
+  },
+  "hairTexture": "Remy_Hairmat_Diffuse.png",
+  "hairTint": [
+   1.16,
+   0.93,
+   0.67
+  ],
+  "hide": [],
+  "hero": false
+ },
+ {
+  "name": "RemyD",
+  "base": "Remy",
+  "role": "customer",
+  "textures": {
+   "body": "RemyD_body.png",
+   "top": "RemyD_top.png",
+   "bottom": "RemyD_bottom.png",
+   "shoes": "RemyD_shoes.png"
+  },
+  "hairTexture": "Remy_Hairmat_Diffuse.png",
+  "hairTint": [
+   0.62,
+   0.58,
+   0.58
+  ],
+  "hide": [],
+  "hero": false
+ },
+ {
+  "name": "LeonardA",
+  "base": "Leonard",
+  "role": "customer",
+  "textures": {
+   "body": "LeonardA_body.png"
+  },
+  "hairTexture": "Leonard_Ch31_hair_Diffuse.png",
+  "hairTint": [
+   1,
+   1,
+   1
+  ],
+  "hide": [],
+  "hero": false
+ },
+ {
+  "name": "LeonardB",
+  "base": "Leonard",
+  "role": "customer",
+  "textures": {
+   "body": "LeonardB_body.png"
+  },
+  "hairTexture": "Leonard_Ch31_hair_Diffuse.png",
+  "hairTint": [
+   0.76,
+   0.63,
+   0.5
+  ],
+  "hide": [],
+  "hero": false
+ },
+ {
+  "name": "LeonardC",
+  "base": "Leonard",
+  "role": "customer",
+  "textures": {
+   "body": "LeonardC_body.png"
+  },
+  "hairTexture": "Leonard_Ch31_hair_Diffuse.png",
+  "hairTint": [
+   1.17,
+   0.94,
+   0.68
+  ],
+  "hide": [],
+  "hero": false
+ },
+ {
+  "name": "LeonardD",
+  "base": "Leonard",
+  "role": "customer",
+  "textures": {
+   "body": "LeonardD_body.png"
+  },
+  "hairTexture": "Leonard_Ch31_hair_Diffuse.png",
+  "hairTint": [
+   0.6,
+   0.56,
+   0.56
+  ],
+  "hide": [],
+  "hero": false
+ }
+]

@@ -96,7 +96,15 @@ namespace RetailBaron.EditorTools
             sun.color = new Color32(0xFF, 0xF6, 0xE5, 0xFF); // warm key, per the handoff brief
             sun.intensity = 1.35f;
             sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.7f;
             sun.transform.rotation = Quaternion.Euler(50, -30, 0);
+            // Subtle depth fog in the brand ink-navy; the camera sits ~20 units out, so this
+            // only softens the far edge of the floor (mobile-cheap, no post-processing).
+            RenderSettings.fog = true;
+            RenderSettings.fogColor = new Color32(0x0B, 0x11, 0x20, 0xFF);
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogStartDistance = 30f;
+            RenderSettings.fogEndDistance = 75f;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color32(0xE0, 0xF2, 0xFE, 0xFF);
             RenderSettings.ambientEquatorColor = new Color(0.6f, 0.62f, 0.68f);
@@ -215,7 +223,10 @@ namespace RetailBaron.EditorTools
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 var n = Path.GetFileNameWithoutExtension(path);
-                if (!n.StartsWith(prefix) || n.Contains("Outlined") || !seen.Add(n)) continue;
+                if (!n.StartsWith(prefix) || n.Contains("Outlined")
+                    || n.EndsWith("_LOD1", System.StringComparison.OrdinalIgnoreCase)
+                    || n.IndexOf("Store_Assembled", System.StringComparison.OrdinalIgnoreCase) >= 0
+                    || !seen.Add(n)) continue;
                 list.Add(AssetDatabase.LoadAssetAtPath<GameObject>(path));
             }
             list.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
@@ -262,6 +273,12 @@ namespace RetailBaron.EditorTools
             cat.cashier = Take("RB_CHR_Cashier_Variant1");
             cat.stocker = Take("RB_CHR_Stocker_Variant1");
             cat.basketProp = Find("RB_CHR_PropBasketFull");
+            cat.paperBagProp = Find("RB_CHR_PropPaperBag");
+            cat.handbagProp = Find("RB_CHR_Shopper_AccHandbag");
+            cat.baronWelcome = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Project/Art/Drive/WO-01_Baron_Brand/RB_UI_BaronPortrait_Welcome.png");
+            cat.baronDelighted = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Project/Art/Drive/WO-01_Baron_Brand/RB_UI_BaronPortrait_Delighted.png");
+            cat.baronThinking = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Project/Art/Drive/WO-01_Baron_Brand/RB_UI_BaronPortrait_Thinking.png");
+            cat.baronWorried = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Project/Art/Drive/WO-01_Baron_Brand/RB_UI_BaronPortrait_Worried.png");
 
             // Dressing: department signs, decals, entrance, decor
             int depts = e.departments.Count;
@@ -290,9 +307,12 @@ namespace RetailBaron.EditorTools
                     {
                         string n = go.name;
                         if (n.Contains("Outlined") || IsKitPart(n)) continue;
-                        if (n.Contains("Counter")) { if (ra.counter == null) ra.counter = go; }
+                        if (n.Contains("Counter") || n.Contains("CheckoutDesk")) { if (ra.counter == null) ra.counter = go; }
                         else if (n.Contains("Storefront")) { if (ra.storefront == null) ra.storefront = go; }
-                        else if (n.Contains("Wall") || n.Contains("Nook") || n.Contains("Sign") || n.Contains("Floor")) continue;
+                        // No dedicated storefront models exist in the art delivery; a rival's
+                        // sign is its storefront dressing, shown over the entrance banner.
+                        else if (n.Contains("Sign")) { if (ra.storefront == null) ra.storefront = go; }
+                        else if (n.Contains("Wall") || n.Contains("Nook") || n.Contains("Floor")) continue;
                         else if (!fixtures.Exists(f => f.name == n)) fixtures.Add(go);
                     }
                 ra.fixtures = fixtures.ToArray();

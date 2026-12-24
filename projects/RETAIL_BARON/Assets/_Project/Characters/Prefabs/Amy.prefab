@@ -1,0 +1,172 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &8301192425284884219
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6803169544883306252, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.43375108
+      objectReference: {fileID: 0}
+    - target: {fileID: -6803169544883306252, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.5524967
+      objectReference: {fileID: 0}
+    - target: {fileID: -6803169544883306252, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.43946564
+      objectReference: {fileID: 0}
+    - target: {fileID: -6803169544883306252, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.5598906
+      objectReference: {fileID: 0}
+    - target: {fileID: -1070350730909333850, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.0063716765
+      objectReference: {fileID: 0}
+    - target: {fileID: -1070350730909333850, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.054562837
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_Name
+      value: Amy
+      objectReference: {fileID: 0}
+    - target: {fileID: 3183749884578473501, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.000000554994
+      objectReference: {fileID: 0}
+    - target: {fileID: 3183749884578473501, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.0024106565
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_Avatar
+      value: 
+      objectReference: {fileID: 9000000, guid: 6533fc268dcd8ee6088d71a5fec66b20, type: 2}
+    - target: {fileID: 5866666021909216657, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 3955a9b1427c4f3899a8b839b3cca7a1, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2139216510631607256}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 823508974708013572}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6935572314949172141}
+  m_SourcePrefab: {fileID: 100100000, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+--- !u!137 &7125956985388110244 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 1285705782834317151, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+  m_PrefabInstance: {fileID: 8301192425284884219}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &9219619775675231146 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: cc2ca8b619711dcd0bff3783f0f1a864, type: 3}
+  m_PrefabInstance: {fileID: 8301192425284884219}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2139216510631607256
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9219619775675231146}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 215f0f626e66983f6a4fd468d5b4c232, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RetailBaron.Game::RetailBaron.Characters.CharacterLifeLayer
+  blinkMinInterval: 2.2
+  blinkMaxInterval: 5.5
+  blinkDuration: 0.22
+  breathRateHz: 0.22
+  breathChestLift: 0.006
+  breathShoulderDeg: 0.7
+  dartMinInterval: 0.7
+  dartMaxInterval: 2.8
+  dartMaxYawDeg: 14
+  dartMaxPitchDeg: 7
+  lookTarget: {fileID: 0}
+--- !u!114 &823508974708013572
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9219619775675231146}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: 
+  m_EditorClassIdentifier: RetailBaron.Game::RetailBaron.Characters.CharacterAnimatorDriver
+--- !u!205 &6935572314949172141
+LODGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9219619775675231146}
+  serializedVersion: 2
+  m_LocalReferencePoint: {x: 0.0000076293945, y: 0.6941925, z: -0.012226552}
+  m_Size: 1.5582149
+  m_FadeMode: 0
+  m_AnimateCrossFading: 0
+  m_LastLODIsBillboard: 0
+  m_LODs:
+  - screenRelativeHeight: 0.01
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 7125956985388110244}
+  m_Enabled: 1
