@@ -4,6 +4,7 @@ A short record, so that nobody has to guess later. Newest first.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-24 | The interface revamp is merged and becomes the Final Alpha. `main` is the one source from now on (this replaces the decision of 2026-12-23 to keep the Alpha master apart). |
 | 2026-12-24 | Rank badges: troops wear one to five silver chevrons, then one to five gold; commanders the same in stars. The old drawn plates are gone. |
 | 2026-12-24 | Every unit card ends in one health bar that carries the head count on the left and the rank on the right. |
 | 2026-12-24 | The bottom tabs sit low, with little gap beneath their words. |

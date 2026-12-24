@@ -1,6 +1,6 @@
 # Honor of Empires, Alpha 1.1 Master
 
-**Source of truth: the branch `hoe/alpha-1.1-master`.** Build, review and continue from this branch. `main` still holds the older Beta (versionCode 6) and is not updated until the CEO says so. Older `hoe/alpha-1.1-*` branches are contained in this one.
+**Source of truth: `main`, folder `honor-of-empires/`. This is the Final Alpha (1.1), made the main version by the CEO on 24 December 2026.** Older `hoe/*` branches are superseded; do not build from them.
 
 An offline grand strategy game for one player: 814 territories, eight eras from the Ancient world to the Future, and a tutorial campaign in the British Isles of 1300.
 
@@ -13,8 +13,8 @@ An offline grand strategy game for one player: 814 territories, eight eras from 
 - `native/` is the Capacitor 7 Android project setup (from Build 4.1): `package.json`, `capacitor.config.json`,
   `android-templates/variables.gradle` (API 36) and the app icon/splash sources in `resources/`.
 - `build-workflow/build-honor-apk.yml` (in the repo: `.github/workflows/`) builds the app natively with Gradle on every
-  relevant push to `main` or `hoe/alpha-1.1-master`, launches it on an Android emulator, and fails unless it stays open.
-  The APK, unsigned AAB, manifest, live screenshots and source-backup parts are Actions artifacts. No public release is published. The standard Android package remains `com.honorofempires.game`.
+  relevant push to `main`, launches it on an Android emulator, and fails unless it stays open.
+  The APK, unsigned AAB, manifest, and live screenshots are Actions artifacts. When every check passes, the test APK replaces the one on the repository's `honor-of-empires-test` release. No store release is made. The standard Android package remains `com.honorofempires.game`.
 
 ## Build it yourself
 Node 20, JDK 21 and the Android SDK (platform 36):

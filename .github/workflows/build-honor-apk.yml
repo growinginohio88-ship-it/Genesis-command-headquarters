@@ -1,5 +1,5 @@
 # Revalidate the current monorepo head for CEO APK delivery; no game-source changes.
-name: Honor of Empires — canonical Beta
+name: Honor of Empires — Final Alpha
 
 # A real Capacitor 7 / Gradle build (replaces the earlier repack of the 1.0 bundle, whose compiled code was missing
 # AndroidX classes and crashed on launch). Produces:
@@ -8,7 +8,7 @@ name: Honor of Empires — canonical Beta
 # then installs the test APK on an emulator and fails if the app does not stay open.
 on:
   push:
-    branches: ["main", "hoe/alpha-1.1-master"]
+    branches: ["main"]
     paths:
       - "honor-of-empires/web/**"
       - "honor-of-empires/native/**"
@@ -39,7 +39,7 @@ concurrency:
 
 env:
   VERSION_CODE: ${{ github.run_number }}
-  VERSION_NAME: "1.1-beta"
+  VERSION_NAME: "1.1-final-alpha"
   RELEASE_TAG: "honor-of-empires-test"
   HOE_COMPACT_MEDIA: '0'
   HOE_BETA_COMPACT: ${{ github.event_name != 'workflow_dispatch' && '1' || (inputs.compact_media && '1' || '0') }}
@@ -246,7 +246,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu software -feature -Vulkan -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none -memory 2048 -cores 2
           script: |
-            adb install -r HonorOfEmpires-1.1-beta-test.apk
+            adb install -r HonorOfEmpires-1.1-final-alpha-test.apk
             adb logcat -c
             (adb logcat -v threadtime > logcat.txt 2>&1 &)
             adb shell monkey -p com.honorofempires.game -c android.intent.category.LAUNCHER 1
@@ -291,7 +291,7 @@ jobs:
       - name: Extract actual Android web assets
         run: |
           mkdir -p /tmp/imperial-v5-apk
-          unzip -q HonorOfEmpires-1.1-beta-test.apk 'assets/public/*' -d /tmp/imperial-v5-apk
+          unzip -q HonorOfEmpires-1.1-final-alpha-test.apk 'assets/public/*' -d /tmp/imperial-v5-apk
           rm -rf honor-of-empires/native/www
           mv /tmp/imperial-v5-apk/assets/public honor-of-empires/native/www
       - run: npm install --no-save --package-lock=false playwright@1.51.1
@@ -305,77 +305,6 @@ jobs:
           path: beta-acceptance-evidence/
           if-no-files-found: warn
 
-
-  source-backup:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Archive complete tracked game source, original media, tests and build definitions
-        run: |
-          mkdir -p backup-parts
-          git archive --format=zip -o HonorOfEmpires-Beta-source.zip HEAD honor-of-empires tests .github/workflows PROJECT_STATUS/HONOR_OF_EMPIRES.md
-          sha256sum HonorOfEmpires-Beta-source.zip > backup-parts/SHA256SUMS.txt
-          git rev-parse HEAD > backup-parts/COMMIT.txt
-          split -b 64M -d -a 2 HonorOfEmpires-Beta-source.zip backup-parts/HonorOfEmpires-Beta-source.zip.part-
-          ls -lh backup-parts
-          printf '%s\n' 'Concatenate all numbered parts in order to recover the ZIP, then verify against SHA256SUMS.txt.' > backup-parts/RESTORE.txt
-          test ! -e backup-parts/HonorOfEmpires-Beta-source.zip.part-08
-      - uses: actions/upload-artifact@v4
-        with:
-          name: HonorOfEmpires-Beta-source-manifest
-          path: |
-            backup-parts/SHA256SUMS.txt
-            backup-parts/COMMIT.txt
-            backup-parts/RESTORE.txt
-      - uses: actions/upload-artifact@v4
-        if: hashFiles('backup-parts/HonorOfEmpires-Beta-source.zip.part-00') != ''
-        with:
-          name: HonorOfEmpires-Beta-source-part-00
-          path: backup-parts/HonorOfEmpires-Beta-source.zip.part-00
-          compression-level: 0
-      - uses: actions/upload-artifact@v4
-        if: hashFiles('backup-parts/HonorOfEmpires-Beta-source.zip.part-01') != ''
-        with:
-          name: HonorOfEmpires-Beta-source-part-01
-          path: backup-parts/HonorOfEmpires-Beta-source.zip.part-01
-          compression-level: 0
-      - uses: actions/upload-artifact@v4
-        if: hashFiles('backup-parts/HonorOfEmpires-Beta-source.zip.part-02') != ''
-        with:
-          name: HonorOfEmpires-Beta-source-part-02
-          path: backup-parts/HonorOfEmpires-Beta-source.zip.part-02
-          compression-level: 0
-      - uses: actions/upload-artifact@v4
-        if: hashFiles('backup-parts/HonorOfEmpires-Beta-source.zip.part-03') != ''
-        with:
-          name: HonorOfEmpires-Beta-source-part-03
-          path: backup-parts/HonorOfEmpires-Beta-source.zip.part-03
-          compression-level: 0
-      - uses: actions/upload-artifact@v4
-        if: hashFiles('backup-parts/HonorOfEmpires-Beta-source.zip.part-04') != ''
-        with:
-          name: HonorOfEmpires-Beta-source-part-04
-          path: backup-parts/HonorOfEmpires-Beta-source.zip.part-04
-          compression-level: 0
-      - uses: actions/upload-artifact@v4
-        if: hashFiles('backup-parts/HonorOfEmpires-Beta-source.zip.part-05') != ''
-        with:
-          name: HonorOfEmpires-Beta-source-part-05
-          path: backup-parts/HonorOfEmpires-Beta-source.zip.part-05
-          compression-level: 0
-      - uses: actions/upload-artifact@v4
-        if: hashFiles('backup-parts/HonorOfEmpires-Beta-source.zip.part-06') != ''
-        with:
-          name: HonorOfEmpires-Beta-source-part-06
-          path: backup-parts/HonorOfEmpires-Beta-source.zip.part-06
-          compression-level: 0
-      - uses: actions/upload-artifact@v4
-        if: hashFiles('backup-parts/HonorOfEmpires-Beta-source.zip.part-07') != ''
-        with:
-          name: HonorOfEmpires-Beta-source-part-07
-          path: backup-parts/HonorOfEmpires-Beta-source.zip.part-07
-          compression-level: 0
 
   publish-current-test:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

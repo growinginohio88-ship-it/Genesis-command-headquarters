@@ -4,7 +4,7 @@ Last updated: 2026-12-23
 
 ## Canonical source
 
-**`hoe/alpha-1.1-master`, folder `honor-of-empires/`.** This is the only branch to review, build and continue. It contains the Alpha 1.1 candidate, the acceptance fixes, the art and command work, the battle art and the refinement of 2026-12-23. `main` holds the older Beta; merging into it needs the CEO's word.
+**`main`, folder `honor-of-empires/`: the Final Alpha 1.1**, promoted by the CEO on 24 December 2026. It holds the former Alpha master and the interface revamp (`honor-of-empires/docs/COMMAND_OUTLINE.md`). This is the only source to review, build and continue.
 
 ## What Alpha 1.1 holds
 

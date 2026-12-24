@@ -8,7 +8,7 @@ This section supersedes older source-location and status statements below. Histo
 | Project | Single working baseline | Other work / release gate |
 | --- | --- | --- |
 | Retail Baron | [retail-baron-unity / main](https://github.com/growinginohio88-ship-it/retail-baron-unity/tree/main), 2.9.1 code 20, merged commit `66c289b18cc7a420ff8f9cb5ba866c69a32f4f32` | PR #2 closed, PR #3 merged; [simulation CI passed](https://github.com/growinginohio88-ship-it/retail-baron-unity/actions/runs/51542652239). HQ copy is 2.8.4, superseded, do not edit/build it. Phone testing and matching Drive APK backup pending. |
-| Honor of Empires | [hoe/alpha-1.1-master](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/tree/hoe/alpha-1.1-master/honor-of-empires), Alpha 1.1 | HQ main is older beta for recovery; no automatic merge or promotion. |
+| Honor of Empires | [main / honor-of-empires](../honor-of-empires/), Final Alpha 1.1 | Promoted to main by the CEO on 2026-12-24. The former Alpha master and all older branches are superseded. Play release remains a separate approval. |
 | Harvest Ready | [main / projects/HARVEST_READY](../projects/HARVEST_READY/) | Current CI backup d5307307; device and Play gates separate. |
 | Ask the Bible | [main / projects/ASK_THE_BIBLE](../projects/ASK_THE_BIBLE/) | PR #184 / atb-update-001 is 1.1.4 QA-only, not released by this cleanup. |
 | Plant Recon | [beta-prototype](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/tree/plant-recon/beta-prototype/projects/PLANT_RECON) — designated integration review target, PR #202, not an accepted release | Research, model and safety branches remain isolated until verified and reconciled; do not substitute any research candidate for the baseline. |
