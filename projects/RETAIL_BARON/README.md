@@ -1,3 +1,9 @@
+# RETIRED SNAPSHOT — do not develop or build here
+
+This Headquarters copy is Retail Baron 2.8.4, superseded by the [canonical Retail Baron Unity repository, main](https://github.com/growinginohio88-ship-it/retail-baron-unity/tree/main), version 2.9.1 (code 20). PR #3 merged at `66c289b18cc7a420ff8f9cb5ba866c69a32f4f32`. The source below is retained for reconciliation and recovery only. Do not copy it over the active repository.
+
+---
+
 # Retail Baron (Unity)
 
 Mobile retail tycoon for Android and iOS, built in **Unity 6.3 LTS (6000.3.30f1) with URP**. Portrait,
