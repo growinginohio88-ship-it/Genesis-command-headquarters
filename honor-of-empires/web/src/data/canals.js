@@ -38,7 +38,7 @@ export const CANAL_DECISIONS = CANALS.flatMap(decisions);
 
 /** The story cards. chainOnly: they never come up by chance, only through the decision and the finished work. */
 export const CANAL_EVENTS = [
-  { id: 'canal_suez_dig', canal: 'suez', chainOnly: true, aiLocal: true, art: 'phase102/heroes/industrial/auto-cities', title: 'Breaking Ground at Suez', subtitle: 'The Suez Canal',
+  { id: 'canal_suez_dig', canal: 'suez', chainOnly: true, aiLocal: true, title: 'Breaking Ground at Suez', subtitle: 'The Suez Canal',
     text: 'Surveyors have marked a line through the sand from Port Said to the Red Sea. The engineers ask how the digging should be done.',
     history: 'Work began on 25 April 1859. Peasants dug by hand under a labour levy until 1863; steam dredgers finished the canal, which opened on 17 November 1869.',
     choices: [
@@ -47,14 +47,14 @@ export const CANAL_EVENTS = [
       { label: 'Call up the villages', note: 'Finished two years sooner; −8 stability.', instant: { stability: -8 }, canal: { id: 'suez', way: 'levy' } },
       { label: 'Sell shares abroad', note: 'A foreign partner pays half and takes half of the tolls.', canal: { id: 'suez', way: 'partner' } },
     ] },
-  { id: 'canal_suez_open', canal: 'suez', chainOnly: true, aiLocal: true, art: 'phase102/heroes/industrial/navy', title: 'The Suez Canal Opens', subtitle: 'Two Seas Joined',
+  { id: 'canal_suez_open', canal: 'suez', chainOnly: true, aiLocal: true, title: 'The Suez Canal Opens', subtitle: 'Two Seas Joined',
     text: 'The waters of the Mediterranean and the Red Sea have met. Ships no longer need to sail around Africa. Who may pass?',
     history: 'The Convention of Constantinople of 1888 declared the canal open to ships of every nation, in peace and in war.',
     choices: [
       { label: 'Open it to every flag', note: '+15 influence. Full tolls. Only nations at war with you are turned away.', instant: { influence: 15 }, canal: { id: 'suez', policy: 'open' } },
       { label: 'Keep it for friends', note: 'Allies, trade partners and good friends pass; half tolls; +5% naval strength.', canal: { id: 'suez', policy: 'friends' } },
     ] },
-  { id: 'canal_panama_dig', canal: 'panama', chainOnly: true, aiLocal: true, art: 'wonders/grand_canal', title: 'Breaking Ground in Panama', subtitle: 'The Panama Canal',
+  { id: 'canal_panama_dig', canal: 'panama', chainOnly: true, aiLocal: true, title: 'Breaking Ground in Panama', subtitle: 'The Panama Canal',
     text: 'The line runs through mountain, swamp and fever country. Doctors and engineers disagree about what must come first.',
     history: 'A French company failed here in the 1880s after some 20,000 deaths. The American works of 1904 to 1914 began by fighting the mosquitoes that carry yellow fever and malaria.',
     choices: [
@@ -63,7 +63,7 @@ export const CANAL_EVENTS = [
       { label: 'Dig through the fever season', note: 'Finished two years sooner; −10 stability.', instant: { stability: -10 }, canal: { id: 'panama', way: 'levy' } },
       { label: 'Sell shares abroad', note: 'A foreign partner pays half and takes half of the tolls.', canal: { id: 'panama', way: 'partner' } },
     ] },
-  { id: 'canal_panama_open', canal: 'panama', chainOnly: true, aiLocal: true, art: 'wonders/grand_canal', title: 'The Panama Canal Opens', subtitle: 'Two Oceans Joined',
+  { id: 'canal_panama_open', canal: 'panama', chainOnly: true, aiLocal: true, title: 'The Panama Canal Opens', subtitle: 'Two Oceans Joined',
     text: 'The last lock gates have closed behind the first ship. The Atlantic and the Pacific are a day apart. Who may pass?',
     history: 'The canal opened on 15 August 1914. A treaty of 1977 made it permanently neutral and open to ships of all nations.',
     choices: [

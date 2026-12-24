@@ -18,7 +18,7 @@ import { tacticsFor, tacticEligibility } from '../sim/tactics.js';
 import { applyPlayerAutomationPolicy, orbitalPresence } from '../sim/systems.js';
 import { AIMS, LAND_PLANS, SEA_PLANS, armsOpen, fireAll, firePlan, fireSources, forcesFacing, landOrders, orbitalOps, orbitalTarget, seaOrders, setWarBoldness, setWarMode, tableArmies, warBoldness, warFoes, warMode } from '../sim/war_table.js';
 import { STANCE_LABEL, editFront, openFrontArmies, frontView, refreshFronts, showFront, frontForecast } from './front_command.js';
-import { phase102Banner, phase102Emblem } from './phase102_art.js';
+import { phase102Banner, phase102Emblem, phase102Arm } from './phase102_art.js';
 import { flagSvg } from './art.js';
 import { optionHelp } from './option_help.js';
 
@@ -51,8 +51,9 @@ export const CARD_HELP = {
   orbit: ['Strikes from space on the enemy.', { steps: ['Choose a doctrine for the war in space.', 'Choose a strike and press STRIKE.'], tip: 'The more ships and stations you have in orbit, the more you can do.' }],
 };
 const card = (id, art, title, count, body, foot, acts) => `<section class="wt-card" data-arm="${id}"><header>${art}<b>${esc(title)}</b>${optionHelp(title, ...CARD_HELP[id])}<span>${esc(count)}</span></header>${body ? `<div class="wt-body">${body}</div>` : ''}<footer><p>${esc(foot)}</p><div>${acts}</div></footer></section>`;
-const GLYPH = { siege: 'M4 20V9l3 2 2-3 3 3 3-3 2 3 3-2v11zM10 20v-5h4v5', works: 'M3 18h18M5 18l3-7h8l3 7M8 14h8', guns: 'M3 15l14-7 2 4-14 7zM8 18a3 3 0 1 0 .1 0', sea: 'M3 15h18l-3 5H6zM11 14V4l7 9M9 14V7l-4 7', air: 'M12 3l2 7 8 4v2l-8-2-1 5 2 2H9l2-2-1-5-8 2v-2l8-4z', drones: 'M6 6h.1M18 6h.1M6 18h.1M18 18h.1M7 7l10 10M17 7L7 17M9 10h6v4H9z', missiles: 'M12 2c3 3 4 7 3 13H9C8 9 9 5 12 2zM9 12l-4 5h4M15 12l4 5h-4M12 16v6', orbit: 'M12 8a4 4 0 1 0 .1 0M3 16c3 3 14-3 18-9' };
-const glyph = k => `<svg class="wt-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPH[k]}"/></svg>`;
+const arm = (k, x) => `<img class="wt-ico arm" src="${phase102Arm(k, x.st.civilizations[x.pid].eraId)}" alt="">`;
+/** The painting of a missile or a drone (assets/cards/weapons). */
+export const weaponPicture = id => `<img class="wt-weapon" src="./src/assets/cards/weapons/${id}.webp" alt="" loading="lazy">`;
 const emblem = (k, era) => `<img class="wt-ico" src="${phase102Emblem(k, era)}" alt="">`;
 const priceText = c => Object.entries(c || {}).filter(([, n]) => n).map(([k, n]) => `${Math.round(n).toLocaleString('en-US')} ${k}`).join(' · ');
 
@@ -83,35 +84,35 @@ function frontCard(ui, x) {
 function siegeCard(ui, x) {
   const { st, pid } = x, list = Object.values(st.cities).filter(c => c.siege?.by === pid), plans = knows(st, pid, SIEGE.planTech), plan = new Set(list.map(c => ui.pendingFor(o => o.type === 'siege_plan' && o.territoryId === c.territoryId)[0]?.plan || c.siege.plan || ''));
   const open = list.filter(c => !(c.walls > 0) || (c.wallHp ?? 100) <= 0).length;
-  return card('siege', glyph('siege'), 'Sieges', some(list.length, 'city', 'cities'), plans ? select('siege', 'At every siege', [['', 'As it is'], ...Object.entries(SIEGE.plans).map(([id, p]) => [id, p.name])], plan.size === 1 ? [...plan][0] : '') : '',
+  return card('siege', arm('siege', x), 'Sieges', some(list.length, 'city', 'cities'), plans ? select('siege', 'At every siege', [['', 'As it is'], ...Object.entries(SIEGE.plans).map(([id, p]) => [id, p.name])], plan.size === 1 ? [...plan][0] : '') : '',
     open ? `${some(open, 'city', 'cities')} with open walls: storm now.` : 'The walls still stand. Storming them costs many lives.', button('storm', 'STORM ALL', list.length > 0, '', 'danger') + list.slice(0, 4).map(c => `<button class="act sm" data-a="open-siege-deck" data-t="${esc(c.territoryId)}">${esc(c.name.toUpperCase())}</button>`).join(''));
 }
 function worksCard(ui, x) {
   const { st, pid, m, foe } = x, list = FRONT_WORKS.filter(id => knows(st, pid, FIELD_WORK_BY_ID[id].requires)), id = list.includes(m.work) ? m.work : list[0], line = foe ? sharedBorder(st, pid, foe).line : [], q = quoteFrontWorks(st, pid, line, id);
-  return card('works', glyph('works'), 'Border defences', some(line.length, 'territory', 'territories'), select('work', 'Build', list.map(w => [w, fieldWorkTier(st, pid, w)?.name || FIELD_WORK_BY_ID[w].name]), id), q.ok ? `${q.maxLevel > 1 ? `Level ${q.level + 1} of ${q.maxLevel} on` : 'On'} ${some(q.tids.length, 'territory', 'territories')}: ${priceText(q.cost)}` : q.reason, button('works', 'BUILD', q.ok, q.reason));
+  return card('works', arm('works', x), 'Border defences', some(line.length, 'territory', 'territories'), select('work', 'Build', list.map(w => [w, fieldWorkTier(st, pid, w)?.name || FIELD_WORK_BY_ID[w].name]), id), q.ok ? `${q.maxLevel > 1 ? `Level ${q.level + 1} of ${q.maxLevel} on` : 'On'} ${some(q.tids.length, 'territory', 'territories')}: ${priceText(q.cost)}` : q.reason, button('works', 'BUILD', q.ok, q.reason));
 }
 function fireCard(ui, x, kind) {
   const { st, pid, m, foe, pending } = x, o = { foe, aim: m.aim };
-  if (kind === 'guns') { const p = firePlan(st, pid, 'guns', o, pending); return card('guns', glyph('guns'), 'Artillery', some(p.sources, 'battery', 'batteries'), '', p.reason || `${p.shots.length} ready to fire.`, button('fire-guns', 'OPEN FIRE', p.shots.length > 0, p.reason, 'danger')); }
+  if (kind === 'guns') { const p = firePlan(st, pid, 'guns', o, pending); return card('guns', arm('guns', x), 'Artillery', some(p.sources, 'battery', 'batteries'), '', p.reason || `${p.shots.length} ready to fire.`, button('fire-guns', 'OPEN FIRE', p.shots.length > 0, p.reason, 'danger')); }
   if (kind === 'sea') {
     const fleets = Object.values(st.armies).filter(a => a.owner === pid && isFleet(a)).length, q = seaOrders(st, pid, { foe, plan: m.sea }), p = x.arms.guns ? firePlan(st, pid, 'ships', o, pending) : null;
-    return card('sea', glyph('sea'), 'Fleets', some(fleets, 'fleet'), select('sea', 'Order', Object.entries(SEA_PLANS).map(([id, v]) => [id, v.name]), m.sea), q.reason || `${some(q.orders.length, 'fleet')} will sail.${p?.shots.length ? ` ${p.shots.length} can shell the coast.` : ''}`, button('sea', 'SET SAIL', q.orders.length > 0, q.reason) + (p ? button('fire-ships', 'SHELL THE COAST', p.shots.length > 0, p.reason, 'danger') : ''));
+    return card('sea', arm('navy', x), 'Fleets', some(fleets, 'fleet'), select('sea', 'Order', Object.entries(SEA_PLANS).map(([id, v]) => [id, v.name]), m.sea), q.reason || `${some(q.orders.length, 'fleet')} will sail.${p?.shots.length ? ` ${p.shots.length} can shell the coast.` : ''}`, button('sea', 'SET SAIL', q.orders.length > 0, q.reason) + (p ? button('fire-ships', 'SHELL THE COAST', p.shots.length > 0, p.reason, 'danger') : ''));
   }
   if (kind === 'air') {
     const p = firePlan(st, pid, 'air', o, pending), now = st.civilizations[pid].airMission || 'superiority';
-    return card('air', glyph('air'), 'Air force', some(p.sources, 'strike base'), select('air', 'Wings fly for', Object.values(AIR_MISSIONS).map(a => [a.id, a.name, a.id === 'bombing' && !knows(st, pid, 'strategic_bombing') && !knows(st, pid, 'total_war')]), now), p.reason || `${some(p.shots.length, 'raid')} ready.`, button('fire-air', 'STRIKE', p.shots.length > 0, p.reason, 'danger'));
+    return card('air', arm('air', x), 'Air force', some(p.sources, 'strike base'), select('air', 'Wings fly for', Object.values(AIR_MISSIONS).map(a => [a.id, a.name, a.id === 'bombing' && !knows(st, pid, 'strategic_bombing') && !knows(st, pid, 'total_war')]), now), p.reason || `${some(p.shots.length, 'raid')} ready.`, button('fire-air', 'STRIKE', p.shots.length > 0, p.reason, 'danger'));
   }
   if (kind === 'drones') {
     const list = dronesOf(st, pid), d = newest(list, m.drone), p = firePlan(st, pid, 'drones', { ...o, weapon: d.id, limit: m.drones }, pending);
-    return card('drones', glyph('drones'), 'Drones', `${d.cost.gold} gold each`, select('drone', 'Type', list.map(v => [v.id, v.name]), d.id) + slider('drones', 'Send', String(m.drones), 1, 10, 1, m.drones), p.reason || `${p.shots.length} in reach, ${p.cost.toLocaleString('en-US')} gold.`, button('fire-drones', 'SEND', p.shots.length > 0, p.reason, 'danger'));
+    return card('drones', arm('drones', x), 'Drones', `${d.cost.gold} gold each`, weaponPicture(d.id) + select('drone', 'Type', list.map(v => [v.id, v.name]), d.id) + slider('drones', 'Send', String(m.drones), 1, 10, 1, m.drones), p.reason || `${p.shots.length} in reach, ${p.cost.toLocaleString('en-US')} gold.`, button('fire-drones', 'SEND', p.shots.length > 0, p.reason, 'danger'));
   }
   const list = missilesOf(st, pid), w = newest(list, m.missile), p = firePlan(st, pid, 'missiles', { ...o, weapon: w.id, limit: m.missiles }, pending), sites = fireSources(st, pid, 'missiles', w.id).length;
   const offer = seriesOffer(st, pid, w.id), may = sites ? ui.pendingFor(q => q.type === 'build_missiles' && q.kind === w.id).length ? 'Ordered for this turn.' : canBuildSeries(st, pid, w.id) : false, at = sites ? null : launchSitePlace(st, pid) || st.civilizations[pid].capitalId, site = at && quoteFieldWork(st, pid, at, 'missile_site');
-  return card('missiles', glyph('missiles'), 'Missiles', `${arsenalOf(st, pid)[w.id] || 0} in store`, select('missile', 'Type', list.map(v => [v.id, v.name]), w.id) + (sites > 1 ? slider('missiles', 'Launch', String(Math.min(m.missiles, sites)), 1, Math.min(12, sites), 1, m.missiles) : ''), p.reason || `${some(p.shots.length, 'launch', 'launches')} ready, ${p.cost ? p.cost.toLocaleString('en-US') + ' gold' : 'from the store'}.${MISSILE_BY_ID[w.id].nuclear && st.civilizations[pid].nuclear ? ' Nuclear warheads: only from a site on the map.' : ''}`, button('fire-missiles', 'LAUNCH', p.shots.length > 0, p.reason, 'danger') + (sites ? button('store', `STORE +${offer.count}`, may === true, String(may), '') : button('site', 'BUILD A SITE', site?.ok === true, site?.reason || 'No enemy within range.', '')));
+  return card('missiles', arm('missiles', x), 'Missiles', `${arsenalOf(st, pid)[w.id] || 0} in store`, weaponPicture(w.id) + select('missile', 'Type', list.map(v => [v.id, v.name]), w.id) + (sites > 1 ? slider('missiles', 'Launch', String(Math.min(m.missiles, sites)), 1, Math.min(12, sites), 1, m.missiles) : ''), p.reason || `${some(p.shots.length, 'launch', 'launches')} ready, ${p.cost ? p.cost.toLocaleString('en-US') + ' gold' : 'from the store'}.${MISSILE_BY_ID[w.id].nuclear && st.civilizations[pid].nuclear ? ' Nuclear warheads: only from a site on the map.' : ''}`, button('fire-missiles', 'LAUNCH', p.shots.length > 0, p.reason, 'danger') + (sites ? button('store', `STORE +${offer.count}`, may === true, String(may), '') : button('site', 'BUILD A SITE', site?.ok === true, site?.reason || 'No enemy within range.', '')));
 }
 function orbitCard(ui, x) {
   const { st, pid, m, foe, pending } = x, ops = orbitalOps(), op = ops.find(o => o.id === m.op) || ops[0], t = orbitalTarget(st, pid, op.id, { foe, aim: m.aim }, pending), now = st.civilizations[pid].galacticDoctrine || '';
-  return card('orbit', glyph('orbit'), 'Orbit', `strength ${Math.round(orbitalPresence(st, pid))}`, select('doctrine', 'Doctrine', [...(now ? [] : [['', 'None chosen']]), ...Object.values(GALACTIC_DOCTRINES).map(d => [d.id, `${d.name}${d.id === now ? '' : ` (${d.cost} influence)`}`])], now) + select('op', 'Operation', ops.map(o => [o.id, o.name]), op.id), t.reason || `${st.cities[t.tid]?.name || 'Their land'}: ${priceText(galacticOpCost(st, pid, op.id))}`, button('orbit', 'STRIKE', !!t.tid, t.reason, 'danger'));
+  return card('orbit', arm('orbit', x), 'Orbit', `strength ${Math.round(orbitalPresence(st, pid))}`, select('doctrine', 'Doctrine', [...(now ? [] : [['', 'None chosen']]), ...Object.values(GALACTIC_DOCTRINES).map(d => [d.id, `${d.name}${d.id === now ? '' : ` (${d.cost} influence)`}`])], now) + select('op', 'Operation', ops.map(o => [o.id, o.name]), op.id), t.reason || `${st.cities[t.tid]?.name || 'Their land'}: ${priceText(galacticOpCost(st, pid, op.id))}`, button('orbit', 'STRIKE', !!t.tid, t.reason, 'danger'));
 }
 
 export function warTableHtml(ui) {
@@ -119,7 +120,7 @@ export function warTableHtml(ui) {
   const total = f.us.men + f.them.men || 1, them = foe ? st.civilizations[foe] : null, fire = arms.guns || arms.air || arms.missiles || arms.drones || arms.orbit;
   const cards = [arms.trenchLine || arms.fronts ? frontCard(ui, x) : '', landCard(ui, x), arms.siege ? siegeCard(ui, x) : '', arms.guns ? fireCard(ui, x, 'guns') : '', arms.sea ? fireCard(ui, x, 'sea') : '', arms.air ? fireCard(ui, x, 'air') : '', arms.drones ? fireCard(ui, x, 'drones') : '', arms.missiles ? fireCard(ui, x, 'missiles') : '', arms.orbit ? orbitCard(ui, x) : '', arms.works && foe ? worksCard(ui, x) : ''].filter(Boolean);
   const each = Object.values(st.armies).filter(a => a.owner === pid && !isFleet(a) && tableArmies(st, pid).includes(a));
-  return `<div class="wt" data-era="${esc(era)}" data-arms="${cards.length}"><div class="wt-top"><img src="${phase102Banner('military', era)}" alt=""><div class="wt-head"><h3>${esc(title)}</h3><p>${esc(line)}</p></div></div>
+  return `<div class="wt" data-era="${esc(era)}" data-arms="${cards.length}"><div class="wt-top"><img src="${phase102Banner('command', era)}" alt=""><div class="wt-head"><h3>${esc(title)}</h3><p>${esc(line)}</p></div></div>
     <div class="wt-sides"><div><b>${big(f.us.men)}</b><span>our men in ${some(f.us.armies, 'army', 'armies')}</span></div><i style="--us:${Math.round(f.us.men / total * 100)}%" aria-hidden="true"></i><div>${them ? `<b>${big(f.them.men)}</b><span>${f.them.armies ? `of theirs in sight` : 'none of theirs in sight'}</span>` : '<b>—</b><span>no opponent</span>'}</div></div>
     <div class="wt-bar">${foes.length ? `<div class="wt-foe">${them ? flagSvg(them) : ''}${select('foe', war ? 'At war with' : 'Neighbour (at peace)', foes.map(c => [c.id, `${st.civilizations[c.id].displayName}${c.war ? ' · at war' : ''}`]), foe)}</div>` : ''}
       ${slider('bold', 'How bold', APPROACH[x.bold].name, 0, 4, 1, x.bold)}

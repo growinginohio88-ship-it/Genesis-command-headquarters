@@ -11,7 +11,7 @@ import { applyPlayerAutomationPolicy } from '../sim/systems.js';
 import { personAttributes, seatAttribute } from '../sim/person_attributes.js';
 import { automationRequests } from '../sim/automation_approval.js';
 import { portraitArt } from './art.js';
-import { phase102Banner } from './phase102_art.js';
+import { phase102Banner, phase102Chamber, phase102Office } from './phase102_art.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -47,15 +47,28 @@ export function seatPlan(wanted, n, w) {
   });
   return { h: first + rows.length * (CELL.h + 4) - CELL.h / 2 + (shape === 'senate' ? 14 : 0) + 4, leader: [50, top], seats, rows, shape };
 }
-/** What stands on the floor: a fire, a carpet, benches, a table or a globe. Drawn to fit the plan. */
-function furniture(wanted, plan, w) {
-  const shape = plan.shape, m = plan.mid, svg = b => `<svg class="cc-furniture ${w >= 600 ? 'wide' : 'narrow'}" viewBox="0 0 ${w} ${plan.h}" preserveAspectRatio="none" aria-hidden="true">${b}</svg>`, c = w / 2, id = shape + w;
-  const wood = `<defs><linearGradient id="ccw${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--cc-top)"/><stop offset="1" stop-color="var(--cc-low)"/></linearGradient><radialGradient id="ccg${id}"><stop offset="0" stop-color="var(--cc-glow)" stop-opacity=".95"/><stop offset=".45" stop-color="var(--cc-glow)" stop-opacity=".35"/><stop offset="1" stop-color="var(--cc-glow)" stop-opacity="0"/></radialGradient></defs>`;
-  if (shape === 'round') return svg(`${wood}<ellipse cx="${c}" cy="${m}" rx="${plan.rx * 0.95}" ry="${plan.ry * 0.9}" fill="url(#ccg${id})" opacity=".55"/>${[...Array(11)].map((_, i) => { const a = i / 11 * 6.283; return `<ellipse cx="${c + Math.cos(a) * 34}" cy="${m + 12 + Math.sin(a) * 15}" rx="7" ry="5" fill="#6d6257" stroke="#2a221b"/>`; }).join('')}<path d="M${c - 24} ${m + 16}l46-12M${c - 22} ${m + 5}l46 12" stroke="#4b2d17" stroke-width="7" stroke-linecap="round"/><path class="cc-flame" d="M${c} ${m - 40}c10 15 23 23 19 40c-3 14-35 14-38 0c-2-12 9-15 8-25c7 4 9 8 8 13c5-8 7-17 3-28z" fill="#f59b2d"/><path class="cc-flame b" d="M${c} ${m - 18}c5 9 11 13 9 21c-2 7-17 7-18 0c-1-7 7-10 9-21z" fill="#ffe38a"/>`);
-  if (shape === 'ring') return svg(`${wood}<ellipse cx="${c}" cy="${m}" rx="${plan.rx * 0.9}" ry="${plan.ry * 0.85}" fill="url(#ccg${id})" opacity=".5"/><g fill="none" stroke="var(--cc-glow)"><ellipse cx="${c}" cy="${m + 40}" rx="58" ry="14" stroke-width="2"/><ellipse cx="${c}" cy="${m + 40}" rx="76" ry="20" opacity=".5"/><g opacity=".95" stroke-width="1.6"><circle cx="${c}" cy="${m - 8}" r="38"/><ellipse cx="${c}" cy="${m - 8}" rx="16" ry="38"/><ellipse cx="${c}" cy="${m - 8}" rx="38" ry="13"/><path d="M${c - 38} ${m - 8}h76M${c} ${m - 46}v76"/></g></g>`);
-  if (shape === 'table') { const x = Math.max(34, plan.rx - 60), y = Math.max(26, plan.ry - 62); return svg(`${wood}<rect x="${c - x + 4}" y="${m - y + 10}" width="${x * 2}" height="${y * 2}" rx="22" fill="#0008"/><rect x="${c - x}" y="${m - y}" width="${x * 2}" height="${y * 2}" rx="20" fill="url(#ccw${id})" stroke="var(--cc-metal)" stroke-width="2"/><rect x="${c - x + 9}" y="${m - y + 9}" width="${x * 2 - 18}" height="${y * 2 - 18}" rx="13" fill="none" stroke="var(--cc-metal)" opacity=".5"/><g fill="#efe6cf" stroke="#0005" opacity=".9">${[[-0.45, -0.3, -8], [0.3, 0.2, 10], [-0.1, 0.35, 4], [0.5, -0.4, -4]].map(([a, b, r]) => `<rect x="${c + a * x - 9}" y="${m + b * y - 6}" width="18" height="12" transform="rotate(${r} ${c + a * x} ${m + b * y})"/>`).join('')}</g>`); }
-  if (shape === 'court') return svg(`${wood}<path d="M${c - 26} 60h52l${w >= 600 ? 26 : 12} ${plan.h - 60}h-${w >= 600 ? 104 : 76}z" fill="var(--cc-carpet)"/><path d="M${c - 21} 60L${c - (w >= 600 ? 45 : 32)} ${plan.h}M${c + 21} 60L${c + (w >= 600 ? 45 : 32)} ${plan.h}" stroke="var(--cc-metal)" stroke-width="2" opacity=".8"/>`);
-  return svg(`${wood}${plan.rows.map((_, r) => { const y = 58 + (CELL.h + 4) * (r + 1) + CELL.h / 2, flat = shape === 'rows'; if (flat) return `<rect x="-4" y="${y - 24}" width="${w + 8}" height="12" fill="url(#ccw${id})" stroke="var(--cc-metal)" stroke-opacity=".6"/>`; return `<path d="M-10 ${y - 26}Q${c} ${y + 34} ${w + 10} ${y - 26}v15Q${c} ${y + 49} -10 ${y - 11}z" fill="url(#ccw${id})" stroke="var(--cc-metal)" stroke-opacity=".6"/>`; }).join('')}`);
+/** The ruler's seat of this government and age. */
+export function rulerSeat(gov, era) {
+  const age = AGES.indexOf(era), shape = SHAPE[gov] || 'table';
+  return era === 'future' ? 'future' : shape === 'round' ? 'tribal' : age <= 2 ? 'ancient' : shape === 'court' || age <= 4 ? 'royal' : 'state';
+}
+/**
+ * What stands on the floor: a fire, a carpet, benches, a table or a globe (assets/phase102/council). Each object keeps its
+ * own proportions; y comes from the plan of the seats. The polished benches of later parliaments are drawn.
+ */
+function furniture(shape0, plan, w, era) {
+  const { shape, mid: m } = plan, wide = w >= 600, late = AGES.indexOf(era) >= 6, box = b => `<div class="cc-furniture ${wide ? 'wide' : 'narrow'}" aria-hidden="true">${b}</div>`;
+  const put = (k, x, y, width, cls = '') => `<img class="cc-thing ${cls}" src="${phase102Chamber(k)}" alt="" style="left:${x.toFixed(1)}%;top:${Math.round(y)}px;width:${Math.round(width)}px">`;
+  const glow = (y, r) => `<i class="cc-glow" style="top:${Math.round(y)}px;width:${Math.round(r * 2)}px;height:${Math.round(r)}px"></i>`;
+  if (shape === 'round') { const size = Math.min(230, plan.rx * 0.95); return box(glow(m + 14, plan.rx * 0.95) + put('fire', 50, m + 2, size)); }
+  if (shape === 'ring') return box(glow(m + 8, plan.rx * 0.9) + put('globe', 50, m + 4, Math.min(118, plan.ry * 1.05)));
+  if (shape === 'table') { const size = Math.min((plan.rx - 40) * 2, (Math.max(26, plan.ry - 62) * 2 + 90) / 0.38); return box(put(late ? 'table_steel' : 'table_wood', 50, m + 8, size)); }
+  if (shape === 'court') { const half = wide ? 52 : 38; return box(`<svg viewBox="0 0 ${half * 2} ${plan.h - 100}" preserveAspectRatio="none" style="left:50%;top:100px;width:${half * 2}px;height:${plan.h - 100}px;margin-left:-${half}px"><path d="M${half * 0.5} 0H${half * 1.5}L${half * 2} ${plan.h - 100}H0z" fill="var(--cc-carpet)"/><path d="M${half * 0.6} 0L${half * 0.18} ${plan.h - 100}M${half * 1.4} 0L${half * 1.82} ${plan.h - 100}" stroke="var(--cc-metal)" stroke-width="2" opacity=".8"/></svg>` + put('carpet', 50, 100, wide ? 270 : 176)); }
+  const line = r => 58 + (CELL.h + 4) * (r + 1) + CELL.h / 2;
+  if (AGES.indexOf(era) <= 3) {   // hewn benches, two officials to a bench
+    let first = 0; return box(plan.rows.map((count, r) => { const row = plan.seats.slice(first, first += count), out = []; for (let i = 0; i < row.length; i += 2) { const pair = row.slice(i, i + 2), x = pair.reduce((s, q) => s + q[0], 0) / pair.length, y = pair.reduce((s, q) => s + q[1], 0) / pair.length, gap = pair.length > 1 ? (pair[1][0] - pair[0][0]) / 100 * w : 96; out.push(put('bench', x, y + 4, pair.length > 1 ? gap * 1.98 : gap)); } return out.join(''); }).join(''));
+  }
+  const id = shape + w; return box(`<svg viewBox="0 0 ${w} ${plan.h}" preserveAspectRatio="none" style="inset:0;width:100%;height:100%"><defs><linearGradient id="ccw${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--cc-top)"/><stop offset="1" stop-color="var(--cc-low)"/></linearGradient></defs>${plan.rows.map((_, r) => { const y = line(r), c = w / 2; return shape === 'rows' ? `<rect x="-4" y="${y - 24}" width="${w + 8}" height="12" fill="url(#ccw${id})" stroke="var(--cc-metal)" stroke-opacity=".6"/>` : `<path d="M-10 ${y - 26}Q${c} ${y + 34} ${w + 10} ${y - 26}v15Q${c} ${y + 49} -10 ${y - 11}z" fill="url(#ccw${id})" stroke="var(--cc-metal)" stroke-opacity=".6"/>`; }).join('')}</svg>`);
 }
 
 const AGES = ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial', 'modern', 'future'];
@@ -71,8 +84,9 @@ const breakable = t => t.replace('Quartermaster', 'Quarter&shy;master').replace(
 /* ---------- the officials ---------- */
 const chair = (st, civ, seatId, title, gp, plans, on) => {
   const pos = plans.map((p, i) => `--x${i}:${p[0].toFixed(1)}%;--y${i}:${Math.round(p[1])}px`).join(';'), mode = gp ? modeOf(st, civ.id, seatId) : 'vacant', work = gp && dutiesOf(st, civ.id, seatId).length > 0;
+  const office = gp || seatId === LEADER ? null : phase102Office(seatId, civ.eraId);
   const say = !gp ? 'vacant, tap to appoint' : work ? MODES.find(m => m.id === mode).name : 'gives advice';
-  return `<button class="cc-seat ${gp ? '' : 'empty'} ${seatId === LEADER ? 'ruler' : ''} ${on ? 'on' : ''}" style="${pos}" data-a="${gp || seatId === LEADER ? 'council-desk' : 'council-seat'}" data-seat="${esc(seatId)}" aria-label="${esc(title)}: ${esc(gp?.name || '')} ${esc(say)}" ${on ? 'aria-current="true"' : ''}><i class="cc-back" aria-hidden="true"></i><span class="cc-face">${gp ? `<img src="${portraitArt(gp, civ)}" alt="" loading="lazy">` : seatId === LEADER ? '<b>♛</b>' : '<b>+</b>'}</span>${work ? `<em class="cc-dot ${mode}" aria-hidden="true">${{ manual: '✋', ask: '?', alone: '✓' }[mode]}</em>` : ''}<span class="cc-name">${breakable(esc(title))}</span></button>`;
+  return `<button class="cc-seat ${gp ? '' : 'empty'} ${seatId === LEADER ? 'ruler' : ''} ${on ? 'on' : ''}" style="${pos}" data-a="${gp || seatId === LEADER ? 'council-desk' : 'council-seat'}" data-seat="${esc(seatId)}" aria-label="${esc(title)}: ${esc(gp?.name || '')} ${esc(say)}" ${on ? 'aria-current="true"' : ''}>${seatId === LEADER ? `<img class="cc-throne" src="${phase102Chamber('seat_' + rulerSeat(civ.government, civ.eraId))}" alt="">` : '<i class="cc-back" aria-hidden="true"></i>'}<span class="cc-face">${gp ? `<img src="${portraitArt(gp, civ)}" alt="" loading="lazy">` : seatId === LEADER ? '<b>♛</b>' : office ? `<img class="cc-office" src="${office}" alt=""><b class="cc-add">+</b>` : '<b>+</b>'}</span>${work ? `<em class="cc-dot ${mode}" aria-hidden="true">${{ manual: '✋', ask: '?', alone: '✓' }[mode]}</em>` : ''}<span class="cc-name">${breakable(esc(title))}</span></button>`;
 };
 const tidy = v => Math.abs(v) < 1 ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10;
 const effectsOf = (st, civ, seat, gp) => {
@@ -110,7 +124,7 @@ export function councilChamberHtml(ui, fx) {
   return `<div class="phase102-page phase102-council cc" data-shape="${shape}" data-era="${esc(civ.eraId)}">
     <div class="cc-bar"><div><b>${esc(councilNameFor(st, pid))}</b><span>${held.length} of ${seats.length} offices filled${asks ? ` · <button class="cc-link" data-a="automation-management">${asks} waiting for your answer</button>` : ''}</span></div>
       <label class="cc-hands"><span>You decide</span><input type="range" min="0" max="2" step="1" value="${at < 0 ? 1 : at}" data-cc="all" aria-label="How much you leave to your officials" ${held.length || ruler ? '' : 'disabled'}><span>They decide</span><output>${all === 'mixed' ? 'Set office by office' : MODES.find(m => m.id === all).name}</output></label></div>
-    <div class="cc-room" style="--h0:${Math.round(plans[0].h)}px;--h1:${Math.round(plans[1].h)}px"><img class="cc-wall" src="${hall}" alt=""><div class="cc-floor"><img class="cc-shine" src="${hall}" alt="" aria-hidden="true">${plans.map(p => furniture(shape, p, p.w)).join('')}
+    <div class="cc-room" style="--h0:${Math.round(plans[0].h)}px;--h1:${Math.round(plans[1].h)}px"><img class="cc-wall" src="${hall}" alt=""><div class="cc-floor"><img class="cc-shine" src="${hall}" alt="" aria-hidden="true">${plans.map(p => furniture(shape, p, p.w, civ.eraId)).join('')}
       ${chair(st, civ, LEADER, ruler?.name || 'The ruler', ruler, plans.map(p => p.leader), pick === LEADER)}${chairs}</div></div>
     ${deskHtml(st, civ, pick, fx)}</div>`;
 }

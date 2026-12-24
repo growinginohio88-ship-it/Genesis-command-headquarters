@@ -8,6 +8,8 @@
  * to the drawn part alone while a sheet loads. Every frame is a pure function of the shot's age, and the sounds
  * (shotCues) are timed from the same numbers as the picture.
  */
+import { weaponArt } from './weapon_art.js';
+
 const TAU = Math.PI * 2, clamp = x => Math.max(0, Math.min(1, x)), ease = u => u * u * (3 - 2 * u);
 export const MAX_SHOTS = 14;
 const FLIGHT = { guns: 1.1, ship: 1.3, air: 2.6, rocket: 1.7, tactical: 1.7, cruise: 2.8, medium: 2.5, icbm: 3.5, nuclear: 3.5, drone_loitering: 2.6, drone_armed: 2.9, drone_swarm: 2.7, drone_hunter: 2.3 };
@@ -93,6 +95,8 @@ function muzzle(g, x, y, k, t, turn, big) {
   if (!frame(g, 'naval_broadside', t / .8 * 6, x + Math.cos(turn) * 9 * k, y + Math.sin(turn) * 9 * k, (big ? 34 : 25) * k, { alpha: .9, turn })) { g.globalAlpha = .4 * (1 - t / .8); g.fillStyle = '#ddd6c8'; g.beginPath(); g.arc(x, y - t * 9 * k, (3 + t * 9) * k, 0, TAU); g.fill(); }
 }
 function body(g, p, turn, k, long, kind) {          // the missile itself
+  const art = weaponArt(`weapons/${kind === 'nuclear' ? 'icbm' : kind}`);
+  if (art) { const w = (long + 9) * 1.5; g.save(); g.globalAlpha = 1; g.translate(p.x, p.y); g.rotate(turn); g.scale(k, Math.cos(turn) < 0 ? -k : k); g.drawImage(art, 6 - w, -w / 2, w, w); g.restore(); return; }
   g.save(); g.globalAlpha = 1; g.translate(p.x, p.y); g.rotate(turn); g.scale(k, k);
   g.fillStyle = '#23262a'; g.fillRect(-long - .5, -2, long + 2, 4); g.fillStyle = '#eceae0'; g.fillRect(-long, -1.4, long + 1, 2.8); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(-long, .3, long + 1, 1.1);
   g.fillStyle = kind === 'nuclear' ? '#e8c02c' : '#c8452f'; g.beginPath(); g.moveTo(1, -1.7); g.lineTo(5, 0); g.lineTo(1, 1.7); g.fill(); g.fillRect(-long, -2.8, 2, 5.6);
@@ -130,14 +134,22 @@ function plane(g, x, y, h, k, jet, s) {
 /** Drones by generation: a winged bomb with a propeller, a long-winged aircraft, a four-armed craft, a dark dart. */
 function droneCraft(g, kind, x, y, h, k, s, i) {
   g.save(); g.translate(x, y); g.globalAlpha = .24; g.fillStyle = '#000'; g.beginPath(); g.ellipse(3 * k, 12 * k, (kind === 'drone_armed' ? 9 : 4) * k, 1.8 * k, 0, 0, TAU); g.fill();
-  g.rotate(h); g.scale(k, k); g.globalAlpha = 1; g.strokeStyle = '#15181a'; g.lineWidth = .7; g.beginPath();
+  g.rotate(h); g.scale(k, k); g.globalAlpha = 1;
+  const art = weaponArt(`weapons/${kind}`), one = DRONE_ART[kind];
+  if (art) { g.rotate(Math.PI / 2); const [sx, sy, sw, sh, w] = one, high = w * sh / sw; g.drawImage(art, sx, sy, sw, sh, -w / 2, -high / 2, w, high); }
+  else droneShape(g, kind, s, i);
+  g.restore();
+  if (kind === 'drone_hunter') glow(g, x - Math.cos(h) * 3 * k, y - Math.sin(h) * 3 * k, 6.5 * k, '90,225,255', art ? .6 : .85);
+  else if (Math.sin(s * 11 + i * 1.7) > .3) glow(g, x, y, 3.6 * k, '255,60,45', .9);
+}
+/** One drone out of each picture (the swarms show several): x, y, width, height in the picture, and its width on the map. */
+const DRONE_ART = { drone_loitering: [8, 2, 144, 156, 15], drone_armed: [2, 14, 156, 130, 28], drone_swarm: [56, 54, 48, 50, 12], drone_hunter: [46, 2, 68, 46, 14] };
+function droneShape(g, kind, s, i) {                // the simple stand-in
+  g.strokeStyle = '#15181a'; g.lineWidth = .7; g.beginPath();
   if (kind === 'drone_armed') { g.fillStyle = '#a9b1b5'; g.moveTo(9, 0); g.quadraticCurveTo(8, -2, 3, -1.2); g.lineTo(1.5, -13); g.lineTo(-1, -13); g.lineTo(-1.5, -1.2); g.lineTo(-7, -1); g.lineTo(-10, -4.4); g.lineTo(-11, -4); g.lineTo(-9, 0); g.lineTo(-11, 4); g.lineTo(-10, 4.4); g.lineTo(-7, 1); g.lineTo(-1.5, 1.2); g.lineTo(-1, 13); g.lineTo(1.5, 13); g.lineTo(3, 1.2); g.quadraticCurveTo(8, 2, 9, 0); g.closePath(); g.fill(); g.stroke(); }
   else if (kind === 'drone_swarm') { g.strokeStyle = '#c9d3d8'; g.lineWidth = 2.2; for (const q of [.78, 2.36, 3.92, 5.5]) { g.moveTo(0, 0); g.lineTo(Math.cos(q) * 4.2, Math.sin(q) * 4.2); } g.stroke(); g.beginPath(); g.strokeStyle = '#1b2024'; g.lineWidth = 1.2; for (const q of [.78, 2.36, 3.92, 5.5]) { g.moveTo(0, 0); g.lineTo(Math.cos(q) * 4.2, Math.sin(q) * 4.2); } g.stroke(); g.globalAlpha = .55; g.strokeStyle = '#dfe9ee'; g.lineWidth = .7; for (const q of [.78, 2.36, 3.92, 5.5]) { g.beginPath(); g.ellipse(Math.cos(q) * 4.2, Math.sin(q) * 4.2, 2.3, .8 + Math.abs(Math.sin(s * 47 + i)), s * 40, 0, TAU); g.stroke(); } g.globalAlpha = 1; g.fillStyle = '#39434a'; g.beginPath(); g.arc(0, 0, 1.9, 0, TAU); g.fill(); }
   else if (kind === 'drone_hunter') { g.fillStyle = '#1d2630'; g.moveTo(7, 0); g.lineTo(-3, -4.6); g.lineTo(-1.4, 0); g.lineTo(-3, 4.6); g.closePath(); g.fill(); g.strokeStyle = '#7ff0ff'; g.lineWidth = .8; g.stroke(); }
   else { g.fillStyle = '#7d8068'; g.moveTo(6, 0); g.lineTo(2, -1.3); g.lineTo(-4, -6.4); g.lineTo(-6, -6.4); g.lineTo(-4.6, 0); g.lineTo(-6, 6.4); g.lineTo(-4, 6.4); g.lineTo(2, 1.3); g.closePath(); g.fill(); g.stroke(); g.strokeStyle = 'rgba(240,240,230,.75)'; g.beginPath(); const d = 2.6 * Math.abs(Math.sin(s * 60 + i)); g.moveTo(-6, -d); g.lineTo(-6, d); g.stroke(); }
-  g.restore();
-  if (kind === 'drone_hunter') glow(g, x - Math.cos(h) * 3 * k, y - Math.sin(h) * 3 * k, 6.5 * k, '90,225,255', .85);
-  else if (Math.sin(s * 11 + i * 1.7) > .3) glow(g, x, y, 3.6 * k, '255,60,45', .9);
 }
 const FLOCK = { drone_loitering: 3, drone_armed: 1, drone_swarm: 11, drone_hunter: 14 };
 function droneRaid(g, shot, s, fly, b) {

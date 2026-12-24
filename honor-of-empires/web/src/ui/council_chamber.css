@@ -22,20 +22,15 @@
 #game .cc-floor::before{content:'';position:absolute;inset:30px 0 0;z-index:1;background:linear-gradient(rgba(0,0,0,.45),transparent 40px),repeating-linear-gradient(92deg,rgba(0,0,0,.16) 0 1px,transparent 1px 58px),repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 34px),var(--cc-tint)}
 #game .cc-furniture{position:absolute;inset:0;width:100%;height:100%;z-index:2}
 #game .cc-furniture.wide{display:none}
-#game .cc-flame{transform-box:fill-box;transform-origin:50% 100%;animation:cc-flame 1.3s ease-in-out infinite alternate}#game .cc-flame.b{animation-duration:.9s}
-@keyframes cc-flame{from{transform:scale(.94,1)}to{transform:scale(1.05,1.12) skewX(3deg)}}
-body.no-motion #game .cc-flame{animation:none}@media(prefers-reduced-motion:reduce){#game .cc-flame{animation:none}}
-
 /* a seat: chair back, face, name plate */
 #game .cc-floor .cc-seat{all:unset;box-sizing:border-box;position:absolute;z-index:3;left:var(--x0);top:var(--y0);width:82px;height:96px;margin:-48px 0 0 -41px;display:flex;flex-direction:column;align-items:center;cursor:pointer;touch-action:manipulation;text-align:center}
 #game .cc-back{position:absolute;top:0;left:50%;width:56px;height:61px;margin-left:-28px;border-radius:14px 14px 5px 5px;background:linear-gradient(var(--cc-top),var(--cc-low));border:1.5px solid var(--cc-metal);box-shadow:0 5px 9px rgba(0,0,0,.6)}
 #game .cc:is([data-shape=round]) .cc-back{border-radius:50% 50% 12px 12px;background:linear-gradient(#7d5e3f,#3f2a18)}
-#game .cc-seat.ruler .cc-back{top:-9px;width:66px;height:72px;margin-left:-33px;border-width:2.5px;background:linear-gradient(var(--cc-carpet),#2a0d0d)}
 #game .cc-face{position:relative;margin-top:5px;width:44px;height:50px;border-radius:6px;overflow:hidden;background:rgba(10,8,5,.55);display:grid;place-items:center}
 #game .cc-seat img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;border:0}
 #game .cc-seat.empty .cc-back{opacity:.75}#game .cc-seat.empty .cc-face{border:1.5px dashed #f2d9a1}
 #game .cc-face b{font:700 25px/1 system-ui,sans-serif;color:#ffe9b8}
-#game .cc-name{position:relative;margin-top:2px;max-width:100%;padding:2px 5px 3px;border-radius:4px;background:rgba(17,12,7,.88);color:#fff1d2;font:600 11.5px/1.12 system-ui,sans-serif;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#game .cc-name{position:relative;margin-top:2px;max-width:100%;padding:2px 1px 3px;border-radius:4px;background:rgba(17,12,7,.88);color:#fff1d2;font:600 11.5px/1.12 system-ui,sans-serif;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 #game .cc-dot{position:absolute;top:-3px;right:11px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font:700 12px/1 system-ui,sans-serif;color:#fff;background:#2f6b3a;border:1.5px solid #f5e7c6}
 #game .cc-dot.ask{background:#8a5a13}#game .cc-dot.manual{background:#4b5563;font-size:10px}
 #game .cc-seat.on .cc-face{box-shadow:0 0 0 3px #ffd86b}#game .cc-seat.on .cc-name{background:#ffd86b;color:#2a1c08}
@@ -71,3 +66,12 @@ body.no-motion #game .cc-flame{animation:none}@media(prefers-reduced-motion:redu
   #game .cc-furniture.wide{display:block}#game .cc-furniture.narrow{display:none}
   #game .cc-ctl{grid-template-columns:1fr 1fr}#game .cc-duties{grid-template-columns:1fr 1fr}
 }
+/* painted furniture, the ruler's seat and the emblems of vacant offices (ART-WO-031) */
+#game .cc-furniture svg{position:absolute}
+#game .cc-thing{position:absolute;transform:translate(-50%,-50%);height:auto;max-width:none;filter:drop-shadow(0 6px 7px rgba(0,0,0,.5))}
+#game .cc-glow{position:absolute;left:50%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,var(--cc-glow),transparent);opacity:.5;animation:cc-glow 1.6s ease-in-out infinite alternate}
+@keyframes cc-glow{to{opacity:.36}}
+body.no-motion #game .cc-glow{animation:none}@media(prefers-reduced-motion:reduce){#game .cc-glow{animation:none}}
+#game .cc-seat img.cc-throne{position:absolute;top:-30px;left:50%;width:104px;height:122px;margin-left:-52px;object-fit:contain;object-position:50% 50%;filter:drop-shadow(0 5px 6px rgba(0,0,0,.6))}
+#game .cc-seat img.cc-office{width:38px;height:38px;object-fit:contain;opacity:.92}
+#game .cc-face b.cc-add{position:absolute;right:1px;bottom:0;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:#1b130b;color:#ffe9b8}

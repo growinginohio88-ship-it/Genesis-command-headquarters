@@ -47,6 +47,7 @@ import { townWidth, townCrop } from './town_art.js';
 import { depthSprite, drawDepthSprite, cropSprite, beginDepthFrame, depthPending } from './sprite_depth.js';
 import { drawAirPatrols } from './air_patrols.js';
 import { drawSiteBase, drawAirDefence } from './air_defence_fx.js';
+import { weaponArt, warmWeapons } from './weapon_art.js';
 import { drawShot, drawRangeDisc, impactAt, warmShots, MAX_SHOTS } from './bombard_fx.js';
 import { fieldWorkTier } from '../sim/field_works.js';
 import { CITY_DOT_ZOOM, CITY_MODEL_ZOOM, spriteZoomFactor, CITY_DOT_COLORS, cityMiniatureWidth, cityDotRadius, layoutCityMarkers } from './city_visuals.js';
@@ -247,6 +248,8 @@ export function visibleGeometry(x0, x1, y0, y1) {
 const rndOf = id => { let h = 5; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 100) / 100; };
 /** A missile site: a ramp with a rocket (Industrial), a launcher truck (Modern), a silo with its lid open (from Space Flight). */
 function drawLaunchSite(ctx, x, y, k, tier) {
+  const art = weaponArt(`weapons/${['site_ramp', 'site_truck', 'site_silo'][tier] || 'site_silo'}`);
+  if (art) { ctx.save(); ctx.fillStyle = 'rgba(16,12,8,.38)'; ctx.beginPath(); ctx.ellipse(x + k, y + 2.6 * k, 11 * k, 4.2 * k, 0, 0, Math.PI * 2); ctx.fill(); const w = 25 * k; ctx.drawImage(art, x - w / 2, y + 4.5 * k - w * (tier === 1 ? .82 : .95), w, w); ctx.restore(); return; }
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   ctx.fillStyle = 'rgba(16,12,8,.38)'; ctx.beginPath(); ctx.ellipse(1.5, 2.4, 11, 4.6, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = tier ? '#7c8385' : '#8a7a5c'; ctx.beginPath(); ctx.ellipse(0, 0, 9.5, 4.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#33322b'; ctx.lineWidth = .7; ctx.stroke();
@@ -398,7 +401,7 @@ export class MapView {
     this.shotsSeen = new Set(list.map(key)); this.fxShots ??= [];
     const moving = this.fxOn(), age = q => ERA_INDEX[state.civilizations[q.owner]?.eraId] ?? 0, mine = q => q.owner === state.playerCivilizationId || q.enemyId === state.playerCivilizationId;
     const says = q => q.down ? '✕ Shot down' : q.wide ? 'Missed the mark' : q.kind === 'nuclear' ? '☢ Nuclear strike' : q.share >= .02 ? `−${Math.round(q.share * 100)}% troops${q.structure >= 5 ? ` · defences −${Math.round(q.structure)}` : ''}` : q.structure >= 2 ? `Defences −${Math.round(q.structure)}` : '✹ Bombarded';
-    if (fresh.length) warmShots();
+    if (fresh.length) { warmShots(); warmWeapons(); }
     const begin = (q, i) => { const wait = moving ? .15 + i * .45 : 0; this.fxQueue.push({ tid: q.target, text: says(q), color: q.down || q.wide ? '#dfe7ea' : '#fff3df', at: performance.now() / 1000 + (moving ? wait + impactAt(q.kind) + .75 : 0), up: 58 }); this.onShot?.({ ...q, age: age(q), mine: mine(q), order: i }, wait, impactAt(q.kind), moving); return wait; };
     if (!moving) { fresh.slice(0, MAX_SHOTS).forEach(begin); this.invalidateFx(); return; }
     fresh.slice(0, MAX_SHOTS).forEach((q, i) => this.fxShots.push({ ...q, id: key(q), begin: () => begin(q, i), seed: (q.target.length * 7 + i * 13 + q.turn) % 97 + rndOf(q.target) }));
@@ -1807,11 +1810,11 @@ export class MapView {
       if(fw.star_redoubt){ // the plan of a bastion fort, clear of the city name above it
         ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?3.6:8;ctx[i?'lineTo':'moveTo'](p.x+24+Math.cos(a)*r,p.y+27+Math.sin(a)*r);}ctx.closePath();ctx.fillStyle='#8d7f6a';ctx.fill();ctx.lineWidth=1.3;ctx.strokeStyle='#2b2118';ctx.stroke();
       }
-      if(fw.aa_nest||fw.orbital_gun){
-        const k=Math.max(1,Math.min(2.4,1.05*spriteZoomFactor(this.cam.z))),near=15+10*k;
-        if(fw.aa_nest)this.addGunSite(ctx,g.id,'aa_nest','air',p.x-near,p.y+near*.55,k);
-        if(fw.missile_site)drawLaunchSite(ctx,p.x,p.y-near*.75,k,fieldWorkTier(st,t.owner,'missile_site').level);
-        if(fw.orbital_gun)this.addGunSite(ctx,g.id,'orbital_gun','orbit',p.x+near,p.y+near*.55,k);
+      if(fw.aa_nest||fw.orbital_gun||fw.missile_site){ // smaller than the city, beside it, and clear of its name below and its flag at the top right
+        const k=Math.max(.75,Math.min(1.7,.75*spriteZoomFactor(this.cam.z))),near=16+18*k;
+        if(fw.aa_nest)this.addGunSite(ctx,g.id,'aa_nest','air',p.x-near,p.y-1,k);
+        if(fw.missile_site)drawLaunchSite(ctx,p.x-near*.72,p.y-near*.68,k,fieldWorkTier(st,t.owner,'missile_site').level);
+        if(fw.orbital_gun)this.addGunSite(ctx,g.id,'orbital_gun','orbit',p.x+near,p.y-1,k);
       }
       if(t?.blockadedBy || (t?.orbitalBlockadeUntil||0)>st.turn){ctx.strokeStyle='#d98a71';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(p.x,p.y,18,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}
       if(city?.buildings?.includes('shield_generator') && (city.shieldDisabledUntil||0)<=st.turn && !city.ruins){ctx.strokeStyle='#78d8e8';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,21,Math.PI,Math.PI*2);ctx.stroke();}

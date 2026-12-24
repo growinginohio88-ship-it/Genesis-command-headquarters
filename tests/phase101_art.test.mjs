@@ -19,8 +19,8 @@ import { phase102Header,phase102Banner,phase102Emblem,phase102Resource } from '.
 test('Phase 10.2 approved expanded inventory: exact indexed artwork bytes',()=>{
  const prefix='honor-of-empires/web/src/assets/phase102/';
  const manifest=JSON.parse(readFileSync(new URL('../honor-of-empires/docs/art-manifests/phase102-runtime-inventory.json',import.meta.url),'utf8'));
- assert.equal(phase102Assets.size,625);
- assert.equal(manifest.count,625);
+ assert.equal(phase102Assets.size,680);
+ assert.equal(manifest.count,680);
  assert.deepEqual([...phase102Assets].sort(),manifest.entries.map(x=>x.path));
  let bytes=0;
  for(const entry of manifest.entries){

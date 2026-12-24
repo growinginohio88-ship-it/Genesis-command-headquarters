@@ -130,5 +130,5 @@ test('live campaign: treasury runs for 8 turns and the panel renders', async () 
   const st = s.state;
   for (const c of Object.values(st.civilizations)) if (c.alive) { assert.ok(Number.isFinite(st.resources[c.id].gold) && st.resources[c.id].gold >= 0); if (c.inflation) assert.ok(c.inflation <= INFLATION.max); }
   const html = treasuryPanelHtml(st, pid, { probe: () => true });
-  assert.match(html, /TARIFFS · 70%/); assert.match(html, /LOANS/); assert.match(html, /INFLATION/); assert.match(html, /LAW UPKEEP/);
+  assert.match(html, /TARIFFS · 70%/); assert.match(html, /LOANS/); assert.match(html, /RISING PRICES/); assert.match(html, /COST OF LAWS/);
 });

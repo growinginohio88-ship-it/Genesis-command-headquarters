@@ -1,8 +1,63 @@
 {
   "sourceCommit": "739e63583e3edb9adf4dfa6c124fda9be13226d0",
-  "count": 625,
-  "bytes": 11996592,
+  "count": 680,
+  "bytes": 14003558,
   "entries": [
+    {
+      "path": "council/bench.webp",
+      "bytes": 146292,
+      "gitBlob": "5ffbd6934977f3d7f8400cac4d560a1ea10025e5"
+    },
+    {
+      "path": "council/carpet.webp",
+      "bytes": 136846,
+      "gitBlob": "0899a1eaf74095259fcc61b135ef8e874de3f201"
+    },
+    {
+      "path": "council/fire.webp",
+      "bytes": 97762,
+      "gitBlob": "14047f98174dc082fa557d53a07d921a964570b4"
+    },
+    {
+      "path": "council/globe.webp",
+      "bytes": 40014,
+      "gitBlob": "e97063561fa6933d2dcb93e58cbf750a2f31e3c4"
+    },
+    {
+      "path": "council/seat_ancient.webp",
+      "bytes": 25758,
+      "gitBlob": "bafdb4dac1dc5944fb6e1d67feadd52b470feb9d"
+    },
+    {
+      "path": "council/seat_future.webp",
+      "bytes": 17710,
+      "gitBlob": "ab26224a6f1726ae1a9be1e2923de30a509c428e"
+    },
+    {
+      "path": "council/seat_royal.webp",
+      "bytes": 16504,
+      "gitBlob": "820532b37eaccf898dfa0d58c60bccd90d65808c"
+    },
+    {
+      "path": "council/seat_state.webp",
+      "bytes": 12416,
+      "gitBlob": "35eeb65a90c611c712445412e3a8b89ab0b49999"
+    },
+    {
+      "path": "council/seat_tribal.webp",
+      "bytes": 22824,
+      "gitBlob": "4014c53e4db24e37f79fc16cf34201b3dee2b03d"
+    },
+    {
+      "path": "council/table_steel.webp",
+      "bytes": 53924,
+      "gitBlob": "525944773ea492cdae43dea12d8cd741c46f2994"
+    },
+    {
+      "path": "council/table_wood.webp",
+      "bytes": 83774,
+      "gitBlob": "f79c92be5c1adbd03fee6775973409ef98f733dd"
+    },
     {
       "path": "culture/andean_faith_middle.webp",
       "bytes": 129346,
@@ -477,6 +532,36 @@
       "path": "emblems/modern/reward.webp",
       "bytes": 6802,
       "gitBlob": "f3ba09dc0ca19d57fcc0e972eaf6bb48de4f9936"
+    },
+    {
+      "path": "emblems/office/air.webp",
+      "bytes": 6304,
+      "gitBlob": "41acf59c83409944e49e36fabd530b1cf541c41d"
+    },
+    {
+      "path": "emblems/office/intelligence.webp",
+      "bytes": 3848,
+      "gitBlob": "21bd0dcf34ffba4b9f967eb0b8b20b90b85f5770"
+    },
+    {
+      "path": "emblems/office/market.webp",
+      "bytes": 6950,
+      "gitBlob": "0d709e90b99f7f8f6e3efc0533060393e34cbdf0"
+    },
+    {
+      "path": "emblems/office/navy.webp",
+      "bytes": 7116,
+      "gitBlob": "77df0d66e34e525cc623a647d6ebc29d1a0b223c"
+    },
+    {
+      "path": "emblems/office/orbital.webp",
+      "bytes": 5396,
+      "gitBlob": "8f652853feb4ff83bb348fb77e786f4aed1e380d"
+    },
+    {
+      "path": "emblems/office/strategic.webp",
+      "bytes": 8182,
+      "gitBlob": "7eb97ba3034bafd632427b882fc83856a90c87d9"
     },
     {
       "path": "emblems/renaissance/cities.webp",
@@ -1700,8 +1785,8 @@
     },
     {
       "path": "heroes/ancient/army-roster.webp",
-      "bytes": 19906,
-      "gitBlob": "88260e75f8376ab7013e37ee4e39f8d57d9a2bc7"
+      "bytes": 137884,
+      "gitBlob": "c53d65b4314a5581edcf7790311f818721ceb1e6"
     },
     {
       "path": "heroes/ancient/auto-cities.webp",
@@ -1727,6 +1812,11 @@
       "path": "heroes/ancient/auto-research.webp",
       "bytes": 23030,
       "gitBlob": "3f1869071f38fd380bfec1216ebefe345000906e"
+    },
+    {
+      "path": "heroes/ancient/command.webp",
+      "bytes": 138726,
+      "gitBlob": "d916676775cd947ed74f11bafe8f574dcdebca31"
     },
     {
       "path": "heroes/ancient/council-chiefdom.webp",
@@ -1857,6 +1947,11 @@
       "path": "heroes/bronze/auto-research.webp",
       "bytes": 23934,
       "gitBlob": "fe137a783d6436ebac0997ca13a4e55b4d388241"
+    },
+    {
+      "path": "heroes/bronze/command.webp",
+      "bytes": 131982,
+      "gitBlob": "167876644a0b9e757add9cff5b1ac543ddb7977e"
     },
     {
       "path": "heroes/bronze/council-chiefdom.webp",
@@ -2007,6 +2102,11 @@
       "path": "heroes/future/auto-research.webp",
       "bytes": 27062,
       "gitBlob": "d72e4c205aae1cfcf3365a9a3c19e779db8842c1"
+    },
+    {
+      "path": "heroes/future/command.webp",
+      "bytes": 118714,
+      "gitBlob": "710cc281a2b482b80ec7db33eaab12a2379b90d8"
     },
     {
       "path": "heroes/future/council-constitutional_monarchy.webp",
@@ -2164,6 +2264,11 @@
       "gitBlob": "338c0e68fb1e7bedf6352ca741a71a799183fd8d"
     },
     {
+      "path": "heroes/industrial/command.webp",
+      "bytes": 119324,
+      "gitBlob": "23102df7da04475909e76c6d3f3a3a827df2673e"
+    },
+    {
       "path": "heroes/industrial/council-absolute_monarchy.webp",
       "bytes": 22546,
       "gitBlob": "5d8cf805dc2929ab02e604201c3a5febe9ec0597"
@@ -2307,6 +2412,11 @@
       "path": "heroes/iron/auto-research.webp",
       "bytes": 19480,
       "gitBlob": "01929e3a57a6d825d9c4906fcf0b50ad02009354"
+    },
+    {
+      "path": "heroes/iron/command.webp",
+      "bytes": 141110,
+      "gitBlob": "a3b60300c937e7c73c036bd08914d3e9b1de6801"
     },
     {
       "path": "heroes/iron/council-chiefdom.webp",
@@ -2457,6 +2567,11 @@
       "path": "heroes/medieval/auto-research.webp",
       "bytes": 26140,
       "gitBlob": "6fab7277b6674e2bbf63ce0aef28b245789caca6"
+    },
+    {
+      "path": "heroes/medieval/command.webp",
+      "bytes": 116160,
+      "gitBlob": "8c16b2b7a3e799dd478413437bf166c6f129b7c0"
     },
     {
       "path": "heroes/medieval/council-chiefdom.webp",
@@ -2619,6 +2734,11 @@
       "gitBlob": "c2fb57e0e23d441c5db9d5ca801aca766ab964dc"
     },
     {
+      "path": "heroes/modern/command.webp",
+      "bytes": 126962,
+      "gitBlob": "475281c659469187f707f257e4df28950421137e"
+    },
+    {
       "path": "heroes/modern/council-absolute_monarchy.webp",
       "bytes": 17734,
       "gitBlob": "9761a2531635ad143757494756ee514c0e48be14"
@@ -2757,6 +2877,11 @@
       "path": "heroes/renaissance/auto-research.webp",
       "bytes": 26244,
       "gitBlob": "d206da0fd37620c738e1fc48bc9e7efce31587f9"
+    },
+    {
+      "path": "heroes/renaissance/command.webp",
+      "bytes": 144004,
+      "gitBlob": "d8d7589f05a80ab963ebc49395045241b30855b8"
     },
     {
       "path": "heroes/renaissance/council-absolute_monarchy.webp",
@@ -2904,9 +3029,24 @@
       "gitBlob": "fcbeddfe049831f8b9c683b0cefd46ea5e17d90f"
     },
     {
+      "path": "page-actions/bronze/navy.webp",
+      "bytes": 6612,
+      "gitBlob": "1d4406eeaefbd59a4ecde43e4af0c97db2bf6811"
+    },
+    {
       "path": "page-actions/bronze/raid.webp",
       "bytes": 7738,
       "gitBlob": "5a4b9cd536236ef4b3e62031155bf4c5c1fda198"
+    },
+    {
+      "path": "page-actions/bronze/works.webp",
+      "bytes": 5794,
+      "gitBlob": "2731f99f96e1956d1812885ca0d0854966c17d13"
+    },
+    {
+      "path": "page-actions/future/air.webp",
+      "bytes": 5148,
+      "gitBlob": "44ee81e598b555e3feb53e486671ab6d773494c4"
     },
     {
       "path": "page-actions/future/attack.webp",
@@ -2919,14 +3059,39 @@
       "gitBlob": "9833ca5d1e443b3dc37e35522ff40d8db2e10760"
     },
     {
+      "path": "page-actions/future/drones.webp",
+      "bytes": 6070,
+      "gitBlob": "49ea0fed6e2040855e4d00c406d4537372275b05"
+    },
+    {
       "path": "page-actions/future/front.webp",
       "bytes": 9724,
       "gitBlob": "9499d4d5bb4f585875ee463d7fe4afff5d9fde23"
     },
     {
+      "path": "page-actions/future/guns.webp",
+      "bytes": 5262,
+      "gitBlob": "8b629a2048da2105269b21ff055053ba96ede65f"
+    },
+    {
+      "path": "page-actions/future/missiles.webp",
+      "bytes": 5254,
+      "gitBlob": "7aff056fb0fbce3bb70a54b610b68a069308d984"
+    },
+    {
       "path": "page-actions/future/move.webp",
       "bytes": 9042,
       "gitBlob": "cc6d7156442b603e0866af9621de6f7062c2e949"
+    },
+    {
+      "path": "page-actions/future/navy.webp",
+      "bytes": 3500,
+      "gitBlob": "6d44d519c4152ceef07b90e215956f5baac37ae1"
+    },
+    {
+      "path": "page-actions/future/orbit.webp",
+      "bytes": 7994,
+      "gitBlob": "5d2f92a53d5d4ab229545642bb7bb5d6d6c81da2"
     },
     {
       "path": "page-actions/future/raid.webp",
@@ -2937,6 +3102,16 @@
       "path": "page-actions/future/trenches.webp",
       "bytes": 8074,
       "gitBlob": "48e7f140194d6f7df319e52a41ceb7f569bcffcc"
+    },
+    {
+      "path": "page-actions/future/works.webp",
+      "bytes": 5536,
+      "gitBlob": "11044a59dcc261932223aeba272e29364cb165f3"
+    },
+    {
+      "path": "page-actions/industrial/air.webp",
+      "bytes": 5736,
+      "gitBlob": "1950cce4335c4cbd7bdd161670969ceec3fa31cc"
     },
     {
       "path": "page-actions/industrial/attack.webp",
@@ -2954,9 +3129,24 @@
       "gitBlob": "614a9a07af5003873866a6866e0d32b370df8f3d"
     },
     {
+      "path": "page-actions/industrial/guns.webp",
+      "bytes": 5338,
+      "gitBlob": "a5ccddf39596b5bd25f07392415be79d97cd6e9c"
+    },
+    {
+      "path": "page-actions/industrial/missiles.webp",
+      "bytes": 5274,
+      "gitBlob": "2bf0ddac7ba07c11e8ff71f0ba6a30e807659d29"
+    },
+    {
       "path": "page-actions/industrial/move.webp",
       "bytes": 8870,
       "gitBlob": "6fafd33f0092e7eb8d24804f5a817561e5312057"
+    },
+    {
+      "path": "page-actions/industrial/navy.webp",
+      "bytes": 3560,
+      "gitBlob": "bc71f2a760207a8c2ccfc269d8c5c6a16a2abacb"
     },
     {
       "path": "page-actions/industrial/raid.webp",
@@ -2967,6 +3157,11 @@
       "path": "page-actions/industrial/trenches.webp",
       "bytes": 9164,
       "gitBlob": "05a7ce90517b96e4ec28f40ed780e5ed71c828b9"
+    },
+    {
+      "path": "page-actions/industrial/works.webp",
+      "bytes": 6474,
+      "gitBlob": "b5d6b3df19716d133266e59348bdac0f4b4f5f81"
     },
     {
       "path": "page-actions/iron/attack.webp",
@@ -2984,9 +3179,24 @@
       "gitBlob": "f77a919352258eeaac1583d47ee7d2bd1daf2836"
     },
     {
+      "path": "page-actions/iron/navy.webp",
+      "bytes": 4994,
+      "gitBlob": "c2d5daabfba943268668b72dce1105ff712fb418"
+    },
+    {
       "path": "page-actions/iron/raid.webp",
       "bytes": 6038,
       "gitBlob": "07891c469aa07704bb92a3d7ba9df7586340a115"
+    },
+    {
+      "path": "page-actions/iron/siege.webp",
+      "bytes": 5048,
+      "gitBlob": "1b8fe65651126b9a7c911dcb1ca564e9e85c07ed"
+    },
+    {
+      "path": "page-actions/iron/works.webp",
+      "bytes": 5634,
+      "gitBlob": "75fe56fcf550e2886e818192ccc9d266f5f85b67"
     },
     {
       "path": "page-actions/medieval/attack.webp",
@@ -3004,9 +3214,29 @@
       "gitBlob": "a25e96babef3eb5ea496eedd4cf3da2da918580d"
     },
     {
+      "path": "page-actions/medieval/navy.webp",
+      "bytes": 6726,
+      "gitBlob": "586026e76b4d6c799f2bd2ccbdc3135c9d7d6b8e"
+    },
+    {
       "path": "page-actions/medieval/raid.webp",
       "bytes": 8020,
       "gitBlob": "9b2af971444e9a6912cb7dcd6f6e1b1588301ed4"
+    },
+    {
+      "path": "page-actions/medieval/siege.webp",
+      "bytes": 6230,
+      "gitBlob": "ca635f3084f591ac055f6f1fddc16475c19107af"
+    },
+    {
+      "path": "page-actions/medieval/works.webp",
+      "bytes": 4966,
+      "gitBlob": "8d4527a9d933bde249fbbe4d1f6a93d3d8bb6afd"
+    },
+    {
+      "path": "page-actions/modern/air.webp",
+      "bytes": 4172,
+      "gitBlob": "f5770cf1dd930898c8cc049617b440a71d40d918"
     },
     {
       "path": "page-actions/modern/attack.webp",
@@ -3019,14 +3249,34 @@
       "gitBlob": "023b21b8336f6939e30ccc7f9f0d4088124f5f21"
     },
     {
+      "path": "page-actions/modern/drones.webp",
+      "bytes": 4850,
+      "gitBlob": "fd5cb512c3f9b232fe274c93ee754e0bfc96f298"
+    },
+    {
       "path": "page-actions/modern/front.webp",
       "bytes": 5780,
       "gitBlob": "16f72de4b19af9915239d55c3354544c63a30767"
     },
     {
+      "path": "page-actions/modern/guns.webp",
+      "bytes": 4624,
+      "gitBlob": "1bf1a40be3007a66699eb30d493e811846880ba8"
+    },
+    {
+      "path": "page-actions/modern/missiles.webp",
+      "bytes": 4698,
+      "gitBlob": "9469a01be3f06ab7cea687caa151e3b035f402fe"
+    },
+    {
       "path": "page-actions/modern/move.webp",
       "bytes": 8190,
       "gitBlob": "012d89dca98e8c4b2fca2e7967daf37cf18dfa61"
+    },
+    {
+      "path": "page-actions/modern/navy.webp",
+      "bytes": 3912,
+      "gitBlob": "b26b5ac8261032f183dec91509620c3294cc3ac2"
     },
     {
       "path": "page-actions/modern/raid.webp",
@@ -3039,6 +3289,11 @@
       "gitBlob": "29036cb3cb446514f9c97f41734e86b95f6a1dda"
     },
     {
+      "path": "page-actions/modern/works.webp",
+      "bytes": 4720,
+      "gitBlob": "e832a4fdf7b325852b09c21e5d8bae5e43609c55"
+    },
+    {
       "path": "page-actions/renaissance/attack.webp",
       "bytes": 10186,
       "gitBlob": "f0689621ae6c178cbebf81133735d8b181f43517"
@@ -3049,14 +3304,34 @@
       "gitBlob": "42c92d544795e2fec3cb41389b74f287f924989b"
     },
     {
+      "path": "page-actions/renaissance/guns.webp",
+      "bytes": 4372,
+      "gitBlob": "5cd8b541d000978ce530c27264335cda111ef805"
+    },
+    {
       "path": "page-actions/renaissance/move.webp",
       "bytes": 11874,
       "gitBlob": "fb5c5c15bc9a9ed1b179055aca3eb3e2d52b2203"
     },
     {
+      "path": "page-actions/renaissance/navy.webp",
+      "bytes": 7384,
+      "gitBlob": "ee5104ec377d064daff695f2f5f2ef614fb7a3b9"
+    },
+    {
       "path": "page-actions/renaissance/raid.webp",
       "bytes": 9858,
       "gitBlob": "ab9cce2b49aca23683ceef43c65f63f3566451eb"
+    },
+    {
+      "path": "page-actions/renaissance/siege.webp",
+      "bytes": 5028,
+      "gitBlob": "b9c20bc4db94a6318c3b1dbd331aa01c5f21860a"
+    },
+    {
+      "path": "page-actions/renaissance/works.webp",
+      "bytes": 5476,
+      "gitBlob": "9a6d794a6f6314440af6f688bf728339d844cc67"
     },
     {
       "path": "resources/bronze.webp",

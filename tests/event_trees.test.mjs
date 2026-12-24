@@ -125,9 +125,9 @@ test('a tree opens only once per realm', () => {
   }
 });
 
-test('every tree event is illustrated with a painting of its own age', async () => {
+test('every tree event has a painting of its own', async () => {
   const { eventStillSrc } = await import('../honor-of-empires/web/src/ui/event_art.js');
-  for (const n of EVENT_TREES) assert.match(eventStillSrc(n.id, 'ancient'), new RegExp(`/phase102/heroes/${n.era}/[a-z0-9_-]+\\.webp$`), n.id);
+  for (const n of EVENT_TREES) assert.equal(eventStillSrc(n.id, 'ancient'), `./src/assets/events/${n.id}.webp`);
 });
 
 

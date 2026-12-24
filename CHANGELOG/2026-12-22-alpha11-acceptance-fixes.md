@@ -203,3 +203,19 @@ No territory is added. Countries without a territory of their own are joined who
 - Unused code removed from the new modules.
 
 **Tests:** `tests/help_and_wording.test.mjs` (new), `tests/map/ceo_ui_contract.test.mjs`.
+
+## Artwork ART-WO-031 (23 December 2026)
+
+All 323 delivered pictures are in the game: 302 new files and 21 that replace a file of the same name.
+
+- **Stories:** all 217 event-tree and canal events have a picture of their own. The table of borrowed scenes in `ui/event_art.js` is gone.
+- **War page:** a command scene for every age, painted emblems for the branches of war, a picture of the chosen missile or drone. The same pictures stand in the missile lists.
+- **Council chamber:** painted fire, carpet, benches, tables and globe, five kinds of ruler's seat, emblems on the vacant offices.
+- **Map:** painted launch sites, anti-aircraft and orbital guns that still turn towards their targets, missiles and drones in flight (`ui/weapon_art.js`). They are smaller than the city, stand beside it and no longer cover its name.
+- **Renamed on import:** the ten weapon cards and twelve weapon map pictures carry the names used in the game (for example `cards/weapons/icbm.webp`).
+- **Cleaned on import:** a faint box around the bench and the wooden table, and purple edges left from the cut-out. Chamber pictures are cropped to the object.
+- **Not used from the brief:** later parliaments (from the Renaissance) keep their drawn curved benches, because the painted bench is rough timber.
+
+**Fixes:** a launch site is shown on the map even when no gun stands next to it. The treasury test looked for headings that have new names.
+
+**Tests:** `tests/art_wo_031.test.mjs` (new): every picture exists, is used, and none is stored twice.

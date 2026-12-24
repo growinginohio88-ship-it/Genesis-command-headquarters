@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { LATER_FLAG_PATH_BY_NATION_ID, LATER_EMBLEM_PATH_BY_NATION_ID } from '../honor-of-empires/web/src/data/later_heraldry.js';
 import { historicalRealms } from '../honor-of-empires/web/src/sim/world.js';
-import { eventScene, eventStillSrc } from '../honor-of-empires/web/src/ui/event_art.js';
+import { eventStillSrc } from '../honor-of-empires/web/src/ui/event_art.js';
 import { cultureBannerKey, CULTURE_BANNER_KINDS } from '../honor-of-empires/web/src/ui/culture_banners.js';
 import { HISTORICAL_EVENTS } from '../honor-of-empires/web/src/data/events.js';
 
@@ -18,11 +18,10 @@ test('every painted later-era flag and shield exists and belongs to a real start
   assert.ok(Object.keys(LATER_FLAG_PATH_BY_NATION_ID).length >= 160); assert.ok(Object.keys(LATER_EMBLEM_PATH_BY_NATION_ID).length >= 220);
 });
 
-test('every story event shows a painting that exists, and later-age events never an ancient one', () => {
+test('every story event shows a painting that exists', () => {
   for (const e of HISTORICAL_EVENTS) {
-    const src = eventStillSrc(e.id, e.era || 'ancient'), scene = eventScene(e.id);
+    const src = eventStillSrc(e.id, e.era || 'ancient');
     assert.ok(src && existsSync(file(src)), `${e.id}: ${src}`);
-    if (scene && ['industrial', 'modern', 'future'].includes(e.era)) assert.doesNotMatch(src, /heroes\/(ancient|bronze|iron)\//, e.id);
   }
 });
 

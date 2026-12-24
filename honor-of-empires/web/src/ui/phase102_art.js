@@ -98,4 +98,14 @@ export function phase102Emblem(k,era){
  const isAction=['move','attack','defend','raid','front','trenches'].includes(k);
  return productionArt(isAction?'page-actions':'emblems',era,k)||fallbackEmblem(k,era);
 }
+/** The emblem of a branch of war (siege, guns, navy, air, missiles, drones, orbit, works). An age without one uses the nearest age's. */
+export function phase102Arm(k,era){
+ const at=Math.max(0,eras.indexOf(era));
+ return [...eras].sort((a,b)=>Math.abs(eras.indexOf(a)-at)-Math.abs(eras.indexOf(b)-at)).map(e=>productionArt('page-actions',e,k)).find(Boolean)||null;
+}
+/** The emblem of a council office, for its empty chair, or null. */
+const OFFICE={war:'military',treasury:'reward',science:'research',infrastructure:'cities',diplomacy:'diplomacy',steward:'realm',space:'exodus',logistics:'mission'};
+export function phase102Office(k,era){return productionArt('emblems','office',k)||(OFFICE[k]?productionArt('emblems',era,OFFICE[k])||productionArt('emblems','modern',OFFICE[k]):null);}
+/** One object of the council chamber: furniture or the ruler's seat. */
+export const phase102Chamber=k=>productionArt('council','',k);
 export function phase102Resource(k){return productionArt('resources','',k);}
