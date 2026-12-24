@@ -1,0 +1,157 @@
+name: Plant Recon everyday recognition PR-026D
+on:
+  push:
+    branches: [plant-recon/development]
+    paths:
+      - '.github/workflows/plant-recon-pr-026d.yml'
+      - 'projects/PLANT_RECON/training/extend_backyard_supplement.py'
+      - 'projects/PLANT_RECON/training/train_backyard_supplement.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-pr-026d
+  cancel-in-progress: false
+jobs:
+  expand:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      sufficient: ${{ steps.cohorts.outputs.sufficient }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m py_compile projects/PLANT_RECON/training/extend_backyard_supplement.py projects/PLANT_RECON/training/train_backyard_supplement.py
+          pip install --quiet "ai-edge-litert==2.2.0" numpy pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-development-integrated-research-apk
+          path: apk
+          run-id: 51418605648
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-everyday-specialist-research
+          path: previous
+          run-id: 51418606123
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-backyard-*
+          path: prior
+          run-id: 51422227826
+          github-token: ${{ github.token }}
+      - name: Expand only underfilled cohorts, retaining original features
+        run: python -u projects/PLANT_RECON/training/extend_backyard_supplement.py --manifest manifest --apk apk --previous previous --prior prior --out supplement
+      - id: cohorts
+        name: Assess whether collection is large enough to justify one compact fit
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads(Path("supplement/backyard-supplement.json").read_text())
+          adequate=[x["taxon"] for x in r["taxa"] if x["collected"]["train"]>=50 and x["collected"]["val"]>=25 and x["collected"]["new_holdout"]>=30]
+          # Counts are a feasibility screen only, never a threshold or weight selection input.
+          ok=len(adequate)>=3
+          print("Adequate cohorts:",adequate)
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("sufficient="+str(ok).lower()+"\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:f.write(f"Retained {r['retained_prior']}; added {r['additional']}; adequately sampled cohorts {len(adequate)}. Compact fit authorized by sample-count screen: {ok}.\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-pr026d-cohort-evidence
+          path: supplement/backyard-supplement.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: plant-recon-pr026d-fit-calibration
+          path: |
+            supplement/train-*
+            supplement/val-*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: plant-recon-pr026d-reserved-holdout
+          path: supplement/new_holdout-*
+          if-no-files-found: error
+  specialist:
+    needs: expand
+    if: needs.expand.outputs.sufficient == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      OPENBLAS_NUM_THREADS: 4
+      OMP_NUM_THREADS: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install --quiet numpy scikit-learn
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-emb-*
+          path: emb
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-trained-heads
+          path: checkpoint
+          run-id: 51019384444
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-opt-006-shared-research
+          path: shared
+          run-id: 51197897897
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-development-integrated-research-apk
+          path: apk
+          run-id: 51418605648
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-pr026d-fit-calibration
+          path: fit
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-pr026d-reserved-holdout
+          path: reserved
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-pr026d-cohort-evidence
+          path: evidence
+      - name: Fit once on train, calibrate on validation, freeze, evaluate historical and prospective
+        run: python -u projects/PLANT_RECON/training/train_backyard_supplement.py --manifest manifest --shards emb --checkpoint checkpoint --shared shared --apk apk --registry projects/PLANT_RECON/data/safety/na_hazards.json --supplement fit --holdout reserved --evidence evidence --out specialist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-pr026d-specialist-research
+          path: |
+            specialist/everyday-supplement-specialist.json
+            specialist/everyday-supplement-research-head.npz
+          if-no-files-found: warn
