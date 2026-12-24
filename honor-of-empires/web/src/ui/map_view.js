@@ -432,6 +432,12 @@ export class MapView {
     (this.fxScenes ??= []).push({ kind, tid, to, tone, age, seed: rndOf(tid) * 97, t0: performance.now() / 1000 + delay, color: st?.civilizations?.[st.playerCivilizationId] ? hsl(st.civilizations[st.playerCivilizationId].color) : '#b8342b' });
     this.fxScenes = this.fxScenes.slice(-6); this.invalidateFx();
   }
+  /** A light over the land a task speaks of. */
+  drawBeacon(g, t) {
+    const p = pointOf(this.beacon); if (!p) return; const q = this.toScreenFlat(p.x, p.y), edge = 26, x = Math.max(edge, Math.min(this.CW - edge, q.x)), y = Math.max(70, Math.min(this.CH - 60, q.y)), off = x !== q.x || y !== q.y;
+    g.save(); g.translate(x, y); if (off) { g.rotate(Math.atan2(q.y - y, q.x - x) - Math.PI / 2); } else for (let i = 0; i < 2; i++) { const v = (t * .55 + i * .5) % 1; g.globalAlpha = 1 - v; g.strokeStyle = '#ffd86b'; g.lineWidth = 3; g.beginPath(); g.ellipse(0, 0, 10 + v * 32, (10 + v * 32) * .55, 0, 0, 7); g.stroke(); }
+    g.globalAlpha = 1; const b = off ? 0 : -16 - Math.abs(Math.sin(t * 3)) * 8; g.beginPath(); g.moveTo(0, b + 12); g.lineTo(-11, b - 5); g.lineTo(-4.500, b - 5); g.lineTo(-4.500, b - 20); g.lineTo(4.500, b - 20); g.lineTo(4.500, b - 5); g.lineTo(11, b - 5); g.closePath(); g.fillStyle = '#ffd35a'; g.strokeStyle = '#3a2406'; g.lineWidth = 2; g.fill(); g.stroke(); g.restore();
+  }
   drawScenes(g) {
     if (!this.fxScenes?.length) return; const now = performance.now() / 1000, still = !this.fxOn(); if (this.host.parentElement?.querySelector('.sheet.page.open')) { for (const s of this.fxScenes) s.t0 = now + .25; return; } // a page covers the map: the scene waits
     const k = Math.max(.9, Math.min(2, 1.15 * spriteZoomFactor(this.cam.z)));
@@ -466,7 +472,7 @@ export class MapView {
   animating(t) {
     if (this.vfx.active || this.fxQueue.length) return true;
     if (!this.fxOn()) return false;
-    return !!(this.fxScenes?.length || this.fxAmbient?.length || this.fxShots?.length || this.fxFlows.length || this.fxRoutes.length || this.fxFlags.length || this.fxAirPatrols?.length || this.fxGuns?.length || this.selPos || this.fxSieges.length || ((this.fxBattles.length || this.fxWarfare.length) && t < this.battleUntil));
+    return !!(this.beacon || this.fxScenes?.length || this.fxAmbient?.length || this.fxShots?.length || this.fxFlows.length || this.fxRoutes.length || this.fxFlags.length || this.fxAirPatrols?.length || this.fxGuns?.length || this.selPos || this.fxSieges.length || ((this.fxBattles.length || this.fxWarfare.length) && t < this.battleUntil));
   }
   /** The effects layer, in the same screen space as the map's labels and armies. */
   drawFx(dt, t) {
@@ -510,7 +516,7 @@ export class MapView {
     else if (this.fxGuns?.length) drawAirDefence(g, this.fxGuns, [], 0, { motion: false });
     for(const flag of this.fxFlags)this.drawCityFlag(g,flag,on?t*.004:null);
     if (on && this.fxAmbient?.length) drawAmbient(g, this.fxAmbient, t / 1000);
-    this.drawScenes(g);
+    this.drawScenes(g); if (this.beacon) this.drawBeacon(g, t / 1000);
     if (on) this.drawShots(g); else this.fxShots = [];
     // what each strike did, over the place it hit, the moment it hits
     const at = performance.now() / 1000, later = this.fxQueue.filter(q => q.at > at); if (later.length) this.fxQueue = this.fxQueue.filter(q => !(q.at > at));

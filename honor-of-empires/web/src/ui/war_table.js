@@ -42,7 +42,7 @@ const memory = ui => ui.warTable ??= { plan: 'guard', sea: 'blockade', share: 10
 const TILE = { march: 'attack', raid: 'raid', guard: 'defend', home: 'castle', blockade: 'blockade', hunt: 'swords', hold: 'hold', fallback: 'withdraw', advance: 'front', spearhead: 'spear', superiority: 'superiority', cas: 'cas', bombing: 'bombing', ahead: 'target', armies: 'helmet', cities: 'castle', works: 'hammer' };
 const SHORT = { march: 'March', raid: 'Raid', guard: 'Guard', blockade: 'Blockade', hunt: 'Hunt', superiority: 'Win the sky', cas: 'Support', bombing: 'Bomb', ahead: 'Ahead', armies: 'Armies', cities: 'Cities', works: 'Defences' };
 const select = (key, label, options, value, extra = '') => {
-  if (['plan', 'sea', 'front', 'air', 'aim'].includes(key) && options.every(([id]) => TILE[id])) return `<div class="cc-tiles" role="group" aria-label="${esc(label)}" data-n="${options.length}">${options.map(([id, name, off]) => `<button data-a="war-pick" data-wt="${key}" data-v="${esc(id)}" aria-pressed="${id === value}" ${off ? 'disabled' : ''} title="${esc(name)}">${mark(TILE[id], globalThis.__ui?.player?.()?.eraId || 'iron')}<span>${esc(id === 'home' && key === 'sea' ? 'Harbour' : SHORT[id] || (id === 'home' ? 'Home' : name))}</span></button>`).join('')}</div>`;
+  if (['plan', 'sea', 'front', 'air', 'aim'].includes(key) && options.every(([id]) => TILE[id])) return `<div class="cp-tiles" role="group" aria-label="${esc(label)}" data-n="${options.length}">${options.map(([id, name, off]) => `<button data-a="war-pick" data-wt="${key}" data-v="${esc(id)}" aria-pressed="${id === value}" ${off ? 'disabled' : ''} title="${esc(name)}">${mark(TILE[id], globalThis.__ui?.player?.()?.eraId || 'iron')}<span>${esc(id === 'home' && key === 'sea' ? 'Harbour' : SHORT[id] || (id === 'home' ? 'Home' : name))}</span></button>`).join('')}</div>`;
   return `<label class="wt-f"><span>${esc(label)}</span><select data-wt="${key}" ${extra}>${options.map(([id, name, off]) => `<option value="${esc(id)}" ${id === value ? 'selected' : ''} ${off ? 'disabled' : ''}>${esc(name)}</option>`).join('')}</select></label>`;
 };
 const slider = (key, label, show, min, max, step, value) => `<label class="wt-f"><span>${esc(label)} <output>${esc(show)}</output></span><input type="range" data-wt="${key}" min="${min}" max="${max}" step="${step}" value="${value}"></label>`;
@@ -153,15 +153,15 @@ function planOf(ui, x, id) {
 export function warTableHtml(ui) {
   const x = setup(ui), { st, pid, m, foes, foe, war, arms } = x, civ = st.civilizations[pid], era = x.era = civ.eraId, [title, line] = WAR_AGES[era] || WAR_AGES.modern, f = forcesFacing(st, pid, foe), list = armsHere(x), now = list.includes(m.arm) ? m.arm : war && list.includes('front') ? 'front' : 'land', them = foe ? st.civilizations[foe] : null, total = f.us.men + f.them.men || 1;
   m.now = now;
-  return `<div class="wt cc" data-era="${esc(era)}" data-arms="${list.length}">
-    <header class="cc-top"><div class="cc-side us">${flagSvg(civ, 'sm')}<div><b>${big(f.us.men)}</b><span>${some(f.us.armies, 'army', 'armies')}</span></div></div>
-      <div class="cc-title"><b>${esc(title)}</b><i style="--us:${Math.round(f.us.men / total * 100)}%" aria-hidden="true"></i><small>${esc(line)}</small></div>
-      <div class="cc-side them">${them ? `<div><b>${f.them.men ? big(f.them.men) : '?'}</b><span>${f.them.armies ? some(f.them.armies, 'army', 'armies') + ' seen' : 'none seen'}</span></div>${flagSvg(them, 'sm')}` : '<div><b>—</b><span>no rival</span></div>'}</div></header>
-    <nav class="cc-arms" aria-label="Arms">${list.map(id => `<button data-a="war-arm" data-arm-pick="${id}" aria-pressed="${id === now}">${ARM_ART[id](x)}<span>${ARM_NAME[id]}</span></button>`).join('')}</nav>
-    <div class="cc-room"><canvas data-command-room aria-label="The theatre of war"></canvas>
-      ${foes.length ? `<label class="cc-foe"><span>${war ? 'WAR' : 'PEACE'}</span><select data-wt="foe" aria-label="Which nation">${foes.map(c => `<option value="${esc(c.id)}" ${c.id === foe ? 'selected' : ''}>${esc(st.civilizations[c.id].displayName)}${c.war ? ' · at war' : ''}</option>`).join('')}</select></label>` : ''}
-      ${arms.guns && war ? button('fire-all', arms.air ? 'ALL ARMS: FIRE' : 'ALL GUNS: FIRE', true, '', 'danger cc-all') : ''}</div>
-    <div class="cc-orders">${CARD[now](ui, x)}</div></div>`;
+  return `<div class="wt cp" data-era="${esc(era)}" data-arms="${list.length}">
+    <header class="cp-top"><div class="cp-side us">${flagSvg(civ, 'sm')}<div><b>${big(f.us.men)}</b><span>${some(f.us.armies, 'army', 'armies')}</span></div></div>
+      <div class="cp-title"><b>${esc(title)}</b><i style="--us:${Math.round(f.us.men / total * 100)}%" aria-hidden="true"></i><small>${esc(line)}</small></div>
+      <div class="cp-side them">${them ? `<div><b>${f.them.men ? big(f.them.men) : '?'}</b><span>${f.them.armies ? some(f.them.armies, 'army', 'armies') + ' seen' : 'none seen'}</span></div>${flagSvg(them, 'sm')}` : '<div><b>—</b><span>no rival</span></div>'}</div></header>
+    <nav class="cp-arms" aria-label="Arms">${list.map(id => `<button data-a="war-arm" data-arm-pick="${id}" aria-pressed="${id === now}">${ARM_ART[id](x)}<span>${ARM_NAME[id]}</span></button>`).join('')}</nav>
+    <div class="cp-room"><canvas data-command-room aria-label="The theatre of war"></canvas>
+      ${foes.length ? `<label class="cp-foe"><span>${war ? 'WAR' : 'PEACE'}</span><select data-wt="foe" aria-label="Which nation">${foes.map(c => `<option value="${esc(c.id)}" ${c.id === foe ? 'selected' : ''}>${esc(st.civilizations[c.id].displayName)}${c.war ? ' · at war' : ''}</option>`).join('')}</select></label>` : ''}
+      ${arms.guns && war ? button('fire-all', arms.air ? 'ALL ARMS: FIRE' : 'ALL GUNS: FIRE', true, '', 'danger cp-all') : ''}</div>
+    <div class="cp-orders">${CARD[now](ui, x)}</div></div>`;
 }
 /** Draw the map room once the page stands, and keep a modern plot alive. */
 export function dressCommandRoom(ui) {

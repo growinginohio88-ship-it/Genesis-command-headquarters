@@ -45,6 +45,7 @@ export function orderLook(st, pid, o) {
     case 'research': return { icon: 'scroll', scene: null, tid: cap };
     case 'toggle_law': case 'decision': case 'set_faith': case 'set_ideology': case 'transform': return { icon: 'seal', scene: 'decree', tid: cap };
     case 'set_government': return { icon: 'crown', scene: 'decree', tid: cap };
+    case 'assign_gp': case 'assign_council': return { icon: 'medal', scene: null, tid: cap };
     case 'covert_op': return { icon: 'scout', scene: null, tid: cap };
     case 'diplomacy': case 'peace_deal': { const to = st.civilizations[o.targetCivId]?.capitalId, war = o.action === 'declare_war'; return { icon: war ? 'attack' : o.action === 'gift_gold' || o.action === 'buy_land' ? 'coins' : o.action === 'denounce' ? 'speech' : 'hands', scene: war ? 'war' : 'envoy', tid: cap, to, tone: war || o.action === 'denounce' ? 'war' : /gift|trade|buy/.test(o.action || '') ? 'gold' : '' }; }
     default: return { icon: 'standard', scene: null, tid: at || city || cap };
@@ -75,6 +76,9 @@ export function orderWords(before, st, pid, o, res) {
     case 'research': return ['RESEARCH', `Scholars turn to ${TECH_BY_ID[o.techId]?.name || 'a new field'}.`];
     case 'toggle_law': return [o.on === false ? 'LAW REPEALED' : 'LAW PROCLAIMED', LAW_BY_ID[o.lawId]?.name || ''];
     case 'set_government': return ['A NEW ORDER', (Array.isArray(GOVERNMENTS) ? GOVERNMENTS.find(g => g.id === o.governmentId) : GOVERNMENTS[o.governmentId])?.name || ''];
+    case 'assign_gp': { const p = st.greatPeople[o.gpId], where = o.role === 'governor' ? `governs ${place(st, o.targetId)}` : o.role === 'general' ? `takes command of ${st.armies[o.targetId]?.name}` : o.role === 'none' ? 'returns to the court' : 'takes up a new post'; return [o.role === 'none' ? 'RELIEVED' : 'APPOINTED', `${p?.name} ${where}.`]; }
+    case 'assign_council': return [o.gpId ? 'SEATED' : 'DISMISSED', o.gpId ? `${st.greatPeople[o.gpId]?.name} joins the council.` : 'The seat stands empty.'];
+    case 'set_army_auto': case 'set_automation': return [o.enabled ? 'DELEGATED' : 'YOUR COMMAND', o.enabled ? 'Your officer decides now.' : 'You decide now.'];
     case 'set_tax': return ['TAXES SET', `The rate is now ${o.rate}%.`];
     case 'create_front': return ['FRONT FORMED', `${(o.armyIds || []).length === 1 ? 'One army holds' : (o.armyIds || []).length + ' armies hold'} the border.`];
     case 'diplomacy': { const n = res.news?.find(x => (x.civIds || []).includes(pid)); return [o.action === 'declare_war' ? 'WAR' : 'THEIR ANSWER', n?.text || `Word reaches ${st.civilizations[o.targetCivId]?.displayName}.`]; }

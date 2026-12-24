@@ -152,7 +152,10 @@ export function stabilityPanelHtml(state, civId, { probe } = {}) {
   const sign = (v) => `${v > 0 ? '+' : ''}${Math.round(v * 10) / 10}`;
   const tone = (v) => (v > 0 ? 'good' : v < 0 ? 'bad' : '');
   let h = `<div class="sec">STABILITY · ${b.total} OF 100</div>`;
-  for (const r of b.rows) h += `<div class="row"><div class="main"><span>${esc(r.label)}</span></div><b class="${tone(r.kind === 'base' ? 0 : r.value)}">${r.kind === 'base' ? r.value : sign(r.value)}</b></div>`;
+  const reach = Math.max(8, ...b.rows.filter(r => r.kind !== 'base').map(r => Math.abs(r.value)));
+  h += `<div class="st-now"><i style="--v:${b.total}%"></i><small>Revolt below ${REBELS.threshold}</small><small>Unrest below ${UNREST.threshold}</small><small>Calm</small></div><div class="st-bars">`;
+  for (const r of b.rows) { const v = r.kind === 'base' ? 0 : r.value, w = Math.min(50, Math.abs(v) / reach * 50); h += `<div class="st-bar"><span>${esc(r.label)}</span><i><u class="${tone(v)}" style="width:${w}%;${v < 0 ? 'right:50%' : 'left:50%'}"></u></i><b class="${tone(v)}">${r.kind === 'base' ? r.value : sign(r.value)}</b></div>`; }
+  h += '</div>';
   const a = b.admin;
   h += `<div class="sec">GOVERNING CAPACITY · ${a.load} OF ${a.capacity} ${optionHelp('Governing capacity', 'How much land your officials can look after. Land beyond that makes the country less stable, by 15 at most.', 'Your officials can manage: ' + a.rows.map(r => `${r.label} ${sign(r.value)}`).join(', ') + '.', 'Your land needs: ' + a.loadRows.map(r => `${r.label} ${r.value}`).join(', ') + '.', { helps: COUNTERS.admin })}</div><p class="note">${a.penalty ? `Your country is too large for its officials. This costs ${a.penalty} stability.` : 'Your officials can manage all your land.'}</p>`;
 

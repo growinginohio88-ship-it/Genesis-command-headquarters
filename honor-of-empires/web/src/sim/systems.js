@@ -70,6 +70,7 @@ import { LAND_SALE, DEVELOPMENT } from '../data/spending.js';
 import { nextFromQueue, techEraAvailable, breakthroughShortfall, buildingCostFor } from './research.js';
 import { learnTech } from './tech.js';
 import { campaignOf } from '../data/active_map.js';
+import { storyOrders, alliesWait, siegeHaste } from './isles_rules.js';
 import { ISLES_TRUCE } from '../data/isles_campaign.js';
 import { eraCalendarStep } from './calendar.js';
 import { advanceConfiguredDisasters, casualtiesToPopulation } from './statecraft.js';
@@ -1902,7 +1903,8 @@ function siegeRates(s, t, city, besiegers, planId = city.siege?.plan) {
   const dmg = city.walls ? (SIEGE.wallDamageBase + SIEGE.wallDamagePerEngine * (engines + tanks + works.engines)) / (city.walls * Math.max(WALL_AGE.overrun, wallHold(city.walls, merge(besiegers)))) * pace * (1 + gTrait / 100) * (plan?.wall ?? 1) : 0;
   const cut = t.blockadedBy || (t.orbitalBlockadeUntil || 0) > (s.turn || 0), bySea = hasHarbor(s, t.id) && !cut;
   const eat = (3 + t.pop * 0.15) * pace * (plan?.eat ?? 1) * (1 + works.eat) * (bySea ? SIEGE.seaSupplyMult + (1 - SIEGE.seaSupplyMult) * works.sea : cut ? SIEGE.blockadeMult : 1);
-  return { engines, dmg, eat, bySea, camp: (plan?.camp ?? 1) * (1 - works.camp), works };
+  const haste = siegeHaste(s, besiegers[0].owner); // only the guided tutorial hurries a siege
+  return { engines, dmg: dmg * haste, eat: eat * haste, bySea, camp: (plan?.camp ?? 1) * (1 - works.camp), works };
 }
 /** Turns until the walls break and until the city starves, for the commander of either side. */
 export function siegeOutlook(s, tid, planId) {
@@ -2236,6 +2238,7 @@ export function declareWar(s, aggressorId, targetId, say = news(s), goal = null)
   boundOpinion(s, aggressorId, targetId, 'war_fought', { atMost: -50 });
   const g = applyWarGoal(s, rel, aggressorId, targetId, goal, say);
   say({ kind: 'war', text: `${me.displayName} declare${me.isPlayer ? '' : 's'} war on ${them.displayName}. War goal: ${goalName(s, g)}.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : (me.isTribe || them.isTribe ? 0 : 1), public: true });
+  if (alliesWait(s, me.id, them.id)) { const kin = Object.entries(s.diplomacy).filter(([k, r]) => r.status === 'alliance' && k.split('|').includes(me.isPlayer ? them.id : me.id)).length; if (kin) say({ kind: 'diplomacy', text: `The vassals of ${(me.isPlayer ? them : me).displayName} stay at home and wait to see who wins.`, civIds: [me.id, them.id], importance: 2 }); return; }
   if (WAR_GOALS[g.id]?.noAllies) return; // a war of independence or an uprising draws in no one
   // Defence Pacts: every member stands by an attacked member; the World Assembly condemns aggression
   for (const g of Object.values(s.organisations || {})) {
@@ -2634,7 +2637,7 @@ export function createSystems() {
   return {
     validationScope: 'civilization',
     validateOrder: (order, state, pending) => validateOrder(order, state, pending),
-    planAI: (snapshot, { expectedTurn }) => { const st = snapshot.state ?? snapshot; return planStatecraftAI(st, expectedTurn, planAI(st, expectedTurn)); },
+    planAI: (snapshot, { expectedTurn }) => { const st = snapshot.state ?? snapshot; return storyOrders(st, planStatecraftAI(st, expectedTurn, planAI(st, expectedTurn))); },
     resolveOrders: (s, orders) => {const result=resolveOrders(s,orders);applyPlayerAutomationPolicy(s);return result;},
     civilizationAndCityUpdates,
     // stages that cannot change a nation's modifiers share one civMods cache (tech learned → that nation's entry is dropped)

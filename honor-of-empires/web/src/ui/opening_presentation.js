@@ -20,7 +20,7 @@ export function openingIntro(state,capitalName){
  const rivals=Object.values(state.civilizations).filter(c=>c.id!==civ.id&&c.alive).length;
  const gov=GOVERNMENT_BY_ID[civ.government]?.name||'Campaign government';
  const historical=!!civ.historicalRealmId,overlord=historical?Object.entries(state.diplomacy||{}).find(([k,r])=>r.overlord&&r.overlord!==civ.id&&k.split('|').includes(civ.id))?.[1].overlord:null;
- if(campaignOf(state)==='isles'){const c=ISLES_CHOICES.find(x=>x.id===(civ.nationId||civ.historicalRealmId));p.title=ISLES_TITLE.toUpperCase();p.lead=c?.text||'Fourteen crowns, one archipelago.';p.guidance='Hold 75% of the map, or bring every rival under your rule, and the Isles are yours. Your adviser will show you how.';}
+ if(campaignOf(state)==='isles'){const c=ISLES_CHOICES.find(x=>x.id===(civ.nationId||civ.historicalRealmId));p.title=ISLES_TITLE.toUpperCase();p.lead=c?.text||'Fourteen crowns, one archipelago.';p.guidance='Follow the years as they were, or change them. Your adviser will show you how.';}
  const title=era==='ancient'&&owned>1?'THE FOUNDING REALM':p.title;
  const lead=era==='ancient'&&owned>1?'Your people unite their first territories.':p.lead;
  const facts=[['Capital',capitalName],['Territories',owned],['Government',gov],['Armies',Object.values(state.armies||{}).filter(a=>a.owner===civ.id).length],['Rival nations',rivals],...(overlord?[['Bound to',state.civilizations[overlord]?.displayName||'']]:[])].map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('');

@@ -5,7 +5,7 @@
  */
 import { GOVERNMENTS, GOVERNMENT_BY_ID, ERA_BY_ID, TECH_BY_ID, INFLUENCE_COSTS } from '../data/rules.js';
 import { govSystemOf, LEADER_TRAIT_BY_ID, PARTY_BY_ID, DIRECTIVES, METER_OF, METER_LABEL, METER_HIGH, METER_LOW, MOOD, ACTION_COOLDOWN } from '../sim/governance.js';
-import { courtView, resolveCourt, callCourt, openCourt, choiceFacts, effectFacts, courtKind, COURTS, CALL, moodOfChange } from '../sim/succession.js';
+import { courtView, resolveCourt, callCourt, openCourt, choiceFacts, effectFacts, courtKind, legacyOf, COURTS, CALL, moodOfChange } from '../sim/succession.js';
 import { knows } from '../sim/effects.js';
 import { orderCost } from '../sim/orders.js';
 import { pushNews } from '../sim/world.js';
@@ -80,10 +80,10 @@ export function showCourt(ui, done = null) {
   const m = document.createElement('div'); m.className = 'modal court'; m.dataset.era = ui.player().eraId; ui.root.append(m); const before = figures(st, pid);
   const draw = () => {
     const s = ui.st, q = courtView(s, pid), civ = s.civilizations[pid], era = civ.eraId; if (!q) { close(); return; }
-    const person = p => `<button class="ct-card person" data-court="${esc(p.id)}"><img src="${faceOf(s, pid, p)}" alt=""><span class="ct-from">${p.from === 'great' ? engraved('medal', era) : p.from === 'blood' ? engraved('crown', era) : ''}${FROM[p.from] || ''}</span><b>${esc(p.name)}</b><small>${esc(LEADER_TRAIT_BY_ID[p.traitId]?.name || '')}</small>${chips(effectFacts(LEADER_TRAIT_BY_ID[p.traitId]?.effects))}${q.kind === 'election' ? `<span class="ct-party">${engraved(PARTY_ICON[p.party], era)}${esc(PARTY_BY_ID[p.party]?.name)}</span>` : ''}</button>`;
+    const person = p => `<button class="ct-card person" data-court="${esc(p.id)}"><img src="${faceOf(s, pid, p)}" alt=""><span class="ct-from">${p.from === 'great' ? engraved('medal', era) : p.from === 'blood' ? engraved('crown', era) : ''}${p.incumbent ? 'In office' : FROM[p.from] || ''}</span><b>${esc(p.name)}</b><small>${esc(LEADER_TRAIT_BY_ID[p.traitId]?.name || '')}</small>${chips(effectFacts(LEADER_TRAIT_BY_ID[p.traitId]?.effects))}${q.kind === 'election' ? `<span class="ct-party">${engraved(PARTY_ICON[p.party], era)}${esc(legacyOf(s, p).facts.join(' · '))}</span><span class="ct-poll"><i style="--w:${q.polls[p.id]}%"></i><b>${q.polls[p.id]}%</b></span>` : ''}</button>`;
     const way = w => `<button class="ct-card way ${w.side ? 'side-' + w.side : ''}" data-court="${esc(w.id)}" ${w.locked ? 'disabled' : ''}>${engraved(w.icon, era)}<b>${esc(w.label)}</b><small>${esc(w.locked || w.text)}</small>${chips(choiceFacts(w, q.meter))}</button>`;
-    const votes = q.votes ? `<div class="ct-votes">${civ && s.governance[pid].court.people.filter(p => q.votes[p.id] != null).sort((a, b) => q.votes[b.id] - q.votes[a.id]).map(p => `<div class="${p.id === q.picked.id ? 'ours' : ''}"><img src="${faceOf(s, pid, p)}" alt=""><span>${esc(p.name)}</span><i style="--w:${q.votes[p.id] * 1.6}%"></i><b>${q.votes[p.id]}%</b></div>`).join('')}</div>` : '';
-    m.innerHTML = `<div class="ct" style="--ct-art:url('${phase102Banner('council', era, q.government)}')"><header><h2>${esc(q.title)}</h2><p>${esc(q.text)}</p></header>${q.odds != null ? `<div class="ct-odds"><span>${esc(q.picked.name)}</span><i style="--w:${q.odds}%"></i><b>${q.odds}% to win</b></div>` : ''}${votes}${q.ask ? `<h3>${esc(q.ask)}</h3>` : ''}<div class="ct-cards" data-n="${(q.people || q.choices).length}">${q.people ? q.people.map(person).join('') : q.choices.map(way).join('')}</div></div>`;
+    const count = q.votes || (q.people2 && q.polls), votes = count ? `<div class="ct-votes">${s.governance[pid].court.people.filter(p => count[p.id] != null).sort((a, b) => count[b.id] - count[a.id]).map(p => `<div class="${p.id === q.picked.id ? 'ours' : ''}"><img src="${faceOf(s, pid, p)}" alt=""><span>${esc(p.name)}</span><i style="--w:${count[p.id] * 1.6}%"></i><b>${count[p.id]}%</b></div>`).join('')}</div>` : '';
+    m.innerHTML = `<div class="ct" style="--ct-art:url('${phase102Banner('council', era, q.government)}')"><header><h2>${esc(q.title)}</h2><p>${esc(q.text)}</p></header>${votes}${q.ask ? `<h3>${esc(q.ask)}</h3>` : ''}<div class="ct-cards" data-n="${(q.people || q.choices).length}">${q.people ? q.people.map(person).join('') : q.choices.map(way).join('')}</div></div>`;
   };
   const close = () => { m.remove(); done?.(); };
   m.addEventListener('click', e => {
@@ -96,3 +96,11 @@ export function showCourt(ui, done = null) {
   });
   draw(); return true;
 }
+
+/* ---------- the events of an age, in the same manner ---------- */
+export function eventFacts(c) {
+  if (!c) return ''; const i = c.instant || {}, w = { gold: i.gold, food: i.food, influence: i.influence, mod: c.mod }, list = choiceFacts(w); if (i.stone) list.push({ text: `${i.stone > 0 ? '+' : '−'}${Math.abs(i.stone)} stone`, good: i.stone > 0 }); if (i.stability) list.push({ text: `${i.stability > 0 ? '+' : '−'}${Math.abs(i.stability)} stability`, good: i.stability > 0 });
+  if (c.grantTech) list.push({ text: TECH_BY_ID[c.grantTech]?.name || 'New knowledge', good: true }); if (c.recruitTrack) list.push({ text: 'A great person joins you', good: true }); if (c.government) list.push({ text: govName(c.government), good: true }); if (c.diplomacy?.alliance) list.push({ text: 'Alliance', good: true });
+  return list.length ? chips(list.slice(0, 5)) : '';
+}
+export function eventIcon(c) { const i = c?.instant || {}, e = c?.mod?.effects || {}; return c?.government ? 'crown' : c?.diplomacy ? 'hands' : c?.grantTech || e.researchPct > 0 ? 'lens' : c?.recruitTrack ? 'medal' : e.attackPct > 0 || e.manpowerPct > 0 ? 'swords' : e.defensePct > 0 ? 'hold' : e.tradePct > 0 ? 'ship' : i.gold > 0 || e.goldPct > 0 ? 'coins' : i.food > 0 || e.foodPct > 0 ? 'wheat' : i.influence > 0 ? 'speech' : i.stability > 0 || e.stability > 0 ? 'scales' : e.buildSpeed > 0 ? 'hammer' : i.gold < 0 ? 'chest' : 'scroll'; }

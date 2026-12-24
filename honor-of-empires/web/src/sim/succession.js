@@ -11,7 +11,7 @@
  * state.governance[civ].courts = later ones { kind, due, ... }
  * Only the player's nation holds court; other nations settle it by the same rules at once (governance.js).
  */
-import { govSystemOf, ensureGovernance, electionChance, LEADER_TRAITS, PARTY_BY_ID, METER_OF, METER_LABEL, bump, addMod, roll, makePerson } from './governance.js';
+import { govSystemOf, ensureGovernance, LEADER_TRAITS, PARTY_BY_ID, METER_OF, METER_LABEL, bump, addMod, roll, makePerson } from './governance.js';
 import { ERA_BY_ID, GOVERNMENT_BY_ID, UNIT_BY_ID } from '../data/rules.js';
 import { addStabilityModifier, startRising } from './administration.js';
 import { terr } from './world.js';
@@ -82,6 +82,31 @@ const upheavalOf = (s, civId, c) => {
     { id: 'join', icon: 'standard', side: 'old', label: 'Ride with the rising', text: `You throw off the ${now} and the old order returns.`, restore: true, meter: 10, mod: { turns: 5, effects: { stability: -4 } } }] };
 };
 
+/* ---------- the vote: the people choose, not the player (CEO, 24 December 2026) ----------
+ * A candidate is judged by what he leaves behind him: battles, years of service, standing. The mood of the moment does the
+ * rest: a nation at war looks for a soldier, a hungry one for a merchant, a divided one for a statesman. The player may
+ * back one of them and pay for a campaign. The people may still elect another. */
+export function legacyOf(s, p) {
+  const gp = p.gpId && s.greatPeople?.[p.gpId], facts = []; if (!gp) return { score: 4, facts: ['Little known'] };
+  const wins = Object.values(s.armies || {}).filter(a => a.generalId === gp.id).reduce((n, a) => n + (a.stats?.wins || 0), 0) + (gp.wins || 0), years = gp.turnsServed || 0, tier = gp.tier || 1;
+  if (gp.historical) facts.push('A legend'); else if (tier >= 3) facts.push('Renowned'); if (wins) facts.push(`${wins} ${wins === 1 ? 'victory' : 'victories'}`); if (years >= 3) facts.push(`${years} turns of service`); if (!facts.length) facts.push('New to office');
+  return { score: Math.min(40, tier * 5 + (gp.historical ? 9 : 0) + Math.min(12, wins * 3) + Math.min(10, years * .6)), facts };
+}
+export function nationMood(s, civId) {
+  const civ = s.civilizations[civId], r = s.resources[civId] || {}, war = Object.entries(s.diplomacy || {}).some(([k, q]) => q.status === 'war' && k.split('|').includes(civId));
+  if (war && (civ.warExhaustion || 0) > 45) return { id: 'weary', text: 'The nation is tired of war and wants a peacemaker.', wants: { reformers: 12, hawks: -8 } };
+  if (war) return { id: 'war', text: 'The nation is at war and looks for a soldier.', wants: { hawks: 13 } };
+  if ((r.food || 0) < 40 || (r.gold || 0) < 40) return { id: 'poor', text: 'Purses and plates are empty. The nation wants someone who understands trade.', wants: { merchants: 13 } };
+  if ((civ.stability ?? 60) < 45) return { id: 'divided', text: 'The nation is divided and wants a statesman.', wants: { reformers: 11 } };
+  return { id: 'calm', text: 'Times are good, and the nation can afford to be choosy.', wants: { merchants: 4, reformers: 4 } };
+}
+/** How the people would vote today, in percent, by candidate. dice: small surprises on the day itself. */
+export function pollOf(s, civId, dice = false) {
+  const g = s.governance[civId], c = g?.court; if (!c?.people) return {}; const mood = nationMood(s, civId);
+  const raw = c.people.map(p => { const n = 16 + legacyOf(s, p).score + (mood.wants[p.party] || 0) + (p.incumbent ? ((g.approval ?? 60) - 52) / 2.2 : 0) + (p.id === c.picked ? 4 + (c.odds || 0) * .45 : 0); return Math.max(3, n * (dice ? .8 + .4 * roll(s.meta?.seed ?? '', civId, s.turn, p.id, 'ballot') : 1)) ** 1.5; }), sum = raw.reduce((a, b) => a + b, 0), out = {};
+  let left = 100; c.people.forEach((p, i) => { out[p.id] = i === c.people.length - 1 ? left : Math.round(raw[i] / sum * 100); left -= out[p.id]; }); return out;
+}
+
 /* ---------- the people who may be chosen ---------- */
 function people(s, civId, kind) {
   const civ = s.civilizations[civId], g = s.governance[civId], fit = FIT[kind] || FIT.crown, rank = t => { const i = fit.indexOf(t); return i < 0 ? 9 : i; };
@@ -89,6 +114,7 @@ function people(s, civId, kind) {
   const seen = new Set(), pick = []; for (const p of great) { const t = rulerTraitOf(p); if (seen.has(t) && great.length > 3) continue; seen.add(t); pick.push(p); if (pick.length === 3) break; }
   const card = p => ({ id: 'gp:' + p.id, gpId: p.id, name: p.name, age: Math.min(74, 26 + (p.turnsServed || 0) * 2 + (p.tier || 1) * 4), traitId: rulerTraitOf(p), party: PARTY_OF_TRACK[p.track] || 'reformers', from: 'great' });
   const list = [];
+  if (kind === 'election' && g.ruler?.gpId && s.greatPeople[g.ruler.gpId]?.alive !== false && s.greatPeople[g.ruler.gpId] && g.court?.why !== 'death') list.push({ ...card(s.greatPeople[g.ruler.gpId]), party: g.partyId || 'reformers', incumbent: true });
   if (kind === 'crown') { const heir = (g.heirs || []).find(h => h.id === g.designatedHeirId) || g.heirs?.[0]; if (heir) list.push({ ...heir, from: 'blood' }); }
   for (const p of pick) if (list.length < 3) list.push(card(p));
   if (kind === 'crown') for (const h of g.heirs || []) if (list.length < 3 && !list.some(x => x.id === h.id)) list.push({ ...h, from: 'blood' });
@@ -149,17 +175,16 @@ function priced(s, civId, w) {
   const out = { ...w }; if (w.gold) out.gold = w.gold < 0 ? -gold(s, civId, -w.gold) : gold(s, civId, w.gold); if (w.food) out.food = Math.sign(w.food) * gold(s, civId, Math.abs(w.food));
   const r = s.resources[civId] || {}, lack = costKeys.find(k => (out[k] || 0) < 0 && (r[k] || 0) < -out[k]); if (lack) out.locked = `Needs ${-out[lack]} ${lack}`; return out;
 }
-export function campaignOdds(s, civId) { const g = s.governance[civId], c = g?.court; return Math.round(Math.max(.1, Math.min(.92, electionChance({ ...g, campaignBoost: 0 }) + (c?.odds || 0) / 100)) * 100); }
 export function courtView(s, civId) {
   const g = s.governance?.[civId], c = g?.court; if (!c) return null; const civ = s.civilizations[civId], meter = METER_LABEL[METER_OF[g.system]];
   const war = Object.entries(s.diplomacy || {}).some(([k, r]) => r.status === 'war' && k.split('|').includes(civId)), base = { kind: c.kind, stage: c.stage, why: c.why, meter, government: civ.government };
   if (c.kind === 'upheaval') { const u = upheavalOf(s, civId, c); return { ...base, title: u.title, text: u.text, sides: u.sides, choices: u.ways.map(w => priced(s, civId, w)) }; }
   const C = COURTS[c.kind], lead = c.why === 'death' && c.old ? `${c.old} is dead. ` : c.why === 'change' ? 'The old order is gone. ' : c.why === 'snap' ? (c.kind === 'election' ? 'You have called the nation to vote early. ' : `${c.old || 'The ruler'} steps down. `) : '', picked = c.people.find(p => p.id === c.picked);
-  if (c.stage === 'person') return { ...base, title: C.title, seat: C.seat, text: lead + C.call, ask: C.pick, people: c.people };
+  if (c.stage === 'person') return { ...base, title: C.title, seat: C.seat, text: lead + (c.kind === 'election' ? nationMood(s, civId).text : C.call), ask: C.pick, people: c.people, ...(c.kind === 'election' ? { polls: pollOf(s, civId) } : {}) };
   if (c.kind === 'election') {
-    if (c.stage === 'way') return { ...base, title: C.title, picked, ask: C.how, text: `${picked.name} steps onto the platform.`, odds: campaignOdds(s, civId), choices: PROMISES.map(p => priced(s, civId, { ...p, odds: p.odds + (war && p.war ? p.war : 0) + (p.party === picked.party ? 6 : 0) })) };
-    if (c.stage === 'campaign') return { ...base, title: 'The Last Weeks', picked, ask: 'How will they spend the last weeks?', text: `The promise is made. Three names, one seat, and every vote still to win.`, odds: campaignOdds(s, civId), choices: CAMPAIGNS.map(p => priced(s, civId, p)) };
-    return { ...base, title: c.won ? 'Victory' : 'Defeat', picked, votes: c.votes, winner: c.people.find(p => p.id === c.winner), text: c.won ? `${picked.name} has won. The crowd will not go home.` : `${c.people.find(p => p.id === c.winner)?.name} has won. The palace is very quiet.`, ask: c.won ? '' : 'What do you do?', choices: (c.won ? VERDICT.won : VERDICT.lost).map(p => priced(s, civId, p)) };
+    if (c.stage === 'way') return { ...base, title: C.title, picked, ask: C.how, text: `You stand behind ${picked.name}. The people have not decided.`, polls: pollOf(s, civId), people2: c.people, choices: PROMISES.map(p => priced(s, civId, { ...p, odds: p.odds + (war && p.war ? p.war : 0) + (p.party === picked.party ? 6 : 0) })) };
+    if (c.stage === 'campaign') return { ...base, title: 'The Last Weeks', picked, ask: 'How will they spend the last weeks?', text: `The promise is made. Three names, one seat, and every vote still to win.`, polls: pollOf(s, civId), people2: c.people, choices: CAMPAIGNS.map(p => priced(s, civId, p)) };
+    return { ...base, title: c.won ? 'Victory' : 'Defeat', picked, votes: c.votes, winner: c.people.find(p => p.id === c.winner), text: c.won ? `${picked.name} has won. The crowd will not go home.` : `${c.people.find(p => p.id === c.winner)?.name} is the people’s choice, not yours. They judged them by their record.`, ask: c.won ? '' : 'What do you do?', choices: (c.won ? VERDICT.won : VERDICT.lost).map(p => priced(s, civId, p)) };
   }
   return { ...base, title: C.title, seat: C.seat, picked, ask: C.how, text: `${picked.name} is chosen.`, choices: C.ways(s).map(w => priced(s, civId, w)) };
 }
@@ -177,7 +202,6 @@ function effect(s, civId, g, w, id) {
   const r = s.resources[civId]; for (const k of costKeys) if (w[k]) r[k] = Math.max(0, (r[k] || 0) + w[k]);
   if (w.meter) bump(g, METER_OF[g.system], w.meter); if (w.mod) addMod(s, g, 'court_' + id, w.mod.turns, w.mod.effects); if (w.term) addMod(s, g, 'promise', 8, w.term);
 }
-const other = (s, civId, c) => { const r = c.people.filter(p => p.id !== c.picked); return r[Math.floor(roll(civId, s.turn, 'rival') * r.length)] || r[0]; };
 function takeOffice(s, civId, g, p, say, line) {
   seatRuler(s, civId, p); g.partyId = p.party || g.partyId; g.electionDue = false; g.nextElectionTurn = s.turn + 8; g.campaignBoost = 0;
   say?.({ kind: 'politics', text: line, civIds: [civId], importance: 3, public: true });
@@ -204,8 +228,7 @@ export function resolveCourt(s, civId, id, say = null) {
   }
   if (c.stage === 'way') { effect(s, civId, g, w, 'promise'); c.odds = (c.odds || 0) + w.odds; c.stage = 'campaign'; return { ok: true, summary: w.label, next: true }; }
   if (c.stage === 'campaign') {
-    effect(s, civId, g, w, 'campaign'); c.odds = (c.odds || 0) + w.odds; const chance = campaignOdds(s, civId) / 100, dice = roll(s.meta?.seed ?? '', civId, s.turn, c.picked, 'vote'); c.won = dice < chance; const rival = other(s, civId, c), third = c.people.find(p => p.id !== c.picked && p !== rival); c.winner = c.won ? c.picked : rival.id;
-    const top = 41 + Math.round(Math.abs(chance - dice) * 16), second = Math.min(top - 1, 34 + Math.round(roll(civId, s.turn, 'second') * 6)); c.votes = { [c.picked]: c.won ? top : second, [rival.id]: c.won ? second : top, ...(third ? { [third.id]: 100 - top - second } : {}) }; c.stage = 'verdict'; return { ok: true, summary: '', next: true };
+    effect(s, civId, g, w, 'campaign'); c.odds = (c.odds || 0) + w.odds; c.votes = pollOf(s, civId, true); c.winner = Object.keys(c.votes).sort((a, b) => c.votes[b] - c.votes[a])[0]; c.won = c.winner === c.picked; c.stage = 'verdict'; return { ok: true, summary: '', next: true };
   }
   if (w.id === 'recount') { effect(s, civId, g, w, 'recount'); if (roll(s.meta?.seed ?? '', civId, s.turn, 'recount') * 100 < w.chance) { c.won = true; const a = c.votes[c.picked]; c.votes[c.picked] = c.votes[c.winner]; c.votes[c.winner] = a; c.winner = c.picked; return { ok: true, summary: 'The recount changes everything.', next: true }; } addMod(s, g, 'recount', 5, { stability: -6 }); bump(g, 'approval', -8); }
   else effect(s, civId, g, w, 'verdict');
@@ -218,7 +241,7 @@ export function resolveCourt(s, civId, id, say = null) {
 const EFFECT_NAMES = { stability: 'stability', attackPct: '% attack', defensePct: '% defence', manpowerPct: '% manpower', buildSpeed: '% build speed', researchPct: '% research', goldPct: '% gold', tradePct: '% trade', influence: ' influence', foodPct: '% food' };
 export function choiceFacts(w, meter) {
   const sign = n => (n > 0 ? '+' : '−') + Math.abs(n), out = [];
-  if (w.odds) out.push({ text: `${sign(w.odds)}% chance to win`, good: w.odds > 0 }); if (w.chance) out.push({ text: `${w.chance}% chance`, good: true });
+  if (w.odds) out.push({ text: `${sign(w.odds)} support`, good: w.odds > 0 }); if (w.chance) out.push({ text: `${w.chance}% chance`, good: true });
   if (w.meter) out.push({ text: `${sign(w.meter)} ${meter || 'support'}`, good: w.meter > 0 });
   for (const k of costKeys) if (w[k]) out.push({ text: `${sign(w[k])} ${k}`, good: w[k] > 0 });
   for (const [m, t] of [[w.mod?.effects, w.mod?.turns], [w.term, 8]]) for (const [k, n] of Object.entries(m || {})) out.push({ text: `${sign(n)}${EFFECT_NAMES[k]?.startsWith('%') || k === 'influence' ? '' : ' '}${EFFECT_NAMES[k] || k}, ${t} turns`, good: n > 0 });

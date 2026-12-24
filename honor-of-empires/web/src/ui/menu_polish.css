@@ -132,3 +132,9 @@ body.no-motion #game.opening-enter .modal:has(.opening-intro){animation:none;}
 .opening-campaign #stage{visibility:hidden;}
 /* seven entries: keep the last one and the footer on screen on ordinary laptop heights */
 @media(max-height:900px) and (min-height:621px){#stage nav.menu{gap:6px;}#stage .plaque-in{min-height:42px;padding:4px 12px;}#stage .hero img{max-height:38dvh;object-fit:cover;object-position:top;}#stage .colophon{padding-top:4px;padding-bottom:6px;}}
+/* the Isles page on a phone held sideways: four nations in a row, the button always in reach */
+@media (orientation:landscape) and (max-height:480px){
+#panel-isles .lede{margin:0 auto 6px;max-width:none;font-size:.92rem}#panel-isles h2{font-size:1.05rem}#panel-isles .isles-goal{display:none}
+#panel-isles .isles-choices{grid-template-columns:repeat(4,minmax(0,1fr))}#panel-isles .isles-choice{grid-template-columns:36px 1fr;padding:7px;font-size:.86rem;align-content:start}#panel-isles .isles-choice .hoe-flag{width:36px;height:24px}#panel-isles .isles-choice .txt{font-size:.8rem;line-height:1.25}
+#panel-isles .isles-options{margin-top:6px}#panel-isles .backrow{margin-top:8px}#panel-isles .btn{min-height:40px}
+}

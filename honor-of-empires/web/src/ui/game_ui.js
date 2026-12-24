@@ -11,7 +11,7 @@ import { emblem, engraved, watchGlyphs, dressStyle } from './emblems.js';
 import { courtView } from '../sim/succession.js';
 import { showAction, slip } from './action_show.js';
 import { watchFacts } from './facts.js';
-import { governmentHallHtml, onGovernmentClick, showCourt } from './government_hall.js';
+import { eventFacts, eventIcon, governmentHallHtml, onGovernmentClick, showCourt } from './government_hall.js';
 import { phase102Banner, phase102Emblem, phase102Header, phase102Resource } from './phase102_art.js';
 import { bottomNavEmblem } from './bottom_nav_emblems.js';
 import { canGainGreatPerson, recruitCandidate } from '../sim/great_people.js';
@@ -28,6 +28,7 @@ import { armPageHtml, armForces, armOpen, ofArm, craftIn, groupMissionHtml, grou
 import { sameArm, isDroneGroup, setGroupMission, setDroneMission, GROUP_MISSIONS, missionsFor } from '../sim/air_command.js';
 import { militaryProductionWork, militaryProductionSpeed, airRole, navalRole, aircraftPerWing, airBaseCapacity } from '../sim/military_industry.js';
 import { corruptionOf } from '../sim/corruption.js';
+import { IslesGuide, showBeyond, showWrittenHistory, storyFor } from './isles_guide.js';
 import { NationalAdvisor, ADVISOR_LEVELS, ADVISOR_LABELS, advisorLevel } from './advisor.js';
 import { engagementControlOf, setEngagementControl } from '../sim/battle_command.js';
 import { BATTLE_PHASES, combatPhases, sharedCombatProfile, battleDurationLabel, availableCombatCapabilities, COMBAT_CAPABILITIES, COMBAT_PHASE_LABELS } from '../sim/combat_operations.js';
@@ -232,7 +233,7 @@ export class GameUI {
     document.addEventListener('visibilitychange', this._saveOnHide);
     window.addEventListener('pagehide', this._saveOnHide);
     const cap = this.player().capitalId; if (cap) this.map.flyTo(cap, 5);
-    this.advisor=new NationalAdvisor(this);
+    this.advisor=storyFor(this.st)?new IslesGuide(this):new NationalAdvisor(this);
   }
   destroy() { this.advisor?.destroy(); this.fit?.destroy(); this._hudObserver?.disconnect(); window.removeEventListener('resize', this._placeHud); if (window.__ui === this) delete window.__ui; if (window.__mapView === this.map) delete window.__mapView; document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); stopShots(); this.map?.destroy(); this.root.innerHTML = ''; }
   /** Build 4.1: Android hardware Back button & Escape handler inside active campaign. */
@@ -2141,8 +2142,8 @@ export class GameUI {
       <p class="note"><b>${esc(rival?.displayName ?? 'A rival')}</b> has won by <b>${esc(rec.pathName)}</b>. ${esc(this.player().displayName)} did not prevail.</p>
       <p class="note">Legacy score: <b>${this.player().score}</b>. You may keep playing this world as a sandbox.</p>`;
     this.modal('A RIVAL HAS WON', yearLabel(st.calendar), html, [
-      ['🎬 WATCH TIMELAPSE', () => this.openTimelapseModal()],
-      ['CONTINUE SANDBOX', null],
+      ['WATCH TIMELAPSE', () => this.openTimelapseModal()],
+      ['PLAY ON', () => { if (storyFor(st)) showWrittenHistory(this); }],
       ['RETIRE & RECORD LEGACY', () => this.retireCampaign()],
       ['MAIN MENU', () => this.onExitToMenu()],
     ]);
@@ -2420,7 +2421,8 @@ export class GameUI {
         + `<p class="note">${curDoc ? esc(GALACTIC_DOCTRINES[curDoc].text) : 'Choose a doctrine for the war in space. To strike from orbit, tap enemy land on the map.'}</p>`;
     }
     h += `<div class="acts"><button class="act primary" data-a="open-armory">ARMORY</button><button class="act" data-a="automation-management">AUTO</button></div>`;
-    const militaryRow=a=>`<div class="phase6-army-row"><div class="phase6-army-command">${autoBox(this,'army',a.id)}<button class="commander-select" data-a="choose-commander" data-id="${a.id}" aria-label="Choose commander">${a.generalId&&st.greatPeople[a.generalId]?`<img src="${portraitArt(st.greatPeople[a.generalId],this.player())}" alt="" loading="lazy">`:'<span class="phase7-no-commander">'+p7Icon('none')+'</span>'}</button></div><div class="phase6-army-name"><div class="phase9-army-title"><b title="${esc(a.name)}">${esc(a.name)}</b><button class="phase6-pencil" data-a="rename" data-kind="army" data-id="${a.id}" aria-label="Rename army">✎</button></div><small title="${esc(placeName(st,a.territoryId))}">${esc(formationLabel(st,a))} · ${esc(placeName(st,a.territoryId))}</small>${personRankDisplay(st.greatPeople[a.generalId],this.player(),militaryBranch(a,UNIT_BY_ID))}</div><div class="phase6-army-stat" title="${isFleet(a)?'Hull strength':isAirGroup(a)?'Craft and their condition':menOf(a.units,a.hp).toLocaleString()+' / '+menOf(a.units).toLocaleString()+' soldiers'}">${isFleet(a)?p7Meter("Hull strength",armyHealthPct(a),100,Math.round(armyHealthPct(a))+"%"):isAirGroup(a)?p7Meter(isDroneGroup(a)?"Drones":"Aircraft",armyHealthPct(a),100,craftIn(a.units).toLocaleString('en-US')+' · '+Math.round(armyHealthPct(a))+"%"):p7Meter("Soldiers",menOf(a.units,a.hp),menOf(a.units),compactMen(menOf(a.units,a.hp))+"/"+compactMen(menOf(a.units)))}</div><div class="phase6-army-stat">${p7Meter("Morale",a.morale??70,100,Math.round(a.morale??70)+"%")}</div><button class="act phase7-square" data-a="army-view" data-id="${a.id}" aria-label="View army">${p7Icon("view")}</button><button class="act phase7-square" data-a="army" data-id="${a.id}" aria-label="Manage army">${p7Icon("manage")}</button><button class="act sm danger disband-small" data-a="order" data-o='${JSON.stringify({type:'disband',armyId:a.id})}' aria-label="Disband army">✕</button></div>`;
+    const militaryRow=a=>{const gp=st.greatPeople[a.generalId],hp=Math.round(armyHealthPct(a)),mor=Math.round(a.morale??70),bar=(n,label)=>`<span class="roll-g ${n>=66?'good':n>=40?'mid':'low'}" title="${label}"><i style="--v:${n}%"></i></span>`;
+      return `<div class="phase6-army-row roll"><button class="commander-select" data-a="choose-commander" data-id="${a.id}" aria-label="Choose commander">${gp?`<img src="${portraitArt(gp,this.player())}" alt="" loading="lazy">`:p7Icon('none')}</button><button class="roll-main" data-a="army" data-id="${a.id}"><b>${esc(a.name)}</b><small>${esc(placeName(st,a.territoryId))} · ${isFleet(a)?unitCount(a.units)+' ships':isAirGroup(a)?craftIn(a.units).toLocaleString('en-US')+(isDroneGroup(a)?' drones':' aircraft'):compactMen(menOf(a.units,a.hp))+' men'}</small>${bar(hp,'Strength '+hp+'%')}${bar(mor,'Morale '+mor+'%')}</button><div class="roll-act">${autoBox(this,'army',a.id)}<button class="act phase7-square" data-a="army-view" data-id="${a.id}" aria-label="Show on the map">${p7Icon('map')}</button></div></div>`;};
     const ground=armies.filter(a=>!isFleet(a)&&!isAirGroup(a));
     h += '<div class="sec">ARMIES</div>'+(ground.map(militaryRow).join('')||'<p class="note">No field armies. Recruit in a city, then Raise Army from its garrison.</p>');
     const fleetHtml='<div class="acts"><button class="act primary" data-a="upgrade-all-armies" data-domain="fleet">REFIT OLD SHIPS</button><button class="act" data-a="open-armory">ARMORY</button><button class="act" data-a="automation-management">AUTO</button></div>'+(armies.filter(isFleet).map(militaryRow).join('')||'<p class="note">No fleets. Build ships at a Harbor, then Raise Fleet.</p>');
@@ -2652,10 +2654,10 @@ export class GameUI {
       if(!gp?.alive)return;
       if(P.kind==='council'){const r=this.order({type:'assign_council',seatId:P.id,gpId:gp.id});if(r.accepted)this.endPick();return;}
       if (!(gp.role === role && String(gp.assignment) === String(P.id))) { const r = this.order({ type: 'assign_gp', gpId: gp.id, role, targetId: P.id }); if (!r.accepted) { this.toast(r.reason || 'Cannot appoint.', true); return; } }
-      if(P.appointmentOnly){this.toast(`${gp.name} appointed.`);this.endPick();return;}
+      if(P.appointmentOnly){this.endPick();return;}
       const r2 = this.order(P.kind === 'terr' ? { type: 'set_automation', territoryId: P.id, enabled: true } : { type: 'set_army_auto', armyId: P.id, enabled: true });
       if (!r2.accepted) { this.toast(r2.reason || 'Cannot automate.', true); return; }
-      this.toast(`${gp.name} will run ${this.pickName()} from End Turn.`); this.endPick(); return;
+      this.toast(`${gp.name} now runs ${this.pickName()}.`); this.endPick(); return;
     }
     if(a==='tech-zoom'){const step=Number(b.dataset.step);this.techZoom=step?Math.max(.65,Math.min(1.25,Math.round(((this.techZoom||1)+step*.15)*100)/100)):1;this.renderSheet();return;}
     if (a === 'tech') { this.selTech = b.dataset.id; const t = TECH_BY_ID[this.selTech]; if (t && t.era !== this.tab.research) this.tab.research = t.era; this.renderSheet(); this.showTechPop(this.selTech); return; }
@@ -3359,20 +3361,13 @@ export class GameUI {
     if (!ev || document.querySelector('#game .hist-event-modal')) return;
     this.setPlay(0);
     const curEra = this.player()?.eraId || 'ancient';
-    const m = document.createElement('div'); m.className = 'modal hist-event-modal';
-    m.innerHTML = `<div class="card">
-      <div class="modal-banner cine-stage ev-stage"><img onerror="this.onerror=null;this.src='${eraBannerArt(curEra)}'" class="cine-art kenburns" src="${eventStillSrc(ev.id, curEra)}" alt=""><div class="cine-vignette"></div><div class="cine-kicker">${esc((ev.subtitle || 'HISTORICAL EVENT').toUpperCase())} · TURN ${ev.turn}</div></div>
-      <h2>${esc(ev.title.toUpperCase())}</h2>
-      ${ev.treeName ? `<div class="ev-tree-name">${esc(ev.treeName.toUpperCase())}</div>` : ''}
-      <p class="note">${esc(ev.text)}</p>
-      ${ev.whatIf ? `<p class="ev-whatif">${esc(ev.whatIf)}</p>` : ''}
-      ${ev.history ? `<details class="ev-history"><summary>${EVENT_BY_ID[ev.id]?.era === 'future' ? 'Story background' : 'In our history'}</summary><p>${esc(ev.history)}</p></details>` : ''}
-      <div class="event-choices">${ev.choices.map((c, i) => {
-        const lock = choiceLockReason(this.st, this.s.playerId, EVENT_BY_ID[ev.id]?.choices?.[i], !!ev.tree, ev.targetId);
-        const tag = ev.tree && EVENT_BY_ID[ev.id]?.era !== 'future' && EVENT_BY_ID[ev.id]?.choices?.some(x=>x.historical) ? (c.historical ? '<span class="ev-tag ev-hist">AS IN HISTORY</span>' : '<span class="ev-tag ev-alt">ALTERNATE HISTORY</span>') : '';
-        return `<div class="row event-choice${lock ? ' locked' : ''}" ${lock ? '' : `data-ch="${i}"`}><div class="main"><b>${esc(c.label)}</b>${tag}${lock ? `<span class="ev-lock">🔒 ${esc(lock)}</span>` : ''}</div>${optionHelp(c.label, c.note)}<button class="act sm primary"${lock ? ' disabled' : ''}>CHOOSE</button></div>`;
-      }).join('')}</div>
-    </div>`;
+    const m = document.createElement('div'); m.className = 'modal court hist-event-modal'; m.dataset.era = curEra;
+    const src = EVENT_BY_ID[ev.id], tree = ev.tree && src?.era !== 'future' && src?.choices?.some(x => x.historical);
+    m.innerHTML = `<div class="ct" style="--ct-art:url('${eventStillSrc(ev.id, curEra)}'),url('${eraBannerArt(curEra)}')"><header><small class="ig-year">${esc((ev.treeName || ev.subtitle || 'An event').toUpperCase())}</small><h2>${esc(ev.title)}</h2><p>${esc(ev.text)}</p>${ev.whatIf ? `<p class="ev-whatif">${esc(ev.whatIf)}</p>` : ''}</header>
+      <div class="ct-cards" data-n="${ev.choices.length}">${ev.choices.map((c, i) => {
+        const raw = src?.choices?.[i], lock = choiceLockReason(this.st, this.s.playerId, raw, !!ev.tree, ev.targetId), facts = eventFacts(raw);
+        return `<button class="ct-card way event-choice${lock ? ' locked' : ''}" ${lock ? 'disabled' : `data-ch="${i}"`}>${engraved(eventIcon(raw), curEra)}<b>${esc(c.label)}</b><small>${esc(lock || c.note || '')}</small>${facts}${tree ? `<span class="ct-party">${c.historical ? 'As it happened' : 'A different history'}</span>` : ''}</button>`;
+      }).join('')}</div>${ev.history ? `<details class="ev-history"><summary>${src?.era === 'future' ? 'Story background' : 'In our history'}</summary><p>${esc(ev.history)}</p></details>` : ''}</div>`;
     m.addEventListener('click', e => {
       const b = e.target.closest('[data-ch]'); if (!b) return;
       const idx = Number(b.dataset.ch);

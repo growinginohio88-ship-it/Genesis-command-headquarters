@@ -158,7 +158,7 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
 
 /** The War for the Isles is won by land or by submission: 75% of all provinces, or every rival conquered or sworn to you. */
 function islesProgress(state, civId, cache) {
-  const all = Object.values(state.territories), goal = Math.ceil(all.length * ISLES_GOAL);
+  const all = Object.values(state.territories), goal = state.story?.goal && civId === state.playerCivilizationId ? state.story.goal : Math.ceil(all.length * ISLES_GOAL);
   const owned = cache ? cache.ownedByCiv.get(civId) || 0 : all.filter(t => t.owner === civId).length;
   const others = Object.values(state.civilizations).filter(c => c.id !== civId && !c.isTribe);
   const free = others.filter(c => c.alive && state.diplomacy?.[pairKey(civId, c.id)]?.overlord !== civId), subdued = others.length - free.length;

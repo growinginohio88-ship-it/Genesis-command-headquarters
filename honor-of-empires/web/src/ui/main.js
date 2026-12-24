@@ -444,10 +444,10 @@ function openCampaign(campaign, note) {
   try { sessionStorage.setItem(CAMPAIGN_KEY, JSON.stringify({ campaign, ...note })); } catch { toast('This browser does not let the game change maps. Allow site data and try again.'); return; }
   location.reload();
 }
-async function startIsles(nationId, difficulty) {
+async function startIsles(nationId, difficulty, story = 'guided') {
   const [{ Session }, { historicalRealms, generateHistoricalWorld }] = await Promise.all([import('../sim/session.js'), import('../sim/world.js')]);
   const nation = historicalRealms('medieval').find(n => n.id === nationId), seed = Math.floor(Math.random() * 1e9);
-  const settings = { startEra: 'medieval', placement: 'Realistic', campaign: 'isles', selectedNationId: nation.id, difficulty, aiDensity: 'Full', nationSize: 'Historical', aiMix: 'Historical', startingResources: 'Standard', disastersEnabled: true, wondersEnabled: true };
+  const settings = { startEra: 'medieval', placement: 'Realistic', campaign: 'isles', selectedNationId: nation.id, difficulty, aiDensity: 'Full', nationSize: 'Historical', aiMix: 'Historical', startingResources: 'Standard', disastersEnabled: true, wondersEnabled: true, story };
   const session = Session.newGame({ settings, people: nation.people, playerName: nation.name, homelandId: nation.capitalId, seed, world: generateHistoricalWorld({ seed, ...settings }) });
   prefs.advisorLevel = 'full';
   await launch(session, true);
@@ -457,13 +457,13 @@ async function startIsles(nationId, difficulty) {
   const draw = () => { box.innerHTML = ISLES_CHOICES.map(c => `<button type="button" class="isles-choice" role="radio" aria-checked="${c.id === pick}" data-n="${c.id}">${flagSvg({ id: c.id, name: c.name, displayName: c.name }, 'md')}<span><b>${esc(c.name)}</b><small>${esc(c.leader)} · ${esc(c.level)}</small></span><span class="txt">${esc(c.text)}</span></button>`).join(''); };
   draw();
   box.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; pick = b.dataset.n; draw(); box.querySelector('[aria-checked="true"]').focus(); chime(); });
-  $('isles-start').addEventListener('click', () => { $('isles-start').disabled = true; openCampaign('isles', { start: pick, difficulty: $('isles-difficulty').value }); });
+  $('isles-start').addEventListener('click', () => { $('isles-start').disabled = true; openCampaign('isles', { start: pick, difficulty: $('isles-difficulty').value, story: $('isles-story').value }); });
 }
 async function openWaitingCampaign() {
   let note = null;
   try { note = JSON.parse(sessionStorage.getItem(CAMPAIGN_KEY) || 'null'); sessionStorage.removeItem(CAMPAIGN_KEY); } catch { /* nothing waits */ }
   if (!note) return;
-  try { if (note.start) await startIsles(note.start, note.difficulty || 'Story'); else if (note.load) await loadSlot(note.load); }
+  try { if (note.open) document.querySelector(`[data-open="${note.open}"]`)?.click(); else if (note.start) await startIsles(note.start, note.difficulty || 'Story', note.story); else if (note.load) await loadSlot(note.load); }
   catch (error) { console.error(error); toast('Could not open the campaign: ' + error.message); }
   document.documentElement.classList.remove('opening-campaign');
 }
