@@ -27,7 +27,7 @@ const button = (o, label, { probe, pending }, cls = '') => {
   return `<button class="act sm ${cls}" data-a="order" data-o='${esc(JSON.stringify(o))}' ${v === true ? '' : `disabled title="${esc(v)}"`}>${label}</button>`;
 };
 const whyNot = (o, { probe, pending }) => { if (queuedOrder(pending, o)) return ''; const v = probe ? probe(o) : true; return v === true ? '' : `<small class="why">${esc(v)}</small>`; };
-const pill = (o, ctx) => queuedOrder(ctx.pending, o) ? ' <span class="pill queued">END TURN</span>' : '';
+const pill = (o, ctx) => queuedOrder(ctx.pending, o) ? ' <span class="pill queued">ORDERED</span>' : '';
 
 /* ---------- the treasury ---------- */
 export function spendingPanelHtml(state, civId, ctx = {}) {
@@ -40,10 +40,9 @@ export function spendingPanelHtml(state, civId, ctx = {}) {
   for (const p of open) {
     const level = programmeLevel(civ, p.id), title = eraNameOf(p.names, state, civId);
     const queued = (ctx.pending || []).findLast(o => o.civId === civId && o.type === 'set_programme' && o.programmeId === p.id);
-    const options = FUNDING.map((f, i) => `<option value="${i}" ${i === level ? 'selected' : ''}>${FUNDING_NAMES[i]}${i ? ` · ${n(gross * f)}g` : ''}</option>`).join('');
-    const control = queued ? `<button class="act sm" data-a="cancel" data-id="${esc(queued.orderId)}">UNDO</button>`
-      : `<select aria-label="${esc(title)} budget" data-programme="${p.id}">${options}</select>`;
-    h += `<div class="row"><div class="main"><b>${esc(title.toUpperCase())} · ${FUNDING_NAMES[level].toUpperCase()}${queued ? ` → ${FUNDING_NAMES[queued.level].toUpperCase()}` : ''}</b><span>${esc(level ? p.line(p.levels[level]) : `Modest: ${p.line(p.levels[1])}`)}</span></div>${control}${optionHelp(title, p.name + '.', ...FUNDING_NAMES.slice(1).map((f, i) => `${f} (${Math.round(FUNDING[i + 1] * 100)}% of income): ${p.line(p.levels[i + 1])}`), 'If the treasury runs dry, all programmes close before any soldier goes unpaid.')}</div>`;
+    const words = FUNDING.map((f, i) => `${FUNDING_NAMES[i].toUpperCase()}${i ? ` · ${n(gross * f)}g` : ''}`);
+    const control = (queued ? `<button class="act sm slide-undo" data-a="cancel" data-id="${esc(queued.orderId)}">UNDO</button>` : '') + `<input type="range" min="0" max="${FUNDING.length - 1}" step="1" value="${queued ? queued.level : level}" aria-label="${esc(title)} budget" data-programme="${p.id}" data-slide-text='${esc(JSON.stringify(words))}'>`;
+    h += `<div class="row slide-row"><div class="main"><b>${esc(title.toUpperCase())} · ${queued ? `${FUNDING_NAMES[level].toUpperCase()} → ` : ''}<output>${esc(words[queued ? queued.level : level])}</output></b><span>${esc(level ? p.line(p.levels[level]) : `Modest: ${p.line(p.levels[1])}`)}</span></div>${control}${optionHelp(title, p.name + '.', ...FUNDING_NAMES.slice(1).map((f, i) => `${f} (${Math.round(FUNDING[i + 1] * 100)}% of income): ${p.line(p.levels[i + 1])}`), 'If the treasury runs dry, all programmes close before any soldier goes unpaid.')}</div>`;
   }
   if (knows(state, civId, COMPANIES.requires)) {
     const offer = companyOffer(state, civId), o = { type: 'hire_company' };
@@ -58,7 +57,7 @@ export function overtimeRowHtml(state, civId, tid, ctx = {}, place = '') {
   const it = state.production?.[tid]?.queue?.[0], price = overtimePrice(state, tid);
   if (!it || price == null || !knows(state, civId, OVERTIME.requires)) return '';
   const o = { type: 'rush_work', territoryId: tid, qid: it.qid };
-  return `<div class="row"><div class="main"><b>OVERTIME · ${esc(workName(it).toUpperCase())}${pill(o, ctx)}</b><span>${place ? `${esc(place)}. ` : ''}Finished when this turn ends.</span><span class="cost">${n(price)} gold</span>${whyNot(o, ctx)}</div>${button(o, 'HURRY', ctx)}${optionHelp('Overtime', 'Pay the workers to go on day and night. The first work in the queue is finished when the turn ends.', 'The more is left to build, the more it costs.')}</div>`;
+  return `<div class="row"><div class="main"><b>OVERTIME · ${esc(workName(it).toUpperCase())}${pill(o, ctx)}</b><span>${place ? `${esc(place)}. ` : ''}Finished with the next turn.</span><span class="cost">${n(price)} gold</span>${whyNot(o, ctx)}</div>${button(o, 'HURRY', ctx)}${optionHelp('Overtime', 'Pay the workers to go on day and night. The first work in the queue is finished with the next turn.', 'The more is left to build, the more it costs.')}</div>`;
 }
 /** One more turn of work on a wonder. */
 export function wonderOvertimeHtml(state, civId, wonderId, ctx = {}) {

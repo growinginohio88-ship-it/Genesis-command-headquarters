@@ -53,6 +53,7 @@ function longLists(root) {
 
 /** Pages without a wrapper of their own get one, so that every page can be laid out the same way. */
 function wrapPage(root) {
+  if (root.querySelector('#sheet.page')) return; // page_fit.js lays full pages out
   const body = root.querySelector('#sheet-b'); if (!body || body.childElementCount < 2 || body.querySelector(':scope > .v6-page')) return;
   const page = document.createElement('div'); page.className = 'v6-page'; page.append(...body.childNodes); body.append(page);
 }
@@ -60,7 +61,7 @@ function wrapPage(root) {
 /** Fit the open page into its window, so that it does not scroll where it need not. Returns the step used, for tests. */
 export function fitPage(root) {
   const body = root.querySelector('#sheet-b'), sheet = root.querySelector('#sheet');
-  if (!body || !sheet || !body.clientHeight) return 0;
+  if (!body || !sheet || !body.clientHeight || sheet.classList?.contains('page')) return 0;
   const page = body.childElementCount === 1 ? body.firstElementChild : null;
   const key = [root.clientWidth, root.clientHeight, sheet.dataset.snap || '', body.childElementCount, body.textContent.length, body.querySelectorAll('details[open]').length].join('|');
   if (body.__fitPage === page && body.__fitKey === key && body.firstElementChild === body.__fitFirst) return body.__fitStep;

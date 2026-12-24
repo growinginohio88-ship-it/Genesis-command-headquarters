@@ -4,6 +4,16 @@ A short record, so that nobody has to guess later. Newest first.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-24 | Rank badges: troops wear one to five silver chevrons, then one to five gold; commanders the same in stars. The old drawn plates are gone. |
+| 2026-12-24 | Every unit card ends in one health bar that carries the head count on the left and the rank on the right. |
+| 2026-12-24 | The bottom tabs sit low, with little gap beneath their words. |
+| 2026-12-24 | Orders are carried out when they are given and are seen on the map. Sieges, building, research and long marches still take time. |
+| 2026-12-24 | Planned attacks are drawn as arrows: main blow, flanks, gathering, giving ground. |
+| 2026-12-24 | Emblems keep one shape and meaning through the ages, and change metal and tools with each. |
+| 2026-12-24 | A new government, a death or a term's end opens the choice of a leader from the great people. In a democracy the people choose, by the candidate's record and the mood of the day, and may choose somebody the player did not want. A change of government can bring a rising, and the player may take either side. |
+| 2026-12-24 | The British Isles teach through four national stories with choices that can change history. Each story sets its own number of provinces for victory (this replaces 75%), and ends with a look at the full game. |
+| 2026-12-24 | The interface is reorganised: the map is the board, six sections at the bottom, their pages on a side rail. The market and all money matters get a section of their own, ECONOMY. |
+| 2026-12-24 | Pages do not scroll down, except opened lists, the ledger, and the large pictures and trees (Council, technology tree and the like), which stay as they were. |
 | 2026-12-23 | `hoe/alpha-1.1-master` is the one Alpha master. It is not merged into `main` until the CEO says so. |
 | 2026-12-23 | A tutorial campaign: the British Isles about 1300, some 50 provinces, taught by the adviser. Won with 75% of the map or when every rival is subdued. |
 | 2026-12-23 | The six starting peoples are meant to evolve. Nations change through technology, laws and decisions, along historical and what-if paths. What-if paths stay realistic, and their steps are goals, not chores. |

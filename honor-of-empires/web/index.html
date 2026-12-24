@@ -939,10 +939,11 @@ body::before {
       <!-- THE WAR FOR THE ISLES — GUIDED TUTORIAL CAMPAIGN -->
       <section class="panel" id="panel-isles" role="dialog" aria-modal="true" aria-labelledby="h-isles">
         <h2 id="h-isles" tabindex="-1">THE WAR FOR THE ISLES</h2>
-        <p class="lede">The British Isles in the year 1300. Your adviser teaches you to rule and to fight; then the Isles are yours to win.</p>
-        <p class="isles-goal"><b>Victory:</b> hold 75% of the map, or bring every rival under your rule.</p>
+        <p class="lede">The British Isles in the year 1300. Four nations, four stories. Follow history, or change it, and learn to rule on the way.</p>
+        <p class="isles-goal"><b>Victory:</b> take the land your story asks for, or bring every rival under your rule. Then play on and take it all.</p>
         <div class="isles-choices" id="isles-choices" role="radiogroup" aria-label="Choose your nation"></div>
-        <label class="isles-level">Rivals <select id="isles-difficulty"><option value="Story" selected>Gentle: your realm is richer and fights better</option><option value="Classic">Standard: a little extra gold and men</option><option value="Legendary">Hard: no help</option></select></label>
+        <div class="isles-options"><label class="isles-level">Play <select id="isles-story"><option value="guided" selected>Guided story: learn as you go</option><option value="free">Short map: no guide, just the Isles</option></select></label>
+        <label class="isles-level">Rivals <select id="isles-difficulty"><option value="Story" selected>Gentle: your realm is richer and fights better</option><option value="Classic">Standard: a little extra gold and men</option><option value="Legendary">Hard: no help</option></select></label></div>
         <div class="backrow">
           <button class="btn ghost" data-close>BACK</button>
           <button class="btn solid" id="isles-start" style="flex:1">BEGIN</button>
@@ -980,6 +981,7 @@ body::before {
     <link rel="stylesheet" href="./src/ui/campaign_setup.css" />
     <link rel="stylesheet" href="./src/ui/council_chamber.css" />
     <link rel="stylesheet" href="./src/ui/war_table.css" />
+    <link rel="stylesheet" href="./src/ui/command_ui.css" />
     <script src="./src/ui/media_compatibility.js"></script>
     <script type="module" src="./src/ui/main.js"></script>
   </body>

@@ -501,8 +501,6 @@ html.text-xl .sheet-b, html.text-xl .modal .card, html.text-xl .banner, html.tex
 .au-card img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
 .au-card::after { content: ''; position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(10,9,8,.88) 100%); }
-.au-cnt { position: absolute; top: 3px; right: 3px; z-index: 2; padding: 1px 4px; border-radius: 3px;
-  font: 800 10px/1.1 system-ui, sans-serif; background: rgba(16,14,12,.88); border: 1px solid rgba(212,175,95,.55); color: #f6e3a1; }
 .au-nm { position: absolute; left: 3px; right: 3px; bottom: 3px; z-index: 2; font: 600 9px/1.1 system-ui, sans-serif;
   color: #efe5cf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px #000; }
 
@@ -646,12 +644,9 @@ html.force-portrait #game .nav{ flex-direction:column; gap:1px; font-size:9px; }
 .eq-bronze { background: #9c6234; color: #ffe6c8; border: 1px solid #d99b66; }
 .eq-silver { background: #8f9aa8; color: #f6fbff; border: 1px solid #dce5f0; }
 .eq-gold { background: #c89624; color: #fff8d6; border: 1px solid #ffe484; }
-.au-xp { position: absolute; top: 3px; right: 3px; padding: 1px 4px; border-radius: 3px; font-size: 10px; font-weight: 800; letter-spacing: -.5px; z-index: 3; box-shadow: 0 1px 3px rgba(0,0,0,.75); }
 .xp-bronze { background: rgba(138,82,38,.92); color: #ffd9b0; border: 1px solid #d99b66; }
 .xp-silver { background: rgba(108,120,136,.94); color: #ffffff; border: 1px solid #e2eaf2; }
 .xp-gold { background: rgba(186,136,24,.95); color: #fff9d6; border: 1px solid #ffe484; }
-.au-hp { position: absolute; left: 2px; right: 2px; bottom: 2px; height: 3px; background: rgba(0,0,0,.65); border-radius: 2px; overflow: hidden; z-index: 3; }
-.au-hp i { display: block; height: 100%; }
 
 /* Build 1.6: Vast Unit Organizer & Rome: Total War Battle Reports */
 .rec-tpls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 8px; padding: 7px 8px; background: rgba(255,255,255,.04); border: 1px solid rgba(240,199,90,.22); border-radius: 8px; }
@@ -1469,21 +1464,18 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 
 /* 10.4.032–033: rank labels are real text, not a tooltip or a color-only signal. */
 .military-rank{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;vertical-align:middle;max-width:100%;min-width:0;text-align:center;font-weight:700;line-height:1.1}
-.military-rank .rank-svg{display:block;flex:none;width:34px;height:34px;filter:drop-shadow(0 1px 1px #0008)}
+.military-rank .rank-badge{display:block;flex:none;width:34px;height:34px;filter:drop-shadow(0 1px 1px #0008)}
 .military-rank-title{display:block;font-size:11px;white-space:normal;overflow-wrap:normal;color:inherit;line-height:1.15}
 #game .mc-row .military-rank{position:absolute;z-index:4;left:1px;right:1px;top:1px;gap:0;background:#111b26df;border:1px solid #a58a56;border-radius:3px;padding:1px;color:#fff;pointer-events:none}
-#game .mc-row .military-rank .rank-svg{width:22px;height:22px}
+#game .mc-row .military-rank .rank-badge{width:22px;height:22px}
 #game .mc-row .military-rank-title{font-size:clamp(8px,1.25vw,11px);line-height:1;overflow-wrap:anywhere;text-shadow:0 1px #000}
 #game .mc-row>button{position:relative}
 #game .mc-row .mc-slot:has(.military-rank){min-height:70px}
 #game .mc-row>button:has(.military-rank){min-height:70px}
 .au-card{min-height:90px}
-.au-xp{left:2px;right:auto;top:2px;max-width:calc(100% - 4px);padding:2px;background:#131b25e8;color:#fff}
-.au-xp .military-rank .rank-svg{width:24px;height:24px}
-.au-xp .military-rank-title{font-size:9px;overflow-wrap:anywhere}
 #game .roster-unit .military-rank,#game .roster-officer .military-rank,#game .phase104-armory .military-rank{color:var(--p7-ink,#25201a);padding:3px 4px}
 #game .phase6-army-name .military-rank{align-items:center;flex-direction:row;gap:4px;max-width:100%;text-align:left}
-#game .phase6-army-name .military-rank .rank-svg{width:23px;height:23px}
+#game .phase6-army-name .military-rank .rank-badge{width:23px;height:23px}
 #game .phase6-army-name .military-rank-title{font-size:10px}
 #game .eng-army .military-rank{color:#fff}
 
@@ -1492,14 +1484,9 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 #game .mc-row>button:has(.military-rank) .mc-image{position:relative;inset:auto;width:100%;height:32px;min-height:32px;object-fit:cover;object-position:center 22%}
 #game .mc-row>button:has(.military-rank) .military-rank{position:relative;inset:auto;order:1;width:100%;min-height:43px;background:transparent;border:0;border-radius:0;padding:1px}
 #game .mc-row>button:has(.military-rank) .mc-caption{position:relative;inset:auto;order:2;display:block;width:100%;font-size:9px;line-height:1.1;padding:2px 0}
-#game .mc-row>button:has(.mc-health) .mc-caption{padding-bottom:4px}
 #game .mc-row>button:has(.military-rank) .military-rank-title{font-size:clamp(9px,1.35vw,12px);overflow-wrap:anywhere;line-height:1.08}
-#game .mc-row>button:has(.military-rank) .rank-svg{width:25px;height:25px}
+#game .mc-row>button:has(.military-rank) .rank-badge{width:25px;height:25px}
 #game .mc-row:has(.military-rank) .mc-empty{min-height:100px}
-.au-card:has(.military-rank){height:124px;min-height:124px}
-.au-card:has(.military-rank) .au-xp{left:2px;right:2px;top:38px;display:flex;justify-content:center;padding:2px;max-width:none;background:#101923de}
-.au-card:has(.military-rank) .au-eq{left:2px;top:2px}
-.au-card:has(.military-rank) .au-xp .military-rank-title{font-size:10px;line-height:1.05}
 #game .phase6-army-name .military-rank{flex-direction:column;align-items:center;text-align:center;gap:1px}
 #game .phase6-army-name .military-rank-title{font-size:11px}
 
@@ -1516,4 +1503,4 @@ html body #game :is(.sheet-b, .modal .card:not(.hoe-combat-deck)) .act.sm { font
 html body #game .modal .card:not(.hoe-combat-deck) dl.kv dt { font-size: 11px; }
 #game .phase102-full-modal .row .main b { display: inline-block; }
 #game .phase102-full-modal .row .main b::first-letter { text-transform: uppercase; }
-#game .rpill em, #game .au-card .au-cnt { font-size: 11px; }
+#game .rpill em { font-size: 11px; }

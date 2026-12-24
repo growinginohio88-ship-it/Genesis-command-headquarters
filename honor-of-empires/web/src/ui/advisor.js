@@ -2,8 +2,6 @@ import { defringeAdvisor } from './phase101_art.js';
 import { openingBriefing } from './standing.js';
 import { strategicIncome } from '../sim/effects.js';
 import { STRATEGIC } from '../data/resources.js';
-import { ISLES_LESSONS } from './isles_lessons.js';
-import { campaignOf } from '../data/active_map.js';
 /** Presentation-only national advisor. All gameplay uses ordinary UI/order validation. */
 export const ADVISOR_LEVELS=['full','milestones','off'];
 export const ADVISOR_LABELS={full:'FULL GUIDANCE',milestones:'ADVANCED ONLY',off:'OFF'};
@@ -19,7 +17,7 @@ export const ADVISOR_ART={
 export const DEDICATED_ADVISOR_ART=new Set(ADVISOR_CULTURES.flatMap(c=>Object.keys(ADVISOR_ART).map(e=>c+'_'+e)));
 export function advisorAsset(civ,view='face'){const era=Object.prototype.hasOwnProperty.call(ADVISOR_ART,civ?.eraId)?civ.eraId:'ancient';const stem=advisorCulture(civ)+'_'+era;return './src/assets/advisors/'+(view==='body'?'body':'face')+'/'+stem+'.webp';}
 export const FOUNDING_LESSONS=[
- {id:'government',title:'Establish government',panel:'realm',tab:'gov',message:'Choose the government that will guide our realm, or retain the one we have.',orders:['set_government']},
+ {id:'government',title:'Establish government',panel:'realm',tab:'gov',message:'Choose the order of our state. The people will then need a leader.',orders:['set_government']},
  {id:'faith',title:'Choose our faith',panel:'realm',tab:'faith',message:'Choose a faith if available, or retain our present beliefs. Unity and tolerance matter.',orders:['set_faith']},
  {id:'cities',title:'Develop the capital',panel:'cities',message:'Open the capital and choose an affordable building. Food and income sustain our people.',orders:['build']},
  {id:'council',title:'Appoint leadership',panel:'realm',tab:'council',message:'Appoint an available councillor. Their abilities strengthen the realm.',orders:['assign_council']},
@@ -27,25 +25,25 @@ export const FOUNDING_LESSONS=[
  {id:'research',title:'Choose research',panel:'research',message:'Select a technology within our era and queue its research. Invest in what the realm needs.',orders:['research']},
  {id:'military',title:'Organize our forces',panel:'military',message:'Review our army, appoint a commander or recruit what we can afford.',orders:['form_army','recruit','assign_gp']},
  {id:'diplomacy',title:'Meet our neighbors',panel:'diplomacy',message:'Select a known nation. A peaceful agreement or envoy can strengthen our position.',orders:['diplomacy']},
- {id:'turn',title:'Begin your reign',panel:null,message:'Review your orders, then advance the turn when you are ready.',orders:[]}
+ {id:'turn',title:'Begin your reign',panel:null,message:'Orders take effect when you give them. Press play to let time pass.',orders:[]}
 ];
 export const MILESTONE_LESSONS=[
- {id:'war',title:'Our first war',panel:'military',message:'Select an army and choose a movement, attack or defense order. Check supply and fighting spirit first.',orders:['army_move','move']},
+ {id:'war',title:'Our first war',panel:'military',message:'Look at the table: our forces, theirs, and the arrows of the plan. Then give the word.',orders:['army_move','move']},
  {id:'battle',title:'Command an engagement',panel:'military',message:'Open the active battle. Choose a tactic suited to the terrain and your forces.',orders:[]},
  {id:'siege',title:'Siege warfare',panel:'military',message:'Select the besieging army. Inspect walls, supplies and readiness before assaulting.',orders:['assault']},
  {id:'naval',title:'Command the seas',panel:'military',tab:'fleet',message:'Review the fleet and available ports. Naval routes support trade and military transport.',orders:['form_army','recruit']},
  {id:'revolt',title:'Restore stability',panel:'realm',tab:'stability',message:'Review unrest and its causes before choosing a remedy.',orders:[]},
- {id:'shortage',title:'Restore supplies',panel:'realm',tab:'overview',message:'Open the ledger. Check production, consumption and available trade before spending.',orders:[]},
+ {id:'shortage',title:'Restore supplies',panel:'economy',tab:'market',message:'A store is running out. Buy what we lack, or sell what we can spare.',orders:[]},
  {id:'front',title:'Organize a front',panel:'military',message:'Review the front and available forces. Prepare defenses and keep supply routes open.',orders:['set_front']},
  {id:'air',title:'Air power',panel:'military',tab:'air',message:'Open an air group and choose a mission that supports your campaign.',orders:[]},
  {id:'nuclear',title:'Strategic deterrence',panel:'realm',tab:'overview',message:'Review strategic resources and your era’s available weapons. Their use has global consequences.',orders:[]},
- {id:'space',title:'Beyond Earth',panel:'realm',tab:'space',message:'Review available space infrastructure, resources and launch options.',orders:[]}
+ {id:'space',title:'Beyond Earth',panel:'realm',tab:'colonies',message:'Review available space infrastructure, resources and launch options.',orders:[]}
 ];
 /** A nation that already exists is first described to its ruler: what it has, what is strong and what needs care. */
 export const BRIEFING={id:'briefing',title:'The state of the nation',panel:'realm',tab:'overview',orders:[],look:true,message:(st,pid)=>openingBriefing(st,pid,strategicNet(st,pid))};
 const strategicNet=(st,pid)=>{const si=strategicIncome(st,pid);return Object.fromEntries(STRATEGIC.filter(r=>si.revealed.includes(r.id)).map(r=>[r.name.toLowerCase(),(si.income[r.id]||0)-(si.burn[r.id]||0)]));};
 const LATER_LESSONS=[BRIEFING,...FOUNDING_LESSONS];
-export const lessonsFor=st=>campaignOf(st)==='isles'?ISLES_LESSONS:(st?.startEra??st?.settings?.startEra??'ancient')==='ancient'?FOUNDING_LESSONS:LATER_LESSONS;
+export const lessonsFor=st=>(st?.startEra??st?.settings?.startEra??'ancient')==='ancient'?FOUNDING_LESSONS:LATER_LESSONS;
 export function normalizeAdvisor(v,lessons=FOUNDING_LESSONS){
  const x=v&&typeof v==='object'?v:{};
  return {step:Number.isInteger(x.step)?Math.max(0,Math.min(lessons.length,x.step)):0,
@@ -146,6 +144,8 @@ export class NationalAdvisor {
   const matched=buttons.find(e=>{try{const o=JSON.parse(e.dataset.o);return matchesAdvisorOrder(l,o)&&this.ui.probe(o)===true;}catch{return false;}});
   if(matched)return matched;
   const selectors={cities:'[data-a="city-manage-quick"]',governor:'[data-a="choose-governor"]',military:'[data-a="choose-commander"],[data-a="form-menu"],[data-a="army"]',research:'[data-a="tech"],.tc.open',diplomacy:'[data-a="nation"]',war:'[data-a="army"],[data-a="target"]',battle:'[data-a="open-engagement"]',siege:'[data-a="army"],[data-a="target"]',naval:'[data-tab="fleet"]',air:'[data-tab="air"]',shortage:'[data-a="open-ledger"]',front:'[data-a="army"]'};
+  // the button may sit on another part of the page: turn to it first
+  const away=!!selectors[l.id]&&!!scope&&[...scope.querySelectorAll(selectors[l.id])].find(e=>!e.disabled);if(away&&!visible(away))this.ui.fit?.reveal(away);
   const specific=selectors[l.id]&&[...this.root.querySelectorAll(selectors[l.id])].find(visible);
   return specific||[...this.root.querySelectorAll('[data-nav="'+l.panel+'"]')].find(visible)||scope;
  }

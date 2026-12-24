@@ -1,3 +1,4 @@
+import { governmentChanged, registerSeat } from './succession.js';
 import { armsIn, sameArm, isDroneGroup, ARM_RULE } from './air_command.js';
 import { MODERNIZATION_BY_ID } from '../data/modernization.js';
 import { modernizationLockReason, applyModernization } from './modernization.js';
@@ -107,6 +108,7 @@ export function sequenceOrders(state, orders, initiativeOf = nationInitiative) {
 
 /* ---------- costs ---------- */
 export function orderCost(state, o) {
+  if (o.__done) return {}; // paid and done earlier this turn
   switch (o.type) {
     case 'modernize': return { ...(MODERNIZATION_BY_ID[o.refitId]?.cost || {}) };
     case 'settle': return settleCost(Object.values(state.territories).filter(t => t.owner === o.civId).length + (o.__settleIndex || 0), adminCapacity(state, o.civId).capacity);
@@ -674,7 +676,7 @@ function validateBody(o, state, civ, dup) {
     case 'promote_officer': {
       const a = state.armies?.[o.armyId];
       if (!a || a.owner !== o.civId) return 'Not your army';
-      if (armyAvgRank(a) < 2) return 'Army must reach at least Rank 2 (2 Bronze Chevrons) to promote an officer';
+      if (armyAvgRank(a) < 2) return 'The army must reach rank 3 (three silver chevrons) before an officer can be promoted from it';
       const aliveGps = Object.values(state.greatPeople || {}).filter(g => g.civId === o.civId && g.alive).length;
       if (aliveGps >= maxGreatPeopleCap(state, o.civId)) return `Every post is filled (${maxGreatPeopleCap(state, o.civId)} people in service)`;
       if ((state.resources[o.civId]?.influence || 0) < 15) return 'Need 15 influence';
@@ -881,6 +883,7 @@ export function applyOrder(state, o, ctx) {
     case 'repay_loan': clearDebt(civ); break;
     case 'set_government': { const oldGov = civ.government; const founding=state.turn===0&&civ.isPlayer&&!civ.foundingGovernmentChosen; civ.government = o.govId; civ.governmentEra = civ.eraId; if(founding)civ.foundingGovernmentChosen=true;else{civ.lastGovernmentChangeTurn = state.turn; civ.stability = Math.max(0, civ.stability - 10); addStabilityModifier(state, o.civId, { id: 'government_change', label: 'Change of government', amount: -10, turns: 5, fade: true });} // R06: lasts, fading over 5 turns
       const moved = remapCouncilOnGovernmentChange(state, o.civId, oldGov, o.govId); // R03: unique seats follow the new constitution
+      governmentChanged(state, o.civId, oldGov, o.govId, founding); // the seat, and what the old order does about it (succession.js)
       lapseInvalidLaws(state, o.civId, ctx.news); // R04: laws reserved to the old government lapse
       if (civ.isPlayer && moved.length) ctx.news({ kind: 'government', text: `The new government reorganises the council: ${moved.map(m => `${state.greatPeople[m.gpId]?.name} ${m.to ? `becomes ${councilSeatTitle(state, o.civId, m.to)}` : 'returns to the reserve'}`).join('; ')}.`, civIds: [civ.id], importance: 1 }); }
       if (!civ.isTribe) ctx.news({ kind: 'government', text: `${civ.displayName} adopts ${GOVERNMENT_BY_ID[o.govId].name}.`, civIds: [civ.id], importance: civ.isPlayer ? 2 : 1 }); break;
@@ -1127,3 +1130,5 @@ export function greatPersonCost(state, civId, serial = null) {
 }
 
 registerOrderApi({ validateOrder, applyOrder, orderCost, pay });
+
+registerSeat(assignGreatPerson);

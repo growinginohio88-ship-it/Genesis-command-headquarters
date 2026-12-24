@@ -1,7 +1,7 @@
 import { stateFlag, cultureFlag } from './state_flags.js';
 import { detailedCharge, clothFinish } from './phase101_art.js';
 import { NATIONAL_CARD_PATHS } from './national_card_manifest.js';
-import { rankDisplay, weaponArmorBadgesSvg } from './rank_badges.js';
+import { forceBar, weaponArmorBadgesSvg } from './rank_badges.js';
 import { forgedPortraitFor, uniquePlateStyle } from './portrait_forge.js';
 export { forgedPortraitFor, uniquePlateStyle };
 import { isDroneUnit } from '../sim/warfare_24.js';
@@ -712,12 +712,10 @@ export function armyUnitStripHtml(units, civ, unitById, uniqueFn, army = null, m
     const eqHtml = (eqW > 0 || eqA > 0)
       ? `<span class="au-eq">${weaponArmorBadgesSvg(eqW, eqA)}</span>`
       : '';
-    const xpHtml = `<span class="au-xp">${rankDisplay('troop',rk.rank+1,civ||{},u.naval?'navy':u.air?isDroneUnit(u.id)?'drones':'air':'army')}</span>`;
     const maxMen = menPerUnitFn && !u.naval ? cnt * menPerUnitFn(uid) : null;
     const curMen = maxMen != null ? Math.round(maxMen * hp) : null;
-    const menTxt = curMen != null ? `${curMen >= 1000 ? (curMen / 1000).toFixed(1) + 'k' : curMen}` : `×${cnt}`;
-    const hpCol = hpPct >= 75 ? '#3ec47c' : hpPct >= 40 ? '#e6b44c' : '#e05252';
-    return `<div class="au-card" title="${label} (×${cnt}${curMen != null ? `, ${curMen.toLocaleString()}/${maxMen.toLocaleString()} men, ${hpPct}% HP` : ''}${rk.rank ? `, ${rk.label}` : ''}${eqW ? `, ${wMeta.name} Gear` : ''})"><img src="${art}" style="${uniquePlateStyle(uid + (uu?.name || ''))}" alt="" loading="lazy">${eqHtml}${xpHtml}<span class="au-cnt">${menTxt}</span><span class="au-nm">${label}</span><span class="au-hp"><i style="width:${hpPct}%;background:${hpCol}"></i></span></div>`;
+    const foot = forceBar(curMen ?? `×${cnt}`, hpPct, rk.rank + 1, civ || {}, u.naval ? 'navy' : u.air ? isDroneUnit(u.id) ? 'drones' : 'air' : 'army');
+    return `<div class="au-card" title="${label} (×${cnt}${curMen != null ? `, ${curMen.toLocaleString()}/${maxMen.toLocaleString()} men, ${hpPct}% HP` : ''}${rk.rank ? `, ${rk.label}` : ''}${eqW ? `, ${wMeta.name} Gear` : ''})"><img src="${art}" style="${uniquePlateStyle(uid + (uu?.name || ''))}" alt="" loading="lazy">${eqHtml}<span class="au-nm" style="--w:${Math.max(6, ...label.split(/[\s-]+/).map(w => w.length + (w.match(/[mwMW]/g)?.length || 0) * .5))}">${label}</span>${foot}</div>`;
   }).join('') + `</div>`;
 }
 
@@ -841,3 +839,6 @@ function phase6Flag(id){
  default:return '';
  }
 }
+
+/** A picture path that also holds inside a style variable: those are read from the stylesheet's folder, not the page's. */
+export const artUrl = p => { try { return new URL(p, document.baseURI).href; } catch { return p; } };

@@ -11,11 +11,15 @@ import { atWar, frontOf, validateOrder } from '../sim/orders.js';
 import { knows, isFleet, isAirGroup } from '../sim/effects.js';
 import { armyPersonnel, frontCommander, frontCommandCapacity, frontCommandMultiplier } from '../sim/command_structure.js';
 import { FIELD_WORK_BY_ID, fieldWorkTier, FRONT_WORKS, quoteFrontWorks, buildFrontWorks } from '../sim/field_works.js';
+import { frontArrows, planWords } from './battle_plans.js';
+import { slip } from './action_show.js';
 import { frontPowers, plannedFronts, frontOutlook, frontCandidates, frontEditOrder, sharedBorder } from '../sim/front_ops.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const men = (n) => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}m` : n >= 1000 ? `${+(n / 1000).toFixed(1)}k` : String(Math.round(n));
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+/** the same arrows the map draws: a held line, ground given, a broad blow, a narrow thrust */
+const STANCE_MARK = { hold: 'M2 2h24v3H2zM4 7h4v5H4zM12 7h4v5h-4zM20 7h4v5h-4z', fallback: 'M13 1v4h13v4H13v4L2 7z', advance: 'M2 3h12V0l12 7-12 7v-3H2z', spearhead: 'M2 6h13L11 1l15 6-15 6 4-5H2z' };
 export const STANCE_LABEL = { hold: 'HOLD', fallback: 'FALL BACK', advance: 'ADVANCE', spearhead: 'SPEARHEAD' };
 const STANCE_HELP = {
   hold: 'Spread along the border, most where the enemy masses. With an objective set, the staff plan grows every turn.',
@@ -35,10 +39,9 @@ export function refreshFronts(ui) {
 export const frontView = (ui, id) => (ui.frontViews || refreshFronts(ui)).find(v => v.id === id) || null;
 
 const placeOf = (st, tid) => st.cities[tid]?.name || terr(tid)?.name || tid;
-/** One honest line: what this front will do at End Turn. */
+/** One honest line: what this front will do as the turn passes. */
 export function frontForecast(st, v) {
   const o = v.outlook, foe = st.civilizations[v.enemy]?.displayName || 'the enemy';
-  if (v.closing) return 'Disbands at End Turn.';
   if (!v.armies.length) return 'No armies. Add some to hold this border.';
   if (!o.line.length) return `No shared border with ${foe}: the group gathers on your side.`;
   const offensive = v.stance === 'advance' || v.stance === 'spearhead';
@@ -68,7 +71,7 @@ export function frontControls(ui, v, attr) {
   const stances = pw.fronts ? ['hold', 'fallback', ...(pw.advance ? ['advance'] : []), ...(pw.spearhead ? ['spearhead'] : [])] : [];
   const goal = o.objectiveId ? placeOf(st, o.objectiveId) : 'none';
   const tool = (action, label, value) => `<button class="front-tool" ${attr(action)}><b>${label}</b><span>${esc(value)}</span></button>`;
-  return (stances.length ? `<div class="front-stances" role="group" aria-label="Orders">${stances.map(s => `<button class="front-stance ${s} ${v.stance === s ? 'on' : ''}" aria-pressed="${v.stance === s}" title="${esc(STANCE_HELP[s])}" ${attr('stance:' + s)}>${STANCE_LABEL[s]}</button>`).join('')}</div>` : '')
+  return (stances.length ? `<div class="front-stances" role="group" aria-label="Orders">${stances.map(s => `<button class="front-stance ${s} ${v.stance === s ? 'on' : ''}" aria-pressed="${v.stance === s}" title="${esc(STANCE_HELP[s])}" ${attr('stance:' + s)}><svg viewBox="0 0 28 14" aria-hidden="true"><path d="${STANCE_MARK[s]}"/></svg>${STANCE_LABEL[s]}</button>`).join('')}</div>` : '')
     + `<div class="front-tools">${pw.objective ? tool('objective', 'OBJECTIVE', goal) : ''}${tool('armies', 'ARMIES', String(v.armies.length))}${worksKnown(st, v.owner).length ? tool('defences', 'DEFENCES', worksText(st, o.line)) : ''}${v.isNew || v.trenchLine ? '' : tool('officer', 'OFFICER', frontCommander(st, st.fronts[v.id])?.name || 'vacant')}${v.closing ? tool('undo', 'KEEP', 'undo') : tool('disband', v.isNew ? 'CANCEL' : 'DISBAND', v.isNew ? 'undo' : v.trenchLine ? 'line' : 'group')}</div>`;
 }
 const worksKnown = (st, pid) => FRONT_WORKS.filter(id => knows(st, pid, FIELD_WORK_BY_ID[id].requires));
@@ -119,11 +122,11 @@ export function editFront(ui, v, patch, message) {
     if (ok !== true) { ui.toast(ok, true); return null; }
   }
   ui.s.batch(() => { for (const id of cancel) ui.s.cancel(id); if (order) ui.order(order); });
-  const id = !v.isNew ? v.id : order ? 'new:' + ui.s.pending.filter(p => p.type === 'create_front').at(-1)?.orderId : null;
+  const id = !v.isNew ? v.id : order ? Object.values(ui.st.fronts || {}).filter(f => f.owner === pid).at(-1)?.id : null;
   refreshFronts(ui);
   if (bar) { if (id && frontView(ui, id)) ui.showMapCommand('front', id); else ui.clearMapCommand(); }
   const now = id && frontView(ui, id);
-  if (message !== false && now) ui.toast(message || `${now.name}: ${frontForecast(ui.st, now)}`);
+  if (message !== false && now) { const words = planWords(frontArrows(ui.st, now, tid => { const g = terr(tid); return g ? { x: g.lx, y: g.ly } : null; })); ui.map.playScene('horn', now.outlook.line[0], { tone: ['advance', 'spearhead'].includes(now.stance) ? 'red' : '' }); slip(ui, { icon: 'front', head: `${now.name}: ${STANCE_LABEL[now.stance]}`, line: message || (words ? `${words[0].toUpperCase()}${words.slice(1)}. ` : '') + frontForecast(ui.st, now) }); }
   return now;
 }
 
@@ -145,10 +148,10 @@ export function startFront(ui, armyId = null) {
     if (armyId && pick.includes(armyId)) { pick.splice(pick.indexOf(armyId), 1); pick.unshift(armyId); }
     if (!pick.length) { ui.toast('No free army can reach that border.', true); return; }
     let made = null;
-    ui.s.batch(() => { const r = ui.order({ type: 'create_front', enemyCivId: enemy, armyIds: pick, stance: 'hold' }); if (r.accepted) made = ui.s.pending.filter(p => p.type === 'create_front').at(-1)?.orderId; });
+    ui.s.batch(() => { const r = ui.order({ type: 'create_front', enemyCivId: enemy, armyIds: pick, stance: 'hold' }); if (r.accepted) made = Object.values(ui.st.fronts || {}).filter(f => f.owner === pid).at(-1)?.id; });
     if (!made) return;
     refreshFronts(ui);
-    const v = frontView(ui, 'new:' + made); if (!v) return;
+    const v = frontView(ui, made); if (!v) return;
     showFront(ui, v.id);
     ui.toast(`${v.name}: ${plural(pick.length, 'army', 'armies')} will hold the border with ${st.civilizations[enemy].displayName}.`);
   };

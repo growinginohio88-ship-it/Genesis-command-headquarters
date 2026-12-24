@@ -5,6 +5,7 @@
  */
 import { ERA_BY_ID } from '../data/rules.js';
 import { HISTORICAL_EVENTS, EVENT_BY_ID } from '../data/events.js';
+import { learningStory } from './isles_rules.js';
 import { wondersOf } from './wonders.js';
 import { canLearn, learnTech } from './tech.js';
 import { invalidateMods } from './effects.js';
@@ -310,7 +311,7 @@ function conditionMatches(state, civId, event) {
 /** Check and trigger a contextual historical event for the player on End Turn. */
 export function advanceHistoricalEvents(state, rng, addNews) {
   const mode = state.settings?.eventsMode || 'Standard';
-  if (mode === 'Off') return;
+  if (mode === 'Off' || learningStory(state)) return; // the guided story tells its own events first
   const E = ensureHistEvents(state);
   // Retire corrupt/obsolete pending cards and dead-realm queues, including from old saves.
   for (const [id,pending] of Object.entries(E.pending)) {

@@ -72,12 +72,10 @@ export const DIRECTIVE_BY_ID = Object.fromEntries(DIRECTIVES.map(d => [d.id, d])
 function pickName(civ, seed) {
   const home = civ?.capitalId ? terr(civ.capitalId) : null, nation = { civ, country: home?.country };
   const cult = CULTURES.find(c => c.id === civ?.cultureId) || CULTURES.find(c => c.id === home?.cultureId);
-  // Real nations of the later ages have names of their own; only the ancient peoples use the list of their culture.
-  if (cult?.people?.length && !nationNamesFor(civ, nation.country, cult.id)?.pool) return cult.people[Math.abs(seed) % cult.people.length];
   return generatedPersonIdentity(cult?.id || 'celtic', hashString(`ruler|${civ?.id}|${seed}`), null, nation).name;
 }
 
-function makePerson(civ, seed, age, role = 'heir') {
+export function makePerson(civ, seed, age, role = 'heir') {
   const tr = LEADER_TRAITS[Math.abs(seed * 7 + 3) % LEADER_TRAITS.length];
   return {
     id: `ldr_${Math.abs(seed).toString(36)}_${age}`,
@@ -102,7 +100,7 @@ export const METER_OF = { dynasty: 'legitimacy', clan: 'unity', democracy: 'appr
 export const METER_LABEL = { legitimacy: 'Legitimacy', unity: 'Clan Unity', approval: 'Approval', blocLoyalty: 'Bloc Loyalty' };
 export const ACTION_COOLDOWN = {
   royal_match: 8, royal_tournament: 6, adopt_gp: 12, campaign_speech: 2, public_rally: 5, nominate_gp: 6,
-  clan_assembly: 6, set_directive: 6, party_purge: 10, five_year_plan: 10, snap_election: 10,
+  clan_assembly: 6, war_feast: 8, gift_giving: 6, sell_bonds: 8, call_court: 10, set_directive: 6, party_purge: 10, five_year_plan: 10, snap_election: 10,
 };
 export const METER_HIGH = {
   legitimacy: { stability: 4, influence: 0.25 },
@@ -117,8 +115,8 @@ export const METER_LOW = {
   blocLoyalty: { stability: -8, goldPct: -10 },
 };
 const clamp100 = (x) => Math.max(0, Math.min(100, Math.round(x)));
-function bump(g, meter, d) { g[meter] = clamp100((g[meter] ?? 70) + d); return g[meter]; }
-function addMod(state, g, id, turns, effects) {
+export function bump(g, meter, d) { g[meter] = clamp100((g[meter] ?? 70) + d); return g[meter]; }
+export function addMod(state, g, id, turns, effects) {
   g.mods = (g.mods || []).filter(m => m.until > (state.turn || 0) && m.id !== id);
   g.mods.push({ id, until: (state.turn || 0) + turns, effects });
 }
@@ -128,7 +126,7 @@ function cooldownLeft(state, g, action) {
 }
 function useAction(state, g, action) { g.cooldowns ??= {}; g.cooldowns[action] = state.turn || 0; }
 /** Deterministic 0..1 roll for one decision (same campaign, turn and choice: same result). */
-function roll(...parts) {
+export function roll(...parts) {
   let h = 2166136261 >>> 0; const s = parts.join('|');
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0) / 4294967296;
@@ -225,12 +223,13 @@ export function governanceEffects(state, civId) {
 }
 
 /** Advance rulers, dynasties, heirs, and democratic election cycles each turn. */
-export function advanceGovernance(state, newsFn) {
+export function advanceGovernance(state, newsFn, court = null) {
   const pid = state.playerCivilizationId;
   for (const civ of Object.values(state.civilizations || {})) {
     if (!civ.alive) continue;
-    const g = ensureGovernance(state, civ.id);
+    const first = !state.governance?.[civ.id], g = ensureGovernance(state, civ.id);
     if (!g) continue;
+    if (first && court && civ.id === pid && campaignOf(state) !== 'isles') court.open(state, pid, 'founding'); // the first head of state is the player's choice
 
     // Age ruler & heirs gently (1–3 years per turn capped so rulers last ~15–25 turns)
     const ageStep = civ.eraId === 'ancient' ? 3 : civ.eraId === 'bronze' ? 2 : 1;
@@ -246,6 +245,17 @@ export function advanceGovernance(state, newsFn) {
     }
     g.mods = (g.mods || []).filter(m => m.until > (state.turn || 0));
     if (civ.id !== pid) aiGovernance(state, civ, g);
+    movePublicMood(state, civ, g);
+    // a ruler who is one of the great people lives and dies as they do
+    const gpRuler = g.ruler?.gpId, gone = gpRuler && state.greatPeople?.[gpRuler]?.alive === false || gpRuler && !state.greatPeople?.[gpRuler];
+    if (gone) g.ruler.age = 99; else if (gpRuler) g.ruler.age = Math.min(66, g.ruler.age);
+    if (court && civ.id === pid && g.court) continue; // the seat is being decided
+    if (court && civ.id === pid && g.ruler?.age >= 68 && g.system !== 'democracy' && ((state.turn + civ.id.length) % 4 === 0 || g.ruler.age >= 76)) {
+      newsFn?.({ kind: 'politics', text: `${g.ruler.name} of ${civ.displayName} is dead. The seat stands empty.`, civIds: [pid], importance: 3, public: true });
+      const before = g[meter] ?? 70; if (before < 40) addMod(state, g, 'succession_crisis', 6, { stability: -10 }); else if (before >= 80) addMod(state, g, 'smooth_succession', 4, { stability: 4 });
+      court.open(state, pid, 'death'); g.ruler.age = 60; continue;
+    }
+    if (gone && g.system === 'democracy') { g.ruler.age = 60; delete g.ruler.gpId; g.nextElectionTurn = state.turn; }
     if (g.system === 'dynasty' || g.system === 'clan') {
       // Natural succession around age 66–76
       if (g.ruler && g.ruler.age >= 68 && ((state.turn + civ.id.length) % 4 === 0 || g.ruler.age >= 76)) {
@@ -286,8 +296,8 @@ export function advanceGovernance(state, newsFn) {
         const seed = (state.turn || 1) * 71 + civ.id.length * 13;
         g.candidates = buildCandidates(civ, seed);
         if (civ.id === pid) {
-          g.electionDue = true;
-          if (newsFn) newsFn({ kind: 'politics', text: `National Elections are underway in ${civ.displayName}! Open Realm → Leadership to endorse a candidate.`, civIds: [pid], importance: 3 });
+          g.electionDue = true; court?.open(state, pid, 'term');
+          if (newsFn) newsFn({ kind: 'politics', text: `National Elections are underway in ${civ.displayName}! The nation waits for your voice.`, civIds: [pid], importance: 3 });
         } else {
           // Same approval, incumbency, outcome effects and cooldown as an unattended player election.
           const result=resolveElection(state,civ,g,null);
@@ -296,6 +306,17 @@ export function advanceGovernance(state, newsFn) {
       }
     }
   }
+}
+
+/** What each order of state lives on. Land won or lost and war itself move the mood of a nation in a different way. */
+export const MOOD = {
+  clan: { won: 4, lost: -5, war: 1, peace: 0, words: ['Land won', 'Land lost', 'War'] }, dynasty: { won: 3, lost: -4, war: 0, peace: 0, words: ['Land won', 'Land lost', 'Long peace'] },
+  democracy: { won: 1, lost: -6, war: -1, peace: 1, words: ['Peace', 'Land lost', 'War'] }, regime: { won: 4, lost: -7, war: 0, peace: 0, words: ['Land won', 'Land lost', ''] }, galactic: { won: 2, lost: -5, war: -1, peace: 1, words: ['Peace', 'Land lost', 'War'] },
+};
+function movePublicMood(state, civ, g) {
+  const M = MOOD[g.system], meter = METER_OF[g.system]; if (!M || !meter || civ.isTribe) return; const land = Object.values(state.territories).reduce((n, t) => n + (t.owner === civ.id ? 1 : 0), 0), war = Object.entries(state.diplomacy || {}).some(([k, r]) => r.status === 'war' && k.split('|').includes(civ.id));
+  if (g.land != null) { const d = land - g.land; const step = (d > 0 ? Math.min(2, d) * M.won : d < 0 ? Math.max(-2, d) * -M.lost : 0) + (war ? M.war : M.peace); if (step) bump(g, meter, step); g.moved = step; }
+  g.land = land;
 }
 
 /** Decide an election. `backedId`: the candidate the nation campaigns for (null: no endorsement). */
@@ -339,6 +360,7 @@ export function runGovernanceAction(state, civId, action, payload = {}) {
     designate_heir: ['dynasty', 'clan'], royal_match: ['dynasty'], adopt_gp: ['dynasty'],
     elect_candidate: ['democracy'], clan_assembly: ['clan'], set_directive: ['regime', 'galactic'],
     campaign_speech: ['democracy'], public_rally: ['democracy'], nominate_gp: ['democracy'], royal_tournament: ['dynasty'],
+    war_feast: ['clan'], gift_giving: ['clan'], sell_bonds: ['democracy'],
     party_purge: ['regime', 'galactic'], five_year_plan: ['regime', 'galactic'],
   };
   if (allowedSystems[action] && !allowedSystems[action].includes(g.system)) {
@@ -398,6 +420,21 @@ function runAction(state, civ, g, res, action, payload) {
     bump(g, 'unity', 15);
     addMod(state, g, 'clan_assembly', 5, { stability: 6 });
     return { ok: true, summary: `Clan Assembly held: Unity ${g.unity}%, +6 stability for 5 turns.` };
+  }
+  const scale = ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial', 'modern', 'future'].indexOf(civ.eraId) + 1 || 1;
+  if (action === 'war_feast') {
+    if ((res.food || 0) < 30 * scale) return { ok: false, reason: `Need ${30 * scale} food.` };
+    res.food -= 30 * scale; bump(g, 'unity', 6); addMod(state, g, 'war_feast', 6, { attackPct: 10 });
+    return { ok: true, summary: `The war feast lasts three nights: +10% attack for 6 turns, Unity ${g.unity}%.` };
+  }
+  if (action === 'gift_giving') {
+    if ((res.gold || 0) < 25 * scale) return { ok: false, reason: `Need ${25 * scale} gold.` };
+    res.gold -= 25 * scale; bump(g, 'unity', 12); res.influence = (res.influence || 0) + 4;
+    return { ok: true, summary: `Rings and cattle change hands: Unity ${g.unity}%, +4 influence.` };
+  }
+  if (action === 'sell_bonds') {
+    const sum = 60 * scale; res.gold = (res.gold || 0) + sum; bump(g, 'approval', -8);
+    return { ok: true, summary: `Citizens lend the state ${sum} gold. Approval ${g.approval}%.` };
   }
   if (action === 'set_directive') {
     const d = DIRECTIVE_BY_ID[payload.directiveId];
