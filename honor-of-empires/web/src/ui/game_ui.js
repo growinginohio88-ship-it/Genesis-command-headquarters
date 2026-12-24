@@ -2399,7 +2399,7 @@ export class GameUI {
       const list = next.filter(o => o.node.tier === tier && (view === 'all' || (view === 'whatif') === !!o.node.fictional)).sort((a, b) => heir(b) - heir(a) || near(a) - near(b) || a.far - b.far);
       h += `<div class="tier">${AGE[tier].toUpperCase()} · CHOOSE ONE</div>${list.length ? `<div class="tree path-grid">${list.map(card).join('')}</div>` : '<p class="note">No nation of this kind here.</p>'}`;
     }
-    const last = Math.max(...tiers), later = opts.filter(o => o.node.tier > last && (!at.opened || o.far <= 40) && !o.adopted && (view === 'all' || (view === 'whatif') === !!o.node.fictional));
+    const last = Math.max(...tiers), later = opts.filter(o => o.node.tier > last && (!(at.opened || civ.historicalRealmId) || o.far <= 40) && !o.adopted && (view === 'all' || (view === 'whatif') === !!o.node.fictional));
     if (later.length) h += `<details class="path-later"><summary>Later ages (${later.length} nations)</summary>${[...new Set(later.map(o => o.node.tier))].sort((a, b) => a - b).map(t => `<p class="note"><b>${AGE[t]}:</b> ${later.filter(o => o.node.tier === t).map(o => esc(o.node.name)).join(', ')}</p>`).join('')}</details>`;
     return h;
   }

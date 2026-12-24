@@ -100,3 +100,11 @@ test('a nation of history evolves into nations of its own part of the world, or 
   assert.ok(next.includes('Sol Concordance (Americas)') && next.includes('Lunar Charter Republic'), next.join(', '));
   assert.ok(!next.includes('Neo-Mongol Void-Horde') && !next.includes('Celestial Sino-Steppe Mandate'), next.join(', '));
 });
+
+test('the rule of its own part of the world still holds after a nation has changed its form', () => {
+  const s = later('medieval', n => n.name === 'Kingdom of France'), id = s.playerId;
+  const st = structuredClone(s.state), first = transformOptions(st, id).filter(o => o.isNext && !o.node.fictional)[0].node;
+  st.nationTransformations[id] = { current: first.id, history: [{ id: first.id, from: 'Kingdom of France' }] };
+  const next = transformOptions(st, id).filter(o => o.isNext && o.far > 0).sort((a, b) => a.far - b.far);
+  assert.ok(next.length >= 1); assert.ok(next.slice(1).every(o => o.far <= 40), next.map(o => `${o.node.name} ${Math.round(o.far)}`).join(', '));
+});

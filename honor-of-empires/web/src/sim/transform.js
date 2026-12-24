@@ -63,7 +63,7 @@ export function transformOptions(state, civId) {
     if ((state.resources[civId]?.influence ?? 0) < n.cost.influence) reasons.push(`Costs ${n.cost.influence} influence`);
     return { node: n, isNext, available: reasons.length === 0, reasons, goals, adopted: foreign, far: homelandDistance(n, capital) };
   });
-  if (at.opened) {
+  if (at.opened || civ.historicalRealmId) {
     const kin = options.filter(o => o.isNext && o.far > 0).sort((a, b) => a.far - b.far), heir = (o) => o.node.heirOf?.includes(at.node?.name);
     kin.forEach((o, i) => { if (o.far > NEAR_HOME && i >= FEWEST_KIN && !heir(o)) { o.isNext = o.available = false; o.reasons.push('Belongs to another part of the world'); } });
   }
