@@ -278,7 +278,7 @@ try{
       assert.equal(await page.locator('#sheet-b .phase7-economy [data-res="'+res+'"]').count(),0);
     }
     await page.locator('[data-sub="stability"]').click();
-    assert.match(await page.locator('#sheet-b').innerText(), /SIZE OF THE REALM/);
+    assert.match(await page.locator('#sheet-b').innerText(), /GOVERNING CAPACITY/);
     await page.locator('[data-sub="overview"]').click();
     await page.locator('#sheet-b .phase8-economy-head [data-a="open-ledger"][data-ltab="resources"]').click();
     await page.locator('.modal [data-treasury-rate="land"]').selectOption('90');

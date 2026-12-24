@@ -214,7 +214,9 @@ html body #game.imperial-prototype .hud-nav .nav[aria-pressed="true"]{text-shado
 html body #game.imperial-prototype .sheet #sheet-b .v6-tight .phase102-hero{height:46px;min-height:0;margin-bottom:6px}
 html body #game.imperial-prototype .sheet #sheet-b .v6-tight .imperial-realm-hero{padding-top:4px;padding-bottom:4px;min-height:0}
 html body #game.imperial-prototype .sheet #sheet-b .v6-tight .sec{margin-top:8px;margin-bottom:5px}
+html body #game.imperial-prototype .sheet #sheet-b .v6-tight .phase102-hero img{object-fit:cover;object-position:center 42%}
 @media (min-width:880px){
+ html body #game.imperial-prototype .sheet #sheet-b .v6-tight:not(.v6-flow)>dl.kv{grid-template-columns:auto 1fr auto 1fr;column-gap:14px}
  html body #game.imperial-prototype .sheet #sheet-b .v6-flow{column-count:2;column-gap:18px}
  html body #game.imperial-prototype .sheet #sheet-b .v6-flow>:is(.phase102-hero,.phase102-page){column-span:all}
  html body #game.imperial-prototype .sheet #sheet-b .v6-flow .sec{break-after:avoid;break-inside:avoid}
@@ -370,3 +372,12 @@ html #game .standing-line{margin:0 0 8px;font-size:15px}
 .enc-hit p{margin:0 2px 10px;line-height:1.45}
 .enc-busy>.entry{display:none}
 .modal .enc-hits{max-height:52vh;overflow:auto}
+
+/* Nation page: one row of equal buttons per subject; a disclosure looks like its neighbours */
+html body #game.imperial-prototype .sheet #sheet-b .acts.compact-bar{align-items:flex-start;gap:6px}
+html body #game.imperial-prototype .sheet #sheet-b .acts.compact-bar>.act{display:inline-flex;align-items:center;gap:6px;height:auto;min-height:40px;margin:0}
+html body #game.imperial-prototype .sheet #sheet-b .acts.compact-bar>.tactic-group{margin:0;padding:0 10px}
+html body #game.imperial-prototype .sheet #sheet-b .acts.compact-bar>.tactic-group>summary{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0;white-space:nowrap}
+html body #game.imperial-prototype .sheet #sheet-b .acts.compact-bar>.tactic-group>summary::after{content:"▾"}
+html body #game.imperial-prototype .sheet #sheet-b .acts.compact-bar>.tactic-group[open]{flex:1 1 100%}
+html body #game.imperial-prototype .sheet #sheet-b dl.kv dd img{vertical-align:middle;display:inline-block}

@@ -2396,10 +2396,10 @@ export class GameUI {
       return `<div class="node ${o.available ? 'open' : ''}"><b class="flag-inline">${flagSvg(n, 'md')}${esc(n.name.toUpperCase())}</b> <span class="pill ${n.fictional ? 'whatif' : ''}">${n.fictional ? 'WHAT IF' : 'HISTORICAL'}</span>${n.offshoot ? ' <span class="pill">OFFSHOOT</span>' : ''}${o.adopted ? ` <span class="pill">${esc(n.people.replace(' People', '').toUpperCase())} WAYS</span>` : ''}<div class="note">${esc(n.fictional ? n.history || '' : n.text)}</div><div class="cost">${esc(n.ability)}: ${fx(n.effects)}${n.uniqueUnit && n.rosterName ? ` · Own unit: ${esc(n.uniqueUnit.name)}` : ''}</div><ul class="path-goals">${o.goals.map(g => `<li class="${g.done ? 'done' : ''}">${g.done ? '✓' : '○'} ${esc(g.text[0].toUpperCase() + g.text.slice(1))}</li>`).join('')}</ul>${!n.fictional && n.history && !/ \+ |\btiles\b/.test(n.history) ? `<details><summary>History</summary><p class="note">${esc(n.history)}</p></details>` : ''}<div class="acts"><button class="act ${o.available ? 'primary' : ''}" data-a="transform" data-n="${n.id}" ${o.available ? '' : `disabled title="${esc(o.reasons[0] || '')}"`}>Become ${esc(n.name)} · ✶${n.cost.influence}</button></div></div>`;
     };
     for (const tier of tiers) {
-      const list = next.filter(o => o.node.tier === tier && (view === 'all' || (view === 'whatif') === !!o.node.fictional)).sort((a, b) => heir(b) - heir(a) || near(a) - near(b));
+      const list = next.filter(o => o.node.tier === tier && (view === 'all' || (view === 'whatif') === !!o.node.fictional)).sort((a, b) => heir(b) - heir(a) || near(a) - near(b) || a.far - b.far);
       h += `<div class="tier">${AGE[tier].toUpperCase()} · CHOOSE ONE</div>${list.length ? `<div class="tree path-grid">${list.map(card).join('')}</div>` : '<p class="note">No nation of this kind here.</p>'}`;
     }
-    const last = Math.max(...tiers), later = opts.filter(o => o.node.tier > last && !o.adopted && (view === 'all' || (view === 'whatif') === !!o.node.fictional));
+    const last = Math.max(...tiers), later = opts.filter(o => o.node.tier > last && (!at.opened || o.far <= 40) && !o.adopted && (view === 'all' || (view === 'whatif') === !!o.node.fictional));
     if (later.length) h += `<details class="path-later"><summary>Later ages (${later.length} nations)</summary>${[...new Set(later.map(o => o.node.tier))].sort((a, b) => a - b).map(t => `<p class="note"><b>${AGE[t]}:</b> ${later.filter(o => o.node.tier === t).map(o => esc(o.node.name)).join(', ')}</p>`).join('')}</details>`;
     return h;
   }

@@ -10,7 +10,7 @@ const techCount = (st, pid) => TECHS.filter(t => knows(st, pid, t.id)).length;
 
 /** Each ambition: id, name, hint, and progress(st, pid) → [have, need]. Done when have >= need. */
 export const AMBITIONS = [
-  { id:'found_gov',name:'Establish your government',hint:'Choose a government in Realm → Overview.',reward:{gold:15},progress:(st,p)=>[st.civilizations[p].foundingGovernmentChosen||st.turn>0?1:0,1] },
+  { id:'found_gov',name:'Establish your government',hint:'Choose a government in Realm → Overview.',reward:{gold:15},progress:(st,p)=>[st.civilizations[p].foundingGovernmentChosen||st.turn>0||(st.settings?.startEra??'ancient')!=='ancient'?1:0,1] },
   { id:'found_army',name:'Raise your first army',hint:'Train and raise a field army.',reward:{food:15,gold:10},progress:(st,p)=>[Object.values(st.armies||{}).some(a=>a.owner===p)?1:0,1] },
   { id:'found_faith',name:'Establish your faith',hint:'Adopt a faith from Realm → Faith.',reward:{food:20},progress:(st,p)=>[st.civilizations[p].faith?1:0,1] },
   { id:'found_council',name:'Convene your council',hint:'Appoint your first councillor.',reward:{influence:5},progress:(st,p)=>[Object.values(st.councils?.[p]||{}).some(Boolean)?1:0,1] },

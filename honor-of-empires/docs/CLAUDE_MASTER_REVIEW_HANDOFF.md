@@ -1,4 +1,7 @@
 # Honor of Empires — Claude master review handoff
+
+> **Replaced on 2026-12-23.** Review the branch `hoe/alpha-1.1-master` instead of `main`. See `PROJECT_STATUS/HONOR_OF_EMPIRES.md`. The text below is a record of 2026-12-05.
+
 December 5, 2026 | Pre-packaging checkpoint | Internal review only
 
 ## Review target

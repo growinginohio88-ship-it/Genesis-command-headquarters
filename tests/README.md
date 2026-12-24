@@ -1,5 +1,7 @@
 # Honor of Empires — Reliability Regression Tests
 
+Most tests of the game live here, at the root of the repository; a few more are in `honor-of-empires/tests/`. A full check runs both folders. They are to be brought together after the feature freeze.
+
 Run from the repository root with a Node version that supports ES modules:
 
 ```bash

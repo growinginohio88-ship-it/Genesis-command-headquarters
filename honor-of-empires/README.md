@@ -1,15 +1,20 @@
-# Honor of Empires 1.1 Beta (versionCode 6)
+# Honor of Empires, Alpha 1.1 Master
 
-**Status updated 2026-12-08:** The CEO approved Imperial V5 for the canonical Beta on `main`. This replaces the isolated UI prototypes; preserve the five navigation tabs, boxed sections, army rows and eight era themes. Physical-phone phased beta testing continues. The current build is produced by the main-only Android workflow. See [project status](../PROJECT_STATUS/HONOR_OF_EMPIRES.md).
+**Source of truth: the branch `hoe/alpha-1.1-master`.** Build, review and continue from this branch. `main` still holds the older Beta (versionCode 6) and is not updated until the CEO says so. Older `hoe/alpha-1.1-*` branches are contained in this one.
 
-**Alpha 1.1 acceptance fixes (2026-12-22):** on the branch `hoe/alpha-1.1-acceptance-fixes`, not merged. See [the change notes](../CHANGELOG/2026-12-22-alpha11-acceptance-fixes.md).
+An offline grand strategy game for one player: 814 territories, eight eras from the Ancient world to the Future, and a tutorial campaign in the British Isles of 1300.
+
+- Where the project stands: [project status](../PROJECT_STATUS/HONOR_OF_EMPIRES.md)
+- What the CEO has decided, and what is still open: [decisions](docs/CEO_DECISIONS.md)
+- What changed last: [change notes](../CHANGELOG/2026-12-23-alpha11-master-refinement.md)
+- Rights: [images](docs/IMAGE_REGISTER.md) and [music](docs/MR2-AUDIO-RIGHTS-REGISTER.md)
 
 - `web/` is the game: Release 1.0 merged with Core Build 0.35, plus the fixes and art listed below.
 - `native/` is the Capacitor 7 Android project setup (from Build 4.1): `package.json`, `capacitor.config.json`,
   `android-templates/variables.gradle` (API 36) and the app icon/splash sources in `resources/`.
 - `build-workflow/build-honor-apk.yml` (in the repo: `.github/workflows/`) builds the app natively with Gradle on every
-  relevant push to `main` only, launches it on an Android emulator, and fails unless it stays open.
-  The canonical Beta APK, unsigned AAB, manifest, live screenshots and source-backup parts are Actions artifacts. No public release is published. The standard Android package remains `com.honorofempires.game`.
+  relevant push to `main` or `hoe/alpha-1.1-master`, launches it on an Android emulator, and fails unless it stays open.
+  The APK, unsigned AAB, manifest, live screenshots and source-backup parts are Actions artifacts. No public release is published. The standard Android package remains `com.honorofempires.game`.
 
 ## Build it yourself
 Node 20, JDK 21 and the Android SDK (platform 36):
@@ -37,12 +42,11 @@ jarsigner -keystore honor_of_empires_upload.jks -sigalg SHA384withRSA -digestalg
 - Fixed: national borders glowing along internal territory lines (unmatched shared edges).
 - Art (Gemini round 3): 47 unit and 7 ship cards by exact unit id; map art for 8 more cultures (Sub-Saharan, South Asian, Slavic, Steppe, Pacific, First Nations, Circumpolar, Andean), with three city sizes.
 
-## Current release gates
+## Before release
 
-- Rebuild from current `main`; separately integrate any new, unmerged work.
-- Run the Android API 36/device visual review.
-- Validate the integrated four-phase tactical combat, diplomacy, espionage, sieges and raids; merged source is not release acceptance.
-- Complete remaining art approvals and animation coverage before release certification.
+- Install the package on real phones and play it: touch, speed, sound, Android's Back button.
+- Sign the bundle (below).
+- Close the image register, and decide the open points in `docs/CEO_DECISIONS.md`.
 
 ## Google Play
 Sign the bundle with the upload key that signed 1.0 (`honor_of_empires_upload.jks`, alias `upload`,

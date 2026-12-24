@@ -209,7 +209,7 @@ test('live campaign: stability, revolts and the panel work end to end', async ()
   assert.ok(!r || (r.turns >= 1 && r.strength >= REBELS.minStrength), 'the revolt is either over or tracked turn by turn');
   if (st.civilizations[victim].stability >= REBELS.endAbove) assert.equal(r, undefined, 'stability 40 or more ends it');
   const html = stabilityPanelHtml(st, s.playerId, { probe: () => true }) + stabilityPanelHtml(st, victim, { probe: () => true });
-  assert.match(html, /SIZE OF THE REALM/); assert.match(html, /TAXES/); assert.match(html, /SEPARATISTS/);
+  assert.match(html, /GOVERNING CAPACITY/); assert.match(html, /TAXES/); assert.match(html, /SEPARATISTS/);
 });
 
 

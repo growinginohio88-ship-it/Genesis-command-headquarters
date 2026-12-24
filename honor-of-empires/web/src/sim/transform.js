@@ -4,6 +4,15 @@ import { TRANSFORMATIONS, TRANSFORMATION_BY_ID, AI_EMPIRE, resolveUniqueUnit } f
 import { ROSTER } from '../data/roster.js';
 import { TECH_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, BUILDING_BY_ID, DECISION_BY_ID, ERAS } from '../data/rules.js';
 import { terr } from './world.js';
+import { ROSTER_HOMELANDS } from '../data/roster_homelands.js';
+
+/** How far a nation's homeland lies from a place, in degrees; 0 for a what-if nation, which may arise anywhere. */
+export function homelandDistance(node, place) {
+  const at = ROSTER_HOMELANDS[node.rosterId] || ROSTER_HOMELANDS[node.id]; if (!at || !place) return 0;
+  const r = Math.PI / 180, a = at[1] * r, b = place.lat * r;
+  return Math.acos(Math.min(1, Math.max(-1, Math.sin(a) * Math.sin(b) + Math.cos(a) * Math.cos(b) * Math.cos((at[0] - place.lon) * r)))) / r;
+}
+const NEAR_HOME = 40, FEWEST_KIN = 1; // a nation of history becomes one of its own part of the world
 
 export const currentNode = (state, civId) => state.nationTransformations?.[civId]?.current ?? null;
 
@@ -35,7 +44,7 @@ export function transformOptions(state, civId) {
   const buildingCount = (b) => owned.filter(t => state.cities[t.id]?.buildings.includes(b)).length;
   const laws = state.lawsAndDecisions[civId]?.laws ?? [];
   const adopted = civ.adoptedPeoples || [];
-  return TRANSFORMATIONS.filter(n => (lines.has(n.people) || adopted.includes(n.people)) && (!n.retired || n.id === cur)).map(n => {
+  const options = TRANSFORMATIONS.filter(n => (lines.has(n.people) || adopted.includes(n.people)) && (!n.retired || n.id === cur)).map(n => {
     const reasons = [];
     // an adopted people's tree (Terrain Assimilation) is entered at your current tier: tier-1 nations sideways, tier-2 from any nation
     const foreign = !lines.has(n.people);
@@ -52,8 +61,13 @@ export function transformOptions(state, civId) {
     for (const d of r.decisions || []) goal(decreed.includes(d), `the ${DECISION_BY_ID[d]?.name} decision`);
     for (const [b, k] of Object.entries(r.buildings || {})) goal(buildingCount(b) >= k, `${k} ${BUILDING_BY_ID[b]?.name}${k > 1 ? 's' : ''}`);
     if ((state.resources[civId]?.influence ?? 0) < n.cost.influence) reasons.push(`Costs ${n.cost.influence} influence`);
-    return { node: n, isNext, available: reasons.length === 0, reasons, goals, adopted: foreign };
+    return { node: n, isNext, available: reasons.length === 0, reasons, goals, adopted: foreign, far: homelandDistance(n, capital) };
   });
+  if (at.opened) {
+    const kin = options.filter(o => o.isNext && o.far > 0).sort((a, b) => a.far - b.far), heir = (o) => o.node.heirOf?.includes(at.node?.name);
+    kin.forEach((o, i) => { if (o.far > NEAR_HOME && i >= FEWEST_KIN && !heir(o)) { o.isNext = o.available = false; o.reasons.push('Belongs to another part of the world'); } });
+  }
+  return options;
 }
 
 export function canTransform(state, civId, nodeId) {

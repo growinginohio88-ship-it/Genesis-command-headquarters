@@ -70,7 +70,7 @@ test('a campaign that opens in a later age evolves from that age, not from the B
   for (const [era, find] of [['bronze', n => n.power >= 4], ['iron', n => n.name.includes('Rom')], ['medieval', n => n.power >= 4], ['industrial', n => n.name === 'British Empire'], ['modern', n => n.name === 'United States']]) {
     const s = later(era, find), index = ERAS.findIndex(e => e.id === era), next = transformOptions(s.state, s.playerId).filter(o => o.isNext);
     assert.equal(pathPosition(s.state, s.playerId).tier, index, era);
-    assert.ok(next.length >= 4, `${era}: ${next.length} choices`);
+    assert.ok(next.length >= 3, `${era}: ${next.length} choices`);
     assert.deepEqual([...new Set(next.map(o => o.node.tier))], [index + 1], era);
   }
 });
@@ -93,4 +93,10 @@ test('one nation can walk the whole path through technology, law, government and
       assert.equal(st.civilizations[id].displayName, step.node.name);
     }
   }
+});
+
+test('a nation of history evolves into nations of its own part of the world, or into a what-if nation', () => {
+  const s = later('modern', n => n.name === 'United States'), next = transformOptions(s.state, s.playerId).filter(o => o.isNext).map(o => o.node.name);
+  assert.ok(next.includes('Sol Concordance (Americas)') && next.includes('Lunar Charter Republic'), next.join(', '));
+  assert.ok(!next.includes('Neo-Mongol Void-Horde') && !next.includes('Celestial Sino-Steppe Mandate'), next.join(', '));
 });

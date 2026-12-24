@@ -1,16 +1,36 @@
 # Honor of Empires — Current Status
 
-Last updated: 2026-12-22 — Alpha 1.1 acceptance fixes on a separate branch, not merged
-
-## Alpha 1.1 acceptance fixes (2026-12-22, branch only)
-
-- `hoe/alpha-1.1-acceptance-fixes` holds the CEO-approved fixes to the Alpha 1.1 candidate `7946e920`: real nation borders from the Bronze Age on, warfare that evolves with technology, one shared battlefield, flags over cities, victory measured from the start, and new campaign and nation pages. Details: `CHANGELOG/2026-12-22-alpha11-acceptance-fixes.md`.
-- Open decisions: map borders and US states (`honor-of-empires/docs/MAP_BORDER_REVIEW_2026-12-22.md`). No map shape was changed.
-- Not done: Android package, physical phone, listening to sounds.
+Last updated: 2026-12-23
 
 ## Canonical source
 
-Honor of Empires 1.1 is maintained on `main` under `honor-of-empires/`. Review and package this branch, not older work-order branches. The current web runtime, Capacitor Android project, build workflows, engineering records, art deliveries and acceptance materials are retained.
+**`hoe/alpha-1.1-master`, folder `honor-of-empires/`.** This is the only branch to review, build and continue. It contains the Alpha 1.1 candidate, the acceptance fixes, the art and command work, the battle art and the refinement of 2026-12-23. `main` holds the older Beta; merging into it needs the CEO's word.
+
+## What Alpha 1.1 holds
+
+- 814 territories, 50 American states, real borders for every start from the Bronze Age on.
+- Eight eras, each with its own warfare: sieges, bombardment, trenches, fronts, missiles, drones, orbital war. Each opens only with its technology.
+- Army, navy, air force and drones as four separate arms. Aircraft and drones never join an army. Every ship can carry troops.
+- National paths through technology, government, law and decision, both historical and what-if.
+- The British Isles campaign of about 1300: 50 provinces, taught step by step by the adviser.
+- A searchable encyclopedia, a first-turn briefing for later starts, and a marker that shows the nation's rank.
+
+Details: `CHANGELOG/2026-12-23-alpha11-master-refinement.md`. Measurements: `honor-of-empires/docs/evidence/2026-12-23-balance-and-pace.md`.
+
+## Not done
+
+| What | Who |
+| --- | --- |
+| Play the Android package on real phones, and listen to the sound | CEO |
+| Signing key as repository secrets | CEO |
+| Confirm where the pictures came from (`docs/IMAGE_REGISTER.md`) | CEO |
+| Open decisions: 80 extra nations, the Future age, feature freeze (`docs/CEO_DECISIONS.md`) | CEO |
+| Split `game_ui.js` and merge the older style sheets into one | Engineering, after the feature freeze |
+| Move the tests into `honor-of-empires/` | Engineering, after the feature freeze |
+
+# Earlier history
+
+Everything below was written for the older Beta on `main` and is kept as a record. Where it disagrees with the text above, the text above counts.
 
 ## Current Beta baseline (2026-12-08)
 

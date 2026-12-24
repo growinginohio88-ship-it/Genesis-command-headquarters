@@ -20,6 +20,8 @@ export const FICTIONAL_NATIONS = {
     F(5, 'Highland Workers’ Commune', 'clans', rule('vanguard_state', 'land_reform'), 'Red field with a gold star over a white mountain', '#a8322f', 'Shepherds and miners divide the estates and arm every village.'),
     F(6, 'Hydroelectric Republic', 'technocracy', rule('democratic_republic', 'public_sanitation'), 'Blue field with a white dam and a gold bolt', '#2f79a3', 'Dams in every gorge sell light to half a continent.'),
     F(6, 'National Redoubt', 'fortress', act('fortify_frontier', 'reserve_forces'), 'Grey field with a black fortress', '#676b73', 'A nation of bunkers, reservists and silence, that nobody dares to invade.'),
+    F(7, 'Summit Launch Confederacy', 'space_race', act('launch_campaign'), 'Blue field with a white peak and a gold star', '#3d5f94', 'Thin air makes cheap launches, so the mountain states share one launch range and one government.'),
+    F(7, 'Deep Vault Republic', 'fortress', law('planetary_census'), 'Black field with a gold key', '#5b6472', 'The archives of the whole world are kept under one range, and its citizens guard them.'),
   ],
   'Woodland People': [
     F(1, 'Sworn Forest Clans', 'fur_trade', law('kinship_arbitration'), 'Green field with a brown oak', '#4e7a45', 'Clans settle their quarrels by oath and arbitration, and march together when one is attacked.'),
@@ -33,6 +35,8 @@ export const FICTIONAL_NATIONS = {
     F(5, 'General Staff State', 'drill', rule('military_junta', 'mass_mobilisation'), 'Black field with a silver fir', '#454b50', 'The general staff outlasts the emperor and never gives the country back.'),
     F(6, 'Forest Republic', 'welfare', act('drain_marshes', 'forestry_rights'), 'Green field with a white tree', '#3c8a55', 'A country that harvests only what it plants grows rich more slowly, and for longer.'),
     F(6, 'Computing Union', 'technocracy', act('automation_drive'), 'Blue field with a silver circuit star', '#3c67b0', 'Its engineers automate the factories, then the ministries, and unemployment becomes a pension.'),
+    F(7, 'Living Cities Union', 'welfare', act('sea_walls'), 'White field with a green tree', '#4a8f5c', 'Cities are planted instead of built, and the coast is held by forests that drink the flood.'),
+    F(7, 'Commons of the Open Mind', 'scholars', rule('democratic_republic', 'neural_commons'), 'Purple field with a silver tree', '#6a5a9c', 'Knowledge is shared by everybody at once, and no office may be held in secret.'),
   ],
   'Plains People': [
     F(1, 'Open Steppe Herders', 'cattle', law('communal_granaries'), 'Blue field with a gold sun', '#4d88b5', 'Herders who own nothing that cannot be walked to the next pasture.'),
@@ -46,6 +50,8 @@ export const FICTIONAL_NATIONS = {
     F(5, 'Reformed Khanate', 'gunpowder', act('steelworks', 'martial_law'), 'Black field with a red horse', '#7b3034', 'The khan buys foundries and foreign officers, and the cavalry learns to ride in armoured cars.'),
     F(6, 'Continental Union', 'tolerance', rule('democratic_republic', 'federal_charter'), 'Blue field with a ring of gold stars', '#32559c', 'From ocean to ocean under a single charter, with one army and one market.'),
     F(6, 'Agrarian People’s League', 'peoples_war', rule('vanguard_state', 'collective_farms'), 'Red field with a gold wheat sheaf', '#b03a34', 'The cities are governed from the countryside, and nobody goes hungry.'),
+    F(7, 'Union of Orbital Farms', 'breadbasket', act('orbital_solar'), 'Green field with a gold sun', '#6f8f3a', 'Sunlight gathered in orbit runs the harvest, and the plains feed nine billion.'),
+    F(7, 'Lunar Charter Republic', 'pioneers', rule('democratic_republic', 'colonial_charter_offworld'), 'Black field with a silver moon', '#4c5b78', 'Settlers on the Moon keep their vote at home, and soon there are enough of them to matter.'),
   ],
   'Coastal People': [
     F(1, 'Fishing Coast League', 'first_villages', law('fishing_rights'), 'Blue field with a white wave', '#3f86a6', 'Villages share boats, salt and fishing grounds, and defend them together.'),
@@ -59,6 +65,8 @@ export const FICTIONAL_NATIONS = {
     F(5, 'Free Ports Federation', 'hansa', act('deep_water_ports', 'free_trade'), 'Orange field with a white anchor', '#c1702f', 'Harbour towns leave their nations to join each other.'),
     F(6, 'Ocean Treaty Alliance', 'superpower', act('naval_review', 'professional_army'), 'Blue field with a silver eagle over waves', '#30507a', 'Allied shores put their carriers under one command, and in time their governments too.'),
     F(6, 'Sea Wall Republic', 'canals', act('grand_harbour', 'public_sanitation'), 'Green field with a white ship', '#2f9189', 'Most of the country lies below the tide, and the water board is its oldest ministry.'),
+    F(7, 'Floating Cities League', 'thalassocracy', act('sea_walls'), 'Blue field with a white ship', '#2c7d9c', 'Harbours that could not be saved were set afloat, and found that they could trade anywhere.'),
+    F(7, 'Free Ports of Earth and Orbit', 'entrepot', act('launch_campaign'), 'White field with a blue anchor and a gold star', '#4378ad', 'Every cargo bound for orbit passes one quay, and pays for it.'),
   ],
   'Desert People': [
     F(1, 'Keepers of the Wells', 'law_code', law('irrigation_edicts'), 'Gold field with a blue ring', '#c29a45', 'Whoever holds the wells holds the desert, and they hold them all.'),
@@ -72,6 +80,8 @@ export const FICTIONAL_NATIONS = {
     F(5, 'Constitutional Emirates', 'tolerance', rule('constitutional_monarchy', 'bill_of_rights'), 'White field with a green crescent', '#4b8f6b', 'The emirs sign away half their power to keep the other half for good.'),
     F(6, 'Solar Republic of the Sands', 'clean_energy', rule('democratic_republic', 'mixed_economy'), 'Blue field with a gold sun', '#d09a2f', 'Oil money builds the mirror fields, so the country is still rich when the oil runs out.'),
     F(6, 'New Rivers Republic', 'breadbasket', act('clean_water', 'farm_subsidies'), 'Green field with a blue river', '#4c9c62', 'Desalted water runs inland by pipeline, and wheat grows where the maps say nothing.'),
+    F(7, 'Commonwealth of the Green Desert', 'clean_energy', rule('constitutional_monarchy', 'agro_dome_mandate'), 'Green field with a gold sun', '#8a9a3c', 'Domes and mirrors turn the emptiest land on Earth into its garden.'),
+    F(7, 'Red World Compact', 'pioneers', act('terraform_pilot'), 'Red field with a white star', '#a9502f', 'Those who already know how to live without water are the first to settle Mars.'),
   ],
   'Arctic People': [
     F(1, 'Winter Council Clans', 'civic_virtue', law('solar_festivals'), 'Black field with a white star', '#42526e', 'The dark months are for councils: marriages, hunting grounds and war are all settled before spring.'),
@@ -85,6 +95,8 @@ export const FICTIONAL_NATIONS = {
     F(5, 'Boreal Workers’ Union', 'peoples_war', rule('vanguard_state', 'public_sanitation'), 'Red field with a white snowflake', '#a93a3c', 'Loggers and whalers take the harbour, then the bank, then the palace.'),
     F(6, 'Northern Passage State', 'sound_toll', act('grand_harbour', 'global_trade_accord'), 'White field with a red anchor', '#b84a45', 'The ice opens, and the shortest road between the oceans has one owner.'),
     F(6, 'Geothermal Commonwealth', 'pioneers', act('electrification', 'mixed_economy'), 'Black field with an orange flame', '#c0622f', 'Greenhouses glow all winter over a country heated from below.'),
+    F(7, 'Union of the Open Pole', 'sound_toll', act('citizens_dividend'), 'White field with a blue ship', '#5a86a8', 'The ice road over the Pole is open all year, and every citizen has a share in its tolls.'),
+    F(7, 'Clean Power Commonwealth', 'technocracy', law('alignment_mandate'), 'Blue field with a silver bolt', '#48699a', 'Cold air and cheap power draw the world’s thinking machines north, and the law that governs them.'),
   ],
 };
 
