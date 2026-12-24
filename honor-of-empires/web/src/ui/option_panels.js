@@ -27,7 +27,7 @@ const button = (o, label, { probe, pending }, cls = '') => {
   return `<button class="act sm ${cls}" data-a="order" data-o='${esc(JSON.stringify(o))}' ${v === true ? '' : `disabled title="${esc(v)}"`}>${label}</button>`;
 };
 const whyNot = (o, { probe, pending }) => { if (queuedOrder(pending, o)) return ''; const v = probe ? probe(o) : true; return v === true ? '' : `<small class="why">${esc(v)}</small>`; };
-const pill = (o, ctx) => queuedOrder(ctx.pending, o) ? ' <span class="pill queued">END TURN</span>' : '';
+const pill = (o, ctx) => queuedOrder(ctx.pending, o) ? ' <span class="pill queued">ORDERED</span>' : '';
 
 /* ---------- the treasury ---------- */
 export function spendingPanelHtml(state, civId, ctx = {}) {
@@ -57,7 +57,7 @@ export function overtimeRowHtml(state, civId, tid, ctx = {}, place = '') {
   const it = state.production?.[tid]?.queue?.[0], price = overtimePrice(state, tid);
   if (!it || price == null || !knows(state, civId, OVERTIME.requires)) return '';
   const o = { type: 'rush_work', territoryId: tid, qid: it.qid };
-  return `<div class="row"><div class="main"><b>OVERTIME · ${esc(workName(it).toUpperCase())}${pill(o, ctx)}</b><span>${place ? `${esc(place)}. ` : ''}Finished when this turn ends.</span><span class="cost">${n(price)} gold</span>${whyNot(o, ctx)}</div>${button(o, 'HURRY', ctx)}${optionHelp('Overtime', 'Pay the workers to go on day and night. The first work in the queue is finished when the turn ends.', 'The more is left to build, the more it costs.')}</div>`;
+  return `<div class="row"><div class="main"><b>OVERTIME · ${esc(workName(it).toUpperCase())}${pill(o, ctx)}</b><span>${place ? `${esc(place)}. ` : ''}Finished with the next turn.</span><span class="cost">${n(price)} gold</span>${whyNot(o, ctx)}</div>${button(o, 'HURRY', ctx)}${optionHelp('Overtime', 'Pay the workers to go on day and night. The first work in the queue is finished with the next turn.', 'The more is left to build, the more it costs.')}</div>`;
 }
 /** One more turn of work on a wonder. */
 export function wonderOvertimeHtml(state, civId, wonderId, ctx = {}) {

@@ -213,7 +213,7 @@ export function treasuryPanelHtml(state, civId, { probe, pending = [] } = {}) {
     const changeable = rates.some(next => next !== rate && canSetTax(state, civId, kind, next) === true);
     const control = (queued
       ? `<button class="act sm slide-undo" data-a="cancel" data-id="${esc(queued.orderId)}">UNDO</button>` : '') + `<input type="range" min="0" max="${Math.max(0, ...rates.filter(next => canSetTax(state, civId, kind, next) === true))}" step="1" value="${queued ? queued.rate : rate}" aria-label="${esc(TAX_KINDS[kind].name)} rate" data-treasury-rate="${kind}" data-slide-text="" data-unit="%" ${changeable ? '' : 'disabled'}>`;
-    h += `<div class="row slide-row ${changeable ? '' : 'locked'}"><div class="main"><b>${esc(TAX_KINDS[kind].name.toUpperCase())} · ${queued ? `${rate}% → <output>${queued.rate}%</output> <span class="pill queued">END TURN</span>` : `<output>${rate}%</output>`}</b><small>${esc(text)}</small></div>${control}${optionHelp(TAX_KINDS[kind].name, text, can !== true && can, !changeable && can === true && canSetTax(state, civId, kind, 100))}</div>`;
+    h += `<div class="row slide-row ${changeable ? '' : 'locked'}"><div class="main"><b>${esc(TAX_KINDS[kind].name.toUpperCase())} · ${queued ? `${rate}% → <output>${queued.rate}%</output> <span class="pill queued">ORDERED</span>` : `<output>${rate}%</output>`}</b><small>${esc(text)}</small></div>${control}${optionHelp(TAX_KINDS[kind].name, text, can !== true && can, !changeable && can === true && canSetTax(state, civId, kind, 100))}</div>`;
   }
   h += `<div class="sec">EXEMPTIONS</div>`;
   for (const e of EXEMPTIONS) {

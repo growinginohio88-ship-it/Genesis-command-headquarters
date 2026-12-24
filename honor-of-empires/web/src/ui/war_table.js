@@ -81,7 +81,7 @@ function landCard(ui, x) {
   const now = free[0]?.tactic || '', body = select('plan', 'Order', Object.entries(LAND_PLANS).map(([id, v]) => [id, v.name]), m.plan)
     + (known.size > 1 ? select('tactic', 'Fight by', [['', 'Each its own way'], ...known], known.has(now) && free.every(a => a.tactic === now) ? now : '') : '') + slider('share', 'Send', `${m.share}%`, 25, 100, 25, m.share);
   const foot = p.reason || (p.attacks ? `${some(p.armies, 'army', 'armies')}: ${m.plan === 'raid' ? 'raid' : 'attack'} ${some(p.attacks, 'territory', 'territories')}${p.gather ? `, ${p.gather} gathering` : ''}.${p.tired ? ` ${p.tired} must rest.` : ''}` : p.gather ? `${some(p.gather, 'army', 'armies')} on the way.` : `${some(p.armies, 'army', 'armies')} will march.`);
-  return card('land', emblem(m.plan === 'raid' ? 'raid' : m.plan === 'march' ? 'attack' : 'defend', era), arms.fronts ? 'Free armies' : 'Armies', some(free.length, 'army', 'armies'), body, foot, button('land', WORD[era], p.orders.length > 0, p.reason));
+  return card('land', emblem(m.plan === 'raid' ? 'raid' : m.plan === 'march' ? 'attack' : 'defend', era), arms.fronts ? 'Armies' : 'Armies', some(free.length, 'army', 'armies'), body, foot, button('land', WORD[era], p.orders.length > 0, p.reason));
 }
 function frontCard(ui, x) {
   const { st, pid, m, foe, arms } = x, pw = frontPowers(st, pid), views = ui.frontViews || refreshFronts(ui), v = views.find(f => f.enemy === foe && !f.closing), era = st.civilizations[pid].eraId, name = pw.fronts ? 'The front' : 'Trench line';

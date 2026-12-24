@@ -7,7 +7,7 @@ import { NationalAdvisor, advisorLevel, normalizeAdvisor, milestoneFor } from '.
 import { storyFor, beginStory, storyBeat, storyOrder, storyDeed, storyNext, storyChoose } from '../sim/isles_story.js';
 import { effectFacts } from '../sim/succession.js';
 import { faceOf } from './government_hall.js';
-import { eraBannerArt } from './art.js';
+import { eraBannerArt, artUrl } from './art.js';
 import { emblem, engraved, EMBLEM_AGES } from './emblems.js';
 import { slip } from './action_show.js';
 import { geometry } from './map_view.js';
@@ -87,7 +87,7 @@ export class IslesGuide extends NationalAdvisor {
   }
   scene(b) {
     this.ui.setPlay(0); this.ui.playCue('decree', 'medieval'); const m = document.createElement('div'); m.className = 'modal court ig-scene'; m.dataset.era = 'medieval'; this.root.append(m); let picked = null;
-    const art = `--ct-art:url('${eraBannerArt('medieval')}')`;
+    const art = `--ct-art:url('${artUrl(eraBannerArt('medieval'))}')`;
     m.innerHTML = `<div class="ct" style="${art}"><header><small class="ig-year">AD ${b.year}</small><h2>${esc(b.title)}</h2><p>${esc(b.text)}</p></header><h3>What do you do?</h3><div class="ct-cards" data-n="${b.choices.length}">${b.choices.map(c => `<button class="ct-card way" data-scene="${c.i}">${engraved(c.fx?.ruler ? 'crown' : c.fx?.army || c.fx?.war ? 'swords' : c.fx?.ally || c.fx?.peace ? 'hands' : c.fx?.gold > 0 ? 'coins' : c.fx?.influence > 0 ? 'scroll' : 'hold', 'medieval')}<b>${esc(c.label)}</b><small>${esc(c.text)}</small>${chips(sceneFacts(c.fx))}</button>`).join('')}</div></div>`;
     m.addEventListener('click', e => {
       const c = e.target.closest('[data-scene]'); if (c && !picked) { const i = Number(c.dataset.scene); picked = b.choices.find(x => x.i === i); const r = this.commit(d => storyChoose(d, i)); if (!r?.ok) { picked = null; this.ui.toast(r?.reason || 'Not possible now.', true); return; }
@@ -102,7 +102,7 @@ export class IslesGuide extends NationalAdvisor {
 export function showWrittenHistory(ui, done = () => showBeyond(ui)) {
   const p = ui.st.story?.path || []; if (!p.length) { done(); return; } const turned = p.filter(x => !x.history).length;
   const m = document.createElement('div'); m.className = 'modal court ig-scene'; m.dataset.era = 'medieval'; ui.root.append(m);
-  m.innerHTML = `<div class="ct ig-result" style="--ct-art:url('${eraBannerArt('medieval')}')"><header><h2>The History You Wrote</h2><p>${turned ? `You turned from the old road ${turned === 1 ? 'once' : turned + ' times'}.` : 'You walked the old road to the end.'}</p></header><ol class="ig-path">${p.map(x => `<li class="${x.history ? '' : 'new'}"><small>${x.year}</small><b>${esc(x.title)}</b><span>${esc(x.choice)}</span></li>`).join('')}</ol><button class="act primary" data-go>WHAT LIES BEYOND</button></div>`;
+  m.innerHTML = `<div class="ct ig-result" style="--ct-art:url('${artUrl(eraBannerArt('medieval'))}')"><header><h2>The History You Wrote</h2><p>${turned ? `You turned from the old road ${turned === 1 ? 'once' : turned + ' times'}.` : 'You walked the old road to the end.'}</p></header><ol class="ig-path">${p.map(x => `<li class="${x.history ? '' : 'new'}"><small>${x.year}</small><b>${esc(x.title)}</b><span>${esc(x.choice)}</span></li>`).join('')}</ol><button class="act primary" data-go>WHAT LIES BEYOND</button></div>`;
   m.addEventListener('click', e => { if (e.target.closest('[data-go]')) { m.remove(); done(); } });
 }
 const AGE_LINES = { ancient: 'A fire, forty people, and a river nobody has named yet.', bronze: 'The first walls. The first kings. The first tax collectors.', iron: 'Legions, roads, and maps that end in a drawing of a lion.', medieval: 'You have seen a small corner of this one.', renaissance: 'Gunpowder, painters, and ships that do not come back for two years.', industrial: 'Railways, trenches and smoke. Everything becomes faster, including war.', modern: 'Jets, drones and satellites. One red button, and a great many reasons.', future: 'Orbit. Mars. A light on a hill that is no longer on Earth.' };
@@ -112,8 +112,8 @@ export function showBeyond(ui) {
   ui.setPlay(0); const m = document.createElement('div'); m.className = 'modal ig-beyond'; ui.root.append(m); let at = -1, timer = 0;
   const step = () => {
     clearTimeout(timer); at++; const era = EMBLEM_AGES[at];
-    if (!era) { m.innerHTML = `<div class="ib last" style="--ib:url('${eraBannerArt('future')}')"><div><h2>One World. Eight Ages.</h2><p class="ib-facts"><span><b>814</b> provinces</span><span><b>8</b> ages</span><span><b>18</b> governments</span><span><b>6,500</b> years</span></p><p>These islands were fifty-five of them. Everything you learned here works there.</p><div class="ib-go"><button class="act" data-stay>STAY IN THE ISLES</button><button class="act primary" data-world>BEGIN A NEW WORLD</button></div></div></div>`; return; }
-    m.innerHTML = `<div class="ib" style="--ib:url('${eraBannerArt(era)}')"><div><small>${at + 1} / 8</small><h2>${esc(ERA_BY_ID[era].name.replace(/ & World Wars/, ''))}</h2><p>${AGE_LINES[era]}</p><span class="ib-marks">${AGE_MARKS[era].map(k => engraved(k, era)).join('')}</span></div></div>`; ui.playCue('era', era); timer = setTimeout(step, 5200);
+    if (!era) { m.innerHTML = `<div class="ib last" style="--ib:url('${artUrl(eraBannerArt('future'))}')"><div><h2>One World. Eight Ages.</h2><p class="ib-facts"><span><b>814</b> provinces</span><span><b>8</b> ages</span><span><b>18</b> governments</span><span><b>6,500</b> years</span></p><p>These islands were fifty-five of them. Everything you learned here works there.</p><div class="ib-go"><button class="act" data-stay>STAY IN THE ISLES</button><button class="act primary" data-world>BEGIN A NEW WORLD</button></div></div></div>`; return; }
+    m.innerHTML = `<div class="ib" style="--ib:url('${artUrl(eraBannerArt(era))}')"><div><small>${at + 1} / 8</small><h2>${esc(ERA_BY_ID[era].name.replace(/ & World Wars/, ''))}</h2><p>${AGE_LINES[era]}</p><span class="ib-marks">${AGE_MARKS[era].map(k => engraved(k, era)).join('')}</span></div></div>`; ui.playCue('era', era); timer = setTimeout(step, 5200);
   };
   m.addEventListener('click', e => { if (e.target.closest('[data-stay]')) { m.remove(); return; } if (e.target.closest('[data-world]')) { try { sessionStorage.setItem(CAMPAIGN_KEY, JSON.stringify({ campaign: 'world', open: 'panel-new' })); } catch { /* the menu opens instead */ } Promise.resolve(ui.saveRepository?.saveAutosave?.(ui.s)).finally(() => location.reload()); return; } if (EMBLEM_AGES[at]) step(); });
   step();

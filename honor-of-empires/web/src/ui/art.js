@@ -841,3 +841,6 @@ function phase6Flag(id){
  default:return '';
  }
 }
+
+/** A picture path that also holds inside a style variable: those are read from the stylesheet's folder, not the page's. */
+export const artUrl = p => { try { return new URL(p, document.baseURI).href; } catch { return p; } };

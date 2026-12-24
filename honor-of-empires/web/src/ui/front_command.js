@@ -18,6 +18,8 @@ import { frontPowers, plannedFronts, frontOutlook, frontCandidates, frontEditOrd
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const men = (n) => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}m` : n >= 1000 ? `${+(n / 1000).toFixed(1)}k` : String(Math.round(n));
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+/** the same arrows the map draws: a held line, ground given, a broad blow, a narrow thrust */
+const STANCE_MARK = { hold: 'M2 2h24v3H2zM4 7h4v5H4zM12 7h4v5h-4zM20 7h4v5h-4z', fallback: 'M13 1v4h13v4H13v4L2 7z', advance: 'M2 3h12V0l12 7-12 7v-3H2z', spearhead: 'M2 6h13L11 1l15 6-15 6 4-5H2z' };
 export const STANCE_LABEL = { hold: 'HOLD', fallback: 'FALL BACK', advance: 'ADVANCE', spearhead: 'SPEARHEAD' };
 const STANCE_HELP = {
   hold: 'Spread along the border, most where the enemy masses. With an objective set, the staff plan grows every turn.',
@@ -69,7 +71,7 @@ export function frontControls(ui, v, attr) {
   const stances = pw.fronts ? ['hold', 'fallback', ...(pw.advance ? ['advance'] : []), ...(pw.spearhead ? ['spearhead'] : [])] : [];
   const goal = o.objectiveId ? placeOf(st, o.objectiveId) : 'none';
   const tool = (action, label, value) => `<button class="front-tool" ${attr(action)}><b>${label}</b><span>${esc(value)}</span></button>`;
-  return (stances.length ? `<div class="front-stances" role="group" aria-label="Orders">${stances.map(s => `<button class="front-stance ${s} ${v.stance === s ? 'on' : ''}" aria-pressed="${v.stance === s}" title="${esc(STANCE_HELP[s])}" ${attr('stance:' + s)}>${STANCE_LABEL[s]}</button>`).join('')}</div>` : '')
+  return (stances.length ? `<div class="front-stances" role="group" aria-label="Orders">${stances.map(s => `<button class="front-stance ${s} ${v.stance === s ? 'on' : ''}" aria-pressed="${v.stance === s}" title="${esc(STANCE_HELP[s])}" ${attr('stance:' + s)}><svg viewBox="0 0 28 14" aria-hidden="true"><path d="${STANCE_MARK[s]}"/></svg>${STANCE_LABEL[s]}</button>`).join('')}</div>` : '')
     + `<div class="front-tools">${pw.objective ? tool('objective', 'OBJECTIVE', goal) : ''}${tool('armies', 'ARMIES', String(v.armies.length))}${worksKnown(st, v.owner).length ? tool('defences', 'DEFENCES', worksText(st, o.line)) : ''}${v.isNew || v.trenchLine ? '' : tool('officer', 'OFFICER', frontCommander(st, st.fronts[v.id])?.name || 'vacant')}${v.closing ? tool('undo', 'KEEP', 'undo') : tool('disband', v.isNew ? 'CANCEL' : 'DISBAND', v.isNew ? 'undo' : v.trenchLine ? 'line' : 'group')}</div>`;
 }
 const worksKnown = (st, pid) => FRONT_WORKS.filter(id => knows(st, pid, FIELD_WORK_BY_ID[id].requires));

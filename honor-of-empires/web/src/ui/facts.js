@@ -24,6 +24,29 @@ export function dressFacts(root, era) {
 }
 export function watchFacts(root, eraOf) {
   if (typeof MutationObserver === 'undefined' || !root?.isConnected) return null;
-  const seen = new MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1 && !n.classList.contains('fact')) dressFacts(n, eraOf()); });
-  seen.observe(root, { childList: true, subtree: true }); dressFacts(root, eraOf()); return seen;
+  const seen = new MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1 && !n.classList.contains('fact')) { dressFacts(n, eraOf()); dressSigns(n); } });
+  seen.observe(root, { childList: true, subtree: true }); dressFacts(root, eraOf()); dressSigns(root); return seen;
+}
+
+/* A gain reads green and a loss red wherever a rule states its effect: "+12% food, −3 stability". For what it is better to
+   have less of (upkeep, unrest, prices), fewer is the gain. */
+const LESS_IS_BETTER = /^\s*(?:\S+\s){0,2}?(?:upkeep|cost|costs|price|prices|unrest|corruption|inflation|attrition|casualt|losses|tension|loan|debt|resistance)/i;
+const SIGNED = /([+\u2212-]\s?\d[\d,.]*(?:%|k\b)?)/;
+const PLACES = '.phase102-law-card .main>span, .row .main>span, .row .main>small, p.note, .pick-row span';
+export function dressSigns(root) {
+  if (root?.nodeType !== 1 || root.closest('.council,.cc,.tech-tree,.techpanel,.newspaper,[data-plain]')) return;
+  for (const el of [...(root.matches?.(PLACES) ? [root] : []), ...root.querySelectorAll(PLACES)]) {
+    if (el.dataset.signs || el.closest('.council,.cc,.tech-tree,.techpanel,.newspaper,[data-plain]')) continue; el.dataset.signs = '1';
+    for (const node of [...el.childNodes]) {
+      if (node.nodeType !== 3 || !SIGNED.test(node.data)) continue;
+      const parts = node.data.split(new RegExp(SIGNED, 'g')), out = document.createDocumentFragment();
+      parts.forEach((part, i) => {
+        const before = parts[i - 1] || '';
+        if (i % 2 === 0 || /[\w\d]$/.test(before)) { if (part) out.append(part); return; }
+        const up = part[0] === '+', better = LESS_IS_BETTER.test(parts[i + 1] || '') ? !up : up, b = document.createElement('b');
+        b.className = better ? 'sg-up' : 'sg-dn'; b.textContent = part; out.append(b);
+      });
+      node.replaceWith(out);
+    }
+  }
 }
