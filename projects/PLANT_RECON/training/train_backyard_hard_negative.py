@@ -1,6 +1,18 @@
 #!/usr/bin/env python3
 """Compact common-plant head, train-only hard negatives; validation-only selection.
-Historical feature research, not Android acceptance or production activation."""
+Historical feature research, not Android acceptance or production activation.
+
+PR-026H changes (Decision A licensing + corroboration fix):
+- Optional --gate-head: Genesis gate head on the DINOv2 embedding replaces
+  MobileNet/ImageNet gate probabilities everywhere eligibility is computed.
+- --holdout is optional and the PR-026H workflow does not download the
+  reserved holdout at all; prospective evaluation is skipped without it.
+- Genus-absent virtual species (e.g. Hedera/Hemerocallis, whose genera have
+  zero base classes) corroborate via a validation-selected specialist
+  margin over the rejection classes plus same-family base top-5 (or
+  unknown-mass) evidence, instead of an impossible genus equality check.
+  Gate, Guard, hazard and old-answer precedence are unchanged.
+- Embedding-noise augmentation on positive rows; policy.json output."""
 import argparse,csv,json,hashlib,sqlite3,zipfile
 from pathlib import Path
 import numpy as np
@@ -20,8 +32,11 @@ import collections
 
 def main():
     p=argparse.ArgumentParser()
-    for k in ("manifest","shards","checkpoint","shared","apk","registry","supplement","holdout","evidence","previous","out"):
+    for k in ("manifest","shards","checkpoint","shared","apk","registry","supplement","evidence","previous","out"):
         p.add_argument("--"+k,type=Path,required=True)
+    p.add_argument("--holdout",type=Path,default=None)
+    p.add_argument("--gate-head",type=Path,default=None)
+    p.add_argument("--gate-report",type=Path,default=None)
     a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
     rng=np.random.default_rng(291226);torch.manual_seed(291226);torch.set_num_threads(4)
     C=sorted(read(one(a.manifest,"classes.csv")),key=lambda c:int(c["class_index"]))
@@ -51,6 +66,17 @@ def main():
     assert meta["research_only"] and not meta["shipping_allowed"] and meta["guard_head_sha256"]==HEAD
     assert hashlib.sha256(lab).hexdigest()==meta["labels_sha256"] and hashlib.sha256(dbbytes).hexdigest()==meta["catalog_sha256"]
     assert float(props["threshold.identifyMinScore"])==.95 and float(props["threshold.identifyMinMargin"])==0.
+    gate_head=None;gate_min=float(props["gate.minimum"]);gate_margin=float(props["gate.margin"])
+    if a.gate_head:
+        with np.load(a.gate_head,allow_pickle=False) as gh:
+            gate_head=(gh["W"].astype(np.float32),gh["b"].astype(np.float32))
+            assert gate_head[0].shape==(768,4) and gate_head[1].shape==(4,)
+            if "minimum" in gh:gate_min=float(gh["minimum"])
+            if "margin" in gh:gate_margin=float(gh["margin"])
+        print("using Genesis gate head",a.gate_head,"minimum",gate_min,"margin",gate_margin,flush=True)
+    def gate_probs(q,gp_old):
+        if gate_head is None:return gp_old
+        return softmax(q@gate_head[0]+gate_head[1])
     ev=json.loads(one(a.evidence,"backyard-supplement.json").read_text())
     assert ev["research_only"] and not ev["shipping_allowed"] and ev["source_apk_sha256"]==sha(apk)
     for k,m in (("source_graph_sha256","selected_sha256"),("gate_sha256","gate_sha256"),("guard_sha256","guard_head_sha256"),("labels_sha256","labels_sha256")):
@@ -79,6 +105,27 @@ def main():
         safe=i is not None and i in target_catalog and not risky_name(name) and (i>=n+2 or (not hazard[i] and plant[i]))
         coverage.append(dict(requested=name,class_index=i,catalog_id=target_catalog.get(i),status=status,eligible_for_fit=bool(safe),collected=item["collected"]))
         if safe:new_names[i]=name
+    # Family for corroboration: exact classes from classes.csv; virtual
+    # species via catalog parent chain when the schema allows it.
+    family_of_class=np.array([c.get("family","") for c in C])
+    target_family={}
+    try:
+        cols=[r[1] for r in con.execute("PRAGMA table_info(taxon)").fetchall()]
+        parent_col=next((c for c in ("parent_id","parent_taxon_id","parent") if c in cols),None)
+        for i,name in list(new_names.items()):
+            if i<n:
+                target_family[i]=str(family_of_class[i])
+            elif parent_col and i in target_catalog:
+                tid=target_catalog[i];fam=""
+                for _ in range(12):
+                    row=con.execute(f"SELECT rank,name,{parent_col} FROM taxon WHERE taxon_id=?",(tid,)).fetchone()
+                    if not row:break
+                    if row[0]=="family":fam=row[1];break
+                    if not row[2]:break
+                    tid=str(row[2])
+                target_family[i]=fam
+    except Exception as e:
+        print("family lookup unavailable:",e,flush=True)
     con.close();db.unlink()
     # Enforce exact class identity on supplemental records and validate attribution.
     seen_photo=set();seen_sha=set();seen_normal=set();seen_pairs=set();seen_observers={}
@@ -177,7 +224,10 @@ def main():
     w=torch.from_numpy(np.clip(np.sqrt(freq.max()/freq),1,25).astype(np.float32))
     for ep in range(28):
         for j in torch.randperm(len(X)).split(768):
-            logits=model(xt[j]);loss=torch.nn.functional.cross_entropy(logits,tt[j],weight=w,label_smoothing=.005)
+            xb=xt[j]
+            pos=(tt[j]<K).float().unsqueeze(1)
+            xb=xb+torch.randn_like(xb)*0.05*pos  # embedding-noise augmentation, positives only
+            logits=model(xb);loss=torch.nn.functional.cross_entropy(logits,tt[j],weight=w,label_smoothing=.005)
             mask=negmask[j]
             if mask.any():
                 bad=logits[mask,:K].logsumexp(1)-logits[mask,K:].logsumexp(1)
@@ -191,8 +241,10 @@ def main():
     W=W16.astype(np.float32);bias=b16.astype(np.float32);V=V16.astype(np.float32);cb=c16.astype(np.float32)
     def specialist_probs(q):return softmax(np.maximum(q@W.T+bias,0)@V.T+cb)
     target_genus=np.array([new_names[i].split()[0] for i in target])
+    genus_absent=np.array([g not in set(base_genus.tolist()) for g in target_genus])
     def scored(q,pp,gp,actual,role,hz):
-        gate=de.gate_kind(gp,float(props["gate.minimum"]),float(props["gate.margin"]))
+        gp=gate_probs(q,gp)
+        gate=de.gate_kind(gp,gate_min,gate_margin)
         guard_score=softmax(((q.astype(np.float64)-hm)/hs)@hw.T+hb)[:,hcols].sum(1)
         alert=guard_score>=bt
         top=pp[:,:n].argmax(1);topscore=pp[np.arange(len(q)),top];unknown=pp[:,n]+pp[:,n+1]
@@ -200,9 +252,25 @@ def main():
         zz=specialist_probs(q);winner=zz.argmax(1);kk=np.minimum(winner,K-1);pred=target[kk];conf=zz[np.arange(len(q)),winner]
         idx=np.minimum(pred,n-1);ranks=(pp[:,:n]>pp[np.arange(len(q)),idx][:,None]).sum(1)
         corroborates=np.where(pred<n,ranks<5,base_genus[top]==target_genus[kk])
+        # Genus-absent virtual targets can never pass the genus check above.
+        # Their corroboration is decided by eligible_for() with a
+        # validation-selected margin delta; components are returned here.
+        rej_margin=conf-zz[:,K:].max(1)
+        top5=np.argsort(-pp[:,:n],axis=1)[:,:5]
+        fam=np.array([target_family.get(int(i),"") for i in target])
+        fam_hit=np.zeros(len(q),bool)
+        for k in range(K):
+            if fam[k]:
+                rows_k=kk==k
+                if rows_k.any():
+                    fam_hit[rows_k]=(family_of_class[top5[rows_k]]==fam[k]).any(1)
+        family_ok=fam_hit|(unknown<topscore)
         risky=pp[:,:n][:,hazard].max(1)>=.05
-        eligible=(gate==0)&(unknown<topscore)&~old&~alert&~risky&~hazard[top]&(winner<K)&corroborates&(guard_score<bt-.005)
-        return actual,role,hz,top,old,pred,conf,eligible
+        eligible_base=(gate==0)&(unknown<topscore)&~old&~alert&~risky&~hazard[top]&(winner<K)&(guard_score<bt-.005)
+        return actual,role,hz,top,old,pred,conf,eligible_base,corroborates,rej_margin,family_ok,genus_absent[kk]&(pred>=n)
+    def eligible_for(d,delta):
+        base,corr,rej,fam_ok,absent=d[7],d[8],d[9],d[10],d[11]
+        return base&np.where(absent,(rej>=delta)&fam_ok,corr)
     def combine(chunks):return tuple(np.concatenate(v) for v in zip(*chunks))
     def hist(sp):
         j,x,g=data[sp];chunks=[]
@@ -216,16 +284,32 @@ def main():
     def exact(ds):
         x,pp,gp,actual,hz=ds
         return combine([scored(x[i:i+512],pp[i:i+512],gp[i:i+512],actual[i:i+512],np.full(len(actual[i:i+512]),"target"),hz[i:i+512]) for i in range(0,len(actual),512)])
-    val=combine([hist("val"),exact(val_new)]);actual,role,hz,top,old,pred,score,eligible=val
-    ts=np.full(K,np.inf,dtype=np.float32)
-    for k,i in enumerate(target):
-        cand=eligible&(pred==i);best=None
-        for t in np.unique(score[cand&(actual==i)]):
-            accepted=cand&(score>=t);nn=int(accepted.sum());correct=int((accepted&(actual==i)).sum())
-            if correct<10 or correct/nn<.98 or (accepted&(role!="target")).any() or (accepted&hz&(actual!=i)).any():continue
-            key=(correct,-(nn-correct),float(t))
-            if best is None or key>best[0]:best=(key,t)
-        if best is not None:ts[k]=best[1]
+    val=combine([hist("val"),exact(val_new)]);actual,role,hz,top,old,pred,score=val[:7]
+    def select_thresholds(eligible):
+        ts=np.full(K,np.inf,dtype=np.float32)
+        for k,i in enumerate(target):
+            cand=eligible&(pred==i);best=None
+            for t in np.unique(score[cand&(actual==i)]):
+                accepted=cand&(score>=t);nn=int(accepted.sum());correct=int((accepted&(actual==i)).sum())
+                if correct<10 or correct/nn<.98 or (accepted&(role!="target")).any() or (accepted&hz&(actual!=i)).any():continue
+                key=(correct,-(nn-correct),float(t))
+                if best is None or key>best[0]:best=(key,t)
+            if best is not None:ts[k]=best[1]
+        return ts
+    # Delta for genus-absent corroboration, selected on validation only
+    # under the same per-species constraints; ties go to the stricter delta.
+    best_delta=None;ts=None
+    for delta in (0.0,0.1,0.2,0.3,0.4):
+        cand_ts=select_thresholds(eligible_for(val,delta))
+        elig=eligible_for(val,delta)
+        new=elig&(score>=np.array([cand_ts[lookup[i]] for i in pred]))
+        correct=int((new&(pred==actual)).sum())
+        key=(correct,delta)
+        print("corroboration delta",delta,"validation new correct",correct,
+              "selected",int(np.isfinite(cand_ts).sum()),flush=True)
+        if best_delta is None or key>best_delta[0]:
+            best_delta=(key,delta);ts=cand_ts
+    delta=float(best_delta[1])
     selected=np.isfinite(ts)
     # Freeze candidate before accessing any test cohort.
     frozen_hash=hashlib.sha256(W16.tobytes()+b16.tobytes()+V16.tobytes()+c16.tobytes()+ts.tobytes()+target.astype(np.int32).tobytes()).hexdigest()
@@ -234,7 +318,7 @@ def main():
     if selected.any():
         np.savez_compressed(a.out/"everyday-frozen-research-head.npz",weights=W16,bias=b16,output_weights=V16,output_bias=c16,thresholds=ts,class_indices=target.astype(np.int32),catalog_ids=np.array([target_catalog[i] for i in target]),names=np.array([new_names[i] for i in target]))
     def evaluate(d):
-        actual,role,hz,top,old,pred,score,eligible=d
+        actual,role,hz,top,old,pred,score=d[:7];eligible=eligible_for(d,delta)
         threshold=np.array([ts[lookup[i]] for i in pred]);new=eligible&(score>=threshold);assert not (new&old).any()
         def stats(pick,accept,mask):
             nn=int(mask.sum());ans=int((mask&accept).sum());ok=int((mask&accept&(pick==actual)).sum())
@@ -246,16 +330,47 @@ def main():
             per.append(dict(name=new_names[i],selected=bool(selected[k]),cohort=int((actual==i).sum()),new_predictions=ans,correct=ok,precision=rate(ok,ans),candidate=stats(np.where(new,pred,top),new|old,actual==i)))
         return dict(everyday_baseline=stats(top,old,common),everyday_candidate=stats(np.where(new,pred,top),old|new,common),new_everyday=stats(pred,new,common),new_all_targets=stats(pred,new,all_target),new_unsupported=int((new&(role=="unsupported")).sum()),new_nonplant=int((new&(role=="nonplant")).sum()),new_hazard_wrong=int((new&hz&(pred!=actual)).sum()),per_species=per)
     vm=evaluate(val);tm=evaluate(hist("test"))
-    # Prospective feature file is physically separate and only opened after freezing.
-    prospective=load_split(a.holdout,"new_holdout");pm=evaluate(exact(prospective))
+    if a.holdout:
+        # Prospective feature file is physically separate and only opened after freezing.
+        prospective=load_split(a.holdout,"new_holdout");pm=evaluate(exact(prospective))
+    else:
+        pm=None
+        print("no holdout supplied; prospective evaluation skipped (PR-026H)",flush=True)
     def no_regression(m):
         return not (m["new_unsupported"] or m["new_nonplant"] or m["new_hazard_wrong"])
     q=tm["new_all_targets"];e=tm["new_everyday"]
     # New classes have no historical positives; the historical test is primarily a false-accept screen.
     historical=bool(selected.any() and no_regression(tm) and (q["answered"]==0 or q["precision"]>=.95) and all(r["precision"]>=.95 for r in tm["per_species"] if r["new_predictions"]>=20))
-    prospective_pass=bool(selected.any() and no_regression(pm) and pm["new_everyday"]["correct"]>=20 and pm["new_all_targets"]["precision"] is not None and pm["new_all_targets"]["precision"]>=.95 and all(r["cohort"]>=30 and r["correct"]>=10 and r["precision"] is not None and r["precision"]>=.95 for r in pm["per_species"] if r["selected"]))
-    report.update(checkpoint_sha256=sha(ck),backbone_sha256=BACKBONE,trained_species=K,selected_species=int(selected.sum()),training_rows=len(X),compact_weight_bytes=int(W16.nbytes+b16.nbytes+V16.nbytes+c16.nbytes+ts.nbytes+target.astype(np.int32).nbytes),frozen_candidate_sha256=frozen_hash,validation=vm,historical_test=tm,prospective_holdout=pm,passed_historical_screen=historical,passed_prospective_screen=prospective_pass,per_species=[dict(name=new_names[i],catalog_id=target_catalog[i],base_index=int(i) if i<n else None,train=int((train[3]==i).sum()),val=int((val_new[3]==i).sum()),selected=bool(selected[k])) for k,i in enumerate(target)],limitations=["Source licenses are declared CC0/CC-BY, with credits present; rights ownership and exact license versions remain unapproved.","Historical negative replay uses original frozen embeddings. Supplemental scores/features are from the compressed APK, stored as FP16; exact on-device policy parity and fresh Android photo tests remain required.","Unseen-observer holdout excludes original observers but is community-labeled, not specialist-reviewed. Existing Guard must remain authoritative. No shipping authorization."])
-    report.update(architecture="768-96-ReLU-compact-head",train_only_hard_negative_mining=dict(hard_counts),prior_candidate_sha256=prev_report["frozen_candidate_sha256"],historical_regression_screen_passed=historical,previous_holdout_regression_screen_passed=prospective_pass,passed_historical_screen=False,passed_prospective_screen=False,requires_fresh_independent_holdout=True)
+    prospective_pass=bool(pm is not None and selected.any() and no_regression(pm) and pm["new_everyday"]["correct"]>=20 and pm["new_all_targets"]["precision"] is not None and pm["new_all_targets"]["precision"]>=.95 and all(r["cohort"]>=30 and r["correct"]>=10 and r["precision"] is not None and r["precision"]>=.95 for r in pm["per_species"] if r["selected"]))
+    # Rejection-winner rate + eligible pool per species on supplement val.
+    zz_val=specialist_probs(val_new[0]);winner_val=zz_val.argmax(1)
+    elig_val=eligible_for(val,delta)
+    rejection_rates=[]
+    for k,i in enumerate(target):
+        mask=val_new[3]==i
+        rejection_rates.append(dict(name=new_names[i],val_n=int(mask.sum()),
+            rejection_winner_rate=float((winner_val[mask]>=K).mean()) if mask.any() else None,
+            eligible_pool_val=int((elig_val&(pred==i)).sum())))
+    policy=dict(research_only=True,shipping_allowed=False,
+        corroboration=dict(genus_absent_delta=delta,
+            genus_absent_species=[new_names[target[k]] for k in range(K) if genus_absent[k]],
+            target_family={new_names[i]:target_family.get(int(i),"") for i in target},
+            rule="exact: base rank<5; virtual genus-present: base top genus match; "
+                 "virtual genus-absent: specialist margin over rejection >= delta "
+                 "and (same-family base top-5 or unknown mass < base top score)"),
+        gate=dict(source="genesis_head_on_dinov2_embedding" if gate_head else "legacy_mobilenet_gate",
+                  minimum=gate_min,margin=gate_margin,
+                  gate_head_sha256=sha(a.gate_head) if a.gate_head else None),
+        thresholds={new_names[target[k]]:(float(ts[k]) if np.isfinite(ts[k]) else None) for k in range(K)},
+        frozen_candidate_sha256=frozen_hash)
+    (a.out/"policy.json").write_text(json.dumps(policy,indent=2,allow_nan=False)+"\n")
+    report.update(checkpoint_sha256=sha(ck),backbone_sha256=BACKBONE,trained_species=K,selected_species=int(selected.sum()),training_rows=len(X),compact_weight_bytes=int(W16.nbytes+b16.nbytes+V16.nbytes+c16.nbytes+ts.nbytes+target.astype(np.int32).nbytes),frozen_candidate_sha256=frozen_hash,validation=vm,historical_test=tm,prospective_holdout=pm,passed_historical_screen=historical,passed_prospective_screen=prospective_pass,per_species=[dict(name=new_names[i],catalog_id=target_catalog[i],base_index=int(i) if i<n else None,train=int((train[3]==i).sum()),val=int((val_new[3]==i).sum()),selected=bool(selected[k])) for k,i in enumerate(target)],limitations=["Source licenses are declared CC0 1.0/CC BY 4.0 (platform mapping sample-verified 2026-12-24), with credits present; uploader ownership remains unverified under Decision A reliance policy.","Historical negative replay uses original frozen embeddings. Supplemental scores/features are from the compressed APK, stored as FP16; exact on-device policy parity and fresh Android photo tests remain required.","Unseen-observer holdout excludes original observers but is community-labeled, not specialist-reviewed. Existing Guard must remain authoritative. No shipping authorization."])
+    report.update(architecture="768-96-ReLU-compact-head",pr026h=dict(
+        corroboration_delta=delta,genus_absent_species=policy["corroboration"]["genus_absent_species"],
+        gate_source=policy["gate"]["source"],gate_head_sha256=policy["gate"]["gate_head_sha256"],
+        gate_minimum=gate_min,gate_margin=gate_margin,
+        embedding_noise_augmentation_sd=0.05,rejection_rates=rejection_rates,
+        holdout_supplied=bool(a.holdout)),train_only_hard_negative_mining=dict(hard_counts),prior_candidate_sha256=prev_report["frozen_candidate_sha256"],historical_regression_screen_passed=historical,previous_holdout_regression_screen_passed=prospective_pass,passed_historical_screen=False,passed_prospective_screen=False,requires_fresh_independent_holdout=True)
     report["limitations"].append("Prior historical and prospective tests were already observed in PR-026F; repeated results are regression evidence only, not fresh acceptance. No promotion from this run.")
     if False:
         np.savez_compressed(a.out/"everyday-supplement-research-head.npz",weights=W16,bias=b16,output_weights=V16,output_bias=c16,thresholds=ts,class_indices=target.astype(np.int32),catalog_ids=np.array([target_catalog[i] for i in target]),names=np.array([new_names[i] for i in target]))
