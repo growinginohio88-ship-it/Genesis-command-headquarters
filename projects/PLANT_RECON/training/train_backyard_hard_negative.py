@@ -316,7 +316,9 @@ def main():
         family_ok=fam_hit|(unknown<topscore)
         risky=pp[:,:n][:,hazard].max(1)>=.05
         eligible_base=(gate==0)&(unknown<topscore)&~old&~alert&~risky&~hazard[top]&(winner<K)&(guard_score<bt-.005)
-        return actual,role,hz,top,old,pred,conf,eligible_base,corroborates,rej_margin,family_ok,genus_absent[kk]&(pred>=n)
+        return (actual,role,hz,top,old,pred,conf,eligible_base,corroborates,rej_margin,family_ok,
+                genus_absent[kk]&(pred>=n),gate,alert,risky,winner<K,unknown<topscore,hazard[top],
+                guard_score<bt-.005)
     def eligible_for(d,delta):
         base,corr,rej,fam_ok,absent=d[7],d[8],d[9],d[10],d[11]
         return base&np.where(absent,(rej>=delta)&fam_ok,corr)
@@ -435,6 +437,27 @@ def main():
         rejection_rates.append(dict(name=new_names[i],val_n=int(mask.sum()),
             rejection_winner_rate=float((winner_val[mask]>=K).mean()) if mask.any() else None,
             eligible_pool_val=int((elig_val&(pred==i)).sum())))
+    # Per-species abstention funnel on validation rows of each target:
+    # sequential first-failure stage so the binding constraint is visible.
+    gate_v,alert_v,risky_v,winner_ok_v,unknown_ok_v,hazard_top_v,guard_ok_v=val[12:19]
+    funnel=[]
+    for k,i in enumerate(target):
+        m=actual==i;nn=int(m.sum())
+        stages=[("gate_not_plant",gate_v==0),("old_answer",~old),
+                ("unknown_ge_top",unknown_ok_v),("guard_alert",~alert_v),
+                ("risky_lookalike",~risky_v),("hazard_top",~hazard_top_v),
+                ("rejection_winner",winner_ok_v),("guard_margin",guard_ok_v),
+                ("corroboration",elig_val|~val[7]),("pred_other_species",pred==i),
+                ("below_threshold",score>=(ts[k] if np.isfinite(ts[k]) else np.inf))]
+        alive=m.copy();first_failure={}
+        for stage_name,ok in stages:
+            first_failure[stage_name]=int((alive&~ok).sum());alive=alive&ok
+        funnel.append(dict(name=new_names[i],val_n=nn,selected=bool(selected[k]),
+            threshold=float(ts[k]) if np.isfinite(ts[k]) else None,
+            first_failure=first_failure,answered_new=int(alive.sum()),
+            answered_correct=int((alive&(pred==actual)).sum()),
+            eligible_pool_pred=int((elig_val&(pred==i)).sum())))
+    print("abstention funnel (validation):",json.dumps(funnel),flush=True)
     policy=dict(research_only=True,shipping_allowed=False,
         corroboration=dict(genus_absent_delta=delta,
             genus_absent_species=[new_names[target[k]] for k in range(K) if genus_absent[k]],
@@ -453,7 +476,7 @@ def main():
         corroboration_delta=delta,genus_absent_species=policy["corroboration"]["genus_absent_species"],
         gate_source=policy["gate"]["source"],gate_head_sha256=policy["gate"]["gate_head_sha256"],
         gate_minimum=gate_min,gate_margin=gate_margin,gate_calibration=gate_calibration,
-        embedding_noise_augmentation_sd=0.05,rejection_rates=rejection_rates,
+        embedding_noise_augmentation_sd=0.05,rejection_rates=rejection_rates,abstention_funnel_val=funnel,
         holdout_supplied=bool(a.holdout),holdout_opened=bool(a.holdout and a.evaluate_holdout),
         gate_report=gate_report_embedded,base_photo_audit=audit_embedded,policy=policy),train_only_hard_negative_mining=dict(hard_counts),prior_candidate_sha256=prev_report["frozen_candidate_sha256"],historical_regression_screen_passed=historical,previous_holdout_regression_screen_passed=prospective_pass,passed_historical_screen=False,passed_prospective_screen=False,requires_fresh_independent_holdout=True)
     report["limitations"].append("Prior historical and prospective tests were already observed in PR-026F; repeated results are regression evidence only, not fresh acceptance. No promotion from this run.")
