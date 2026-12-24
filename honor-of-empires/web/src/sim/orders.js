@@ -676,7 +676,7 @@ function validateBody(o, state, civ, dup) {
     case 'promote_officer': {
       const a = state.armies?.[o.armyId];
       if (!a || a.owner !== o.civId) return 'Not your army';
-      if (armyAvgRank(a) < 2) return 'Army must reach at least Rank 2 (2 Bronze Chevrons) to promote an officer';
+      if (armyAvgRank(a) < 2) return 'The army must reach rank 3 (three silver chevrons) before an officer can be promoted from it';
       const aliveGps = Object.values(state.greatPeople || {}).filter(g => g.civId === o.civId && g.alive).length;
       if (aliveGps >= maxGreatPeopleCap(state, o.civId)) return `Every post is filled (${maxGreatPeopleCap(state, o.civId)} people in service)`;
       if ((state.resources[o.civId]?.influence || 0) < 15) return 'Need 15 influence';

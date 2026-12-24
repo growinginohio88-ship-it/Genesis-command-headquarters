@@ -16,8 +16,8 @@ test('an order is carried out when it is given, and leaves nothing waiting', () 
 test('an army marches once in a turn, however often it is told to', async () => {
   const s = start('industrial', 'march'), pid = s.playerId, { terr } = await import(B + 'sim/world.js'); rich(s);
   const own = t => s.state.territories[t]?.owner === pid; const a = Object.values(s.state.armies).find(x => x.owner === pid && terr(x.territoryId).adj.some(own)); assert.ok(a);
-  const next = terr(a.territoryId).adj.find(own); assert.ok(s.order({ type: 'move', armyId: a.id, targetId: next }).accepted); const at = s.state.armies[a.id].territoryId; assert.equal(at, next);
-  s.order({ type: 'move', armyId: a.id, targetId: a.territoryId }); assert.equal(s.state.armies[a.id].territoryId, at);
+  const next = terr(a.territoryId).adj.find(own); assert.ok(s.order({ type: 'army_move', stance: 'move', armyId: a.id, targetId: next }).accepted); const at = s.state.armies[a.id].territoryId; assert.equal(at, next);
+  s.order({ type: 'army_move', stance: 'move', armyId: a.id, targetId: a.territoryId }); assert.equal(s.state.armies[a.id].territoryId, at);
 });
 
 test('a new government asks at once who shall lead it', () => {

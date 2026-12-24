@@ -2,6 +2,16 @@
 
 All meaningful project-control and source changes are recorded here. Newest entries first.
 
+## 2026-12-24 — Interface revamp, phase 2 (branch `hoe/alpha-1.1-ui-revamp`, not released)
+
+- Bigger map: slim top bar and low bottom tabs.
+- Orders take effect at once, with scenes on the map and a short slip of what changed (green for gains, red for losses).
+- Attack plans drawn as arrows, with flanks.
+- Command post for each age; armies as cards; new rank badges; one health bar with head count and rank.
+- Government hall: leaders chosen at coronations, elections, councils and coups; elections can be lost; risings with sides to choose.
+- British Isles: four guided stories with branches, gentler rules while learning, and a finale through the eight ages.
+- Engraved emblems per age in place of emoji and the old crossed swords.
+
 ## 2026-12-01 — ENG-011 central integration hardening
 - Added CampaignState validation to immediate core commits so invalid mutations cannot replace the last committed snapshot.
 - Corrected the core architecture header and clarified that the existing production order comparator remains unchanged pending CEO-SEQ-001.

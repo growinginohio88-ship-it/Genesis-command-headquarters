@@ -2,7 +2,7 @@
  * Military Progression, Equipment Upgrades, Veterancy & Soldier-Health Engine (Build 1.1).
  * Modeled after Rome: Total War's iconic unit card system:
  *  - Equipment Tiers 0–3: Standard, Bronze (Tier 1), Silver (Tier 2), Gold (Tier 3) Weapons & Armor.
- *  - Experience Ranks 0–9: 1–3 Bronze Chevrons, 4–6 Silver Chevrons, 7–9 Gold Chevrons.
+ *  - Experience Ranks 0–9: one to five silver chevrons, then one to five gold.
  *  - Soldier-Health Model: Each unit's living headcount IS its health (e.g., 50% HP = 5,000 / 10,000 men).
  *  - Manpower-Backed Healing: Damaged regiments reinforce in friendly land by drawing directly from manpower.
  *  - Era Warfare Doctrines: Distinct tactical mechanics for Musket Volley, Trench Warfare, and Combined Arms.
@@ -19,15 +19,12 @@ export const EQUIP_TIERS = [
   { tier: 3, name: 'Gold', metal: 'gold', atkPct: 24, defPct: 24, costGold: 95 },
 ];
 
-export const RANK_BONUS_PCT = 5; // +5% attack & +5% defense per chevron (up to +45% at 3 Gold Chevrons)
+export const RANK_BONUS_PCT = 5; // +5% attack & +5% defense per grade above the first (up to +45% at five gold chevrons)
 
-/** Return chevron metadata for an experience rank (0–9, Rome: Total War style). */
+/** Rank of troops from their experience (0-9): one to five silver chevrons, then one to five gold. */
 export function rankInfo(xp = 0) {
-  const rank = Math.max(0, Math.min(9, Math.floor(xp || 0)));
-  if (rank === 0) return { rank: 0, metal: null, count: 0, label: 'Recruits', glyph: '' };
-  if (rank <= 3) return { rank, metal: 'bronze', count: rank, label: `Bronze Veterans (${rank})`, glyph: '›'.repeat(rank) };
-  if (rank <= 6) return { rank, metal: 'silver', count: rank - 3, label: `Silver Veterans (${rank})`, glyph: '»'.repeat(rank - 3) };
-  return { rank, metal: 'gold', count: rank - 6, label: `Gold Veterans (${rank})`, glyph: '★'.repeat(rank - 6) };
+  const rank = Math.max(0, Math.min(9, Math.floor(xp || 0))), gold = rank >= 5, count = rank % 5 + 1;
+  return { rank, metal: gold ? 'gold' : 'silver', count, label: `Rank ${rank + 1} of 10` };
 }
 
 /** Max equipment tier (0–3) a city can forge based on its buildings & nation technologies. */
