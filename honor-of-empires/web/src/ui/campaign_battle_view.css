@@ -236,3 +236,17 @@ html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-plan-row>b{
 html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-plan-row>.acts{margin-top:4px}
 html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-plan-row>summary{font-weight:700;min-height:28px;cursor:pointer}
 html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-force-record h3{margin:0 0 4px;font-size:15px;border:0;padding:0}
+
+/* fire between the lines: one dash runs the length of each shot */
+.ov-shot{stroke-dasharray:var(--dash,12) 200;stroke-dashoffset:var(--dash,12);opacity:0;animation:ov-shot var(--time,.4s) var(--at,.5s) linear forwards}
+.ov-shot.arrow{--dash:9}.ov-shot.tracer{--dash:34}.ov-shot.shell{--dash:1.5}.ov-shot.missile{--dash:12}.ov-shot.beam{--dash:80}.ov-shot.glow{--dash:80;stroke-opacity:.45}
+.ov-flash{opacity:0;animation:ov-flash .3s var(--at,.5s) ease-out}
+@keyframes ov-shot{0%{opacity:1;stroke-dashoffset:var(--dash,12)}92%{opacity:1}100%{opacity:0;stroke-dashoffset:-100}}
+@keyframes ov-flash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.ov-volleys{display:none}}
+body.no-motion .ov-volleys{display:none}
+
+/* titles in the lettering of the age, raised from the plate; one face for every kind of battle */
+html body #game.imperial-prototype .modal .card.hoe-combat-deck.hoe-combat-deck .deck-title h2{font-family:var(--v6-head-font),var(--v6-caps);font-weight:var(--v6-head-weight,800);font-size:clamp(14px,2.5vw,22px);letter-spacing:.05em;color:var(--v6-head-fill,var(--deck-accent));text-shadow:0 1px 0 #0009,0 2px 0 #0006,0 3px 5px #000a;padding-bottom:3px}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck.hoe-combat-deck :is(.deck-pressure,.deck-report-side h3){font-family:"HOE Display",system-ui,sans-serif}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck.hoe-combat-deck :is(.eng-force-meta b,.eng-condition b,.deck-loss,.deck-unit b,.deck-title .yr){font-variant-numeric:lining-nums tabular-nums}

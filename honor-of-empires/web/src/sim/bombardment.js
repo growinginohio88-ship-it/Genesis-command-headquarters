@@ -242,7 +242,7 @@ export function aiStrikes(s, sees, news) {
   // fire goes first where the nation's own armies are about to attack: that is what the guns are for
   const aims = {}; for (const a of Object.values(s.armies || {})) if (a.order?.targetId && ['attack', 'raid'].includes(a.order.stance)) (aims[a.owner] ??= new Set()).add(a.order.targetId);
   const best = (civId, tids) => { const v = id => worth(s, civId, id) + (aims[civId]?.has(id) ? 20 : 0); return tids.filter(id => sees(civId, id) && v(id) > 1).sort((a, b) => v(b) - v(a) || a.localeCompare(b))[0]; };
-  const shoot = (civId, src) => { const q = strikeReach(s, civId, src); if (!q.ok) return false; const tid = best(civId, q.tids); if (!tid) return false; const r = strikeTarget(s, civId, src, tid, civId === pid || s.civilizations[s.territories[tid].owner]?.isPlayer ? news : null); if (r.ok) fired++; return r.ok; };
+  const shoot = (civId, src) => { const q = strikeReach(s, civId, src); if (!q.ok) return false; const tid = best(civId, q.tids); if (!tid || src.kind === 'guns' && s.resources[civId].gold < strikeEstimate(s, civId, src, tid).price * 6) return false; const r = strikeTarget(s, civId, src, tid, civId === pid || s.civilizations[s.territories[tid].owner]?.isPlayer ? news : null); if (r.ok) fired++; return r.ok; };
   const wars = new Set(Object.entries(s.diplomacy || {}).filter(([, r]) => r.status === 'war').flatMap(([k]) => k.split('|')));
   const pid = s.playerCivilizationId, told = {}; // the player's officials fire only what is their duty, and keep back what they were told to
   const led = civId => civId === pid && !!s.civilizations[pid]?.isPlayer;   // a nation the computer plays needs no officials for this

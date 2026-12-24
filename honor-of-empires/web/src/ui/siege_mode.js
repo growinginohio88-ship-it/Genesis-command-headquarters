@@ -124,9 +124,11 @@ export function siegeCampPath(s, m) {
   const own = late || ['circumpolar', 'austronesian_pacific'].includes(art) ? null : expansionSpritePath('era_01_ancient', art, 'siege_camp', { eraId: civ?.eraId });
   return own || `${SPR}${ground === 'desert' || art === 'desert' ? 'desert' : late ? 'plains' : 'woodland'}/${late ? 'era_06_industrial_ww2' : 'era_01_ancient'}_siege_camp.webp`;
 }
+/** Every map picture the scene draws; the Battle Lab package keeps exactly these (native/tools/prepare_battle_lab.mjs). */
+export const siegeArtPaths = (s, m) => ({ city: siegeCityPath(s, m), camp: siegeCampPath(s, m), mine: `${SPR}plains/era_01_ancient_mine_mountain.webp`, fort: `${SPR}woodland/era_01_ancient_fortification.webp` });
 function sceneArt(s, m) {
-  const path = siegeCityPath(s, m), snowy = /arctic|circumpolar/.test(path || '');
-  return { city: cutout(spriteFile(path), !snowy), camp: cutout(spriteFile(siegeCampPath(s, m)), true), mine: cutout(spriteFile(`${SPR}plains/era_01_ancient_mine_mountain.webp`), true), fort: cutout(spriteFile(`${SPR}woodland/era_01_ancient_fortification.webp`), true) };
+  const art = siegeArtPaths(s, m), path = art.city, snowy = /arctic|circumpolar/.test(path || '');
+  return { city: cutout(spriteFile(path), !snowy), camp: cutout(spriteFile(art.camp), true), mine: cutout(spriteFile(art.mine), true), fort: cutout(spriteFile(art.fort), true) };
 }
 const forces = (units, only) => Object.entries(units).filter(([id, k]) => k > 0 && UNIT_BY_ID[id] && only(UNIT_BY_ID[id])).sort((a, b) => b[1] - a[1]).map(([id]) => ({ id, role: UNIT_BY_ID[id].role }));
 

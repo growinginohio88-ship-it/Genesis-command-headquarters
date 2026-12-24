@@ -80,7 +80,7 @@ const EU = (id, name, era, requires, role, attack, defense, speed, cost, extra =
 export const EXPANDED_UNITS = [
   // ===================== ANCIENT ERA (26 new units) =====================
   EU('clubmen', 'Clubmen', 'ancient', null, 'inf', 2, 2, 1, { gold: 10, wood: 5 }, { men: 500, text: 'Cheap, fierce tribal foot armed with hardwood maces.' }),
-  EU('slingers', 'Slingers', 'ancient', 'stone_tools', 'ranged', 3, 2, 1, { gold: 14, stone: 4 }, { ranged: true, men: 500, text: 'Volleys of lead and river-stone from afar.' }),
+  EU('slingers', 'Slingers', 'ancient', 'stone_tools', 'ranged', 3, 2, 1, { gold: 17, stone: 4 }, { ranged: true, men: 500, text: 'Volleys of lead and river-stone from afar.' }),
   EU('javelinmen', 'Javelin Skirmishers', 'ancient', 'hunting', 'ranged', 4, 2, 1, { gold: 18, wood: 8 }, { ranged: true, men: 500, text: 'Short-range throwing spears that soften charging lines.' }),
   EU('bone_spears', 'Bone-Spear Levy', 'ancient', 'spear_craft', 'spear', 3, 4, 1, { gold: 18, wood: 8 }, { antiMounted: true, men: 500, text: 'Early thrusting spears to hold off raiders.' }),
   EU('stone_axe_raiders', 'Stone-Axe Raiders', 'ancient', 'flint_knapping', 'inf', 4, 2, 1, { gold: 20, stone: 6 }, { men: 500, text: 'Aggressive flint-axe shock band.' }),
@@ -89,7 +89,7 @@ export const EXPANDED_UNITS = [
   EU('war_band_champions', 'War-Band Champions', 'ancient', 'war_bands', 'inf', 5, 4, 1, { gold: 32, wood: 8 }, { elite: true, men: 400, text: 'Chosen tribal veterans who lead every charge.' }),
   EU('copper_axemen', 'Copper Axemen', 'ancient', 'copper_working', 'inf', 5, 3, 1, { gold: 28, stone: 6 }, { men: 500, text: 'Early smelted copper blades that bite through hide.' }),
   EU('fire_hardened_spears', 'Fire-Hardened Spearmen', 'ancient', 'fire_hardening', 'spear', 4, 4, 1, { gold: 22, wood: 10 }, { antiMounted: true, men: 500, text: 'Charred hardwood pikes braced against early riders.' }),
-  EU('hunter_trackers', 'Hunter-Trackers', 'ancient', 'foraging_lore', 'ranged', 3, 3, 2, { gold: 22, wood: 10 }, { ranged: true, rough: true, men: 400, text: 'Swift woodland scouts and ambush archers.' }),
+  EU('hunter_trackers', 'Hunter-Trackers', 'ancient', 'foraging_lore', 'ranged', 3, 3, 2, { gold: 25, wood: 10 }, { ranged: true, rough: true, men: 400, text: 'Swift woodland scouts and ambush archers.' }),
   EU('obsidian_warriors', 'Obsidian Warriors', 'ancient', 'flint_knapping', 'inf', 5, 2, 1, { gold: 28, stone: 10 }, { elite: true, men: 400, text: 'Razor-sharp volcanic glass macuahuitl shock infantry.' }),
   EU('blowgun_ambushers', 'Blowgun Ambushers', 'ancient', 'hunting', 'ranged', 4, 2, 1, { gold: 22, wood: 10 }, { ranged: true, rough: true, men: 350, text: 'Silent forest skirmishers with poisoned darts.' }),
   EU('war_hounds', 'War-Hound Handlers', 'ancient', 'animal_husbandry', 'cav', 4, 1, 2, { gold: 22, food: 10 }, { men: 300, text: 'Fierce hunting hounds loosed to break skirmishers.' }),
@@ -100,7 +100,7 @@ export const EXPANDED_UNITS = [
   EU('dugout_raiders', 'Dugout War-Canoes', 'ancient', 'dugout_canoes', 'naval', 2, 1, 2, { gold: 18, wood: 20 }, { naval: true, manpower: 0.2, men: 200, text: 'Coastal war canoes for early raiding and crossings.' }),
   EU('reed_flotilla', 'Reed-Boat Flotilla', 'ancient', 'reed_boats', 'naval', 2, 2, 2, { gold: 20, wood: 22 }, { naval: true, manpower: 0.2, men: 250, text: 'Light river and coastal craft lashed from reeds.' }),
   EU('raft_transports', 'War-Raft Flotilla', 'ancient', 'raft_navigation', 'naval', 2, 3, 2, { gold: 24, wood: 26 }, { naval: true, transportCapacity: 2, dedicatedTransport: true, manpower: 0.2, men: 300, text: 'Dedicated coastal troop transports carrying up to 2 land units.' }),
-  EU('peltast_novices', 'Wicker-Shield Skirmishers', 'ancient', 'weaving', 'ranged', 3, 3, 1, { gold: 18, wood: 8 }, { ranged: true, men: 500, text: 'Light wicker shields and bundles of darts.' }),
+  EU('peltast_novices', 'Wicker-Shield Skirmishers', 'ancient', 'weaving', 'ranged', 3, 3, 1, { gold: 21, wood: 8 }, { ranged: true, men: 500, text: 'Light wicker shields and bundles of darts.' }),
   EU('sling_guard', 'Militia Sling-Guard', 'ancient', 'masonry', 'ranged', 2, 4, 1, { gold: 16, stone: 6 }, { ranged: true, men: 500, text: 'Defensive stone-slingers guarding early towns.' }),
   EU('clan_guard', 'Elders’ Oathguard', 'ancient', 'elders_council', 'inf', 4, 5, 1, { gold: 30, wood: 8 }, { elite: true, men: 400, text: 'Sworn protectors of the clan elders.' }),
   EU('fire_archers', 'Fire-Arrow Archers', 'ancient', 'archery', 'ranged', 4, 3, 1, { gold: 26, wood: 16 }, { ranged: true, siege: 1.5, men: 500, text: 'Pitch-soaked arrows that burn palisades and roofs.' }),
@@ -167,7 +167,7 @@ export const EXPANDED_UNITS = [
   EU('iron_auxiliaries', 'Auxiliary Infantry', 'iron', 'civil_service', 'inf', 8, 7, 1, { gold: 46, wood: 10 }, { men: 600, text: 'Provincial regulars backing up the main legions.' }),
   EU('auxiliary_cav', 'Auxiliary Cavalry', 'iron', 'civil_service', 'cav', 8, 5, 2, { gold: 60, wood: 8 }, { mounted: true, men: 500, text: 'Versatile provincial horse for flanking and pursuit.' }),
   EU('scorpion_crew', 'Scorpion Artillery', 'iron', 'military_engineering', 'art', 7, 3, 1, { gold: 58, wood: 26 }, { siege: 2, men: 350, support: { defensePct: 10 }, cover: 6, text: 'Precision sniper-ballistae pinning enemy charges.' }),
-  EU('scout_outriders_i', 'Mounted Scouts', 'iron', 'road_courts', 'lightcav', 6, 4, 3, { gold: 52, wood: 8 }, { mounted: true, men: 350, text: 'Fast reconnaissance horse sweeping ahead of the army.' }),
+  EU('scout_outriders_i', 'Mounted Scouts', 'iron', 'road_courts', 'lightcav', 6, 4, 3, { gold: 42, wood: 8 }, { mounted: true, men: 350, text: 'Fast reconnaissance horse sweeping ahead of the army.' }),
   EU('gladiator_legion', 'Veteran Gladiators', 'iron', 'drama', 'inf', 11, 7, 1, { gold: 70, stone: 8 }, { elite: true, men: 400, text: 'Fearless arena fighters pressed into shock combat.' }),
 
   // ===================== MEDIEVAL ERA (34 new units) =====================
@@ -274,7 +274,7 @@ export const EXPANDED_UNITS = [
   EU('commando_unit', 'Commando Raiders', 'industrial', 'total_war', 'inf', 35, 25, 2, { gold: 250, stone: 26 }, { elite: true, rough: true, men: 4000, text: 'Behind-the-lines saboteurs and night raiders.' }),
   EU('armored_train', 'Armoured Battle Train', 'industrial', 'railways', 'support', 22, 26, 3, { gold: 230, stone: 70 }, { men: 3000, support: { attackPct: 12, defensePct: 16 }, cover: 9, text: 'Rail-mobile fortress bristling with cannon and machine guns.' }),
   EU('military_police', 'Military Police & Reserve', 'industrial', 'conscription', 'support', 10, 16, 2, { gold: 135, stone: 18 }, { men: 3000, support: { defensePct: 12, casualtyPct: -12 }, cover: 10, text: 'Maintains discipline, prevents routs, and secures supply lines.' }),
-  EU('colonial_tirailleurs', 'Colonial Expeditionary Foot', 'industrial', 'nationalism', 'inf', 22, 22, 2, { gold: 145, stone: 18 }, { ranged: true, rough: true, men: 10000, text: 'Hardened overseas regulars built for long campaigns.' }),
+  EU('colonial_tirailleurs', 'Colonial Expeditionary Foot', 'industrial', 'nationalism', 'inf', 22, 22, 2, { gold: 170, stone: 18 }, { ranged: true, rough: true, men: 10000, text: 'Hardened overseas regulars built for long campaigns.' }),
   EU('field_ambulance', 'Motorised Ambulance Corps', 'industrial', 'sanitation', 'support', 2, 8, 2, { gold: 145, stone: 20 }, { men: 2000, support: { casualtyPct: -32 }, cover: 10, text: 'Rapid evacuation from the trenches: −32% casualties.' }),
   EU('chemical_artillery', 'Siege Gas & Smoke Battery', 'industrial', 'applied_chemistry', 'art', 28, 12, 1, { gold: 200, stone: 45 }, { siege: 10, men: 5000, support: { attackPct: 15 }, cover: 8, text: 'Obscuring smoke and barrage shells breaking entrenched lines.' }),
 

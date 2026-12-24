@@ -91,9 +91,9 @@ export function fieldShape(aspect){
 }
 // How many figures a detachment shows, how large, and where each stands. The first is the last to fall.
 const FIGURES={
- line:{size:25,spots:[[8,6],[-8,5],[0,-3],[17,-3],[-17,-3]]},ranged:{size:25,spots:[[8,6],[-8,5],[0,-3],[17,-3],[-17,-3]]},support:{size:25,spots:[[7,4],[-9,0]]},
- cavalry:{size:31,spots:[[9,6],[-11,3],[1,-6]]},armor:{size:35,spots:[[8,6],[-10,-4]]},artillery:{size:34,spots:[[8,6],[-10,-4]]},gunship:{size:36,spots:[[6,2],[-10,-10]]},
- ship:{size:58,spots:[[0,4]]},air:{size:30,spots:[[13,2],[-6,-11],[-6,15]]},bomber:{size:38,spots:[[6,2],[-12,-10]]},orbital:{size:42,spots:[[4,2],[-14,-13]]}
+ line:{size:30,spots:[[8,7],[-9,6],[0,-3],[18,-3],[-18,-3]]},ranged:{size:30,spots:[[8,7],[-9,6],[0,-3],[18,-3],[-18,-3]]},support:{size:30,spots:[[7,5],[-10,0]]},
+ cavalry:{size:37,spots:[[10,7],[-12,4],[1,-6]]},armor:{size:43,spots:[[8,7],[-10,-4]]},artillery:{size:42,spots:[[8,7],[-10,-4]]},gunship:{size:42,spots:[[6,2],[-10,-10]]},
+ ship:{size:66,spots:[[0,5]]},air:{size:35,spots:[[14,2],[-7,-11],[-7,15]]},bomber:{size:43,spots:[[6,2],[-12,-10]]},orbital:{size:46,spots:[[4,2],[-14,-13]]}
 };
 const STAND={line:.93,ranged:.93,support:.93,cavalry:.88,armor:.74,artillery:.78,gunship:.5,ship:.64,air:.5,bomber:.5,orbital:.5};
 function figure(domain,era,g,x,y,size,animate,dug){
@@ -128,7 +128,7 @@ function formation(initial,before,after,side,domain,era,shape,front,works,order,
   const travel=dug?0:['hold','unknown'].includes(order.kind)?0:order.kind==='withdraw'?26:['fire','siege'].includes(order.kind)?6:26;
   const dx=dir*(order.kind==='withdraw'?-travel:travel)*(seafaring?.7:1),dy=order.kind==='flank'?(row<shape.rows/2?-14:14):flying?(row%2?7:-7):seafaring?(row%2?5:-5):0;
   const wide=g.role==='ship'?44:36,width=wide*g.after/g.capacity*afterReady,barY=g.role==='ship'?15:flying?22:13;
-  const base=seafaring||domain==='air'?'':domain==='orbital'?'<ellipse rx="30" ry="21" fill="#b9c8ff" fill-opacity=".13" stroke="'+color+'" stroke-opacity=".55"/>':'<ellipse cy="1" rx="27" ry="11" fill="'+color+'" fill-opacity=".16" stroke="'+color+'" stroke-opacity=".8" stroke-width="1.2"/>';
+  const base=seafaring||domain==='air'?'':domain==='orbital'?'<ellipse rx="30" ry="21" fill="#b9c8ff" fill-opacity=".13" stroke="'+color+'" stroke-opacity=".55"/>':'<ellipse cy="1" rx="27" ry="11" fill="'+color+'" fill-opacity=".3" stroke="'+color+'" stroke-opacity=".9" stroke-width="1.3"/>';
   const lip=dug&&!['artillery','armor','cavalry'].includes(g.role)?'<path d="M-29 8Q-15 1 0 3T29 6V12Q0 15-29 12Z" fill="'+(era==='future'?'#737b84':'#6a5636')+'" stroke="#241c10" stroke-width=".8"/>':'';
   const body=mode==='symbols'?'<rect x="-22" y="-20" width="44" height="29" rx="3" fill="#102032" stroke="'+color+'" stroke-width="1.6"/><g transform="translate(0 -4) scale(1.5)">'+symbol(g.role,g.id,domain)+'</g>':base+'<g transform="scale('+dir+' 1)">'+drawn+'</g>'+lip;
   return '<g class="ov-formation '+side+'" tabindex="0" role="button" aria-label="'+esc(g.name+' '+g.after+'/'+g.capacity+' stacks')+'" data-role="'+g.role+'" data-unit="'+esc(g.id)+'" data-before="'+g.before+'" data-after="'+g.after+'" data-name="'+esc(g.name)+'" data-readiness="'+Math.round(afterReady*100)+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+k.toFixed(3)+')"><title>'+esc(g.name+' • detachment '+g.index+' • '+g.after+'/'+g.capacity+' stacks')+'</title>'+
@@ -187,6 +187,32 @@ function arrow(side,kind,front,shape,active,works){
  const dash=kind==='fire'||kind==='siege'||kind==='withdraw'?'7 5':'none';
  return '<g class="ov-maneuver '+side+' '+(active?'ov-active':'')+'" data-side="'+side+'" data-kind="'+kind+'">'+bar+paths.map(path=>'<path d="'+path+'" fill="none" stroke="#0d151c" stroke-width="'+(kind==='assault'?7.5:6)+'" stroke-linecap="round" opacity=".5"/><path class="ov-arrow" d="'+path+'" fill="none" stroke="'+color+'" stroke-width="'+(kind==='assault'?5:3.6)+'" stroke-dasharray="'+dash+'" stroke-linecap="round" marker-end="url(#ov-'+side+')" opacity=".95"/>').join('')+'</g>';
 }
+/** Fire between the lines, by the weapons that are really there: arrows, musketry and round shot, tracers and shells, missiles or beams.
+ *  Each shot is one path that runs once; it lands as the hits on the other side appear. */
+function volleys(domain,era,orders,armies,front,shape,works){
+ if(domain==='siege')return '';
+ const {H,top}=shape,early=['ancient','bronze','iron','medieval'].includes(era),mid=(H+top)/2,reach=(H-top)/2;let h='';
+ for(const side of ['blue','red']){
+  const dir=side==='blue'?1:-1,units=Object.entries(armies[side]||{}).filter(([id,n])=>n>0&&UNIT_BY_ID[id]).map(([id])=>UNIT_BY_ID[id]),roles=new Set(units.map(role));
+  if(!units.length||orders[side].kind==='withdraw')continue;
+  const bow=roles.has('ranged')||units.some(u=>u.ranged),guns=roles.has('artillery')||domain==='naval',beam=domain==='orbital'||era==='future',seen=side==='blue'?0:.18;
+  const far=works.trenchX.length&&side==='blue'?works.trenchX[0]:front+dir*46;
+  const shot=(cls,d,w,color,at,time)=>'<path class="ov-shot '+cls+'" pathLength="100" d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round" style="--at:'+(at+seen).toFixed(2)+'s;--time:'+time+'s"/>';
+  const flash=(x,y,r,color,at)=>'<circle class="ov-flash" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r+'" fill="'+color+'" style="--at:'+(at+seen).toFixed(2)+'s"/>';
+  const row=v=>mid+reach*v;
+  if(!early||bow||domain==='naval')for(let wave=0;wave<2;wave++)for(let i=0;i<5;i++){
+   const v=-.78+i*.39+(wave?.09:0),x0=front-dir*(early?66:40),y0=row(v),y1=row(v*.86+(i%2?.1:-.08)),at=.45+wave*.95+i*.07;
+   if(early)h+=shot('arrow','M'+x0+' '+y0+'Q'+front+' '+(Math.min(y0,y1)-34)+' '+far+' '+y1,1.7,'#f3e6c0',at,.6);
+   else if(beam)h+=flash(x0,y0,4,'#eafcff',at)+shot('glow','M'+x0+' '+y0+'L'+far+' '+y1,5,side==='blue'?'#59c8ff':'#ff7a5c',at,.32)+shot('beam','M'+x0+' '+y0+'L'+far+' '+y1,1.9,'#f7ffff',at,.32);
+   else if(domain!=='naval')h+=flash(x0,y0,era==='renaissance'?5:3.4,'#ffe3a0',at)+shot('tracer','M'+x0+' '+y0+'L'+far+' '+y1,era==='renaissance'?1.2:1.7,era==='renaissance'?'#f6e7c2':'#ffd777',at,.24);
+  }
+  if(!early&&guns&&!(beam&&domain==='orbital'))for(let i=0;i<4;i++){
+   const v=-.6+i*.4,x0=front-dir*(domain==='naval'?70:128),x1=far+dir*(domain==='naval'?24:26),y0=row(v),y1=row(-v*.7),at=.3+i*.26,missile=era==='modern',lift=domain==='naval'?24:52;
+   h+=flash(x0,y0,domain==='naval'?8:7,'#ffd08a',at)+shot(missile?'missile':'shell','M'+x0+' '+y0+'Q'+(x0+x1)/2+' '+(Math.min(y0,y1)-lift)+' '+x1+' '+y1,missile?2.6:3.2,missile?'#f4f1ea':era==='renaissance'?'#2d251c':beam?'#a9f0ff':'#ffb25a',at,.8);
+  }
+ }
+ return '<g class="ov-volleys" aria-hidden="true">'+h+'</g>';
+}
 const ERA_LIST=['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'];
 const markers=()=>['blue','red'].map(side=>'<marker id="ov-'+side+'" markerWidth="5" markerHeight="5" refX="3" refY="2.5" orient="auto"><path d="M0 0L5 2.5 0 5Z" fill="'+C[side]+'"/></marker>').join('');
 export function renderOverheadField(lab,{resolved=false,animate=false,share=50,done=false,mode='regiments',aspect}={}){
@@ -204,7 +230,7 @@ export function renderOverheadField(lab,{resolved=false,animate=false,share=50,d
  const impacts=animate&&resolved?['blue','red'].map(side=>{
   const loss=lastLoss?.[side]?.round||0,damage=lastLoss?.[side]?.effectiveDamage||0;if(!loss&&!damage)return '';
   const x=side==='blue'?front-26:front+(works.wallX?works.wallX-front:26),effect=d==='naval'?(loss?'fx_water_column':'fx_naval_broadside'):d==='air'?'fx_aircraft_hit':d==='orbital'?'fx_orbital_hull_hit':d==='trench'?'fx_trench_shellburst':d==='siege'?(lab.era==='future'?'fx_blast_panel_hit':'fx_masonry_hit'):early?'fx_arrow_impact':lab.era==='future'?'fx_plasma_hit':lab.era==='modern'?'fx_missile_hit':lab.era==='renaissance'?'fx_musket_volley':'fx_gun_smoke',root=effect==='fx_gun_smoke'?'effects/':'bc06/effects/';
-  return [[-.42,0],[.4,.5]].map(([v,delay])=>'<g class="ov-impact" style="--hit-delay:'+(1.1+delay)+'s" transform="translate('+x+' '+((H+top)/2+(H-top)/2*v*(side==='blue'?1:-1))+')"><svg x="-28" y="-34" width="56" height="56" class="bc06-fx" viewBox="0 0 128 128" overflow="hidden"><image href="./src/assets/combat/'+root+effect+'.webp" width="384" height="256"/></svg></g>').join('');
+  return [[-.42,0],[.4,.5],[-.02,.95],[.74,1.25]].map(([v,delay])=>'<g class="ov-impact" style="--hit-delay:'+(1.1+delay)+'s" transform="translate('+x+' '+((H+top)/2+(H-top)/2*v*(side==='blue'?1:-1))+')"><svg x="-35" y="-43" width="70" height="70" class="bc06-fx" viewBox="0 0 128 128" overflow="hidden"><image href="./src/assets/combat/'+root+effect+'.webp" width="384" height="256"/></svg></g>').join('');
  }).join(''):'';
  // losses stand clear of the troops, in the upper corner of each side
  const losses=resolved?['blue','red'].map(side=>{
@@ -217,7 +243,7 @@ export function renderOverheadField(lab,{resolved=false,animate=false,share=50,d
  const ordersStrip='<div class="ov-orders-strip" data-label="'+label+'">'+party('blue',lab.playerId)+'<small>'+(resolved?'LAST ROUND':'NEXT ORDERS')+'</small>'+party('red',lab.enemyId)+'</div>';
  return '<div class="ov-map" data-mode="'+mode+'" data-view="'+(resolved?'resolved':'planned')+'">'+ordersStrip+'<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Overhead tactical schematic. '+esc(label)+'. Blue '+esc(orders.blue.label)+'. Red '+esc(orders.red.label)+'"><defs><linearGradient id="ov-ground" x2="0" y2="1"><stop stop-color="'+color[0]+'"/><stop offset="1" stop-color="'+color[1]+'"/></linearGradient>'+markers()+'</defs>'+terrain.h+frontOverlay+
  (sea||works.wallX||activeFronts.length?'':'<path d="M'+front+' '+top+'V'+(H-4)+'" stroke="#f2ddab" stroke-width="1.4" stroke-dasharray="5 6" opacity=".6"/>')+
- form('blue')+form('red')+arrow('blue',orders.blue.kind,front,shape,animate,works)+arrow('red',orders.red.kind,front,shape,animate,works)+impacts+losses+'</svg></div>';
+ form('blue')+form('red')+arrow('blue',orders.blue.kind,front,shape,animate,works)+arrow('red',orders.red.kind,front,shape,animate,works)+(animate&&resolved?volleys(d,lab.era,orders,{blue:last?.formations?.before?.blue?.units||blue?.units,red:last?.formations?.before?.red?.units||red?.units},front,shape,works):'')+impacts+losses+'</svg></div>';
 }
 
 const SORTIE_DEFAULT={industrial:'fighter_wing',modern:'jet_fighter',future:'stealth_fighter'};
@@ -239,5 +265,5 @@ export function renderSortieField(report,domain,{animate=true,aspect,names=[],la
  const losses=sides.map((s,i)=>{if(!s.lost)return '';const text=orbital?'−'+Math.round(s.lost*100)+'% fleet':'−'+Math.round(s.lost).toLocaleString()+' aircraft',w=text.length*7.2+16,x=i?W-8-w:8;
   return '<g class="ov-losses '+s.side+'"><rect x="'+x+'" y="5" width="'+w+'" height="19" rx="4" fill="#101820" opacity=".86" stroke="'+C[s.side]+'"/><text x="'+(x+w/2)+'" y="19" class="ov-losslabel" font-size="13" text-anchor="middle" fill="#fff0cc">'+text+'</text></g>';}).join('');
  const strip='<div class="ov-orders-strip"><div class="blue"><b>'+esc(view==='defender'?names[0]||'Attacker':view==='attacker'?'YOU':names[0]||'Attacker')+'</b> '+esc(labels[0]||'')+'</div><small>'+esc(caption)+'</small><div class="red"><b>'+esc(view==='defender'?'YOU':names[1]||'Defender')+'</b> '+esc(labels[1]||'')+'</div></div>';
- return '<div class="hoe-tactical-visual ov-map" data-domain="'+domain+'">'+strip+'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+domain+' combat schematic"><defs><linearGradient id="ov-ground" x2="0" y2="1"><stop stop-color="'+color[0]+'"/><stop offset="1" stop-color="'+color[1]+'"/></linearGradient>'+markers()+'</defs>'+terrain.h+plot+forces+hits+losses+'</svg></div>';
+ return '<div class="hoe-tactical-visual ov-map" data-domain="'+domain+'">'+strip+'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+domain+' combat schematic"><defs><linearGradient id="ov-ground" x2="0" y2="1"><stop stop-color="'+color[0]+'"/><stop offset="1" stop-color="'+color[1]+'"/></linearGradient>'+markers()+'</defs>'+terrain.h+plot+forces+(animate?volleys(domain,era,{blue:{},red:{}},{blue:sides[0].force,red:sides[1].force},front,shape,works):'')+hits+losses+'</svg></div>';
 }

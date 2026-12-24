@@ -179,6 +179,60 @@ No territory is added. Countries without a territory of their own are joined who
 ## Art
 - Work order `work-orders/art/ART-WO-031_COPIED_ART_AND_NEW_SYSTEMS.md` lists copied pictures to replace and new art for these systems. No existing artwork was replaced.
 
+## Even battles, obsolescence and costs
+- Sea: both fleets now fight with the mean of their attack and defence, tactics included. Before, the attacker won every even sea battle up to the Renaissance and the defender every one in the Industrial and Modern ages.
+- Air: a radar station gives a small edge instead of deciding every even fight, and each fight has some luck.
+- Walls and field works belong to an age. Firearms wear down older walls and tanks or heavy guns drive through them. Medieval and earlier weapons are not affected.
+- A nation's own version of a unit stops being trained two ages later: no spearmen beside tanks.
+- Seventeen unit prices follow what the unit is worth in battle.
+- Cannon, Hover Tank and Assault Walker drew about half the yearly pay of units at their price. They now pay the common rate.
+- The garrison screen and map name the higher walls (Star Fort, Fortified Line, Shield Generator) and say when walls are ageing.
+- The battle lab's siege uses walls of its own age.
+- Fronts now count siege weapons when they weigh an attack on a city, as the battle itself always did. Before, computer armies stood still beside cities they could take, and the player was shown odds that were too low.
+- Siege screen: the names of the works on the map are light again instead of black on dark. The Battle Lab page loads the siege and front styles.
+
+## Headers and ledgers
+- Headers use two well-known, legible faces with a raised, metallic look: Cinzel from the Ancient age to the Renaissance, Archivo from the Industrial age on, with a cold glow in the Future. Battle screens use them too. Both fonts are free to use (Open Font License).
+- Rising numbers are green and falling ones red in the top bar, the ledger, the resource pop-ups and the realm page, in shades that read on light and dark. The top bar now shows the change per turn under every resource.
+
+## Artillery
+Before, every gun from the Industrial age on did the same damage for the same price. Now there are four generations:
+
+| Guns | Range | Best salvo | Trenches | Shells |
+|---|---|---|---|---|
+| Field Guns (Renaissance) | 1 | 14%, strong against walls | protect fully | cheap |
+| Heavy Artillery (Industrial) | 1 | 20%, breaks morale | protect less | x1.6 |
+| Guided Artillery (Modern) | 2 | 22% | protect little | x3.2 |
+| Kinetic Batteries (Future) | 3 | 26%, breaks morale | hardly protect | x6 |
+
+- The strength of the target, weapon grade, veteran crews, artillery upgrades and enemy guns all count.
+- While aiming, every target shows its losses. Each generation has its own shells, explosions and sound. Enemy shelling can now be seen on the map.
+- Computer nations choose the target where the salvo does the most.
+
+## Fronts
+- The front's bar compares both sides' strength and shows organisation, supply and the staff plan. Nothing has moved.
+- Staff plan (Total War): +4% attack strength for each turn a front with an objective waits, +6% with an officer, up to 20%. Attacking spends 5% a turn. Computer nations use it as well.
+- Battle bubbles on the map show our share of the fight as a number, green to red. Army group badges are no longer hidden under country names.
+
+## Battlefields
+- Arrows, musketry, tracers, shells, missiles and beams cross the field between the lines, by the weapons that are there. Figures are larger and there are more hits.
+
+## Mines and people
+- Works cost more the rarer their resource. Saltpetre, coal, oil and uranium works also cost gold and materials every turn, always less than importing.
+- A game that starts in the Future opens with 9.5 billion people instead of 5 billion. The number of soldiers is the same.
+- In the Ancient start the Arctic lands no longer hold the most people. Alaska opened with 240,000, now with 60,000.
+- A city's map pop-up and the legacy page show real people instead of the internal number.
+
+## Army pay, weak borders, unit resources (chosen by the CEO, 23 December)
+- Army pay: each discount now applies to what the others left. -40% and -10% make -46%, not -50%. Before, discounts were added up and could pass 100%, so that an army earned its nation gold. No bonus was lowered.
+- Wars: with Total War, a computer nation that is weaker as a whole still attacks where the enemy's border is badly held.
+- 149 newer units need the resources of their age, as the older units of their kind do: bronze, iron, horses, saltpetre, coal, oil or helium-3. Seven of them also burn fuel. Every age keeps troops that need nothing.
+- When a resource is missing because its technology is unknown, the game names that technology.
+
+## Android package
+- The packaging step left out all 336 city pictures because the map no longer uses them, but the siege screen does. Besieged cities would have been missing on Android. They are now kept.
+- The Battle Lab package keeps the 12 map pictures its siege scene needs. The packaging asks the siege screen itself for the list.
+
 ## Known and not changed
 - The length of a full game is as it was. The balance report lists it.
 
@@ -219,3 +273,15 @@ All 323 delivered pictures are in the game: 302 new files and 21 that replace a 
 **Fixes:** a launch site is shown on the map even when no gun stands next to it. The treasury test looked for headings that have new names.
 
 **Tests:** `tests/art_wo_031.test.mjs` (new): every picture exists, is used, and none is stored twice.
+- The length of a full game is as it was.
+
+## Combined master Alpha (23 December 2026)
+
+`hoe/alpha-1.1-master` joins `hoe/alpha-1.1-art-and-command` (b775e630) and `hoe/alpha-1.1-acceptance-fixes` (62b28967). Both had changed some of the same rules. Each such rule now applies once:
+
+- **Artillery.** Aiming, range by type of gun, ships, aircraft, drones, missiles and the computer nations' fire come from the first; the four generations of guns, crews, weapon grade, artillery upgrades, morale loss and shell prices from the second. The label over each target, the aiming banner, the War page and the salvo itself use one estimate.
+- **Army pay.** Discounts are taken one after another (second version). The first version's own limit is gone, so nothing is discounted twice.
+- **Sea and air battles.** Fleets fight with equal strength whoever sailed in. In the air: one radar rule, one luck rule.
+- **Unit prices.** Where both had repriced a unit, the first version's price stands, because its economy was tested with it. The yearly pay test compares a unit with others of its age, since late technology costs more to buy.
+- **Computer nations.** They storm walls with all armies present (first) and attack a badly held border even when weaker as a nation (second).
+- **Everything else** from both sides is kept: staff plans, wall ages, mine running costs, populations, header lettering, green and red ledgers, the new art, the War page and the council chamber.

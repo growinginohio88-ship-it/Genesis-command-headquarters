@@ -8,11 +8,11 @@ import { townsOnCapture, townsOnRaid, governTowns } from './towns.js';
 import { advanceReligion, runReligiousAction, religiousUnity, ensureReligionState, religionPressure, updateFaithHeads, aiReligionR07 } from './religion.js';
 import { buyMaterials, MATERIALS, AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultipliers, setAirMission, setIndustrialDoctrine, preferredLandDoctrine, landDoctrineScore } from './warfare_24.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
-import { recordBattleStats, promoteJuniorIfGeneralLost, staffAiCommands, staffFrontCommands, releaseFrontCommander, frontCommandMultiplier } from './command_structure.js';
+import { recordBattleStats, promoteJuniorIfGeneralLost, staffAiCommands, staffFrontCommands, releaseFrontCommander, frontCommandMultiplier, frontPlanMultiplier } from './command_structure.js';
 import { GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply, refreshArmySupply } from './war_depth.js';
 import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, withdrawalCapabilityForArmy, engagementShouldCollapse, airCombatLossShare, engagementPhaseIntensity, sharedCombatProfile, combatPhases, domainForceProfile, domainPhaseModifier, battleTempo, battleDurationLabel, battleRound, phaseStage, assessEngagement, commanderSkill } from './combat_operations.js';
 import { prepareBattleRound, clearBattleRound, phaseArmyMultiplier, generalsWithdraw, engagementControlOf, withdrawalTerms, recordWithdrawal, averageMorale, logBattleRound } from './battle_command.js';
-import { ROUGH, OVERMATCH } from '../data/combat.js';
+import { ROUGH, OVERMATCH, WALL_AGE, AIR_DUEL } from '../data/combat.js';
 import { platformClassOf, modernizationEffects, airSuperiorityCap, airDefenseAdjustedPower, orbitalSupremacyCap, orbitalSupremacyMultipliers, modernizationOrbitalPower, modernizationOrbitalPowerPct } from './modernization.js';
 import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
 import { advancePiracy } from './piracy.js';
@@ -40,7 +40,7 @@ import { medianResearchEra, researchPointsPerTurn } from './research_pace.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '../data/faiths.js';
 import { MAP, terr, createCity, pushNews, makeCiv, eraStartConfig } from './world.js';
 import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
-import { strategicIncome, nationAtWar, battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
+import { wallHold, wallsOverrun, strategicIncome, nationAtWar, battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, sequenceOrders, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, zoneLinks, canalLinks, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet, armyLiftPersonnel, usedLiftPersonnel } from './sea.js';
 import { planAI, knownPower, strategicPriorities, musterOrders } from './ai.js';
@@ -460,6 +460,8 @@ function reportShotDown(s, gunsOf, civId, tid, lost) {
   const g = s.civilizations[gunsOf], c = s.civilizations[civId];
   news(s)({ kind: 'air', text: `${placeName(s, tid)}: ${g?.isPlayer ? 'your' : (g?.displayName || gunsOf) + '’s'} anti-aircraft defences shoot down ${lost} ${c?.isPlayer ? 'of your' : (c?.displayName || civId)} aircraft.`, civIds: [gunsOf, civId], territoryId: tid, importance: 2 });
 }
+/** What radar at a base is worth in a fighter battle against another base (AIR_DUEL). */
+export const radarEdge = base => 1 + ((base?.radar || 1) - 1) * AIR_DUEL.radarShare;
 /** Resolve fighter interception and dogfights between researched air wings each campaign turn. */
 function airCombatUpdates(s, r) {
   s.airBattleReports ??= [];
@@ -499,9 +501,9 @@ function airCombatUpdates(s, r) {
       // surprise go either way, so an even fight is open.
       // Part of it is each side's form, which holds for a few turns; the rest is the day itself.
       const form = id => 1 + (hashString(`${s.seed ?? s.meta?.seed ?? ''}|${id}|${aBase.id}|${bBase.id}|${Math.floor(s.turn / 8)}`) % 1000 / 500 - 1) * AIR.dogfightLuck;
-      const luck = id => form(id) * r.range(.88, 1.12), warning = b => 1 + ((b.radar || 1) - 1) / 2;
-      const aPower = aBase.fight * (aMission.airAtMult || 1) * warning(aBase) * luck(aCiv);
-      const bPower = bBase.fight * (bMission.airAtMult || 1) * warning(bBase) * luck(bCiv);
+      const luck = id => form(id) * r.range(...AIR_DUEL.luck);
+      const aPower = aBase.fight * (aMission.airAtMult || 1) * radarEdge(aBase) * luck(aCiv);
+      const bPower = bBase.fight * (bMission.airAtMult || 1) * radarEdge(bBase) * luck(bCiv);
       const aLossShare = airCombatLossShare(aPower, bPower, AIR.fighterLoss);
       const bLossShare = airCombatLossShare(bPower, aPower, AIR.fighterLoss);
       const seen = s.civilizations[aCiv]?.isPlayer || s.civilizations[bCiv]?.isPlayer, forceA = seen && fightersAtBase(s, aCiv, aBase), forceB = seen && fightersAtBase(s, bCiv, bBase);
@@ -1080,7 +1082,7 @@ export function governorChoose(s, t) {
   }
   ranked.sort((a, b) => b[1] - a[1]);
   for (const [b] of ranked) {
-    const bcost = BUILDING_BY_ID[b.id] ? buildingCostFor(s, civId, b.id) : b.cost; // Tier III mastery discount
+    const bcost = BUILDING_BY_ID[b.id] ? buildingCostFor(s, civId, b.id, t.id) : b.cost; // Tier III mastery discount
     if (affordable(s, civId, bcost) === true && keepsReserve(s, civId, bcost)) {
       const type=b.id==='__rail'?'build_rail':b.id==='__road'?'build_road':'build';
       const payload={type,civId,territoryId:t.id,...(type==='build'?{buildingId:b.id}:{})};
@@ -1402,7 +1404,7 @@ export function armyGroupStrength(s, civId, armies, options = {}) {
     const plan = battlePlanOf(s, army);
     // R10: each battle phase weighs troop roles, suited plans and tactics, command skill and supply.
     const phaseMultiplier = phase ? phaseArmyMultiplier(s, army, phase, { plan: plan.id, tactic: tacticOf(s, army, army.units), rough: strengthOptions.naval ? 0 : (ROUGH[terr(strengthOptions.battleTerrain || strengthOptions.terrainId)?.terrain] || 0) }) : 1;
-    total += strength * phaseMultiplier * (strengthOptions.air||strengthOptions.naval?1:frontCommandMultiplier(s,army)) * (strengthOptions.air
+    total += strength * phaseMultiplier * (strengthOptions.air||strengthOptions.naval?1:frontCommandMultiplier(s,army)*(defending?1:frontPlanMultiplier(s,army))) * (strengthOptions.air
       ? 1
       : armyTacticMultiplier(s, army, opposingArmies, defending));
   }
@@ -1781,8 +1783,12 @@ export function tacticOf(s, army, units) {
 export function tacticMult(mine, theirs, units, defending) {
   const tactic = TACTICS[mine];
   if (!tactic) return 1;
-  // At sea a tactic works the same for the fleet that sailed up and the one that was found.
-  let pct = (tactic.naval ? Math.max(tactic.defPct || 0, tactic.atkPct || 0) : defending ? tactic.defPct : tactic.atkPct) || 0;
+  // At sea neither side holds ground, so a naval tactic is worth the same to both fleets.
+  if (tactic.naval) return (sideTacticMult(tactic, mine, theirs, units, true) + sideTacticMult(tactic, mine, theirs, units, false)) / 2;
+  return sideTacticMult(tactic, mine, theirs, units, defending);
+}
+function sideTacticMult(tactic, mine, theirs, units, defending) {
+  let pct = (defending ? tactic.defPct : tactic.atkPct) || 0;
   pct += (tactic.rangedPct || 0) * shareOf(units, d => d.ranged);
   pct += (tactic.armorPct || 0) * shareOf(units, d => d.role === 'armor');
   if (tactic.enginePct && !defending) pct += tactic.enginePct * engineShare(units, tactic);
@@ -1859,8 +1865,10 @@ function siegeRates(s, t, city, besiegers, planId = city.siege?.plan) {
   const pace = clamp(years(s, t.owner) / paceMult(s) / 2, SIEGE.minTurnWork, 2), general = gpOf(s, besiegers[0]);
   const works = siegeWorkEffects(city.siege?.by === besiegers[0].owner ? city.siege : null); // bought siege works
   const engines = Object.entries(merge(besiegers)).reduce((n, [u, k]) => n + (UNIT_BY_ID[u]?.siege ? k : 0), 0);
+  const tanks = Object.entries(merge(besiegers)).reduce((n, [u, k]) => n + (UNIT_BY_ID[u]?.role === 'armor' && !UNIT_BY_ID[u].siege ? k : 0), 0) * WALL_AGE.tankAsEngine; // a tank's gun is a siege gun
   const gTrait = general ? (GREAT_PERSON_TRAITS.find(x => x.id === general.trait)?.general?.siege || 0) : 0;
-  const dmg = city.walls ? (SIEGE.wallDamageBase + SIEGE.wallDamagePerEngine * (engines + works.engines)) / city.walls * pace * (1 + gTrait / 100) * (plan?.wall ?? 1) : 0;
+  // later guns make short work of old walls
+  const dmg = city.walls ? (SIEGE.wallDamageBase + SIEGE.wallDamagePerEngine * (engines + tanks + works.engines)) / (city.walls * Math.max(WALL_AGE.overrun, wallHold(city.walls, merge(besiegers)))) * pace * (1 + gTrait / 100) * (plan?.wall ?? 1) : 0;
   const cut = t.blockadedBy || (t.orbitalBlockadeUntil || 0) > (s.turn || 0), bySea = hasHarbor(s, t.id) && !cut;
   const eat = (3 + t.pop * 0.15) * pace * (plan?.eat ?? 1) * (1 + works.eat) * (bySea ? SIEGE.seaSupplyMult + (1 - SIEGE.seaSupplyMult) * works.sea : cut ? SIEGE.blockadeMult : 1);
   return { engines, dmg, eat, bySea, camp: (plan?.camp ?? 1) * (1 - works.camp), works };
@@ -1884,14 +1892,14 @@ function stormForces(s, t, city, besiegers, standing) {
   const att = besiegers[0].owner, au = merge(besiegers), works = siegeWorkEffects(city.siege), opened = !!city.siege?.opened;
   // townspeople take up arms: a levy of the population defends alongside the garrison
   const levy = { militia: Math.max(1, Math.round(t.pop / 6)) }, garrison = city.garrison || {};
-  const w = effectiveWalls(city) * (1 - works.storm);
+  const w = effectiveWalls(city, au) * (1 - works.storm), overrun = wallsOverrun(city, au);
   // R10: a starving garrison fights weaker, and the stormers' morale, fatigue and supply count.
   const stores = clamp((city.foodStore ?? foodStoreCap(city)) / Math.max(1, foodStoreCap(city)), 0, 1);
   const hunger = stores < SIEGE.hungryStores ? 0.85 + 0.15 * stores / SIEGE.hungryStores : 1;
   const orbit = orbitalSkyMults(s, att, t.owner), sky = airCombatMults(s, t.id, att, t.owner, au, garrison);
   const gS = (unitsStrength(s, t.owner, garrison, { attacking: false, terrainId: t.id, walls: w, vs: au, vsCivId: att }) + unitsStrength(s, t.owner, levy, { attacking: false, walls: w }) * 0.5 + 1 + city.level) * hunger * (1 - works.daze) * (opened ? 0.85 : 1) * orbit.defender * sky.defender;
-  const aS = armyGroupStrength(s, att, besiegers, { attacking: true, siege: true, vs: garrison, vsCivId: t.owner }) * (standing && !opened ? 1 - (1 - SIEGE.stormPenalty) * (1 - works.storm) : 1) * sky.attacker * orbit.attacker * combatReadinessMultiplier(s, besiegers);
-  return { levy, aS, gS, need: (city.walls || 0) > 0 ? (standing ? 1 : 0.9) : 1.1 };
+  const aS = armyGroupStrength(s, att, besiegers, { attacking: true, siege: true, vs: garrison, vsCivId: t.owner, openCity: overrun || !city.walls }) * (standing && !opened ? 1 - (1 - SIEGE.stormPenalty) * (1 - works.storm) : 1) * sky.attacker * orbit.attacker * combatReadinessMultiplier(s, besiegers);
+  return { levy, aS, gS, need: (city.walls || 0) > 0 && !overrun ? (standing ? 1 : 0.9) : 1.1 };
 }
 const STORM_ROLL = [0.85, 1.15], STORM_LOSS = { won: { walls: 0.22, open: 0.14 }, lost: { walls: 0.35, open: 0.25 } };
 /** The chance that a storm takes the city this turn, and the share of the besiegers it costs either way. */
@@ -1899,7 +1907,7 @@ export function stormOutlook(s, tid) {
   const t = s.territories?.[tid], city = s.cities?.[tid], by = city?.siege?.by;
   const besiegers = by ? Object.values(s.armies || {}).filter(a => a.owner === by && a.territoryId === tid && !isFleet(a) && !isAirGroup(a)) : [];
   if (!besiegers.length) return null;
-  const standing = (city.walls || 0) > 0 && (city.wallHp ?? 100) > 0, { aS, gS, need } = stormForces(s, t, city, besiegers, standing), on = standing ? 'walls' : 'open';
+  const standing = (city.walls || 0) > 0 && (city.wallHp ?? 100) > 0 && !wallsOverrun(city, merge(besiegers)), { aS, gS, need } = stormForces(s, t, city, besiegers, standing), on = standing ? 'walls' : 'open';
   return { chance: clamp((STORM_ROLL[1] - gS * need / Math.max(0.01, aS)) / (STORM_ROLL[1] - STORM_ROLL[0]), 0, 1), standing, winLoss: STORM_LOSS.won[on], failLoss: STORM_LOSS.lost[on] };
 }
 /**
@@ -1918,12 +1926,14 @@ export function siegeTurn(s, t, city, besiegers, r) {
   const au = merge(besiegers);
   if (!city || city.ruins) { capture(s, t, att, besiegers[0].order.fate, r); return; }
   const say = news(s); const involved = s.civilizations[att].isPlayer || s.civilizations[t.owner].isPlayer;
-  const walled = (city.walls || 0) > 0;
+  const overrun = wallsOverrun(city, au);
+  const walled = (city.walls || 0) > 0 && !overrun;
   const standing = walled && (city.wallHp ?? 100) > 0;
   if (!city.siege || city.siege.by !== att) {
     city.siege = { by: att, turns: 0, walled };
     if (walled) say({ kind: 'siege', text: `${s.civilizations[att].displayName} lays siege to ${city.name}.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 2 : 0 });
   }
+  if (overrun && !city.siege.turns) say({ kind: 'siege', text: `The old walls of ${city.name} cannot stop these weapons: ${s.civilizations[att].displayName} attacks the city itself.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 2 : 0 });
   city.siege.turns++; city.siege.walled = walled;
   const works = siegeWorkEffects(city.siege);
   if (works.burn && Object.keys(city.garrison || {}).length) { // small losses gather until they count
@@ -2021,7 +2031,7 @@ function siegeAnswer(s, civId, tid, id) {
 function raid(s, t, raiders, r) {
   const att = raiders[0].owner;
   const city = s.cities[t.id];
-  const walled = effectiveWalls(city) > 0; // walls keep the town safe; only the countryside is plundered
+  const raidersUnits = merge(raiders), walled = effectiveWalls(city) > 0 && !wallsOverrun(city, raidersUnits); // walls keep the town safe; only the countryside is plundered
   const involved = s.civilizations[att].isPlayer || s.civilizations[t.owner].isPlayer;
   // R10: the garrison rides out against the raiders. Mounted garrisons run raiders down, while mounted
   // raiders strike and get away; the raiders' morale and supply count. A garrison stronger than the

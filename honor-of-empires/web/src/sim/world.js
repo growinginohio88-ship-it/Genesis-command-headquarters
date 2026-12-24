@@ -813,6 +813,8 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   }
   // no land of a later start opens with more people than it can hold (small, crowded states)
   if (start.index >= 1) for (const id of MAP.ids) { const t = state.territories[id]; if (t.owner) t.pop = Math.round(Math.min(t.pop, capacity(state, id)) * 10) / 10; }
+  // the map counts people by the size of a land: in the first age the frozen north opens nearly empty instead
+  if (start.index === 0) for (const id of MAP.ids) { const t = state.territories[id]; if (terr(id).terrain === 'arctic' && t.pop > 8) t.pop = Math.round(Math.max(8, t.pop * 0.25) * 10) / 10; }
   // starting forces
   for (const civ of Object.values(state.civilizations)) {
     const mine = MAP.ids.filter(id => state.territories[id].owner === civ.id);

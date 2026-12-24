@@ -3,7 +3,7 @@
  * Tech-Driven Army Capacity, 5-Stage Visual Army Size, & Unified War Stats.
  */
 import { TRAIT_BY_ID } from '../data/cultures.js';
-import { UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
+import { FRONT, UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { isDroneUnit } from './warfare_24.js';
 
 /** Max Junior Commander slots unlocked by technology:
@@ -304,6 +304,11 @@ export function frontCommander(state,front){
 export function frontCommandCapacity(state,front){
   const gp=frontCommander(state,front),known=state.research?.[front.owner]?.known||[];
   return 3+(known.includes('combined_arms')?2:0)+(known.includes('neural_command')?2:0)+Math.floor((gp?.commanderRank||1)/3);
+}
+/** The staff plan of an army's front (Total War): extra strength in the attack only. See FRONT.plan. */
+export function frontPlanMultiplier(state,army){
+  const f=army&&Object.values(state.fronts||{}).find(x=>x.owner===army.owner&&x.armies?.includes(army.id));
+  return 1+Math.max(0,Math.min(FRONT.plan.max,Number(f?.plan)||0))/100;
 }
 export function frontCommandMultiplier(state,army){
   const f=Object.values(state.fronts||{}).find(x=>x.owner===army.owner&&x.armies?.includes(army.id));if(!f)return 1;

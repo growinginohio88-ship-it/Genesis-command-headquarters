@@ -3,7 +3,7 @@ import {UNIT_BY_ID} from '../data/rules.js';
 import { aircraftRemaining } from '../sim/air_attrition.js';
 import {airRoleProfile} from '../sim/military_industry.js';
 import {orbitalFleetPower} from '../sim/galactic_war.js';
-import {airBases} from '../sim/systems.js';
+import {airBases,radarEdge} from '../sim/systems.js';
 import {AIR_MISSIONS} from '../sim/warfare_24.js';
 import {countArmiesMen} from '../sim/battle_reports.js';
 export const isSortieDomain=d=>d==='air'||d==='orbital';
@@ -27,7 +27,7 @@ export function forceSnapshot(lab,side){
  const fighters=entries.reduce((n,[u,v])=>n+v*Math.max(0,Math.min(1,holder?.hp?.[u]??1))*(airRoleProfile(UNIT_BY_ID[u]).fighter||0),0);
  let power=0;
  if(lab.domain==='orbital')power=orbitalFleetPower(s,id);
- if(lab.domain==='air'){const bases=airBases(s).get(id)||[];const m=AIR_MISSIONS[s.civilizations[id]?.airMission||'superiority']||AIR_MISSIONS.superiority;power=bases.reduce((n,b)=>n+(b.fight||0)*(b.radar||1)*(m.airAtMult||1),0);}
+ if(lab.domain==='air'){const bases=airBases(s).get(id)||[];const m=AIR_MISSIONS[s.civilizations[id]?.airMission||'superiority']||AIR_MISSIONS.superiority;power=bases.reduce((n,b)=>n+(b.fight||0)*radarEdge(b)*(m.airAtMult||1),0);}
  return {stacks,effective,aircraft,fighters,power,personnel:countArmiesMen(holder?[holder]:[])};
 }
 export function initialBattleMetrics(lab){return {blue:forceSnapshot(lab,'blue'),red:forceSnapshot(lab,'red')};}

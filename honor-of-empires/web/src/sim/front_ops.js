@@ -11,13 +11,14 @@
  * The planner (planFronts) and the screens use the same functions, so what the player is told
  * ("can attack 3 of 5") is what the armies will do at End Turn.
  */
+import { ERA_BY_ID } from '../data/rules.js';
 import { FRONT, UNIT_BY_ID } from '../data/rules.js';
 import { terr, pushNews } from './world.js';
 import { unitsStrength, knows, isFleet, isAirGroup, effectiveWalls, armySpeed } from './effects.js';
 import { atWar, findPath } from './orders.js';
 import { isVisibleToCiv } from './intelligence.js';
 import { formationLed } from './duties.js';
-import { frontSectorAssignment, releaseFrontCommander } from './command_structure.js';
+import { frontCommander, frontSectorAssignment, releaseFrontCommander } from './command_structure.js';
 
 export const FRONT_STANCES = ['hold', 'fallback', 'advance', 'spearhead'];
 const OFFENSIVE = new Set(['advance', 'spearhead']);
@@ -72,17 +73,19 @@ export function frontSituation(state, front, fronts = Object.values(state.fronts
     seen.get(x.territoryId).push(x);
   }
   // Real units only where this commander can see them; otherwise what is publicly known of the land.
+  const field = new Map(); // the part of the defence that is an army in the open
   const estimate = new Map(enemyLine.map(tid => {
     const t = state.territories[tid], visible = isVisibleToCiv(state, front.owner, tid), city = visible ? state.cities[tid] : null;
     let d = 1 + (visible ? (t.pop || 0) : (terr(tid)?.pop || 0)) / 12;
-    if (city) d += unitsStrength(state, t.owner, city.garrison || {}, { attacking: false, terrainId: tid, walls: effectiveWalls(city) });
-    for (const x of seen.get(tid) || []) d += unitsStrength(state, x.owner, x.units, { attacking: false, terrainId: tid });
-    return [tid, d];
+    if (city) d += unitsStrength(state, t.owner, city.garrison || {}, { attacking: false, terrainId: tid, walls: effectiveWalls(city, { era: ERA_BY_ID[state.civilizations[front.owner]?.eraId]?.index ?? 0 }) });
+    const open = (seen.get(tid) || []).reduce((n, x) => n + unitsStrength(state, x.owner, x.units, { attacking: false, terrainId: tid }), 0);
+    field.set(tid, open);
+    return [tid, d + open];
   }));
   const threat = new Map(line.map(tid => [tid, 1 + (terr(tid)?.adj || []).reduce((n, adj) => n + (seen.get(adj) || [])
     .filter(x => x.owner === front.enemy).reduce((v, x) => v + unitsStrength(state, x.owner, x.units, { attacking: true }), 0), 0)]));
   const crowded = peers.length > 1 && !line.length && !enemyLine.length && border.line.length > 0;
-  return { line, enemyLine, estimate, threat, crowded };
+  return { line, enemyLine, estimate, field, threat, crowded, planned: 1 + (front.plan || 0) / 100 };
 }
 
 /** The next line of our own land behind the border, for FALL BACK. */
@@ -107,7 +110,15 @@ function stepsFrom(state, front, goal) {
   return steps;
 }
 
-const armyPowerOf = (state, a) => unitsStrength(state, a.owner, a.units, { attacking: true, army: a, general: state.greatPeople?.[a.generalId] || null });
+/** An army's strength against one territory. As in the battles themselves, an army in the open is met in the field,
+ *  and only the garrison behind it feels the siege guns; the two are weighed by how much of the defence each one is. */
+function armyPowerOf(state, a, tid, situation) {
+  const planned = situation.planned || 1;
+  const strength = siege => planned * unitsStrength(state, a.owner, a.units, { attacking: true, siege, army: a, general: state.greatPeople?.[a.generalId] || null });
+  const open = strength(false); if (!state.cities[tid]) return open;
+  const all = Math.max(1, situation.estimate.get(tid) ?? 1), part = Math.min(1, (situation.field?.get(tid) || 0) / all), siege = strength(true);
+  return open > 0 && siege > 0 ? 1 / (part / open + (1 - part) / siege) : 0;
+}
 const isFast = (a) => Object.keys(a.units || {}).some(u => UNIT_BY_ID[u]?.role === 'armor' || UNIT_BY_ID[u]?.mounted || (UNIT_BY_ID[u]?.speed || 1) >= 2);
 
 /** Territories the front would take next, in order: toward the objective first, then the weakest. */
@@ -135,7 +146,8 @@ export function planAttacks(state, front, armies, situation) {
   const attacks = new Map(), gather = new Map(), spear = front.stance === 'spearhead';
   const ratio = front.ratio ?? (spear ? FRONT.spearheadRatio : FRONT.advanceRatio);
   const order = frontTargets(state, front, situation), targets = [];
-  const power = new Map(armies.map(a => [a.id, armyPowerOf(state, a)]));
+  const powers = new Map();
+  const powerAt = (a, tid) => { const key = a.id + '>' + tid; if (!powers.has(key)) powers.set(key, armyPowerOf(state, a, tid, situation)); return powers.get(key); };
   const paths = new Map();
   const pathLen = (a, tid) => {
     const key = a.territoryId + '>' + tid;
@@ -147,15 +159,15 @@ export function planAttacks(state, front, armies, situation) {
   for (const a of armies) if (state.cities[a.territoryId]?.siege?.by === front.owner && a.order?.targetId === a.territoryId) {
     attacks.set(a.id, a.order); free = free.filter(x => x !== a);
   }
-  const total = free.reduce((n, a) => n + power.get(a.id), 0);
+  const total = free.reduce((n, a) => n + powerAt(a, order[0]), 0);
   const list = spear ? order.slice(0, 2) : order;
   for (const tid of list) {
     const defence = situation.estimate.get(tid) ?? 1;
     // armies already fighting there count toward what is needed
-    let need = defence * ratio - Object.values(state.armies).filter(x => x.owner === front.owner && x.territoryId === tid && groundArmy(x)).reduce((n, x) => n + armyPowerOf(state, x), 0);
+    let need = defence * ratio - Object.values(state.armies).filter(x => x.owner === front.owner && x.territoryId === tid && groundArmy(x)).reduce((n, x) => n + armyPowerOf(state, x, tid, situation), 0);
     targets.push({ tid, defence, need: Math.max(0, need) });
     if (!free.length) continue;
-    const able = free.map(a => ({ a, d: pathLen(a, tid), p: power.get(a.id) })).filter(x => Number.isFinite(x.d))
+    const able = free.map(a => ({ a, d: pathLen(a, tid), p: powerAt(a, tid) })).filter(x => Number.isFinite(x.d))
       .sort((x, y) => (spear ? Number(isFast(y.a)) - Number(isFast(x.a)) : 0) || x.d - y.d || y.p - x.p || x.a.id.localeCompare(y.a.id));
     const near = able.filter(x => x.d <= Math.max(1, armySpeed(state, x.a)));
     const take = (from) => { const picked = []; let sum = 0; for (const x of from) { if (sum >= need && (picked.length || need <= 0) && !(spear && tid === list[0])) break; picked.push(x); sum += x.p; } return sum >= need && picked.length ? picked : null; };
@@ -186,7 +198,11 @@ export function frontOutlook(state, front, fronts) {
   const struck = new Set([...plan.attacks.values()].map(o => o.targetId));
   const odds = !sit.enemyLine.length ? 'none' : plan.best >= FRONT.advanceRatio ? 'strong' : plan.best >= FRONT.spearheadRatio ? 'even' : 'weak';
   const goalLost = front.objectiveId && state.territories[front.objectiveId]?.owner !== front.enemy;
-  return { ...sit, war, armies, ready: ready.length, plan, odds, best: plan.best, attacking: struck.size, gathering: plan.gather.size, objectiveId: goalLost ? null : front.objectiveId || null, second: front.stance === 'fallback' ? secondLine(state, front, sit.line) : [] };
+  const us = ready.reduce((n, a) => n + unitsStrength(state, a.owner, a.units, { attacking: true, army: a, general: state.greatPeople?.[a.generalId] || null }), 0) * sit.planned;
+  const them = [...sit.estimate.values()].reduce((n, v) => n + v, 0);
+  const mean = (fn) => armies.length ? Math.round(armies.reduce((n, a) => n + fn(a), 0) / armies.length) : 0;
+  const staff = front.plan || 0, change = front.isNew ? 0 : planChange(state, { ...front, objectiveId: goalLost ? null : front.objectiveId }, OFFENSIVE.has(front.stance) && war && struck.size > 0);
+  return { us: Math.round(us), them: Math.round(them), organisation: mean(a => a.combatResolve ?? a.morale ?? 70), supplied: mean(a => a.lowSupply ? 0 : 100), staff, staffChange: change, ...sit, war, armies, ready: ready.length, plan, odds, best: plan.best, attacking: struck.size, gathering: plan.gather.size, objectiveId: goalLost ? null : front.objectiveId || null, second: front.stance === 'fallback' ? secondLine(state, front, sit.line) : [] };
 }
 
 /** Free ground armies, nearest to the shared border first, with the number of steps to it. */
@@ -235,6 +251,14 @@ export function frontEditOrder(state, view, patch) {
   return { cancel: view.queued, order: Object.keys(o).length > 2 ? o : null };
 }
 
+/** What the staff plan does this turn: + while an objective is set and the group waits, − while it attacks or has nothing to plan for. */
+export function planChange(state, front, attacking, objective = front.objectiveId) {
+  const P = FRONT.plan, now = front.plan || 0;
+  if (attacking) return -Math.min(now, P.spend);
+  if (!frontPowers(state, front.owner).advance || !objective || !front.armies?.length || front.stance === 'fallback') return -Math.min(now, P.spend);
+  return Math.min(P.max - now, P.perTurn + (frontCommander(state, front) ? P.officer : 0));
+}
+
 /* ---------- End Turn ---------- */
 /** Each front orders its armies: HOLD spreads them along the border, most where the enemy masses; FALL BACK
  *  gives up the border and holds the land behind it; ADVANCE and SPEARHEAD attack where the odds are good. */
@@ -270,10 +294,10 @@ export function planFronts(s) {
       if (pick) { load.set(pick, (load.get(pick) || 0) + Math.max(1, unitsStrength(s, a.owner, a.units, { attacking: false, terrainId: pick }))); a.order = { stance: 'defend', targetId: pick }; }
       else if (a.order?.stance === 'attack') a.order = null; // no unreachable or stale offensive order
     };
-    const hold = post(sit.line);
+    const hold = post(sit.line); let attacks = 0;
     const offensive = atWar(s, f.owner, f.enemy) && sit.enemyLine.length && (f.stance === 'advance' && powers.advance || f.stance === 'spearhead' && powers.spearhead);
     if (offensive) {
-      const plan = planAttacks(s, f, armies.filter(frontArmyReady), sit);
+      const plan = planAttacks(s, f, armies.filter(frontArmyReady), sit); attacks = plan.attacks.size;
       for (const a of armies) {
         if (plan.attacks.has(a.id)) a.order = plan.attacks.get(a.id);
         else if (plan.gather.has(a.id)) a.order = { stance: 'defend', targetId: plan.gather.get(a.id) };
@@ -283,11 +307,16 @@ export function planFronts(s) {
       const back = f.stance === 'fallback' ? secondLine(s, f, sit.line) : [];
       for (const a of armies) (back.length ? post(back) : hold)(a);
     } else {
+      f.plan = Math.max(0, (f.plan || 0) - FRONT.plan.spend);
       // no shared border: gather at our territory nearest the enemy
       const theirs = Object.values(s.territories).filter(t => t.owner === f.enemy); if (!theirs.length) continue;
       const cap = terr(theirs[0].id), away = t => Math.hypot(terr(t.id).lx - cap.lx, terr(t.id).ly - cap.ly);
       const muster = Object.values(s.territories).filter(t => t.owner === f.owner).sort((x, y) => away(x) - away(y))[0];
       if (muster) for (const a of armies) if (a.territoryId !== muster.id) a.order = { stance: 'move', targetId: muster.id };
+      continue;
     }
+    // Computer staffs always plan for the weakest point before them; a player names the objective.
+    const engaged = f.armies.some(id => pinned.has(id) && s.territories[s.armies[id].territoryId]?.owner === f.enemy);
+    f.plan = (f.plan || 0) + planChange(s, f, attacks > 0 || engaged, f.objectiveId || (owner.isPlayer && !f.delegated ? null : sit.enemyLine[0]));
   }
 }

@@ -93,10 +93,10 @@ function worksCard(ui, x) {
 }
 function fireCard(ui, x, kind) {
   const { st, pid, m, foe, pending } = x, o = { foe, aim: m.aim };
-  if (kind === 'guns') { const p = firePlan(st, pid, 'guns', o, pending); return card('guns', arm('guns', x), 'Artillery', some(p.sources, 'battery', 'batteries'), '', p.reason || `${p.shots.length} ready to fire.`, button('fire-guns', 'OPEN FIRE', p.shots.length > 0, p.reason, 'danger')); }
+  if (kind === 'guns') { const p = firePlan(st, pid, 'guns', o, pending); return card('guns', arm('guns', x), 'Artillery', some(p.sources, 'battery', 'batteries'), '', p.reason || `${p.shots.length} ready to fire, ${p.cost.toLocaleString('en-US')} gold.`, button('fire-guns', 'OPEN FIRE', p.shots.length > 0, p.reason, 'danger')); }
   if (kind === 'sea') {
     const fleets = Object.values(st.armies).filter(a => a.owner === pid && isFleet(a)).length, q = seaOrders(st, pid, { foe, plan: m.sea }), p = x.arms.guns ? firePlan(st, pid, 'ships', o, pending) : null;
-    return card('sea', arm('navy', x), 'Fleets', some(fleets, 'fleet'), select('sea', 'Order', Object.entries(SEA_PLANS).map(([id, v]) => [id, v.name]), m.sea), q.reason || `${some(q.orders.length, 'fleet')} will sail.${p?.shots.length ? ` ${p.shots.length} can shell the coast.` : ''}`, button('sea', 'SET SAIL', q.orders.length > 0, q.reason) + (p ? button('fire-ships', 'SHELL THE COAST', p.shots.length > 0, p.reason, 'danger') : ''));
+    return card('sea', arm('navy', x), 'Fleets', some(fleets, 'fleet'), select('sea', 'Order', Object.entries(SEA_PLANS).map(([id, v]) => [id, v.name]), m.sea), q.reason || `${some(q.orders.length, 'fleet')} will sail.${p?.shots.length ? ` ${p.shots.length} can shell the coast, ${p.cost.toLocaleString('en-US')} gold.` : ''}`, button('sea', 'SET SAIL', q.orders.length > 0, q.reason) + (p ? button('fire-ships', 'SHELL THE COAST', p.shots.length > 0, p.reason, 'danger') : ''));
   }
   if (kind === 'air') {
     const p = firePlan(st, pid, 'air', o, pending), now = st.civilizations[pid].airMission || 'superiority';

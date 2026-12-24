@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { airDefenceAt, flakLossShare, flakCanReach, orbitalGuns, AIR_DEFENCE } from '../honor-of-empires/web/src/sim/air_defence.js';
 import { fieldWorkTier } from '../honor-of-empires/web/src/sim/field_works.js';
-import { upkeepFactor, unitsStrength } from '../honor-of-empires/web/src/sim/effects.js';
+import { stackUpkeep, unitsStrength } from '../honor-of-empires/web/src/sim/effects.js';
 import { resolveOrbitalEngagements, orbitalFleetPower } from '../honor-of-empires/web/src/sim/galactic_war.js';
 import { createBattleLab, stepBattleLab } from '../honor-of-empires/web/src/lab/battle_lab_model.js';
 import { UNIT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
@@ -73,9 +73,9 @@ test('an orbital cannon hits enemy craft in orbit, spares friends, and an ion st
   const l = createBattleLab({ era: 'future', domain: 'orbital', seed: 3 }); assert.equal(orbitalGuns(l.state, l.enemyId).power, 0);
 });
 
-test('army pay: discounts add up to half, then shrink the rest, and never pay the army', () => {
-  assert.equal(upkeepFactor(0), 1); assert.equal(upkeepFactor(20), 1.2); assert.equal(upkeepFactor(-40), .6); assert.equal(upkeepFactor(-50), .5);
-  let last = .5; for (const p of [-60, -80, -100, -130, -200]) { const f = upkeepFactor(p); assert.ok(f > 0 && f < last, `${p}: ${f}`); last = f; }
+test('army pay: every discount takes its share of what is left, and the army never pays its nation', () => {
+  assert.equal(stackUpkeep(0, 20), 20); assert.ok(Math.abs(stackUpkeep(0, -40) + 40) < 1e-9);
+  let last = 0; for (let i = 0; i < 12; i++) { const p = stackUpkeep(last, -30); assert.ok(p > -100 && p < last, `${p}`); last = p; }
 });
 
 test('at sea a fleet is as strong attacking as defending', () => {

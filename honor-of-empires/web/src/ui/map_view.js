@@ -926,10 +926,11 @@ export class MapView {
     if(this.campaignPreview)this.drawPreviewCapitals(ctx,vis);
     if (this.cam.z >= 3.2) this.drawDeposits(ctx, vis);
     this.drawArmies(ctx, s);
-    this.drawFrontBadges(ctx);
     this.flushLabels(ctx);
+    this.drawFrontBadges(ctx);
+    this.drawTargetNotes(ctx);
     this.drawCityFocus(ctx);
-    } else { this.drawFrontBadges(ctx); this.flushLabels(ctx); if(this.campaignPreview)this.drawPreviewCapitals(ctx,vis); }
+    } else { this.flushLabels(ctx); this.drawFrontBadges(ctx); this.drawTargetNotes(ctx); if(this.campaignPreview)this.drawPreviewCapitals(ctx,vis); }
     // a faint vignette in the era's tone frames the map (0.35)
     ctx.setTransform(1, 0, 0, 1, 0, 0); drawEraVignette(ctx, this.canvas.width, this.canvas.height, this.era());
   }
@@ -1515,6 +1516,23 @@ export class MapView {
     ctx.quadraticCurveTo(cx - px * w1, cy - py * w1, from.x - px * w0, from.y - py * w0); ctx.closePath();
     ctx.fillStyle = color; ctx.strokeStyle = 'rgba(20,10,8,.7)'; ctx.lineWidth = 1.4; ctx.fill(); ctx.stroke();
   }
+  /** What an order would do, written over each highlighted target. */
+  drawTargetNotes(ctx) {
+    if (!this.targetNotes) return;
+    ctx.save(); ctx.font = '700 12px "HOE Display", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const taken = [];
+    for (const [tid, text] of this.targetNotes) {
+      const g = pointOf(tid); if (!g) continue;
+      const p = this.toScreenFlat(g.x, g.y), w = ctx.measureText(text).width + 14, h = 20; let y = p.y - 26;
+      if (p.x < -w || p.x > this.CW + w || y < 0 || y > this.CH) continue;
+      for (let i = 0; i < 8 && taken.some(b => Math.abs(b.x - p.x) < (b.w + w) / 2 && Math.abs(b.y - y) < h + 2); i++) y -= h + 2;
+      taken.push({ x: p.x, y, w });
+      ctx.fillStyle = 'rgba(18,12,8,.92)'; ctx.strokeStyle = '#ffb35c'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(p.x - w / 2, y - h / 2, w, h, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe9c9'; ctx.fillText(text, p.x, y + 0.5);
+    }
+    ctx.restore();
+  }
   /** Front badges: name and orders on the line itself. A tap opens its commands. */
   drawFrontBadges(ctx) {
     if (!this.frontMarks?.length || this.isTargeting?.()) return;
@@ -1876,10 +1894,16 @@ export class MapView {
       for (let i = 0; i < sorted.length; i++) {
         const e = sorted[i], x = p.x + (i - (sorted.length - 1) / 2) * 30, y = p.y - 33;
         const ownAtt = e.attackerId === pid, own = ownAtt ? e.attackerResolve : e.defenderResolve, enemy = ownAtt ? e.defenderResolve : e.attackerResolve;
-        const color = (own ?? 70) < 30 ? '#e87667' : (own ?? 70) >= (enemy ?? 70) ? '#9fcea1' : '#e5c47a';
-        ctx.beginPath(); ctx.arc(x,y,13,0,Math.PI*2); ctx.fillStyle = '#221d19'; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth=2; ctx.stroke();
-        ctx.font='700 15px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#f5e6bd'; ctx.fillText(e.naval ? '⚓' : '⚔',x,y);
-        this.activeBattleMarkers.push({x,y,r:13,battleId:e.key});
+        // the bubble answers "who is winning?": our share of the fight, from the strength and the nerve both sides have left
+        const R0 = e.lastRound || {}, sOwn = (ownAtt ? R0.attackerStrength : R0.defenderStrength) || 1, sFoe = (ownAtt ? R0.defenderStrength : R0.attackerStrength) || 1;
+        const a0 = sOwn * Math.max(5, own ?? 70), b0 = sFoe * Math.max(5, enemy ?? 70), share = Math.max(1, Math.min(99, Math.round(a0 / (a0 + b0) * 100)));
+        const color = share >= 56 ? '#5fc26a' : share >= 45 ? '#f0b93f' : '#ef5a4a', tip = share >= 56 ? '#2f7d3a' : share >= 45 ? '#8a6410' : '#96281d';
+        ctx.beginPath(); ctx.arc(x,y+1.5,15,0,Math.PI*2); ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(x,y,14,0,Math.PI*2); ctx.fillStyle=tip; ctx.fill(); ctx.strokeStyle='#17120d'; ctx.lineWidth=4; ctx.stroke();
+        ctx.beginPath(); ctx.arc(x,y,14,-Math.PI/2,-Math.PI/2+Math.PI*2*share/100); ctx.strokeStyle=color; ctx.lineWidth=2.6; ctx.stroke();
+        ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff'; ctx.font='800 13px "HOE Display", system-ui, sans-serif'; ctx.fillText(String(share),x,y+3);
+        ctx.font='700 8px system-ui'; ctx.fillText(e.naval ? '⚓' : '⚔',x,y-7);
+        this.activeBattleMarkers.push({x,y,r:15,battleId:e.key});
         const cue=e.visualCues||{}, round=e.lastRound||{};
         const priority=tid===this.selected?10:5;
         if(this.cam.z>=LOD.ARMY_SPRITE_START){

@@ -41,7 +41,7 @@ import { maxArmyUnits, maxSupportUnits } from './command_structure.js';
 import { peaceBudget, evaluatePeaceDeal, settlementFor } from './peace.js';
 import { pickWarGoal, warGoalOf, goalHeld } from './war_goals.js';
 import { willingToSettle } from './peace_policy.js';
-import { frontPowers } from './front_ops.js';
+import { frontPowers, frontOutlook } from './front_ops.js';
 const capitalOfAI = (s, civId) => { const c = s.civilizations[civId]; return c?.capitalId && s.territories[c.capitalId]?.owner === civId ? c.capitalId : Object.values(s.territories).find(t => t.owner === civId)?.id; };
 
 const rel = (s, a, b) => s.diplomacy[pairKey(a, b)] || { status: 'peace', opinion: 0 };
@@ -246,7 +246,7 @@ function canTakeGround(s, id, enemyId, mine, armiesByOwner, armiesByTerr) {
 }
 function seenDefence(s, observerId, t, armiesByTerr = null) {
   const city = s.cities[t.id], seen = isVisibleToCiv(s, observerId, t.id);
-  let d = unitsStrength(s, t.owner, seen ? (city?.garrison || {}) : city ? guessGarrison(s, t.id) : {}, { attacking: false, terrainId: t.id, walls: effectiveWalls(city) });
+  let d = unitsStrength(s, t.owner, seen ? (city?.garrison || {}) : city ? guessGarrison(s, t.id) : {}, { attacking: false, terrainId: t.id, walls: effectiveWalls(city, { era: ERA_BY_ID[s.civilizations[observerId]?.eraId]?.index ?? 0 }) });
   if (seen) {
     const here = armiesByTerr ? (armiesByTerr.get(t.id) || []) : Object.values(s.armies).filter(x => x.territoryId === t.id);
     for (const x of here) if (x.owner === t.owner && !isFleet(x) && !isAirGroup(x)) d += unitsStrength(s, x.owner, x.units, { attacking: false, terrainId: t.id, army:x });
@@ -765,7 +765,9 @@ export function planAI(s, expectedTurn) {
         const weakest = groups.slice().sort((x, y) => x.armies.length - y.armies.length || String(x.id).localeCompare(String(y.id)))[0];
         for (const f of groups) {
           const add = f === weakest ? joining.map(a => a.id) : [];
-          if (f.stance !== want || add.length) emit({ type: 'set_front', frontId: f.id, ...(f.stance !== want ? { stance: want } : {}), ...(add.length ? { addArmyIds: add } : {}) });
+          // weaker as a nation, but stronger here: a badly held border is attacked all the same
+          const stance = want === 'hold' && knows(s, id, 'total_war') && frontOutlook(s, f, Object.values(s.fronts)).odds === 'strong' ? 'advance' : want;
+          if (f.stance !== stance || add.length) emit({ type: 'set_front', frontId: f.id, ...(f.stance !== stance ? { stance } : {}), ...(add.length ? { addArmyIds: add } : {}) });
         }
         // Preserve the calibrated ordinary AI policy. A second sector is a genuinely large-war choice,
         // not a way to force all reserves into early offensives.
@@ -948,7 +950,7 @@ export function planAI(s, expectedTurn) {
       if (!city?.siege || city.siege.by !== id || a.order?.assault || a.order?.targetId !== a.territoryId) continue;
       const t = s.territories[a.territoryId];
       const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true, vs: city.garrison });
-      const def = unitsStrength(s, t.owner, city.garrison, { attacking: false, terrainId: t.id, walls: effectiveWalls(city), vs: a.units }) + 1 + city.level + t.pop / 12;
+      const def = unitsStrength(s, t.owner, city.garrison, { attacking: false, terrainId: t.id, walls: effectiveWalls(city, a.units), vs: a.units }) + 1 + city.level + t.pop / 12;
       if ((city.wallHp ?? 100) <= 25 ? myStr > def * 1.1 : myStr * 0.75 > def * 1.6) emit({ type: 'assault', armyId: a.id });
     }
     // seafaring: a few galleys for coastal realms; fleets blockade enemy ports in war and guard home waters in peace
@@ -1198,7 +1200,7 @@ export function planAI(s, expectedTurn) {
       const all=ownForces.filter(x=>x.territoryId===ht.id&&!isFleet(x)&&!isAirGroup(x)&&x.order?.targetId===ht.id);
       const join=(o)=>all.reduce((n,x)=>n+unitsStrength(s,id,x.units,{attacking:true,siege:true,...o}),0),mix={};
       for(const x of all)for(const [u,k] of Object.entries(x.units))mix[u]=(mix[u]||0)+k;
-      const def=unitsStrength(s,ht.owner,here.garrison,{attacking:false,terrainId:ht.id,walls:effectiveWalls(here),vs:mix})+1+here.level+ht.pop/12,storm=join({vs:here.garrison});
+      const def=unitsStrength(s,ht.owner,here.garrison,{attacking:false,terrainId:ht.id,walls:effectiveWalls(here,mix),vs:mix})+1+here.level+ht.pop/12,storm=join({vs:here.garrison});
       if(((here.wallHp??100)<=25?storm>def*1.1*odds:storm*0.75>def*1.6*odds)&&emit({type:'assault',armyId:a.id}))stormed.add(ht.id);
     }
     // Strength already on its way to a place, so that one town does not draw the whole army while others lie open.

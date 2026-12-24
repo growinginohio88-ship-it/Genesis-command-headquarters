@@ -152,14 +152,14 @@ export function firePlan(s, pid, kind, { foe, aim = 'armies', weapon, limit = In
   const sources = fireSources(s, pid, kind, weapon), empty = reason => ({ shots: [], sources: sources.length, cost: 0, reason });
   if (!sources.length) return empty({ guns: 'No army has guns.', ships: 'No warship has guns.', drones: 'Drones are sent by armies and fleets.', missiles: 'Build a missile site first.', air: 'No bombers or attack aircraft.' }[kind]);
   if (!foe || !atWar(s, pid, foe)) return empty('You are at peace with them.');
-  const worth = targetWorth(s, pid, foe, aim, goalsOf(s, pid, pending)), left = new Map(), shots = []; let why = '';
+  const worth = targetWorth(s, pid, foe, aim, goalsOf(s, pid, pending)), left = new Map(), shots = [], shells = kind === 'guns' || kind === 'ships'; let why = '', spent = 0;
   for (const src of sources) {
     if (shots.length >= limit) break;
     const q = strikeReach(s, pid, src); if (!q.ok) { why ||= q.reason; continue; }
     const best = q.tids.filter(t => s.territories[t]?.owner === foe && (left.get(t) ?? barrageRoom(s, t)) > 0.02).map(t => [t, worth.get(t) || 0]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6);
-    for (const [tid] of best) { const e = strikeEstimate(s, pid, src, tid); if (e.share < 0.01 && e.structure < 2) continue; left.set(tid, (left.get(tid) ?? barrageRoom(s, tid)) - e.share); shots.push({ src, tid }); break; }
+    for (const [tid] of best) { const e = strikeEstimate(s, pid, src, tid); if (e.share < 0.01 && e.structure < 2 || shells && e.share < 0.02) continue; if (shells && spent + e.price > (s.resources[pid]?.gold || 0)) { why ||= `Need ${e.price} Gold for munitions.`; continue; } spent += e.price || 0; left.set(tid, (left.get(tid) ?? barrageRoom(s, tid)) - e.share); shots.push({ src, tid }); break; }
   }
-  const cost = kind === 'drones' ? (DRONE_BY_ID[weapon]?.cost.gold || 0) * shots.length : kind === 'missiles' && MISSILE_BY_ID[weapon] ? launchesCost(s, pid, MISSILE_BY_ID[weapon], shots.length) : 0;
+  const cost = kind === 'drones' ? (DRONE_BY_ID[weapon]?.cost.gold || 0) * shots.length : kind === 'missiles' && MISSILE_BY_ID[weapon] ? launchesCost(s, pid, MISSILE_BY_ID[weapon], shots.length) : spent;
   return { shots, sources: sources.length, cost, reason: shots.length ? '' : why || 'Nothing of theirs in range.' };
 }
 /** Fire them all, choosing again before each shot because the last one changed the target. */

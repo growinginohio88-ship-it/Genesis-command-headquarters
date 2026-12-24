@@ -1,5 +1,5 @@
 /** Applies data/historical_opening.js to a new campaign that opens on a historical date. */
-import { UNDATED_SHARE, OPENING_KNOWLEDGE_CAP, LEARNING, LEARNING_RANK, REAL_POPULATION, SMALLER_POPULATION, POPULATION_RULES, COUNTRY_FAITH, STATE_FAITH, REGION_FIX, OPENING_LAWS, WONDER_SITES } from '../data/historical_opening.js';
+import { UNDATED_SHARE, OPENING_KNOWLEDGE_CAP, LEARNING, LEARNING_RANK, REAL_POPULATION, SMALLER_POPULATION, POPULATION_RULES, WORLD_POPULATION, COUNTRY_FAITH, STATE_FAITH, REGION_FIX, OPENING_LAWS, WONDER_SITES } from '../data/historical_opening.js';
 import { PRESENT_DAY, PRESENT_POPULATION } from '../data/real_powers.js';
 import { ERAS, ERA_BY_ID, TECHS, START_YEAR, BALANCE } from '../data/rules.js';
 import { TECH_YEAR } from '../data/tech_dates.js';
@@ -61,6 +61,9 @@ function settlePeople(state, era, year) {
     const real = realPopulation(era, state.civilizations[id]?.displayName, year), shown = peopleOf(state, id);
     if (real && shown > 0) for (const t of mine) t.folk = Number((real * 1000 / shown).toPrecision(3));
   }
+  const world = WORLD_POPULATION[era]; if (!world) return;
+  const shown = [...lands.keys()].reduce((n, id) => n + peopleOf(state, id), 0), folk = Number((world * 1000 / shown).toPrecision(3));
+  if (shown > 0) for (const mine of lands.values()) for (const t of mine) t.folk = folk;
 }
 
 /* ---------- faith ---------- */

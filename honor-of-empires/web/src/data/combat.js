@@ -40,6 +40,15 @@ export const ROUGH_PENALTY = { cav: 0.25, lightcav: 0.2, elephant: 0.2, armor: 0
  *  behind (index = ages behind). Troops from before firearms can barely harm armour. Counters: research,
  *  unit upgrades, newer recruits, allies, walls and defensive ground, generals and support. */
 export const OVERMATCH = { byGap: [1, 0.85, 0.65, 0.45, 0.3, 0.2, 0.14, 0.1], prefirearmEraIndex: 4, prefirearmVsArmor: 0.5 };
+/** Fortifications age too (23 Dec 2026). `builtFor` is the age index each wall level was designed for (index = wall level);
+ *  `byGap` is the share of its protection left against weapons that many ages later. Only firearms and later weapons
+ *  outdate a wall: a medieval castle keeps its full strength against everything of its own time and before. Tanks,
+ *  walkers and heavy siege guns from the Industrial Era on count as one age later still. Below `overrun` a wall no
+ *  longer stops an army: there is no siege, only the garrison to beat. */
+export const WALL_AGE = { builtFor: [0, 2, 2, 2, 3, 4, 5, 6, 7], byGap: [1, 0.8, 0.35, 0.1, 0], firearmsEraIndex: 4, heavyEraIndex: 5, heavySiege: 14, tankAsEngine: 0.5, overrun: 0.25 };
+/** Radar gives warning, not victory: the share of a city's air-defence bonus that counts in a fighter battle between two
+ *  bases, and the luck of the day for each side. Over its own city the full bonus still applies. */
+export const AIR_DUEL = { radarShare: 0.3, luck: [0.8, 1.2] };
 /** Support units fight at a fraction of their strength; their effects reach `cover` line units each. */
 export const SUPPORT = { combatShare: 0.3 };
 

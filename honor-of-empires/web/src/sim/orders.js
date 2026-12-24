@@ -24,7 +24,7 @@ import { pairKey, civPace, releaseGeneral } from './util.js';
 import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed, infrastructureShortfall, buildingCostFor } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
-import { STRATEGIC_IDS } from '../data/resources.js';
+import { STRATEGIC_IDS, STRATEGIC_BY_ID } from '../data/resources.js';
 import { futureCost, validateFuture, applyFuture } from './future.js';
 import { FUTURE_ORDERS, TOWN_ORDERS, SPENDING_ORDERS, SIEGE_ORDERS } from '../data/order_phases.js';
 import { canSiegeWork, canSiegeAnswer, siegeWorkCost, siegeAnswerCost, applySiegeWork } from './siege_works.js';
@@ -109,7 +109,7 @@ export function orderCost(state, o) {
   switch (o.type) {
     case 'modernize': return { ...(MODERNIZATION_BY_ID[o.refitId]?.cost || {}) };
     case 'settle': return settleCost(Object.values(state.territories).filter(t => t.owner === o.civId).length + (o.__settleIndex || 0), adminCapacity(state, o.civId).capacity);
-    case 'build': return buildingCostFor(state, o.civId, o.buildingId); // Tier III mastery can make it cheaper
+    case 'build': return buildingCostFor(state, o.civId, o.buildingId, o.territoryId); // Tier III mastery can make it cheaper
     case 'build_wonder': return { ...(WONDER_BY_ID[o.wonderId]?.cost || {}) };
     case 'siege_work': return siegeWorkCost(state, o.civId, o.territoryId, o.workId) || {};
     case 'siege_answer': return siegeAnswerCost(state, o.civId, o.territoryId, o.answerId) || {};
@@ -179,7 +179,7 @@ export function affordable(state, civId, cost, pending = [], excludeId) {
   const com = committed(state, civId, pending, excludeId);
   for (const k of STOCK_KEYS) {
     const need = (cost[k] || 0) + (com[k] || 0);
-    if (need > 0 && (stock[k] ?? 0) + 1e-9 < need) return `Not enough ${k} (${Math.floor(stock[k] ?? 0)} available${com[k] ? `, ${Math.ceil(com[k])} already committed` : ''})`;
+    if (need > 0 && (stock[k] ?? 0) + 1e-9 < need) return `Not enough ${k} (${Math.floor(stock[k] ?? 0)} available${com[k] ? `, ${Math.ceil(com[k])} already committed` : ''})${STRATEGIC_BY_ID[k] && !state.research?.[civId]?.known?.includes(STRATEGIC_BY_ID[k].reveal) ? `. Research ${TECH_BY_ID[STRATEGIC_BY_ID[k].reveal]?.name} to find it` : ''}`;
   }
   return true;
 }
