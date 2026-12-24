@@ -1,8 +1,26 @@
 # Genesis Headquarters — current project directory and storage policy
 Updated 2026-12-18 (Eastern). This index is navigation and verification evidence, not blanket release approval.
 
+## CEO directive: one active baseline per project — 2026-12-24
+
+This section supersedes older source-location and status statements below. Historical snapshots are evidence only. A pending review branch is not a second master; do not build from it unless assigned.
+
+| Project | Single working baseline | Other work / release gate |
+| --- | --- | --- |
+| Retail Baron | [retail-baron-unity / main](https://github.com/growinginohio88-ship-it/retail-baron-unity/tree/main), 2.9.1 code 20, merged commit `66c289b18cc7a420ff8f9cb5ba866c69a32f4f32` | PR #2 closed, PR #3 merged; [simulation CI passed](https://github.com/growinginohio88-ship-it/retail-baron-unity/actions/runs/51542652239). HQ copy is 2.8.4, superseded, do not edit/build it. Phone testing and matching Drive APK backup pending. |
+| Honor of Empires | [hoe/alpha-1.1-master](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/tree/hoe/alpha-1.1-master/honor-of-empires), Alpha 1.1 | HQ main is older beta for recovery; no automatic merge or promotion. |
+| Harvest Ready | [main / projects/HARVEST_READY](../projects/HARVEST_READY/) | Current CI backup d5307307; device and Play gates separate. |
+| Ask the Bible | [main / projects/ASK_THE_BIBLE](../projects/ASK_THE_BIBLE/) | PR #184 / atb-update-001 is 1.1.4 QA-only, not released by this cleanup. |
+| Plant Recon | [beta-prototype](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/tree/plant-recon/beta-prototype/projects/PLANT_RECON) — designated integration review target, PR #202, not an accepted release | Research, model and safety branches remain isolated until verified and reconciled; do not substitute any research candidate for the baseline. |
+| California Trail: 1849 | [main / The-California-Trail-1849](../The-California-Trail-1849/) | Frontier integration PR #194 merged; PR #192 remains draft. No promotion. |
+| Genesis Command | [genesis-command/desktop-v0.1](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/tree/genesis-command/desktop-v0.1) — review candidate | PR #193 open; not release-approved. |
+| Gold Baron | [main / concept](../Gold-Baron/) | Concept only. |
+| Studio & website | [main / studio records](../projects/GENESIS_ENTERTAINMENT/) | Preserve existing deployment and secrets. |
+
+**Storage and work rules:** start every work order from the listed current source and record its exact commit. Verify ancestry and reconcile any unique work before retirement. No restoring older archives over current files, competing master branches, downgrade of version codes, or deleting release evidence, original media, private model data, signing material, or unique source. Keep one named current candidate in the designated private Drive; archive older builds away from active folders and remove only verified unused copies. Source and exact build manifests must agree. Do not merge unfinished PRs simply to reduce counts. Branch/repository deletion and settings changes are not available through the current connector.
+
 ## Canonical locations
-- Source code, work orders, tests and integrated changes: this Headquarters monorepo.
+- Source code, work orders, tests and integrated changes: Headquarters, except Retail Baron which uses its dedicated Unity repository as listed above.
 - All active Drive files and backups: the CEO-designated single Google Drive, `Genesis Entertainment`. The private `00_START_HERE.md` inside that Drive lists owner-only project locations. Retired account copies are recovery-only; do not write new work there. Never put private Drive URLs, credentials, signing material, raw private data, or locked evaluation records into this public repository.
 - ChatGPT Library and AI workspaces are temporary staging, not authoritative storage. Every completed delivery must include a commit/ref, exact artifact name, source run or checksum, approval status and a verified backup in the designated Drive.
 - Keep one clearly labelled latest verified build/candidate per product; older packages belong in named archives. Preserve original masters, history and unique work. A latest candidate is not a published or approved release.
