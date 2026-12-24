@@ -1,3 +1,4 @@
+# rerun 2026-12-24 gate calibration fix 770c4e5
 name: Plant Recon PR-026H gate replacement + base audit + corroboration fix
 on:
   push:
