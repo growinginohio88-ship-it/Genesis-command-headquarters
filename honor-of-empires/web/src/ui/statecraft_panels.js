@@ -154,7 +154,7 @@ export function stabilityPanelHtml(state, civId, { probe } = {}) {
   let h = `<div class="sec">STABILITY · ${b.total} OF 100</div>`;
   for (const r of b.rows) h += `<div class="row"><div class="main"><span>${esc(r.label)}</span></div><b class="${tone(r.kind === 'base' ? 0 : r.value)}">${r.kind === 'base' ? r.value : sign(r.value)}</b></div>`;
   const a = b.admin;
-  h += `<div class="sec">SIZE OF THE REALM · ${a.load} OF ${a.capacity} ${optionHelp('Size of the realm', 'How much land your officials can look after. Land beyond that makes the country less stable, by 15 at most.', 'Your officials can manage: ' + a.rows.map(r => `${r.label} ${sign(r.value)}`).join(', ') + '.', 'Your land needs: ' + a.loadRows.map(r => `${r.label} ${r.value}`).join(', ') + '.', { helps: COUNTERS.admin })}</div><p class="note">${a.penalty ? `Your country is too large for its officials. This costs ${a.penalty} stability.` : 'Your officials can manage all your land.'}</p>`;
+  h += `<div class="sec">GOVERNING CAPACITY · ${a.load} OF ${a.capacity} ${optionHelp('Governing capacity', 'How much land your officials can look after. Land beyond that makes the country less stable, by 15 at most.', 'Your officials can manage: ' + a.rows.map(r => `${r.label} ${sign(r.value)}`).join(', ') + '.', 'Your land needs: ' + a.loadRows.map(r => `${r.label} ${r.value}`).join(', ') + '.', { helps: COUNTERS.admin })}</div><p class="note">${a.penalty ? `Your country is too large for its officials. This costs ${a.penalty} stability.` : 'Your officials can manage all your land.'}</p>`;
 
 
   const integrity=corruptionOf(state,civId),fx=corruptionEffects(state,civId),sc=corruptionScandal(state,civId);
@@ -167,7 +167,7 @@ export function stabilityPanelHtml(state, civId, { probe } = {}) {
   const t = b.tax;
   h += `<div class="sec">TAXES · ${t.rate}% ${optionHelp('Taxes', 'Taxes above 50% bring more gold, but anger people and slow growth. Lower taxes calm the country.', { helps: COUNTERS.tax })}</div><p class="note">${t.rate > TAX.neutral ? `High taxes: ${sign(t.stability)} stability, ${sign(t.growthPct)}% growth.${t.tolerance ? ` Your people accept ${t.tolerance} points without complaint.` : ''}` : t.rate < TAX.neutral ? `Light taxes: ${sign(t.stability)} stability.` : 'Taxes of 50% neither please nor anger anybody.'}</p>`;
   const loss = unrestLoss(state, civId);
-  h += `<div class="sec">WHEN STABILITY IS LOW</div>`;
+  h += `<div class="sec">CONSEQUENCES OF LOW STABILITY</div>`;
   h += `<div class="row ${civ.stability < UNREST.threshold ? '' : 'locked'}"><div class="main"><b>UNREST (BELOW ${UNREST.threshold})</b><span>${loss ? `Gold, research and influence are ${Math.round(loss * 100)}% lower.` : 'Up to 20% less gold, research and influence.'}</span></div>${optionHelp('Unrest', 'Unhappy people work less.', { helps: COUNTERS.unrest })}</div>`;
   h += `<div class="row ${civ.stability < REBELS.threshold || Object.values(state.territories).some(t=>t.owner===civId&&(t.revolt||t.revoltRisk)) ? '' : 'locked'}"><div class="main"><b>REBELS &amp; LOCAL UNREST</b><span>Below ${REBELS.threshold}, or in badly damaged conquered land, a province may rise up. You get a warning first.</span></div>${optionHelp('Rebels', 'A province in revolt gives you only 30% of what it normally makes.', { helps: COUNTERS.rebels })}</div>`;
   h += `<div class="row ${civ.stability < SEPARATISTS.threshold ? '' : 'locked'}"><div class="main"><b>SEPARATISTS (BELOW ${SEPARATISTS.threshold})</b><span>After ${SEPARATISTS.revoltTurns} turns of revolt, a province can leave and become its own nation.</span></div>${optionHelp('Separatists', 'Only land of another culture, or land you have not integrated yet, can leave.', { helps: COUNTERS.separatists })}</div>`;
@@ -222,9 +222,9 @@ export function treasuryPanelHtml(state, civId, { probe, pending = [] } = {}) {
   h += `<div class="sec">LOANS ${optionHelp('Loans', `Borrow gold now and pay it back over ${LOANS.term} turns.`, { steps: ['Borrow only what you need.', 'Keep enough income to pay every turn.'], tip: `If you miss a payment, you lose ${Math.abs(LOANS.defaultStability)} stability for a while and get no loan for ${LOANS.creditBan} turns. Banking lowers the interest. Loans raise prices.` })}</div><p class="note">${T.debt ? `You owe ${T.debt.owed} gold and pay ${T.debt.perTurn} a turn for ${T.debt.turnsLeft} more turns. ` : 'You have no debt. '}You can borrow up to ${lim} gold at ${Math.round(T.rate * 100)}% interest.${T.creditBanUntil && T.creditBanUntil > state.turn ? ` Nobody lends to you until turn ${T.creditBanUntil}.` : ''}</p>`;
   for (const f of [0.25, 0.5, 1]) { const amt = Math.round(lim * f); if (amt >= 10) h += orderBtn({ type: 'take_loan', amount: amt }, `BORROW ${amt}`, probe); }
   if (T.debt) h += orderBtn({ type: 'repay_loan' }, `REPAY ${T.debt.owed}`, probe, true);
-  h += `<div class="sec">RISING PRICES · ${T.inflation} ${optionHelp('Rising prices', 'When prices rise, your gold buys less.', { steps: ['Pay back loans.', `Do not hoard: keep less gold than ${INFLATION.hoardTurns} turns of income.`, 'A Currency Reform lowers it by 15 at once.'], tip: `It falls by ${INFLATION.decay} a turn by itself, and faster with Banking and Economics.` })}</div><p class="note">${T.inflation ? `You earn ${Math.round(T.inflationLoss * 100)}% less gold because of it.` : 'Prices are stable.'}</p>`;
+  h += `<div class="sec">INFLATION · ${T.inflation} ${optionHelp('Inflation', 'When prices rise, your gold buys less.', { steps: ['Pay back loans.', `Do not hoard: keep less gold than ${INFLATION.hoardTurns} turns of income.`, 'A Currency Reform lowers it by 15 at once.'], tip: `It falls by ${INFLATION.decay} a turn by itself, and faster with Banking and Economics.` })}</div><p class="note">${T.inflation ? `You earn ${Math.round(T.inflationLoss * 100)}% less gold because of it.` : 'Prices are stable.'}</p>`;
   if (T.inflation) h += orderBtn({ type: 'decision', decisionId: 'currency_reform' }, 'CURRENCY REFORM', probe);
-  h += `<div class="sec">COST OF LAWS ${optionHelp('Cost of laws', 'Your first law is free. Every other law costs influence for as long as it is in force.', { steps: ['Repeal laws you no longer need.'], tip: 'Civil Service and Bureaucracy each lower the cost by a quarter.' })}</div><p class="note">${T.lawUpkeep ? `Your laws cost ${T.lawUpkeep} influence a year.` : 'Your laws cost nothing yet.'}</p>`;
+  h += `<div class="sec">LAW UPKEEP ${optionHelp('Law upkeep', 'Your first law is free. Every other law costs influence for as long as it is in force.', { steps: ['Repeal laws you no longer need.'], tip: 'Civil Service and Bureaucracy each lower the cost by a quarter.' })}</div><p class="note">${T.lawUpkeep ? `Your laws cost ${T.lawUpkeep} influence a year.` : 'Your laws cost nothing yet.'}</p>`;
   return h;
 }
 
@@ -279,7 +279,7 @@ export function diplomacyPanelHtml(state, viewerId, otherId, { probe, compact = 
   if (!compact) {
   h = `<div class="sec">THEIR OPINION OF YOU · ${sign(opinionOf(state, otherId, viewerId))}</div>${reasons(otherId, viewerId)}`;
   h += `<div class="sec">YOUR OPINION OF THEM · ${sign(opinionOf(state, viewerId, otherId))}</div>${reasons(viewerId, otherId)}`;
-  h += `<div class="sec">WHAT THEY WILL AGREE TO ${optionHelp('Opinion', 'The more they like you, the more they agree to.', 'Trading maps needs −15, trade −10, sharing intelligence 10, an alliance 35 (20 after a royal marriage) and disarmament 50.', { helps: DIPLOMACY_COUNTERS.low_opinion })}</div>`;
+  h += `<div class="sec">DIPLOMATIC OPINION ${optionHelp('Opinion', 'The more they like you, the more they agree to.', 'Trading maps needs −15, trade −10, sharing intelligence 10, an alliance 35 (20 after a royal marriage) and disarmament 50.', { helps: DIPLOMACY_COUNTERS.low_opinion })}</div>`;
 
   }
   // claims, both ways
@@ -344,6 +344,6 @@ export function espionagePanelHtml(state, civId, targetId) {
     const c = covertOpCost(state, civId, op.id); const od = covertOdds(state, civId, targetId, op.id);
     return `<div class="row${ok === true ? '' : ' locked'}"><div class="main"><b>${op.icon || ''} ${esc(op.name.toUpperCase())}</b><span>${esc(op.text)}</span><span class="cost">${c.gold}g · ✶${c.influence} · ${pct(od.success)} success · ${od.detect ? `${pct(od.detect)} caught` : 'cannot be caught'}${op.network && !/network/i.test(String(ok)) ? ` · needs network ${op.network}` : ''}${ok === true ? '' : ` · ${esc(ok)}`}</span></div>${ok === true ? `<button class="act" data-a="covert-op" data-c="${esc(targetId)}" data-op="${esc(op.id)}">RUN</button>` : ''}</div>`;
   }).join('');
-  h += `<div class="sec">SPIES IN YOUR OWN LAND ${optionHelp('Spies in your own land', 'Other nations spy on you too. This is how you stop them.', { helps: ESPIONAGE_COUNTERS.foreign_spies })}</div>`;
+  h += `<div class="sec">COUNTERINTELLIGENCE ${optionHelp('Counterintelligence', 'Other nations spy on you too. This is how you stop them.', { helps: ESPIONAGE_COUNTERS.foreign_spies })}</div>`;
   return h;
 }

@@ -75,7 +75,7 @@ export function spendingPageHtml(state, civId, ctx = {}) {
   const gold = state.resources?.[civId]?.gold || 0, built = state.lawsAndDecisions?.[civId]?.projects || [];
   if (knows(state, civId, OVERTIME.requires)) {
     const work = Object.values(state.territories).filter(t => t.owner === civId && overtimePrice(state, t.id) != null).map(t => t.id).sort((a, b) => overtimePrice(state, a) - overtimePrice(state, b));
-    h += `<div class="sec">FINISH A WORK NOW</div>` + (work.length ? work.slice(0, 6).map(tid => overtimeRowHtml(state, civId, tid, ctx, state.cities?.[tid]?.name ?? terr(tid).name)).join('') + (work.length > 6 ? `<p class="note">${work.length - 6} more: open a city to hurry its queue.</p>` : '') : '<p class="note">Nothing is being built or trained.</p>');
+    h += `<div class="sec">WORKS IN PROGRESS</div>` + (work.length ? work.slice(0, 6).map(tid => overtimeRowHtml(state, civId, tid, ctx, state.cities?.[tid]?.name ?? terr(tid).name)).join('') + (work.length > 6 ? `<p class="note">${work.length - 6} more: open a city to hurry its queue.</p>` : '') : '<p class="note">Nothing is being built or trained.</p>');
   }
   const works = GREAT_PROJECTS.filter(p => knows(state, civId, p.requires) && !built.includes(p.id)).slice(-4).reverse();
   if (works.length) h += `<div class="sec">GREAT PROJECTS</div>` + works.map(p => { const o = { type: 'decision', decisionId: p.id }; return `<div class="row"><div class="main"><b>${esc(p.name.toUpperCase())}${pill(o, ctx)}</b><span>${esc(p.text)}</span><span class="cost">${costWords(orderCost(state, { ...o, civId }))}</span>${whyNot(o, ctx)}</div>${button(o, 'BUILD', ctx)}</div>`; }).join('');

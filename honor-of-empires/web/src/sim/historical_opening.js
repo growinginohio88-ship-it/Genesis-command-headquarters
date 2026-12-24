@@ -52,6 +52,17 @@ export function weighPopulations(era, realms) {
 const SMALLER = Object.fromEntries(Object.entries(SMALLER_POPULATION).map(([era, rows]) => [era, new Map(rows.split('|').map(r => { const cut = r.lastIndexOf(' '); return [r.slice(0, cut), Number(r.slice(cut + 1))]; }))]));
 /** Millions of people a nation really had on the opening date, or null where no estimate is given. */
 export const realPopulation = (era, name, year = null) => { const then = REAL_POPULATION[era]?.[name] ?? SMALLER[era]?.get(name) ?? null; return year === PRESENT_DAY.year && era === PRESENT_DAY.era ? PRESENT_POPULATION[name] ?? (then && then * PRESENT_POPULATION.usual) : then; };
+/** Where a nation's people live: few in the ice, the desert and the high mountains, many round the capital. */
+const LIVABLE = { arctic: .04, desert: .3, mountains: .5, jungle: .5, woodland: .9, plains: 1 };
+/** Real people of the American states, in millions (census of 2000), for the ages in which the Union fills the continent. */
+const STATES = Object.fromEntries('California 33.9|Texas 20.9|New York 19|Florida 16|Illinois 12.4|Pennsylvania 12.3|Ohio 11.4|Michigan 9.9|New Jersey 8.4|Georgia 8.2|North Carolina 8|Virginia 7.1|Massachusetts 6.3|Indiana 6.1|Washington 5.9|Washington, D.C. 5.9|Tennessee 5.7|Missouri 5.6|Wisconsin 5.4|Arizona 5.1|Minnesota 4.9|Louisiana 4.5|Alabama 4.4|Colorado 4.3|Kentucky 4|South Carolina 4|Puerto Rico 3.8|Oklahoma 3.5|Oregon 3.4|Connecticut 3.4|Iowa 2.9|Mississippi 2.8|Kansas 2.7|Arkansas 2.7|Utah 2.2|Nevada 2|New Mexico 1.8|West Virginia 1.8|Nebraska 1.7|Idaho 1.3|Maine 1.3|New Hampshire 1.2|Hawaii 1.2|Rhode Island 1|Montana .9|Delaware .8|South Dakota .75|North Dakota .64|Alaska .6|Vermont .6|Wyoming .5|Guam .15|Kodiak .01|St. Lawrence Island .002|Nunivak .001|Unalaska .004'.split('|').map(r => { const cut = r.lastIndexOf(' '); return [r.slice(0, cut), Number(r.slice(cut + 1))]; }));
+/** Spreads a nation's people over its lands. The nation's total stays what it was. */
+function spreadPeople(state, civId, mine) {
+  const union = state.civilizations[civId]?.displayName === 'United States' && !['ancient', 'bronze', 'iron', 'medieval', 'renaissance'].includes(state.settings?.startEra ?? state.civilizations[civId].eraId);
+  const weight = (t) => union && STATES[state.cities[t.id]?.name] || Math.pow(t.pop, .7) * (LIVABLE[t.terrain ?? terr(t.id)?.terrain] ?? 1) * (state.civilizations[civId]?.capitalId === t.id ? 2.5 : 1);
+  const w = mine.map(weight), all = w.reduce((a, b) => a + b, 0), people = mine.reduce((n, t) => n + t.pop * (t.folk ?? 1), 0); if (!(all > 0) || mine.length < 2) return;
+  mine.forEach((t, i) => { if (t.pop > 0) t.folk = Number((people * w[i] / all / t.pop).toPrecision(3)); });
+}
 /** How densely peopled a land is belongs to the land (`folk`): it changes the number of people shown, not the
  *  land's yields or soldiers, and it stays when the land changes hands. */
 function settlePeople(state, era, year) {
@@ -61,9 +72,11 @@ function settlePeople(state, era, year) {
     const real = realPopulation(era, state.civilizations[id]?.displayName, year), shown = peopleOf(state, id);
     if (real && shown > 0) for (const t of mine) t.folk = Number((real * 1000 / shown).toPrecision(3));
   }
-  const world = WORLD_POPULATION[era]; if (!world) return;
+  const world = WORLD_POPULATION[era];
+  if (!world) { for (const [id, mine] of lands) spreadPeople(state, id, mine); return; }
   const shown = [...lands.keys()].reduce((n, id) => n + peopleOf(state, id), 0), folk = Number((world * 1000 / shown).toPrecision(3));
   if (shown > 0) for (const mine of lands.values()) for (const t of mine) t.folk = folk;
+  for (const [id, mine] of lands) spreadPeople(state, id, mine);
 }
 
 /* ---------- faith ---------- */
@@ -123,10 +136,13 @@ function applyWonders(state, year) {
   }
 }
 
+/** Governing ideas at the opening date where the roster's own would be out of place. */
+const IDEAS = { modern: { "People's Republic of China": 'IDEO_SOCIALISM', 'Federal Republic of Germany': 'IDEO_LIBERALISM', Japan: 'IDEO_LIBERALISM', 'Republic of Korea': 'IDEO_LIBERALISM', 'Republic of India': 'IDEO_LIBERALISM', 'Republic of Finland': 'IDEO_LIBERALISM', 'Swiss Confederation': 'IDEO_LIBERALISM', 'Republic of Poland': 'IDEO_LIBERALISM', Ukraine: 'IDEO_LIBERALISM' } };
+function settleIdeas(state, era) { for (const c of Object.values(state.civilizations)) { const idea = IDEAS[era]?.[c.displayName]; if (idea) c.ideology = idea; } }
 /** Everything that needs the finished map: faiths, laws, wonders and the men already under arms. */
 export function applyHistoricalOpening(state, era, year) {
   applyFaiths(state, era);
-  settlePeople(state, era, year);
+  settleIdeas(state, era); settlePeople(state, era, year);
   applyWonders(state, year);
   for (const civ of Object.values(state.civilizations)) { applyLaws(state, era, civ); civ.governmentEra = era; }
   fillManpower(state);

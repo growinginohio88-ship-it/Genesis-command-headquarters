@@ -61,7 +61,7 @@ function chime(freq = 660) {
 /* ---------- panels ---------- */
 const scrim = $('scrim'); const panels = {}; document.querySelectorAll('.panel').forEach(p => { panels[p.id] = p; });
 let loading = false;
-function openPanel(id) { Object.keys(panels).forEach(k => panels[k].classList.toggle('open', k === id)); scrim.classList.add('open'); panels[id].querySelector('h2')?.focus({ preventScroll: true }); if (id === 'panel-load') renderSlots(); if (id === 'panel-continue') renderContinue(); }
+function openPanel(id) { Object.keys(panels).forEach(k => panels[k].classList.toggle('open', k === id)); scrim.classList.add('open'); panels[id].querySelector('h2')?.focus({ preventScroll: true }); if (id === 'panel-load') renderSlots(); if (id === 'panel-encyclopedia') import('./encyclopedia.js').then(m => { const box = document.getElementById('enc-search'); if (box && !box.firstChild) { box.innerHTML = m.encyclopediaHtml(); m.bindEncyclopedia(panels[id]); } }); if (id === 'panel-continue') renderContinue(); }
 function closePanels() { scrim.classList.remove('open'); Object.values(panels).forEach(p => p.classList.remove('open')); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { if (b.id === 'btn-continue' || b.id === 'continue-action') return; chime(); openPanel(b.getAttribute('data-open')); }));
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { chime(440); closePanels(); }));

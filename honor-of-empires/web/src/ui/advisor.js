@@ -1,4 +1,7 @@
 import { defringeAdvisor } from './phase101_art.js';
+import { openingBriefing } from './standing.js';
+import { strategicIncome } from '../sim/effects.js';
+import { STRATEGIC } from '../data/resources.js';
 import { ISLES_LESSONS } from './isles_lessons.js';
 import { campaignOf } from '../data/active_map.js';
 /** Presentation-only national advisor. All gameplay uses ordinary UI/order validation. */
@@ -38,7 +41,11 @@ export const MILESTONE_LESSONS=[
  {id:'nuclear',title:'Strategic deterrence',panel:'realm',tab:'overview',message:'Review strategic resources and your era’s available weapons. Their use has global consequences.',orders:[]},
  {id:'space',title:'Beyond Earth',panel:'realm',tab:'space',message:'Review available space infrastructure, resources and launch options.',orders:[]}
 ];
-export const lessonsFor=st=>campaignOf(st)==='isles'?ISLES_LESSONS:FOUNDING_LESSONS;
+/** A nation that already exists is first described to its ruler: what it has, what is strong and what needs care. */
+export const BRIEFING={id:'briefing',title:'The state of the nation',panel:'realm',tab:'overview',orders:[],look:true,message:(st,pid)=>openingBriefing(st,pid,strategicNet(st,pid))};
+const strategicNet=(st,pid)=>{const si=strategicIncome(st,pid);return Object.fromEntries(STRATEGIC.filter(r=>si.revealed.includes(r.id)).map(r=>[r.name.toLowerCase(),(si.income[r.id]||0)-(si.burn[r.id]||0)]));};
+const LATER_LESSONS=[BRIEFING,...FOUNDING_LESSONS];
+export const lessonsFor=st=>campaignOf(st)==='isles'?ISLES_LESSONS:(st?.startEra??st?.settings?.startEra??'ancient')==='ancient'?FOUNDING_LESSONS:LATER_LESSONS;
 export function normalizeAdvisor(v,lessons=FOUNDING_LESSONS){
  const x=v&&typeof v==='object'?v:{};
  return {step:Number.isInteger(x.step)?Math.max(0,Math.min(lessons.length,x.step)):0,
