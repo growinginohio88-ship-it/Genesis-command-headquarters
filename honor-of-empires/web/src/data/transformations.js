@@ -1,5 +1,6 @@
 import { canonicalLegendName } from './legend_catalog.js';
-import { abilityFor } from './nation_bonuses.js';
+import { ABILITIES, abilityFor, scaleAbility } from './nation_bonuses.js';
+import { FICTIONAL_NATIONS, FUTURE_NATIONS } from './fictional_nations.js';
 /**
  * Nation Transformations (CEO request, 2026-11-25).
  * Each of the six starting peoples evolves through technology and decisions:
@@ -55,6 +56,7 @@ export const TRANSFORMATIONS = [
   N('gauls', 'Gauls', 1, 'Woodland People', ['root'], null, T1, { goldPct: 10, manpowerPct: 10 }, 'Oppida-builders of the western woods.'),
   N('arverni', 'Arverni Confederacy', 2, 'Woodland People', ['gauls'], null, T2({ minTerritories: 8 }), { attackPct: 10, stability: 5 }, 'A Gallic hegemony; needs 8 territories.'),
   N('slavs', 'Early Slavs', 1, 'Woodland People', ['root'], null, T1, { foodPct: 10, woodPct: 15 }, 'Villages of the eastern forests.'),
+  N('antes', 'Antes Confederacy', 2, 'Woodland People', ['slavs'], null, T2({ laws: ['clan_assemblies'] }), { manpowerPct: 10, defensePct: 10 }, 'Slavic clans of the forest-steppe under elected war leaders. Requires Clan Assemblies.'),
   N('maya', 'Maya', 1, 'Woodland People', ['root'], null, T1, { researchPct: 10, influence: 0.3 }, 'City-builders of the rainforest.'),
   N('classic_maya', 'Classic Maya Kingdoms', 2, 'Woodland People', ['maya'], null, T2({ buildings: { library: 2 } }), { researchPct: 15, influence: 0.5 }, 'Astronomers and kings. Requires 2 Libraries.'),
   N('kongo_forest', 'Forest Kingdoms', 1, 'Woodland People', ['root'], null, T1, { foodPct: 10, woodPct: 15 }, 'Iron-working villages of the great forest.'),
@@ -254,9 +256,24 @@ for (const n of TRANSFORMATIONS) if (MOVED.has(n.id) && n.tier > 1 && !n.offshoo
 /* the Akkadians lead on to Babylon (the roster's Old Babylonian Kingdom; the duplicate hand-made Babylon is retired) */
 { const obk = TRANSFORMATIONS.find(x => x.rosterName === 'Babylon (Old Babylonian)'); if (obk && !obk.from.includes('akkadian')) obk.from.push(...TRANSFORMATIONS.filter(x => x.name === 'Akkadian Empire').map(x => x.id)); }
 for (const n of TRANSFORMATIONS) if (RETIRED.has(n.id) || RETIRED.has(n.name) || RETIRED.has(n.rosterName)) n.retired = true;
+/* Five Bronze Age peoples of the woods led nowhere: each now leads to the nations of its own land. */
+for (const [name, heirs] of [['Hallstatt Proto-Celts', ['arverni']], ['Únětice Bronze Clans', ['goths', 'saxons']], ['Olmec', ['classic_maya']], ['Adena Mound-Builders', ['mississippian']]]) {
+  const n = TRANSFORMATIONS.find(x => x.name === name);
+  if (n) for (const h of heirs) { const heir = TRANSFORMATIONS.find(x => x.id === h); if (!heir.from.includes(n.id)) heir.from.push(n.id); }
+}
+/* What-if nations (fictional_nations.js) open from every nation of the age before, and lead on to all of the next. */
+for (const [people, list] of Object.entries(FICTIONAL_NATIONS)) for (const f of list) {
+  const gate = TIER_GATE[f.tier], id = 'whatif_' + f.name.toLowerCase().replace(/[^a-z]+/g, '_');
+  TRANSFORMATIONS.push({ id, name: f.name, tier: f.tier, people, from: f.tier === 1 ? ['root'] : TRANSFORMATIONS.filter(x => x.tier === f.tier - 1 && x.people === people).map(x => x.id), cultures: null,
+    requires: { ...f.requires, techs: [...gate.techs], minTerritories: gate.minTerritories }, effects: {}, text: '', cost: { influence: f.tier === 1 ? 20 : 40 }, flag: f.flag, color: f.color, history: f.story, abilityOf: f.ability, fictional: true });
+  for (const x of TRANSFORMATIONS) if (x.tier === f.tier + 1 && x.people === people && !x.offshoot && !x.fictional) x.from.push(id);
+}
+for (const n of TRANSFORMATIONS) if (n.tier === 7 || n.name === 'Woodland / Cascadia Bio-Bloc') n.fictional = true;
+for (const n of TRANSFORMATIONS) if (FUTURE_NATIONS[n.name]) [n.history, n.heirOf] = FUTURE_NATIONS[n.name];
 /* national abilities (nation_bonuses.js): one named, historical ability per nation, scaled to its era's budget */
 for (const n of TRANSFORMATIONS) {
-  const a = abilityFor(n.name, n.people, n.tier);
+  const own = n.abilityOf && ABILITIES[n.abilityOf];
+  const a = own ? { key: n.abilityOf, name: own[0], why: own[1], effects: scaleAbility(own[2], n.tier) } : abilityFor(n.name, n.people, n.tier);
   const needs = (n.text || '').match(/(Requires[^.]*\.|[Nn]eeds \d+ territories\.?)/g) || [];
   n.lore = n.text; n.ability = a.name; n.abilityKey = a.key; n.effects = a.effects;
   if (!n.history && n.lore) { const h = n.lore.replace(/(Requires[^.]*\.|[Nn]eeds \d+ territories\.?|Fallback:\s*)/g, '').trim(); if (h) n.history = h; }

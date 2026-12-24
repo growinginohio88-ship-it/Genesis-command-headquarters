@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { UNIT_BY_ID } from '../../honor-of-empires/web/src/data/rules.js';
-import { fleetTransportCapacity, fleetLiftPersonnel, armyLiftPersonnel, usedLiftPersonnel, transportFleetForVoyage } from '../../honor-of-empires/web/src/sim/sea.js';
+import { fleetTransportCapacity, fleetLiftPersonnel, armyLiftPersonnel, usedLiftPersonnel, transportFleetForVoyage, liftForVoyage } from '../../honor-of-empires/web/src/sim/sea.js';
 import { BATTLE_PLANS, setArmyBattlePlan } from '../../honor-of-empires/web/src/sim/war_depth.js';
 
 test('legacy capacity remains readable; actual lift is measured in people', () => {
@@ -52,6 +52,17 @@ test('transport selection rejects insufficient lift, used lift, enemy fleets, an
   base.owner = 'player';
   base.units.spearmen = 1;
   assert.equal(transportFleetForVoyage(state, 'player', army, ['Z-route']), null);
+});
+
+test('every ship carries soldiers, and fleets waiting on one route share the load', () => {
+  const fleet = (id, units, territoryId = 'Z-route') => ({ id, owner: 'player', territoryId, units, order: null });
+  const army = { id: 'army-1', units: { longbowmen: 1 } }, need = armyLiftPersonnel(army), one = fleetLiftPersonnel({ longship: 1 });
+  const n = Math.ceil(need / one), half = Math.ceil(n / 2);
+  const state = { turn: 3, armies: { a: fleet('a', { longship: half }), b: fleet('b', { longship: n - half + 1 }) } };
+  if (n > 1) assert.equal(liftForVoyage({ ...state, armies: { a: fleet('a', { longship: n - 1 }) } }, 'player', army, ['Z-route']), null, 'too few ships');
+  const lift = liftForVoyage(state, 'player', army, ['Z-route']);
+  assert.equal(lift.reduce((sum, x) => sum + x.men, 0), need, 'warships alone carry the whole army');
+  assert.equal(liftForVoyage({ ...state, armies: { a: fleet('a', { longship: n }, 'Z-elsewhere') } }, 'player', army, ['Z-route']), null);
 });
 
 test('transport fleets with queued orders are not treated as stationary lift capacity', () => {

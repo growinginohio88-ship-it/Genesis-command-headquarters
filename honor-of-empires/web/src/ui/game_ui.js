@@ -10,6 +10,8 @@ import { attributeCards, diplomacyCategoryIcon } from './phase104_art.js';
 import { phase102Banner, phase102Emblem, phase102Header, phase102Resource } from './phase102_art.js';
 import { bottomNavEmblem } from './bottom_nav_emblems.js';
 import { canGainGreatPerson, recruitCandidate } from '../sim/great_people.js';
+import { armPageHtml, armForces, armOpen, ofArm, craftIn, groupMissionHtml, groupMissionText } from './air_pages.js';
+import { sameArm, isDroneGroup, setGroupMission, setDroneMission, GROUP_MISSIONS, missionsFor } from '../sim/air_command.js';
 import { militaryProductionWork, militaryProductionSpeed, airRole, navalRole, aircraftPerWing, airBaseCapacity } from '../sim/military_industry.js';
 import { corruptionOf } from '../sim/corruption.js';
 import { NationalAdvisor, ADVISOR_LEVELS, ADVISOR_LABELS, advisorLevel } from './advisor.js';
@@ -67,7 +69,7 @@ import { refreshFronts, renderFrontBar, frontsSection, frontAction, startFront, 
 import { frontPowers } from '../sim/front_ops.js';
 import { ERA_MOTTOS } from '../data/cultural_uniques.js';
 import { makePeace, capture, declareWar, applyPlayerAutomationPolicy } from '../sim/systems.js';
-import { TERRITORIES, MAP_WIDTH, MAP_HEIGHT } from '../data/map_data.js';
+import { TERRITORIES, MAP_WIDTH, MAP_HEIGHT } from '../data/active_map.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGIES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { tacticEligibility, tacticsFor, builtTrenchLevel } from '../sim/tactics.js';
 import { decisionsByCategory, lawsByCategory } from '../sim/laws.js';
@@ -85,7 +87,7 @@ import { wallAgeNote, realmYield, territoryYield, capacity, knows, availableBuil
 import { influenceCap, storeCap, overlordOf, vassalsOf, leviesFor } from '../sim/systems.js';
 import { upgradeTarget, frontOf, colonyCluster as colonyClusterUI, validateOrder, findPath, findFleetPath, fleetTargetHostile, friendlyPort, atWar, allied, canEnter, neighbors, orderCost, committed, applyOrder } from '../sim/orders.js';
 import { isZone, pointOf, zonesOf, fleetNeighbors, fleetLiftPersonnel, usedLiftPersonnel, placeName } from '../sim/sea.js';
-import { transformOptions, currentNode } from '../sim/transform.js';
+import { transformOptions, currentNode, pathPosition } from '../sim/transform.js';
 import { yearLabel, fromSigned, paceOf, yearsPerTurn, calendarYears, pairKey, civPace, turnSpanLabel } from '../sim/util.js';
 import { ROLES, COUNTER } from '../data/combat.js';
 import { AMBITIONS, ambitionState, legacyOf, HANDBOOK, HANDBOOK_BY_ID, topicForPanel, COACH } from './extras.js';
@@ -286,7 +288,7 @@ export class GameUI {
       if(this.panel==='territory'&&this.st.territories?.[this.selTerr]?.owner!==this.s.playerId)tabs.territory='info';
       const help=pageHelpFor(this.panel,tabs,{cityPage:this.$('sheet-b').querySelector('[data-city-help-page]')?.dataset.cityHelpPage,
         selectedNation:!!this.selCiv,foreign:!!army&&army.owner!==this.s.playerId,
-        domain:army&&isFleet(army)?'fleet':army&&isAirGroup(army)?'air':'land'});
+        domain:army&&isFleet(army)?'fleet':army&&isDroneGroup(army)?'drones':army&&isAirGroup(army)?'air':'land'});
       if(!help){this.toast('No help is available for this screen.',true);return;}
       this.modal(help.title,'',helpHtml(help),[['CLOSE',null]],{informational:true,returnFocus:this.$('sheet-help')});
     });
@@ -435,14 +437,12 @@ export class GameUI {
     const box=this.$('map-military-box');if(!box||box.hidden)return;
     const st=this.st,pid=this.s.playerId,armies=Object.values(st.armies||{}).filter(a=>a.owner===pid);
     const fleet=armies.filter(isFleet),land=armies.filter(a=>!isFleet(a)&&!isAirGroup(a));
-    const air=armies.filter(a=>Object.keys(a.units||{}).some(u=>UNIT_BY_ID[u]?.air));
-    const cityAir=Object.values(st.cities||{}).filter(c=>st.territories[c.territoryId]?.owner===pid).reduce((n,c)=>n+Object.entries(c.garrison||{}).filter(([u])=>UNIT_BY_ID[u]?.air).reduce((a,[,v])=>a+v,0),0);
-    const domains=[['army','Army',land],...(knows(st,pid,'sailing')||fleet.length?[['fleet','Navy',fleet]]:[]),...(knows(st,pid,'aviation')||air.length||cityAir?[['air','Air',air]]:[])];
+    const flyers={air:armForces(st,pid,'air'),drones:armForces(st,pid,'drones')};
+    const domains=[['army','Army',land],...(knows(st,pid,'sailing')||fleet.length?[['fleet','Navy',fleet]]:[]),...(armOpen(st,pid,'air')?[['air','Air',flyers.air.groups]]:[]),...(armOpen(st,pid,'drones')?[['drones','Drones',flyers.drones.groups]]:[])];
     if(!domains.some(d=>d[0]===this.quickDomain))this.quickDomain=null;
-    const airCount=cityAir+air.reduce((n,a)=>n+Object.entries(a.units||{}).filter(([u])=>UNIT_BY_ID[u]?.air).reduce((z,[,v])=>z+v,0),0);
     box.innerHTML=domains.map(([id,label,units])=>{
       const open=this.quickDomain===id;
-      return '<button data-quick-domain="'+id+'" aria-expanded="'+open+'">'+label+' <b>'+(id==='air'?airCount:units.length)+' '+(open?'▴':'▾')+'</b></button>'+(open?'<div class="phase7-quick-units">'+units.map(a=>'<button class="phase102-quick-row" data-a="army-view" data-id="'+esc(a.id)+'"><b>'+esc(a.name)+'</b><small>'+esc(st.greatPeople?.[a.generalId]?.name||'No commander')+' · '+(isFleet(a)?unitCount(a.units)+' ships':isAirGroup(a)?Object.entries(a.units).reduce((n,[u,v])=>n+aircraftPerWing(UNIT_BY_ID[u])*v,0)+' aircraft':compactMen(menOf(a.units,a.hp))+' troops')+' · Morale '+Math.round(a.morale??70)+'%</small></button>').join('')+(!units.length?'<small>'+(id==='air'?'Aircraft may be stationed in cities.':'No deployed units.')+'</small>':'')+'</div>':'');
+      return '<button data-quick-domain="'+id+'" aria-expanded="'+open+'">'+label+' <b>'+(flyers[id]?flyers[id].wings.reduce((n,[,k])=>n+k,0):units.length)+' '+(open?'▴':'▾')+'</b></button>'+(open?'<div class="phase7-quick-units">'+units.map(a=>'<button class="phase102-quick-row" data-a="army-view" data-id="'+esc(a.id)+'"><b>'+esc(a.name)+'</b><small>'+esc(st.greatPeople?.[a.generalId]?.name||'No commander')+' · '+(isFleet(a)?unitCount(a.units)+' ships':isAirGroup(a)?Object.entries(a.units).reduce((n,[u,v])=>n+aircraftPerWing(UNIT_BY_ID[u])*v,0)+(isDroneGroup(a)?' drones':' aircraft'):compactMen(menOf(a.units,a.hp))+' troops')+' · Morale '+Math.round(a.morale??70)+'%</small></button>').join('')+(!units.length?'<small>'+(id==='air'?'Aircraft may be stationed in cities.':'No deployed units.')+'</small>':'')+'</div>':'');
     }).join('');
   }
   renderNotificationHQ() {
@@ -774,6 +774,19 @@ export class GameUI {
     if(a.owner===this.s.playerId){this.showMapCommand('army',armyId);return;}
     this.clearMapCommand();this.openPanel('army');
   }
+  /** One group's own order. Guarding asks for the place on the map. */
+  giveGroupMission(armyId, mission, tid = null) {
+    const a = this.st.armies[armyId]; if (!a) return;
+    if (GROUP_MISSIONS[mission]?.place && !tid) {
+      const at = terr(a.territoryId), reach = Math.max(0, ...Object.keys(a.units).map(u => UNIT_BY_ID[u]?.radius || 0));
+      const valid = new Set(Object.keys(this.st.territories).filter(id => Math.hypot(wrapMapDeltaX(at.lx, terr(id).lx), terr(id).ly - at.ly) <= reach));
+      this.clearMapCommand(); this.closeSheet(true); this.targeting = { guard: armyId, valid };
+      this.map.highlight = valid; this.map.dimOthers = false; this.map.dirty = true;
+      this.showBanner('GUARD A PLACE: TAP A HIGHLIGHTED TERRITORY', () => this.cancelTargeting()); return;
+    }
+    const res = this.s.commitImmediate(draft => setGroupMission(draft, this.s.playerId, armyId, mission || null, tid));
+    this.toast(res.ok ? `${a.name}: ${groupMissionText(this.st, this.st.armies[armyId], placeName)}.` : res.reason, !res.ok); if (res.ok) this.refresh();
+  }
   startTargeting(armyId, stance, fate = 'occupy') {
     this.clearMapCommand();
     const st = this.st, a = st.armies[armyId], pid = this.s.playerId;
@@ -880,6 +893,7 @@ export class GameUI {
   issueMove(tid) {
     if (this.targeting.strike) { this.aimStrike(tid); return; }
     const t = this.targeting; this.cancelTargeting();
+    if (t.guard) { this.giveGroupMission(t.guard, 'guard', tid); return; }
     if (t.front) { setObjective(this, t.front, tid); return; }
     // an army told to march on its own leaves its front first
     const left = leaveFront(this, t.armyId, false);
@@ -915,6 +929,7 @@ export class GameUI {
     this.map.draw=(...args)=>{const out=draw(...args);this.positionMapCommand();return out;};
   }
   mapCommandIcon(action) {
+    if(action.startsWith?.('fly:'))action=({guard:'defend',scout:'patrol'})[action.slice(4)]||action.slice(4);
     // Original individually painted command medallions. Never substitute another era's artwork.
     const era=this.player().eraId,ctx=this.mapCommand,army=ctx?.kind==='army'?this.st.armies?.[ctx.id]:null;
     if(army&&!isFleet(army)&&!isAirGroup(army)&&['ancient','iron'].includes(era)&&['move','attack','defend','raid','manage'].includes(action))
@@ -962,7 +977,7 @@ export class GameUI {
     this.mcOverlay.hidden=false;this.mcOverlay.dataset.era=civ.eraId;
     const war=Object.keys(st.civilizations).some(id=>id!==pid&&atWar(st,pid,id));
     const air=army&&isAirGroup(army),fleet=army&&isFleet(army);
-    let actions=army?(air?[['rebase','Rebase',!Object.values(st.cities||{}).some(c=>c.territoryId!==army.territoryId&&canRebaseAirGroup(st,army,c.territoryId))],['superiority','Air superiority'],['cas','Close support'],...(knows(st,pid,'strategic_bombing')||knows(st,pid,'total_war')?[['bombing','Bombing',!Object.keys(army.units||{}).some(u=>UNIT_BY_ID[u]?.bomber)]]:[]),...(wingsOf(st,pid,{kind:'army',id:army.id}).length?[['airstrike','Air strike',!strikeReach(st,pid,{kind:'air',id:army.id}).ok]]:[]),['manage','Manage']]:fleet?[['move','Sail'],['blockade','Blockade',!war],...(knows(st,pid,BOMBARD_TECH)&&armyArtilleryPower(army)>0?[['bombard','Bombard',!barrageTargets(st,army).ok]]:[]),...(dronesOf(st,pid).length&&carriesDrones(army)?[['drones','Drones']]:[]),...(wingsOf(st,pid,{kind:'army',id:army.id}).length?[['airstrike','Air strike',!strikeReach(st,pid,{kind:'air',id:army.id}).ok]]:[]),...(army.order?[['hold','Hold position']]:[]),['manage','Manage']]:[['move','Move'],['attack','Attack',!war],['defend','Defend'],['raid','Raid',!war],...(frontPowers(st,pid).any?[['front',frontPowers(st,pid).fronts?'Front':'Trenches']]:[]),...(knows(st,pid,BOMBARD_TECH)&&armyArtilleryPower(army)>0?[['bombard','Bombard',!barrageTargets(st,army).ok]]:[]),...(dronesOf(st,pid).length&&carriesDrones(army)?[['drones','Drones']]:[]),['manage','Manage']]):[['build','Build',city.ruins],['recruit','Recruit',city.ruins||!!city.siege],...(nextCityLevel(st,ctx.id)?[['expand','Expand',this.probe({type:'upgrade_city',territoryId:ctx.id})!==true]]:[]),...(wingsOf(st,pid,{kind:'city',id:ctx.id}).length?[['airstrike','Air strike',!strikeReach(st,pid,{kind:'air',id:ctx.id,city:true}).ok]]:[]),...(st.territories[ctx.id]?.fieldWorks?.missile_site&&missilesOf(st,pid).length?[['missile','Missiles']]:[]),['govern','Govern'],['manage','Manage']];
+    let actions=army?(air?[['rebase','Rebase',!Object.values(st.cities||{}).some(c=>c.territoryId!==army.territoryId&&canRebaseAirGroup(st,army,c.territoryId))],...missionsFor(st,pid,isDroneGroup(army)?'drones':'air',army.units).map(m=>['fly:'+m.id,({superiority:isDroneGroup(army)?'Guard the skies':'Win the sky',guard:'Guard a place',cas:'Support troops',bombing:'Bomb cities',scout:'Scout'})[m.id]]),...(wingsOf(st,pid,{kind:'army',id:army.id}).length?[['airstrike','Air strike',!strikeReach(st,pid,{kind:'air',id:army.id}).ok]]:[]),['manage','Manage']]:fleet?[['move','Sail'],['blockade','Blockade',!war],...(knows(st,pid,BOMBARD_TECH)&&armyArtilleryPower(army)>0?[['bombard','Bombard',!barrageTargets(st,army).ok]]:[]),...(dronesOf(st,pid).length&&carriesDrones(army)?[['drones','Drones']]:[]),...(wingsOf(st,pid,{kind:'army',id:army.id}).length?[['airstrike','Air strike',!strikeReach(st,pid,{kind:'air',id:army.id}).ok]]:[]),...(army.order?[['hold','Hold position']]:[]),['manage','Manage']]:[['move','Move'],['attack','Attack',!war],['defend','Defend'],['raid','Raid',!war],...(frontPowers(st,pid).any?[['front',frontPowers(st,pid).fronts?'Front':'Trenches']]:[]),...(knows(st,pid,BOMBARD_TECH)&&armyArtilleryPower(army)>0?[['bombard','Bombard',!barrageTargets(st,army).ok]]:[]),...(dronesOf(st,pid).length&&carriesDrones(army)?[['drones','Drones']]:[]),['manage','Manage']]):[['build','Build',city.ruins],['recruit','Recruit',city.ruins||!!city.siege],...(nextCityLevel(st,ctx.id)?[['expand','Expand',this.probe({type:'upgrade_city',territoryId:ctx.id})!==true]]:[]),...(wingsOf(st,pid,{kind:'city',id:ctx.id}).length?[['airstrike','Air strike',!strikeReach(st,pid,{kind:'air',id:ctx.id,city:true}).ok]]:[]),...(st.territories[ctx.id]?.fieldWorks?.missile_site&&missilesOf(st,pid).length?[['missile','Missiles']]:[]),['govern','Govern'],['manage','Manage']];
     this.mcArch.innerHTML=actions.map(([key,label,disabled],i)=>'<button data-mc="'+key+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" '+(disabled?'disabled':'')+'>'+this.mapCommandIcon(key)+'<small>'+esc(label)+'</small></button>').join('');
     const roman=n=>{let v=n,out='';for(const [k,l] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(v>=k){out+=l;v-=k;}return out;};
     const slot=(image,label,action,id,health,rank='')=>'<button class="mc-slot" data-mc="'+action+'" data-id="'+esc(id||'')+'" title="'+esc(label)+'" aria-label="'+esc(label)+'"><img class="mc-image" src="'+esc(image)+'" alt=""><span class="mc-caption">'+esc(label)+'</span>'+rank+(health===undefined?'':'<i class="mc-health" style="width:'+Math.max(0,Math.min(100,health))+'%"></i>')+'</button>';
@@ -1037,11 +1052,7 @@ export class GameUI {
       if(!bases.length){this.toast('No other base within reach.',true);return;}
       this.clearMapCommand();this.chooserList('Rebase air group',bases.map(c=>[c.territoryId,c.name]),tid=>this.order({type:'army_move',armyId:a.id,targetId:tid,stance:'move'}),true);return;
     }
-    if(['superiority','cas','bombing'].includes(action)){
-      // Existing air doctrine is national, not a fictitious independent squadron order.
-      const result=this.s.commitImmediate(draft=>setAirMission(draft,this.s.playerId,action));
-      this.toast(result?.ok?'National air mission: '+AIR_MISSIONS[action].name:result?.reason||'Mission unavailable.',!result?.ok);if(result?.ok)this.refresh();return;
-    }
+    if(action.startsWith('fly:')){this.giveGroupMission(a.id,action.slice(4));return;}
     this.startTargeting(a.id,action==='blockade'?'attack':action,this.fate||'occupy');
   }
 
@@ -1101,7 +1112,7 @@ export class GameUI {
   renderPhase102Header() {
     const el=this.$('sheet-title')?.parentElement;if(!el)return;
     const p=this.panel,t=this.tab,rt=t.realm||'overview',a=this.st.armies?.[this.selArmy];
-    const kind=p==='realm'?({overview:'realm',ambitions:'missions',decisions:'laws'}[rt]||rt):p==='military'?(t.military==='fleet'?'navy':t.military==='air'?'air':'military'):p==='army'?(t.army==='cmd'?'army-organization':t.army==='orders'?(a&&isFleet(a)?'navy':a&&isAirGroup(a)?'air':'army-orders'):'army-roster'):p||'realm';
+    const kind=p==='realm'?({overview:'realm',ambitions:'missions',decisions:'laws'}[rt]||rt):p==='military'?(t.military==='fleet'?'navy':['air','drones'].includes(t.military)?'air':'military'):p==='army'?(t.army==='cmd'?'army-organization':t.army==='orders'?(a&&isFleet(a)?'navy':a&&isAirGroup(a)?'air':'army-orders'):'army-roster'):p||'realm';
     el.style.setProperty('--phase9-era-header','url("'+phase102Header(kind,this.player().eraId)+'")');
     const era=this.player().eraId;
     const fonts={ancient:'Georgia,serif',bronze:'Georgia,serif',iron:'Palatino,Georgia,serif',medieval:'Palatino,Georgia,serif',renaissance:'Baskerville,Georgia,serif',industrial:'Georgia,serif',modern:'Arial,sans-serif',future:'Arial,sans-serif'};
@@ -1322,7 +1333,7 @@ export class GameUI {
     const industryLimited = !hasIndustrialProduction(st,pid) && Object.values(UNIT_BY_ID).some(u=>requiresIndustrialProduction(u)&&(!u.requires||knows(st,pid,u.requires)));
     const industryHelp = industryLimited ? '<div class="sec phase8-section-head">ADVANCED EQUIPMENT'+optionHelp('Tanks, aircraft and other machines','These need a Factory or a Nanoforge somewhere in your country.',{steps:['Build a Factory in one of your cities.','Make sure you have the fuel and metal they need.'],tip:'Ordinary troops need no factory.'})+'</div>' : '';
     const ids = new Set(allUnlocked.map(u => u.id));
-    const availableBranches=UNIT_BRANCHES.filter(b=>b.id!=='naval'&&b.id!=='air'||allUnlocked.some(u=>branchOfUnit(u)===b.id));
+    const availableBranches=UNIT_BRANCHES.filter(b=>!['naval','air','drones'].includes(b.id)||allUnlocked.some(u=>branchOfUnit(u)===b.id));
     if(!availableBranches.some(b=>b.id===this.recruitBranch))this.recruitBranch='all';
     // Scope: Current & Prior Era hides outdated lines automatically; All Unlocked shows every unlocked unit
     const scoped = allUnlocked.filter(u => {
@@ -1775,7 +1786,7 @@ export class GameUI {
       const bases=Object.values(st.cities||{}).filter(c=>c.territoryId!==a.territoryId&&canRebaseAirGroup(st,a,c.territoryId)).sort((x,y)=>x.name.localeCompare(y.name));
       const fronts=Object.values(st.fronts||{}).filter(f=>f.owner===pid&&f.armies?.length);
       const support=knows(st,pid,'total_war')?'<div class="sec">SUPPORT A FRONT '+optionHelp('Air support','Let these aircraft help a front.',{tip:'Their commander may move them to a closer base. They still fight only within reach of it.'})+'</div>'+fronts.map(f=>`<div class="row"><div class="main"><b>${esc(f.name)}</b></div><button class="act ${a.supportFrontId===f.id?'primary':''}" data-a="order" data-o='${JSON.stringify({type:'attach_air_group',armyId:a.id,frontId:a.supportFrontId===f.id?null:f.id})}'>${a.supportFrontId===f.id?'RELEASE':'ASSIGN'}</button></div>`).join(''):'';
-      return [a.name,this.campaignPageHtml('air',`<div class="row"><div class="main"><b>${esc(a.name)}</b><span>${esc(placeName(st,a.territoryId))} · ${unitCount(a.units)} wings · ${Object.entries(a.units).reduce((n,[id,c])=>n+aircraftPerWing(UNIT_BY_ID[id])*c,0)} aircraft · Base capacity ${airBaseCapacity(st.cities[a.territoryId])} wings</span></div><button class="act" data-a="choose-commander" data-id="${a.id}">${esc(gp?.name||'APPOINT COMMANDER')}</button></div>`+armyUnitStripHtml(a.units,civ,UNIT_BY_ID,uid=>uniqueUnitFor(st,a.owner,uid),a,menPerUnit) +this.autoRow('army',a.id)+this.airCommandStaffHtml(a)+support+`<div class="sec">MOVE TO ANOTHER BASE ${optionHelp('Move to another base','Aircraft can move to any of your cities within their reach. They fight from there, but cannot take land.')}</div>`+(bases.map(c=>`<div class="row"><div class="main"><b>${esc(c.name)}</b></div><button class="act" data-a="order" data-o='${JSON.stringify({type:'army_move',armyId:a.id,targetId:c.territoryId,stance:'move'})}'>MOVE</button></div>`).join('')||'<p class="note">No other base within reach.</p>')+`<div class="acts"><button class="act" data-a="order" data-o='${JSON.stringify({type:'garrison_army',armyId:a.id})}'>RETURN TO GARRISON</button></div>`)];
+      return [a.name,this.campaignPageHtml('air',`<div class="row"><div class="main"><b>${esc(a.name)}</b><span>${esc(placeName(st,a.territoryId))} · ${unitCount(a.units)} ${isDroneGroup(a)?'units':'wings'} · ${craftIn(a.units)} ${isDroneGroup(a)?'drones':'aircraft'} · room for ${airBaseCapacity(st.cities[a.territoryId])} at this base</span></div><button class="act" data-a="choose-commander" data-id="${a.id}">${esc(gp?.name||'APPOINT COMMANDER')}</button></div>`+armyUnitStripHtml(a.units,civ,UNIT_BY_ID,uid=>uniqueUnitFor(st,a.owner,uid),a,menPerUnit) +this.autoRow('army',a.id)+this.airCommandStaffHtml(a)+`<div class="sec">MISSION ${optionHelp('Mission','What this group does each turn.',{tip:'Without an order of its own it does what the whole arm was told to do.'})}</div>`+groupMissionHtml(st,a,placeName)+support+`<div class="sec">MOVE TO ANOTHER BASE ${optionHelp('Move to another base','Aircraft can move to any of your cities within their reach. They fight from there, but cannot take land.')}</div>`+(bases.map(c=>`<div class="row"><div class="main"><b>${esc(c.name)}</b></div><button class="act" data-a="order" data-o='${JSON.stringify({type:'army_move',armyId:a.id,targetId:c.territoryId,stance:'move'})}'>MOVE</button></div>`).join('')||'<p class="note">No other base within reach.</p>')+`<div class="acts"><button class="act" data-a="order" data-o='${JSON.stringify({type:'garrison_army',armyId:a.id})}'>RETURN TO GARRISON</button></div>`)];
     }
     const fleet = isFleet(a), ST = fleet ? FLEET_STANCE : STANCE;
     const atkStr = fmt(unitsStrength(st, a.owner, a.units, { attacking: true, general: gp, naval: fleet, army: a })); const defStr = fmt(unitsStrength(st, a.owner, a.units, { attacking: false, general: gp, naval: fleet, army: a }));
@@ -1993,7 +2004,7 @@ export class GameUI {
     let h = pend.map(o => `<div class="row"><div class="main"><b>${o.type === 'army_move' ? `${FLEET_STANCE[o.stance]} → ${esc(placeName(st, o.targetId))}` : o.type.replace('_', ' ')} <span class="pill queued">END TURN</span></b></div><button class="act" data-a="cancel" data-id="${o.orderId}">UNDO</button></div>`).join('');
     const lift = fleetLiftPersonnel(a);
     const liftUsed = usedLiftPersonnel(a,st.turn);
-    h += `<div class="sec">COMMAND ${optionHelp('Carrying an army', 'A fleet can take soldiers across the sea.', { steps: ['Place a fleet with enough room on the sea between the two coasts.', 'Order the army to march to the far shore.', 'Send warships first if enemy ships are near.'], tip: 'Transports and assault ships carry the most. Submarines carry very few.' })}</div><p class="note">Room for soldiers: <b>${liftUsed.toLocaleString()} of ${lift.toLocaleString()}</b> used this turn.</p><div class="acts"><button class="act" data-a="target" data-stance="move">SAIL</button><button class="act danger" data-a="target" data-stance="attack">BLOCKADE</button></div>
+    h += `<div class="sec">COMMAND ${optionHelp('Carrying an army', 'A fleet can take soldiers across the sea.', { steps: ['Place your ships on the sea between the two coasts. Every ship carries some soldiers, and fleets there share the load.', 'Order the army to march to the far shore.', 'Send warships first if enemy ships are near.'], tip: 'Transports and assault ships carry the most. Submarines carry very few.' })}</div><p class="note">Room for soldiers: <b>${liftUsed.toLocaleString()} of ${lift.toLocaleString()}</b> used this turn.</p><div class="acts"><button class="act" data-a="target" data-stance="move">SAIL</button><button class="act danger" data-a="target" data-stance="attack">BLOCKADE</button></div>
       <div class="acts">${a.order ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'army_stop', armyId: a.id })}'>HOLD</button>` : ''}${st.territories[a.territoryId].owner === pid && st.cities[a.territoryId] ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'garrison_army', armyId: a.id })}'>DOCK IN PORT</button>` : ''}${Object.values(st.armies).filter(x => x.owner === pid && x.id !== a.id && x.territoryId === a.territoryId && isFleet(x)).map(x => `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'merge_armies', armyId: a.id, intoArmyId: x.id })}'>MERGE INTO ${esc(x.name.toUpperCase())}</button>`).join('')}<button class="act danger" data-a="order" data-o='${JSON.stringify({ type: 'disband', armyId: a.id })}'>SCUTTLE</button></div>`;
     return h + this.tacticButtons(a);
   }
@@ -2361,21 +2372,29 @@ export class GameUI {
     return h;
   }
   vNationPath() {
-    const st = this.st, pid = this.s.playerId, opts = transformOptions(st, pid), cur = currentNode(st, pid);
-    const A = this.player().assimilation, ad = this.player().adoptedPeoples || [];
-    let h = `${A ? `<p class="note">Most of your land lies in ${esc(A.people)} country. After 15 turns there (${A.turns} so far) you can adopt their ways under Laws.</p>` : ''}${ad.length ? `<p class="note">Adopted ways: ${esc(ad.join(', '))}.</p>` : ''}`;
-    const LABEL = ['ANCIENT CULTURES', 'NATIONS · BRONZE AGE', 'EMPIRES & BRANCHES · IRON AGE', 'REALMS · MEDIEVAL ERA', 'POWERS · RENAISSANCE', 'INDUSTRIAL ERA', 'MODERN ERA', 'FUTURE ERA'];
-    for (const tier of [0, 1, 2, 3, 4, 5, 6, 7]) {
-      // show what is reachable from here (and where you are); the full roster of a tier can be long
-      let list = opts.filter(o => o.node.tier === tier);
-      if (!list.length) continue;
-      const near = list.filter(o => o.isNext || cur === o.node.id);
-      if (near.length) list = near; else if (list.length > 6) { h += `<div class="tier">${LABEL[tier]}</div><p class="note">${list.length} nations — ${tier < (TRANSFORMATION_BY_ID[cur]?.tier ?? 0) ? 'your path has moved past this age' : 'open once you take a nation of the age before'}.</p>`; continue; }
-      h += `<div class="tier">${LABEL[tier]}</div><div class="tree">` + list.map(o => {
-        const n = o.node, isCur = cur === n.id;
-        return `<div class="node ${isCur ? 'current' : o.available ? 'open' : ''}"><b class="flag-inline">${flagSvg(n, 'md')}${esc(n.name.toUpperCase())}</b>${n.offshoot ? ' <span class="pill">OFFSHOOT</span>' : ''}${o.adopted ? ` <span class="pill">${esc(n.people.replace(' People', '').toUpperCase())} WAYS</span>` : ''}${isCur ? ' <span class="pill">YOUR NATION</span>' : ''}<div class="note" style="margin:2px 0">${esc(n.text)}${Object.keys(n.effects).length ? ` <span class="cost">${fx(n.effects)}</span>` : ''}${n.uniqueUnit && n.rosterName ? ` Own unit: ${esc(n.uniqueUnit.name)}.` : ''}</div>${n.flag ? `<div class="cost">Banner: ${esc(n.flag)}</div>` : ''}${n.history ? `<div class="cost">History: ${esc(n.history)}</div>` : ''}${n.from[0] !== 'root' && n.from.length <= 3 ? `<span class="cost">From: ${n.from.map(f => TRANSFORMATION_BY_ID[f]?.name).filter(Boolean).join(' / ')}</span>` : ''}${!isCur && !o.available ? `<span class="why">${esc(o.reasons.filter(r => r !== 'Another path was taken' || true).slice(0, 3).join(' · '))}</span>` : ''}${o.available ? `<div class="acts"><button class="act primary" data-a="transform" data-n="${n.id}">BECOME ${esc(n.name.toUpperCase())} · ✶${n.cost.influence}</button></div>` : ''}</div>`;
-      }).join('') + '</div>';
+    const st = this.st, pid = this.s.playerId, opts = transformOptions(st, pid), at = pathPosition(st, pid), civ = this.player();
+    const A = civ.assimilation, ad = civ.adoptedPeoples || [], view = this.pathView || 'all';
+    const AGE = ['Ancient', 'Bronze Age', 'Iron Age', 'Medieval', 'Renaissance', 'Industrial', 'Modern', 'Future'];
+    const steps = st.nationTransformations?.[pid]?.history || [];
+    const chain = [steps[0]?.from, ...steps.map(x => TRANSFORMATION_BY_ID[x.id]?.name || 'Empire')].filter(Boolean);
+    let h = `<div class="path-now"><div class="path-flag">${flagSvg(civ, 'lg')}</div><div><small>${esc(civ.people)} · ${AGE[at.tier]}</small><b>${esc(civ.displayName)}</b><span>${chain.length > 1 ? chain.map(esc).join(' → ') : 'Your nation has not changed its form yet.'}</span></div></div>`;
+    if (A) h += `<p class="note">Most of your land lies in ${esc(A.people)} country. After 15 turns there (${A.turns} so far) you can adopt their ways under Laws.</p>`;
+    if (ad.length) h += `<p class="note">Adopted ways: ${esc(ad.join(', '))}.</p>`;
+    const next = opts.filter(o => o.isNext), tiers = [...new Set(next.map(o => o.node.tier))].sort((a, b) => a - b);
+    if (!next.length) return h + '<p class="note">Your nation has reached the end of its path.</p>';
+    h += `<div class="path-filter" role="group" aria-label="Which nations to show">${[['all', 'All'], ['history', 'Historical'], ['whatif', 'What if']].map(([k, l]) => `<button class="act ${view === k ? 'primary' : ''}" aria-pressed="${view === k}" data-a="path-view" data-v="${k}">${l}</button>`).join('')}</div>`;
+    const heir = (o) => o.node.heirOf?.includes(at.node?.name) ? 1 : 0;
+    const near = (o) => o.goals.filter(g => !g.done).length;
+    const card = (o) => {
+      const n = o.node;
+      return `<div class="node ${o.available ? 'open' : ''}"><b class="flag-inline">${flagSvg(n, 'md')}${esc(n.name.toUpperCase())}</b> <span class="pill ${n.fictional ? 'whatif' : ''}">${n.fictional ? 'WHAT IF' : 'HISTORICAL'}</span>${n.offshoot ? ' <span class="pill">OFFSHOOT</span>' : ''}${o.adopted ? ` <span class="pill">${esc(n.people.replace(' People', '').toUpperCase())} WAYS</span>` : ''}<div class="note">${esc(n.fictional ? n.history || '' : n.text)}</div><div class="cost">${esc(n.ability)}: ${fx(n.effects)}${n.uniqueUnit && n.rosterName ? ` · Own unit: ${esc(n.uniqueUnit.name)}` : ''}</div><ul class="path-goals">${o.goals.map(g => `<li class="${g.done ? 'done' : ''}">${g.done ? '✓' : '○'} ${esc(g.text[0].toUpperCase() + g.text.slice(1))}</li>`).join('')}</ul>${!n.fictional && n.history && !/ \+ |\btiles\b/.test(n.history) ? `<details><summary>History</summary><p class="note">${esc(n.history)}</p></details>` : ''}<div class="acts"><button class="act ${o.available ? 'primary' : ''}" data-a="transform" data-n="${n.id}" ${o.available ? '' : `disabled title="${esc(o.reasons[0] || '')}"`}>Become ${esc(n.name)} · ✶${n.cost.influence}</button></div></div>`;
+    };
+    for (const tier of tiers) {
+      const list = next.filter(o => o.node.tier === tier && (view === 'all' || (view === 'whatif') === !!o.node.fictional)).sort((a, b) => heir(b) - heir(a) || near(a) - near(b));
+      h += `<div class="tier">${AGE[tier].toUpperCase()} · CHOOSE ONE</div>${list.length ? `<div class="tree path-grid">${list.map(card).join('')}</div>` : '<p class="note">No nation of this kind here.</p>'}`;
     }
+    const last = Math.max(...tiers), later = opts.filter(o => o.node.tier > last && !o.adopted && (view === 'all' || (view === 'whatif') === !!o.node.fictional));
+    if (later.length) h += `<details class="path-later"><summary>Later ages (${later.length} nations)</summary>${[...new Set(later.map(o => o.node.tier))].sort((a, b) => a - b).map(t => `<p class="note"><b>${AGE[t]}:</b> ${later.filter(o => o.node.tier === t).map(o => esc(o.node.name)).join(', ')}</p>`).join('')}</details>`;
     return h;
   }
   vCities() {
@@ -2395,8 +2414,8 @@ export class GameUI {
   vMilitary() {
     const st = this.st, pid = this.s.playerId, r = st.resources[pid];
     const armies = Object.values(st.armies).filter(a => a.owner === pid);
-    const naval=knows(st,pid,'sailing')||armies.some(isFleet), air=knows(st,pid,'aviation')||armies.some(a=>Object.keys(a.units||{}).some(u=>UNIT_BY_ID[u]?.air));
-    const tab=this.setTabs([['command','COMMAND'],['army','ARMY'],...(naval?[['fleet','FLEET']]:[]),...(air?[['air','AIR']]:[])],'military');
+    const naval=knows(st,pid,'sailing')||armies.some(isFleet), air=armOpen(st,pid,'air'),drones=armOpen(st,pid,'drones');
+    const tab=this.setTabs([['command','COMMAND'],['army','ARMY'],...(naval?[['fleet','FLEET']]:[]),...(air?[['air','AIR']]:[]),...(drones?[['drones','DRONES']]:[])],'military');
     if (tab === 'command') return ['Military', warTableHtml(this)];
     const y = realmYield(st, pid), pace = civPace(st, this.s.playerId);
     let h = `<dl class="kv"><dt>MANPOWER</dt><dd>${fmt(r.manpower)}k available</dd><dt>FIELD ARMIES</dt><dd>${armies.length} · ${(() => { const m = armies.reduce((n, a) => n + menOf(a.units), 0); return m >= 1e6 ? (m / 1e6).toFixed(2) + ' million' : fmt(m / 1000) + 'k'; })()} men under arms</dd><dt>UPKEEP</dt><dd>${ICON.gold}${fmt(y.upkeepGold * pace)} ${ICON.food}${fmt(y.upkeepFood * pace)} per turn</dd></dl>`;
@@ -2432,17 +2451,6 @@ export class GameUI {
         return `<div class="row"><div class="main"><b>☄ ORBITAL THEATRE · ${esc(enemyName.toUpperCase())}</b><span>Turn ${report.turn}${report.phase ? ' · '+esc(COMBAT_PHASE_LABELS[report.phase] || report.phase) : ''} · Fleet power ${fmt(ownPower)} vs ${fmt(enemyPower)} · Losses ${ownLoss}% / ${enemyLoss}%</span></div><span class="pill">${outcome}</span><button class="act" data-a="domain-report" data-domain="orbital" data-idx="${idx}">VIEW</button></div>`;
       }).join('');
     }
-    const airU = (units) => Object.entries(units || {}).filter(([u]) => UNIT_BY_ID[u]?.air);
-    const wings = [...Object.values(st.cities).filter(c => st.territories[c.territoryId]?.owner === pid).flatMap(c => airU(c.garrison)), ...armies.flatMap(a => airU(a.units))];
-    if (wings.length || knows(st, pid, 'aviation')) {
-      const fighters = wings.filter(([u]) => !UNIT_BY_ID[u].bomber).reduce((n, [, k]) => n + k, 0), bombers = wings.filter(([u]) => UNIT_BY_ID[u].bomber).reduce((n, [, k]) => n + k, 0);
-      const civ = this.player();
-      const drones = wings.filter(([u]) => isDroneUnit(u)).reduce((n, [, k]) => n + k, 0);
-      const curAirMission = civ.airMission || 'superiority';
-      h += `<div class="sec">AIR FORCE &amp; DRONE COMMAND</div><dl class="kv"><dt>AIR SUPERIORITY CEILING</dt><dd>${airSuperiorityCap(st,pid)}% · base 25%, radar interception, AWACS and airfield network</dd><dt>WINGS</dt><dd>${fighters} fighter · ${bombers} bomber${drones ? ` · <b>${drones} unmanned drone</b> (0 manpower loss · +1 ring recon)` : ''}</dd>${knows(st, pid, 'strategic_bombing') ? `<dt>BOMBING</dt><dd>${civ.bombTarget ? `${esc(placeName(st, civ.bombTarget))} <button class="act" data-a="order" data-o='${JSON.stringify({ type: 'set_bomb_target', territoryId: null })}'>CLEAR</button>` : 'Bombers choose the richest enemy city in range'}</dd>` : ''}</dl>`
-        + `<div class="acts">${Object.values(AIR_MISSIONS).map(am => { const locked = am.id === 'bombing' && !knows(st, pid, 'strategic_bombing') && !knows(st,pid,'total_war'); return `<button class="act ${curAirMission === am.id ? 'primary' : ''}" ${locked ? 'disabled' : ''} data-a="set-air-mission" data-mission="${am.id}" title="${locked ? 'Requires Total War or Strategic Bombing' : esc(am.desc)}">${am.icon} ${esc(am.name.toUpperCase())}${locked ? ' 🔒' : curAirMission === am.id ? ' ✓' : ''}</button>`; }).join('')}</div>`
-        + `<p class="note">${esc(AIR_MISSIONS[curAirMission]?.desc || '')} Drones cost no lives and see one territory further.</p>`;
-    }
     const airHtml=h;h=armyOverview;
     const frontSec = frontsSection(this);
     if (frontSec) h += `<div class="sec">${esc(frontSec.name)} ${optionHelp(frontSec.name, frontSec.help)}</div>${frontSec.html}`;
@@ -2464,7 +2472,7 @@ export class GameUI {
         + `<p class="note">${curDoc ? esc(GALACTIC_DOCTRINES[curDoc].text) : 'Choose a doctrine for the war in space. To strike from orbit, tap enemy land on the map.'}</p>`;
     }
     h += `<div class="acts"><button class="act primary" data-a="open-armory">ARMORY</button><button class="act" data-a="automation-management">AUTO</button></div>`;
-    const militaryRow=a=>`<div class="phase6-army-row"><div class="phase6-army-command">${autoBox(this,'army',a.id)}<button class="commander-select" data-a="choose-commander" data-id="${a.id}" aria-label="Choose commander">${a.generalId&&st.greatPeople[a.generalId]?`<img src="${portraitArt(st.greatPeople[a.generalId],this.player())}" alt="" loading="lazy">`:'<span class="phase7-no-commander">'+p7Icon('none')+'</span>'}</button></div><div class="phase6-army-name"><div class="phase9-army-title"><b title="${esc(a.name)}">${esc(a.name)}</b><button class="phase6-pencil" data-a="rename" data-kind="army" data-id="${a.id}" aria-label="Rename army">✎</button></div><small title="${esc(placeName(st,a.territoryId))}">${esc(formationLabel(st,a))} · ${esc(placeName(st,a.territoryId))}</small>${personRankDisplay(st.greatPeople[a.generalId],this.player(),militaryBranch(a,UNIT_BY_ID))}</div><div class="phase6-army-stat" title="${isFleet(a)?'Hull strength':menOf(a.units,a.hp).toLocaleString()+' / '+menOf(a.units).toLocaleString()+' soldiers'}">${isFleet(a)?p7Meter("Hull strength",armyHealthPct(a),100,Math.round(armyHealthPct(a))+"%"):p7Meter("Soldiers",menOf(a.units,a.hp),menOf(a.units),compactMen(menOf(a.units,a.hp))+"/"+compactMen(menOf(a.units)))}</div><div class="phase6-army-stat">${p7Meter("Morale",a.morale??70,100,Math.round(a.morale??70)+"%")}</div><button class="act phase7-square" data-a="army-view" data-id="${a.id}" aria-label="View army">${p7Icon("view")}</button><button class="act phase7-square" data-a="army" data-id="${a.id}" aria-label="Manage army">${p7Icon("manage")}</button><button class="act sm danger disband-small" data-a="order" data-o='${JSON.stringify({type:'disband',armyId:a.id})}' aria-label="Disband army">✕</button></div>`;
+    const militaryRow=a=>`<div class="phase6-army-row"><div class="phase6-army-command">${autoBox(this,'army',a.id)}<button class="commander-select" data-a="choose-commander" data-id="${a.id}" aria-label="Choose commander">${a.generalId&&st.greatPeople[a.generalId]?`<img src="${portraitArt(st.greatPeople[a.generalId],this.player())}" alt="" loading="lazy">`:'<span class="phase7-no-commander">'+p7Icon('none')+'</span>'}</button></div><div class="phase6-army-name"><div class="phase9-army-title"><b title="${esc(a.name)}">${esc(a.name)}</b><button class="phase6-pencil" data-a="rename" data-kind="army" data-id="${a.id}" aria-label="Rename army">✎</button></div><small title="${esc(placeName(st,a.territoryId))}">${esc(formationLabel(st,a))} · ${esc(placeName(st,a.territoryId))}</small>${personRankDisplay(st.greatPeople[a.generalId],this.player(),militaryBranch(a,UNIT_BY_ID))}</div><div class="phase6-army-stat" title="${isFleet(a)?'Hull strength':isAirGroup(a)?'Craft and their condition':menOf(a.units,a.hp).toLocaleString()+' / '+menOf(a.units).toLocaleString()+' soldiers'}">${isFleet(a)?p7Meter("Hull strength",armyHealthPct(a),100,Math.round(armyHealthPct(a))+"%"):isAirGroup(a)?p7Meter(isDroneGroup(a)?"Drones":"Aircraft",armyHealthPct(a),100,craftIn(a.units).toLocaleString('en-US')+' · '+Math.round(armyHealthPct(a))+"%"):p7Meter("Soldiers",menOf(a.units,a.hp),menOf(a.units),compactMen(menOf(a.units,a.hp))+"/"+compactMen(menOf(a.units)))}</div><div class="phase6-army-stat">${p7Meter("Morale",a.morale??70,100,Math.round(a.morale??70)+"%")}</div><button class="act phase7-square" data-a="army-view" data-id="${a.id}" aria-label="View army">${p7Icon("view")}</button><button class="act phase7-square" data-a="army" data-id="${a.id}" aria-label="Manage army">${p7Icon("manage")}</button><button class="act sm danger disband-small" data-a="order" data-o='${JSON.stringify({type:'disband',armyId:a.id})}' aria-label="Disband army">✕</button></div>`;
     const ground=armies.filter(a=>!isFleet(a)&&!isAirGroup(a));
     h += '<div class="sec">ARMIES</div>'+(ground.map(militaryRow).join('')||'<p class="note">No field armies. Recruit in a city, then Raise Army from its garrison.</p>');
     const fleetHtml='<div class="acts"><button class="act" data-a="automation-management">AUTO</button><button class="act" data-a="open-armory">ARMORY</button></div><div class="sec">SHIPYARD</div><div class="acts"><button class="act primary" data-a="upgrade-all-armies" data-domain="fleet">UPGRADE OLD SHIPS</button></div><div class="sec">FLEETS</div>'+(armies.filter(isFleet).map(militaryRow).join('')||'<p class="note">No fleets. Build ships at a Harbor, then Raise Fleet.</p>');
@@ -2478,7 +2486,7 @@ export class GameUI {
         return `<div class="row"><div class="main"><b>${esc(br.name.toUpperCase())}${br.isLegendary ? ' ★' : ''}</b><span>${esc(br.year)} · ${esc(rLbl)}${br.captives && won && !br.captiveFate ? ` · ${br.captives.toLocaleString()} captives awaiting decision` : br.captiveFate ? ` · ${esc(br.captiveFate)}` : ''}</span></div><button class="act" data-a="goto" data-t="${br.territoryId}">MAP</button><button class="act primary" data-a="battle-report" data-id="${br.id}">REPORT</button></div>`;
       }).join('');
     }
-    return ['Military',this.campaignPageHtml(tab==='fleet'?'navy':tab==='air'?'air':'military',tab==='fleet'?fleetHtml:tab==='air'?'<div class="acts"><button class="act" data-a="automation-management">AUTO</button><button class="act" data-a="open-armory">ARMORY</button></div>'+(airHtml||'<p class="note">No air wings yet.</p>')+'<div class="sec">AIR GROUPS</div>'+ (armies.filter(isAirGroup).map(militaryRow).join('')||'<p class="note">No independent groups.</p>')+Object.values(st.cities).filter(c=>st.territories[c.territoryId]?.owner===pid&&!c.ruins&&!c.siege&&Object.entries(c.garrison||{}).some(([u,n])=>UNIT_BY_ID[u]?.air&&n>0)).map(c=>`<div class="row"><div class="main"><b>${esc(c.name)}</b><span>Aircraft available at base</span></div><button class="act" data-a="air-group-menu" data-t="${c.territoryId}">FORM AIR GROUP</button></div>`).join(''):h)];
+    return ['Military',this.campaignPageHtml(tab==='fleet'?'navy':tab==='air'||tab==='drones'?'air':'military',tab==='fleet'?fleetHtml:tab==='air'||tab==='drones'?airHtml+armPageHtml(st,pid,tab,militaryRow):h)];
   }
   vResearch() {
     const st = this.st, pid = this.s.playerId, R = st.research[pid], pace = civPace(st, this.s.playerId);
@@ -2709,7 +2717,7 @@ export class GameUI {
     if (a === 'recruit-menu') { this.recruitDestination=''; this.panel = 'cityview'; this.$('sheet-tabs').innerHTML = ''; this.$('sheet-title').textContent = `Recruit · ${st.cities[b.dataset.t].name}`; this.cityView = b.dataset.t; this.rerenderCity = () => { this.$('sheet-b').innerHTML = this.vRecruit(this.cityView); }; this.rerenderCity(); this.$('sheet').classList.add('open'); this.applySnap(false); return; }
     if (a === 'wonder-menu') { this.panel = 'cityview'; this.$('sheet-tabs').innerHTML = ''; this.$('sheet-title').textContent = `Wonders · ${st.cities[b.dataset.t].name}`; this.cityView = b.dataset.t; this.rerenderCity = () => { this.$('sheet-b').innerHTML = this.vCityWonders(this.cityView); }; this.rerenderCity(); this.$('sheet').classList.add('open'); this.applySnap(false); return; }
     if (a === 'customize-banner') { this.openBannerCustomizer(); return; }
-    if(a==='air-group-menu'){const c=st.cities[b.dataset.t],units=Object.fromEntries(Object.entries(c?.garrison||{}).filter(([u,n])=>UNIT_BY_ID[u]?.air&&n>0));if(Object.keys(units).length)this.order({type:'form_army',territoryId:b.dataset.t,units});return;}
+    if(a==='air-group-menu'){const c=st.cities[b.dataset.t],units=ofArm(c?.garrison,b.dataset.arm||'air');if(Object.keys(units).length)this.order({type:'form_army',territoryId:b.dataset.t,units});return;}
     if (a === 'fleet-menu') { const g = st.cities[b.dataset.t].garrison; const ships = {}; let tot = 0; for (const [u, n] of Object.entries(g || {})) if (UNIT_BY_ID[u]?.naval && n > 0) { ships[u] = n; tot += n; } if (tot) this.order({ type: 'form_army', territoryId: b.dataset.t, units: ships }, `A fleet of ${tot} warships will put to sea from ${st.cities[b.dataset.t].name} at End Turn.`); return; }
     if (a === 'recruit-branch') { this.recruitBranch = b.dataset.b; this.rerenderCity?.(); return; }
     if (a === 'recruit-scope') { this.recruitScope = b.dataset.s; this.rerenderCity?.(); return; }
@@ -2857,10 +2865,12 @@ export class GameUI {
 
       return;
     }
+    if (a === 'set-drone-mission') { const res = this.s.commitImmediate(draft => setDroneMission(draft, this.s.playerId, b.dataset.mission)); this.toast(res.ok ? `All drones: ${GROUP_MISSIONS[b.dataset.mission].drone}.` : res.reason, !res.ok); if (res.ok) this.refresh(); return; }
+    if (a === 'group-mission') { this.giveGroupMission(b.dataset.id, b.dataset.mission); return; }
     if (a === 'set-air-mission') {
       const mid = b.dataset.mission;
       const res = this.s.commitImmediate(draft => setAirMission(draft, this.s.playerId, mid));
-      this.toast(res.ok ? `Air Wing Mission set to ${AIR_MISSIONS[mid]?.name}` : res.reason, !res.ok);
+      this.toast(res.ok ? `All wings: ${AIR_MISSIONS[mid]?.name}.` : res.reason, !res.ok);
       if (res.ok) this.refresh();
       return;
     }
@@ -2972,6 +2982,7 @@ export class GameUI {
     if (a === 'target') { this.startTargeting(this.selArmy, b.dataset.stance, this.fate || 'occupy'); return; }
     if (a === 'nation') { this.selCiv = b.dataset.c; this.openPanel('diplomacy'); return; }
     if (a === 'back-dip') { this.selCiv = null; this.renderSheet(); return; }
+    if (a === 'path-view') { this.pathView = b.dataset.v; this.renderSheet(); return; }
     if (a === 'transform') { const n = TRANSFORMATION_BY_ID[b.dataset.n]; this.modal(`BECOME ${n.name.toUpperCase()}?`, `${this.player().displayName} → ${n.name}`, `<p class="note">${esc(n.text)}</p><p class="note">New bonuses: ${fx(n.effects)}. Your previous nation's bonuses are replaced; your people's bonuses remain. Costs ✶${n.cost.influence}. Takes effect at End Turn.</p>`, [['NOT YET', null], ['TRANSFORM', () => this.order({ type: 'transform', nodeId: n.id }, `${n.name} will be proclaimed at End Turn.`)]]); return; }
     if (a === 'rename') { const cur = b.dataset.kind === 'civ' ? this.player().displayName : b.dataset.kind === 'city' ? st.cities[b.dataset.id].name : b.dataset.kind === 'gp' ? st.greatPeople[b.dataset.id]?.name : b.dataset.kind === 'front' ? st.fronts?.[b.dataset.id]?.name : b.dataset.kind === 'org' ? st.organisations?.[b.dataset.id]?.name : st.armies[b.dataset.id]?.name; this.askName(cur || '', (name) => this.order({ type: 'rename', kind: b.dataset.kind, id: b.dataset.id, name: name.slice(0, 32) }, 'Renamed.')); return; }
     if (a === 'gov-pick') {
@@ -3256,7 +3267,7 @@ export class GameUI {
   openArmory() { this.openPanel('armory'); }
   vArmory() {
     const st=this.st,pid=this.s.playerId;
-    const owned=Object.values(st.armies||{}).filter(a=>a.owner===pid),naval=knows(st,pid,'sailing')||owned.some(isFleet),air=knows(st,pid,'aviation')||owned.some(isAirGroup);const branch=this.setTabs([['army','ARMY'],...(naval?[['fleet','NAVY']]:[]),...(air?[['air','AIR FORCE']]:[])],'armory');const list=owned.filter(a=>branch==='fleet'?isFleet(a):branch==='air'?isAirGroup(a):!isFleet(a)&&!isAirGroup(a));
+    const owned=Object.values(st.armies||{}).filter(a=>a.owner===pid),naval=knows(st,pid,'sailing')||owned.some(isFleet),air=armOpen(st,pid,'air'),drones=armOpen(st,pid,'drones');const branch=this.setTabs([['army','ARMY'],...(naval?[['fleet','NAVY']]:[]),...(air?[['air','AIR FORCE']]:[]),...(drones?[['drones','DRONES']]:[])],'armory');const list=owned.filter(a=>branch==='fleet'?isFleet(a):branch==='air'?isAirGroup(a)&&!isDroneGroup(a):branch==='drones'?isDroneGroup(a):!isFleet(a)&&!isAirGroup(a));
     const actions=[];
     const button=(orders,label)=>{
       const eligible=orders.filter(o=>this.probe(o)===true);
@@ -3280,7 +3291,7 @@ export class GameUI {
     const upgrades=list.flatMap(a=>Object.keys(a.units||{}).filter(u=>upgradeTarget(st,pid,u)).map(unitId=>({type:'upgrade_units',armyId:a.id,unitId})));
     const rearms=list.map(a=>({type:'rearm_army',armyId:a.id}));
     html+='<div class="acts">'+button(upgrades,'UPGRADE ALL')+button(rearms,'REARM ARMIES')+'</div>';
-    let previousDomain=null;for(const army of list.sort((a,b)=>Number(isFleet(a))*2+Number(isAirGroup(a))-Number(isFleet(b))*2-Number(isAirGroup(b)))){const domain=isFleet(army)?'Navy':isAirGroup(army)?'Air force':'Land forces';if(domain!==previousDomain){html+='<div class="sec">'+domain+'</div>';previousDomain=domain;}
+    let previousDomain=null;for(const army of list.sort((a,b)=>Number(isFleet(a))*2+Number(isAirGroup(a))-Number(isFleet(b))*2-Number(isAirGroup(b)))){const domain=isFleet(army)?'Navy':isDroneGroup(army)?'Drones':isAirGroup(army)?'Air force':'Land forces';if(domain!==previousDomain){html+='<div class="sec">'+domain+'</div>';previousDomain=domain;}
       const city=st.cities?.[army.territoryId];
       const rows=[];
       for(const o of upgrades.filter(o=>o.armyId===army.id)){
@@ -3292,7 +3303,7 @@ export class GameUI {
       rows.push('<div class="row"><div class="main"><b>Weapons: '+esc(eqW.name)+' · Armor: '+esc(eqA.name)+'</b><span>Attack +'+eqW.atkPct+'% · Defense +'+eqA.defPct+'%</span>'+(this.probe(rearm)===true?'<span>Rearm to '+esc(gear.name)+' · Attack +'+gear.atkPct+'% · Defense +'+gear.defPct+'%</span><span class="cost">'+costText(orderCost(st,{...rearm,civId:pid}))+'</span>':'')+'</div>'+button([rearm],'REARM')+'</div>');
       if(city&&st.territories[army.territoryId]?.owner===pid&&!city.siege&&!city.ruins){
         for(const [unitId,count] of Object.entries(city.garrison||{})){
-          if(!count||!!UNIT_BY_ID[unitId]?.naval!==isFleet(army)||!!UNIT_BY_ID[unitId]?.air!==isAirGroup(army)||UNIT_BY_ID[unitId]?.levy)continue;
+          if(!count||!sameArm(army,UNIT_BY_ID[unitId])||UNIT_BY_ID[unitId]?.levy)continue;
           const o={type:'reinforce_army',armyId:army.id,unitId,count:1};
           if(this.probe(o)!==true)continue;
           let max=1,hi=count;while(max<hi){const mid=Math.ceil((max+hi)/2);if(this.probe({...o,count:mid})===true)max=mid;else hi=mid-1;}
@@ -3604,19 +3615,19 @@ export class GameUI {
     const person=(g,label)=>'<div class="roster-officer"><div class="gp-frame sm">'+(g?'<img src="'+portraitArt(g,civ)+'" alt="" loading="lazy">':'<span class="phase7-no-commander">'+p7Icon('none')+'</span>')+'</div><div><small>'+label+'</small><b>'+esc(g?.name||'Vacant')+'</b>'+(g?personRankDisplay(g,civ,militaryBranch(a,UNIT_BY_ID),g.id===a.generalId?'commander':'officer'):'')+'</div></div>';
     const renderCards=(entries)=>entries.map(([u,n])=>{
       const d=UNIT_BY_ID[u],count=a.units[u]||0,hp=Math.round((a.hp?.[u]??1)*100),rank=rankInfo(a.xp?.[u]||0),uu=uniqueUnitFor(st,pid,u);
-      const ready=count?fleet?count+' ships':isAirGroup(a)?count*aircraftPerWing(d)+' aircraft':Math.round(count*menPerUnit(u)*hp/100).toLocaleString()+' / '+(count*menPerUnit(u)).toLocaleString()+' men':'Not yet attached';
+      const ready=count?fleet?count+' ships':isAirGroup(a)?count*aircraftPerWing(d)+(isDroneGroup(a)?' drones':' aircraft'):Math.round(count*menPerUnit(u)*hp/100).toLocaleString()+' / '+(count*menPerUnit(u)).toLocaleString()+' men':'Not yet attached';
       const avail=validCity?Math.max(0,(c.garrison?.[u]||0)-this.s.pending.filter(p=>p.type==='reinforce_army'&&p.unitId===u&&st.armies[p.armyId]?.territoryId===a.territoryId).reduce((sum,p)=>sum+p.count,0)):0;
       return '<article class="roster-unit"><img src="'+unitCardArt(d,civ,uu)+'" alt="" loading="lazy"><div class="roster-unit-body"><b>'+esc(recruitDisplayName(u,uu?.name||d.name))+'</b><small>'+count+' × '+esc(recruitFormation(u))+(adds[u]?' · +'+adds[u]+' queued':'')+'</small><small>'+ready+'</small><div class="roster-health"><i style="width:'+hp+'%;background:'+(hp<45?'#d95e4f':hp<75?'#cda64e':'#58ae77')+'"></i></div><small>'+hp+'% strength</small>'+rankDisplay('troop',rank.rank+1,civ,militaryBranch(a,UNIT_BY_ID))+'<div class="acts">'+(editing&&avail?btn({type:'reinforce_army',armyId:a.id,unitId:u,count:1},'+ ADD'):'')+(editing&&count&&upgradeTarget(st,pid,u)?btn({type:'upgrade_units',armyId:a.id,unitId:u},'UPGRADE'):'')+'</div></div></article>';
     }).join('');
     const entries=Object.entries(projected).filter(([u,n])=>UNIT_BY_ID[u]&&n>0);
     const cards=renderCards(entries.filter(([u])=>branchOfUnit(UNIT_BY_ID[u])!=='support'));
     const supportCards=renderCards(entries.filter(([u])=>branchOfUnit(UNIT_BY_ID[u])==='support'));
-    if(!editing){const stats=a.stats||{};const ready=fleet?unitCount(a.units)+' ships':isAirGroup(a)?Object.entries(a.units).reduce((n,[u,v])=>n+aircraftPerWing(UNIT_BY_ID[u])*v,0)+' aircraft':compactMen(menOf(a.units,a.hp))+' soldiers';return '<div class="army-roster phase102-roster"><div class="roster-summary"><b>'+esc(a.name)+'</b><span>'+esc(placeName(st,a.territoryId))+' · '+ready+'</span><span>Morale '+Math.round(a.morale??70)+'%</span></div><div class="sec">Command staff</div><div class="roster-staff">'+autoBox(this,'army',a.id)+person(gp,fleet?'ADMIRAL':'COMMANDER')+officers.map(g=>person(g,'OFFICER')).join('')+'</div><div class="sec">Composition</div><div class="roster-grid">'+cards+supportCards+'</div><div class="sec">Records</div><dl class="kv"><dt>Victories</dt><dd>'+(stats.wins||0)+'</dd><dt>Defeats</dt><dd>'+(stats.defeats||0)+'</dd><dt>Own casualties</dt><dd>'+Number(stats.kiaSuffered||0).toLocaleString()+'</dd><dt>Enemy casualties</dt><dd>'+Number(stats.kiaInflicted||0).toLocaleString()+'</dd><dt>Captives</dt><dd>'+Number(stats.captives||0).toLocaleString()+'</dd></dl></div>';}
-    const reserve=validCity?Object.entries(c.garrison||{}).filter(([u,n])=>n>0&&UNIT_BY_ID[u]&&!!UNIT_BY_ID[u].naval===!!fleet&&!!UNIT_BY_ID[u].air===isAirGroup(a)&&!UNIT_BY_ID[u].levy).map(([u,n])=>{
+    if(!editing){const stats=a.stats||{};const ready=fleet?unitCount(a.units)+' ships':isAirGroup(a)?Object.entries(a.units).reduce((n,[u,v])=>n+aircraftPerWing(UNIT_BY_ID[u])*v,0)+(isDroneGroup(a)?' drones':' aircraft'):compactMen(menOf(a.units,a.hp))+' soldiers';return '<div class="army-roster phase102-roster"><div class="roster-summary"><b>'+esc(a.name)+'</b><span>'+esc(placeName(st,a.territoryId))+' · '+ready+'</span><span>Morale '+Math.round(a.morale??70)+'%</span></div><div class="sec">Command staff</div><div class="roster-staff">'+autoBox(this,'army',a.id)+person(gp,fleet?'ADMIRAL':'COMMANDER')+officers.map(g=>person(g,'OFFICER')).join('')+'</div><div class="sec">Composition</div><div class="roster-grid">'+cards+supportCards+'</div><div class="sec">Records</div><dl class="kv"><dt>Victories</dt><dd>'+(stats.wins||0)+'</dd><dt>Defeats</dt><dd>'+(stats.defeats||0)+'</dd><dt>Own casualties</dt><dd>'+Number(stats.kiaSuffered||0).toLocaleString()+'</dd><dt>Enemy casualties</dt><dd>'+Number(stats.kiaInflicted||0).toLocaleString()+'</dd><dt>Captives</dt><dd>'+Number(stats.captives||0).toLocaleString()+'</dd></dl></div>';}
+    const reserve=validCity?Object.entries(c.garrison||{}).filter(([u,n])=>n>0&&UNIT_BY_ID[u]&&sameArm(a,UNIT_BY_ID[u])&&!UNIT_BY_ID[u].levy).map(([u,n])=>{
       let max=0;for(let k=1;k<=Math.min(n,20);k++){if(this.probe({type:'reinforce_army',armyId:a.id,unitId:u,count:k})!==true)break;max=k;}
       return '<div class="roster-reserve"><img src="'+unitCardArt(UNIT_BY_ID[u],civ,uniqueUnitFor(st,pid,u))+'" alt="" loading="lazy"><div><b>'+esc(UNIT_BY_ID[u].name)+'</b><small>'+n+' trained · '+max+' available to add</small></div>'+btn({type:'reinforce_army',armyId:a.id,unitId:u,count:1},'+1')+(max>1?btn({type:'reinforce_army',armyId:a.id,unitId:u,count:max},'+'+max):'')+'</div>';
     }).join(''):'';
-    const train=validCity?availableUnits(st,pid).filter(u=>!u.levy&&!!u.naval===!!fleet&&!!u.air===isAirGroup(a)&&this.probe({type:'recruit',territoryId:a.territoryId,unitId:u.id,count:1,toArmyId:a.id})===true):[];
+    const train=validCity?availableUnits(st,pid).filter(u=>!u.levy&&sameArm(a,u)&&this.probe({type:'recruit',territoryId:a.territoryId,unitId:u.id,count:1,toArmyId:a.id})===true):[];
     const peers=Object.values(st.armies).filter(x=>x.id!==a.id&&x.owner===pid&&x.territoryId===a.territoryId&&isFleet(x)===fleet);
     const merge=peers.map(x=>btn({type:'merge_armies',armyId:x.id,intoArmyId:a.id},'MERGE '+x.name)).join('');
     const pending=orders.map(o=>'<div class="row"><div class="main"><b>'+esc(o.type==='reinforce_army'?'Add '+o.count+' '+(UNIT_BY_ID[o.unitId]?.name||o.unitId):o.type.replaceAll('_',' '))+' <span class="pill queued">QUEUED</span></b></div><button class="act" data-a="cancel" data-id="'+esc(o.orderId)+'">UNDO</button></div>').join('');

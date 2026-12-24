@@ -122,7 +122,7 @@ export const COUNCIL_SEATS = [
     area: 'Air Force & Drones',
     baseEffects: { airPct: 6 },
     preferredTraits: ['tactician', 'engineer', 'conqueror'],
-    text: 'Commands the air groups, renews the aircraft and sends the drones.'
+    text: 'Commands the air force and the drone force, and keeps both up to date.'
   },
   {
     id: 'strategic',

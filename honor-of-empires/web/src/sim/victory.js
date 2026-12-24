@@ -6,6 +6,8 @@
 import { ERA_BY_ID } from '../data/rules.js';
 import { DOOM, SPACE, SPACE_BODY_BY_ID, MEGAPROJECT_BY_ID } from '../data/future.js';
 import { pairKey } from './util.js';
+import { campaignOf } from '../data/active_map.js';
+import { ISLES_GOAL } from '../data/isles_campaign.js';
 import { legacyScoreForCiv } from './legacy_score.js';
 import { advanceVictoryWatch } from './victory_watch.js';
 
@@ -34,6 +36,8 @@ const raisedInPlay = (w) => (w.turn ?? 1) > 0;
 export function evaluateVictoryProgress(state, civId, _cache = null) {
   const civ = state.civilizations?.[civId];
   if (!civ || !civ.alive) return { paths: [], achieved: null };
+
+  if (campaignOf(state) === 'isles') return islesProgress(state, civId, _cache);
 
   let owned, inhabited, rivalsAlive;
   if (_cache) {
@@ -150,6 +154,21 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
   const achieved = paths.find(p => p.won) || null;
   const grade = legacy >= 900 ? 'S' : legacy >= 550 ? 'A' : legacy >= 250 ? 'B' : 'C';
   return { paths, achieved, legacy, grade, owned, builtWonders };
+}
+
+/** The War for the Isles is won by land or by submission: 75% of all provinces, or every rival conquered or sworn to you. */
+function islesProgress(state, civId, cache) {
+  const all = Object.values(state.territories), goal = Math.ceil(all.length * ISLES_GOAL);
+  const owned = cache ? cache.ownedByCiv.get(civId) || 0 : all.filter(t => t.owner === civId).length;
+  const others = Object.values(state.civilizations).filter(c => c.id !== civId && !c.isTribe);
+  const free = others.filter(c => c.alive && state.diplomacy?.[pairKey(civId, c.id)]?.overlord !== civId), subdued = others.length - free.length;
+  const answers = Object.entries(state.diplomacy || {}).some(([k, r]) => r.overlord && r.overlord !== civId && k.split('|').includes(civId)); // a vassal rules nobody's isles
+  const legacy = legacyScoreForCiv(state, civId).score;
+  const paths = [
+    { id: 'isles_crown', name: 'Crown of the Isles', icon: '♛', pct: owned >= goal ? 100 : Math.min(99, Math.round(owned / goal * 100)), detail: `${owned} of the ${goal} provinces you need, out of ${all.length}`, won: owned >= goal },
+    { id: 'isles_overlord', name: 'High King', icon: '⚔', pct: !free.length && !answers ? 100 : Math.min(99, Math.round(subdued / Math.max(1, others.length) * 100)), detail: answers ? 'Win your own freedom first: a vassal cannot be High King' : `${subdued} of ${others.length} rivals conquered or sworn to you`, won: owned > 0 && !free.length && !answers },
+  ];
+  return { paths, achieved: paths.find(p => p.won) || null, legacy, grade: legacy >= 900 ? 'S' : legacy >= 550 ? 'A' : legacy >= 250 ? 'B' : 'C', owned, builtWonders: 0 };
 }
 
 /** The first nation to meet a victory condition this turn: the player is checked first, then rivals in id order. */

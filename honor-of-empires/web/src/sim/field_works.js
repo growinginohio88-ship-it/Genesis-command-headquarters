@@ -11,7 +11,7 @@ const knows = (state, civId, techId) => !!state.research?.[civId]?.known?.includ
 import { applyArmyCasualties, EQUIP_TIERS, RANK_BONUS_PCT } from './military_xp.js';
 import { modernizationEffects as modernizationEffectsOf } from './modernization.js';
 import { terr } from './world.js';
-import { MAP_WIDTH } from '../data/map_data.js';
+import { MAP_WIDTH } from '../data/active_map.js';
 import { isZone, pointOf, zonesOf } from './sea.js';
 import { navalRole } from './military_industry.js';
 

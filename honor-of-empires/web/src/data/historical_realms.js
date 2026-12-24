@@ -16,6 +16,9 @@
  * Borders are drawn at the resolution of the 814-territory map; they are not survey lines. Land left out
  * had no organised state at that date and stays open to settle.
  */
+import { IS_ISLES } from './active_map.js';
+import { ISLES_ERA } from './isles_campaign.js';
+
 const R = (id, cap, land, power, o = {}) => ({ roster: id, cap: String(cap), land, power, ...o });
 const M = (name, cap, land, power = 1, o = {}) => ({ name, cap: String(cap), land, power, ...o });
 
@@ -95,7 +98,7 @@ export const PERIOD_NAMES = Object.freeze({
   nat_future_221: 'Sol Concordance',
 });
 
-export const HISTORICAL_ERAS = Object.freeze({
+const WORLD_ERAS = Object.freeze({
   bronze: { year: -1500, label: 'around 1500 BC', realms: [
     R('nat_bronze_046', 1197, 'Egypt|1526', 5, { city: 'Memphis', pop: 1.7 }),
     R('nat_bronze_036', 603, '603|604|606|597|598|600|599', 4, { city: 'Hattusa', pop: 1.4 }),
@@ -490,3 +493,5 @@ export const HISTORICAL_ERAS = Object.freeze({
     M('Southern African Federation', 386, 'South Africa|Namibia|Botswana|Zimbabwe|Zambia|Malawi|Mozambique|Madagascar|Mauritius', 3, { city: 'Johannesburg' }),
   ] },
 });
+/** The opening dates of the map in play: the tutorial campaign has one, the Isles in 1300. */
+export const HISTORICAL_ERAS = IS_ISLES ? Object.freeze({ medieval: ISLES_ERA }) : WORLD_ERAS;

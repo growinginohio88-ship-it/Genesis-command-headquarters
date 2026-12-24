@@ -94,6 +94,9 @@ export const PAGE_HELP = Object.freeze({
   'military:air': page('Your air force', 'Your aircraft, their bases and their tasks.',
     ['Choose a task, such as winning the sky or bombing.', 'Move a group to a base closer to the war.', 'Give it a front to support.'],
     'Aircraft fight only within reach of their base. They cannot take land.'),
+  'military:drones': page('Your drones', 'A small air force that costs no lives.',
+    ['Give all drones one order: guard the skies, support the troops or scout ahead.', 'Form groups at their bases, and give a group its own order if you wish.', 'Send single-use drones from the War Command page or from an army on the map.'],
+    'Drones are cheaper than aircraft and see further, but fighters shoot them down in numbers. They never share a group with aircraft or soldiers.'),
   'army:roster': page('Troops in this army', 'What the army is made of and what shape it is in.',
     ['Tap a unit for its strength and experience.', 'In a city of yours, add trained troops or recruit new ones.'],
     'A tired army recovers on friendly land.'),
@@ -107,8 +110,11 @@ export const PAGE_HELP = Object.freeze({
     ['SAIL moves it to a sea or a port.', 'BLOCKADE closes an enemy port and fights the ships there.', 'To move an army across, keep a fleet with free room on the route.'],
     'Transports and assault ships carry the most. Warships keep the way open.'),
   'army:air:orders': page('Air group orders', 'Tell these aircraft where to fly from and whom to help.',
-    ['Move them to a base within reach.', 'Give them a front to support.'],
+    ['Choose a mission, or let the group follow the whole air force.', 'To guard a city or a front, press GUARD A PLACE and tap it on the map.', 'Move them to a base within reach, or give them a front to support.'],
     'Each city has room for a limited number of aircraft.'),
+  'army:drones:orders': page('Drone group orders', 'Tell these drones what to do.',
+    ['Choose a mission, or let the group follow the whole drone force.', 'SCOUT AHEAD shows you more of the enemy, but such drones do not fight.', 'Move them to a base within reach.'],
+    'Drones share the room at a base with aircraft.'),
   'army:foreign': page('A foreign force', 'What your scouts can tell about it.',
     ['Judge its size and where it is heading.', 'Move horsemen or scouts closer to learn more.'],
     'Exact numbers stay hidden. Allies show you what they see.'),
@@ -120,6 +126,9 @@ export const PAGE_HELP = Object.freeze({
     'A refit is quicker than a new ship.'),
   'armory:air': page('Aircraft workshop', 'Newer equipment for the aircraft you already have.',
     ['Pick an air group.', 'Compare the changes.', 'Pay to upgrade.'],
+    'The group has to be at a working base.'),
+  'armory:drones': page('Drone workshop', 'Newer models for the drones you already have.',
+    ['Pick a drone group.', 'Compare the changes.', 'Pay to upgrade.'],
     'The group has to be at a working base.'),
   'research': page('Technology', 'What your nation knows, and what it can learn next.',
     ['Choose an age at the top.', 'Tap a technology to see what it opens.', 'RESEARCH NOW starts it. RESEARCH PATH also learns everything it needs first.'],
@@ -163,7 +172,7 @@ export function pageHelpFor(panel, tabs = {}, context = {}) {
   let key = panel;
   if (panel === 'cityview') key = 'cityview:' + (context.cityPage || 'build');
   else if (panel === 'army' && context.foreign) key = 'army:foreign';
-  else if (panel === 'army' && tabs.army === 'orders' && ['fleet', 'air'].includes(context.domain)) key = 'army:' + context.domain + ':orders';
+  else if (panel === 'army' && tabs.army === 'orders' && ['fleet', 'air', 'drones'].includes(context.domain)) key = 'army:' + context.domain + ':orders';
   else if (panel === 'diplomacy' && context.selectedNation && (!tabs.diplomacy || tabs.diplomacy === 'all')) key = 'diplomacy:nation';
   else if (defaults[panel]) key = panel + ':' + (tabs[panel] || defaults[panel]);
   const entry = PAGE_HELP[key]; if (!entry) return null;

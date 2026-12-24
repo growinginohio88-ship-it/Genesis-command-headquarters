@@ -4,6 +4,8 @@
  * humiliate rivals, or liberate conquered lands.
  */
 
+import { campaignOf } from '../data/active_map.js';
+import { ISLES_HOMAGE } from '../data/isles_campaign.js';
 import { peaceCostFactor, warGoalOf } from './war_goals.js';
 import { willingToSettle } from './peace_policy.js';
 import { claimOn } from './claims.js';
@@ -29,7 +31,7 @@ export function peaceBudget(state, proposerId, targetId) {
 
 /** War Score cost of a clause for this proposer: its war goal can make one cheaper (sim/war_goals.js). */
 export function clauseCost(state, proposerId, targetId, clauseId) {
-  const base = PEACE_CLAUSES[clauseId]?.cost ?? 0;
+  const base = (PEACE_CLAUSES[clauseId]?.cost ?? 0) * (clauseId === 'vassalize' && campaignOf(state) === 'isles' ? ISLES_HOMAGE : 1);
   return proposerId ? Math.round(base * peaceCostFactor(state, proposerId, targetId, { clause: clauseId })) : base;
 }
 

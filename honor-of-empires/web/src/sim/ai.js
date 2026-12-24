@@ -7,7 +7,7 @@ import { productionFacility, airRoleProfile, navalRole } from './military_indust
  * Economy and construction come from the governor logic in production (the AI's territories are
  * always automated), so the planner focuses on research, expansion, recruitment, war and peace.
  */
-import { INDUSTRIAL_DOCTRINES } from './warfare_24.js';
+import { INDUSTRIAL_DOCTRINES, isDroneUnit } from './warfare_24.js';
 import { townsOf, townSlots, townSites, townLevelCap, aiTownFocus } from './towns.js';
 import { breakthroughShortfall } from './research.js';
 import { LANDMARK_BY_TID } from '../data/landmarks.js';
@@ -331,7 +331,8 @@ export function planNationalAirOrders(s,id,ownTerritories,ownArmies,emit){
   if(groups.length<cap&&fronts.length){
     for(const t of ownTerritories){
       const c=s.cities[t.id];if(!c||c.ruins||c.siege||groups.some(g=>g.territoryId===t.id))continue;
-      const wings=Object.fromEntries(Object.entries(c.garrison||{}).filter(([u,n])=>UNIT_BY_ID[u]?.air&&n>0));
+      const flyers=Object.entries(c.garrison||{}).filter(([u,n])=>UNIT_BY_ID[u]?.air&&n>0),ofArm=drones=>Object.fromEntries(flyers.filter(([u])=>isDroneUnit(u)===drones));
+      const wings=[ofArm(false),ofArm(true)].sort((a,b)=>unitCount(b)-unitCount(a))[0];
       if(unitCount(wings)>=2&&emit({type:'form_army',territoryId:t.id,units:wings}))break;
     }
   }

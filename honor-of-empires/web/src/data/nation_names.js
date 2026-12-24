@@ -10,6 +10,9 @@ const P = (text) => { const [m, f, fam, old, order] = text.split('|').map(s => s
 export const NATION_NAMES = Object.freeze({
   english: P('William,Henry,Edward,Thomas,Robert,John,Geoffrey,Richard,Hugh,Walter,Edmund,Philip,Arthur,George|Eleanor,Matilda,Margaret,Alice,Joan,Isabel,Charlotte|Whitmore,Ashdown,Harcourt,Pemberton,Fairfax,Langley,Thornton,Hargreaves,Blackwood,Aldridge,Kingsley,Winslow|of Lincoln,of Kent,Marshal,de Clare,Mortimer,Talbot,FitzAlan,de Warenne,of Gloucester,Beaumont,Lovell,Fitzroy'),
   scottish: P('Alasdair,Duncan,Malcolm,Iain,Hamish,Gillespie,Alan,Archibald|Marjorie,Fiona,Isla,Morag|Sinclair,Drummond,Lindsay,Murray,Fraser,Buchanan,Galbraith|of Moray,of Fife,of Galloway,Comyn,Murray,Lindsay,of Atholl'),
+  irish: P('Aodh,Brian,Cathal,Conchobar,Diarmait,Domhnall,Donnchadh,Fearghal,Muircheartach,Ruaidhri,Tadhg,Toirdhealbhach|Aoife,Dearbhfhorghaill,Fionnuala,Gormlaith,Mor,Sadhbh|Byrne,Doyle,Kelly,Murphy,Nolan,Quinn|O Briain,O Conchobair,O Neill,O Domhnaill,Mac Carthaigh,O Cathain,O Ruairc,O Mordha,Mac Murchadha'),
+  welsh: P('Cadwgan,Dafydd,Gruffydd,Hywel,Iorwerth,Llywelyn,Madog,Maredudd,Owain,Rhys,Tudur|Angharad,Gwenllian,Marared,Nest,Tangwystl|Bevan,Lloyd,Morgan,Powell,Rees,Vaughan|ap Gruffydd,ap Hywel,ap Iorwerth,ap Llywelyn,ap Madog,ap Rhys,Fychan,of Gwynedd,of Powys,of Deheubarth'),
+  norse_isles: P('Magnus,Erling,Harald,Sigurd,Jon,Thorfinn,Olaf,Ragnvald|Ingibjorg,Gunnhild,Margrete,Thora|Flett,Linklater,Rendall|of Kirkwall,of Birsay,of Orphir,Magnusson,Sigurdsson,Haraldsson'),
   american_us: P('James,Marcus,Daniel,Samuel,Benjamin,Walter,Anthony,David,Miguel,Isaac,Robert,Henry,Calvin,Ethan|Grace,Angela,Maria,Susan,Rachel,Evelyn,Diane|Carter,Bennett,Hayes,Reed,Ramirez,Sullivan,Whitaker,Morales,Brooks,Coleman,Harper,Lawson,Nguyen,Goldman,Dawson,Pierce'),
   french: P('Louis,Guillaume,Philippe,Henri,Etienne,Raoul,Gauthier,Antoine,Lucien,Mathieu,Olivier,Laurent|Jeanne,Alix,Marguerite,Camille,Helene,Colette|Moreau,Lefebvre,Girard,Beaumont,Delacroix,Rousselet,Fontaine,Mercier,Chevalier,Duvall,Lambert,Marchand|de Blois,de Courtenay,de Montfort,de Champagne,de Chatillon,de Nevers,de Dreux,de Coucy,de Vendome,de Rohan'),
   german: P('Friedrich,Otto,Heinrich,Konrad,Ludwig,Albrecht,Dietrich,Karl,Ernst,Johann,Matthias,Stefan|Hedwig,Gertrud,Mathilde,Elisabeth,Clara,Ingrid|Brandt,Hoffmann,Keller,Lindner,Steinbach,Vogel,Reinhardt,Falkner,Krueger,Weiss,Hartmann,Ziegler|von Hessen,von Zahringen,von Andechs,von Leiningen,von Meissen,von Babenberg,von Braunschweig,von Kyburg,von Plauen'),
@@ -80,6 +83,7 @@ const COUNTRY = (() => {
 })();
 /** Realms whose people did not come from the country their capital stands in. First match wins. */
 const REALM = [
+  [/t[ií]r eoghain|t[ií]r chonaill|connacht|thomond|desmond/i, 'irish'], [/^principality of wales/i, 'welsh'], [/lordship of the isles|kingdom of man/i, 'scottish'], [/orkney/i, 'norse_isles'], [/lordship of ireland|earldom of ulster|marcher/i, 'english'],
   [/haudenosaunee|iroquois|plains nations|apache|navajo|shoshone|lakota|comanche|cree nation|hudson bay|cahokia|puebl|thule|mapuche|inca neo|m[aā]ori/i, null],
   [/hawaii|fiji|tonga/i, null], [/haiti/i, 'french'], [/old prussians/i, 'baltic'], [/himalayan/i, 'himalayan'],
   [/new spain|viceroyalty/i, 'spanish'], [/british raj|cape colony|east india/i, 'english'], [/south african republic|orange free state/i, 'dutch'],

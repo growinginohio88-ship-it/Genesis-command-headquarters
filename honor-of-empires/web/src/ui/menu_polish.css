@@ -113,3 +113,22 @@ body.no-motion #game.opening-enter .modal:has(.opening-intro){animation:none;}
 
 /* Phase 6: prevent nation dossier from inheriting narrow shared menu layout. */
 
+
+/* The War for the Isles */
+#panel-isles{max-width:760px;}
+.isles-goal{margin:4px 0 10px;}
+.isles-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.isles-choice{display:grid;grid-template-columns:54px 1fr;gap:4px 10px;align-items:start;text-align:left;padding:10px;border:1px solid #b8934a66;border-radius:7px;background:#0b1528aa;color:#f3ead7;font:inherit;cursor:pointer;}
+.isles-choice[aria-checked="true"]{border-color:#f2d27c;box-shadow:0 0 0 1px #f2d27c inset;background:#1b2b48;}
+.isles-choice .hoe-flag{width:54px;height:36px;}
+.isles-choice b{display:block;font-size:1rem;color:#f3d997;}
+.isles-choice small{display:block;font-size:.76rem;letter-spacing:.04em;opacity:.9;}
+.isles-choice span.txt{grid-column:1/-1;font-size:.86rem;line-height:1.35;}
+.isles-level{display:flex;align-items:center;gap:10px;margin:12px 0;}
+.isles-level select{flex:1;max-width:320px;min-height:40px;padding:6px 10px;border-radius:6px;border:1px solid #b8934a88;background:#0b1528;color:#f3ead7;font:inherit;}
+@media(max-width:560px){.isles-choice span.txt{font-size:.8rem;}.isles-choice{padding:8px;grid-template-columns:42px 1fr;}.isles-choice .hoe-flag{width:42px;height:28px;}}
+.campaign-cover{display:none;position:fixed;inset:0;margin:0;z-index:5;align-items:center;justify-content:center;font-size:1.2rem;color:#f3d997;background:#071021;}
+.opening-campaign .campaign-cover{display:flex;}
+.opening-campaign #stage{visibility:hidden;}
+/* seven entries: keep the last one and the footer on screen on ordinary laptop heights */
+@media(max-height:900px) and (min-height:621px){#stage nav.menu{gap:6px;}#stage .plaque-in{min-height:42px;padding:4px 12px;}#stage .hero img{max-height:38dvh;object-fit:cover;object-position:top;}#stage .colophon{padding-top:4px;padding-bottom:6px;}}

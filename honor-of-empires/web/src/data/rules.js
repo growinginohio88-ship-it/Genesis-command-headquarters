@@ -432,7 +432,10 @@ const CORE_LINES = [
  ['horsemen','cavalry','knights','cuirassiers','cavalry_division','armored_division','main_battle_tank','hover_tank','assault_walker'],
  ['log_ram_crew','battering_ram','catapult','trebuchet','cannon','field_artillery','artillery_corps','sp_artillery','plasma_artillery'],
  ['dugout_raiders','galley','trireme','cog','galleon','battleship','missile_cruiser','railgun_cruiser','laser_frigate','void_dreadnought'],
- ['fighter_wing','jet_fighter','drone_swarm','starfighter_wing'],
+ // aircraft and drones are two arms: neither is ever rebuilt into the other
+ ['biplane_fighter','fighter_wing','jet_fighter','starfighter_wing'],['recon_biplane','multirole_jet','starfighter_wing'],['torpedo_bomber','multirole_jet'],['interceptor_jet','starfighter_wing'],['stealth_fighter','stealth_starfighter'],
+ ['zeppelin_bomber','heavy_bomber_i','strategic_bomber','stealth_bomber','orbital_bomber'],['tactical_dive_bomber','cas_wing'],['dive_bomber','cas_wing','orbital_gunship'],['gunship_ac130','orbital_gunship'],
+ ['loitering_drones','drone_swarm','hunter_drone_hives'],['combat_ucav','hunter_drone_hives'],
  ['tribal_healers','field_surgeons','medical_corps','field_hospital','nanite_medics'],
  ['ox_supply_train','supply_train','quartermaster_train','logistics_battalion'],
  ['bronze_sapper','siege_engineers','sapper_corps','engineer_battalion'],
@@ -467,9 +470,9 @@ for (const u of UNITS) {
 }
 // Personnel capacity, not division-stack capacity. Transport units represent multiple hulls where named convoys/flotillas.
 const transportById={raft_transports:1000,cog:1200,galleon:2400,amphib_assault_ship:8000,troopship_convoy:12000};
-const basicShipLift={ancient:250,bronze:400,iron:500,medieval:350,renaissance:500,industrial:600,modern:600,future:1200};
+const basicShipLift={ancient:250,bronze:400,iron:500,medieval:600,renaissance:800,industrial:1000,modern:1200,future:2000};
 for(const u of UNITS){
- if(u.naval){u.transportPersonnel=transportById[u.id]??(/submarine|uboat|nuclear_sub|cloaked_sub/.test(u.id)?50:u.carrierAir?800:basicShipLift[u.era]||300);u.text=(u.text||'').replace(/\s*Lifts \d+ land units?\./g,'').replace(/Carries up to \d+ land unit stacks\./g,'').replace(/carrying up to \d+ land units\./g,'').replace(/lift for up to \d+ land units\./g,'lift capacity.');u.text+=' Personnel lift: '+u.transportPersonnel.toLocaleString('en-US')+'.';}
+ if(u.naval){u.transportPersonnel=transportById[u.id]??(/submarine|uboat|nuclear_sub|cloaked_sub/.test(u.id)?50:u.carrierAir?1600:basicShipLift[u.era]||300);u.text=(u.text||'').replace(/\s*Lifts \d+ land units?\./g,'').replace(/Carries up to \d+ land unit stacks\./g,'').replace(/carrying up to \d+ land units\./g,'').replace(/lift for up to \d+ land units\./g,'lift capacity.');u.text+=' Personnel lift: '+u.transportPersonnel.toLocaleString('en-US')+'.';}
  // Complete missing fuel/material coverage without replacing curated costs.
  if(!['industrial','modern','future'].includes(u.era))continue;
  const machine=u.air||u.naval||u.role==='armor'||u.role==='gunship'||/motor|mechan|ifv|armored_car|armoured_car|tank_destroyer|sp_howitzer|sp_artillery/.test(u.id);

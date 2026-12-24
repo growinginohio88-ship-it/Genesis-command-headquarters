@@ -4,6 +4,7 @@ import { NATIONAL_CARD_PATHS } from './national_card_manifest.js';
 import { rankDisplay, weaponArmorBadgesSvg } from './rank_badges.js';
 import { forgedPortraitFor, uniquePlateStyle } from './portrait_forge.js';
 export { forgedPortraitFor, uniquePlateStyle };
+import { isDroneUnit } from '../sim/warfare_24.js';
 import { rankInfo, EQUIP_TIERS } from '../sim/military_xp.js';
 /**
  * Honor of Empires — Visual Asset Resolver & Procedural Historical Flag Engine (Core Build 0.23).
@@ -711,7 +712,7 @@ export function armyUnitStripHtml(units, civ, unitById, uniqueFn, army = null, m
     const eqHtml = (eqW > 0 || eqA > 0)
       ? `<span class="au-eq">${weaponArmorBadgesSvg(eqW, eqA)}</span>`
       : '';
-    const xpHtml = `<span class="au-xp">${rankDisplay('troop',rk.rank+1,civ||{},u.naval?'navy':u.air?'air':'army')}</span>`;
+    const xpHtml = `<span class="au-xp">${rankDisplay('troop',rk.rank+1,civ||{},u.naval?'navy':u.air?isDroneUnit(u.id)?'drones':'air':'army')}</span>`;
     const maxMen = menPerUnitFn && !u.naval ? cnt * menPerUnitFn(uid) : null;
     const curMen = maxMen != null ? Math.round(maxMen * hp) : null;
     const menTxt = curMen != null ? `${curMen >= 1000 ? (curMen / 1000).toFixed(1) + 'k' : curMen}` : `×${cnt}`;

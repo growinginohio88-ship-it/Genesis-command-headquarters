@@ -15,9 +15,11 @@
  */
 import { dutyActor, noteDeed } from './duties.js';
 import { UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
-import { MAP_WIDTH } from '../data/map_data.js';
+import { MAP_WIDTH } from '../data/active_map.js';
 import { terr } from './world.js';
 import { isZone, pointOf } from './sea.js';
+import { isDroneUnit } from './warfare_24.js';
+import { skyFactor, guardFactor } from './air_command.js';
 import { hashString, releaseGeneral } from './util.js';
 import { airRoleProfile } from './military_industry.js';
 import { carrierAirPower, applyCarrierAirLoss } from './carrier_air_warfare.js';
@@ -85,16 +87,17 @@ const flies = u => !!u?.air && strikeWeight(u) >= 0.5 && !/battlestation|orbital
 export function wingsOf(s, civId, src) {
   const units = src.kind === 'city' ? (s.territories?.[src.id]?.owner === civId ? s.cities?.[src.id]?.garrison : null) : s.armies?.[src.id]?.owner === civId ? s.armies[src.id].units : null;
   const hp = src.kind === 'city' ? null : s.armies?.[src.id]?.hp, out = [];
-  for (const [id, n] of Object.entries(units || {})) { const u = UNIT_BY_ID[id]; if (n > 0 && flies(u) && (!u.requires || knows(s, civId, u.requires))) out.push({ id, n, power: n * u.attack * strikeWeight(u) * (hp?.[id] ?? 1), radius: u.radius || 0, bomber: !!airRoleProfile(u).bomb }); }
+  // a city sends its aircraft; its drones strike once they form a group of their own
+  for (const [id, n] of Object.entries(units || {})) { const u = UNIT_BY_ID[id]; if (n > 0 && flies(u) && !(src.kind === 'city' && isDroneUnit(id)) && (!u.requires || knows(s, civId, u.requires))) out.push({ id, n, power: n * u.attack * strikeWeight(u) * (hp?.[id] ?? 1), radius: u.radius || 0, bomber: !!airRoleProfile(u).bomb }); }
   if (src.kind !== 'city') { const c = carrierAirPower(units, UNIT_BY_ID, s.armies?.[src.id]?.carrierAirLoss, t => knows(s, civId, t)); if (c.bomb > 0) out.push({ id: 'carrier', n: c.bombers, power: c.bomb, radius: c.bradius, bomber: false, carrier: true }); }
   return out;
 }
 /** Enemy fighters that can rise over a place. */
 function fighterCover(s, civId, p) {
   let n = 0;
-  const add = (units, at, hp) => { for (const [id, k] of Object.entries(units || {})) { const u = UNIT_BY_ID[id]; const f = u?.air ? airRoleProfile(u).fighter || 0 : 0; if (f && gap(at, p) <= (u.radius || 0)) n += k * u.attack * f * (hp?.[id] ?? 1); } };
+  const add = (units, at, hp, order) => { for (const [id, k] of Object.entries(units || {})) { const u = UNIT_BY_ID[id]; const f = u?.air ? airRoleProfile(u).fighter || 0 : 0; if (f && gap(at, p) <= (u.radius || 0)) n += k * u.attack * f * (hp?.[id] ?? 1) * (order ? skyFactor(order.mission) * guardFactor(order, p) : 1); } };
   for (const c of Object.values(s.cities || {})) if (!c.ruins && enemyLand(s, civId, c.territoryId)) add(c.garrison, pointOf(c.territoryId));
-  for (const a of Object.values(s.armies || {})) if (atWar(s, civId, a.owner)) { const at = pointOf(a.territoryId); if (at) add(a.units, at, a.hp); }
+  for (const a of Object.values(s.armies || {})) if (atWar(s, civId, a.owner)) { const at = pointOf(a.territoryId); if (at) add(a.units, at, a.hp, a.airOrder); }
   return n;
 }
 

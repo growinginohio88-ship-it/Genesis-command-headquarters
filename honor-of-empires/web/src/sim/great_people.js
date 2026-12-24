@@ -24,6 +24,8 @@ import { GP_BALANCE, TRACK_OF_TRAIT, PREFERRED_POST, CAREER_TRACKS, CULTURE_RANK
 import { generatedPersonIdentity } from '../data/person_identity.js';
 import { CULTURE_BY_ID, GREAT_PERSON_TRAITS, TRAIT_BY_ID } from '../data/cultures.js';
 import { ERA_BY_ID } from '../data/rules.js';
+import { campaignOf } from '../data/active_map.js';
+import { ISLES_CAPTAINS } from '../data/isles_campaign.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { COUNCIL_SEATS } from '../data/council.js';
 import { isSeatUnlocked, ensureCouncil, councilEffects } from './council.js';
@@ -109,6 +111,7 @@ export function talentOf(state, civId) {
   return t;
 }
 
+const ISLES_CAPTAIN_NAMES = new Set(Object.values(ISLES_CAPTAINS).flat()); // they serve from the first day and are never found by chance
 /** Names already in use anywhere (living or remembered), so a legend is never duplicated. */
 function usedNames(state) {
   if (BATCH?.state === state && BATCH.used) return BATCH.used;
@@ -137,7 +140,7 @@ function addCandidate(state,civId,used,ordinary=false){
   const node=TRANSFORMATION_BY_ID[state.nationTransformations?.[civId]?.current];
   const {roster,local}=eligibleLegends({era:eraIdOf(state,civId),cultureId:culture?.id,
    nationNames:[node?.name,node?.rosterName,civ?.displayName],rosterNames:node?.greatPeople||[],used});
-  const src=roster.length&&unit(h32(`r:${h}`))<GP_BALANCE.rosterLegendaryShare?roster:local.length?local:roster;
+  const isles=campaignOf(state)==='isles',src=isles?roster.filter(r=>!ISLES_CAPTAIN_NAMES.has(r.name)):roster.length&&unit(h32(`r:${h}`))<GP_BALANCE.rosterLegendaryShare?roster:local.length?local:roster;
   if(src.length){const row=pickH(src,h32(`n:${h}`));T.legends[serial]=row.name;used.add(legendKey(row.name));}
  }
  T.pool.push(serial);return serial;
@@ -447,6 +450,13 @@ export function seedStartingPeople(state, civId, { assign = true } = {}) {
   // a basic court: an administrator, a commander, a cleric, a scholar and a builder or merchant, then the best of the rest
   const roles = ['administrator', 'tactician', 'cleric', 'scholar', 'builder', 'merchant', 'defender', 'diplomat'];
   let made = 0, i = 0;
+  // the War for the Isles opens with the captains of its own story
+  if (campaignOf(state) === 'isles') for (const name of ISLES_CAPTAINS[civ.historicalRealmId] || []) {
+    const waiting = T.pool.find(sr => T.legends[sr] === name);
+    const serial = waiting ?? addCandidate(state, civId, used, true);
+    if (waiting == null) { T.legends[serial] = name; used.add(legendKey(name)); }
+    if (recruitCandidate(state, civId, serial, { court: true })) made++;
+  }
   while (aliveOf(state, civId).length < want && made < hi) {
     const role = roles[i++ % roles.length];
     // starting people are basic, never ready-made legends: draw an ordinary candidate (adding one if needed)

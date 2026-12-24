@@ -1,6 +1,7 @@
 /** Era calendar (amended decision 15; world-wide since 22 Dec 2026). Technology moves the era; the date follows the
  *  research of the world's typical nations and of the player, so ages arrive on their historical dates. */
 import { ERAS, TECHS, START_YEAR } from '../data/rules.js';
+import { campaignOf } from '../data/active_map.js';
 import { techCost } from './future.js';
 import { breakthroughNeed } from './research.js';
 import { toSigned, clamp } from './util.js';
@@ -46,6 +47,7 @@ export function worldPosition(s, civId) {
 }
 /** Years the shared calendar moves this turn. The date never goes backward. */
 export function eraCalendarStep(s, civId, eraId, mult = 1) {
+  if (campaignOf(s) === 'isles') return 1; // the tutorial campaign counts plain years
   const pos = worldPosition(s, civId), last = ERAS.length - 1;
   let i = Math.min(last, Math.floor(pos));
   // a campaign that opened inside an era counts from its own opening date and the knowledge it opened with

@@ -213,6 +213,7 @@ export function formationLabel(state,army){
   const ids=Object.keys(army?.units||{}).filter(u=>army.units[u]>0);
   if(army?.levyUntil||ids.length&&ids.every(u=>UNIT_BY_ID[u]?.levy))return 'Levies';
   if(ids.length&&ids.every(u=>UNIT_BY_ID[u]?.naval))return 'Fleet';
+  if(ids.length&&ids.every(isDroneUnit))return 'Drone Group';
   if(ids.length&&ids.every(u=>UNIT_BY_ID[u]?.air))return 'Air Group';
   const label=maxArmyUnits(state,army?.owner).label,men=armyPersonnel(army);
   if(label==='Army Corps'||label==='Field Army')return men>=80000?'Field Army':men>=20000?'Army Corps':'Army';
@@ -239,7 +240,7 @@ export function armyPersonnel(army,ready=false){
 function validOfficer(state,army,id){const p=state.greatPeople?.[id];return !!(p?.alive&&p.civId===army.owner&&p.assignment===army.id);}
 export function commandGroups(state,army){
   if(!army)return [];
-  const cap=maxJuniorCommanders(state,army.owner),label=formationLabel(state,army),max=['Fleet','Air Group'].includes(label)?Math.max(8,Math.ceil(maxArmyUnits(state,army.owner).cap/2)):maxArmyUnits(state,army.owner).cap;
+  const cap=maxJuniorCommanders(state,army.owner),label=formationLabel(state,army),max=['Fleet','Air Group','Drone Group'].includes(label)?Math.max(8,Math.ceil(maxArmyUnits(state,army.owner).cap/2)):maxArmyUnits(state,army.owner).cap;
   const entries=Object.entries(army.units||{}).filter(([id,n])=>UNIT_BY_ID[id]&&Number.isFinite(n)&&n>0);
   const count=entries.reduce((n,[,v])=>n+Math.floor(v),0);
   const officers=[...new Set(army.juniorIds||[])].filter(id=>id!==army.generalId&&validOfficer(state,army,id)).slice(0,cap);

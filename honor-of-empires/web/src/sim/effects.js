@@ -23,12 +23,14 @@ import { POP_SCALE, MOBILISABLE } from '../data/expansion_11.js';
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr } from './world.js';
 import { civPace } from './util.js';
-import { MAP_WIDTH } from '../data/map_data.js';
+import { MAP_WIDTH } from '../data/active_map.js';
 import { SPACE_BODY_BY_ID, MEGAPROJECT_BY_ID, FUTURE_TECH, DOOM } from '../data/future.js';
 import { TECHS, ERAS } from '../data/rules.js';
 const ERA_INDEX = Object.fromEntries(ERAS.map(e => [e.id, e.index]));
 import { COUNTER, ROUGH, ROUGH_PENALTY, SUPPORT, OVERMATCH, WALL_AGE } from '../data/combat.js';
 import { STRATEGIC, STRATEGIC_BY_ID, RES, depositsOf, EXTRACTION_COST } from '../data/resources.js';
+import { campaignOf } from '../data/active_map.js';
+import { ISLES_SUPPORT } from '../data/isles_campaign.js';
 import { transformationEffects, uniqueUnitFor } from './transform.js';
 import { wonderEffects } from './wonders.js';
 import { eventEffects } from './events.js';
@@ -224,6 +226,7 @@ function computeCivMods(state, civId) {
   for (const o of Object.values(state.organisations || {})) if (o.members.includes(civId)) add(m, o.kind === 'world' ? { stability: 5, influence: 0.5 } : o.kind === 'trade' ? { tradePct: 20 } : {});
   if (knows(state, civId, 'banking')) { m.goldPct = (m.goldPct || 0) + 15; m.tradePct = (m.tradePct || 0) + 25; }
   add(m, transformationEffects(state, civId));
+  if (civ.isPlayer && campaignOf(state) === 'isles') add(m, ISLES_SUPPORT[state.settings?.difficulty] || {});
   add(m, wonderEffects(state, civId));
   add(m, eventEffects(state, civId));
   add(m, councilEffects(state, civId));

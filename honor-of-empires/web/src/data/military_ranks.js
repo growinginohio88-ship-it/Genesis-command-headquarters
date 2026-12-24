@@ -46,10 +46,11 @@ const air=ladder('Air Recruit|Airman|Airman First Class|Senior Airman|Air Sergea
 const familyAliases={roman:'italic',greek:'aegean',japanese:'east_asian',chinese:'sinitic',persian:'iranian'};
 export function rankCulture(id=''){const k=String(id).toLowerCase();return familyAliases[k]||k||'woodland';}
 export function militaryBranch(army,unitById){const u=Object.keys(army?.units||{}).map(id=>unitById[id]).filter(Boolean);return u.length&&u.every(d=>d.naval)?'navy':u.length&&u.every(d=>d.air)?'air':'army';}
+const DRONE_CREWS='Trainee Operators|Drone Operators|Senior Operators|Skilled Operators|Expert Operators|Lead Operators|Veteran Operators|Master Operators|Elite Operators|Chosen Operators'.split('|');
 export function militaryRankTitle(track,level,civ={},branch='army'){
  const e=civ.eraId||'ancient',c=rankCulture(civ.cultureId),n=Math.max(1,Math.min(10,Math.floor(Number(level)||1)));
  const late=['industrial','world_wars','modern','future'].includes(e),old=['ancient','bronze','iron'].includes(e);
- let l=branch==='air'?air:branch==='navy'?(late||e==='renaissance'?navy:oldNavy):e==='future'?future:late?modern:e==='renaissance'?renaissance:e==='medieval'?(c==='east_asian'?japan:medieval):classical[c]||early;
+ let l=branch==='air'||branch==='drones'?air:branch==='navy'?(late||e==='renaissance'?navy:oldNavy):e==='future'?future:late?modern:e==='renaissance'?renaissance:e==='medieval'?(c==='east_asian'?japan:medieval):classical[c]||early;
  // Regional titles are chosen only when they suit the era. Other regions use a
  // readable common ladder with their own emblem; fictional grade modifiers are intentional.
  if(branch==='army'&&e==='medieval'&&['iranian','mesopotamian','levantine','anatolian','indic','sinitic','steppe'].includes(c))l=classical[c]||medieval;
@@ -57,6 +58,8 @@ export function militaryRankTitle(track,level,civ={},branch='army'){
  if(branch==='army'&&e==='ancient'&&['italic','aegean','sinitic','steppe','iranian','indic','andean'].includes(c))l=early;
  if(branch==='army'&&['bronze','iron'].includes(e)&&c==='steppe')l=regional('Rider|Bow Rider|Shield Rider|Clan Guard|Elite Rider','File Chief|Squad Chief|Company Chief|Banner Chief|Mounted Captain','War Chief|Host Chief|Field Chief|Great Host Chief|High War Leader');
  let title=l[track]?.[n-1]||early.troop[n-1];
+ // Nobody sits in a drone: its rank is that of the crew at the controls.
+ if(branch==='drones'&&track==='troop')title=DRONE_CREWS[n-1];
  if(track==='commander'&&n===10){
   const gov=String(civ.government||'');
   if(/theocra/.test(gov))title=branch==='navy'?'Sacred Fleet Marshal':branch==='air'?'Sacred Air Marshal':'Defender of the Faith';

@@ -2,13 +2,13 @@ import { menPerUnit } from './command_structure.js';
 /**
  * Sea movement on Gemini's sea zones (Order 3 prototype, remapped to map v3).
  * CEO rules (SEA_MOVEMENT_RULES.md): fleets sit only in sea zones or in ports; troops embark aboard
- * dedicated transport-capable fleets and land on any coast. In this build a port is a city with a Harbor.
+ * fleets waiting on the way (every ship lifts some soldiers) and land on any coast. In this build a port is a city with a Harbor.
  *   Coastal zones: open from Sailing (Coastal People: canoes from the start).
  *   Deep zones: open with Ocean Navigation (Renaissance, a later build); Coastal People's
  *   wayfinders may cross deep water once they know Sailing.
  * Zone ids start with 'Z'; territory ids are numeric strings, so the two never collide.
  */
-import { SEA_ZONES, TERRITORY_ZONES } from '../data/sea_zones.js';
+import { SEA_ZONES, TERRITORY_ZONES } from '../data/active_map.js';
 import { CANALS, CANAL_RULES } from '../data/canals.js';
 import { PEOPLES, UNIT_BY_ID } from '../data/rules.js';
 import { MAP, terr } from './world.js';
@@ -50,20 +50,24 @@ export function isLiftFleet(fleet){
 export function isEscortFleet(fleet){
   return activeNavalFleet(fleet)&&Object.entries(fleet.units||{}).some(([id,n])=>n>0&&!UNIT_BY_ID[id]?.dedicatedTransport);
 }
-/** Find a friendly transport fleet stationed on the actual voyage route with spare lift capacity. */
-export function transportFleetForVoyage(state, civId, army, route) {
+/** The first of the friendly fleets that carry this army over the route, or null when their spare room together is too small. */
+export function transportFleetForVoyage(state, civId, army, route) { return liftForVoyage(state, civId, army, route)?.[0].fleet ?? null; }
+/** Every ship carries soldiers, so all friendly fleets waiting on the route (or in a port beside it) share the load:
+ *  [{ fleet, men }], the roomiest first, or null when they cannot take the whole army. */
+export function liftForVoyage(state, civId, army, route) {
   if (!army || !Array.isArray(route) || !route.length) return null;
-  const required = armyLiftPersonnel(army);
-  if (!required) return null;
-  return Object.values(state.armies || {})
+  let left = armyLiftPersonnel(army);
+  if (!left) return null;
+  const room = (fleet) => fleetLiftPersonnel(fleet) - usedLiftPersonnel(fleet, state.turn), out = [];
+  const fleets = Object.values(state.armies || {})
     .filter(fleet => fleet.owner === civId && !fleet.order && (route.includes(fleet.territoryId) || zonesOf(fleet.territoryId).some(zoneId => route.includes(zoneId))))
     .filter(fleet => {
       const entries = Object.entries(fleet.units || {}).filter(([, count]) => count > 0);
-      if (!entries.length || !entries.every(([unitId]) => UNIT_BY_ID[unitId]?.naval)) return false;
-      const used = usedLiftPersonnel(fleet,state.turn);
-      return fleetLiftPersonnel(fleet) - used >= required;
+      return entries.length > 0 && entries.every(([unitId]) => UNIT_BY_ID[unitId]?.naval) && room(fleet) > 0;
     })
-    .sort((a, b) => fleetLiftPersonnel(b) - fleetLiftPersonnel(a) || String(a.id).localeCompare(String(b.id)))[0] || null;
+    .sort((a, b) => room(b) - room(a) || String(a.id).localeCompare(String(b.id)));
+  for (const fleet of fleets) { const men = Math.min(left, room(fleet)); out.push({ fleet, men }); left -= men; if (left <= 0) return out; }
+  return null;
 }
 
 const knows = (state, civId, t) => !!state.research?.[civId]?.known?.includes(t);

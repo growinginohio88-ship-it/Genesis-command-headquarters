@@ -1,5 +1,5 @@
 /** A small map of a nation's borders on the opening date, for the nation screen. */
-import { TERRITORIES, MAP_WIDTH, MAP_HEIGHT } from '../data/map_data.js';
+import { TERRITORIES, MAP_WIDTH, MAP_HEIGHT } from '../data/active_map.js';
 import { historicalRealms } from '../sim/world.js';
 
 const byId = new Map(TERRITORIES.map(t => [t.id, t]));

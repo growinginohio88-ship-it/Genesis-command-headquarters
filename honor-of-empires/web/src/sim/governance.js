@@ -15,6 +15,12 @@
  *      Arch-Chancellor / Core Matrix, Sector Mandate & Grand Directive.
  */
 import { CULTURES } from '../data/cultures.js';
+import { nationNamesFor } from '../data/nation_names.js';
+import { generatedPersonIdentity } from '../data/person_identity.js';
+import { terr } from './world.js';
+import { hashString } from './util.js';
+import { campaignOf } from '../data/active_map.js';
+import { ISLES_RULERS } from '../data/isles_campaign.js';
 
 export const GOV_SYSTEM_OF = {
   tribal_council: 'clan',
@@ -64,9 +70,11 @@ export const DIRECTIVES = [
 export const DIRECTIVE_BY_ID = Object.fromEntries(DIRECTIVES.map(d => [d.id, d]));
 
 function pickName(civ, seed) {
-  const cult = CULTURES.find(c => c.id === civ?.cultureId) || CULTURES[seed % CULTURES.length];
-  const pool = cult?.people || ['Aurelius', 'Helena', 'Cassian', 'Valeria', 'Marcus', 'Livia'];
-  return pool[Math.abs(seed) % pool.length];
+  const home = civ?.capitalId ? terr(civ.capitalId) : null, nation = { civ, country: home?.country };
+  const cult = CULTURES.find(c => c.id === civ?.cultureId) || CULTURES.find(c => c.id === home?.cultureId);
+  // Real nations of the later ages have names of their own; only the ancient peoples use the list of their culture.
+  if (cult?.people?.length && !nationNamesFor(civ, nation.country, cult.id)?.pool) return cult.people[Math.abs(seed) % cult.people.length];
+  return generatedPersonIdentity(cult?.id || 'celtic', hashString(`ruler|${civ?.id}|${seed}`), null, nation).name;
 }
 
 function makePerson(civ, seed, age, role = 'heir') {
@@ -161,6 +169,11 @@ export function ensureGovernance(state, civId) {
       directiveId: 'prosperity',
       blocLoyalty: 78,
     };
+    const past = campaignOf(state) === 'isles' && !(state.turn > 1) && ISLES_RULERS[civ.displayName];
+    if (past) {
+      [g.ruler, ...g.heirs].forEach((p, i) => { p.name = past[i * 2]; p.age = past[i * 2 + 1]; });
+      g.dynastyName = `House of ${/ I$/.test(past[0]) ? 'Plantagenet' : past[0].replace(/^\S+ (Og )?/, '')}`;
+    }
     g.designatedHeirId = g.heirs[0].id;
   }
 

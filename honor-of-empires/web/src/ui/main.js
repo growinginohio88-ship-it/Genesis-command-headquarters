@@ -11,6 +11,8 @@ import { ROSTER } from '../data/roster.js';
 import { yearLabel, fromSigned, WORLD_PACES } from '../sim/util.js';
 import { openingProfile, openingIntro } from './opening_presentation.js';
 import { flagSvg, emblemSvg, eraBannerArt, cityBannerArt } from './art.js';
+import { CAMPAIGN_KEY, CAMPAIGN, IS_ISLES, campaignOf } from '../data/active_map.js';
+import { ISLES_CHOICES } from '../data/isles_campaign.js';
 import { menuMusic, stopMusic, applyMusicPrefs, setMusicBackgrounded } from './music.js';
 
 const storage = (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage; } catch { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; } })();
@@ -436,6 +438,35 @@ async function startGame(pv,settings,tid){
   await launch(session,true);
 }
 function defaultName(p) { return ({ 'Woodland People': 'The Forest Clans', 'Mountain People': 'The Hill Clans', 'Plains People': 'The Plains Folk', 'Coastal People': 'The Shore Folk', 'Desert People': 'The Sand Tribes', 'Arctic People': 'The Northern Folk' })[p] || 'Your Nation'; }
+/* ---------- the tutorial campaign: its own map, opened by reloading the page ---------- */
+/** Reload into the map a campaign is played on. `note` says what to open there: { start: nationId, difficulty } or { load: saveId }. */
+function openCampaign(campaign, note) {
+  try { sessionStorage.setItem(CAMPAIGN_KEY, JSON.stringify({ campaign, ...note })); } catch { toast('This browser does not let the game change maps. Allow site data and try again.'); return; }
+  location.reload();
+}
+async function startIsles(nationId, difficulty) {
+  const [{ Session }, { historicalRealms, generateHistoricalWorld }] = await Promise.all([import('../sim/session.js'), import('../sim/world.js')]);
+  const nation = historicalRealms('medieval').find(n => n.id === nationId), seed = Math.floor(Math.random() * 1e9);
+  const settings = { startEra: 'medieval', placement: 'Realistic', campaign: 'isles', selectedNationId: nation.id, difficulty, aiDensity: 'Full', nationSize: 'Historical', aiMix: 'Historical', startingResources: 'Standard', disastersEnabled: true, wondersEnabled: true };
+  const session = Session.newGame({ settings, people: nation.people, playerName: nation.name, homelandId: nation.capitalId, seed, world: generateHistoricalWorld({ seed, ...settings }) });
+  prefs.advisorLevel = 'full';
+  await launch(session, true);
+}
+{
+  const box = $('isles-choices'); let pick = ISLES_CHOICES[0].id;
+  const draw = () => { box.innerHTML = ISLES_CHOICES.map(c => `<button type="button" class="isles-choice" role="radio" aria-checked="${c.id === pick}" data-n="${c.id}">${flagSvg({ id: c.id, name: c.name, displayName: c.name }, 'md')}<span><b>${esc(c.name)}</b><small>${esc(c.leader)} · ${esc(c.level)}</small></span><span class="txt">${esc(c.text)}</span></button>`).join(''); };
+  draw();
+  box.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; pick = b.dataset.n; draw(); box.querySelector('[aria-checked="true"]').focus(); chime(); });
+  $('isles-start').addEventListener('click', () => { $('isles-start').disabled = true; openCampaign('isles', { start: pick, difficulty: $('isles-difficulty').value }); });
+}
+async function openWaitingCampaign() {
+  let note = null;
+  try { note = JSON.parse(sessionStorage.getItem(CAMPAIGN_KEY) || 'null'); sessionStorage.removeItem(CAMPAIGN_KEY); } catch { /* nothing waits */ }
+  if (!note) return;
+  try { if (note.start) await startIsles(note.start, note.difficulty || 'Story'); else if (note.load) await loadSlot(note.load); }
+  catch (error) { console.error(error); toast('Could not open the campaign: ' + error.message); }
+  document.documentElement.classList.remove('opening-campaign');
+}
 async function launch(session, fresh) {
   const repository = await getSaveRepository();
   const { GameUI } = await import('./game_ui.js');
@@ -465,7 +496,7 @@ async function launch(session, fresh) {
     if(prefs.motion||matchMedia('(prefers-reduced-motion: reduce)').matches)show();else requestAnimationFrame(show);
   } else game.advisor.resume();
 }
-function exitToMenu() { $('sw-music')?.setAttribute('aria-pressed', String(!!prefs.music)); if ($('music-vol')) { $('music-vol').value = String(prefs.musicVol ?? 25); $('music-vol').dispatchEvent(new Event('input')); } menuMusic(); game?.destroy(); game = null; const root = $('game'); root.innerHTML = ''; root.classList.remove('opening-map','opening-enter'); root.hidden = true; refreshMenu(); }
+function exitToMenu() { $('sw-music')?.setAttribute('aria-pressed', String(!!prefs.music)); if ($('music-vol')) { $('music-vol').value = String(prefs.musicVol ?? 25); $('music-vol').dispatchEvent(new Event('input')); } menuMusic(); game?.destroy(); game = null; const root = $('game'); root.innerHTML = ''; root.classList.remove('opening-map','opening-enter'); root.hidden = true; if (IS_ISLES) { location.reload(); return; } refreshMenu(); }
 
 /* ---------- continue / load ---------- */
 function slotLabel(record) {
@@ -483,6 +514,8 @@ async function loadSlot(id) {
   const repository = await getSaveRepository();
   const env = await repository.getEnvelope(id);
   if (!env) { $('load-note').textContent = 'That slot is empty.'; chime(330); return; }
+  const wanted = campaignOf(env.committedState);
+  if (wanted !== CAMPAIGN) { openCampaign(wanted, { load: id }); return; }
   const { Session } = await import('../sim/session.js');
   const r = Session.fromEnvelope(env);
   if (!r.session) { $('load-note').textContent = `Cannot load: ${r.error}`; chime(330); return; }
@@ -614,4 +647,5 @@ applyMusicPrefs(prefs); menuMusic();
 const warmSaveRepository = () => getSaveRepository().then(refreshMenu).catch(error => console.warn('Save repository initialization failed', error));
 if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(warmSaveRepository, { timeout: 6000 });
 else setTimeout(warmSaveRepository, 2000);
+openWaitingCampaign();
 window.__hoe = { get game() { return game; }, storage, initSaves: getSaveRepository };

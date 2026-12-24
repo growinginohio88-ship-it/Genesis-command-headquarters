@@ -13,6 +13,7 @@ export const UNIT_BRANCHES = [
   { id: 'support', name: 'Support', icon: '✚' },
   { id: 'naval', name: 'Naval', icon: '⚓' },
   { id: 'air', name: 'Air & Space', icon: '✈' },
+  { id: 'drones', name: 'Drones', icon: '⌖' },
   { id: 'special', name: 'Elite', icon: '★' },
 ];
 
@@ -20,7 +21,8 @@ export function branchOfUnit(u) {
   if (!u) return 'infantry';
   if (u.branch) return u.branch;
   if (u.naval) return 'naval';
-  if (u.air || u.role === 'gunship') return 'air';
+  if (u.air) return /drone|ucav/.test(u.id) ? 'drones' : 'air';
+  if (u.role === 'gunship') return 'cavalry'; // helicopters march and fight with the army
   if (u.elite || u.special) return 'special';
   if (u.role === 'support' || u.role === 'aa') return 'support';
   if (u.role === 'siege' || u.role === 'art') return 'artillery';

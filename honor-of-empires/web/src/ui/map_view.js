@@ -6,7 +6,7 @@
  * - Terrain layer: baked hillshade/snow/forest relief and real rivers; zoomed in, raised land edges and a gentle CSS tilt.
  *   Picking inverts the tilt exactly, so taps land where the eye expects.
  */
-import { TERRITORIES, MAP_WIDTH, MAP_HEIGHT } from '../data/map_data.js';
+import { TERRITORIES, MAP_WIDTH, MAP_HEIGHT } from '../data/active_map.js';
 
 /** Canonical horizontal wrap helpers; map_data.js remains untouched. */
 export function wrapMapX(x) {
@@ -26,7 +26,7 @@ export function wrapOffsetsForViewport(x0, x1) {
   return offsets;
 }
 import { UNIT_BY_ID } from '../data/rules.js';
-import { SEA_ZONES } from '../data/sea_zones.js';
+import { SEA_ZONES } from '../data/active_map.js';
 import { isZone, pointOf, withCanals } from '../sim/sea.js';
 import { CANALS } from '../data/canals.js';
 import { canalState, canalProgress } from '../sim/canals.js';
@@ -39,7 +39,8 @@ import { FAITH_BY_ID } from '../data/faiths.js';
 import { armySupplyStatus } from '../sim/war_depth.js';
 import { wonderAtTerritory } from '../sim/wonders.js';   // merged from Release 1.0
 import { isEncircled } from '../sim/military_xp.js';   // merged from Release 1.0
-import { RIVERS, riverPoints } from '../data/rivers.js';
+import { riverPoints } from '../data/rivers.js';
+import { RIVERS, SCENERY, TERRAIN_FILES, IS_ISLES } from '../data/active_map.js';
 import { roadLine, followRoads } from '../sim/roadnet.js';
 import { townSites } from '../sim/towns.js';
 import { townArtImages } from './map_sprites.js';
@@ -68,11 +69,12 @@ const terrainListeners = new Set();
 function terrain() {
   if (TERRAIN || typeof document === 'undefined') return TERRAIN;
   TERRAIN = new TerrainGL(() => terrainListeners.forEach(f => f()));
-  if (!TERRAIN.gl && typeof Image !== 'undefined') { SHADE_IMG = new Image(); SHADE_IMG.onload = () => { shadeReady = true; terrainListeners.forEach(f => f()); }; SHADE_IMG.src = new URL('../data/terrain_shade.webp', import.meta.url).href; }
+  if (!TERRAIN.gl && typeof Image !== 'undefined') { SHADE_IMG = new Image(); SHADE_IMG.onload = () => { shadeReady = true; terrainListeners.forEach(f => f()); }; SHADE_IMG.src = new URL('../data/' + TERRAIN_FILES[0], import.meta.url).href; }
   return TERRAIN;
 }
 /* rivers (0.16): real courses, laid on territory borders where the river is the border; each piece is split into
    chunks so it can widen from source to mouth */
+const SCENERY_PATH = SCENERY && typeof Path2D !== 'undefined' ? new Path2D(SCENERY) : null;
 const RIVER_PATHS = typeof Path2D !== 'undefined' ? RIVERS.map(r => {
   const q = riverPoints(r), n = q.length, K = Math.max(1, Math.min(5, Math.floor(n / 6))), chunks = [];
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -789,6 +791,7 @@ export class MapView {
     if (sea) ctx.drawImage(sea, 0, 0, CW * dpr, CH * dpr);
     else { const grd = ctx.createLinearGradient(0, 0, 0, CH * dpr); grd.addColorStop(0, SEA_DEEP); grd.addColorStop(1, SEA); ctx.fillStyle = grd; ctx.fillRect(0, 0, CW * dpr, CH * dpr); }
     ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * tx, dpr * ty);
+    if (SCENERY_PATH) { ctx.fillStyle = '#5d6152'; ctx.strokeStyle = 'rgba(16,24,30,.7)'; ctx.lineWidth = 1 / s; ctx.fill(SCENERY_PATH); ctx.stroke(SCENERY_PATH); }
     // Sea-zone overlays repeat at the horizontal world seam.
     for (const off of wrapOffsets) {
       const qx0 = vx0 - off, qx1 = vx1 - off;
@@ -1014,6 +1017,7 @@ export class MapView {
   /** The sea canals: a line of water once they are open, a dug line growing across the land while the work goes on. */
   drawCanals(ctx) {
     const st = this.state, z = this.cam.z; if (!st?.canals || z < 1.9) return;
+    if (IS_ISLES) return;
     for (const c of CANALS) {
       const how = canalState(st, c.id); if (how === 'none' || !this.isExplored(c.land)) continue;
       const pts = c.way.map(([la, lo]) => this.toScreenFlat((lo + 180) * 5, (90 - la) * 5));

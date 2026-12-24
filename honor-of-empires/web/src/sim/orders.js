@@ -1,3 +1,4 @@
+import { armsIn, sameArm, isDroneGroup, ARM_RULE } from './air_command.js';
 import { MODERNIZATION_BY_ID } from '../data/modernization.js';
 import { modernizationLockReason, applyModernization } from './modernization.js';
 import { productionFacility, militaryProductionWork, canRefitPlatform } from './military_industry.js';
@@ -467,7 +468,7 @@ function validateBody(o, state, civ, dup) {
       const holyLock=holyOrderLockReason(state,o.civId,u.id);if(holyLock)return holyLock;
       if (!Number.isSafeInteger(o.count ?? 1) || (o.count ?? 1) < 1) return 'Recruitment count must be a positive whole number';
       if (state.cities[o.territoryId]?.siege) return 'The city is besieged';
-      if(o.toArmyId){const a=state.armies[o.toArmyId];if(!a||a.owner!==o.civId||a.territoryId!==o.territoryId||a.levyUntil||!!u.naval!==!!isFleet(a)||!!u.air!==isAirGroup(a))return 'Choose a compatible formation in this city';}
+      if(o.toArmyId){const a=state.armies[o.toArmyId];if(!a||a.owner!==o.civId||a.territoryId!==o.territoryId||a.levyUntil||!sameArm(a,u))return 'Choose a compatible formation in this city';}
       if (u.needsHarbor && !hasHarbor(state, o.territoryId)) return `${u.name}s need a Harbor in this city`;
       if (u.coastal && !terr(o.territoryId)?.coastal) return `${u.name}s need a coastal city`;
       const facility=productionFacility(state.cities[o.territoryId],u);if(facility)return facility;
@@ -492,7 +493,7 @@ function validateBody(o, state, civ, dup) {
       const nav = Object.keys(req).filter(u => UNIT_BY_ID[u].naval).length;
       if (nav && nav !== Object.keys(req).length) return 'Ships and soldiers form separate fleets and armies';
       const air = Object.keys(req).filter(u=>UNIT_BY_ID[u].air).length;
-      if(air&&air!==Object.keys(req).length)return 'Aircraft form separate national air groups';
+      if(armsIn(req).length>1)return ARM_RULE;
       if(air&&!knows(state,o.civId,'aviation'))return 'Air groups require Aviation';
       if(air&&(state.cities[o.territoryId]?.ruins||state.cities[o.territoryId]?.siege))return 'Air groups require an operational, unbesieged city';
       if (dup(p => p.territoryId === o.territoryId)) return 'One new army per city per turn';
@@ -510,7 +511,7 @@ function validateBody(o, state, civ, dup) {
       if(!a||a.owner!==o.civId||a.levyUntil) return 'Choose your regular army';
       const c=state.cities[a.territoryId];
       if(!ownsT(state,o.civId,a.territoryId)||!c||c.ruins||c.siege) return 'Move to a friendly, unbesieged city';
-      if(!u||!!u.naval!==!!isFleet(a)||!!u.air!==isAirGroup(a)||u.levy) return 'Incompatible unit';
+      if(!u||u.levy||!sameArm(a,u)) return ARM_RULE;
       if(!Number.isInteger(n)||n<1||n>20||(c.garrison[o.unitId]||0)<n) return 'Not enough trained units in the city garrison';
       const units={...a.units};
       let reserved=0;
@@ -554,7 +555,7 @@ function validateBody(o, state, civ, dup) {
       const a = state.armies[o.armyId], b = state.armies[o.intoArmyId];
       if (!a || !b || a.owner !== o.civId || b.owner !== o.civId || a.id === b.id) return 'Unknown army';
       if (a.territoryId !== b.territoryId) return 'Armies must share a territory';
-      if (isFleet(a) !== isFleet(b)||isAirGroup(a)!==isAirGroup(b)) return 'Merge only compatible formations';
+      if (armsIn({ ...a.units, ...b.units }).length > 1) return ARM_RULE;
       if (!isFleet(a)) {
         const { cap, label, unitWord } = maxArmyUnits(state, o.civId);
         const supCap = maxSupportUnits(state, o.civId);
@@ -621,7 +622,7 @@ function validateBody(o, state, civ, dup) {
           if(needed>0&&lift&&escort)continue;
         }
         if(!voyage)return 'No safe sea route: enemy fleets control the crossing';
-        return 'A dedicated transport fleet with enough spare capacity must be stationed along the sea route';
+        return 'Our ships on this route cannot carry the whole army. Place more ships on the sea between the two coasts';
       }
       const owner = state.territories[o.targetId].owner;
       if (o.stance === 'retreat' && owner && owner !== o.civId && !allied(state, o.civId, owner)) return 'A retreat must end in friendly, allied, or neutral territory';
@@ -965,9 +966,9 @@ export function applyOrder(state, o, ctx) {
       const g = state.cities[o.territoryId].garrison;
       for (const [u, n] of Object.entries(o.units)) { g[u] -= n; if (g[u] <= 0) delete g[u]; }
       const id = `army-${String(state.meta.nextIds.army++).padStart(4, '0')}`;
-      const fleet = isFleet({units:o.units}),air=isAirGroup({units:o.units});
-      const count = Object.values(state.armies).filter(a => a.owner === o.civId && isFleet(a) === fleet && isAirGroup(a)===air).length + 1;
-      const _eq = cityEquipTier(state, o.civId, o.territoryId); const _rk = cityStartRank(state, o.territoryId); const _hp = Object.fromEntries(Object.keys(o.units).map(k => [k, 1])); const _xp = _rk ? Object.fromEntries(Object.keys(o.units).map(k => [k, _rk])) : {}; state.armies[id] = { id, owner: o.civId, territoryId: o.territoryId, units: { ...o.units }, hp: _hp, xp: _xp, equip: { w: _eq, a: _eq }, generalId: null, order: null, name: o.name || (fleet ? `Fleet ${count}` : air ? `Air Group ${count}` : `Army ${count}`) };
+      const fleet = isFleet({units:o.units}),air=isAirGroup({units:o.units}),drones=isDroneGroup({units:o.units});
+      const count = Object.values(state.armies).filter(a => a.owner === o.civId && isFleet(a) === fleet && isAirGroup(a)===air && isDroneGroup(a)===drones).length + 1;
+      const _eq = cityEquipTier(state, o.civId, o.territoryId); const _rk = cityStartRank(state, o.territoryId); const _hp = Object.fromEntries(Object.keys(o.units).map(k => [k, 1])); const _xp = _rk ? Object.fromEntries(Object.keys(o.units).map(k => [k, _rk])) : {}; state.armies[id] = { id, owner: o.civId, territoryId: o.territoryId, units: { ...o.units }, hp: _hp, xp: _xp, equip: { w: _eq, a: _eq }, generalId: null, order: null, name: o.name || (fleet ? `Fleet ${count}` : drones ? `Drone Group ${count}` : air ? `Air Group ${count}` : `Army ${count}`) };
       break;
     }
     case 'reinforce_army': {

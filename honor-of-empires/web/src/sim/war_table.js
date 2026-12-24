@@ -3,6 +3,7 @@
  * Nothing here is a new power. Land plans use the odds of the fronts (front_ops.js), strikes use the rules of
  * bombardment.js, and every order still passes validateOrder. Each arm opens with its own technology.
  */
+import { isDroneGroup } from './air_command.js';
 import { FRONT } from '../data/rules.js';
 import { APPROACH, DUTIES } from '../data/council_duties.js';
 import { terr } from './world.js';
@@ -131,10 +132,11 @@ export const AIMS = { ahead: 'Where we attack', armies: 'Their armies', cities: 
 export function fireSources(s, pid, kind, weapon) {
   const own = Object.values(s.armies).filter(a => a.owner === pid);
   if (kind === 'guns' || kind === 'ships') return own.filter(a => isFleet(a) === (kind === 'ships') && !isAirGroup(a) && armyArtilleryPower(a) > 0).map(a => ({ kind: 'guns', id: a.id }));
+  if (kind === 'dronewings') return own.filter(isDroneGroup).map(a => ({ kind: 'air', id: a.id }));
   if (kind === 'drones') return own.filter(carriesDrones).map(a => ({ kind: 'drone', id: a.id, drone: weapon }));
   if (kind === 'missiles') return Object.values(s.territories).filter(t => t.owner === pid && t.fieldWorks?.missile_site).map(t => ({ kind: 'missile', id: t.id, missile: weapon, nuclear: false }));
   return [...Object.values(s.cities).filter(c => s.territories[c.territoryId]?.owner === pid && wingsOf(s, pid, { kind: 'city', id: c.territoryId }).length).map(c => ({ kind: 'air', id: c.territoryId, city: true })),
-    ...own.filter(a => wingsOf(s, pid, { kind: 'army', id: a.id }).length).map(a => ({ kind: 'air', id: a.id }))];
+    ...own.filter(a => !isDroneGroup(a) && wingsOf(s, pid, { kind: 'army', id: a.id }).length).map(a => ({ kind: 'air', id: a.id }))];
 }
 function targetWorth(s, pid, foe, aim, ahead) {
   const at = new Map(), put = (t, n) => at.set(t, (at.get(t) || 0) + n);
@@ -150,7 +152,7 @@ const goalsOf = (s, pid, pending) => new Set([...Object.values(s.armies).filter(
 /** Which source would fire at what. { shots: [{ src, tid }], ready, sources, cost, reason } */
 export function firePlan(s, pid, kind, { foe, aim = 'armies', weapon, limit = Infinity } = {}, pending = []) {
   const sources = fireSources(s, pid, kind, weapon), empty = reason => ({ shots: [], sources: sources.length, cost: 0, reason });
-  if (!sources.length) return empty({ guns: 'No army has guns.', ships: 'No warship has guns.', drones: 'Drones are sent by armies and fleets.', missiles: 'Build a missile site first.', air: 'No bombers or attack aircraft.' }[kind]);
+  if (!sources.length) return empty({ guns: 'No army has guns.', ships: 'No warship has guns.', drones: 'Drones are sent by armies and fleets.', missiles: 'Build a missile site first.', air: 'No bombers or attack aircraft.', dronewings: 'No drone group.' }[kind]);
   if (!foe || !atWar(s, pid, foe)) return empty('You are at peace with them.');
   const worth = targetWorth(s, pid, foe, aim, goalsOf(s, pid, pending)), left = new Map(), shots = [], shells = kind === 'guns' || kind === 'ships'; let why = '', spent = 0;
   for (const src of sources) {

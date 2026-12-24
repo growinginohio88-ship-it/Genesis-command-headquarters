@@ -3,6 +3,9 @@
  * What nations know, believe, enact, own and how many they are, on the opening date. Figures are rounded estimates
  * from general history; borders and names live in historical_realms.js, governments in historical_governments.js.
  */
+import { IS_ISLES } from './active_map.js';
+import { ISLES_POPULATION, ISLES_WONDERS } from './isles_campaign.js';
+
 const split = (s) => s.split('|');
 const table = (rows) => Object.fromEntries(Object.entries(rows).flatMap(([value, keys]) => split(keys).map(k => [k, value])));
 
@@ -57,6 +60,7 @@ export const SMALLER_POPULATION = {
   industrial: "United States of Colombia 2.9|Bolivia 1.5|Merina Kingdom 2.5|Sultanate of Zanzibar 1|Venezuela 1.8|Konbaung Burma 4|Principality of Romania 4.5|Grand Duchy of Finland 1.8|Principality of Serbia 1.3|Sultanate of Oman .5|Lunda 1|Wadai 1|South African Republic .3|Sultanate of Morocco 4|Ecuador 1|Emirate of Afghanistan 4|Bornu 2|Brunei .05|Toucouleur Empire 1.5|Kingdom of Belgium 5|Sultanate of Sulu .2|Hadhramaut .3|Kingdom of Greece 1.5|Johor .2|Bhutan .2|Uruguay .4|Nicaragua .3|Luba 1|Zulu Kingdom .3|Orange Free State .1|Emirate of Bukhara 2.5|Beylik of Tunis 1.1|Liberia .4|Swiss Neutral Republic 2.7|Kingdom of Dahomey .4|Emirate of Nejd .5|Republic of Haiti 1|Honduras .35|Guatemala 1.1|Paraguay .22|Khanate of Khiva .7|Kingdom of Nepal 4|Darfur 1.5|Ashanti 1.5|Kingdom of Hawaii .06|Costa Rica .15|Aceh Sultanate .5|Kingdom of Buganda 1.5|Kingdom of Fiji .15|Qatar .02|Second Polish Republic 27|North German Confederation 30|Kingdom of Sweden 4.2|Kingdom of Norway 1.7|Socialist China 540|Gran Colombia 2.6|Sikh Empire 12|Lakota Nation .02|Cherokee Nation .02|Shawnee Confederacy .01|Haudenosaunee League .012",
   modern: "Angola 16|Kingdom of Sweden 8.9|Somalia 9|Syria 16|Mozambique 18|Bolivia 8.4|Madagascar 16|Romania 22|Kenya 31|Zambia 10|Central African Republic 3.7|Greece 11|Venezuela 24|Namibia 1.8|Bulgaria 8|Malaysia 23|Ivory Coast 16.5|Republic of the Congo 3.1|Serbia 7.5|Chad 8.4|Cameroon 15.5|Guinea 8.2|Portugal 10.3|Niger 11.3|Zimbabwe 12|Botswana 1.7|Burkina Faso 11.6|Kingdom of Norway 4.5|Oman 2.3|Kingdom of Morocco 28.5|Ghana 19.3|Ecuador 12.6|Mali 11|Afghanistan 20|Kingdom of the Netherlands 15.9|Yemen 18|Croatia 4.4|Belarus 10|Turkmenistan 4.5|North Korea 23|Bosnia and Herzegovina 3.8|Uzbekistan 24.7|Hungary 10.2|Austria 8|Eritrea 2.3|Estonia 1.4|Jordan 5|Cyprus .9|Bhutan .6|Malawi 11|Djibouti .7|Uruguay 3.3|Suriname .5|Guyana .75|Nicaragua 5|Tajikistan 6.2|Lithuania 3.5|Georgia 4.4|Czech Republic 10.3|Slovakia 5.4|Latvia 2.4|Cambodia 12|Azerbaijan 8|Armenia 3.1|Laos 5.3|Kyrgyzstan 4.9|Tunisia 9.6|Republic of Ireland 3.8|Liberia 2.9|Swiss Confederation 7.2|Senegal 9.8|Benin 6.9|North Macedonia 2|Albania 3.1|Dominican Republic 8.5|Honduras 6.6|Guatemala 11.6|Cuba 11|Paraguay 5.3|Moldova 3.6|Kingdom of Nepal 24|Gabon 1.2|Costa Rica 3.9|Mauritania 2.7|Uganda 24|Sri Lanka 18.8|Taiwan 22|Republic of Iceland .28|Jamaica 2.6|The Bahamas .3|Mauritius 1.2|Sao Tome and Principe .14|Fiji .8|Solomon Islands .41|Micronesia .11|Vanuatu .19|Qatar .6|United Arab Emirates 3.1|Belgium 10.2|Luxembourg .44|Lebanon 3.8|State of Israel 6.3|Kuwait 1.9|Cascadia 10",
 };
+if (IS_ISLES) REAL_POPULATION.medieval = ISLES_POPULATION;
 /** Real weight is met part of the way: land feeds only so many, and a great power is more than its headcount. */
 /** Millions of people in the whole world where a start has no figures for single nations. */
 export const WORLD_POPULATION = { future: 9500 };
@@ -88,6 +92,7 @@ export const COUNTRY_FAITH = {
     REL_SECULAR: 'North Korea|Czech Republic|Estonia|Uruguay', REL_AFRICAN: 'Benin' }),
 };
 COUNTRY_FAITH.future = COUNTRY_FAITH.modern;
+COUNTRY_FAITH.medieval['Isle of Man'] = 'REL_CATHOLIC';
 /** Faith of a state where it is not that of most of its land; `*` in front: its own people held it too. */
 export const STATE_FAITH = {
   bronze: table({ '*REL_SKY_FATHER': 'Shang Dynasty|Zhou Dynasty|Shu (Sanxingdui)' }),
@@ -121,7 +126,7 @@ export const OPENING_LAWS = {
 
 /* ---------- wonders ---------- */
 /** Where each wonder stood: territory, year finished and, for those that did not survive, the year it was lost. */
-export const WONDER_SITES = {
+export const WONDER_SITES = IS_ISLES ? ISLES_WONDERS : {
   great_pyramid: { tid: '1197', from: -2560 }, stonehenge: { tid: '1477', from: -2500 }, labyrinth_hawara: { tid: '1197', from: -1800, to: 300 }, hanging_gardens: { tid: '1540', from: -580, to: -100 },
   temple_of_artemis: { tid: '1515', from: -550, to: 262 }, statue_of_zeus: { tid: '1503', from: -435, to: 475 }, colossus: { tid: '587', from: -280, to: -226 }, mausoleum_halicarnassus: { tid: '1519', from: -350, to: 1400 },
   lighthouse_alexandria: { tid: '1198', from: -280, to: 1320 }, great_library: { tid: '1198', from: -280, to: 270 }, colosseum: { tid: '1411', from: 80 }, hagia_sophia: { tid: '1512', from: 537 }, house_of_wisdom: { tid: '1540', from: 825, to: 1258 },

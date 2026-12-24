@@ -8,8 +8,8 @@ import { activeSpyTargets } from './espionage.js';
  *    owned land ............ 1 ring (2 with Orbital Mechanics; 3 around a Radar Station once Radar is known)
  *    field army / fleet .... 1 ring; 2 with cavalry, horse archers, gunships, aircraft or recon troops
  *    allies & intel-sharing partners share their current sight; a map exchange shares a dated map only. */
-import { TERRITORIES } from '../data/map_data.js';
-import { SEA_ZONES, TERRITORY_ZONES } from '../data/sea_zones.js';
+import { TERRITORIES } from '../data/active_map.js';
+import { SEA_ZONES, TERRITORY_ZONES } from '../data/active_map.js';
 import { UNIT_BY_ID } from '../data/rules.js';
 import { ROLE_OF } from '../data/combat.js';
 import { isDroneUnit } from './warfare_24.js';
@@ -34,7 +34,7 @@ export function armySight(army) {
   let sight = 1;
   for (const [id, n] of Object.entries(army.units || {})) {
     if (!n) continue;
-    if (isDroneUnit(id)) return 3; // Build 2.4: Drone recon +1 ring over standard scouts
+    if (isDroneUnit(id)) return army.airOrder?.mission === 'scout' ? 5 : 3; // Build 2.4: Drone recon +1 ring over standard scouts
     const u = UNIT_BY_ID[id];
     if (SCOUT_IDS.has(id) || u?.air || u?.mounted || SCOUT_ROLES.has(u?.role ?? ROLE_OF[id])) sight = Math.max(sight, 2);
   }

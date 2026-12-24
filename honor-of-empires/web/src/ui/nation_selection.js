@@ -4,7 +4,7 @@ import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
 import { nationGovernment, eraStartConfig, datedScenarioNations, historicalRealms } from '../sim/world.js';
 import { bordersImage } from './realm_preview.js';
-import { TERRITORIES } from '../data/map_data.js';
+import { TERRITORIES } from '../data/active_map.js';
 const TERRITORY_NAME=new Map(TERRITORIES.map(t=>[t.id,t.name]));
 import { flagSvg, eraBannerArt, cityBannerArt, unitCardArt, peoplePreviewImages, peopleDossier } from './art.js';
 const terrName=id=>TERRITORY_NAME.get(id)||'';

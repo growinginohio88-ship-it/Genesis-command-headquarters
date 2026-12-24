@@ -7,7 +7,7 @@ import { pickAiArchetype, AI_ARCHETYPES } from '../data/ai_profiles.js';
 /** Static map index, world generation and the initial CampaignState. */
 import { REGION_FOLK, FAITH_BY_ID, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { GOVERNMENT_CATALOG, ROSTER_GOVERNMENT_OVERRIDES } from '../data/registry.js';
-import { TERRITORIES } from '../data/map_data.js';
+import { TERRITORIES } from '../data/active_map.js';
 import { ROSTER } from '../data/roster.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
 import { DATED_CROSSWALK } from '../data/dated_crosswalk.js';
@@ -19,7 +19,7 @@ import { ROSTER_HOMELANDS } from '../data/roster_homelands.js';
 import { historicalProfileFor } from '../data/historical_scenarios.js';
 import { ERA_START_PROFILES } from '../data/era_start_profiles.js';
 import { STRATEGIC } from '../data/resources.js';
-import { TERRITORY_ZONES } from '../data/sea_zones.js';
+import { TERRITORY_ZONES } from '../data/active_map.js';
 import { CANALS } from '../data/canals.js';
 import { cultureFor, CULTURE_BY_ID } from '../data/cultures.js';
 import { AI_DENSITY, STARTING_STOCKS, CITY_LEVELS, PEOPLES, DIFFICULTY, START_YEAR, ERAS, TECH_BY_ID, UNIT_BY_ID, GOVERNMENTS, BUILDING_BY_ID, completedBuildingList, buildingSlotCount } from '../data/rules.js';
@@ -33,7 +33,7 @@ import { openingTechs, learningShare, weighPopulations, applyHistoricalOpening, 
 export const MAP = (() => {
   const byId = new Map();
   for (const t of TERRITORIES) {
-    const lon = t.lx / 5 - 180, lat = 90 - t.ly / 5;
+    const lon = t.lon ?? t.lx / 5 - 180, lat = t.lat ?? 90 - t.ly / 5;
     // coastal = touches a sea zone (Gemini Order 3 zones, links re-derived from map v3 geometry)
     byId.set(t.id, { ...t, coastal: (TERRITORY_ZONES[t.id] || []).length > 0, lon, lat, cultureId: cultureFor(lon, lat).id });
   }
@@ -369,11 +369,11 @@ export function historicalRealms(era) {
     const base = r.roster ? ROSTER.find(n => n.id === r.roster) : null;
     if (r.roster && !base) throw new Error(`Unknown roster nation in historical realms: ${r.roster}`);
     const name = r.as || PERIOD_NAMES[r.roster] || base?.name || r.name, t = terr(r.cap);
-    const color = base?.color || realmColor(era + ':' + name), id = base?.id || `realm_${era}_${slug(name)}`;
+    const color = r.color || base?.color || realmColor(era + ':' + name), id = base?.id || `realm_${era}_${slug(name)}`;
     return {
       ...(base || { flag: '', gov: null, greatPeople: [], uniqueUnit: null, cultureGroup: 'State of the period', trigger: '' }),
       id, name, era, historical: true, matchedRosterId: base?.id || null,
-      people: r.people || base?.people || peopleOfLand(t), terrain: base?.terrain || 'TERRAIN_' + t.terrain.toUpperCase(), color, gov: base?.gov || r.gov || PERIOD_GOVERNMENT[era], government: r.alt ? null : historicalGovernment(era, id, name),
+      people: r.people || base?.people || peopleOfLand(t), terrain: base?.terrain || 'TERRAIN_' + t.terrain.toUpperCase(), color, gov: base?.gov || r.gov || PERIOD_GOVERNMENT[era], government: r.alt ? null : r.rule || historicalGovernment(era, id, name),
       territories: r.territories, capitalId: r.cap, capitalName: r.city || null, power: r.power, popMult: r.pop || 1,
       overlordId: r.of || null, otherCentury: !!r.alt, year: source.year, yearLabel: source.label,
     };
@@ -689,6 +689,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   if (generated.playerTerritories) {
     if(!generated.playerTerritories.includes(homelandId))throw Error('Homeland is outside the reserved starting region');
     for(const id of generated.playerTerritories)if(!owners.has(id))owners.set(id,player.id);
+    if(start.index>0)player.foundingLands=generated.playerTerritories.length;
   } else if (start.index > 0) {
     const targetPlayerProvinces = start.index > 0 ? Math.min(8, 2 + start.index) : 4;
     const playerOwned = [homelandId];
@@ -871,7 +872,7 @@ export function cultureOfCiv(civ, t) { return civ.isPlayer ? 'player' : civ.cult
 export function createCity(state, territoryId, level = 1) {
   const t = terr(territoryId);
   state.cities[territoryId] = {
-    id: territoryId, territoryId, name: t.name, level, buildings: [], walls: 0, damage: 0, ruins: false,
+    id: territoryId, territoryId, name: t.seat ?? t.name, level, buildings: [], walls: 0, damage: 0, ruins: false,
     garrison: {}, foodStore: 40, siege: null,
   };
   state.production[territoryId] = { queue: [] };

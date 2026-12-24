@@ -1,8 +1,8 @@
 import { migratePortraits } from '../data/portrait_library.js';
 /** Game session facade used by the UI: new game, load/save slots, orders, end turn. */
 import { GameCore, createSaveEnvelope, validateSaveEnvelope } from '../core/game_core_shell.js';
-import { ZONE_ALIASES } from '../data/sea_zones.js';
-import { TERRITORIES } from '../data/map_data.js';
+import { ZONE_ALIASES } from '../data/active_map.js';
+import { TERRITORIES } from '../data/active_map.js';
 import { TERRITORY_SPLITS, TERRITORY_RENAMES, COASTS_LOST } from '../data/territory_splits.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
 import { createSystems } from './systems.js';
