@@ -12,13 +12,13 @@ This repository is the shared working source of truth for Genesis Entertainment 
 | Harvest Ready | [Project](projects/HARVEST_READY/), [status](PROJECT_STATUS/HARVEST_READY.md) | Latest successful debug APK and unsigned AAB backed up; device/Play gates separate |
 | Ask the Bible | [Main baseline](projects/ASK_THE_BIBLE/), [current update branch](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/tree/atb-update-001) | 1.1.4 QA candidate; draft PR #184; no native release certification |
 | Retail Baron | [Canonical Unity repository](https://github.com/growinginohio88-ship-it/retail-baron-unity/tree/main) | 2.9.1/code 20; HQ copy superseded; phone gate open |
-| Plant Recon | [Current research source](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/tree/plant-recon/gf-003-research/projects/PLANT_RECON) | Full North American roster required; continental inventory begun, recognition unvalidated |
-| The California Trail: 1849 | [Main baseline](The-California-Trail-1849/), [frontier integration branch](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/tree/p-integ-01-frontier-art) | v0.8 draft integration; asset gate pending |
+| Plant Recon | [Integration review target](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/tree/plant-recon/beta-prototype/projects/PLANT_RECON) | PR #202; research branches are work orders, not release masters |
+| The California Trail: 1849 | [Main baseline](The-California-Trail-1849/) | v0.8 integration merged; remaining art review is separate |
 | Gold Baron | [Concept](Gold-Baron/) | Future project, not in production |
 | Genesis Command | [Desktop v0.1 branch](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/tree/genesis-command/desktop-v0.1) | Successful Windows installer candidate; PR #193 open |
 | Genesis Entertainment | [Studio records](projects/GENESIS_ENTERTAINMENT/) | Studio and website records |
 
-Headquarters is the project registry and working repository for projects listed in the current index, except Retail Baron which uses its dedicated Unity repository. Honor of Empires remains in its existing live directory so that existing build workflows and collaborators are not disrupted. The project directories contain the other products and their records.
+Headquarters is the project registry and working repository for projects listed in the current index, except Retail Baron which uses its dedicated Unity repository. Honor of Empires uses its designated alpha master branch; the older main snapshot is not the active build. The project directories contain the other products and their records.
 
 - `work-orders/` — engineering and art work orders.
 - `tests/` — automated acceptance and integrity tests.
