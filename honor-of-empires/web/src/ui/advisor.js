@@ -146,6 +146,8 @@ export class NationalAdvisor {
   const matched=buttons.find(e=>{try{const o=JSON.parse(e.dataset.o);return matchesAdvisorOrder(l,o)&&this.ui.probe(o)===true;}catch{return false;}});
   if(matched)return matched;
   const selectors={cities:'[data-a="city-manage-quick"]',governor:'[data-a="choose-governor"]',military:'[data-a="choose-commander"],[data-a="form-menu"],[data-a="army"]',research:'[data-a="tech"],.tc.open',diplomacy:'[data-a="nation"]',war:'[data-a="army"],[data-a="target"]',battle:'[data-a="open-engagement"]',siege:'[data-a="army"],[data-a="target"]',naval:'[data-tab="fleet"]',air:'[data-tab="air"]',shortage:'[data-a="open-ledger"]',front:'[data-a="army"]'};
+  // the button may sit on another part of the page: turn to it first
+  const away=!!selectors[l.id]&&!!scope&&[...scope.querySelectorAll(selectors[l.id])].find(e=>!e.disabled);if(away&&!visible(away))this.ui.fit?.reveal(away);
   const specific=selectors[l.id]&&[...this.root.querySelectorAll(selectors[l.id])].find(visible);
   return specific||[...this.root.querySelectorAll('[data-nav="'+l.panel+'"]')].find(visible)||scope;
  }

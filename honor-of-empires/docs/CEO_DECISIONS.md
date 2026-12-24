@@ -4,6 +4,8 @@ A short record, so that nobody has to guess later. Newest first.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-24 | The interface is reorganised: the map is the board, six sections at the bottom, their pages on a side rail. The market and all money matters get a section of their own, ECONOMY. |
+| 2026-12-24 | Pages do not scroll down, except opened lists, the ledger, and the large pictures and trees (Council, technology tree and the like), which stay as they were. |
 | 2026-12-23 | `hoe/alpha-1.1-master` is the one Alpha master. It is not merged into `main` until the CEO says so. |
 | 2026-12-23 | A tutorial campaign: the British Isles about 1300, some 50 provinces, taught by the adviser. Won with 75% of the map or when every rival is subdued. |
 | 2026-12-23 | The six starting peoples are meant to evolve. Nations change through technology, laws and decisions, along historical and what-if paths. What-if paths stay realistic, and their steps are goals, not chores. |

@@ -208,10 +208,9 @@ export function treasuryPanelHtml(state, civId, { probe, pending = [] } = {}) {
     const queued = pending.findLast(o => o.civId === civId && o.type === 'set_tax' && (o.kind || 'land') === kind);
     const rates = [...new Set([rate, ...Array.from({ length: 21 }, (_, i) => i * 5)])].sort((a, b) => a - b);
     const changeable = rates.some(next => next !== rate && canSetTax(state, civId, kind, next) === true);
-    const control = queued
-      ? `<button class="act sm" data-a="cancel" data-id="${esc(queued.orderId)}">UNDO</button>`
-      : `<select aria-label="${esc(TAX_KINDS[kind].name)} rate" data-treasury-rate="${kind}" ${changeable ? '' : 'disabled'}>${rates.map(next => `<option value="${next}" ${next === rate ? 'selected' : ''} ${canSetTax(state, civId, kind, next) === true ? '' : 'disabled'}>${next}%</option>`).join('')}</select>`;
-    h += `<div class="row ${changeable ? '' : 'locked'}"><div class="main"><b>${esc(TAX_KINDS[kind].name.toUpperCase())} · ${rate}%${queued ? ` → ${queued.rate}%` : ''}</b></div>${control}${optionHelp(TAX_KINDS[kind].name, text, can !== true && can, !changeable && can === true && canSetTax(state, civId, kind, 100))}</div>`;
+    const control = (queued
+      ? `<button class="act sm slide-undo" data-a="cancel" data-id="${esc(queued.orderId)}">UNDO</button>` : '') + `<input type="range" min="0" max="${Math.max(0, ...rates.filter(next => canSetTax(state, civId, kind, next) === true))}" step="1" value="${queued ? queued.rate : rate}" aria-label="${esc(TAX_KINDS[kind].name)} rate" data-treasury-rate="${kind}" data-slide-text="" data-unit="%" ${changeable ? '' : 'disabled'}>`;
+    h += `<div class="row slide-row ${changeable ? '' : 'locked'}"><div class="main"><b>${esc(TAX_KINDS[kind].name.toUpperCase())} · ${queued ? `${rate}% → <output>${queued.rate}%</output> <span class="pill queued">END TURN</span>` : `<output>${rate}%</output>`}</b><small>${esc(text)}</small></div>${control}${optionHelp(TAX_KINDS[kind].name, text, can !== true && can, !changeable && can === true && canSetTax(state, civId, kind, 100))}</div>`;
   }
   h += `<div class="sec">EXEMPTIONS</div>`;
   for (const e of EXEMPTIONS) {
@@ -220,7 +219,7 @@ export function treasuryPanelHtml(state, civId, { probe, pending = [] } = {}) {
   }
   const lim = loanLimit(state, civId, gross);
   h += `<div class="sec">LOANS ${optionHelp('Loans', `Borrow gold now and pay it back over ${LOANS.term} turns.`, { steps: ['Borrow only what you need.', 'Keep enough income to pay every turn.'], tip: `If you miss a payment, you lose ${Math.abs(LOANS.defaultStability)} stability for a while and get no loan for ${LOANS.creditBan} turns. Banking lowers the interest. Loans raise prices.` })}</div><p class="note">${T.debt ? `You owe ${T.debt.owed} gold and pay ${T.debt.perTurn} a turn for ${T.debt.turnsLeft} more turns. ` : 'You have no debt. '}You can borrow up to ${lim} gold at ${Math.round(T.rate * 100)}% interest.${T.creditBanUntil && T.creditBanUntil > state.turn ? ` Nobody lends to you until turn ${T.creditBanUntil}.` : ''}</p>`;
-  for (const f of [0.25, 0.5, 1]) { const amt = Math.round(lim * f); if (amt >= 10) h += orderBtn({ type: 'take_loan', amount: amt }, `BORROW ${amt}`, probe); }
+  if (lim >= 10) { const amt = Math.max(10, Math.round(lim * 0.25)), can = probe ? probe({ type: 'take_loan', amount: amt }) : true; h += `<div class="slide"><label>Amount <output>${amt} gold</output><input type="range" min="10" max="${lim}" step="1" value="${amt}" data-slide-text="" data-unit=" gold" aria-label="Loan in gold" ${can === true ? '' : 'disabled'}></label><button class="act" data-loan data-a="order" data-o='${esc(JSON.stringify({ type: 'take_loan', amount: amt }))}' ${can === true ? '' : `disabled title="${esc(can)}"`}>BORROW ${amt}</button></div>`; }
   if (T.debt) h += orderBtn({ type: 'repay_loan' }, `REPAY ${T.debt.owed}`, probe, true);
   h += `<div class="sec">INFLATION · ${T.inflation} ${optionHelp('Inflation', 'When prices rise, your gold buys less.', { steps: ['Pay back loans.', `Do not hoard: keep less gold than ${INFLATION.hoardTurns} turns of income.`, 'A Currency Reform lowers it by 15 at once.'], tip: `It falls by ${INFLATION.decay} a turn by itself, and faster with Banking and Economics.` })}</div><p class="note">${T.inflation ? `You earn ${Math.round(T.inflationLoss * 100)}% less gold because of it.` : 'Prices are stable.'}</p>`;
   if (T.inflation) h += orderBtn({ type: 'decision', decisionId: 'currency_reform' }, 'CURRENCY REFORM', probe);
