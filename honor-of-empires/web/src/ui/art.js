@@ -715,7 +715,7 @@ export function armyUnitStripHtml(units, civ, unitById, uniqueFn, army = null, m
     const maxMen = menPerUnitFn && !u.naval ? cnt * menPerUnitFn(uid) : null;
     const curMen = maxMen != null ? Math.round(maxMen * hp) : null;
     const foot = forceBar(curMen ?? `×${cnt}`, hpPct, rk.rank + 1, civ || {}, u.naval ? 'navy' : u.air ? isDroneUnit(u.id) ? 'drones' : 'air' : 'army');
-    return `<div class="au-card" title="${label} (×${cnt}${curMen != null ? `, ${curMen.toLocaleString()}/${maxMen.toLocaleString()} men, ${hpPct}% HP` : ''}${rk.rank ? `, ${rk.label}` : ''}${eqW ? `, ${wMeta.name} Gear` : ''})"><img src="${art}" style="${uniquePlateStyle(uid + (uu?.name || ''))}" alt="" loading="lazy">${eqHtml}<span class="au-nm">${label}</span>${foot}</div>`;
+    return `<div class="au-card" title="${label} (×${cnt}${curMen != null ? `, ${curMen.toLocaleString()}/${maxMen.toLocaleString()} men, ${hpPct}% HP` : ''}${rk.rank ? `, ${rk.label}` : ''}${eqW ? `, ${wMeta.name} Gear` : ''})"><img src="${art}" style="${uniquePlateStyle(uid + (uu?.name || ''))}" alt="" loading="lazy">${eqHtml}<span class="au-nm" style="--w:${Math.max(6, ...label.split(/[\s-]+/).map(w => w.length + (w.match(/[mwMW]/g)?.length || 0) * .5))}">${label}</span>${foot}</div>`;
   }).join('') + `</div>`;
 }
 
