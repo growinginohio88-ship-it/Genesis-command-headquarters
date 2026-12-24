@@ -27,6 +27,7 @@ import { dutyActor, formationPolicy, formationLed, officeRunsCities } from './du
 import { authorizeAutomationOrder, automationCategory } from './automation_approval.js';
 import { purchaseStrategic } from './resource_market.js';
 import { advanceGovernance } from './governance.js';
+import { openCourt, advanceCourts } from './succession.js';
 import { tickReparations, executePeaceDeal } from './peace.js';
 import { offerExpiresTurn, isOfferExpired } from './diplomacy_offers.js';
 /**
@@ -108,9 +109,13 @@ const news = (s) => (item, text, civIds = [], importance = 0, metadata = {}) => 
 };
 
 /* ---------- 4. orders ---------- */
+/** What an order may do to the world beyond its own nation. Used at the end of the turn and by orders carried out at once. */
+export function orderContext(s, say = news(s)) {
+  return { news: say, siegeAnswer: (civId, tid, id) => siegeAnswer(s, civId, tid, id), diplomacy: (o) => resolveDiplomacy(s, o), covertOp: (o) => executeCovertOp(s, o.civId, o.targetCivId, o.opId, news(s), true), peaceDeal: (o) => { const target = s.civilizations[o.targetCivId]; if (target?.isPlayer) pushOffer(s, target.id, { kind: 'peace_deal', fromCivId: o.civId, deal: o.deal || {} }); else executePeaceDeal(s, o.civId, o.targetCivId, o.deal || {}, makePeace, news(s), capture); }, offer: (o) => resolveOffer(s, o), spawnGreatPerson: (civId, serial = null) => { const r = rngOf(s); spawnGreatPerson(s, civId, r, true, serial); saveRng(s, r); }, raiseLevies: (civId, turns) => raiseLevies(s, civId, turns), charterColony: (civId, tid) => charterColony(s, civId, tid), spawnArmy: (civId, tid, units, name) => spawnArmy(s, civId, tid, units, name) };
+}
 let REJECTED = []; // per-turn diagnostics, kept outside CampaignState (baseline §5)
 function resolveOrders(s, orders) {
-  const ctx = { news: news(s), siegeAnswer: (civId, tid, id) => siegeAnswer(s, civId, tid, id), diplomacy: (o) => resolveDiplomacy(s, o), covertOp: (o) => executeCovertOp(s, o.civId, o.targetCivId, o.opId, news(s), true), peaceDeal: (o) => { const target = s.civilizations[o.targetCivId]; if (target?.isPlayer) pushOffer(s, target.id, { kind: 'peace_deal', fromCivId: o.civId, deal: o.deal || {} }); else executePeaceDeal(s, o.civId, o.targetCivId, o.deal || {}, makePeace, news(s), capture); }, offer: (o) => resolveOffer(s, o), spawnGreatPerson: (civId, serial = null) => { const r = rngOf(s); spawnGreatPerson(s, civId, r, true, serial); saveRng(s, r); }, raiseLevies: (civId, turns) => raiseLevies(s, civId, turns), charterColony: (civId, tid) => charterColony(s, civId, tid), spawnArmy: (civId, tid, units, name) => spawnArmy(s, civId, tid, units, name) };
+  const ctx = orderContext(s);
   REJECTED = [];
   for (const o of sequenceOrders(s, orders)) { // CEO-SEQ-001: defender first, then the higher initiative
     const ok = validateOrder(o, s, []); // revalidated against the working state just before execution
@@ -1209,6 +1214,78 @@ export function buildAiFieldWorks(s) {
 }
 /** Computer nations use their guns, ships and missiles too (bombardment.js). */
 export function aiBombardments(s) { return aiStrikes(s, (civId, tid) => isVisibleToCiv(s, civId, tid), news(s)); }
+/** One turn's march of one army, fleet or wing. */
+function marchOne(s, a, { engagedIds, occ, place, moveTo }) {
+  if (!s.armies[a.id] || !a.order) return;
+  if(a.order.delegatedCommand&&!delegatedCommandActive(s,a)&&a.order.stance!=='retreat'){reclaimArmyCommand(s,a);return;}
+  if(isAirGroup(a)){if(a.order.stance==='move'&&canRebaseAirGroup(s,a,a.order.targetId))a.territoryId=a.order.targetId;a.order=null;return;}
+  // An unresolved battle pins participants; explicit withdrawal remains legal.
+  if (engagedIds.has(a.id) && a.order.stance !== 'retreat') return;
+  if (engagedIds.has(a.id) && a.order.stance === 'retreat') {
+    const target = a.order.targetId;
+    const before = a.territoryId;
+    const routes = isFleet(a) ? fleetNeighbors(s, a.owner, before, friendlyPort(s, a.owner)) : (terr(before)?.adj || []);
+    const safe = routes.includes(target) && (isZone(target) ? isFleet(a) : (!s.territories[target]?.owner || s.territories[target].owner === a.owner || allied(s, a.owner, s.territories[target].owner))) && !Object.values(s.armies).some(enemy => enemy.territoryId === target && isFleet(enemy) === isFleet(a) && atWar(s,a.owner,enemy.owner));
+    if (!safe) { a.order = null; return; }
+    // R10: breaking off costs more or less by the phase just fought, and more if the enemy can pursue.
+    const terms = withdrawalTerms(s, a);
+    const outcome = retreat(s, a, target, terms);
+    if (terms.engagement && outcome) recordWithdrawal(terms.engagement, { round: terms.engagement.rounds || 0, turn: s.turn, fromPhase: terms.engagement.phase, side: terms.side, armyId: a.id, army: a.name, to: outcome.to, lossPct: Math.round(outcome.loss * 1000) / 10, pursued: outcome.pursued });
+    if (!isFleet(a)) { occ.get(before)?.delete(a); if (s.armies[a.id]) place(a, a.territoryId); }
+    return;
+  }
+  if (isFleet(a)) { moveFleet(s, a); return; }
+  const path = findPath(s, a.owner, a.territoryId, a.order.targetId, a.order.stance === 'retreat' ? 'move' : a.order.stance);
+  if (!path) { a.order = null; return; }
+  let steps = armySpeed(s, a);
+  let i = 0;
+  while (steps > 0 && i < path.length - 1) {
+    const cur = path[i], next = path[i + 1];
+    const bySea = !terr(cur).adj.includes(next);
+    if (bySea) {
+      // a sea voyage: enemy galleys in a sea zone bar the way unless our own ships contest that zone
+      const voyage = voyagePath(cur, next, voyageRange(s, a.owner), canSailDeep(s, a.owner), (z) => !!fleetBlocker(s, a.owner, z), canalLinks(s, a.owner));
+      if (!voyage) {
+        if (s.civilizations[a.owner].isPlayer) news(s)({ kind: 'navy', text: `${a.name} cannot sail to ${terr(next).name}: enemy galleys hold the waters. Send a fleet to clear the way.`, civIds: [a.owner], territoryId: cur, importance: 2 });
+        break;
+      }
+      const lift = liftForVoyage(s, a.owner, a, voyage);
+      if (!lift) {
+        if (s.civilizations[a.owner].isPlayer) news(s)({ kind: 'navy', text: `${a.name} cannot cross to ${terr(next).name}: the ships waiting on the route do not have room for the whole army. Send more ships.`, civIds: [a.owner], territoryId: cur, importance: 2 });
+        break;
+      }
+      for (const { fleet, men } of lift) {
+        const prior = usedLiftPersonnel(fleet, s.turn), legacyUsed = fleet.transportUsedTurn === s.turn ? Math.max(0, Number(fleet.transportUsed) || 0) : 0;
+        fleet.transportUsedTurn = s.turn;
+        fleet.transportUsedPersonnel = prior + men;
+        fleet.transportUsed = legacyUsed + unitCount(a.units); // legacy telemetry only
+      }
+      a.lastTransportFleetId = lift[0].fleet.id;
+      a.lastTransportTurn = s.turn;
+      moveTo(a, next, voyage); i++; steps = 0; // embark, cross, and land; the transport fleet remains on station
+    } else {
+      moveTo(a, next); i++;
+      steps -= stepCost(s, a.owner, cur, next);
+    }
+    // stop on entering enemy territory or meeting hostile armies
+    const owner = s.territories[next].owner;
+    if ((owner && atWar(s, a.owner, owner)) || [...(occ.get(next) || [])].some(x => x !== a && s.armies[x.id] && atWar(s, a.owner, x.owner))) break;
+  }
+  if (a.territoryId === a.order.targetId && a.order.stance !== 'attack' && a.order.stance !== 'raid') a.order = null;
+}
+/** The first day's march, at the moment the order is given. The rest of the way follows turn by turn. */
+export function marchNow(s, armyId) {
+  const a = s.armies?.[armyId]; if (!a?.order || a.marchedTurn === s.turn || a.order.stance === 'retreat') return false;
+  const engagedIds = new Set(Object.values(s.activeEngagements || {}).filter(e => atWar(s, e.attackerId, e.defenderId)).flatMap(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])]));
+  if (engagedIds.has(a.id)) return false;
+  const occ = new Map(), place = (x, tid) => { if (!occ.has(tid)) occ.set(tid, new Set()); occ.get(tid).add(x); };
+  for (const x of Object.values(s.armies)) if (!isFleet(x) && !isAirGroup(x)) place(x, x.territoryId);
+  delete a.lastMarchPath; const from = a.territoryId;
+  const moveTo = (x, tid, via = []) => { (x.lastMarchPath ??= [x.territoryId]).push(...via, tid); occ.get(x.territoryId)?.delete(x); x.territoryId = tid; place(x, tid); };
+  marchOne(s, a, { engagedIds, occ, place, moveTo });
+  if (s.armies[a.id] && a.territoryId !== from) { a.marchedTurn = s.turn; if (!a.lastMarchPath) a.lastMarchPath = [from, a.territoryId]; return true; }
+  return false;
+}
 function militaryUpdates(s) {
   pruneEngagementTraining(s);
   FLAK_TOLL = new Map(); if (s.airDefenceFire) s.airDefenceFire = []; if (s.bombardFire) s.bombardFire = [];
@@ -1237,64 +1314,8 @@ function militaryUpdates(s) {
   const occ = new Map(); const place = (a, tid) => { if (!occ.has(tid)) occ.set(tid, new Set()); occ.get(tid).add(a); };
   for (const a of Object.values(s.armies)) if (!isFleet(a)&&!isAirGroup(a)) place(a, a.territoryId);
   const moveTo = (a, tid, via=[]) => { if(a.owner===s.playerCivilizationId)(a.lastMarchPath??=[a.territoryId]).push(...via,tid); occ.get(a.territoryId)?.delete(a); a.territoryId = tid; place(a, tid); };
-  for (const a of armies) {
-    if (!s.armies[a.id] || !a.order) continue;
-    if(a.order.delegatedCommand&&!delegatedCommandActive(s,a)&&a.order.stance!=='retreat'){reclaimArmyCommand(s,a);continue;}
-    if(isAirGroup(a)){if(a.order.stance==='move'&&canRebaseAirGroup(s,a,a.order.targetId))a.territoryId=a.order.targetId;a.order=null;continue;}
-    // An unresolved battle pins participants; explicit withdrawal remains legal.
-    if (engagedIds.has(a.id) && a.order.stance !== 'retreat') continue;
-    if (engagedIds.has(a.id) && a.order.stance === 'retreat') {
-      const target = a.order.targetId;
-      const before = a.territoryId;
-      const routes = isFleet(a) ? fleetNeighbors(s, a.owner, before, friendlyPort(s, a.owner)) : (terr(before)?.adj || []);
-      const safe = routes.includes(target) && (isZone(target) ? isFleet(a) : (!s.territories[target]?.owner || s.territories[target].owner === a.owner || allied(s, a.owner, s.territories[target].owner))) && !Object.values(s.armies).some(enemy => enemy.territoryId === target && isFleet(enemy) === isFleet(a) && atWar(s,a.owner,enemy.owner));
-      if (!safe) { a.order = null; continue; }
-      // R10: breaking off costs more or less by the phase just fought, and more if the enemy can pursue.
-      const terms = withdrawalTerms(s, a);
-      const outcome = retreat(s, a, target, terms);
-      if (terms.engagement && outcome) recordWithdrawal(terms.engagement, { round: terms.engagement.rounds || 0, turn: s.turn, fromPhase: terms.engagement.phase, side: terms.side, armyId: a.id, army: a.name, to: outcome.to, lossPct: Math.round(outcome.loss * 1000) / 10, pursued: outcome.pursued });
-      if (!isFleet(a)) { occ.get(before)?.delete(a); if (s.armies[a.id]) place(a, a.territoryId); }
-      continue;
-    }
-    if (isFleet(a)) { moveFleet(s, a); continue; }
-    const path = findPath(s, a.owner, a.territoryId, a.order.targetId, a.order.stance === 'retreat' ? 'move' : a.order.stance);
-    if (!path) { a.order = null; continue; }
-    let steps = armySpeed(s, a);
-    let i = 0;
-    while (steps > 0 && i < path.length - 1) {
-      const cur = path[i], next = path[i + 1];
-      const bySea = !terr(cur).adj.includes(next);
-      if (bySea) {
-        // a sea voyage: enemy galleys in a sea zone bar the way unless our own ships contest that zone
-        const voyage = voyagePath(cur, next, voyageRange(s, a.owner), canSailDeep(s, a.owner), (z) => !!fleetBlocker(s, a.owner, z), canalLinks(s, a.owner));
-        if (!voyage) {
-          if (s.civilizations[a.owner].isPlayer) news(s)({ kind: 'navy', text: `${a.name} cannot sail to ${terr(next).name}: enemy galleys hold the waters. Send a fleet to clear the way.`, civIds: [a.owner], territoryId: cur, importance: 2 });
-          break;
-        }
-        const lift = liftForVoyage(s, a.owner, a, voyage);
-        if (!lift) {
-          if (s.civilizations[a.owner].isPlayer) news(s)({ kind: 'navy', text: `${a.name} cannot cross to ${terr(next).name}: the ships waiting on the route do not have room for the whole army. Send more ships.`, civIds: [a.owner], territoryId: cur, importance: 2 });
-          break;
-        }
-        for (const { fleet, men } of lift) {
-          const prior = usedLiftPersonnel(fleet, s.turn), legacyUsed = fleet.transportUsedTurn === s.turn ? Math.max(0, Number(fleet.transportUsed) || 0) : 0;
-          fleet.transportUsedTurn = s.turn;
-          fleet.transportUsedPersonnel = prior + men;
-          fleet.transportUsed = legacyUsed + unitCount(a.units); // legacy telemetry only
-        }
-        a.lastTransportFleetId = lift[0].fleet.id;
-        a.lastTransportTurn = s.turn;
-        moveTo(a, next, voyage); i++; steps = 0; // embark, cross, and land; the transport fleet remains on station
-      } else {
-        moveTo(a, next); i++;
-        steps -= stepCost(s, a.owner, cur, next);
-      }
-      // stop on entering enemy territory or meeting hostile armies
-      const owner = s.territories[next].owner;
-      if ((owner && atWar(s, a.owner, owner)) || [...(occ.get(next) || [])].some(x => x !== a && s.armies[x.id] && atWar(s, a.owner, x.owner))) break;
-    }
-    if (a.territoryId === a.order.targetId && a.order.stance !== 'attack' && a.order.stance !== 'raid') a.order = null;
-  }
+  // an army whose march began when the order was given has already covered this turn's ground
+  for (const a of armies) if (a.marchedTurn !== s.turn || a.order?.stance === 'retreat') marchOne(s, a, { engagedIds, occ, place, moveTo });
   // Movement can break or restore supply; use actual post-march logistics in combat.
   for (const army of Object.values(s.armies || {})) army.lowSupply = !isArmyInSupply(s, army);
   // Resolve air interceptions after movement so aircraft fight from their current campaign positions.
@@ -2465,7 +2486,7 @@ export function aiAcceptsPeace(s,civId,otherId){
 
 function diplomacyUpdates(s) {
   tickReparations(s);
-  advanceGovernance(s, news(s));
+  advanceGovernance(s, news(s), { open: openCourt }); if (s.playerCivilizationId) advanceCourts(s, s.playerCivilizationId, news(s));
   advanceReligion(s);
   runCouncilAutomation(s, news(s), { diplomacy: o => resolveDiplomacy(s,o), covertOp: o => executeCovertOp(s,o.civId,o.targetCivId,o.opId,news(s),true), storeCap, sees: isVisibleToCiv, spawnGreatPerson: (id, serial) => spawnGreatPerson(s, id, null, true, serial), muster: musterOrders });
   const y = years(s);

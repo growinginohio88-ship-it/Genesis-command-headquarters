@@ -1,3 +1,4 @@
+import { applyNow } from './instant_orders.js';
 import { migratePortraits } from '../data/portrait_library.js';
 /** Game session facade used by the UI: new game, load/save slots, orders, end turn. */
 import { GameCore, createSaveEnvelope, validateSaveEnvelope } from '../core/game_core_shell.js';
@@ -156,7 +157,7 @@ export class Session {
     return { session, restoredOrders: restored };
   }
   get snapshot() { return this.core.getSnapshot(); }
-  get state() { return this.core.getSnapshot().state; }
+  get state() { return this._draft || this.core.getSnapshot().state; }
   get pending() { return this.core.getSnapshot().pendingOrders; }
   get playerId() { return this.state.playerCivilizationId; }
   onChange(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
@@ -166,12 +167,29 @@ export class Session {
     const st = this.state;
     if (st.campaignRetired) return { accepted: false, reason: 'Campaign has been retired.' };
     const order = { orderId: `p-${st.turn}-${String(this.seq++).padStart(6, '0')}`, expectedTurn: st.turn, civId: this.playerId, ...o };
+    if (this.instant) return this.orderNow(order);
     const r = this.core.dispatchOrder(order);
     if (this._batch) { if (r.accepted) this._batchAccepted = true; } else this.emit('orders', r);
     return r;
   }
-  /** Queue many orders with one UI refresh at the end (templates, roads to the capital, upgrade-all). */
+  /** Carry an order out at once (sim/instant_orders.js). The game screen turns this on; tools and tests may still queue. */
+  orderNow(order) {
+    let out;
+    if (this._draft) { out = applyNow(this._draft, order, this.pending); if (out.ok) this._batchAccepted = true; return { accepted: out.ok, ...out }; }
+    const r = this.core.commitImmediate(draft => (out = applyNow(draft, order, this.pending)));
+    if (out?.ok && r?.ok === false) out = r;
+    out ||= r; const res = { accepted: !!out?.ok, instant: true, ...out, order };
+    if (res.accepted) this.updateIntelligence({ force: !!res.marched });
+    this.emit('orders', res); return res;
+  }
+  /** Give many orders with one refresh at the end (templates, roads to the capital, upgrade-all). */
   batch(fn) {
+    if (this.instant && !this._draft) { // one commit for the whole batch
+      let out; this._batchAccepted = false;
+      this.core.commitImmediate(draft => { this._draft = draft; try { out = fn(); } finally { this._draft = null; } return this._batchAccepted ? { ok: true } : { ok: false, reason: '' }; });
+      if (this._batchAccepted) { this.updateIntelligence({ force: true }); this._batchAccepted = false; this.emit('orders', { accepted: true, instant: true }); }
+      return out;
+    }
     this._batch = (this._batch || 0) + 1;
     try { return fn(); } finally {
       if (--this._batch === 0 && this._batchAccepted) { this._batchAccepted = false; this.emit('orders', { accepted: true, batched: true }); }
@@ -182,6 +200,7 @@ export class Session {
    *  queued orders have already committed for End Turn — those orders would otherwise fail when the turn resolves. */
   commitImmediate(mutator) {
     if (this.state.campaignRetired) return { ok: false, reason: 'Campaign has been retired.' };
+    if (this._draft) { const r = mutator(this._draft); if (!r || r.ok !== false) this._batchAccepted = true; return r ?? { ok: true }; }
     const pid = this.playerId, pending = this.pending;
     const coveredBefore = affordable(this.state, pid, {}, pending) === true;
     const r = this.core.commitImmediate(draft => {

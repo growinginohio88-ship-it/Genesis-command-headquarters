@@ -9,6 +9,7 @@
  *   tree (SCROLL_PAGES). The CEO likes those as they were: they keep their own layout and scroll.
  * - Old addresses keep working: routePage() sends them to the page's new home.
  */
+import { engraved } from './emblems.js';
 export const SECTIONS = Object.freeze([
   { id: 'realm', label: 'REALM', pages: ['overview', 'gov', 'stability', 'council', 'laws', 'people', 'faith', 'colonies'] },
   { id: 'economy', label: 'ECONOMY', pages: ['balance', 'market', 'taxes', 'spending', 'trade'] },
@@ -28,7 +29,7 @@ export function routePage(panel, tab) { return MOVED[panel + ':' + tab] || [pane
 /** Panels that float over the map as a small window; every other panel is a full page. */
 export const POPUP_PANELS = new Set(['territory']);
 /** Pages drawn to fill the window by their own design; page_fit.js leaves them whole. */
-export const FILL_PAGES = new Set(['economy:market', 'economy:balance', 'realm:overview', 'systems']);
+export const FILL_PAGES = new Set(['realm:gov', 'military:command', 'army:roster', 'economy:market', 'economy:balance', 'realm:overview', 'systems']);
 /** One large picture or tree: shown whole, as it was drawn, and scrolled (CEO, 24 December 2026). */
 export const SCROLL_PAGES = new Set(['research', 'realm:council', 'realm:path', 'era-map', 'news']);
 export const pageKey = (panel, tab) => panel && tab ? panel + ':' + tab : panel || '';
@@ -48,6 +49,9 @@ const P = {
   offers: '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>', doomsday: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/>', front: '<path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/>', battles: '<path d="m4 4 16 16M20 4 4 20"/>', mine: '<path d="M5 21V4h13l-3 4 3 4H5"/>', world: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>',
   roster: '<path d="M4 6h16M4 12h16M4 18h16"/>', cmd: '<path d="M12 4v5M5 20v-5h14v5M12 9v6"/><circle cx="12" cy="4" r="2"/>', orders: '<path d="M5 12h14M13 6l6 6-6 6"/>',
 };
-export const railIcon = id => P[id] ? `<svg class="rail-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[id]}</svg>` : '';
+/** The engraved emblem of each page (emblems.js); the thin sign is only a stand-in. */
+const RAIL = { overview: 'crown', gov: 'seal', stability: 'scales', council: 'people', laws: 'scroll', people: 'medal', faith: 'fire', colonies: 'globe', balance: 'coins', market: 'stall', taxes: 'purse', spending: 'chest', trade: 'ship', command: 'swords', army: 'helmet', fleet: 'anchor', air: 'plane', drones: 'drones', strategy: 'target', all: 'standard', orgs: 'hands', offers: 'letter', doomsday: 'atom', front: 'shield', battles: 'swords', roster: 'helmet', cmd: 'medal', orders: 'move', mine: 'crown' };
+const eraNow = () => globalThis.__ui?.player?.()?.eraId || 'iron';
+export const railIcon = id => RAIL[id] ? engraved(RAIL[id], eraNow()).replace('class="em ', 'class="rail-ic em ') : P[id] ? `<svg class="rail-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[id]}</svg>` : '';
 /** The mark of a section on the bottom bar that has no painted emblem. */
 export const ECONOMY_MARK = '<svg class="navi" viewBox="0 0 32 32" aria-hidden="true"><g stroke="#3a2608" stroke-width="1.1"><ellipse cx="12" cy="24" rx="8.500" ry="3.500" fill="#b9862c"/><path d="M3.500 20.500v3.500M20.500 20.500v3.500" fill="none"/><ellipse cx="12" cy="20.500" rx="8.500" ry="3.500" fill="#d9a441"/><ellipse cx="12" cy="17" rx="8.500" ry="3.500" fill="#f0c763"/><circle cx="21" cy="11" r="7.500" fill="#f4d27a"/><circle cx="21" cy="11" r="5.200" fill="none" stroke="#a8741f"/></g><path d="M21 7.200v7.600M23.300 8.800c-1-1-4.500-1.100-4.500.900s4.700 1.200 4.700 3-3.500 1.900-4.900.7" fill="none" stroke="#7b520f" stroke-width="1.300" stroke-linecap="round"/></svg>';

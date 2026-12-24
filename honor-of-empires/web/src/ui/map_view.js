@@ -6,6 +6,11 @@
  * - Terrain layer: baked hillshade/snow/forest relief and real rivers; zoomed in, raised land edges and a gentle CSS tilt.
  *   Picking inverts the tilt exactly, so taps land where the eye expects.
  */
+import { frontArrows, thrusts, drawThrust, planLabel } from './battle_plans.js';
+import { drawScene, drawAmbient, SCENE_LIFE } from './order_scenes.js';
+import { drawSwords } from './emblems.js';
+import { isDroneGroup, droneMissionOf } from '../sim/air_command.js';
+import { isAirGroup } from '../sim/effects.js';
 import { TERRITORIES, MAP_WIDTH, MAP_HEIGHT } from '../data/active_map.js';
 
 /** Canonical horizontal wrap helpers; map_data.js remains untouched. */
@@ -247,6 +252,7 @@ export function visibleGeometry(x0, x1, y0, y1) {
     .sort((a, b) => rank.get(a.id) - rank.get(b.id));
 }
 
+const droneSprite = () => weaponArt('weapons/drone_armed');
 const rndOf = id => { let h = 5; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 100) / 100; };
 /** A missile site: a ramp with a rocket (Industrial), a launcher truck (Modern), a silo with its lid open (from Space Flight). */
 function drawLaunchSite(ctx, x, y, k, tier) {
@@ -276,7 +282,7 @@ export class MapView {
     this.fxc = document.createElement('canvas'); this.fxc.className = 'map-canvas map-fx'; this.fxc.style.pointerEvents = 'none';
     this.wrap.append(this.canvas, this.fxc); host.append(this.wrap, this.fog);
     this.ctx = this.canvas.getContext('2d'); this.fx = this.fxc.getContext('2d');
-    this.vfx = new MapVFXEngine(); this.fxMode = 'full'; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.fxFlags=[]; this.fxAirPatrols = []; this.fxGuns = []; this.selPos = null;
+    this.vfx = new MapVFXEngine(); this.fxMode = 'full'; this.fxFlows = []; this.fxAmbient = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.fxFlags=[]; this.fxAirPatrols = []; this.fxGuns = []; this.selPos = null;
     this.fxQueue = []; this.battleUntil = 0; this.lastTurn = null; this.statusCache = new Map(); this.flagCache = new Map();
     this.pick = document.createElement('canvas').getContext('2d');
     for (const g of GEO.list) g.path = new Path2D(g.d);
@@ -308,6 +314,7 @@ export class MapView {
     this.raf = requestAnimationFrame(t => {
       this.raf = null;
       if (this.dead) return;
+      if(this.planBorn)this.dirty=true;
       if(this.marchAnimations?.size){for(const [id,m] of this.marchAnimations)if(t>=m.end||!this.fxOn())this.marchAnimations.delete(id);this.dirty=true;}
       if (this.dirty) { this.dirty = false; beginDepthFrame(6); this.draw(); this.fxDirty = true; if (depthPending()) this.dirty = true; }
       // Keep the main map asleep when static; only moving effects request another frame.
@@ -316,7 +323,7 @@ export class MapView {
         const dt = this.lastFx ? Math.min(0.1, (t - this.lastFx) / 1000) : 0.016;
         this.lastFx = t; this.fxDirty = false; this.drawFx(dt, t);
       }
-      if (this.dirty || this.fxDirty || this.animating(t) || this.marchAnimations?.size) this.scheduleFrame();
+      if (this.dirty || this.fxDirty || this.animating(t) || this.marchAnimations?.size || this.planBorn) this.scheduleFrame();
     });
   }
   invalidate() { this.dirty = true; this.scheduleFrame(); }
@@ -357,8 +364,8 @@ export class MapView {
   tilt() { return this.tiltOn ? MAX_TILT * sm(7, 13, this.cam.z) : 0; }
   setState(state, pending = []) {
     const prior=this.state;
-    if(prior && state && state.turn!==prior.turn){
-      this.marchAnimations=new Map();
+    if(prior && state && state!==prior){
+      if(state.turn!==prior.turn||!this.marchAnimations)this.marchAnimations=new Map();
       if(this.fxOn()){
         const start=performance.now();
         for(const a of Object.values(state.armies||{})){
@@ -367,11 +374,11 @@ export class MapView {
           const pts=(isFleetA(a)?withCanals(path).map(pointOf).filter(Boolean):followRoads(path,pointOf));
           if(pts.length<2)continue;
           const lengths=[0];for(let i=1;i<pts.length;i++)lengths.push(lengths.at(-1)+Math.hypot(wrapMapDeltaX(pts[i-1].x,pts[i].x),pts[i].y-pts[i-1].y));
-          if(lengths.at(-1)>0)this.marchAnimations.set(a.id,{pts,lengths,start,end:start+Math.min(1250,650+path.length*100)});
+          if(lengths.at(-1)>0)this.marchAnimations.set(a.id,{pts,lengths,start,end:start+(state.turn===prior.turn?1100+path.length*260:Math.min(1250,650+path.length*100))});
         }
       }
     }
-    this.takeShots(state);
+    this.takeShots(state); this.bornPlans(prior, state);
     this.state = state; this.pending = pending;
     if(this.cityFocus&&(!state?.cities?.[this.cityFocus]||state?.territories?.[this.cityFocus]?.owner!==state?.playerCivilizationId))this.clearCityFocus(); this.statusCache = new Map(); this.flagCache = new Map(); this.invalidate();
     if (state && state.turn !== this.lastTurn) { const first = this.lastTurn == null; this.lastTurn = state.turn; if (!first) this.onNewTurn(state); }
@@ -419,6 +426,28 @@ export class MapView {
     this.cam.z = Math.max(1, Math.min(9, Math.min(this.W * .45 / Math.max(6, Math.abs(dx)), this.H * .38 / Math.max(6, Math.abs(dy))) / this.baseScale()));
     this.clamp(); this.invalidate();
   }
+  /** A short scene where an order takes effect (order_scenes.js). Shown even with effects reduced: as one still frame. */
+  playScene(kind, tid, { to = null, tone = '', delay = 0 } = {}) {
+    if (!pointOf(tid)) return; const st = this.state, age = ERA_INDEX[st?.civilizations?.[st.playerCivilizationId]?.eraId] ?? 0;
+    (this.fxScenes ??= []).push({ kind, tid, to, tone, age, seed: rndOf(tid) * 97, t0: performance.now() / 1000 + delay, color: st?.civilizations?.[st.playerCivilizationId] ? hsl(st.civilizations[st.playerCivilizationId].color) : '#b8342b' });
+    this.fxScenes = this.fxScenes.slice(-6); this.invalidateFx();
+  }
+  drawScenes(g) {
+    if (!this.fxScenes?.length) return; const now = performance.now() / 1000, still = !this.fxOn(); if (this.host.parentElement?.querySelector('.sheet.page.open')) { for (const s of this.fxScenes) s.t0 = now + .25; return; } // a page covers the map: the scene waits
+    const k = Math.max(.9, Math.min(2, 1.15 * spriteZoomFactor(this.cam.z)));
+    this.fxScenes = this.fxScenes.filter(s => {
+      const p = pointOf(s.tid), a = p && this.toScreenFlat(p.x, p.y), q = s.to && pointOf(s.to); if (!a) return false;
+      const b = q && this.toScreenFlat(q.x, q.y); if (b) b.x = a.x + wrapMapDeltaX(p.x, q.x) * this.scale();
+      const life = SCENE_LIFE[s.kind] || 2; if (still) { if (now - s.t0 > life) return false; drawScene(g, { ...s, x: a.x, y: a.y, b, k, t0: now - life * .55 }, now); return true; }
+      return drawScene(g, { ...s, x: a.x, y: a.y, b, k }, now);
+    });
+    if (still && this.fxScenes.length) setTimeout(() => { if (!this.dead) this.invalidateFx(); }, 400);
+  }
+  /** Bring a place into view without changing the zoom more than needed. */
+  watch(tid) { const p = pointOf(tid); if (!p) return; const a = this.toScreenFlat(p.x, p.y); if (a.x > 60 && a.y > 70 && a.x < this.CW - 60 && a.y < this.CH - 70) return; this.cam.x = p.x; this.cam.y = p.y; this.clamp(); this.invalidate(); }
+  /** When a plan is new its arrows are drawn as if by hand. */
+  bornPlans(prior, state) { const sig = s => Object.values(s?.fronts || {}).filter(f => f.owner === s.playerCivilizationId).map(f => f.id + f.stance + (f.objectiveId || '') + f.armies.join()).join('|') + Object.values(s?.armies || {}).filter(a => a.owner === s.playerCivilizationId && a.order).map(a => a.id + a.order.targetId + a.order.stance).join('|'); if (prior && sig(prior) !== sig(state)) this.planBorn = performance.now(); }
+  planGrow() { if (!this.planBorn || !this.fxOn()) return 1; const u = (performance.now() - this.planBorn) / 750; if (u >= 1) { this.planBorn = 0; return 1; } return Math.max(.15, 1 - (1 - u) ** 3); }
   /** The scenes still running; positions follow the map as it moves. */
   drawShots(g) {
     if (!this.fxShots?.length) { this.shotsDrawn = undefined; return; }
@@ -437,7 +466,7 @@ export class MapView {
   animating(t) {
     if (this.vfx.active || this.fxQueue.length) return true;
     if (!this.fxOn()) return false;
-    return !!(this.fxShots?.length || this.fxFlows.length || this.fxRoutes.length || this.fxFlags.length || this.fxAirPatrols?.length || this.fxGuns?.length || this.selPos || this.fxSieges.length || ((this.fxBattles.length || this.fxWarfare.length) && t < this.battleUntil));
+    return !!(this.fxScenes?.length || this.fxAmbient?.length || this.fxShots?.length || this.fxFlows.length || this.fxRoutes.length || this.fxFlags.length || this.fxAirPatrols?.length || this.fxGuns?.length || this.selPos || this.fxSieges.length || ((this.fxBattles.length || this.fxWarfare.length) && t < this.battleUntil));
   }
   /** The effects layer, in the same screen space as the map's labels and armies. */
   drawFx(dt, t) {
@@ -480,6 +509,8 @@ export class MapView {
     }
     else if (this.fxGuns?.length) drawAirDefence(g, this.fxGuns, [], 0, { motion: false });
     for(const flag of this.fxFlags)this.drawCityFlag(g,flag,on?t*.004:null);
+    if (on && this.fxAmbient?.length) drawAmbient(g, this.fxAmbient, t / 1000);
+    this.drawScenes(g);
     if (on) this.drawShots(g); else this.fxShots = [];
     // what each strike did, over the place it hit, the moment it hits
     const at = performance.now() / 1000, later = this.fxQueue.filter(q => q.at > at); if (later.length) this.fxQueue = this.fxQueue.filter(q => !(q.at > at));
@@ -905,7 +936,7 @@ export class MapView {
     if (this.selected) { const g = GEO.byId.get(this.selected); if (g) { for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.strokeStyle = '#f6e3a1'; ctx.lineWidth = 3 / s; ctx.stroke(g.path); ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1 / s; ctx.stroke(g.path); ctx.restore(); } } }
     // labels, armies and order arrows in screen space
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.hits = []; this.badges=[]; this.labelQueue=[];this.activeBattleMarkers=[];this.battleMarkers=[]; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.fxFlags=[]; this.fxAirPatrols = []; this.fxGuns = []; this.selPos = null;
+    this.hits = []; this.badges=[]; this.labelQueue=[];this.activeBattleMarkers=[];this.battleMarkers=[]; this.fxFlows = []; this.fxAmbient = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.fxFlags=[]; this.fxAirPatrols = []; this.fxGuns = []; this.selPos = null;
     const politicalOverview=this.mode==='political'&&this.cam.z<CITY_DOT_ZOOM&&!this.isTargeting?.();
     this.frontMarks = [];
     if(!politicalOverview){
@@ -1092,7 +1123,7 @@ export class MapView {
       this.fxBattles.push({ tid, x, y: y - h * 0.1, era: (o && st.civilizations[o]?.eraId) || this.era() });
       if ((st.cities[tid]?.buildings || []).includes('shield_generator')) this.fxShields.push({ x, y: y - h * 0.3 });
       ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.fillStyle = '#ff6b5b';
-      ctx.strokeText('⚔', x, y - h / 2 - 4); ctx.fillText('⚔', x, y - h / 2 - 4);
+      drawSwords(ctx, x, y - h / 2 - 8, 15, ctx.fillStyle, 'rgba(12,8,4,.8)');
     }
     // air wings based in cities
     for (const g of vis) {
@@ -1498,27 +1529,16 @@ export class MapView {
       const mid = segs.map(q => ({ x: (q.A.x + q.B.x) / 2, y: (q.A.y + q.B.y) / 2, nx: q.nx, ny: q.ny })).sort((p, q) => Math.hypot(p.x - cx, p.y - cy) - Math.hypot(q.x - cx, q.y - cy))[0];
       this.frontMarks.push({ v, x: mid.x, y: mid.y, nx: mid.nx, ny: mid.ny, color: look.color, sel });
     }
-    // where the armies will strike, and what the offensive is for
+    // what the front will do, as a staff would draw it (battle_plans.js)
+    const grow = this.planGrow(), at = tid => { const g = GEO.byId.get(tid); return g ? this.toScreenFlat(g.lx, g.ly) : null; };
     for (const m of this.frontMarks) {
-      const o = m.v.outlook, offensive = m.v.stance === 'advance' || m.v.stance === 'spearhead';
-      const goal = o.objectiveId ? GEO.byId.get(o.objectiveId) : null;
-      if (goal) { const p = this.toScreenFlat(goal.lx, goal.ly); this.bigArrow(ctx, m, p, (offensive ? 15 : 10) * zoom, offensive ? 'rgba(224,72,60,.42)' : 'rgba(240,199,90,.3)'); drawObjectiveMark(ctx, p.x, p.y, 9 * zoom, offensive ? '#ff5a45' : '#f0c75a'); }
-      if (offensive && o.war && o.plan) for (const [id, order] of o.plan.attacks) {
-        const a = st.armies[id], g = GEO.byId.get(order.targetId), h = a && GEO.byId.get(a.territoryId); if (!g || !h || a.order?.targetId === order.targetId) continue;
-        this.bigArrow(ctx, this.toScreenFlat(h.lx, h.ly), this.toScreenFlat(g.lx, g.ly), 7 * zoom, m.color);
-      }
+      const o = m.v.outlook, offensive = m.v.stance === 'advance' || m.v.stance === 'spearhead', goal = o.objectiveId ? at(o.objectiveId) : null;
+      if (goal) { drawThrust(ctx, { kind: offensive ? 'drive' : 'aim', from: m, to: goal, side: 1 }, { zoom, grow }); drawObjectiveMark(ctx, goal.x, goal.y, 9 * zoom, offensive ? '#ff5a45' : '#f0c75a'); }
+      const plan = frontArrows(st, m.v, at), order = { gather: 0, withdraw: 1, flank: 2, main: 3 };
+      for (const a of plan.sort((x, y) => order[x.kind] - order[y.kind])) { const pts = drawThrust(ctx, a, { zoom, grow, label: planLabel(a, plan.some(x => x.kind === 'flank' && x.tid === a.tid)) }); if (pts) this.fxFlows.push({ pts: [pts[2], pts[8], pts[14], pts.at(-3)].filter(Boolean), col: 'rgba(255,246,224,.8)', w: 1.6 }); }
+      m.plan = plan;
     }
     ctx.restore();
-  }
-  /** A tapering battle-plan arrow, slightly curved, as on a staff map. */
-  bigArrow(ctx, from, to, width, color) {
-    const dx = to.x - from.x, dy = to.y - from.y, len = Math.hypot(dx, dy); if (len < 14) return;
-    const ux = dx / len, uy = dy / len, px = -uy, py = ux, head = Math.min(len * 0.45, width * 2.2), bend = Math.min(26, len * 0.12);
-    const nx = to.x - ux * head, ny = to.y - uy * head, cx = (from.x + nx) / 2 + px * bend, cy = (from.y + ny) / 2 + py * bend, w0 = width * 0.35, w1 = width * 0.55;
-    ctx.beginPath(); ctx.moveTo(from.x + px * w0, from.y + py * w0); ctx.quadraticCurveTo(cx + px * w1, cy + py * w1, nx + px * w1, ny + py * w1);
-    ctx.lineTo(nx + px * width, ny + py * width); ctx.lineTo(to.x, to.y); ctx.lineTo(nx - px * width, ny - py * width); ctx.lineTo(nx - px * w1, ny - py * w1);
-    ctx.quadraticCurveTo(cx - px * w1, cy - py * w1, from.x - px * w0, from.y - py * w0); ctx.closePath();
-    ctx.fillStyle = color; ctx.strokeStyle = 'rgba(20,10,8,.7)'; ctx.lineWidth = 1.4; ctx.fill(); ctx.stroke();
   }
   /** What an order would do, written over each highlighted target. */
   drawTargetNotes(ctx) {
@@ -1794,6 +1814,7 @@ export class MapView {
         }
         if (x < -40 || x > this.CW + 40 || y < -40 || y > this.CH + 40) continue;
         jobs.push({ a, civ, x, y, g, n, label, fleet, ids: list.map(b => b.id) });
+        if (z >= CITY_MODEL_ZOOM && !marching && this.fxAmbient.length < 14) { const age = ERA_INDEX[civ.eraId] ?? 0, k = Math.max(.8, Math.min(1.6, w / 26)); if (fleet && (atSea || a.order)) this.fxAmbient.push({ kind: 'station', x, y: y + 2, k, age, seed: rndOf(a.id) }); else if (!fleet && !a.order && age <= 4 && !isAirGroup(a)) this.fxAmbient.push({ kind: 'camp', x: x + w * .72, y: y + w * .2, k: k * .8, age, seed: rndOf(a.id) }); }
       }
     }
     // far ones first, so nearer troops stand in front
@@ -1852,6 +1873,22 @@ export class MapView {
     drawSiteBase(ctx,{x,y,k,tier,kind});
     this.fxGuns.push({id:tid+work,x,y,k,tier,kind,reach:(tier?190:130)*k,enemies:this.gunFoes.get(owner),firedAt:pt?this.toScreenFlat(pt.x,pt.y):null});
   }
+  /** Every air and drone group of the player flies where its order sends it: over its base, its post, our troops or their city. */
+  addGroupPatrols(sites) {
+    const st = this.state, pid = st.playerCivilizationId, civ = st.civilizations[pid], e = ERA_INDEX[civ.eraId] ?? 0, plane = e >= 7 ? 'orbital' : e >= 6 ? 'jet' : 'prop';
+    const foes = new Set(Object.entries(st.diplomacy || {}).filter(([k, r]) => r.status === 'war' && k.split('|').includes(pid)).map(([k]) => k.split('|').find(x => x !== pid)));
+    for (const a of Object.values(st.armies)) {
+      if (a.owner !== pid || !isAirGroup(a)) continue;
+      const drone = isDroneGroup(a), mission = a.airOrder?.mission || (drone ? droneMissionOf(civ) : civ.airMission || 'superiority'), home = pointOf(a.territoryId); if (!home) continue;
+      const near = ids => ids.map(id => ({ id, p: pointOf(id) })).filter(x => x.p).map(x => ({ ...x, d: Math.hypot(wrapMapDeltaX(home.x, x.p.x), x.p.y - home.y) })).sort((x, y) => x.d - y.d)[0];
+      const reach = Math.max(20, ...Object.keys(a.units).map(u => UNIT_BY_ID[u]?.radius || 0));
+      let goal = mission === 'guard' && a.airOrder?.tid ? near([a.airOrder.tid]) : null;
+      if (mission === 'bombing' && foes.size) goal = near(Object.values(st.cities).filter(c => foes.has(st.territories[c.territoryId]?.owner) && !c.ruins && this.isVisible(c.territoryId)).map(c => c.territoryId));
+      if (mission === 'cas' && foes.size) goal = near(Object.values(st.armies).filter(x => x.owner === pid && !isAirGroup(x) && !isFleetA(x)).map(x => x.territoryId));
+      const spot = goal && goal.d <= reach ? goal : { id: a.territoryId, p: home }, p = this.toScreenFlat(spot.p.x, spot.p.y), n = Object.values(a.units).reduce((q, w) => q + w, 0);
+      sites.push({ id: 'g:' + a.id, tid: spot.id, x: p.x, y: p.y, priority: 3, kind: 'air', plane, side: 'player', group: true, drone, power: n * 5, civ, direction: 1, strike: false, unmanned: drone, color: '#cfe6ee', mission: mission === 'cas' && !foes.size ? 'superiority' : mission, superiority: false });
+    }
+  }
   /** Air cover over fronts: the player's own, and the enemy's where the player can see it. Labels for the player's
    *  sectors; the aircraft themselves fly on the effects layer (air_patrols.js), or as a quick pass if their art is missing. */
   drawFrontAirCover(ctx){
@@ -1866,14 +1903,15 @@ export class MapView {
         sites.push({id:f.id+':'+q.tid,tid:q.tid,x:p.x,y:p.y,priority:side==='player'?2:1,kind:'air',plane:kind,side,power:q.power,civ,direction:1,strike:false,unmanned:q.unmanned>0&&q.unmanned>=q.power*.5,color:q.superiority?'#a8d7dd':'#d4bb8f',mission:q.mission,superiority:q.superiority});
       }
     }
+    this.addGroupPatrols(sites);
     const vp={minX:0,minY:0,maxX:this.CW,maxY:this.CH},chosen=selectWarfareEffects(sites,vp,this.lodTier(),12);
     const sides=new Map();for(const q of chosen)sides.set(q.tid,(sides.get(q.tid)||new Set()).add(q.side));
     ctx.save();ctx.font='700 10px system-ui';ctx.textAlign='center';
     for(const q of chosen){
-      const img=flightSprite(q.civ,q.tid);
+      const img=q.drone?droneSprite():flightSprite(q.civ,q.tid);
       if(img)this.fxAirPatrols.push({id:q.id,tid:q.tid,x:q.x,y:q.y,img,power:q.power,mission:q.mission,kind:q.plane,side:q.side,owner:q.civ.id,contested:sides.get(q.tid).size>1});
       else if(q.side==='player')this.fxWarfare.push(q);
-      if(q.side==='player'){ctx.fillStyle=q.color;ctx.fillText(q.mission==='cas'?'CAS':q.superiority?'AIR+':'AIR',q.x,q.y-39);}
+      if(q.side==='player'&&!q.group){ctx.fillStyle=q.color;ctx.fillText(q.mission==='cas'?'CAS':q.superiority?'AIR+':'AIR',q.x,q.y-39);}
     }
     ctx.restore();
   }
@@ -1906,7 +1944,7 @@ export class MapView {
         ctx.beginPath(); ctx.arc(x,y,14,0,Math.PI*2); ctx.fillStyle=tip; ctx.fill(); ctx.strokeStyle='#17120d'; ctx.lineWidth=4; ctx.stroke();
         ctx.beginPath(); ctx.arc(x,y,14,-Math.PI/2,-Math.PI/2+Math.PI*2*share/100); ctx.strokeStyle=color; ctx.lineWidth=2.6; ctx.stroke();
         ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff'; ctx.font='800 13px "HOE Display", system-ui, sans-serif'; ctx.fillText(String(share),x,y+3);
-        ctx.font='700 8px system-ui'; ctx.fillText(e.naval ? '⚓' : '⚔',x,y-7);
+        if(e.naval){ctx.font='700 8px system-ui';ctx.fillText('⚓',x,y-7);}else drawSwords(ctx,x,y-7,8.5,'#fff','rgba(0,0,0,.35)');
         this.activeBattleMarkers.push({x,y,r:15,battleId:e.key});
         const cue=e.visualCues||{}, round=e.lastRound||{};
         const priority=tid===this.selected?10:5;
@@ -1936,7 +1974,7 @@ export class MapView {
     if (kind === 'naval' || kind === 'air' || kind === 'capture') this.vfx.spawnCampaignEvent(p.x,p.y,kind,vp,lod);
     else if (kind === 'build') { this.vfx.spawnPopup(p.x, p.y - 18, '✓', '#f5e6c4', vp); this.vfx.spawnDevelopment(p.x,p.y,vp,lod); }
     else if (kind === 'peace') this.vfx.spawnPopup(p.x, p.y - 18, '☮ Peace', '#bfe8c8', vp);
-    else if (kind === 'war') this.vfx.spawnPopup(p.x, p.y - 18, '⚔ War', '#ff8a7a', vp);
+    else if (kind === 'war') this.vfx.spawnPopup(p.x, p.y - 18, 'War', '#ff8a7a', vp);
     else if (['orbital_drop','turbolaser_barrage','ion_cannon','orbital_blockade'].includes(kind)) this.vfx.spawnFutureOperation(p.x,p.y,kind,vp,lod);
     else if (/orbital|kinetic/.test(kind)) this.vfx.spawnOrbitalStrike(p.x, p.y, vp, lod);
     else if (kind === 'shield') this.vfx.spawnHexShieldPulse(p.x, p.y, vp, lod);
@@ -1984,7 +2022,7 @@ export class MapView {
       ctx.fillStyle = '#1b1104';
       ctx.font = `900 ${heroic ? 11 : 10}px system-ui, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('⚔', x, y + 0.5);
+      drawSwords(ctx, x, y, heroic ? 14 : 12, '#2a1804', 'rgba(255,240,190,.35)');
       // Year sub-label when zoomed in
       if (z >= 2.8 && b.year) {
         ctx.font = '700 8px system-ui, sans-serif';
@@ -2088,9 +2126,20 @@ export class MapView {
     }
     for (const o of this.pending) if (o.type === 'army_move' && st.armies[o.armyId]) arrows.push({ army: st.armies[o.armyId], from: st.armies[o.armyId].territoryId, to: o.targetId, stance: o.stance });
     if (this.preview) arrows.push(this.preview);
+    // several armies on one target: the first is the main attack, the others come round its flanks
+    const zoom = Math.min(1.4, Math.max(.8, spriteZoomFactor(this.cam.z))), at = tid => { const g = GEO.byId.get(tid); return g ? this.toScreenFlat(g.lx, g.ly) : null; }, fronted = new Set((this.frontViews || []).flatMap(v => v.armies)), blows = [];
     for (const ar of arrows) {
+      if (!ar.army || ar.enemy || ar.stance !== 'attack' || isFleetA(ar.army) || isZone(ar.to)) continue;
+      const path = ar.path || this.routeOf(ar.army.owner, ar.from, ar.to, ar.stance, false), last = path.length > 1 ? path.at(-2) : ar.from; ar.last = last;
+      if (fronted.has(ar.army.id)) { ar.skip = true; continue; }
+      if (last !== ar.to) { blows.push({ id: ar.army.id, from: last, to: ar.to }); ar.blow = true; }
+    }
+    const many = thrusts(blows, at, id => Object.values(st.armies[id]?.units || {}).reduce((n, x) => n + x, 0));
+    for (const ar of arrows) {
+      if (ar.skip) continue;
       const fleet = ar.army && Object.keys(ar.army.units).length && Object.keys(ar.army.units).every(u => UNIT_BY_ID[u]?.naval);
-      const path = ar.path || (ar.army ? this.routeOf(ar.army.owner, ar.from, ar.to, ar.stance, fleet) : [ar.from, ar.to]);
+      let path = ar.path || (ar.army ? this.routeOf(ar.army.owner, ar.from, ar.to, ar.stance, fleet) : [ar.from, ar.to]);
+      if (ar.blow) path = path.slice(0, -1);
       const pts = (fleet?withCanals(path).map(pointOf).filter(Boolean):followRoads(path, pointOf)).map(g => this.toScreenFlat(g.x, g.y));   // land roads; fleet sea-zone route
       if (pts.length < 2) continue;
       const red = ar.stance === 'attack' || ar.stance === 'raid';
@@ -2103,12 +2152,15 @@ export class MapView {
       ctx.strokeStyle = 'rgba(10,8,6,.55)'; ctx.lineWidth = w + 3; trace(); ctx.stroke();
       ctx.strokeStyle = col; ctx.lineWidth = w; trace(); ctx.stroke(); ctx.setLineDash([]);
       this.fxFlows.push({ pts, col: ar.enemy ? 'rgba(255,190,180,.9)' : red ? '#ffd2c8' : '#dcecff', w: Math.max(1.4, w * 0.45) });   // marching toward the target (0.35)
+      if (ar.blow) continue;
       const b = pts[pts.length - 1], a2 = pts[pts.length - 2];
       const ang = Math.atan2(b.y - a2.y, b.x - a2.x), L = ar.enemy ? 11 : 15;
       ctx.beginPath(); ctx.moveTo(b.x + 2 * Math.cos(ang), b.y + 2 * Math.sin(ang)); ctx.lineTo(b.x - L * Math.cos(ang - 0.5), b.y - L * Math.sin(ang - 0.5)); ctx.lineTo(b.x - L * Math.cos(ang + 0.5), b.y - L * Math.sin(ang + 0.5)); ctx.closePath();
       ctx.fillStyle = col; ctx.strokeStyle = 'rgba(10,8,6,.6)'; ctx.lineWidth = 1.5; ctx.fill(); ctx.stroke();
       if (ar.stance === 'raid' && !ar.enemy) { ctx.fillStyle = '#fff'; ctx.font = '700 9px system-ui'; ctx.textAlign = 'center'; ctx.fillText('RAID', (pts[0].x + b.x) / 2, (pts[0].y + b.y) / 2 - 6); }
     }
+    const grow = this.planGrow();
+    for (const a of many.sort((x, y) => Number(x.kind === 'main') - Number(y.kind === 'main'))) { const pts = drawThrust(ctx, a, { zoom, grow, label: planLabel(a, many.some(x => x.kind === 'flank' && x.tid === a.tid)) }); if (pts) this.fxFlows.push({ pts: [pts[2], pts[8], pts[14], pts.at(-3)].filter(Boolean), col: 'rgba(255,246,224,.8)', w: 1.6 }); }
   }
 }
 

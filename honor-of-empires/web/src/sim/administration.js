@@ -258,6 +258,12 @@ function endRevolt(state, t) {
   delete t.revoltRisk;
 }
 
+/** A political rising: rebels take the field in a province at once and do not go home merely because the realm is calm. */
+export function startRising(state, civ, tid, cause, say) {
+  const t = state.territories[tid]; if (!t || t.owner !== civ.id || t.revolt) return false;
+  t.revolt = { civId: civ.id, since: state.turn || 0, turns: 0, progress: 0, idle: 0, local: false, rising: true, causes: [cause] }; delete t.revoltRisk; t.revolt.strength = rebelStrength(t); raiseRebelArmy(state, civ, t); civ.lastRevolt = state.turn || 0;
+  say?.({ kind: 'stability', text: `${t.revolt.strength} units of rebels rise in ${state.cities[tid]?.name || terr(tid)?.name} over ${cause}. Send an army to put them down.`, civIds: [civ.id], territoryId: tid, importance: 3 }); return true;
+}
 export const REBEL_UNIT = ['warriors', 'spearmen', 'swordsmen', 'men_at_arms', 'musketeers', 'rifle_division', 'mech_infantry', 'powered_armour'];
 
 function ensureRebelFaction(state, civ, seed) {
@@ -309,7 +315,7 @@ export function unrestTurn(state, { say, relation, declareWar, spawnArmy } = {})
     for (const t of owned) {
       if (!t.revolt) continue;
       const name = state.cities[t.id]?.name ?? terr(t.id)?.name ?? t.id;
-      if (stab - (t.revolt.local ? localRevoltPressure(state, t, civ) : 0) >= (t.revolt.local ? REBELS.localThreshold+5 : REBELS.endAbove)) { endRevolt(state, t); if (mine) say?.({ kind: 'stability', text: `With order restored at home, the rebels of ${name} lay down their arms.`, civIds: [id], territoryId: t.id, importance: 1 }); continue; }
+      if (!(t.revolt.rising && now - t.revolt.since < 5) && stab - (t.revolt.local ? localRevoltPressure(state, t, civ) : 0) >= (t.revolt.local ? REBELS.localThreshold+5 : REBELS.endAbove)) { endRevolt(state, t); if (mine) say?.({ kind: 'stability', text: `With order restored at home, the rebels of ${name} lay down their arms.`, civIds: [id], territoryId: t.id, importance: 1 }); continue; }
       const troops = troopsIn(state, t);
       if (t.revolt.armyId && (!state.armies[t.revolt.armyId]||!unitCount(state.armies[t.revolt.armyId].units))) { endRevolt(state,t); if(mine)say?.({kind:'stability',text:`The rebel force in ${name} has been defeated.`,civIds:[id],territoryId:t.id,importance:1}); continue; }
       t.revolt.strength = rebelStrength(t);
