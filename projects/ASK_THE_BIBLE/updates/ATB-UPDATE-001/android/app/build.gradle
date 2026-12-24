@@ -1,0 +1,57 @@
+plugins { id 'com.android.application' }
+def live = providers.gradleProperty('atbProductionAds').orElse('false').get() == 'true'
+def appId = providers.gradleProperty('atbAdAppId').orElse('').get()
+def unitId = providers.gradleProperty('atbAdUnitId').orElse('').get()
+def releaseCode = providers.gradleProperty('atbVersionCode').orElse('9').get().toInteger()
+if (live && (releaseCode <= 6 || !(appId ==~ /ca-app-pub-\d{16}~\d{10}/) || !(unitId ==~ /ca-app-pub-\d{16}\/\d{10}/))) {
+    throw new GradleException('Production requires verified AdMob IDs and a new versionCode.')
+}
+android {
+    namespace 'com.genesisentertainment.askthebible'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.genesisentertainment.askthebible'
+        minSdk 24
+        targetSdk 36
+        versionCode releaseCode
+        versionName '1.1.4'
+        manifestPlaceholders = [adAppId: 'ca-app-pub-3940256099942544~3347511713']
+        buildConfigField 'String', 'BANNER_UNIT', '"ca-app-pub-3940256099942544/6300978111"'
+    }
+    buildFeatures { buildConfig true }
+    buildTypes {
+        debug { }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (live) {
+                manifestPlaceholders = [adAppId: appId]
+                buildConfigField 'String', 'BANNER_UNIT', '"' + unitId + '"'
+            }
+        }
+    }
+    buildTypes {
+        qa {
+            initWith release
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
+            manifestPlaceholders = [adAppId: 'ca-app-pub-3940256099942544~3347511713']
+            buildConfigField 'String', 'BANNER_UNIT', '"ca-app-pub-3940256099942544/6300978111"'
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation 'com.google.android.gms:play-services-ads:25.4.0'
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+}
+tasks.named('preBuild').configure {
+    doFirst {
+        if (live && file('src/main/assets/QA_ONLY.txt').exists()) throw new GradleException('Production requires original AAB assets, not QA assets.')
+        if (!file('src/main/assets/index.html').isFile() || !file('src/main/res/mipmap-mdpi/ic_launcher.png').isFile()) {
+            throw new GradleException('Recover and verify the release assets using prepare_release.py before building.')
+        }
+    }
+}
