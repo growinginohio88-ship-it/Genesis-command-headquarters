@@ -141,22 +141,29 @@ def gate_kind(gp, minimum, margin):
 
 
 def calibrate(gp, y):
+    """Full sweep; final operating point is selected by the specialist
+    stage via pinned decision_engine.calibrate_gate_rows rejection-limits
+    logic (joint species+gate metrics), not here. No hard fallback:
+    organism_pass is capped by raw accuracy, so a strictest fallback
+    only throttles coverage. Provisional minimum/margin = highest
+    organism_pass setting, for standalone use only."""
     organism = y < 2
-    best = None
+    animal = y == 2
+    sweep = []
     for minimum in [x / 100 for x in range(95, 49, -5)]:
         for margin in (0.20, 0.25, 0.30):
             gk = gate_kind(gp, minimum, margin)
-            organism_pass = float((gk[organism] == y[organism]).mean()) if organism.any() else 1.0
-            if organism_pass < 0.98:
-                continue
-            cand = (minimum, margin, organism_pass)
-            if best is None or cand[:2] > best[:2]:
-                best = cand
-    if best is None:
-        return {"minimum": 0.95, "margin": 0.30, "organism_pass": None,
-                "selection": "strictest_fallback_FAILS_98pct_criterion"}
-    return {"minimum": best[0], "margin": best[1], "organism_pass": best[2],
-            "selection": "organism_pass"}
+            sweep.append({
+                "minimum": minimum, "margin": margin,
+                "organism_pass": float((gk[organism] == y[organism]).mean()) if organism.any() else 1.0,
+                "animal_pass": float((gk[animal] == 2).mean()) if animal.any() else None,
+                "animal_as_plant_rate": float((gk[animal] == 0).mean()) if animal.any() else None,
+            })
+    best = max(sweep, key=lambda r: (r["organism_pass"], r["minimum"], r["margin"]))
+    return {"minimum": best["minimum"], "margin": best["margin"],
+            "organism_pass": best["organism_pass"],
+            "selection": "provisional_highest_organism_pass_pending_specialist_rejection_limits",
+            "sweep": sweep}
 
 
 def main():
@@ -224,6 +231,7 @@ def main():
     report["criteria"] = {
         "val_accuracy_at_least_0.965": report.get("val", {}).get("accuracy", 0) >= 0.965,
         "organism_pass_at_least_0.98": (report.get("calibration", {}).get("organism_pass") or 0) >= 0.98,
+        "organism_pass_ceiling_note": "organism_pass is capped by raw organism accuracy; final operating point selected by specialist stage under rejection limits",
     }
     a.out.mkdir(parents=True, exist_ok=True)
     np.savez(a.out / "gate_head.npz", W=W4, b=b4,

@@ -320,6 +320,33 @@ def main():
     def exact(ds):
         x,pp,gp,actual,hz=ds
         return combine([scored(x[i:i+512],pp[i:i+512],gp[i:i+512],actual[i:i+512],np.full(len(actual[i:i+512]),"target"),hz[i:i+512]) for i in range(0,len(actual),512)])
+    # Joint gate calibration on historical validation via pinned logic:
+    # highest organism_pass subject to rejection limits (nonplant FA
+    # <=0.01, unsupported FA <=0.10); strictest only if nothing meets
+    # rejection. Replaces the gate trainer provisional operating point.
+    gate_calibration=None
+    if gate_head is not None:
+        j,x,g=data["val"];pp_chunks=[];gp_chunks=[]
+        for start in range(0,len(j),512):
+            q=x[start:start+512]
+            pp_chunks.append(softmax(((q-sm)/ss)@sw.T+sb))
+            gp_chunks.append(gate_probs(q,None))
+        pp_val=np.concatenate(pp_chunks);gp_val=np.concatenate(gp_chunks)
+        def _ints(vals):
+            m={v:i for i,v in enumerate(sorted(set(vals)))}
+            return np.array([m[v] for v in vals],dtype=np.int64)
+        genus_of=_ints([c.get("genus") or c["name"].split()[0] for c in C])
+        family_of=_ints([c.get("family") or "" for c in C])
+        class_kingdom=np.where(plant,0,1).astype(np.int64)
+        row_kingdom=np.array([2 if roles[i]=="nonplant" else
+                              0 if (R[i].get("kingdom") or "").lower() in ("plantae","plants") else 1
+                              for i in j],dtype=np.int64)
+        thresholds={k[10:]:float(v) for k,v in props.items() if k.startswith("threshold.")}
+        gate_calibration=de.calibrate_gate_rows(
+            gp_val,pp_val,y[j],n,genus_of,family_of,class_kingdom,row_kingdom,
+            roles[j],thresholds,max_unknown_fa=0.10,max_nonplant_fa=0.01)
+        gate_min=float(gate_calibration["minimum"]);gate_margin=float(gate_calibration["margin"])
+        print("gate calibration (pinned rejection-limits logic):",gate_calibration,flush=True)
     val=combine([hist("val"),exact(val_new)]);actual,role,hz,top,old,pred,score=val[:7]
     def select_thresholds(eligible):
         ts=np.full(K,np.inf,dtype=np.float32)
@@ -408,7 +435,7 @@ def main():
     report.update(architecture="768-96-ReLU-compact-head",pr026h=dict(
         corroboration_delta=delta,genus_absent_species=policy["corroboration"]["genus_absent_species"],
         gate_source=policy["gate"]["source"],gate_head_sha256=policy["gate"]["gate_head_sha256"],
-        gate_minimum=gate_min,gate_margin=gate_margin,
+        gate_minimum=gate_min,gate_margin=gate_margin,gate_calibration=gate_calibration,
         embedding_noise_augmentation_sd=0.05,rejection_rates=rejection_rates,
         holdout_supplied=bool(a.holdout),holdout_opened=bool(a.holdout and a.evaluate_holdout),
         gate_report=gate_report_embedded,base_photo_audit=audit_embedded,policy=policy),train_only_hard_negative_mining=dict(hard_counts),prior_candidate_sha256=prev_report["frozen_candidate_sha256"],historical_regression_screen_passed=historical,previous_holdout_regression_screen_passed=prospective_pass,passed_historical_screen=False,passed_prospective_screen=False,requires_fresh_independent_holdout=True)
