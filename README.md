@@ -8,17 +8,17 @@ This repository is the shared working source of truth for Genesis Entertainment 
 
 | Product | Working location | Status |
 | --- | --- | --- |
-| Honor of Empires | [Live source](honor-of-empires/), [project records](projects/HONOR_OF_EMPIRES/) | Canonical Beta source on main; latest verified APK and exact source backup indexed |
+| Honor of Empires | [Alpha 1.1 master](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/tree/hoe/alpha-1.1-master/honor-of-empires) | Current alpha; older main is recovery only |
 | Harvest Ready | [Project](projects/HARVEST_READY/), [status](PROJECT_STATUS/HARVEST_READY.md) | Latest successful debug APK and unsigned AAB backed up; device/Play gates separate |
 | Ask the Bible | [Main baseline](projects/ASK_THE_BIBLE/), [current update branch](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/tree/atb-update-001) | 1.1.4 QA candidate; draft PR #184; no native release certification |
-| Retail Baron | [Unity project](projects/RETAIL_BARON/) | Main Unity source; incoming art in the designated Drive; Unity/device gates open |
+| Retail Baron | [Canonical Unity repository](https://github.com/growinginohio88-ship-it/retail-baron-unity/tree/main) | 2.9.1/code 20; HQ copy superseded; phone gate open |
 | Plant Recon | [Current research source](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/tree/plant-recon/gf-003-research/projects/PLANT_RECON) | Full North American roster required; continental inventory begun, recognition unvalidated |
 | The California Trail: 1849 | [Main baseline](The-California-Trail-1849/), [frontier integration branch](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/tree/p-integ-01-frontier-art) | v0.8 draft integration; asset gate pending |
 | Gold Baron | [Concept](Gold-Baron/) | Future project, not in production |
 | Genesis Command | [Desktop v0.1 branch](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/tree/genesis-command/desktop-v0.1) | Successful Windows installer candidate; PR #193 open |
 | Genesis Entertainment | [Studio records](projects/GENESIS_ENTERTAINMENT/) | Studio and website records |
 
-The canonical working repository is this Headquarters monorepo. Honor of Empires remains in its existing live directory so that existing build workflows and collaborators are not disrupted. The project directories contain the other products and their records.
+Headquarters is the project registry and working repository for projects listed in the current index, except Retail Baron which uses its dedicated Unity repository. Honor of Empires remains in its existing live directory so that existing build workflows and collaborators are not disrupted. The project directories contain the other products and their records.
 
 - `work-orders/` — engineering and art work orders.
 - `tests/` — automated acceptance and integrity tests.
@@ -44,7 +44,7 @@ Start with:
 5. Keep large binary masters and packaged releases out of ordinary source history when practical; use Git LFS or GitHub Releases where available.
 6. Use only the CEO-designated single Google Drive for active master and current beta packages, assets, and backup files. Follow the private Drive `00_START_HERE.md` and the [current Headquarters index](PROJECT_STATUS/HQ_CURRENT_INDEX.md). Retired accounts are recovery-only. ChatGPT Library is temporary staging. Verify backup integrity and working source before deleting redundant files.
 7. Master review precedes release builds; only approved release gates establish production readiness. Keep signing keys and secrets outside GitHub.
-8. The separate Retail Baron repository is retained for historical recovery; new working changes belong in Headquarters. Do not remove branches or repositories until unique source history has been reconciled.
+8. Retail Baron active source is the dedicated Unity repository main. The HQ Retail Baron snapshot is superseded and must not be used for development or builds. Do not remove branches or repositories until unique source history has been reconciled.
 
 ## Visibility
 
