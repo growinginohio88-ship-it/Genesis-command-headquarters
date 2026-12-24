@@ -341,7 +341,11 @@ def main():
         row_kingdom=np.array([2 if roles[i]=="nonplant" else
                               0 if (R[i].get("kingdom") or "").lower() in ("plantae","plants") else 1
                               for i in j],dtype=np.int64)
-        thresholds={k[10:]:float(v) for k,v in props.items() if k.startswith("threshold.")}
+        thresholds={}
+        for k,v in props.items():
+            if k.startswith("threshold."):
+                try: thresholds[k[10:]]=float(v)
+                except ValueError: pass  # e.g. threshold.evidence summary string
         gate_calibration=de.calibrate_gate_rows(
             gp_val,pp_val,y[j],n,genus_of,family_of,class_kingdom,row_kingdom,
             roles[j],thresholds,max_unknown_fa=0.10,max_nonplant_fa=0.01)
