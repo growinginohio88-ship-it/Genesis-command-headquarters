@@ -141,25 +141,38 @@ def main():
         safe=i is not None and i in target_catalog and not risky_name(name) and (i>=n+2 or (not hazard[i] and plant[i]))
         coverage.append(dict(requested=name,class_index=i,catalog_id=target_catalog.get(i),status=status,eligible_for_fit=bool(safe),collected=item["collected"]))
         if safe:new_names[i]=name
-    # Family for corroboration: exact classes from classes.csv; virtual
-    # species via catalog parent chain when the schema allows it.
-    family_of_class=np.array([c.get("family","") for c in C])
-    target_family={}
+    # Family for corroboration via catalog parent chain. classes.csv has
+    # no family column; taxon names live in taxon_name, so resolve rank
+    # from taxon and accepted name from taxon_name, schema-agnostically.
+    family_of_class=np.array([""]*n,dtype=object);target_family={}
     try:
         cols=[r[1] for r in con.execute("PRAGMA table_info(taxon)").fetchall()]
         parent_col=next((c for c in ("parent_id","parent_taxon_id","parent") if c in cols),None)
+        print("catalog taxon columns",cols,"parent_col",parent_col,flush=True)
+        def family_for(tid):
+            if not parent_col or tid is None:return ""
+            seen=set()
+            for _ in range(16):
+                if tid in seen:break
+                seen.add(tid)
+                row=con.execute(f"SELECT rank,{parent_col} FROM taxon WHERE taxon_id=?",(tid,)).fetchone()
+                if not row:break
+                if row[0]=="family":
+                    nm=con.execute("SELECT name FROM taxon_name WHERE taxon_id=? AND kind='accepted' LIMIT 1",(tid,)).fetchone()
+                    if nm is None:
+                        nm=con.execute("SELECT name FROM taxon_name WHERE taxon_id=? LIMIT 1",(tid,)).fetchone()
+                    return str(nm[0]) if nm else ""
+                if not row[1]:break
+                tid=str(row[1])
+            return ""
+        for i in range(n):
+            if mapped[i]:family_of_class[i]=family_for(labels[i][2][6:])
         for i,name in list(new_names.items()):
-            if i<n:
-                target_family[i]=str(family_of_class[i])
-            elif parent_col and i in target_catalog:
-                tid=target_catalog[i];fam=""
-                for _ in range(12):
-                    row=con.execute(f"SELECT rank,name,{parent_col} FROM taxon WHERE taxon_id=?",(tid,)).fetchone()
-                    if not row:break
-                    if row[0]=="family":fam=row[1];break
-                    if not row[2]:break
-                    tid=str(row[2])
-                target_family[i]=fam
+            fam=family_for(target_catalog.get(i))
+            if not fam and i<n:fam=str(family_of_class[i])
+            target_family[i]=fam
+        print("family coverage: base classes",int((family_of_class!="").sum()),"/",n,
+              "targets",{new_names[i]:target_family.get(i,"") for i in new_names},flush=True)
     except Exception as e:
         print("family lookup unavailable:",e,flush=True)
     con.close();db.unlink()
