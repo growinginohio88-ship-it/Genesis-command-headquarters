@@ -381,3 +381,8 @@ html body #game.imperial-prototype .sheet #sheet-b .acts.compact-bar>.tactic-gro
 html body #game.imperial-prototype .sheet #sheet-b .acts.compact-bar>.tactic-group>summary::after{content:"▾"}
 html body #game.imperial-prototype .sheet #sheet-b .acts.compact-bar>.tactic-group[open]{flex:1 1 100%}
 html body #game.imperial-prototype .sheet #sheet-b dl.kv dd img{vertical-align:middle;display:inline-block}
+@media (max-width:600px){
+ html body #game.imperial-prototype .sheet .sheet-h h3.longer{white-space:normal;overflow:visible;font-size:14px!important;line-height:1.15!important;text-align:center;text-wrap:balance}
+ html body #game.imperial-prototype .sheet #sheet-b .city-banner{height:124px;min-height:124px}
+ html body #game.imperial-prototype .sheet #sheet-b .city-banner .cb-content{padding-top:44px}
+}
