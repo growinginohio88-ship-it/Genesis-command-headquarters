@@ -1,9 +1,10 @@
+import { stateFlag, cultureFlag } from './state_flags.js';
 import { detailedCharge, clothFinish } from './phase101_art.js';
 import { NATIONAL_CARD_PATHS } from './national_card_manifest.js';
 import { rankDisplay, weaponArmorBadgesSvg } from './rank_badges.js';
 import { forgedPortraitFor, uniquePlateStyle } from './portrait_forge.js';
-import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
 export { forgedPortraitFor, uniquePlateStyle };
+import { isDroneUnit } from '../sim/warfare_24.js';
 import { rankInfo, EQUIP_TIERS } from '../sim/military_xp.js';
 /**
  * Honor of Empires — Visual Asset Resolver & Procedural Historical Flag Engine (Core Build 0.23).
@@ -17,9 +18,11 @@ import { rankInfo, EQUIP_TIERS } from '../sim/military_xp.js';
  *   - Nation/People selection cultural collage dossiers
  */
 import { ROSTER } from '../data/roster.js';
+import { TECH_BY_ID } from '../data/rules.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { WO020_UNIT_CARD_IDS, WO020_SHIP_CARD_IDS } from './unit_card_manifest.js';
 import { TECH_ICON_PATH_BY_ID, ANCIENT_FLAG_PATH_BY_ROSTER_ID, ANCIENT_EMBLEM_PATH_BY_ROSTER_ID } from '../data/art_asset_paths.js';
+import { LATER_FLAG_PATH_BY_NATION_ID, LATER_EMBLEM_PATH_BY_NATION_ID } from '../data/later_heraldry.js';
 
 const A = './src/assets/';
 
@@ -31,29 +34,19 @@ const WO_RUNTIME_UNIT_ART = Object.freeze({
   spearmen: 'cards/units/spearmen.webp',
   swordsmen: 'cards/units/hoe_iron_swordsman.webp',
   crossbowmen: 'cards/units/hoe_medieval_crossbowman.webp',
-  knights: 'cards/units/hoe_medieval_knight.webp',
   men_at_arms: 'cards/units/hoe_medieval_man_at_arms.webp',
   trebuchet: 'cards/units/hoe_medieval_trebuchet.webp',
-  cannon: 'cards/units/hoe_renaissance_cannon.webp',
   cuirassiers: 'cards/units/hoe_renaissance_cuirassier.webp',
-  musketeers: 'cards/units/hoe_renaissance_musketeer.webp',
   pike_and_shot: 'cards/units/hoe_renaissance_pike_and_shot.webp',
   artillery_corps: 'cards/units/hoe_industrial_artillery.webp',
   fighter_wing: 'cards/units/hoe_industrial_interceptor.webp',
   jet_fighter: 'cards/units/jet_fighter.webp',
   rifle_division: 'cards/units/hoe_industrial_rifle_division.webp',
-  armored_division: 'cards/units/hoe_industrial_tank.webp',
   drone_swarm: 'cards/units/hoe_modern_drone_swarm.webp',
-  main_battle_tank: 'cards/units/hoe_modern_mbt.webp',
   mech_infantry: 'cards/units/hoe_modern_mech_infantry.webp',
-  orbital_drop_support: 'cards/units/hoe_future_drop_pod.webp',
-  powered_armour: 'cards/units/hoe_future_exosuit.webp',
   hover_tank: 'cards/units/hoe_future_hover_tank.webp',
   assault_walker: 'cards/units/hoe_future_mech_walker.webp',
-  galley: 'cards/ships/hoe_bronze_galley.webp',
-  trireme: 'cards/ships/hoe_iron_trireme.webp',
   cog: 'cards/ships/hoe_medieval_cog.webp',
-  galleon: 'cards/ships/hoe_renaissance_galleon.webp',
   battleship: 'cards/ships/hoe_industrial_battleship.webp',
   missile_cruiser: 'cards/ships/hoe_modern_missile_cruiser.webp',
   void_dreadnought: 'cards/ships/hoe_future_void_dreadnought.webp',
@@ -74,6 +67,8 @@ const WO_RUNTIME_BUILDING_ART = Object.freeze({
   bio_vat_barracks: 'buildings/bio_vat_barracks.webp',
   fuel_depot: 'buildings/fuel_depot.webp',
   synthetic_fuel_plant: 'buildings/synthetic_fuel_plant.webp',
+  synthetic_oil_refinery: 'buildings/synthetic_oil_refinery.webp',
+  air_fuel_refinery: 'buildings/air_fuel_refinery.webp',
   strategic_reserve: 'buildings/strategic_reserve.webp',
   breeder_reactor: 'buildings/breeder_reactor.webp',
   helium_refinery: 'buildings/helium_refinery.webp',
@@ -200,6 +195,10 @@ export function flagSvg(entity, size = 'sm') {
 
   const flagText = entity.customBanner ? (entity.flagDescription||'') : node?.flag || evolvedRoster?.flag || entity.flag || entity.flagDescription || roster?.flag || '';
   const name = entity.displayName || entity.name || roster?.name || 'Realm';
+  const paintedFlag = !entity.customBanner && LATER_FLAG_PATH_BY_NATION_ID[String(roster?.id || (!node && entity.rosterId) || '').toLowerCase()];
+  if (paintedFlag) return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true"><image href="${A}${paintedFlag}" x="0" y="0" width="36" height="24" preserveAspectRatio="xMidYMid slice"/><rect x=".4" y=".4" width="35.2" height="23.2" fill="none" stroke="#c4a76e" stroke-width=".55"/></svg></span>`;
+  const real = !entity.customBanner && !node && (stateFlag(entity.historicalRealmId || entity.id) || stateFlag(roster?.id || entity.rosterId) || (!roster && !entity.flagDescription && !entity.flag && (entity.proceduralRealm || entity.historicalRealmId || /^realm_/.test(entity.id)) ? cultureFlag(entity, hashStr(name)) : ''));
+  if (real) return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true">${real}${clothFinish(hashStr(name))}<rect x=".4" y=".4" width="35.2" height="23.2" fill="none" stroke="#cbb78b" stroke-width=".8"/></svg></span>`;
   const historical = !entity.customBanner && phase6Flag(String(roster?.id || (!node&&entity.rosterId) || '').toLowerCase());
   if(historical) return '<span class="hoe-flag '+size+'" title="'+name.replace(/"/g,'&quot;')+'"><svg viewBox="0 0 36 24" aria-hidden="true">'+historical+clothFinish(hashStr(roster?.id||name))+'<rect x=".4" y=".4" width="35.2" height="23.2" fill="none" stroke="#cbb78b" stroke-width=".8"/></svg></span>';
   const seed = hashStr(name + '|' + flagText);
@@ -242,7 +241,7 @@ export function flagSvg(entity, size = 'sm') {
     charge = `<g fill="${fg}" stroke="rgba(0,0,0,.3)" stroke-width=".4"><path d="M18 5.2 L19.8 7.5 L27.5 8.5 L24 12.2 L20.4 12.4 L22.2 18.2 L18 16.2 L13.8 18.2 L15.6 12.4 L12 12.2 L8.5 8.5 L16.2 7.5 Z"/></g>`;
   } else if (/crescent|ottoman|islam|caliph|mamluk|tunis|alger|pakistan|turk/.test(f)) {
     charge = `<g fill="${fg}"><path d="M19.5 6.5 A5.8 5.8 0 1 0 19.5 17.5 A4.4 4.4 0 1 1 19.5 6.5 Z"/><polygon points="23,9.5 23.8,11.3 25.8,11.3 24.2,12.4 24.8,14.2 23,13.1 21.2,14.2 21.8,12.4 20.2,11.3 22.2,11.3"/></g>`;
-  } else if (/dragon|qing|ming|china|chinese|han|tang|song|wales|welsh/.test(f)) {
+  } else if (/dragon|\bqing\b|\bming\b|china|chinese|\bhan\b|\btang\b|\bsong\b|wales|welsh/.test(f)) {
     charge = `<g fill="none" stroke="${fg}" stroke-width="2.1" stroke-linecap="round"><path d="M10 15 C12 8, 17 8, 18 12 C19 16, 24 15, 26 9"/><circle cx="25.5" cy="8.5" r="1.6" fill="${fg}" stroke="none"/><circle cx="13" cy="9" r="1.1" fill="${acc}" stroke="none"/></g>`;
   } else if (/fleur|france|french|bourbon|frank/.test(f)) {
     charge = `<g fill="${fg}"><path d="M18 5 C19.5 8,19.5 11,18 14 C16.5 11,16.5 8,18 5 Z M14 11 C12 9,11 11,13 13.5 L16 14 L15.5 11.5 Z M22 11 C24 9,25 11,23 13.5 L20 14 L20.5 11.5 Z"/><rect x="13.5" y="14" width="9" height="1.6" rx=".7"/><path d="M18 15.6 L19.6 18.8 L18 18 L16.4 18.8 Z"/></g>`;
@@ -283,11 +282,21 @@ export function ancientEmblemArt(entity) {
   return path ? `${A}${path}` : '';
 }
 
-/** Ancient roster shield emblem artwork; non-Ancient nations keep their procedural identity treatment. */
+/** Painted shield of any nation that has one, of its own age. */
+export function nationEmblemArt(entity) {
+  if (!entity || entity.customBanner) return '';
+  const ancient = !entity.nodeId && ancientEmblemArt(entity); if (ancient) return ancient;
+  const node = entity.nodeId ? TRANSFORMATION_BY_ID[entity.nodeId] : null;
+  const roster = node ? ROSTER_BY_NAME.get(node.name.toLowerCase()) || ROSTER_BY_ID.get(node.id) : ROSTER_BY_ID.get(entity.rosterId) || ROSTER_BY_ID.get(entity.id) || ROSTER_BY_NAME.get((entity.displayName || entity.name || '').toLowerCase());
+  const id = String(roster?.id || (!node && entity.rosterId) || '').toLowerCase();
+  const path = LATER_EMBLEM_PATH_BY_NATION_ID[id] || (roster && ANCIENT_EMBLEM_PATH_BY_ROSTER_ID[roster.rosterId]);
+  return path ? `${A}${path}` : '';
+}
+
+/** Shield emblem artwork; nations without a painted shield keep their procedural identity treatment. */
 export function emblemSvg(entity, size = 'sm') {
   if (!entity) return '';
-  const rosterId = entity.rosterId || (entity.id ? String(entity.id).toUpperCase() : '');
-  const fullPath = ancientEmblemArt(entity);
+  const fullPath = nationEmblemArt(entity);
   if (!fullPath) return '';
   const path = fullPath.replace(A, '');
   const dimensions = size === 'lg' ? 34 : size === 'md' ? 28 : 22;
@@ -306,6 +315,10 @@ export function portraitArt(gp, civ) {
 const UNIT_CARDS = new Set(["aa_battery", "anti_tank_battalion", "artillery_corps", "assault_walker", "atgm_team", "attack_helicopter", "catapult", "cavalry_division", "chariots", "composite_archers", "crossbowmen", "cuirassiers", "dragoons", "drone_swarm", "engineer_battalion", "field_surgeons", "fighter_wing", "horsemen", "hover_tank", "levy", "longbowmen", "machine_gun_company", "mech_infantry", "medical_corps", "men_at_arms", "militia", "motorised_infantry", "nanite_medics", "orbital_battlestation", "pike_and_shot", "pikemen", "plasma_artillery", "point_defense", "railgun_at", "recon_battalion", "rifle_division", "sam_battery", "shield_projector", "siege_engineers", "sp_artillery", "spearmen", "special_forces", "starfighter_wing", "strategic_bomber", "swordsmen", "trebuchet", "warriors"]);
 const SHIP_CARDS = new Set(["battleship", "cog", "laser_frigate", "missile_cruiser", "railgun_cruiser", "submarine", "void_dreadnought"]);
 export function shipCardArt(unit) {
+  if (unit?.id==='troopship_convoy') return `${A}cards/ships/troopship_convoy.webp`;
+  // WO-020 is the later dedicated card delivery. Both naval and recruitment
+  // routes must select the same card, before any earlier archetype override.
+  if (WO020_SHIP_CARD_IDS.has(unit?.id)) return `${A}cards/ships/${unit.id}.webp`;
   const direct = WO_RUNTIME_UNIT_ART[unit?.id];
   if (direct) return `${A}${direct}`;
   if (SHIP_CARDS.has(unit?.id)) return `${A}cards/ships/${unit.id}.webp`;
@@ -313,7 +326,7 @@ export function shipCardArt(unit) {
   const era = (unit?.era || '').toLowerCase();
   if (/void|orbital|plasma|star|grav|aether|antimatter|battlecruiser_f|solar/.test(id) || era === 'future') return `${A}ships/void_cruiser.webp`;
   if (/carrier|amphib|supercarrier/.test(id)) return `${A}ships/carrier.webp`;
-  if (/sub|u_boat|boomer|undersea/.test(id)) return `${A}ships/submarine.webp`;
+  if (/sub|u_boat|boomer|undersea/.test(id)) return `${A}cards/ships/nuclear_sub.webp`;
   if (/stealth|aegis|missile|modern|corvette|littoral|destroyer_m/.test(id) || era === 'modern') return `${A}ships/destroyer.webp`;
   if (/dreadnought|battleship|battlecruiser|cruiser|destroyer/.test(id)) return `${A}ships/dreadnought.webp`;
   if (/ironclad|monitor|steam|gunboat/.test(id) || era === 'industrial') return `${A}ships/ironclad.webp`;
@@ -332,10 +345,14 @@ export function unitCardArt(unit, civ, uniqueUnit) {
   }
   if(unit?.id==='med_pod_dropship')return `${A}cards/units/med_pod_dropship.webp`;
   if(unit?.id==='troopship_convoy')return `${A}cards/ships/troopship_convoy.webp`;
-  if (unit && WO_RUNTIME_UNIT_ART[unit.id]) return `${A}${WO_RUNTIME_UNIT_ART[unit.id]}`;
   if (!unit) return `${A}units/legionary.webp`;
-  if (WO020_UNIT_CARD_IDS.has(unit.id) || UNIT_CARDS.has(unit.id)) return `${A}cards/units/${unit.id}.webp`;
-  if (WO020_SHIP_CARD_IDS.has(unit.id) || SHIP_CARDS.has(unit.id)) return `${A}cards/ships/${unit.id}.webp`;
+  // National cards above remain first. Prefer later dedicated WO-020 art
+  // over the earlier WO-002/004/005/006 assignments for the same unit.
+  if (WO020_UNIT_CARD_IDS.has(unit.id)) return `${A}cards/units/${unit.id}.webp`;
+  if (WO020_SHIP_CARD_IDS.has(unit.id)) return `${A}cards/ships/${unit.id}.webp`;
+  if (WO_RUNTIME_UNIT_ART[unit.id]) return `${A}${WO_RUNTIME_UNIT_ART[unit.id]}`;
+  if (UNIT_CARDS.has(unit.id)) return `${A}cards/units/${unit.id}.webp`;
+  if (SHIP_CARDS.has(unit.id)) return `${A}cards/ships/${unit.id}.webp`;
   if (unit.naval) return shipCardArt(unit);
   const id = (unit.id || '').toLowerCase();
   const era = (unit.era || '').toLowerCase();
@@ -357,7 +374,7 @@ export function unitCardArt(unit, civ, uniqueUnit) {
 
   // Future / orbital / strider / drone overrides
   if (/drone|ucav/.test(id)) return `${A}units/drone.webp`;
-  if (/drop|orbital_troop|orbital_drop/.test(id)) return `${A}units/drop_pod.webp`;
+  if (/drop|orbital_troop|orbital_drop/.test(id)) return `${A}cards/units/orbital_drop_support.webp`;
   if (/walker|strider|mech|titan/.test(id)) return `${A}units/siege_strider.webp`;
   if (/hover|grav/.test(id)) return `${A}units/grav_tank.webp`;
   if (unit.air && (era === 'future' || /starfighter|orbital|plasma|exo/.test(id))) return `${A}units/exo_fighter.webp`;
@@ -483,9 +500,17 @@ export function getMapShipImage(src, onLoad) {
 /* ── Technology Square Icons ── */
 export function techSquareArt(tech) {
   if (!tech) return `${A}tech/aqueduct.webp`;
-  // Tier II/III nodes reuse their technology's icon; doctrines reuse the icon of the technology that opens them.
-  const directIcon = TECH_ICON_PATH_BY_ID[String(tech.tierOf || tech.iconOf || tech.id || '').toLowerCase()];
-  if (directIcon) return `${A}${directIcon}`;
+  // The delivered icon library contains dedicated artwork for every active
+  // technology, including Tier II/III and doctrines. The earlier shared-icon
+  // rule bypassed 368 delivered images. Only unknown/compatibility nodes use
+  // their parent icon or the generic fallback.
+  const id = String(tech.id || '').toLowerCase();
+  const exact = TECH_ICON_PATH_BY_ID[id];
+  if (exact) return `${A}${exact}`;
+  const canonical = TECH_BY_ID[id];
+  const parent = TECH_ICON_PATH_BY_ID[String(canonical?.tierOf || canonical?.iconOf || tech.tierOf || tech.iconOf || '').toLowerCase()];
+  if (canonical && parent) return `${A}${parent.slice(0,parent.lastIndexOf('/')+1)}HOE_ICON_TECH_${id.toUpperCase()}_01.webp`;
+  if (parent) return `${A}${parent}`;
   return techSquareArtFallback(tech);
 }
 
@@ -626,22 +651,8 @@ const PEOPLE_DOSSIERS = {
 };
 
 export function peoplePreviewImages(peopleName) { return [...(PEOPLE_DOSSIERS[peopleName]?.imgs||[])]; }
-export function peopleCollageHtml(peopleName) {
-  const d = PEOPLE_DOSSIERS[peopleName];
-  if (!d) return '';
-  return `<div class="cult-collage">
-    <div class="cc-strip">
-      <div class="cc-frame main"><img src="${d.imgs[0]}" alt=""></div>
-      <div class="cc-frame"><img src="${d.imgs[1]}" alt=""></div>
-      <div class="cc-frame"><img src="${d.imgs[2]}" alt=""></div>
-    </div>
-    <div class="cc-meta">
-      <div class="cc-sub">${d.subtitle}</div>${(() => { const pil = CULTURAL_PILLARS[peopleName]; return pil ? `<div style="font-size:11px;line-height:1.35;margin:6px 0;padding:6px 8px;background:rgba(0,0,0,0.22);border-radius:6px;border-left:2px solid #d4af37"><div><b>Strength:</b> ${pil.strength}</div><div><b>Unique Build:</b> ${pil.uniqueBuild}</div><div><b>Cultural Uniques:</b> ${pil.uniqueUnits}</div></div>` : ''; })()}
-      <div class="cc-badges">${d.badges.map(b => `<span>${b}</span>`).join('')}</div>
-      <div class="cc-paths"><b>HISTORIC PATHS:</b> ${d.paths.join(' · ')}</div>
-    </div>
-  </div>`;
-}
+/** What is told about a founding people: { subtitle, imgs, paths, badges }. */
+export const peopleDossier = name => PEOPLE_DOSSIERS[name] || null;
 
 /* ── Core Build 0.24: Era, City & Army Visual Helpers ── */
 export function eraBannerArt(eraId) {
@@ -660,9 +671,14 @@ export function eraBannerArt(eraId) {
   }
 }
 
-export function cityBannerArt(city, territory, eraId = null) {
+const CITY_BANNER_CULTURES = new Set(['andean','arctic','austronesian_pacific','circumpolar','coastal','desert','east_asian','european','first_nations','greco_roman','mesoamerican','middle_eastern','mountain','nordic','plains','slavic','south_asian','steppe','sub_saharan','woodland']);
+const CITY_BANNER_ERAS = new Set(['ancient','bronze','iron','medieval','renaissance','industrial','modern','future']);
+export function cityBannerArt(city, territory, eraId = null, culture = null) {
+  // The Alpha 1.1 panorama library contains all 8 x 20 x 2 combinations.
+  // Older callers without an art culture retain their established fallback.
+  const era = eraId === 'world_wars' ? 'industrial' : eraId;
+  if (CITY_BANNER_ERAS.has(era) && CITY_BANNER_CULTURES.has(culture)) return `${A}city_banners/${era}_${culture}_${territory?.coastal?'coastal':'inland'}.webp`;
   // A modern or space-age city must not show an ancient granary or timber harbor.
-  // Reuse the established era paintings until dedicated city panoramas are reviewed.
   if (eraId && ['medieval','renaissance','industrial','world_wars','modern','future'].includes(eraId)) return eraBannerArt(eraId);
   if (city?.buildings?.includes('harbor') || city?.buildings?.includes('shipyard') || territory?.coastal) {
     return `${A}buildings/harbor.webp`;
@@ -696,7 +712,7 @@ export function armyUnitStripHtml(units, civ, unitById, uniqueFn, army = null, m
     const eqHtml = (eqW > 0 || eqA > 0)
       ? `<span class="au-eq">${weaponArmorBadgesSvg(eqW, eqA)}</span>`
       : '';
-    const xpHtml = `<span class="au-xp">${rankDisplay('troop',rk.rank+1,civ||{},u.naval?'navy':u.air?'air':'army')}</span>`;
+    const xpHtml = `<span class="au-xp">${rankDisplay('troop',rk.rank+1,civ||{},u.naval?'navy':u.air?isDroneUnit(u.id)?'drones':'air':'army')}</span>`;
     const maxMen = menPerUnitFn && !u.naval ? cnt * menPerUnitFn(uid) : null;
     const curMen = maxMen != null ? Math.round(maxMen * hp) : null;
     const menTxt = curMen != null ? `${curMen >= 1000 ? (curMen / 1000).toFixed(1) + 'k' : curMen}` : `×${cnt}`;
@@ -785,7 +801,7 @@ function phase6Flag(id){
  case 'nat_modern_210':return h('#216c45','#fff','#276491')+'<path d="M18 4L13 11H16L11 16H17V20H19V16H25L20 11H23Z" fill="#216c45" stroke="#fff" stroke-width=".4"/>';
  case 'nat_modern_181':return h('#fff','#174794','#c72b36');
  case 'nat_modern_182':return jack;
- case 'nat_industrial_152':return field('#17346b')+'<g transform="scale(.5)">'+jack+'</g>';
+ case 'nat_industrial_152':return jack;
  case 'nat_modern_184':return field('#ba1832')+rect(10,0,6,24,'#fff')+rect(0,9,36,6,'#fff')+rect(11.5,0,3,24,'#20366e')+rect(0,10.5,36,3,'#20366e');
  case 'nat_modern_185':case 'nat_industrial_155':return cross('#fff','#17468b');
  case 'nat_modern_186':return v('#c8102e','#fff','#c8102e');

@@ -15,6 +15,9 @@ export function platformClassOf(unit) {
   return null;
 }
 
+// Static catalog indexes avoid rebuilding search/sort work for every AI nation.
+const PREVIOUS = new Map(MODERNIZATIONS.map(m=>[m.id,MODERNIZATIONS.find(x=>x.cls===m.cls&&x.step===m.step-1)]));
+const BY_COST = [...MODERNIZATIONS].sort((a,b)=>(a.cost.gold||0)-(b.cost.gold||0));
 const known = (state, civId, techId) => (state.research?.[civId]?.known || []).includes(techId);
 export const modernizationsOf = (state, civId) => Array.isArray(state.civilizations?.[civId]?.modernization)?state.civilizations[civId].modernization:[];
 export const hasModernization = (state, civId, id) => modernizationsOf(state, civId).includes(id);
@@ -52,7 +55,7 @@ export function modernizationLockReason(state, civId, id) {
   if(typeof id!=='string'||!Object.hasOwn(MODERNIZATION_BY_ID,id)) return 'Unknown refit';
   const m = MODERNIZATION_BY_ID[id];
   if (hasModernization(state, civId, id)) return 'Already fitted';
-  const prev = MODERNIZATIONS.find(x => x.cls === m.cls && x.step === m.step - 1);
+  const prev = PREVIOUS.get(id);
   if (prev && !hasModernization(state, civId, prev.id)) return `Fit ${prev.name} first`;
   if (!known(state, civId, m.requires)) return `Requires technology: ${m.requires.replace(/_/g, ' ')}`;
   return true;
@@ -75,7 +78,7 @@ const countBuildings = (state, civId, ids) => {
   let n = 0;
   for (const c of Object.values(state.cities || {})) {
     if (c.ruins || c.siege || state.territories?.[c.territoryId]?.owner !== civId) continue;
-    for (const b of c.buildings || []) if (ids.includes(b)) n++;
+    for (const b of c.buildings || []) if (ids.includes(b)&&++n>=AIR_SUPERIORITY.airfieldNetwork.count) return n;
   }
   return n;
 };
@@ -127,8 +130,13 @@ export function fleetRoleShares(units, byId) {
 
 /** AI: the next refit worth buying: a track whose machines the nation fields, cheapest first. */
 export function aiModernizationPick(state, civId, fielded, stock=state.resources?.[civId]||{}) {
-  const options = MODERNIZATIONS.filter(m => modernizationLockReason(state, civId, m.id) === true && (fielded[m.cls] || m.cls === 'orbital' && fielded.space) && (stock.gold||0)>=3*m.cost.gold && Object.entries(m.cost).every(([k,v])=>(stock[k]||0)>=v));
-  return options.sort((x, y) => (x.cost.gold || 0) - (y.cost.gold || 0))[0] || null;
+  // Eligibility and tie order remain identical; skip impossible tracks before lock checks.
+  for(const m of BY_COST){
+    if(!(fielded[m.cls]||m.cls==='orbital'&&fielded.space)||(stock.gold||0)<3*m.cost.gold)continue;
+    if(!Object.entries(m.cost).every(([k,v])=>(stock[k]||0)>=v))continue;
+    if(modernizationLockReason(state,civId,m.id)===true)return m;
+  }
+  return null;
 }
 
 /** Matchup-specific air defence: land AA always applies; naval flak only at sea. Stealth mitigates

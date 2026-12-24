@@ -1,13 +1,14 @@
-/** P0 map-integrity regression — Local, pinned 807-territory map suite. No network access. */
+/** P0 map-integrity regression — Local, pinned 814-territory map suite. No network access. */
 import { strict as assert } from 'node:assert';
 import { createHash } from 'node:crypto';
 import { TERRITORIES, MAP_WIDTH, MAP_HEIGHT } from '../honor-of-empires/web/src/data/map_data.js';
 import { SEA_ZONES, TERRITORY_ZONES } from '../honor-of-empires/web/src/data/sea_zones.js';
 
-const EXPECTED_TERRITORIES = 807;
-const EXPECTED_ID_SHA256 = '86b6b96c6a84406154b123696ca824ff083ad8c9022351c0535786ba3315dd9d';
+const EXPECTED_TERRITORIES = 814;
+const EXPECTED_ID_SHA256 = 'adc38190c0b407ca44a2c8c9f778a08f04d4ec147d010003fadbdc24f57dcbe5';
 // HOE-MAP-BETA-01 (Dec 2026): geometry re-frozen after the approved map correction (tools/map_geometry_repair.py); ids unchanged.
-const EXPECTED_GEOMETRY_SHA256 = 'fb8af46bb08a3becf8939fd0c462f29048a6c7f1782472560db7672758ebe634';
+// 2026-12-22: re-frozen again after the CEO approved 28 redrawn borders and seven new US states (tools/map_border_redraw.py). No old id changed meaning.
+const EXPECTED_GEOMETRY_SHA256 = 'c34c726de033da83b25eded28cc044bfbd1c605bf13a58835d80054204b71c37';
 const byId = new Map(TERRITORIES.map(t => [t.id, t]));
 const zoneById = new Map(SEA_ZONES.map(z => [z.id, z]));
 let passed = 0, failed = 0;
@@ -51,7 +52,7 @@ function polygonArea(path, id) {
 }
 console.log('=== CODE-WO-019 Local Frozen Map Integrity ===\n');
 
-test('Exactly 807 canonical territories and unique non-empty IDs', () => {
+test('Exactly 814 canonical territories and unique non-empty IDs', () => {
   assert.equal(TERRITORIES.length, EXPECTED_TERRITORIES);
   assert.equal(byId.size, EXPECTED_TERRITORIES);
   for (const t of TERRITORIES) assert.ok(typeof t.id === 'string' && t.id.length > 0);
@@ -60,7 +61,7 @@ test('Canonical territory IDs match the pinned baseline digest', () => {
   const sorted = [...TERRITORIES].sort((a,b) => a.id.localeCompare(b.id));
   assert.equal(sha(sorted.map(t => t.id).join('\n')), EXPECTED_ID_SHA256);
 });
-test('All 807 SVG geometries parse, close, have area, and remain in map bounds', () => {
+test('All 814 SVG geometries parse, close, have area, and remain in map bounds', () => {
   assert.ok(Number.isFinite(MAP_WIDTH) && MAP_WIDTH > 0);
   assert.ok(Number.isFinite(MAP_HEIGHT) && MAP_HEIGHT > 0);
   for (const t of TERRITORIES) polygonArea(t.d, t.id);

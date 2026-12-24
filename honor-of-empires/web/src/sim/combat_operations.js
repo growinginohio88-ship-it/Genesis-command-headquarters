@@ -22,7 +22,7 @@ const knownTechs = (state, civId) => new Set(state?.research?.[civId]?.known || 
 /** Capability gates intentionally reference existing technology IDs. */
 export const COMBAT_CAPABILITIES = Object.freeze({
   land_tactics: { requires: ['chivalry'], label: 'Commanded battle tactics' },
-  army_fronts: { requires: ['telegraph'], label: 'Defensive army groups and coordinated fronts' },
+  army_fronts: { requires: ['mechanized_warfare'], label: 'Defensive army groups and coordinated fronts' },
   total_defense: { requires: ['trench_warfare'], label: 'Total defense: trench lines, bunkers and defensive doctrine' },
   total_war: { requires: ['total_war'], label: 'Total war: sustained offensive frontline operations' },
   mechanized_breakthrough: { requires: ['total_war','mechanized_warfare'], label: 'Mechanized spearhead and breakthrough operations' },

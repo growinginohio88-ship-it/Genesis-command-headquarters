@@ -9,8 +9,8 @@ import { COUNCIL_SEATS, COUNCIL_SEAT_BY_ID, COUNCIL_NAMES, seatTitleForEra } fro
 import { ERA_BY_ID } from '../data/rules.js';
 import { armyAvgRank } from './military_xp.js';
 import { generatedPersonIdentity } from '../data/person_identity.js';
-import { activePeopleCap, tierMultiplier, cultureOfGpCiv } from './great_people.js';
-import { governmentCouncilEffects, seatDef, isGovSeatUnlocked } from './government_councils.js';
+import { activePeopleCap, tierMultiplier, cultureOfGpCiv, nationOf } from './great_people.js';
+import { governmentCouncilEffects, seatDef, isGovSeatUnlocked, governmentHasOffice } from './government_councils.js';
 
 export function councilOf(state, civId) {
   return state.councils?.[civId] || {};
@@ -27,7 +27,7 @@ export function isSeatUnlocked(state, civId, seat) {
   if (!seat) return false;
   if (seat.unique) return isGovSeatUnlocked(state, civId, seat);
   const civ = state.civilizations?.[civId];
-  if (!civ) return false;
+  if (!civ || !governmentHasOffice(civ.government, seat.id)) return false;
   const curIdx = ERA_BY_ID[civ.eraId]?.index ?? 0;
   const reqIdx = ERA_BY_ID[seat.unlockEra]?.index ?? 0;
   if (seat.unlockTech) return !!state.research?.[civId]?.known?.includes(seat.unlockTech);
@@ -128,7 +128,7 @@ export function promoteVeteranFromArmy(state, civId, armyId, addNews) {
   const id = `gp-${String(nextId).padStart(4, '0')}`;
   const seed = (nextId * 2654435761 + state.turn * 40503 + (state.meta?.seed ?? 0)) >>> 0;
   const cultureId=cultureOfGpCiv(state,civId)?.id;
-  const identity=generatedPersonIdentity(cultureId,seed),name=identity.name;
+  const identity=generatedPersonIdentity(cultureId,seed,null,nationOf(state,civId)),name=identity.name;
   const level = rk >= 7 ? 3 : rk >= 4 ? 2 : 1;
   const gp = {
     id,

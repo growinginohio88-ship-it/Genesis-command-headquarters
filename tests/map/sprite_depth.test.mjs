@@ -47,11 +47,13 @@ test('cast shadow falls away from the sun and follows it when the sun moves', ()
 test('every object sprite on the map is drawn through the semi-3D path', async () => {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../../honor-of-empires/web/src/ui/map_view.js', import.meta.url), 'utf8');
-  for (const call of ['resourceNodeSprite', 'improvementSprites', "sprite('vfx_landmarks'", 'battleSprite', 'aircraftSprite', 'bridgeSprite', 'supplySprite', 'fleetSprite', 'armySprite', 'citySprite', 'townArtImages']) assert.ok(src.includes(call), call);
-  assert.equal((src.match(/drawDepthSprite\(ctx/g) || []).length, 9, 'nodes, works, landmarks, battles, air ×2, bridges, towns, supply trains');
-  assert.ok(src.includes('depthSprite(formationArt)') && src.includes('depthSprite(fleetArt)') && src.includes('drawImage(depthSprite(img)'), 'armies, fleets and cities shaded');
-  // what stays flat on purpose: status badges (img), army emblems (em), town focus badges and fire/construction overlays
-  const plain = [...new Set(src.match(/ctx\.drawImage\((img|em|art\.overlay|art\.badge),/g) || [])].sort();
-  assert.deepEqual(plain, ['ctx.drawImage(art.badge,', 'ctx.drawImage(art.overlay,', 'ctx.drawImage(em,', 'ctx.drawImage(img,']);
-  assert.equal((src.match(/ctx\.drawImage\(img, (?!off \* s)/g) || []).length, 1, 'besides the terrain layers, only the status badge draws img plain');
+  for (const call of ['resourceNodeSprite', 'improvementSprites', "sprite('vfx_landmarks'", 'battleSprite', 'aircraftSprite', 'bridgeSprite', 'fleetSprite', 'armySprite', 'citySprite', 'townArtImages']) assert.ok(src.includes(call), call);
+  assert.equal((src.match(/drawDepthSprite\(ctx/g) || []).length, 6, 'nodes, works, landmarks, battles, aircraft, towns');
+  assert.ok(src.includes('drawImage(depthSprite(img)'), 'cities shaded');
+  // nothing hangs in the air: every ground object gets a contact shadow measured from its own picture just before it is drawn
+  for (const line of src.split('\n').filter(l => l.includes('drawDepthSprite(ctx') && !l.includes('sa > 0'))) assert.ok(line.includes('drawFooting(ctx'), line.trim().slice(0, 120));
+  assert.ok(/drawArmyMarker[\s\S]*?drawFooting\(ctx, sp/.test(src), 'armies stand on the ground too');
+  // what stays flat on purpose: army figures (too small to shade), flags, portraits, town focus badges and fire/construction overlays
+  const plain = [...new Set(src.match(/ctx\.drawImage\((sp|air|art\.overlay|art\.badge),/g) || [])].sort();
+  assert.deepEqual(plain, ['ctx.drawImage(air,', 'ctx.drawImage(art.badge,', 'ctx.drawImage(art.overlay,', 'ctx.drawImage(sp,']);
 });

@@ -31,13 +31,14 @@ try {
   await page.goto('http://127.0.0.1:' + server.address().port + '/index.html', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => document.fonts.ready);
   await page.locator('#stage [data-open="panel-new"]').click();
-  await page.locator(`#era-seg [data-era="${log.era}"]`).click();
-  await page.locator('#placement-seg [data-placement="Dated"]').click();
+  await page.locator('#era-tiles button').nth(['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'].indexOf(log.era)).click();
   await page.locator('#setup-next').click();
   await page.locator('#people-grid .people').first().click();
   await page.locator('#people-next').click();
-  await page.locator('#opening-start').waitFor({ state: 'visible', timeout: 60000 });
-  await page.locator('#opening-start').click();
+  if (log.era === 'ancient') {
+    await page.locator('#opening-start').waitFor({ state: 'visible', timeout: 60000 });
+    await page.locator('#opening-start').click();
+  }
   await page.locator('.opening-intro').waitFor({ state: 'visible', timeout: 60000 });
   await page.locator('.modal:has(.opening-intro) button').filter({ hasText: /^BEGIN$/ }).click();
   await page.evaluate(mapMode => {

@@ -157,6 +157,13 @@ export class GameCore {
         ? await this.#systems.planAI(preResolutionSnapshot, { expectedTurn: this.#committed.turn })
         : [];
       const validatedAIOrders = [];
+      // Production validators explicitly declare nation-local pending-order semantics.
+      // Generic GameCore clients keep the full queue contract unless they opt in.
+      const localValidation = this.#systems.validationScope === 'civilization';
+      const allPending = queuedPlayerOrders.slice();
+      const byCivilization = new Map();
+      const localOrders = id => { if (!byCivilization.has(id)) byCivilization.set(id, []); return byCivilization.get(id); };
+      if (localValidation) for (const order of queuedPlayerOrders) localOrders(order.civId).push(order);
       const seenOrderIds = new Set(queuedPlayerOrders.map(order => order.orderId));
       const playerOrderIds = new Set(queuedPlayerOrders.map(order => order.orderId));
       for (const order of aiOrders ?? []) {
@@ -174,19 +181,22 @@ export class GameCore {
         }
         // Frozen snapshot shared across AI validations (pure readers); avoids one full clone per order.
         const result = this.#systems.validateOrder
-          ? this.#systems.validateOrder(order, preResolutionSnapshot, [...queuedPlayerOrders, ...validatedAIOrders])
+          ? this.#systems.validateOrder(order, preResolutionSnapshot, localValidation ? localOrders(order.civId) : [...allPending])
           : true;
         if (result !== true) {
           this.#diagnostics.push({ type: "ai-order-dropped", reason: typeof result === "string" ? result : "AI order validation failed", orderId: order.orderId, timestamp: new Date().toISOString(), turn: startingState.turn });
           continue;
         }
         seenOrderIds.add(order.orderId);
-        validatedAIOrders.push(clone(order));
+        const accepted = clone(order);
+        validatedAIOrders.push(accepted);
+        allPending.push(accepted);
+        if (localValidation) localOrders(accepted.civId).push(accepted);
       }
       const combined = [];
-      for (const order of [...queuedPlayerOrders, ...validatedAIOrders]) {
+      for (const order of allPending) {
         const result = this.#systems.revalidateOrder
-          ? await this.#systems.revalidateOrder(order, working, [...queuedPlayerOrders, ...validatedAIOrders])
+          ? await this.#systems.revalidateOrder(order, working, localValidation ? localOrders(order.civId) : [...allPending])
           : true;
         if (result !== true) {
           if (!playerOrderIds.has(order.orderId)) {

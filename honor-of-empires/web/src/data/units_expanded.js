@@ -13,6 +13,7 @@ export const UNIT_BRANCHES = [
   { id: 'support', name: 'Support', icon: '✚' },
   { id: 'naval', name: 'Naval', icon: '⚓' },
   { id: 'air', name: 'Air & Space', icon: '✈' },
+  { id: 'drones', name: 'Drones', icon: '⌖' },
   { id: 'special', name: 'Elite', icon: '★' },
 ];
 
@@ -20,7 +21,8 @@ export function branchOfUnit(u) {
   if (!u) return 'infantry';
   if (u.branch) return u.branch;
   if (u.naval) return 'naval';
-  if (u.air || u.role === 'gunship') return 'air';
+  if (u.air) return /drone|ucav/.test(u.id) ? 'drones' : 'air';
+  if (u.role === 'gunship') return 'cavalry'; // helicopters march and fight with the army
   if (u.elite || u.special) return 'special';
   if (u.role === 'support' || u.role === 'aa') return 'support';
   if (u.role === 'siege' || u.role === 'art') return 'artillery';
@@ -80,7 +82,7 @@ const EU = (id, name, era, requires, role, attack, defense, speed, cost, extra =
 export const EXPANDED_UNITS = [
   // ===================== ANCIENT ERA (26 new units) =====================
   EU('clubmen', 'Clubmen', 'ancient', null, 'inf', 2, 2, 1, { gold: 10, wood: 5 }, { men: 500, text: 'Cheap, fierce tribal foot armed with hardwood maces.' }),
-  EU('slingers', 'Slingers', 'ancient', 'stone_tools', 'ranged', 3, 2, 1, { gold: 14, stone: 4 }, { ranged: true, men: 500, text: 'Volleys of lead and river-stone from afar.' }),
+  EU('slingers', 'Slingers', 'ancient', 'stone_tools', 'ranged', 3, 2, 1, { gold: 17, stone: 4 }, { ranged: true, men: 500, text: 'Volleys of lead and river-stone from afar.' }),
   EU('javelinmen', 'Javelin Skirmishers', 'ancient', 'hunting', 'ranged', 4, 2, 1, { gold: 18, wood: 8 }, { ranged: true, men: 500, text: 'Short-range throwing spears that soften charging lines.' }),
   EU('bone_spears', 'Bone-Spear Levy', 'ancient', 'spear_craft', 'spear', 3, 4, 1, { gold: 18, wood: 8 }, { antiMounted: true, men: 500, text: 'Early thrusting spears to hold off raiders.' }),
   EU('stone_axe_raiders', 'Stone-Axe Raiders', 'ancient', 'flint_knapping', 'inf', 4, 2, 1, { gold: 20, stone: 6 }, { men: 500, text: 'Aggressive flint-axe shock band.' }),
@@ -89,18 +91,18 @@ export const EXPANDED_UNITS = [
   EU('war_band_champions', 'War-Band Champions', 'ancient', 'war_bands', 'inf', 5, 4, 1, { gold: 32, wood: 8 }, { elite: true, men: 400, text: 'Chosen tribal veterans who lead every charge.' }),
   EU('copper_axemen', 'Copper Axemen', 'ancient', 'copper_working', 'inf', 5, 3, 1, { gold: 28, stone: 6 }, { men: 500, text: 'Early smelted copper blades that bite through hide.' }),
   EU('fire_hardened_spears', 'Fire-Hardened Spearmen', 'ancient', 'fire_hardening', 'spear', 4, 4, 1, { gold: 22, wood: 10 }, { antiMounted: true, men: 500, text: 'Charred hardwood pikes braced against early riders.' }),
-  EU('hunter_trackers', 'Hunter-Trackers', 'ancient', 'foraging_lore', 'ranged', 3, 3, 2, { gold: 22, wood: 10 }, { ranged: true, rough: true, men: 400, text: 'Swift woodland scouts and ambush archers.' }),
+  EU('hunter_trackers', 'Hunter-Trackers', 'ancient', 'foraging_lore', 'ranged', 3, 3, 2, { gold: 25, wood: 10 }, { ranged: true, rough: true, men: 400, text: 'Swift woodland scouts and ambush archers.' }),
   EU('obsidian_warriors', 'Obsidian Warriors', 'ancient', 'flint_knapping', 'inf', 5, 2, 1, { gold: 28, stone: 10 }, { elite: true, men: 400, text: 'Razor-sharp volcanic glass macuahuitl shock infantry.' }),
   EU('blowgun_ambushers', 'Blowgun Ambushers', 'ancient', 'hunting', 'ranged', 4, 2, 1, { gold: 22, wood: 10 }, { ranged: true, rough: true, men: 350, text: 'Silent forest skirmishers with poisoned darts.' }),
   EU('war_hounds', 'War-Hound Handlers', 'ancient', 'animal_husbandry', 'cav', 4, 1, 2, { gold: 22, food: 10 }, { men: 300, text: 'Fierce hunting hounds loosed to break skirmishers.' }),
-  EU('steppe_outriders', 'Steppe Outriders', 'ancient', 'horseback_riding', 'lightcav', 4, 2, 2, { gold: 32, wood: 8 }, { mounted: true, ranged: true, men: 400, text: 'Bareback riders loosing arrows on the flank.' }),
+  EU('steppe_outriders', 'Steppe Outriders', 'ancient', 'horseback_riding', 'lightcav', 4, 2, 2, { gold: 26, wood: 8 }, { mounted: true, ranged: true, men: 400, text: 'Bareback riders loosing arrows on the flank.' }),
   EU('camel_scouts', 'Camel Scouts', 'ancient', 'animal_husbandry', 'cav', 4, 3, 2, { gold: 30, food: 8 }, { mounted: true, men: 400, text: 'Desert-hardened mounts that unsettle enemy horses.' }),
   EU('shaman_warband', 'Totem War-Chanters', 'ancient', 'totems', 'support', 1, 2, 1, { gold: 26, wood: 6 }, { men: 300, support: { attackPct: 8 }, cover: 5, text: 'Ritual drums and war-banners: +8% army attack.' }),
   EU('tribal_healers', 'Herbal Healers', 'ancient', 'burial_rites', 'support', 0, 1, 1, { gold: 24, food: 8 }, { men: 250, support: { casualtyPct: -12 }, cover: 5, text: 'Early poultices and bone-setters: −12% battle losses.' }),
   EU('dugout_raiders', 'Dugout War-Canoes', 'ancient', 'dugout_canoes', 'naval', 2, 1, 2, { gold: 18, wood: 20 }, { naval: true, manpower: 0.2, men: 200, text: 'Coastal war canoes for early raiding and crossings.' }),
   EU('reed_flotilla', 'Reed-Boat Flotilla', 'ancient', 'reed_boats', 'naval', 2, 2, 2, { gold: 20, wood: 22 }, { naval: true, manpower: 0.2, men: 250, text: 'Light river and coastal craft lashed from reeds.' }),
   EU('raft_transports', 'War-Raft Flotilla', 'ancient', 'raft_navigation', 'naval', 2, 3, 2, { gold: 24, wood: 26 }, { naval: true, transportCapacity: 2, dedicatedTransport: true, manpower: 0.2, men: 300, text: 'Dedicated coastal troop transports carrying up to 2 land units.' }),
-  EU('peltast_novices', 'Wicker-Shield Skirmishers', 'ancient', 'weaving', 'ranged', 3, 3, 1, { gold: 18, wood: 8 }, { ranged: true, men: 500, text: 'Light wicker shields and bundles of darts.' }),
+  EU('peltast_novices', 'Wicker-Shield Skirmishers', 'ancient', 'weaving', 'ranged', 3, 3, 1, { gold: 21, wood: 8 }, { ranged: true, men: 500, text: 'Light wicker shields and bundles of darts.' }),
   EU('sling_guard', 'Militia Sling-Guard', 'ancient', 'masonry', 'ranged', 2, 4, 1, { gold: 16, stone: 6 }, { ranged: true, men: 500, text: 'Defensive stone-slingers guarding early towns.' }),
   EU('clan_guard', 'Elders’ Oathguard', 'ancient', 'elders_council', 'inf', 4, 5, 1, { gold: 30, wood: 8 }, { elite: true, men: 400, text: 'Sworn protectors of the clan elders.' }),
   EU('fire_archers', 'Fire-Arrow Archers', 'ancient', 'archery', 'ranged', 4, 3, 1, { gold: 26, wood: 16 }, { ranged: true, siege: 1.5, men: 500, text: 'Pitch-soaked arrows that burn palisades and roofs.' }),
@@ -114,11 +116,11 @@ export const EXPANDED_UNITS = [
   EU('medjay_archers', 'Nubian & Medjay Bowmen', 'bronze', 'composite_bow', 'ranged', 6, 5, 1, { gold: 38, wood: 18 }, { ranged: true, elite: true, men: 500, text: 'Famed desert marksmen with lethal bow draw.' }),
   EU('assyrian_foot_archers', 'Shielded Foot Archers', 'bronze', 'bronze_armour', 'ranged', 5, 6, 1, { gold: 38, wood: 16 }, { ranged: true, men: 500, text: 'Archers paired with tall pavise shield-bearers.' }),
   EU('heavy_chariots', 'Heavy Four-Horse Chariots', 'bronze', 'chariotry', 'cav', 9, 5, 2, { gold: 64, wood: 24 }, { mounted: true, men: 400, text: 'Armoured shock chariots smashing infantry formations.' }),
-  EU('chariot_archers', 'Chariot Archers', 'bronze', 'composite_bow', 'lightcav', 7, 4, 2, { gold: 58, wood: 22 }, { mounted: true, ranged: true, men: 400, text: 'Mobile bow platforms circling slow foot.' }),
+  EU('chariot_archers', 'Chariot Archers', 'bronze', 'composite_bow', 'lightcav', 7, 4, 2, { gold: 44, wood: 22 }, { mounted: true, ranged: true, men: 400, text: 'Mobile bow platforms circling slow foot.' }),
   EU('scythed_chariots', 'Scythed Chariots', 'bronze', 'bronze_casting', 'cav', 10, 2, 2, { gold: 66, wood: 22 }, { mounted: true, elite: true, men: 350, text: 'Axle-mounted bronze blades terrorising tight ranks.' }),
   EU('royal_chariot_guard', 'Royal Chariot Guard', 'bronze', 'divine_kingship', 'cav', 10, 6, 2, { gold: 78, wood: 24 }, { mounted: true, elite: true, men: 400, text: 'Noble charioteers clad in bronze scale.' }),
   EU('bronze_skirmishers', 'Bronze-Tipped Javelinmen', 'bronze', 'bronze_working', 'ranged', 5, 3, 1, { gold: 28, wood: 12 }, { ranged: true, men: 500, text: 'Heavy bronze javelins that pierce shields.' }),
-  EU('mountain_slingers', 'Highland Slingers', 'bronze', 'terrace_farming', 'ranged', 5, 4, 1, { gold: 30, stone: 10 }, { ranged: true, rough: true, men: 500, text: 'Lead-bullet slingers deadly on broken ground.' }),
+  EU('mountain_slingers', 'Highland Slingers', 'bronze', 'terrace_farming', 'ranged', 5, 4, 1, { gold: 38, stone: 10 }, { ranged: true, rough: true, men: 500, text: 'Lead-bullet slingers deadly on broken ground.' }),
   EU('sea_peoples_raiders', 'Coastal Marine Raiders', 'bronze', 'coastal_pilots', 'inf', 7, 4, 1, { gold: 44, wood: 12 }, { elite: true, men: 500, text: 'Seaborne shock warriors wielding round shields and long swords.' }),
   EU('bronze_armoured_foot', 'Scale-Armour Infantry', 'bronze', 'bronze_armour', 'inf', 6, 7, 1, { gold: 48, stone: 10 }, { men: 500, text: 'Heavy infantry in overlapping bronze lamellae.' }),
   EU('camel_lancers_b', 'Desert Camel Lancers', 'bronze', 'caravans', 'cav', 6, 5, 2, { gold: 46, food: 12 }, { mounted: true, men: 450, text: 'Caravan-escort riders built for arid campaigns.' }),
@@ -145,13 +147,13 @@ export const EXPANDED_UNITS = [
   EU('cretan_archers', 'Cretan Veteran Archers', 'iron', 'iron_forges', 'ranged', 9, 6, 1, { gold: 58, wood: 20 }, { ranged: true, elite: true, men: 500, text: 'Renowned mercenary bowmen with deadly accuracy.' }),
   EU('balearic_slingers', 'Balearic Slingers', 'iron', 'trade_networks', 'ranged', 8, 5, 1, { gold: 52, stone: 12 }, { ranged: true, elite: true, men: 500, text: 'Armour-cracking lead sling bullets at extreme range.' }),
   EU('sarissa_phalanx', 'Sarissa Pikemen', 'iron', 'fortification', 'spear', 8, 11, 1, { gold: 56, wood: 18 }, { antiMounted: true, men: 600, text: 'Eighteen-foot Macedonian pikes impenetrable from the front.' }),
-  EU('celtic_berserkers', 'Oathsworn Berserkers', 'iron', 'iron_swords', 'inf', 11, 5, 1, { gold: 58, wood: 10 }, { elite: true, rough: true, men: 500, text: 'Frenzied shock warriors who shatter wavering lines.' }),
+  EU('celtic_berserkers', 'Oathsworn Berserkers', 'iron', 'iron_swords', 'inf', 11, 5, 1, { gold: 76, wood: 10 }, { elite: true, rough: true, men: 500, text: 'Frenzied shock warriors who shatter wavering lines.' }),
   EU('falxmen', 'Two-Handed Falxmen', 'iron', 'bloomery', 'inf', 11, 6, 1, { gold: 60, stone: 10 }, { men: 500, text: 'Curved iron blades that cleave straight through shields and helms.' }),
   EU('immortals', 'Royal Immortals', 'iron', 'statecraft', 'inf', 10, 9, 1, { gold: 74, stone: 12 }, { ranged: true, elite: true, men: 600, text: 'Hybrid bow-and-spear imperial guard.' }),
   EU('sacred_band', 'Sacred Band Hoplites', 'iron', 'philosophy', 'spear', 10, 11, 1, { gold: 76, stone: 14 }, { antiMounted: true, elite: true, men: 500, text: 'Sworn citizen-soldiers who never yield ground.' }),
   EU('companion_cav', 'Companion Cavalry', 'iron', 'mounted_shock', 'cav', 12, 7, 2, { gold: 86, stone: 10 }, { mounted: true, elite: true, men: 450, text: 'Wedge-formation shock lancers breaking flanks.' }),
   EU('cataphracts', 'Armoured Cataphracts', 'iron', 'scale_armour', 'cav', 12, 9, 2, { gold: 96, stone: 16 }, { mounted: true, elite: true, men: 450, text: 'Horse and rider sheathed head-to-hoof in iron scale.' }),
-  EU('numidian_cav', 'Numidian Light Horse', 'iron', 'cavalry_tactics', 'lightcav', 8, 5, 2, { gold: 64, wood: 10 }, { mounted: true, ranged: true, men: 500, text: 'Lightning javelin cavalry that harasses heavy troops.' }),
+  EU('numidian_cav', 'Numidian Light Horse', 'iron', 'cavalry_tactics', 'lightcav', 8, 5, 2, { gold: 52, wood: 10 }, { mounted: true, ranged: true, men: 500, text: 'Lightning javelin cavalry that harasses heavy troops.' }),
   EU('sarmatian_lancers', 'Steppe Lancers', 'iron', 'mounted_shock', 'cav', 11, 5, 2, { gold: 76, wood: 10 }, { mounted: true, men: 500, text: 'Long kontos lances built for devastating charges.' }),
   EU('armoured_elephants', 'Armoured War Elephants', 'iron', 'war_elephants', 'elephant', 15, 11, 1, { gold: 145, food: 45, stone: 12 }, { mounted: true, elite: true, men: 300, text: 'Tower-bearing war beasts clad in iron barding.' }),
   EU('ballista', 'Field Ballista Battery', 'iron', 'siege_craft', 'art', 8, 3, 1, { gold: 68, wood: 34 }, { siege: 3.5, men: 400, support: { attackPct: 8 }, cover: 6, text: 'Torsion bolt-throwers skewering heavy infantry and towers.' }),
@@ -167,7 +169,7 @@ export const EXPANDED_UNITS = [
   EU('iron_auxiliaries', 'Auxiliary Infantry', 'iron', 'civil_service', 'inf', 8, 7, 1, { gold: 46, wood: 10 }, { men: 600, text: 'Provincial regulars backing up the main legions.' }),
   EU('auxiliary_cav', 'Auxiliary Cavalry', 'iron', 'civil_service', 'cav', 8, 5, 2, { gold: 60, wood: 8 }, { mounted: true, men: 500, text: 'Versatile provincial horse for flanking and pursuit.' }),
   EU('scorpion_crew', 'Scorpion Artillery', 'iron', 'military_engineering', 'art', 7, 3, 1, { gold: 58, wood: 26 }, { siege: 2, men: 350, support: { defensePct: 10 }, cover: 6, text: 'Precision sniper-ballistae pinning enemy charges.' }),
-  EU('scout_outriders_i', 'Mounted Scouts', 'iron', 'road_courts', 'lightcav', 6, 4, 3, { gold: 52, wood: 8 }, { mounted: true, men: 350, text: 'Fast reconnaissance horse sweeping ahead of the army.' }),
+  EU('scout_outriders_i', 'Mounted Scouts', 'iron', 'road_courts', 'lightcav', 6, 4, 3, { gold: 42, wood: 8 }, { mounted: true, men: 350, text: 'Fast reconnaissance horse sweeping ahead of the army.' }),
   EU('gladiator_legion', 'Veteran Gladiators', 'iron', 'drama', 'inf', 11, 7, 1, { gold: 70, stone: 8 }, { elite: true, men: 400, text: 'Fearless arena fighters pressed into shock combat.' }),
 
   // ===================== MEDIEVAL ERA (34 new units) =====================
@@ -183,8 +185,8 @@ export const EXPANDED_UNITS = [
   EU('demi_lancers', 'Demi-Lancers', 'medieval', 'heraldry', 'cav', 13, 9, 2, { gold: 90, stone: 10 }, { mounted: true, men: 550, text: 'Three-quarter plate lancers balancing speed and shock.' }),
   EU('teutonic_knights', 'Military Order Knights', 'medieval', 'crusader_orders', 'cav', 17, 11, 2, { gold: 125, stone: 18 }, { mounted: true, elite: true, men: 500, text: 'Zealous monastic heavy cavalry in full plate harness.' }),
   EU('gothic_knights', 'Full-Plate Gothic Knights', 'medieval', 'plate_harness', 'cav', 18, 12, 2, { gold: 135, stone: 20 }, { mounted: true, elite: true, men: 500, text: 'Pinnacle of medieval heavy horse: near-impervious to arrows.' }),
-  EU('mamluk_cav', 'Mamluk Royal Horse', 'medieval', 'chivalry', 'lightcav', 14, 10, 2, { gold: 110, wood: 14 }, { mounted: true, ranged: true, elite: true, men: 550, text: 'Master horse-archers who also charge with lance and sabre.' }),
-  EU('steppe_heavy_ha', 'Armoured Steppe Horse Archers', 'medieval', 'stirrups', 'lightcav', 13, 8, 2, { gold: 96, wood: 16 }, { mounted: true, ranged: true, men: 550, text: 'Lamellar-armoured nomads shattering armies with feigned retreats.' }),
+  EU('mamluk_cav', 'Mamluk Royal Horse', 'medieval', 'chivalry', 'lightcav', 14, 10, 2, { gold: 90, wood: 14 }, { mounted: true, ranged: true, elite: true, men: 550, text: 'Master horse-archers who also charge with lance and sabre.' }),
+  EU('steppe_heavy_ha', 'Armoured Steppe Horse Archers', 'medieval', 'stirrups', 'lightcav', 13, 8, 2, { gold: 76, wood: 16 }, { mounted: true, ranged: true, men: 550, text: 'Lamellar-armoured nomads shattering armies with feigned retreats.' }),
   EU('camel_archers_m', 'Desert Camel Archers', 'medieval', 'trade_fairs', 'lightcav', 11, 8, 2, { gold: 84, food: 16 }, { mounted: true, ranged: true, men: 550, text: 'Tireless arid skirmishers spooking enemy warhorses.' }),
   EU('war_wagons', 'Hussite War Wagons', 'medieval', 'guilds', 'support', 8, 15, 1, { gold: 88, wood: 32 }, { men: 600, support: { defensePct: 18 }, cover: 7, text: 'Mobile timber forts bristling with crossbows and handguns: +18% def.' }),
   EU('mangonel', 'Mangonel Battery', 'medieval', 'siege_engines', 'siege', 6, 2, 1, { gold: 76, wood: 46 }, { siege: 5.5, men: 500, text: 'Rapid stone-hurling engines suppressing wall defenders.' }),
@@ -211,7 +213,7 @@ export const EXPANDED_UNITS = [
   EU('arquebusiers', 'Arquebusiers', 'renaissance', 'gunpowder', 'ranged', 11, 10, 1, { gold: 64, wood: 14 }, { ranged: true, men: 1000, text: 'Early matchlock skirmishers affordable in large numbers.' }),
   EU('flintlock_line', 'Flintlock Line Infantry', 'renaissance', 'bayonets', 'inf', 16, 15, 1, { gold: 90, wood: 16 }, { ranged: true, men: 1500, text: 'Socket-bayonet regulars delivering disciplined platoon volleys.' }),
   EU('musket_square', 'Drilled Square Infantry', 'renaissance', 'musket_squares', 'spear', 14, 18, 1, { gold: 94, wood: 16 }, { antiMounted: true, ranged: true, men: 1500, text: 'Hollow bayonet squares impervious to cavalry charges.' }),
-  EU('light_jaegers', 'Rifled Jägers', 'renaissance', 'ballistics', 'ranged', 16, 12, 1, { gold: 96, wood: 18 }, { ranged: true, rough: true, elite: true, men: 1000, text: 'Green-coated sharpshooters picking off enemy officers.' }),
+  EU('light_jaegers', 'Rifled Jägers', 'renaissance', 'ballistics', 'ranged', 16, 12, 1, { gold: 114, wood: 18 }, { ranged: true, rough: true, elite: true, men: 1000, text: 'Green-coated sharpshooters picking off enemy officers.' }),
   EU('highland_regiment', 'Highland Foot Regiment', 'renaissance', 'drilled_regiments', 'inf', 17, 13, 1, { gold: 98, wood: 14 }, { elite: true, rough: true, men: 1200, text: 'Fierce musket-and-broadsword shock regulars.' }),
   EU('janissary_corps', 'Janissary Musketeers', 'renaissance', 'standing_armies', 'inf', 18, 16, 1, { gold: 112, stone: 14 }, { ranged: true, elite: true, men: 1200, text: 'Elite standing firearm infantry with supreme discipline.' }),
   EU('streltsy', 'Streltsy Guard', 'renaissance', 'gunpowder', 'inf', 15, 14, 1, { gold: 88, wood: 16 }, { ranged: true, men: 1200, text: 'Bardiche-and-musket regulars formidable in defence.' }),
@@ -246,7 +248,7 @@ export const EXPANDED_UNITS = [
   EU('stormtroopers', 'Shock Assault Battalion', 'industrial', 'trench_warfare', 'inf', 32, 22, 2, { gold: 210, stone: 32 }, { elite: true, siege: 4, men: 6000, text: 'Infiltration shock troops armed with grenades and SMGs.' }),
   EU('alpine_jagers', 'Alpine Mountain Division', 'industrial', 'rifling', 'inf', 24, 28, 1, { gold: 175, stone: 24 }, { ranged: true, rough: true, elite: true, men: 8000, text: 'Winter-and-peak specialists unbeaten in mountains.' }),
   EU('gurkha_rifles', 'Elite Rifle Brigade', 'industrial', 'conscription', 'inf', 28, 26, 2, { gold: 195, stone: 24 }, { ranged: true, rough: true, elite: true, men: 8000, text: 'Relentless close-quarters and mountain infantry.' }),
-  EU('sniper_detachment', 'Sniper & Marksman Corps', 'industrial', 'breech_loaders', 'ranged', 26, 22, 1, { gold: 155, stone: 18 }, { ranged: true, rough: true, men: 2000, support: { attackPct: 10 }, cover: 8, text: 'Long-range optics suppressing enemy officers and gunners.' }),
+  EU('sniper_detachment', 'Sniper & Marksman Corps', 'industrial', 'breech_loaders', 'ranged', 26, 22, 1, { gold: 205, stone: 18 }, { ranged: true, rough: true, men: 2000, support: { attackPct: 10 }, cover: 8, text: 'Long-range optics suppressing enemy officers and gunners.' }),
   EU('trench_mortar_team', 'Trench Mortar Regiment', 'industrial', 'trench_warfare', 'art', 22, 16, 1, { gold: 150, stone: 34 }, { siege: 6, men: 4000, support: { defensePct: 12 }, cover: 8, text: 'High-angle trench mortars breaking infantry assaults.' }),
   EU('flamethrower_squad', 'Assault Pioneer & Flame Unit', 'industrial', 'applied_chemistry', 'inf', 30, 18, 1, { gold: 185, stone: 30 }, { elite: true, siege: 6, men: 4000, text: 'Bunker-clearing assault squads melting fortified lines.' }),
   EU('heavy_howitzer', 'Heavy Howitzer Brigade', 'industrial', 'rifled_artillery', 'art', 30, 12, 1, { gold: 220, stone: 70 }, { siege: 20, men: 8000, support: { attackPct: 14 }, cover: 9, text: 'Massive siege guns flattening concrete fortresses.' }),
@@ -274,7 +276,7 @@ export const EXPANDED_UNITS = [
   EU('commando_unit', 'Commando Raiders', 'industrial', 'total_war', 'inf', 35, 25, 2, { gold: 250, stone: 26 }, { elite: true, rough: true, men: 4000, text: 'Behind-the-lines saboteurs and night raiders.' }),
   EU('armored_train', 'Armoured Battle Train', 'industrial', 'railways', 'support', 22, 26, 3, { gold: 230, stone: 70 }, { men: 3000, support: { attackPct: 12, defensePct: 16 }, cover: 9, text: 'Rail-mobile fortress bristling with cannon and machine guns.' }),
   EU('military_police', 'Military Police & Reserve', 'industrial', 'conscription', 'support', 10, 16, 2, { gold: 135, stone: 18 }, { men: 3000, support: { defensePct: 12, casualtyPct: -12 }, cover: 10, text: 'Maintains discipline, prevents routs, and secures supply lines.' }),
-  EU('colonial_tirailleurs', 'Colonial Expeditionary Foot', 'industrial', 'nationalism', 'inf', 22, 22, 2, { gold: 145, stone: 18 }, { ranged: true, rough: true, men: 10000, text: 'Hardened overseas regulars built for long campaigns.' }),
+  EU('colonial_tirailleurs', 'Colonial Expeditionary Foot', 'industrial', 'nationalism', 'inf', 22, 22, 2, { gold: 170, stone: 18 }, { ranged: true, rough: true, men: 10000, text: 'Hardened overseas regulars built for long campaigns.' }),
   EU('field_ambulance', 'Motorised Ambulance Corps', 'industrial', 'sanitation', 'support', 2, 8, 2, { gold: 145, stone: 20 }, { men: 2000, support: { casualtyPct: -32 }, cover: 10, text: 'Rapid evacuation from the trenches: −32% casualties.' }),
   EU('chemical_artillery', 'Siege Gas & Smoke Battery', 'industrial', 'applied_chemistry', 'art', 28, 12, 1, { gold: 200, stone: 45 }, { siege: 10, men: 5000, support: { attackPct: 15 }, cover: 8, text: 'Obscuring smoke and barrage shells breaking entrenched lines.' }),
 
@@ -285,7 +287,7 @@ export const EXPANDED_UNITS = [
   EU('mountain_commando', 'Mountain Warfare Brigade', 'modern', 'special_operations', 'inf', 46, 48, 2, { gold: 330, stone: 40 }, { rough: true, elite: true, men: 6000, text: 'High-altitude modern infantry impervious to rough terrain.' }),
   EU('urban_warfare_sq', 'Urban Assault Brigade', 'modern', 'combined_arms', 'inf', 44, 50, 2, { gold: 310, stone: 50 }, { siege: 6, men: 8000, text: 'House-to-house clearing specialists.' }),
   EU('ifv_brigade', 'IFV Mechanised Brigade', 'modern', 'mobile_warfare', 'inf', 44, 46, 3, { gold: 315, stone: 65 }, { ranged: true, mounted: true, men: 9000, text: 'Autocannon-and-missile infantry fighting vehicles.' }),
-  EU('stealth_tank', 'Composite-Armour Heavy MBT', 'modern', 'composite_armour', 'armor', 72, 54, 3, { gold: 495, stone: 145 }, { mounted: true, elite: true, men: 8000, text: 'Chobham-clad main battle tanks with reactive armour.' }),
+  EU('stealth_tank', 'Composite-Armour Heavy MBT', 'modern', 'composite_armour', 'armor', 72, 54, 3, { gold: 560, stone: 145 }, { mounted: true, elite: true, men: 8000, text: 'Chobham-clad main battle tanks with reactive armour.' }),
   EU('light_recon_veh', 'Armoured Recon Cavalry', 'modern', 'mobile_warfare', 'lightcav', 38, 30, 4, { gold: 280, stone: 55 }, { mounted: true, men: 4000, support: { attackPct: 10 }, cover: 10, text: 'Thermal-optics scout vehicles guiding precision strikes.' }),
   EU('mlrs_battery', 'MLRS Rocket Battery', 'modern', 'precision_munitions', 'art', 66, 26, 2, { gold: 430, stone: 95 }, { siege: 18, men: 4000, support: { attackPct: 18 }, cover: 10, text: 'GPS-guided rocket salvos erasing grid squares.' }),
   EU('cruise_missile_bat', 'Cruise Missile Battery', 'modern', 'smart_munitions', 'art', 74, 24, 2, { gold: 520, stone: 115 }, { siege: 26, men: 2000, support: { siegePct: 30 }, cover: 10, text: 'Long-range terrain-hugging precision missiles.' }),
@@ -307,7 +309,7 @@ export const EXPANDED_UNITS = [
   EU('cyber_warfare_unit', 'Cyber Operations Command', 'modern', 'internet', 'support', 14, 24, 3, { gold: 340, stone: 50 }, { men: 1000, support: { attackPct: 18, defensePct: 14 }, cover: 12, text: 'Disrupts enemy comms, logistics, and targeting grids.' }),
   EU('psyops_unit', 'Information & PsyOps Corps', 'modern', 'mass_media', 'support', 10, 18, 2, { gold: 250, stone: 30 }, { men: 1000, support: { attackPct: 12, siegePct: 15 }, cover: 10, text: 'Broadcasts and leaflets eroding enemy morale.' }),
   EU('sas_tier1', 'Tier-1 Counter-Force Unit', 'modern', 'special_operations', 'inf', 64, 50, 3, { gold: 480, stone: 40 }, { elite: true, rough: true, men: 800, text: 'Apex covert operators executing surgical strikes.' }),
-  EU('heavy_sniper_m', 'Anti-Materiel Sniper Team', 'modern', 'precision_munitions', 'ranged', 48, 34, 2, { gold: 295, stone: 32 }, { ranged: true, rough: true, men: 1000, text: 'Calibre-.50 teams disabling light armour and optics.' }),
+  EU('heavy_sniper_m', 'Anti-Materiel Sniper Team', 'modern', 'precision_munitions', 'ranged', 48, 34, 2, { gold: 395, stone: 32 }, { ranged: true, rough: true, men: 1000, text: 'Calibre-.50 teams disabling light armour and optics.' }),
   EU('manpads_team', 'Mobile MANPADS Platoon', 'modern', 'guided_missiles', 'aa', 20, 32, 2, { gold: 260, stone: 36 }, { rough: true, men: 1500, support: { airDefPct: 60 }, cover: 8, text: 'Shoulder-fired missiles ambushing low-flying aircraft.' }),
   EU('sat_uplink_corps', 'Satellite Recon Detachment', 'modern', 'satellite_recon', 'support', 12, 22, 3, { gold: 320, stone: 55 }, { men: 1000, support: { attackPct: 16, defensePct: 12 }, cover: 12, text: 'Real-time orbital imagery illuminating every enemy move.' }),
   EU('combat_engineers_m', 'Armoured Bridging & Breachers', 'modern', 'modern_logistics', 'support', 24, 30, 2, { gold: 300, stone: 65 }, { mounted: true, men: 3000, support: { siegePct: 50, defensePct: 14 }, cover: 10, text: 'Mine-clearing ploughs and instant assault bridges.' }),
@@ -317,7 +319,7 @@ export const EXPANDED_UNITS = [
   EU('heavy_exo_guard', 'Titan Exo-Guard', 'future', 'powered_armour', 'inf', 88, 96, 2, { gold: 560, stone: 115 }, { ranged: true, elite: true, men: 4000, text: 'Fusion-backed heavy powered armour built to hold any breach.' }),
   EU('cyber_shock_troops', 'Cybernetic Shock Corps', 'future', 'genetic_engineering', 'inf', 82, 74, 3, { gold: 520, stone: 95 }, { elite: true, rough: true, men: 4000, text: 'Gene-and-chrome augmented assault troops.' }),
   EU('grav_infantry', 'Grav-Skimmer Infantry', 'future', 'hover_vehicles', 'inf', 84, 78, 4, { gold: 540, stone: 110 }, { ranged: true, mounted: true, men: 5000, text: 'Repulsor-skiff infantry gliding effortlessly over rivers and rubble.' }),
-  EU('rail_snipers', 'Hypersonic Rail-Snipers', 'future', 'railguns', 'ranged', 94, 66, 2, { gold: 540, stone: 95 }, { ranged: true, rough: true, men: 1500, text: 'Over-the-horizon electromagnetic sharpshooters.' }),
+  EU('rail_snipers', 'Hypersonic Rail-Snipers', 'future', 'railguns', 'ranged', 94, 66, 2, { gold: 620, stone: 95 }, { ranged: true, rough: true, men: 1500, text: 'Over-the-horizon electromagnetic sharpshooters.' }),
   EU('plasma_infantry', 'Plasma-Rifle Division', 'future', 'laser_weapons', 'inf', 96, 86, 2, { gold: 610, stone: 120 }, { ranged: true, men: 5000, text: 'Directed-energy line troops melting composite armour.' }),
   EU('stealth_hover_tank', 'Stealth Repulsor Tank', 'future', 'hover_vehicles', 'armor', 112, 82, 4, { gold: 720, stone: 185 }, { mounted: true, elite: true, men: 6000, text: 'Optical-camo hover armour striking from impossible angles.' }),
   EU('siege_mech', 'Siege-Breaker Mech', 'future', 'war_walkers', 'siege', 124, 96, 2, { gold: 860, stone: 240 }, { mounted: true, siege: 36, men: 4000, text: 'Heavy bipedal artillery platform cracking planetary shields.' }),
@@ -345,10 +347,10 @@ export const EXPANDED_UNITS = [
   EU('neural_command_hq', 'Neural Battle-Mind HQ', 'future', 'mind_uploading', 'support', 30, 58, 3, { gold: 840, stone: 140 }, { men: 500, support: { attackPct: 28, defensePct: 28 }, cover: 16, text: 'Uploaded veteran tacticians commanding every squad in real time.' }),
 
   // ===================== RELIGIOUS HOLY ORDER UNITS (Build 2.1) =====================
-  EU('templar_knights', 'Templar Crusader Order', 'medieval', 'theology', 'cav', 17, 13, 2, { gold: 90, stone: 10 }, { mounted: true, elite: true, manpower: 0.25, men: 500, text: 'Zealous Christian military order raised by high Faith Fervor.' }),
+  EU('templar_knights', 'Templar Crusader Order', 'medieval', 'theology', 'cav', 17, 13, 2, { gold: 106, stone: 10 }, { mounted: true, elite: true, manpower: 0.25, men: 500, text: 'Zealous Christian military order raised by high Faith Fervor.' }),
   EU('ghazi_riders', 'Ghazi Mujahideen Order', 'medieval', 'theology', 'lightcav', 16, 11, 3, { gold: 85, wood: 10 }, { mounted: true, ranged: true, elite: true, manpower: 0.25, men: 550, text: 'Swift frontier faith-warriors raised by high Faith Fervor.' }),
   EU('warrior_monks', 'Saffron Warrior-Monks', 'medieval', 'theology', 'inf', 16, 14, 1, { gold: 80, wood: 12 }, { elite: true, rough: true, manpower: 0.25, men: 600, text: 'Disciplined temple martial-order infantry raised by high Faith Fervor.' }),
-  EU('sacred_zealots', 'Sacred Temple Guard', 'iron', 'polytheism', 'inf', 13, 12, 1, { gold: 70, stone: 8 }, { elite: true, manpower: 0.25, men: 600, text: 'Fanatical temple defenders sworn to the ancient gods.' }),
+  EU('sacred_zealots', 'Sacred Temple Guard', 'iron', 'polytheism', 'inf', 13, 12, 1, { gold: 84, stone: 8 }, { elite: true, manpower: 0.25, men: 600, text: 'Fanatical temple defenders sworn to the ancient gods.' }),
 
   // ===================== BUILD 2.9 EXPANDED SHIPS, PLANES, ARTILLERY & SUPPORT WEAPONS =====================
   // Ships (+6)

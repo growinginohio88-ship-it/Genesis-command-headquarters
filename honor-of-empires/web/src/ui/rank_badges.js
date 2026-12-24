@@ -42,7 +42,7 @@ function plate(track,level,civ,branch){
  const n=clamp(level),family=rankCulture(civ.cultureId),era=civ.eraId||'ancient',late=['industrial','world_wars','modern','future'].includes(era);
  const gold=track==='troop'?n>=8:n>=6,silver=track==='troop'?n>=5:!gold;
  const metal=gold?'#f1c45e':silver?'#d5e1ef':'#d59a64',hi=gold?'#fff0aa':silver?'#fff':'#ffd3a5',dark=gold?'#75501d':silver?'#627184':'#784322';
- const bg=branch==='navy'?'#102c48':branch==='air'?'#253b4c':track==='commander'?'#502329':track==='officer'?'#26354a':'#29332d';
+ const bg=branch==='navy'?'#102c48':['air','drones'].includes(branch)?'#253b4c':track==='commander'?'#502329':track==='officer'?'#26354a':'#29332d';
  const shape=era==='future'?'M3 5 10 1H30L37 5V32L30 39H10L3 32Z':late?'M3 2H37V34L20 39 3 34Z':era==='medieval'||era==='renaissance'?'M3 2H37V23Q37 34 20 39Q3 34 3 23Z':'M20 1Q37 1 37 17V28Q37 36 20 39Q3 36 3 28V17Q3 1 20 1Z';
  const count=track==='troop'?(n<=4?n:n<=7?n-4:n-7):(n-1)%5+1;
  let grades='';
@@ -53,7 +53,7 @@ function plate(track,level,civ,branch){
   else grades+='<path d="M'+(x-2.3)+' 26 l2.3 -3 2.3 3 -2.3 -1Z"/>';
  }
  const cultural=crest[family]||crest.woodland;
- const branchMark=branch==='navy'?'<path d="M20 2V15 M14 7H26 M10 10Q12 16 20 16Q28 16 30 10" stroke-width="2" fill="none"/>':branch==='air'?'<path d="M7 7 17 9 20 4 23 9 33 7 27 14 20 12 13 14Z"/>':'';
+ const branchMark=branch==='navy'?'<path d="M20 2V15 M14 7H26 M10 10Q12 16 20 16Q28 16 30 10" stroke-width="2" fill="none"/>':['air','drones'].includes(branch)?'<path d="M7 7 17 9 20 4 23 9 33 7 27 14 20 12 13 14Z"/>':'';
  const mark=branch==='army'?cultural:'<g transform="translate(0 0) scale(.95)">'+cultural+'</g><g transform="translate(25 27) scale(.30)">'+branchMark+'</g>';
  const label=militaryRankTitle(track,n,civ,branch);
  const trim=era==='bronze'?'<path d="M8 17H32M10 19H30" fill="none" stroke-width=".9"/>':era==='iron'?'<path d="M8 17L12 19 16 17 20 19 24 17 28 19 32 17" fill="none" stroke-width=".9"/>':era==='future'?'<path d="M7 6H12M28 6H33M7 31H12M28 31H33" stroke-width="2"/>':era==='renaissance'?'<path d="M7 17Q3 25 12 32M33 17Q37 25 28 32" stroke-width="1.2" fill="none"/>':late?'<path d="M6 5H34M6 7H34" stroke-width=".8"/>':'<path d="M7 18H33" stroke-width=".8"/>';

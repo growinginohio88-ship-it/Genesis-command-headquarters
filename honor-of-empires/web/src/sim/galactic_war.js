@@ -8,6 +8,8 @@ import { UNIT_BY_ID } from '../data/rules.js';
 import { applyArmyCasualties } from './military_xp.js';
 import { unitManpower } from './effects.js';
 import { domainPhase, engagementPhaseIntensity } from './combat_operations.js';
+import { orbitalGuns, orbitalGunOver, flakLossShare, noteAirDefenceFire, ORBITAL_DEFENCE } from './air_defence.js';
+import { terr } from './world.js';
 
 export const GALACTIC_DOCTRINES = {
   imperial_armada: {
@@ -156,6 +158,15 @@ export function orbitalFleetPower(state, civId) {
   return Math.round(power);
 }
 
+/** Every orbital craft a nation has in service, by unit (recorded with the report for the battle screen). */
+function orbitalForce(state, civId) {
+  const out={},add=units=>{for(const [id,n] of Object.entries(units||{}))if(n>0&&orbitalUnitLegal(state,civId,id))out[id]=(out[id]||0)+n;};
+  for(const army of Object.values(state.armies||{}))if(army.owner===civId)add(army.units);
+  for(const city of Object.values(state.cities||{}))if(state.territories?.[city.territoryId]?.owner===civId)add(city.garrison);
+  for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn)add(col.units);
+  return out;
+}
+
 function applyOrbitalUnitLoss(state,civId,holder, unitsKey, share) {
   const units = holder?.[unitsKey];
   if (!units) return;
@@ -207,6 +218,7 @@ export function resolveOrbitalEngagements(state, newsFn = null) {
       const round=(previous?.round||0)+1;
       const phase=domainPhase('orbital',round), intensity=engagementPhaseIntensity(phase);
       const total=powerA+powerB;
+      const seen=state.civilizations[a.id]?.isPlayer||state.civilizations[b.id]?.isPlayer,forceA=seen&&orbitalForce(state,a.id),forceB=seen&&orbitalForce(state,b.id);
       const lossA=(0.025+0.12*(powerB/total))*intensity;
       const lossB=(0.025+0.12*(powerA/total))*intensity;
       for (const army of Object.values(state.armies || {})) {
@@ -232,6 +244,7 @@ export function resolveOrbitalEngagements(state, newsFn = null) {
         attackerLossShare: Number(lossA.toFixed(3)),
         defenderLossShare: Number(lossB.toFixed(3)),
         winnerId,
+        ...(seen?{attackerForce:forceA,defenderForce:forceB,attackerForceAfter:orbitalForce(state,a.id),defenderForceAfter:orbitalForce(state,b.id)}:{}),
       };
       state.orbitalBattleReports.push(report);
       if (state.orbitalBattleReports.length > 50) state.orbitalBattleReports.splice(0, state.orbitalBattleReports.length - 50);
@@ -247,8 +260,27 @@ export function resolveOrbitalEngagements(state, newsFn = null) {
       resolved++;
     }
   }
+  groundFireOnOrbit(state, newsFn);
   ORBITAL_CACHE.delete(state);
   return resolved;
+}
+
+/** Orbital cannon on the ground hit the craft of every nation their owner is at war with. */
+function groundFireOnOrbit(state, newsFn) {
+  const guns = new Map();
+  for (const t of Object.values(state.territories || {})) if (t.owner && t.fieldWorks?.orbital_gun && !guns.has(t.owner)) guns.set(t.owner, orbitalGuns(state, t.owner));
+  const total = f => Object.values(f).reduce((a, b) => a + b, 0);
+  for (const [owner, g] of [...guns].sort((a, b) => (a[0] < b[0] ? -1 : 1))) if (g.power) for (const enemy of Object.keys(state.civilizations).sort()) {
+    if (enemy === owner || state.diplomacy?.[[owner, enemy].sort().join('|')]?.status !== 'war') continue;
+    const power = orbitalFleetPower(state, enemy); if (!power) continue;
+    const share = flakLossShare(g.power, power, ORBITAL_DEFENCE), before = total(orbitalForce(state, enemy));
+    for (const army of Object.values(state.armies || {})) if (army.owner === enemy) applyOrbitalUnitLoss(state, enemy, army, 'units', share);
+    for (const city of Object.values(state.cities || {})) if (state.territories?.[city.territoryId]?.owner === enemy) applyOrbitalUnitLoss(state, enemy, city, 'garrison', share);
+    const lost = Math.max(0, before - total(orbitalForce(state, enemy)));
+    for (const site of g.sites.slice(0, 6)) noteAirDefenceFire(state, site, site.tid, enemy, lost, 'orbit');
+    const a = state.civilizations[owner], b = state.civilizations[enemy];
+    if (newsFn && (a?.isPlayer || b?.isPlayer)) newsFn({ kind: 'battle', text: `${a?.isPlayer ? 'Your' : (a?.displayName || owner) + '’s'} orbital cannon hit ${b?.isPlayer ? 'your' : (b?.displayName || enemy) + '’s'} craft in orbit: ${Math.round(share * 100)}% damage${lost ? `, ${lost} destroyed` : ''}.`, civIds: [owner, enemy], territoryId: g.sites[0].tid, importance: 2 });
+  }
 }
 
 /** True if `civId` holds Orbital Supremacy over `enemyId` (or globally if enemyId omitted). */
@@ -367,6 +399,7 @@ export function executeGalacticOp(state, civId, tid, opId, newsFn) {
 
   const city = state.cities?.[tid];
   const place = city?.name || tid;
+  const gun = orbitalGunOver(state, tid, terr(tid)?.adj || []), soften = gun ? ORBITAL_DEFENCE.barrageShare : 1;
   let summary = '';
 
   if (opId === 'orbital_drop') {
@@ -381,28 +414,29 @@ export function executeGalacticOp(state, civId, tid, opId, newsFn) {
       name: `${civ.displayName} Orbital Strike Corps`,
       territoryId: tid,
       units,
-      hp: Object.fromEntries(Object.keys(units).map(u => [u, 1])),
+      hp: Object.fromEntries(Object.keys(units).map(u => [u, gun ? ORBITAL_DEFENCE.dropShare : 1])),
       xp: Object.fromEntries(Object.keys(units).map(u => [u, 0])),
       equip: { w: 0, a: 0 },
       order: { stance: 'attack', targetId: tid, fate: 'occupy' },
     };
-    summary = `Orbital Drop Assault landed in ${place}! Elite drop-troopers deployed behind enemy lines.`;
+    summary = `Orbital Drop Assault landed in ${place}! Elite drop-troopers deployed behind enemy lines${gun ? ', a quarter of them lost to the orbital cannon on the way down' : ''}.`;
   } else if (opId === 'turbolaser_barrage') {
     if (city) {
-      city.wallHp = Math.max(0, (city.wallHp ?? 100) - 50);
-      city.damage = Math.min(90, (city.damage || 0) + 22);
+      city.wallHp = Math.max(0, (city.wallHp ?? 100) - Math.round(50 * soften));
+      city.damage = Math.min(90, (city.damage || 0) + Math.round(22 * soften));
     }
-    t.devastation = Math.min(85, (t.devastation || 0) + 20);
+    t.devastation = Math.min(85, (t.devastation || 0) + Math.round(20 * soften));
     let hitArmies = 0;
     for (const a of Object.values(state.armies || {})) {
       if (a.territoryId === tid && a.owner === t.owner) {
-        applyArmyCasualties(a, 0.25);
+        applyArmyCasualties(a, 0.25 * soften);
         hitArmies++;
       }
     }
-    summary = `Orbital Plasma Barrage struck ${place}: walls −50%, ${hitArmies ? `${hitArmies} enemy corps hammered (−25%)` : 'garrison & infrastructure scorched'}.`;
+    summary = `Orbital Plasma Barrage struck ${place}: walls −${Math.round(50 * soften)}%, ${hitArmies ? `${hitArmies} enemy corps hammered (−${Math.round(25 * soften)}%)` : 'garrison & infrastructure scorched'}${gun ? '. An orbital cannon broke up half the salvo' : ''}.`;
   } else if (opId === 'ion_cannon') {
     if (city) city.shieldDisabledUntil = (state.turn || 0) + 3;
+    const silenced = !!t.fieldWorks?.orbital_gun; if (silenced) t.gunsSilencedUntil = (state.turn || 0) + 3;
     let stunned = 0;
     for (const a of Object.values(state.armies || {})) {
       if (a.territoryId === tid && a.owner === t.owner) {
@@ -410,7 +444,7 @@ export function executeGalacticOp(state, civId, tid, opId, newsFn) {
         stunned++;
       }
     }
-    summary = `Ion Cannon hit ${place}: Planetary Shield disabled for 3 turns${stunned ? ` and ${stunned} enemy force(s) ion-stunned (−25% combat)` : ''}!`;
+    summary = `Ion Cannon hit ${place}: Planetary Shield disabled for 3 turns${silenced ? ', its orbital cannon silenced' : ''}${stunned ? ` and ${stunned} enemy force(s) ion-stunned (−25% combat)` : ''}!`;
   } else if (opId === 'orbital_blockade') {
     t.orbitalBlockadeUntil = (state.turn || 0) + 3;
     // Apply the supply penalty immediately; the normal turn supply pass keeps it active.

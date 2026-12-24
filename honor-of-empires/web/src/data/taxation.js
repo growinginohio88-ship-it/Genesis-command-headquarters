@@ -32,7 +32,7 @@ export const EXEMPTIONS = [
   { id: 'nobility', name: 'Exempt the Nobility', effects: { stability: 4, goldPct: -6 }, text: 'The great families pay no land tax: +4 stability; −6% gold.' },
   { id: 'clergy', name: 'Exempt the Clergy', needsFaith: true, effects: { stability: 3, conversion: 0.02 }, noTithe: true, text: 'The church pays nothing and collects no tithe for the state: +3 stability and faster conversion; no tithe.' },
   { id: 'merchants', name: 'Exempt the Merchant Guilds', requires: 'currency', effects: { tradePct: 10, goldPct: -4 }, text: 'Guild charters waive tolls: +10% trade; −4% gold.' },
-  { id: 'settlers', name: 'Exempt Frontier Settlers', effects: { integration: 1, growthPct: 3, goldPct: -4 }, text: 'New lands pay nothing for a generation: +1 integration/yr and +3% growth; −4% gold.' },
+  { id: 'settlers', name: 'Exempt Frontier Settlers', effects: { integration: 1, growthPct: 3, goldPct: -4 }, text: 'New lands pay nothing for a generation: +1% new land settled/yr and +3% growth; −4% gold.' },
 ];
 
 /** Loans: gold now, repaid with interest over a fixed term. */

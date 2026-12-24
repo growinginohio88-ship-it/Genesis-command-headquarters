@@ -13,6 +13,7 @@
  */
 
 import { UNIT_BY_ID, TECH_BY_ID, ERAS } from "../data/rules.js";
+import { cues, sfxUrl } from "../lab/bc06_assets.js";
 
 let _ac = null;
 let _mix = null;
@@ -76,7 +77,7 @@ function tone(ac, { type = 'triangle', f0 = 440, f1 = null, t = 0, dur = 0.1, ga
 function noiseBurst(ac, { t = 0, dur = 0.08, gain = 0.1, filter = 'bandpass', freq = 1800, freqEnd = null, q = 2.0 }) {
   const now = ac.currentTime + t;
   const src = ac.createBufferSource();
-  src.buffer = noiseBuffer(ac);
+  src.buffer = noiseBuffer(ac); src.loop = dur > 1;
   const flt = ac.createBiquadFilter();
   flt.type = filter;
   flt.frequency.setValueAtTime(Math.max(40, freq), now);
@@ -310,12 +311,67 @@ export function playBattleImpact(eraId = 'ancient') {
   }
 }
 
+/* ---------- recorded battle sounds (BC-06) ---------- */
+let voices = [], timers = [];
+export function stopRecorded() { for (const t of timers) clearTimeout(t); timers = []; for (const a of voices) { try { a.pause(); } catch {} } voices = []; }
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) stopRecorded(); });
+/** Play a list of [seconds, sound]. A closed battle screen stops its sounds. Returns false where recordings cannot play. */
+function playRecorded(list, volume = 0.4) {
+  if (typeof Audio === 'undefined' || typeof document === 'undefined') return false;
+  if (document.hidden) return true;
+  stopRecorded();
+  let screen = null; setTimeout(() => { screen = [...document.querySelectorAll('#game .modal')].at(-1) || null; }, 0);
+  for (const [delay, id] of list) timers.push(setTimeout(() => {
+    if (screen && !screen.isConnected) { stopRecorded(); return; }
+    const a = new Audio(sfxUrl(id)); a.volume = volume; voices.push(a); a.play().catch(() => {});
+  }, delay * 1000 + 20));
+  return true;
+}
+/* ---------- bombardment on the map (bombard_fx.js, shotCues) ---------- */
+const MOST_SHOT_VOICES = 14; let shotVoices = [], shotTimers = [];
+export function stopShots() { for (const t of shotTimers) clearTimeout(t); shotTimers = []; for (const a of shotVoices) { try { a.pause(); } catch {} } shotVoices = []; }
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) stopShots(); });
+/** A steady motor for `dur` seconds: buzzing propellers or the hum of machines. */
+function motor(ac, freqs, dur, gain, type, cutoff, wobble) {
+  const now = ac.currentTime, out = ac.createGain(), flt = ac.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = cutoff;
+  out.gain.setValueAtTime(0.0001, now); out.gain.linearRampToValueAtTime(gain * 0.5, now + dur * 0.3); out.gain.linearRampToValueAtTime(gain, now + dur * 0.85); out.gain.linearRampToValueAtTime(0.0001, now + dur);
+  flt.connect(out); out.connect(_mix || ac.destination);
+  const lfo = ac.createOscillator(), depth = ac.createGain(); lfo.frequency.value = wobble; depth.gain.value = 6; lfo.connect(depth); lfo.start(now); lfo.stop(now + dur);
+  for (const f of freqs) { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, now); o.frequency.linearRampToValueAtTime(f * 1.18, now + dur); depth.connect(o.frequency); o.connect(flt); o.start(now); o.stop(now + dur); }
+}
+function madeSound(name, vol, speed) {
+  const ac = getCtx(); if (!ac) return;
+  if (name === '~boom') { tone(ac, { type: 'sine', f0: 92 * speed, f1: 27, dur: 0.6 / speed, gain: 0.2 * vol, attack: 0.004 }); noiseBurst(ac, { dur: 0.7 / speed, gain: 0.13 * vol, filter: 'lowpass', freq: 620 * speed, freqEnd: 70, q: 0.7 }); }
+  else if (name === '~roar') noiseBurst(ac, { dur: speed, gain: 0.14 * vol, filter: 'lowpass', freq: 900, freqEnd: 180, q: 0.8 });
+  else if (name === '~nuke') { tone(ac, { type: 'sine', f0: 58, f1: 21, dur: 3.2, gain: 0.34 * vol, attack: 0.01 }); noiseBurst(ac, { dur: 1.2, gain: 0.26 * vol, filter: 'lowpass', freq: 1500, freqEnd: 120, q: 0.6 }); noiseBurst(ac, { t: 0.35, dur: speed, gain: 0.24 * vol, filter: 'lowpass', freq: 190, freqEnd: 45, q: 0.7 }); }
+  else if (name === '~drones') motor(ac, [168, 181, 239], speed, 0.045 * vol, 'sawtooth', 1300, 9);
+  else if (name === '~turboprop') motor(ac, [74, 111], speed, 0.06 * vol, 'sawtooth', 620, 5);
+  else if (name === '~hunters') motor(ac, [310, 316, 623], speed, 0.032 * vol, 'triangle', 2600, 14);
+}
+/** Play one shot's sounds, `wait` seconds from now. A busy turn drops the extra voices rather than drowning everything. */
+export function playShotCues(cues, wait = 0, volume = 1) {
+  if (typeof document === 'undefined' || document.hidden) return;
+  for (const [t, name, loud, speed] of cues) { const id = setTimeout(() => {
+    shotTimers = shotTimers.filter(x => x !== id); if (document.hidden) return;
+    if (name[0] === '~') { try { madeSound(name, loud * volume, speed); } catch {} return; }
+    shotVoices = shotVoices.filter(a => !a.ended && !a.paused); if (shotVoices.length >= MOST_SHOT_VOICES || typeof Audio === 'undefined') return;
+    const a = new Audio(sfxUrl(name).replace(/sfx_(\w+_1760)/, '$1')); a.preservesPitch = false; a.playbackRate = speed * (0.95 + Math.random() * 0.1); a.volume = Math.min(1, 0.5 * loud * volume); shotVoices.push(a); a.play().catch(() => {});
+  }, (wait + t) * 1000); shotTimers.push(id); }
+}
+/** Which battlefield a report describes, for its sounds. */
+export function battleCueList(eraId, report) {
+  const domain = report?.domain || (report?.naval ? 'naval' : report?.siege ? 'siege' : report?.trenches > 0 || report?.trenchLevel > 0 ? 'trench' : 'land');
+  const losses = [report?.attackerLost, report?.defenderLost, report?.attacker?.losses, report?.defender?.losses].map(Number).filter(Number.isFinite);
+  return cues(domain, battleAudioEra(report, eraId), !losses.length || losses.some(n => n > 0));
+}
+
 /** Unified SFX dispatcher used by GameUI.playCue() */
 export function dispatchSfx(tier = 'tap', eraId = 'ancient', extra = null) {
   switch (tier) {
     case 'click': return playClick();
-    case 'battle': return playBattleSfx(eraId, extra);
+    case 'battle': return playRecorded(battleCueList(eraId, extra)) || playBattleSfx(eraId, extra);
     case 'artillery': {
+      if (!['ancient','bronze','iron','medieval'].includes(eraId) && playRecorded([[0, 'artillery_fire'], [0.5, 'shell_whistle'], [1.5, 'ground_impact']])) return;
       const ac = getCtx(); if (!ac) return;
       if (['ancient','bronze','iron','medieval'].includes(eraId)) return playBattleImpact(eraId);
       cannonBoom(ac,0,0.13); cannonBoom(ac,0.29,0.08); return;
@@ -335,6 +391,7 @@ export function dispatchSfx(tier = 'tap', eraId = 'ancient', extra = null) {
       return;
     }
     case 'orbital': {
+      if (playRecorded([[0, 'energy_salvo'], [0.9, 'orbital_explosion']])) return;
       const ac = getCtx(); if (!ac) return;
       tone(ac, { type: 'sawtooth', f0: 760, f1: 88, t: 0, dur: 0.5, gain: 0.12, attack: 0.008 });
       cannonBoom(ac, 0.18, 0.15);

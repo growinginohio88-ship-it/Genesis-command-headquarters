@@ -1,5 +1,10 @@
 # World generation and dated scenarios
 
+## Real borders (all eras after Ancient)
+The default for every later era, and the player begins directly inside the nation's own borders; no homeland is chosen. The world is the one of a single date: 1500 BC, 200 BC, 1200, 1600, 1871, 2000 and 2050. `data/historical_realms.js` lists the territories, capital, rank and overlord of each state, and `data/historical_governments.js` its form of government. A few roster nations belong to another century of the era; they appear only if the player chooses them. Map coverage and nation size are hidden, because the date decides both. Homelands and Random remain under Advanced options.
+
+Ancient keeps the sandbox controls below and the choice of a homeland.
+
 ## Independent sandbox controls
 - Spread out: approximately 18% of canonical land assigned to AI.
 - Half: approximately 50%.
@@ -10,8 +15,8 @@
 - Random vs Homelands: independent seeded placement; 335 explicit editorial geographic anchors cover the full named roster. Coordinates are approximate geographic centers, not guaranteed historical capitals.
 - Existing programmatic callers that omit the new controls retain the original world generator. New UI defaults to Half / Multiple / Homelands.
 
-## Dated map
-A distinct, fixed-coverage scenario: available recorded polity regions at the selected start year mapped onto the frozen province topology. Coverage/size controls are disabled because changing them would destroy the source assignment. Source names replace broad-era names; matching roster entries may supply existing game flavor. Unknown governments, banners, armies and capitals are game approximations. Unassigned provinces remain neutral. Does not claim perfectly accurate history.
+## Dated map (older scenarios)
+No longer offered on the New Campaign page; kept for existing saves and callers. A distinct, fixed-coverage scenario: available recorded polity regions at the selected start year mapped onto the frozen province topology. Coverage/size controls are disabled because changing them would destroy the source assignment. Source names replace broad-era names; matching roster entries may supply existing game flavor. Unknown governments, banners, armies and capitals are game approximations. Unassigned provinces remain neutral. Does not claim perfectly accurate history.
 
 | Year | Assigned province centers | Playable source polities |
 |---|---:|---:|

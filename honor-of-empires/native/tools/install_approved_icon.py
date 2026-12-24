@@ -1,13 +1,24 @@
 """Generate and verify native launcher resources from the CEO-approved art."""
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw
+import sys
 import hashlib
 import xml.etree.ElementTree as ET
 
 root=Path(__file__).resolve().parent.parent
-src=root/"resources/approved-launcher.png"
+src=root.parent/"web/src/assets/icons/approved-launcher.webp"
+assert hashlib.sha256(src.read_bytes()).hexdigest()=="87f9e80d628d893ab7e82a4231d4ecc173b6c76b0f7d1a3a6a3355cda6ff41a9", "Unexpected launcher source bytes"
 im=Image.open(src).convert("RGBA")
 assert im.width==im.height and im.width>=512
+# Generate the temporary Capacitor input from the single approved source.
+if "--prepare" in sys.argv:
+    resources=root/"resources"
+    resources.mkdir(exist_ok=True)
+    im.save(resources/"icon-only.png")
+    for name in ("icon-foreground.png","icon-background.png","icon-monochrome.png"):
+        (resources/name).unlink(missing_ok=True)
+    print("Prepared current approved launcher input.")
+    sys.exit(0)
 res=root/"android/app/src/main/res"
 sizes={"ldpi":36,"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}
 for density,px in sizes.items():
@@ -48,9 +59,8 @@ app=tree.find("application")
 app.set("{"+ns+"}icon","@mipmap/ic_launcher")
 app.set("{"+ns+"}roundIcon","@mipmap/ic_launcher_round")
 tree.write(manifest,encoding="utf-8",xml_declaration=True)
-# Match the browser/PWA icons too, before Capacitor synchronizes the staged web assets.
-for px in (192,512):
-    dest=root/"www/src/assets/icons"/f"icon-{px}.png"
-    im.resize((px,px),Image.Resampling.LANCZOS).save(dest)
+# The browser/PWA uses the exact canonical source directly; verify it survived staging.
+staged=root/"www/src/assets/icons/approved-launcher.webp"
+assert staged.read_bytes()==src.read_bytes(), "Staged launcher does not match approved source"
 print("Approved launcher SHA256:",hashlib.sha256(src.read_bytes()).hexdigest())
 print("Verified all six launcher densities and both adaptive icon definitions.")

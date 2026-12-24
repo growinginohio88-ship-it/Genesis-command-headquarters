@@ -71,6 +71,7 @@ export const MEMORIES = {
   captives_executed: 'Executed our captives',
   envoys: 'Their envoys',
   aid: 'Sent us aid',
+  land_deal: 'Land sold and bought',
   wmd: 'Weapons of mass destruction',
   cyber: 'Cyber attacks',
   proxy: 'Armed our cause',

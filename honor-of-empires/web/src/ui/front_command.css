@@ -1,0 +1,63 @@
+/* Front command: the bar on the map and the cards on the Military page. */
+.front-bar{display:grid;gap:5px;padding:4px 6px 5px;color:var(--mc-ink,#f6e8c8);font:600 13px/1.3 system-ui,sans-serif}
+.front-title{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:center}
+.front-title b{font-size:14px;letter-spacing:.02em}
+.front-title span{font-size:12px;opacity:.95}
+.front-odds{padding:1px 7px;border-radius:9px;font-weight:800;font-size:11px!important;color:#12100c;opacity:1!important}
+.front-odds.strong{background:#8fd07c}.front-odds.even{background:#f0c75a}.front-odds.weak{background:#ff8a78}
+#game .front-forecast{margin:0;font-size:12.5px;line-height:1.35}
+.front-stances,.front-tools{display:flex;gap:5px}
+/* wide screens: orders and tools share one row, so the map stays in view */
+@media(min-width:700px){.front-bar{grid-template-columns:4fr 5fr}.front-bar>.front-title,.front-bar>.front-forecast{grid-column:1/-1}.front-bar:not(:has(.front-stances))>.front-tools{grid-column:1/-1}}
+#game .front-stance,#game .front-tool{flex:1 1 0;min-width:0;min-height:40px;border-radius:6px;border:1px solid var(--mc-edge,#bf9b5b);background:#1d232b;color:#f6e8c8;font:700 12px/1.15 system-ui,sans-serif;letter-spacing:.02em;padding:4px 5px;touch-action:manipulation}
+#game .front-stance.on{color:#17120a;border-color:#fff3c4}
+#game .front-stance.hold.on{background:#f0c75a}#game .front-stance.fallback.on{background:#8fc0e8}#game .front-stance.advance.on{background:#ff7a66}#game .front-stance.spearhead.on{background:#ffac5c}
+#game .front-tool{display:grid;align-content:center;gap:1px;background:#2a2721}
+#game .front-tool b{font-size:11px}#game .front-tool span{font-size:11px;font-weight:500;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#game .front-card{display:grid;gap:6px;margin:8px 0;padding:9px 10px;border:1px solid rgba(191,155,91,.7);border-radius:8px;background:#1a1f27;color:#f6e8c8}
+#game .front-card :is(.front-title,.front-title b,.front-title span,.front-forecast){color:#f6e8c8}
+#game .front-card .front-odds,#game .front-odds{color:#12100c!important}
+.front-loss{color:#ffb4a6}
+.front-armies .chooser-options button i{font-style:normal;color:var(--gold-300)}
+.front-armies small{display:block;padding-left:22px;font:500 12px system-ui,sans-serif;opacity:.85}
+.front-armies>.acts{display:flex;gap:6px;padding:6px}
+.front-armies>.acts .act{flex:1;text-align:center;min-height:40px}
+.front-work{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid rgba(220,184,79,.18);color:var(--ink)}
+.front-work b{display:block;font-size:15px}.front-work span{display:block;font:500 12.5px system-ui,sans-serif;opacity:.9}
+.front-work .act{flex:0 0 auto;min-width:74px;text-align:center}
+#game .chooser{z-index:30}
+.chooser.front-works,.chooser.front-armies{width:min(520px,94vw);max-height:min(78vh,560px)}
+.mc-bar:has(.front-bar){max-height:none}
+#game .front-work .cost{color:#e9cf8a;opacity:1}
+#game .banner{width:max-content}
+@media(max-width:480px){#game .front-stance{font-size:11.5px;letter-spacing:0;padding:4px 2px}#game .front-tool{padding:4px 2px;letter-spacing:0}.front-bar{padding:4px 3px 5px}#game .front-card{padding:8px 6px}}
+
+/* spending programmes: a narrow select leaves the text its room */
+#game select[data-programme]{max-width:118px;min-width:0}
+#game .hoe-combat-deck .deck-drawer-body{padding-right:8px}
+
+/* the ledger's five pages stay on one row, and a phone held sideways keeps room to read */
+#game .acts:has(>[data-ltab="spending"]){gap:6px}
+#game .acts:has(>[data-ltab="spending"])>.act{padding-left:9px;padding-right:9px;min-width:0;flex:0 1 auto}
+@media (max-height:520px){
+ #game .modal .card:has(.ledger-body){display:grid;grid-template:auto 1fr auto/minmax(0,1fr);max-width:min(880px,96vw);width:96vw;max-height:96vh;padding:8px 12px;box-sizing:border-box}
+ #game .modal .card:has(.ledger-body)>h2{padding:4px 8px;margin:0;font-size:17px;min-height:0;line-height:1.2}
+ #game .modal .card:has(.ledger-body)>.acts{margin:5px 0 !important}
+ #game .modal .card:has(.ledger-body)>.acts>.act{min-height:36px;padding-top:4px;padding-bottom:4px}
+ #game .modal .card .ledger-body{max-height:none !important;min-height:0}
+}
+#game .modal .ledger-body .pill{color:#2c5a26;border-color:#5f8a52}
+
+/* strength against strength, organisation, supply and the staff plan */
+.front-gauges{display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap;min-width:0}
+#game .front-gauges span,#game .front-gauges b,#game .front-gauges small{font:700 12px/1.2 "HOE Display",system-ui,sans-serif;color:#f6e8c8;letter-spacing:0}
+.front-balance{display:flex;flex:1 1 150px;gap:6px;align-items:center}
+#game .front-balance .us{color:#8fe08a}#game .front-balance .them{color:#ff9c8c}
+.front-balance i{flex:1;height:9px;min-width:50px;border-radius:2px;border:1px solid #0b0d10;background:linear-gradient(180deg,rgba(255,255,255,.28),transparent 55%),linear-gradient(90deg,#4fa953 calc(var(--us) - 1px),#0b0d10 calc(var(--us) - 1px) calc(var(--us) + 1px),#c23b2e calc(var(--us) + 1px))}
+.front-gauge{display:inline-flex;gap:4px;align-items:center}
+#game .front-gauge small{font-size:10.5px;opacity:.85}
+.front-gauge i{width:30px;height:7px;border:1px solid #0b0d10;border-radius:2px;background:linear-gradient(90deg,var(--c) var(--v),#2b3038 var(--v))}
+.front-gauge.good{--c:#5fc26a}.front-gauge.mid{--c:#f0b93f}.front-gauge.low{--c:#ef5a4a}
+.front-gauge em{font:800 10px system-ui,sans-serif}
+#game .front-gauge .p7-up{color:#8fe08a}#game .front-gauge .p7-down{color:#ff9c8c}
+@media(min-width:700px){.front-bar>.front-gauges{grid-column:2;grid-row:2;flex-wrap:nowrap}#game .front-bar>.front-forecast:has(+.front-gauges){grid-column:1;grid-row:2;align-self:center}}

@@ -19,7 +19,7 @@ const state = () => ({
 
 test('spy networks grow and unlock individual operations', () => {
   const s = state();
-  assert.equal(covertOpEligibility(s, 'a', 'b', 'steal_maps'), 'Requires network strength 15; currently 0.');
+  assert.equal(covertOpEligibility(s, 'a', 'b', 'steal_maps'), 'Needs a network of 15. Yours is 0.');
   const established = executeCovertOp(s, 'a', 'b', 'recon');
   assert.ok(established.ok);
   assert.equal(spyNetwork(s, 'a', 'b').strength, 20);

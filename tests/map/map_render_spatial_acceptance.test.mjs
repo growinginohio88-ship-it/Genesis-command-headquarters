@@ -6,11 +6,11 @@ import { resolve } from 'node:path';
 import { MAP } from '../../honor-of-empires/web/src/sim/world.js';
 import { geometry, visibleGeometry } from '../../honor-of-empires/web/src/ui/map_view.js';
 
-test('map renderer geometry remains aligned with the frozen 807-territory source', () => {
-  assert.equal(geometry.list.length, 807);
-  assert.equal(geometry.byId.size, 807);
-  assert.equal(new Set(geometry.list.map(g => g.id)).size, 807);
-  assert.equal(new Set(MAP.ids).size, 807);
+test('map renderer geometry remains aligned with the frozen 814-territory source', () => {
+  assert.equal(geometry.list.length, 814);
+  assert.equal(geometry.byId.size, 814);
+  assert.equal(new Set(geometry.list.map(g => g.id)).size, 814);
+  assert.equal(new Set(MAP.ids).size, 814);
   for (const id of MAP.ids) assert.ok(geometry.byId.has(id), `renderer geometry missing territory ${id}`);
 });
 

@@ -34,7 +34,7 @@ for (const [index,era] of ERAS.entries()) {
       const st=s.state;
       assert.equal(st.turn,turn);
       assert.equal(st.meta.lastCommittedTurn,turn);
-      assert.equal(Object.keys(st.territories).length,807);
+      assert.equal(Object.keys(st.territories).length,814);
       for(const t of Object.values(st.territories)){
         assert.ok(!t.owner||st.civilizations[t.owner], 'unknown owner '+t.id);
       }

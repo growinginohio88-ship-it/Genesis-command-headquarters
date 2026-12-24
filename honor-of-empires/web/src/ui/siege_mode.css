@@ -1,0 +1,190 @@
+/* The siege war mode (siege_mode.js, siege_field.js): one painted scene, places on it instead of a list, and the race
+   between the walls and the granaries underneath. Colours come from the deck's era tokens. */
+.siege-mode.modal.hoe-battle-overlay{z-index:12}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck{grid-template-rows:auto minmax(0,1fr) auto;--sg-ink:#f6e8c8;--sg-gold:#f0d28a;--sg-dark:#15100a}
+html body #game .siege-deck .sg-main{position:relative;display:flex;flex-direction:column;gap:4px;min-height:0;min-width:0}
+html body #game .siege-deck .sg-scene{position:relative;flex:1 1 0;min-height:0;overflow:hidden;border:1px solid var(--deck-metal);border-radius:4px;background:#5d6a3c}
+html body #game .siege-deck .sg-canvas{position:absolute;inset:0}
+html body #game .siege-deck .sg-canvas>svg{display:block;width:100%;height:100%}
+
+/* stages, in the header */
+html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck .deck-title h2{text-align:left;margin:0;padding:0}
+html body #game .siege-deck .deck-title .yr{display:flex;align-items:center;gap:10px;min-width:0}
+html body #game .siege-deck .sg-stages{display:flex;gap:0;margin:0;padding:0;list-style:none;min-width:0}
+html body #game .siege-deck .sg-stages li{position:relative;padding:1px 9px 1px 13px;font:600 11px/1.5 system-ui,sans-serif;color:var(--deck-accent);opacity:.62;white-space:nowrap}
+html body #game .siege-deck .sg-stages li:first-child{padding-left:0}
+html body #game .siege-deck .sg-stages li+li::before{content:'';position:absolute;left:2px;top:50%;width:5px;height:5px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:translateY(-50%) rotate(45deg)}
+html body #game .siege-deck .sg-stages li.past{opacity:.85}
+html body #game .siege-deck .sg-stages li.on{opacity:1;color:#ffe9ab;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+html body #game .siege-deck .deck-title .yr>span{white-space:nowrap}
+
+/* the two sides, over the top of the scene */
+html body #game .siege-deck .sg-banners{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;padding:6px;pointer-events:none}
+html body #game .siege-deck .sg-force{flex:0 1 auto;min-width:236px;max-width:320px;padding:6px 9px 7px;border:1px solid var(--deck-metal);border-radius:6px;background:rgba(18,14,9,.84);color:var(--sg-ink);font:500 12px/1.35 system-ui,sans-serif;box-shadow:0 2px 8px #0007}
+html body #game .siege-deck .sg-force.att{border-top:3px solid #6ea4d6}
+html body #game .siege-deck .sg-force.def{border-top:3px solid #d98a72}
+html body #game .siege-deck .sg-force header{display:flex;align-items:center;gap:7px;min-width:0;margin:0 0 3px;padding:0;background:none;border:0}
+html body #game .siege-deck .sg-force header>div{min-width:0}
+html body #game .siege-deck .sg-force header b{display:block;font:700 14px/1.15 Georgia,serif;color:#fff3d6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #game .siege-deck .sg-force header small{display:block;font-size:11px;color:var(--sg-gold)}
+html body #game .siege-deck .sg-force p{margin:0;font-size:12px;color:var(--sg-ink)}
+html body #game .siege-deck .sg-force p b{font-size:14px;color:#fff}
+html body #game .siege-deck .sg-force .sg-fine{font-size:11.5px;color:#e3d3ae}
+html body #game .siege-deck .sg-force em{font:700 11.5px system-ui,sans-serif;font-style:normal;margin-left:3px}
+html body #game .siege-deck .sg-force em.down{color:#ffab99}html body #game .siege-deck .sg-force em.up{color:#a9dd9b}
+html body #game .siege-deck .sg-bar{display:grid;grid-template-columns:38px minmax(0,1fr) 34px;align-items:center;gap:6px;margin-top:4px;font-size:11.5px}
+html body #game .siege-deck .sg-bar u{position:relative;display:block;height:9px;border:1px solid #0008;border-radius:2px;background:#0c0906;overflow:hidden;text-decoration:none}
+html body #game .siege-deck .sg-bar u::before{content:'';position:absolute;inset:0 auto 0 0;width:var(--was);background:#f0785f}
+html body #game .siege-deck .sg-bar u i{position:absolute;inset:0 auto 0 0;width:var(--v)}
+html body #game .siege-deck .sg-bar.wall u i{background:linear-gradient(#cfc6b4,#93897a)}
+html body #game .siege-deck .sg-bar.food u i{background:linear-gradient(#efc865,#b98b2f)}
+html body #game .siege-deck .sg-bar b{text-align:right;color:#fff}
+
+/* places on the ground */
+html body #game .siege-deck .sg-places{position:absolute;inset:0;pointer-events:none}
+html body #game .siege-deck .sg-place{position:absolute;transform:translate(-50%,-46px);padding:46px 6px 4px;border:0;background:none;box-shadow:none;pointer-events:auto;cursor:pointer;min-width:92px;min-height:0;touch-action:manipulation}
+html body #game .siege-deck .sg-place>span{display:block;width:max-content;max-width:172px;margin:auto;padding:2px 9px 3px;border:1px solid var(--sg-gold);border-radius:3px;background:linear-gradient(rgba(46,35,20,.93),rgba(20,14,8,.93));box-shadow:0 2px 5px #0009;text-align:center}
+html body #game .modal .card.siege-deck .sg-place b{display:block;font:700 12px/1.15 Georgia,serif;color:#fff3d6}
+html body #game .modal .card.siege-deck .sg-place small{display:block;font:600 11px/1.25 system-ui,sans-serif;color:var(--sg-gold)}
+html body #game .siege-deck .sg-place.ordered>span{border-style:dashed;background:rgba(84,60,16,.95)}
+html body #game .siege-deck .sg-place.built>span{border-color:#8dbb7f}html body #game .modal .card.siege-deck .sg-place.built small{color:#b2e0a4}
+html body #game .siege-deck .sg-place.enemy>span{border-color:#e0866f}html body #game .modal .card.siege-deck .sg-place.enemy small{color:#ffbdae}
+html body #game .siege-deck .sg-place.shut>span{border-color:#8d8069}html body #game .modal .card.siege-deck .sg-place.shut small{color:#cdbf9f}
+html body #game .siege-deck .sg-place.on>span{border-color:#fff3c4;box-shadow:0 0 0 2px #f0c75a,0 2px 8px #000a}
+html body #game .siege-deck .sg-place:focus-visible{outline:none}html body #game .siege-deck .sg-place:focus-visible>span{outline:2px solid #fff;outline-offset:2px}
+@media(hover:hover){html body #game .siege-deck .sg-place:hover>span{border-color:#fff3c4;background:rgba(74,55,24,.96)}}
+
+html body #game .siege-deck .sg-flag{position:absolute;transform:translateY(-100%);padding-bottom:16px;border-left:2px solid #2b1d0e;line-height:0;filter:drop-shadow(0 2px 2px #0008)}
+/* what happened last */
+html body #game .siege-deck .sg-news{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);max-width:min(560px,94%);min-height:28px;padding:4px 12px;border:1px solid rgba(240,210,138,.55);border-radius:14px;background:rgba(18,14,9,.86);color:var(--sg-ink);font:500 12px/1.3 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+html body #game .siege-deck .sg-news b{color:var(--sg-gold)}
+
+/* the card of a place, the storm, the camp or the relief */
+html body #game .siege-deck .sg-card{position:absolute;z-index:4;bottom:calc(var(--low,0px) + 8px);left:8px;width:min(430px,calc(100% - 16px));max-height:calc(100% - var(--low,0px) - 16px);overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;padding:10px 12px 12px 10px;border:1px solid #c9a35c;border-radius:8px;background:linear-gradient(170deg,#2b2115,#15100a);color:var(--sg-ink);box-shadow:0 10px 26px #000c}
+html body #game .siege-deck .sg-card[data-at=right]{left:auto;right:8px}
+html body #game .siege-deck .sg-card>img{width:118px;height:150px;object-fit:cover;border:1px solid #c9a35c;border-radius:5px}
+html body #game .siege-deck .sg-card-main{min-width:0}html body #game .siege-deck .sg-card-main.wide{grid-column:1/-1}
+html body #game .siege-deck .sg-card small{display:block;font:600 11.5px/1.3 system-ui,sans-serif;color:var(--sg-gold)}
+html body #game .siege-deck .sg-card h3{margin:1px 28px 4px 0;padding:0;border:0;font:700 18px/1.15 Georgia,serif;color:#fff3d6;letter-spacing:0;text-transform:none;text-align:left}
+html body #game .siege-deck .sg-card p{margin:0 0 6px;font:400 13px/1.4 system-ui,sans-serif;color:#eadcbb}
+html body #game .siege-deck .sg-card ul{margin:0 0 9px;padding:0;list-style:none;display:grid;gap:3px}
+html body #game .siege-deck .sg-card li{padding-left:12px;position:relative;font:500 13px/1.35 system-ui,sans-serif;color:var(--sg-ink)}
+html body #game .siege-deck .sg-card li::before{content:'';position:absolute;left:0;top:.5em;width:5px;height:5px;background:var(--sg-gold);transform:rotate(45deg)}
+html body #game .siege-deck .sg-card li b{color:#fff}
+html body #game .siege-deck .sg-card-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck .sg-card-acts .act{min-height:40px;padding:6px 16px;font-size:12.5px;font-weight:700}
+html body #game .siege-deck .sg-card .sg-why{margin:0;color:#e6cfa0}
+html body #game .siege-deck .sg-cost{display:flex;flex-wrap:wrap;gap:3px 10px;font:600 13px/1.3 system-ui,sans-serif;color:var(--sg-gold)}
+html body #game .siege-deck .sg-x{position:absolute;top:4px;right:4px;width:36px;height:36px;padding:0;border:0;background:none;color:var(--sg-ink);font:400 22px/1 system-ui,sans-serif;cursor:pointer}
+html body #game .siege-deck .sg-odds{position:relative;height:26px;margin:0 0 8px;border:1px solid #c9a35c;border-radius:4px;background:#5c2a20;overflow:hidden}
+html body #game .siege-deck .sg-odds i{position:absolute;inset:0 auto 0 0;width:var(--v);background:linear-gradient(#5f9152,#3d6a34)}
+html body #game .siege-deck .sg-odds b{position:relative;display:block;text-align:center;font:700 12.5px/25px system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+html body #game .siege-deck .sg-army{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid rgba(201,163,92,.35)}
+html body #game .siege-deck .sg-army b{display:block;font:700 14px/1.2 system-ui,sans-serif;color:#fff3d6}
+html body #game .siege-deck .sg-army small{font-weight:500;font-size:12.5px;color:#e3d3ae}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck .sg-army .act{flex:none;min-height:38px;min-width:78px}
+html body #game .siege-deck .sg-card .sg-entry{padding-top:5px;border-top:1px solid rgba(201,163,92,.3)}html body #game .siege-deck .sg-entry b{color:var(--sg-gold)}
+
+/* the race */
+html body #game .siege-deck .sg-race{padding:7px 10px 8px;border:1px solid var(--deck-metal);border-radius:4px;background:linear-gradient(var(--deck-surface),var(--deck-bg));color:var(--sg-ink)}
+html body #game .siege-deck .sg-race-head{margin:0;text-align:center;font:500 13px/1.35 system-ui,sans-serif;color:var(--sg-ink)}
+html body #game .siege-deck .sg-race-head b{color:#ffe9ab}
+html body #game .siege-deck .sg-race-row{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:center;margin-top:3px}
+html body #game .siege-deck .with-plans .sg-race-row{grid-template-columns:minmax(150px,190px) minmax(0,1fr) minmax(150px,190px)}
+html body #game .siege-deck .sg-track{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;height:56px;position:relative}
+html body #game .siege-deck .sg-track>small{font:600 11.5px/1 system-ui,sans-serif;color:#e0cfa6;white-space:nowrap;grid-row:1}
+html body #game .siege-deck .sg-track .sg-now{grid-column:1}html body #game .siege-deck .sg-track .sg-far{grid-column:3}
+html body #game .siege-deck .sg-run{position:relative;grid-column:2;grid-row:1;height:56px}
+html body #game .siege-deck .sg-line{position:absolute;left:0;right:0;top:24px;height:8px;border:1px solid #0009;border-radius:4px;background:repeating-linear-gradient(90deg,#0c0906 0 calc(10% - 1px),#6d5a36 calc(10% - 1px) 10%);overflow:hidden}
+html body #game .siege-deck .sg-line em{display:block;height:100%;background:linear-gradient(90deg,#7c5a22aa,#f0c75a);transition:width .5s}
+html body #game .siege-deck .sg-mark{position:absolute;display:flex;align-items:center;gap:3px;transform:translateX(-50%);font-style:normal;color:#e0cfa6;transition:left .5s}
+html body #game .siege-deck .sg-mark svg{width:17px;height:17px}
+html body #game .siege-deck .sg-mark b{font:800 13px/1 system-ui,sans-serif}
+html body #game .siege-deck .sg-mark::after{content:'';position:absolute;left:50%;width:2px;height:9px;margin-left:-1px;background:currentColor}
+html body #game .siege-deck .sg-mark.wall{top:0}html body #game .siege-deck .sg-mark.wall::after{top:100%}
+html body #game .siege-deck .sg-mark.food{bottom:0}html body #game .siege-deck .sg-mark.food::after{bottom:100%}
+html body #game .siege-deck .sg-mark.first{color:#ffe08a}
+html body #game .siege-deck .sg-plan{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:7px;align-items:center;min-height:46px;padding:5px 9px;border:1px solid var(--deck-metal);border-radius:6px;background:rgba(14,10,6,.55);color:var(--sg-ink);text-align:left;cursor:pointer;touch-action:manipulation}
+html body #game .siege-deck .sg-plan i{grid-row:1/3;color:#cdbd97}html body #game .siege-deck .sg-plan svg{display:block;width:24px;height:24px}
+html body #game .siege-deck .sg-plan b{font:700 13px/1.15 Georgia,serif;color:#fff3d6}html body #game .siege-deck .sg-plan small{font:500 11.5px/1.25 system-ui,sans-serif;color:#e3d3ae}
+html body #game .siege-deck .sg-plan.on{border-color:#fff3c4;background:#5a4418;box-shadow:inset 0 0 0 1px #f0c75a}html body #game .siege-deck .sg-plan.on i{color:#ffe08a}
+
+/* orders along the bottom */
+html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck .deck-footer{grid-template-columns:1fr 1.3fr 1.5fr}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck .deck-footer .act{min-height:46px;font-size:13px;font-weight:700}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck .deck-footer .act small{display:block;font:500 11.5px/1.2 system-ui,sans-serif;letter-spacing:0;text-transform:none;color:inherit;opacity:.95}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck .act.on{box-shadow:inset 0 0 0 2px #ffe9ab}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck .act:disabled{opacity:.6}
+
+/* the scene in motion */
+.sg-ghost{opacity:.56;filter:saturate(.45) brightness(1.2)}.sg-ghost.on{opacity:.8;filter:none}
+.sg-rising{opacity:.78}
+.sg-creep{animation:sg-creep 7s ease-in-out infinite alternate}
+.sg-hover{animation:sg-hover 3.4s var(--d,0s) ease-in-out infinite}
+.sg-lantern{animation:sg-glow 2.6s ease-in-out infinite}
+.sg-drift{animation:sg-drift 9s var(--d,0s) ease-in-out infinite}
+.sg-dig{stroke-dashoffset:0;animation:sg-dig 2.4s linear infinite}
+.sg-rising,.sg-pick{animation:sg-glow 2s ease-in-out infinite}
+.sg-arrow path[stroke-dasharray]{animation:sg-dig 1.6s linear infinite}
+.sg-turn .sg-bar u i{animation:sg-bar 1.3s .3s ease-out both}
+.sg-turn .sg-canvas{animation:sg-shake .5s .2s}
+.sg-turn .sg-force em,.sg-turn .sg-news{animation:sg-rise .6s .5s ease-out both}
+@keyframes sg-creep{from{transform:translate(4px,2px)}to{transform:translate(-5px,-3px)}}
+@keyframes sg-hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes sg-glow{0%,100%{opacity:.6}50%{opacity:1}}
+@keyframes sg-drift{0%,100%{transform:translateX(-10px)}50%{transform:translateX(14px)}}
+@keyframes sg-dig{to{stroke-dashoffset:-28}}
+@keyframes sg-bar{from{width:var(--was)}to{width:var(--v)}}
+@keyframes sg-shake{0%,100%{transform:none}20%{transform:translate(-3px,2px)}45%{transform:translate(3px,-2px)}70%{transform:translate(-2px,1px)}}
+@keyframes sg-rise{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.siege-mode *{animation:none!important;transition:none!important}}
+.no-motion .siege-mode *{animation:none!important;transition:none!important}
+
+/* a phone held upright: the card slides over the race, and the plans sit side by side above the track */
+@media(max-width:700px){
+ html body #game .siege-deck .sg-force{flex:1 1 0;min-width:0;padding:4px 7px 5px}
+ html body #game .siege-deck .sg-banners{padding:4px;gap:4px;align-items:stretch}
+ html body #game .siege-deck .sg-force header b{font-size:13px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ html body #game .siege-deck .with-plans .sg-race-row{grid-template-columns:1fr 1fr;gap:4px 8px}
+ html body #game .siege-deck .with-plans .sg-track{grid-column:1/-1;grid-row:1}
+ html body #game .siege-deck .sg-card,html body #game .siege-deck .sg-card[data-at=right]{left:4px;right:4px;bottom:4px;width:auto;grid-template-columns:92px minmax(0,1fr)}
+ html body #game .siege-deck .sg-card>img{width:92px;height:124px}
+ html body #game .siege-deck .sg-place{min-width:76px;padding-left:2px;padding-right:2px}
+ html body #game .siege-deck .sg-place>span{max-width:106px;padding:2px 6px 3px}
+ html body #game .siege-deck .sg-stages li{padding:1px 6px 1px 11px}
+}
+/* a phone held sideways: the race stands beside the scene */
+@media(max-height:520px) and (orientation:landscape){
+ html body #game .siege-deck .sg-main{flex-direction:row}
+ html body #game .siege-deck .deck-title{display:flex;align-items:center;gap:18px}
+ html body #game .siege-deck .sg-news{left:auto;right:6px;transform:none;max-width:176px;white-space:normal;border-radius:6px;text-align:left;padding:4px 8px;font-size:11.5px}
+ html body #game .siege-deck .sg-lower{flex:0 0 236px;display:flex;min-height:0;overflow:auto}
+ html body #game .siege-deck .sg-race{flex:1;display:flex;flex-direction:column;justify-content:center;padding:6px 8px}
+ html body #game .siege-deck .sg-race-row,html body #game .siege-deck .with-plans .sg-race-row{grid-template-columns:minmax(0,1fr);gap:6px;margin-top:6px}
+ html body #game .siege-deck .with-plans .sg-track{grid-row:1}
+ html body #game .siege-deck .sg-track{gap:10px}
+ html body #game .siege-deck .sg-force{min-width:0;max-width:200px;padding:4px 7px 5px}
+ html body #game .siege-deck .sg-banners{padding:4px}
+ html body #game .siege-deck .sg-card{bottom:4px;left:4px;max-height:calc(100% - 8px)}
+ html body #game .siege-deck .sg-card[data-at=right]{right:244px}
+ html body #game .siege-deck .sg-card>img{height:118px}
+ html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck .deck-footer .act{min-height:40px}
+}
+/* very small phones: only what cannot be left out */
+@media(max-width:380px){
+ html body #game .siege-deck .sg-stages li{padding:1px 3px 1px 10px}
+ html body #game .siege-deck .deck-title .yr{gap:6px}
+}
+@media(max-height:700px) and (orientation:portrait){
+ html body #game .siege-deck .sg-force .sg-fine,html body #game .siege-deck .sg-news{display:none}
+ html body #game .siege-deck .sg-banners{align-items:flex-start}
+}
+@media(max-width:760px) and (max-height:420px) and (orientation:landscape){
+ html body #game .siege-deck .sg-force .sg-fine,html body #game .siege-deck .sg-news{display:none}
+ html body #game .siege-deck .sg-banners{align-items:flex-start}
+ html body #game .siege-deck .sg-force{max-width:146px;font-size:11.5px}
+ html body #game .siege-deck .sg-force header b{font-size:12.5px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ html body #game .siege-deck .sg-bar{grid-template-columns:32px minmax(0,1fr) 32px;gap:4px}
+ html body #game .siege-deck .sg-lower{flex-basis:206px}
+ html body #game .siege-deck .sg-card[data-at=right]{right:214px}
+}

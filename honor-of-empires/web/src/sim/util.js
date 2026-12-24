@@ -90,3 +90,8 @@ export function turnSpanLabel(cal) {
   if (y >= 1) return `${Math.round(y * 10) / 10}Y`;
   const m = Math.max(1, Math.round(y * 12)); return `${m} MO`;
 }
+
+/** An army that is gone frees everybody who led it: its general and its junior officers return to the reserve. */
+export function releaseGeneral(state, army) {
+  for (const id of [army?.generalId, ...(army?.juniorIds || [])]) { const gp = id && state.greatPeople?.[id]; if (gp && gp.assignment === army.id) { gp.role = 'none'; gp.assignment = null; } }
+}

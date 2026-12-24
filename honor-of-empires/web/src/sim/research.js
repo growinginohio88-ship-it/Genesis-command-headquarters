@@ -1,5 +1,7 @@
 /** Research helpers (Core Build 0.15): paths through the tree, the queue, and per-tech progress. */
 import { TECH_BY_ID, ERA_BY_ID, BUILDING_BY_ID, buildingSupersedes } from '../data/rules.js';
+import { depositsOf, STRATEGIC_BY_ID, EXTRACTION_COST } from '../data/resources.js';
+import { terr } from './world.js';
 import { ERA_REQUIRED_NODES, FUTURE_ENDGAME_NODES, MASTERY_BUILD_DISCOUNT } from '../data/tech_tiers.js';
 
 /** Buildings standing in a nation's non-ruined cities. Cache immutable snapshots only. */
@@ -23,12 +25,23 @@ export function infrastructureShortfall(state, civId, techId) {
   const b = TECH_BY_ID[techId]?.needsBuilding;
   return b && !hasResearchInfrastructure(state, civId, b) ? b : null;
 }
+const _mastered = new WeakMap();
+function masteredBuildings(known) {
+  let e = _mastered.get(known);
+  if (e?.n !== known.length) { e = { n: known.length, set: new Set(known.map(id => TECH_BY_ID[id]?.masteryBuilding).filter(Boolean)) }; _mastered.set(known, e); }
+  return e.set;
+}
 /** Mastery perk: knowing a Tier III node makes its building cheaper to build. */
-export function buildingCostFor(state, civId, buildingId) {
+export function buildingCostFor(state, civId, buildingId, territoryId = null) {
   const cost = { ...(BUILDING_BY_ID[buildingId]?.cost || {}) };
   const known = state?.research?.[civId]?.known;
+  // works cost more where the ground holds a deeper or rarer resource (EXTRACTION_COST)
+  if (territoryId && known) for (const id of depositsOf(terr(territoryId))) {
+    const r = STRATEGIC_BY_ID[id]; if (r.extract !== buildingId || !known.includes(r.reveal)) continue;
+    for (const [k, v] of Object.entries(EXTRACTION_COST[id]?.open || {})) cost[k] = (cost[k] || 0) + v;
+  }
   if (!known?.length) return cost;
-  const mastered = known.some(id => TECH_BY_ID[id]?.masteryBuilding === buildingId);
+  const mastered = masteredBuildings(known).has(buildingId);
   if (mastered) for (const k of Object.keys(cost)) cost[k] = cost[k] > 0 ? Math.min(cost[k], Math.max(1, Math.round(cost[k] * (1 - MASTERY_BUILD_DISCOUNT)))) : cost[k];
   return cost;
 }

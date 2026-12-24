@@ -15,6 +15,8 @@
  *  adminCapacity (R06 governing capacity).
  */
 
+import { OFFICE_TITLES } from './council_duties.js';
+
 const T = (ancient, medieval = ancient, modern = medieval, future = modern) => ({ ancient, medieval, modern, future });
 
 export const GOVERNMENT_COUNCILS = {
@@ -185,5 +187,7 @@ export const GOVERNMENT_COUNCILS = {
     ],
   },
 };
+
+for (const [gov, titles] of Object.entries(OFFICE_TITLES)) Object.assign(GOVERNMENT_COUNCILS[gov].titles, titles);
 
 export const GOV_SEAT_PREFIX = 'g:';

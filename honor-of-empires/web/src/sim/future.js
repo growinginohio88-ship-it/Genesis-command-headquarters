@@ -8,11 +8,12 @@ import { DOOM, DOOM_TRACKS, DOOM_TRACK_OF, DOOM_START_TECHS, SPACE_BODIES, SPACE
 import { victoryClockPressure } from './victory_watch.js';
 import { knownInEra, hasResearchInfrastructure } from './research.js';
 import { DOCTRINE_GROUP_OF, DOCTRINE_EXTRA_MULT, INFRA_DISCOUNT } from '../data/tech_tiers.js';
-import { TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
+import { TECH_BY_ID, UNIT_BY_ID, ERAS, ERA_BY_ID, START_YEAR } from '../data/rules.js';
+import { TECH_YEAR, AHEAD_OF_TIME } from '../data/tech_dates.js';
 import { knows, civMods, withModsCache, unitCost, unitManpower, obsoleteRecruitmentTarget } from './effects.js';
 import { withLegacyCache } from './legacy_score.js';
 import { terr, makeCiv } from './world.js';
-import { pairKey, clamp } from './util.js';
+import { pairKey, clamp, toSigned, releaseGeneral } from './util.js';
 import { addOpinion, boundOpinion } from './opinion.js';
 import { RETURN_ORDERS } from '../data/return_to_earth.js';
 import { returnCost, validateReturn, applyReturn, advanceExiles } from './exile.js';
@@ -39,6 +40,19 @@ export function trackHolders(s, track) {
   }
   return { holders, unprotected };
 }
+/** A nation's own act pushes the clock; its share of the countdown is remembered (D.blame) and fades as the clock falls. */
+function raiseClock(D, civId, points) {
+  D.clock = clamp(D.clock + points, 0, DOOM.midnight);
+  D.blame = { ...(D.blame || {}), [civId]: Math.round(((D.blame?.[civId] || 0) + points) * 100) / 100 };
+}
+
+/** The clock fell from `before`: every nation's share of it falls alike. */
+function coolBlame(D, before) {
+  if (!D.blame || D.clock >= before) return;
+  for (const id of Object.keys(D.blame)) { D.blame[id] = Math.round(D.blame[id] * D.clock / before * 100) / 100; if (D.blame[id] < 0.5) delete D.blame[id]; }
+  if (!Object.keys(D.blame).length) delete D.blame;
+}
+
 /** Per-turn pressure on the clock (positive pushes toward midnight). */
 export function clockDrift(s) {
   const D = doomOf(s); let rise = 0; const parts = {};
@@ -348,25 +362,20 @@ export function applyFuture(s, o, ctx) {
       break;
     }
     case 'sponsor_treaty': {
-      const D = doomW(s); D.treaties[o.track] = s.turn; D.clock = clamp(D.clock + DOOM.treaty.clock, 0, DOOM.midnight);
+      const D = doomW(s), before = D.clock; D.treaties[o.track] = s.turn; D.clock = clamp(D.clock + DOOM.treaty.clock, 0, DOOM.midnight); coolBlame(D, before);
       ctx.news({ kind: 'doom', text: `The World Assembly signs the ${DOOM_TRACKS[o.track].name} Treaty, sponsored by ${civ.displayName}. The Doomsday Clock steps back.`, civIds: alive(s).map(c => c.id), importance: 2 });
       break;
     }
     case 'wmd_strike': {
-      const w = strikeWeapon(s, o.civId); const t = s.territories[o.territoryId]; const victim = s.civilizations[t.owner];
-      strike(s, t.id, w, ctx.news, o.civId);
-      const D = doomW(s); D.lastStrike[o.civId] = s.turn; D.clock = clamp(D.clock + DOOM.strikeClock[w] * (D.treaties.wmd ? 1.5 : 1), 0, DOOM.midnight);
-      D.struckBy = { ...(D.struckBy || {}), [victim.id]: { by: o.civId, turn: s.turn } };
-      for (const c of alive(s)) if (c.id !== o.civId) addOpinion(s, c.id, o.civId, 'wmd', DOOM.strike.opinion * (D.treaties.wmd ? 2 : 1)); // every nation's view of the striker
-      const wa = Object.values(s.organisations || {}).find(g => g.kind === 'world');
-      if (wa?.members.includes(o.civId)) { s.resources[o.civId].influence = Math.max(0, s.resources[o.civId].influence - DOOM.strike.condemnInfluence); ctx.news({ kind: 'diplomacy', text: `The World Assembly condemns ${civ.displayName} for the use of weapons of mass destruction.`, civIds: [civ.id], importance: 2, public: true }); }
+      const w = strikeWeapon(s, o.civId); const t = s.territories[o.territoryId];
+      warheadFalls(s, o.civId, t.id, w, ctx.news);
       break;
     }
     case 'cyber_strike': {
       const target = s.civilizations[o.targetCivId];
       const D = doomW(s);
       D.lastCyber = { ...(D.lastCyber || {}), [o.civId]: s.turn };
-      D.clock = clamp(D.clock + DOOM.cyber.clock, 0, DOOM.midnight);
+      raiseClock(D, o.civId, DOOM.cyber.clock);
       if (s.research[target.id]) s.research[target.id].progress = Math.max(0, (s.research[target.id].progress || 0) * 0.7);
       target.cyberDisruptedUntil = s.turn + DOOM.cyber.turns;
       if (s.space?.[target.id]?.project) s.space[target.id].project.turnsLeft += 1; // Build 1.1: delays a Megaproject under way
@@ -378,7 +387,7 @@ export function applyFuture(s, o, ctx) {
       const target = s.civilizations[o.targetCivId];
       const D = doomW(s);
       D.lastProxy = { ...(D.lastProxy || {}), [o.civId]: s.turn };
-      D.clock = clamp(D.clock + DOOM.proxy.clock, 0, DOOM.midnight);
+      raiseClock(D, o.civId, DOOM.proxy.clock);
       if (s.resources[target.id]) {
         s.resources[target.id].gold = (s.resources[target.id].gold || 0) + DOOM.proxy.grantGold;
         s.resources[target.id].manpower = (s.resources[target.id].manpower || 0) + DOOM.proxy.grantManpower;
@@ -400,18 +409,36 @@ export function applyFuture(s, o, ctx) {
       }
       const D = doomW(s);
       D.lastKinetic = { ...(D.lastKinetic || {}), [o.civId]: s.turn };
-      D.clock = clamp(D.clock + DOOM.kinetic.clock, 0, DOOM.midnight);
+      raiseClock(D, o.civId, DOOM.kinetic.clock);
       addOpinion(s, victim.id, o.civId, 'orbital', DOOM.kinetic.opinion);
       ctx.news({ kind: 'war', text: `Kinetic orbital rods strike ${city?.name ?? terr(t.id).name} (${victim.displayName}), shattering fortifications without fallout.`, civIds: [o.civId, victim.id], importance: 2 });
       break;
     }
   }
 }
+/** A weapon of mass destruction falls: the harm, the Doomsday Clock, and what the world thinks of it. */
+function warheadFalls(s, civId, tid, w, news, intercepted = false) {
+  const civ = s.civilizations[civId], victim = s.civilizations[s.territories[tid].owner], D = doomW(s);
+  if (!intercepted) strike(s, tid, w, news, civId);
+  D.lastStrike[civId] = s.turn; raiseClock(D, civId, DOOM.strikeClock[w] * (D.treaties.wmd ? 1.5 : 1) * (intercepted ? 0.5 : 1));
+  D.struckBy = { ...(D.struckBy || {}), [victim.id]: { by: civId, turn: s.turn } };
+  for (const c of alive(s)) if (c.id !== civId) addOpinion(s, c.id, civId, 'wmd', DOOM.strike.opinion * (D.treaties.wmd ? 2 : 1)); // every nation's view of the striker
+  const wa = Object.values(s.organisations || {}).find(g => g.kind === 'world');
+  if (wa?.members.includes(civId)) { s.resources[civId].influence = Math.max(0, s.resources[civId].influence - DOOM.strike.condemnInfluence); news({ kind: 'diplomacy', text: `The World Assembly condemns ${civ.displayName} for the use of weapons of mass destruction.`, civIds: [civ.id], importance: 2, public: true }); }
+}
+/** Whether a nation can put a nuclear warhead on a missile now: true, or the reason it cannot. */
+export function nuclearReady(s, civId) {
+  const c = s.civilizations?.[civId]; if (c?.nuclearDisarmed) return 'Your nuclear arsenal has been stood down by treaty.';
+  if (!c?.nuclear) return 'Build a Nuclear Deterrent first (Decisions).';
+  const last = doomOf(s).lastStrike?.[civId];
+  return last != null && s.turn - last < DOOM.strike.cooldown ? `Your arsenal is ready again on turn ${last + DOOM.strike.cooldown}` : true;
+}
+export function launchNuclearStrike(s, civId, tid, news, intercepted = false) { warheadFalls(s, civId, tid, knows(s, civId, 'fusion_warheads') ? 'fusion_warheads' : 'atomic', news || (() => {}), intercepted); }
 /** A WMD strike (or a catastrophe's warhead) on one territory. */
-function strike(s, tid, weapon, news, by = null, releaseGeneral = null) {
+function strike(s, tid, weapon, news, by = null) {
   const t = s.territories[tid]; const owner = t.owner; const mt = terr(tid);
   const hasSam = owner && (((s.cities[tid]?.garrison?.sam_battery || 0) + (s.cities[tid]?.garrison?.aa_battery || 0)) > 0 || Object.values(s.armies).some(a => a.territoryId === tid && a.owner === owner && ((a.units?.sam_battery || 0) + (a.units?.aa_battery || 0)) > 0));
-  const m = (owner && knows(s, owner, 'planetary_shield') ? DOOM.strike.shieldMult : 1) * (hasSam ? 0.65 : 1);
+  const m = (owner && knows(s, owner, 'planetary_shield') ? DOOM.strike.shieldMult : 1) * (hasSam ? 0.65 : 1) * (weapon === 'atomic' ? DOOM.atomic.mult : 1);
   t.pop = Math.max(0.3, t.pop * (1 - DOOM.strike.popLoss * m));
   t.devastation = Math.min(100, (t.devastation || 0) + DOOM.strike.devastation * m * (weapon === 'orbital_bombardment' ? 0.4 : 1));
   const city = s.cities[tid];
@@ -422,10 +449,10 @@ function strike(s, tid, weapon, news, by = null, releaseGeneral = null) {
     if (city.damage >= 100 && m === 1) { city.ruins = true; city.buildings = []; city.walls = 0; }
   }
   for (const a of Object.values(s.armies)) if (a.territoryId === tid) for (const u of Object.keys(a.units)) { a.units[u] = Math.floor(a.units[u] * (1 - DOOM.strike.armyLoss * m)); if (a.units[u] <= 0) delete a.units[u]; }
-  for (const a of Object.values(s.armies)) if (a.territoryId === tid && !Object.keys(a.units).length) { if (a.generalId && s.greatPeople[a.generalId]) { const g = s.greatPeople[a.generalId]; g.role = 'none'; g.assignment = null; } delete s.armies[a.id]; }
+  for (const a of Object.values(s.armies)) if (a.territoryId === tid && !Object.keys(a.units).length) { releaseGeneral(s, a); delete s.armies[a.id]; }
   const who = by ? s.civilizations[by] : null;
-  const what = weapon === 'orbital_bombardment' ? 'Kinetic rods fall from orbit on' : 'A fusion warhead strikes';
-  news({ kind: 'doom', text: `${who ? `${who.displayName}: ` : ''}${what} ${city?.name ?? mt.name}${owner ? ` (${s.civilizations[owner].displayName})` : ''}.${m < 1 ? ' The planetary shield takes most of the blow.' : ''}`, civIds: [by, owner].filter(Boolean), territoryId: tid, importance: s.civilizations[owner]?.isPlayer || who?.isPlayer ? 3 : 2 });
+  const what = weapon === 'orbital_bombardment' ? 'Kinetic rods fall from orbit on' : weapon === 'atomic' ? 'A nuclear warhead strikes' : 'A fusion warhead strikes';
+  news({ kind: 'doom', text: `${who ? `${who.displayName}: ` : ''}${what} ${city?.name ?? mt.name}${owner ? ` (${s.civilizations[owner].displayName})` : ''}.${owner && knows(s, owner, 'planetary_shield') ? ' The planetary shield takes most of the blow.' : ''}`, civIds: [by, owner].filter(Boolean), territoryId: tid, importance: s.civilizations[owner]?.isPlayer || who?.isPlayer ? 3 : 2 });
 }
 
 /* ---------- research hook: Future Tech is repeatable ---------- */
@@ -449,11 +476,22 @@ export function diffusionDiscount(s, civId, techId) {
   for (const o of contactsOf(s, civId)) if (s.civilizations?.[o]?.alive && knows(s, o, techId)) n++;
   return Math.min(DIFFUSION_CAP, n * DIFFUSION_STEP);
 }
+/** Year a technology belongs to: its own (data/tech_dates.js), its first tier's, or the start of its era. */
+export const techYear = (tech) => TECH_YEAR[tech.id] ?? TECH_YEAR[String(tech.id).replace(/_[23]$/, '')] ?? ERA_BY_ID[tech.era]?.startYear ?? -Infinity;
+/** Extra cost (0 to AHEAD_OF_TIME.max) of studying a technology before its time. */
+export function aheadOfTime(s, tech) {
+  if (!s.calendar || !tech || tech.repeatable) return 0;
+  const i = ERA_BY_ID[tech.era]?.index ?? 0, start = ERAS[i].startYear ?? START_YEAR, end = ERAS[i + 1]?.startYear;
+  const early = techYear(tech) - toSigned(s.calendar); if (!(early > 0)) return 0;
+  // measured against the age it is studied in: a century is little in the Stone Age and long in the Renaissance
+  const length = Math.max(60, (end ?? start + 200) - start);
+  return Math.min(AHEAD_OF_TIME.max, early / length * AHEAD_OF_TIME.perEra);
+}
 export const techCost = (s, civId, tech) => {
   if (tech.repeatable) return futureTechCost(s.research[civId]?.futureLevel || 0);
   if (!tech.cost) return 0;
   const n = knownInEra(s, civId, tech.era);
-  return Math.round(tech.cost * (1 + KNOWN_STEP * n) * (1 - diffusionDiscount(s, civId, tech.id)) * doctrineMult(s, civId, tech) * (1 - infraDiscount(s, civId, tech)));
+  return Math.round(tech.cost * (1 + KNOWN_STEP * n) * (1 - diffusionDiscount(s, civId, tech.id)) * doctrineMult(s, civId, tech) * (1 - infraDiscount(s, civId, tech)) * (1 + aheadOfTime(s, tech)));
 };
 /** Doctrine forks: after a nation's first doctrine in a group, its other doctrines cost more (never locked). */
 export function doctrineMult(s, civId, tech) {
@@ -503,7 +541,9 @@ export function futureUpdates(s, r, news, { destroyCiv, spawnArmy }) {
   ongoingCatastrophes(s, r, news, D);
   // the clock
   const drift = clockDrift(s);
+  const before = D.clock;
   D.clock = clamp(D.clock + drift.net, 0, DOOM.midnight);
+  coolBlame(D, before);
   const level = DOOM.warnAt.filter(x => D.clock >= x).length;
   if (level > D.warned) news({ kind: 'doom', text: `THE DOOMSDAY CLOCK: ${minutesToMidnight(D.clock)} minutes to midnight. ${level >= 3 ? 'The end is near. Only colonies beyond Earth will survive midnight.' : level === 2 ? 'Catastrophe is now likely. Research the counter-technologies, sponsor treaties, or reach for the stars.' : 'The world grows dangerous.'}`, civIds: alive(s).map(c => c.id), importance: 3 });
   if (level > D.warned) D.warned = level;
@@ -664,6 +704,7 @@ function extinction(s, news, destroyCiv) {
       destroyCiv(s, c.id, null);
     }
   }
+  D.culprits = Object.keys(D.blame || {}).filter(id => D.blame[id] >= DOOM.guilt).sort(); delete D.blame;
   D.extinct = s.turn + 1; D.clock = ex.resetClock; D.warned = 0; D.plague = null; D.tide = null;
   if (playerSurvives) { D.exodus = s.turn + 1; s.victoryStatus = { outcome: 'undetermined' }; }
   else s.victoryStatus = { outcome: 'extinction', turn: s.turn + 1 };

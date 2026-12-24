@@ -29,7 +29,7 @@ test('there are many more operations, each opened by a technology and most by a 
   assert.match(String(covertOpReady(world(['envoys']), 'c', 'd', 'recon')), /Statecraft/);
   const s2 = world();
   assert.equal(covertOpReady(s2, 'c', 'd', 'recon'), true);
-  assert.match(String(covertOpReady(s2, 'c', 'd', 'bribe_officials')), /network strength 25; currently 0/);
+  assert.match(String(covertOpReady(s2, 'c', 'd', 'bribe_officials')), /Needs a network of 25. Yours is 0/);
   assert.match(String(validateOrder({ orderId: 'o', expectedTurn: s2.turn, civId: 'c', type: 'covert_op', targetCivId: 'd', opId: 'bribe_officials' }, s2, [])), /network/);
   s2.spyNetworks = { c: { d: { strength: 25, since: 1 } } };
   assert.equal(covertOpReady(s2, 'c', 'd', 'bribe_officials'), true);

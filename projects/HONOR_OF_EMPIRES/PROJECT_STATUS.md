@@ -1,5 +1,7 @@
 # Honor of Empires — Project Status
 
+> **Replaced on 2026-12-23.** The current status is in `PROJECT_STATUS/HONOR_OF_EMPIRES.md`, and the current source is the branch `hoe/alpha-1.1-master`, not `main`. The text below is a record of 2026-12-05.
+
 **Last reconciled:** 2026-12-05  
 **Current source:** `main` (game-runtime integration baseline `64c8852153f43c876a8f130e782cbfffffd96288`; PRs #72 and #74 subsequently merged focused acceptance tests and Android CI improvements)  
 **Repository root:** `honor-of-empires/`  

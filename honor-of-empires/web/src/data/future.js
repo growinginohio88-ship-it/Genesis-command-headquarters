@@ -35,12 +35,14 @@ export const DOOM = {
   treatyMult: 0.3,       // a disarmament treaty cuts a track's pressure to 30%
   researchJump: 4,       // a doomsday technology discovered for the first time
   spreadJump: 0.5,       // …and each nation that copies it
-  strikeClock: { fusion_warheads: 10, orbital_bombardment: 6 },
+  strikeClock: { fusion_warheads: 10, orbital_bombardment: 6, atomic: 7 },
+  atomic: { cost: { gold: 10000, influence: 40, uranium: 6 }, mult: 0.75, armyLoss: 0.55 },
   afterCatastrophe: -8,
   victoryMax: 1.2,       // Build 1.1: a nation marching toward victory raises world tension (from 60% progress, up to this a turn at 100%)  // the world steps back from the brink, for a while
   chanceBase: 0.006,     // per track per turn, times √(unprotected holders) × (0.25 + (clock/50)²)
   warnAt: [50, 75, 90],
-  strike: { cost: { gold: 1500, influence: 40 }, popLoss: 0.6, shieldMult: 0.25, armyLoss: 0.7, devastation: 70, cooldown: 3, opinion: -30, condemnInfluence: 50 },
+  guilt: 33,             // a nation whose own strikes caused this much of the countdown ended the world itself: surviving is no victory for it
+  strike: { cost: { gold: 16000, influence: 40 }, popLoss: 0.6, shieldMult: 0.25, armyLoss: 0.7, devastation: 70, cooldown: 3, opinion: -30, condemnInfluence: 50 },
   treaty: { cost: { influence: 120 }, clock: -10 },
   winter: { turns: 10, foodPct: -30 },
   plague: { turns: 12, loss: 0.04, spread: 0.3 },
@@ -50,9 +52,9 @@ export const DOOM = {
   uprising: { share: 0.35, peaceAfter: 30 },
   machineNames: ['The Ascendant Mind', 'The Synthetic Concord', 'The Iron Sovereignty', 'The Lattice', 'The Quiet Engine', 'The Prime Directorate'],
   extinction: { survivorPop: 0.15, survivorDevastation: 80, resetClock: 45 },
-  cyber: { cost: { gold: 450, influence: 15 }, turns: 3, clock: 1.5, opinion: -18, cooldown: 3 },
+  cyber: { cost: { gold: 1500, influence: 15 }, turns: 3, clock: 1.5, opinion: -18, cooldown: 3 },
   proxy: { cost: { gold: 350, influence: 10 }, grantGold: 450, grantManpower: 2, clock: 1.0, opinion: 22, cooldown: 3 },
-  kinetic: { cost: { gold: 1200, influence: 25 }, popLoss: 0.25, armyLoss: 0.55, devastation: 35, clock: 3.0, opinion: -20, cooldown: 3 },
+  kinetic: { cost: { gold: 9000, influence: 25 }, popLoss: 0.25, armyLoss: 0.55, devastation: 35, clock: 3.0, opinion: -20, cooldown: 3 },
 };
 /** Minutes to midnight shown to the player (0 → 60 minutes, 100 → midnight). */
 export const minutesToMidnight = (clock) => Math.max(0, Math.round((DOOM.midnight - clock) * 0.6));

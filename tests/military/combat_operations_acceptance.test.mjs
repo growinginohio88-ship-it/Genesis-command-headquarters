@@ -132,8 +132,8 @@ test('withdrawal capability responds to encirclement and blocked routes', () => 
   assert.ok(open > trapped);
 });
 
-test('Telegraph fronts receive persistent campaign operation records without requiring save migration', () => {
-  const s = state(['telegraph']);
+test('Mechanised Warfare fronts receive persistent campaign operation records without requiring save migration', () => {
+  const s = state(['mechanized_warfare']);
   s.armies.a = { id: 'a', owner: 'c', units: { rifle_division: 2 }, morale: 70 };
   s.fronts.f = { id: 'f', owner: 'c', enemy: 'enemy', armies: ['a'], line: ['t1', 't2'] };
   assert.equal(advanceFrontOperations(s), 1);

@@ -1,0 +1,3407 @@
+{
+  "sourceCommit": "739e63583e3edb9adf4dfa6c124fda9be13226d0",
+  "count": 680,
+  "bytes": 14003558,
+  "entries": [
+    {
+      "path": "council/bench.webp",
+      "bytes": 146292,
+      "gitBlob": "5ffbd6934977f3d7f8400cac4d560a1ea10025e5"
+    },
+    {
+      "path": "council/carpet.webp",
+      "bytes": 136846,
+      "gitBlob": "0899a1eaf74095259fcc61b135ef8e874de3f201"
+    },
+    {
+      "path": "council/fire.webp",
+      "bytes": 97762,
+      "gitBlob": "14047f98174dc082fa557d53a07d921a964570b4"
+    },
+    {
+      "path": "council/globe.webp",
+      "bytes": 40014,
+      "gitBlob": "e97063561fa6933d2dcb93e58cbf750a2f31e3c4"
+    },
+    {
+      "path": "council/seat_ancient.webp",
+      "bytes": 25758,
+      "gitBlob": "bafdb4dac1dc5944fb6e1d67feadd52b470feb9d"
+    },
+    {
+      "path": "council/seat_future.webp",
+      "bytes": 17710,
+      "gitBlob": "ab26224a6f1726ae1a9be1e2923de30a509c428e"
+    },
+    {
+      "path": "council/seat_royal.webp",
+      "bytes": 16504,
+      "gitBlob": "820532b37eaccf898dfa0d58c60bccd90d65808c"
+    },
+    {
+      "path": "council/seat_state.webp",
+      "bytes": 12416,
+      "gitBlob": "35eeb65a90c611c712445412e3a8b89ab0b49999"
+    },
+    {
+      "path": "council/seat_tribal.webp",
+      "bytes": 22824,
+      "gitBlob": "4014c53e4db24e37f79fc16cf34201b3dee2b03d"
+    },
+    {
+      "path": "council/table_steel.webp",
+      "bytes": 53924,
+      "gitBlob": "525944773ea492cdae43dea12d8cd741c46f2994"
+    },
+    {
+      "path": "council/table_wood.webp",
+      "bytes": 83774,
+      "gitBlob": "f79c92be5c1adbd03fee6775973409ef98f733dd"
+    },
+    {
+      "path": "culture/andean_faith_middle.webp",
+      "bytes": 129346,
+      "gitBlob": "d529ac5abab6f4988a471558dc2b528ed39eed74"
+    },
+    {
+      "path": "culture/andean_people_middle.webp",
+      "bytes": 151796,
+      "gitBlob": "b987b1f614581fce9321a4915722926116987061"
+    },
+    {
+      "path": "culture/european_people_early.webp",
+      "bytes": 143228,
+      "gitBlob": "b588e6f7917416038c7c10f14288cc10451fc01c"
+    },
+    {
+      "path": "culture/greco_roman_faith_late.webp",
+      "bytes": 140296,
+      "gitBlob": "c5c48d777b99b423f70f1b053920bce832e085f1"
+    },
+    {
+      "path": "culture/mesoamerican_faith_middle.webp",
+      "bytes": 141094,
+      "gitBlob": "36ac2228c0e1468712d1f89e6272729480ed4b29"
+    },
+    {
+      "path": "culture/mesoamerican_people_middle.webp",
+      "bytes": 157270,
+      "gitBlob": "4ff5aa51b5394cb36c3fa057a69e8653d6b3f611"
+    },
+    {
+      "path": "culture/slavic_faith_late.webp",
+      "bytes": 137458,
+      "gitBlob": "0db320c8899fe924cfcdc03c4e15f53c1726bee1"
+    },
+    {
+      "path": "culture/slavic_faith_middle.webp",
+      "bytes": 139074,
+      "gitBlob": "e474073ed382aaf09282f9f782a9ab8b74a54fcd"
+    },
+    {
+      "path": "culture/south_asian_faith_early.webp",
+      "bytes": 127846,
+      "gitBlob": "2b3cb2906fd2ef8c904c27faa6bf9cf6dc70825e"
+    },
+    {
+      "path": "culture/south_asian_faith_late.webp",
+      "bytes": 133702,
+      "gitBlob": "64a26ccb3c2fca73edf28b7f2bee971277b29344"
+    },
+    {
+      "path": "culture/south_asian_faith_middle.webp",
+      "bytes": 156576,
+      "gitBlob": "836e36e84160dda6521c07df4dd7d74e71bb1493"
+    },
+    {
+      "path": "culture/steppe_people_early.webp",
+      "bytes": 127478,
+      "gitBlob": "9deb41e5ad41e0cc4274d28d52befaed04144166"
+    },
+    {
+      "path": "culture/steppe_people_middle.webp",
+      "bytes": 132024,
+      "gitBlob": "b60e971fcbf6ddaf7ff80737d115ce3c6eece568"
+    },
+    {
+      "path": "emblems/ancient/cities.webp",
+      "bytes": 8734,
+      "gitBlob": "a1371c8d61362aadb51ba7773eb0557d65334040"
+    },
+    {
+      "path": "emblems/ancient/council.webp",
+      "bytes": 7958,
+      "gitBlob": "f648da687da8b900c2697537273d70193a78cd85"
+    },
+    {
+      "path": "emblems/ancient/cultural.webp",
+      "bytes": 9612,
+      "gitBlob": "586f9d7f9ae333016d4cde7366c46ff2d5b4555b"
+    },
+    {
+      "path": "emblems/ancient/diplomacy.webp",
+      "bytes": 7358,
+      "gitBlob": "4592a2a9076014ffe74ac9f658c1f3f8353a7a15"
+    },
+    {
+      "path": "emblems/ancient/diplomatic.webp",
+      "bytes": 7342,
+      "gitBlob": "78bb66474272256ab612351e7ac654d1050354a7"
+    },
+    {
+      "path": "emblems/ancient/domination.webp",
+      "bytes": 7078,
+      "gitBlob": "af50ec1b1974eacdf21d79169ca370eaa5cf796c"
+    },
+    {
+      "path": "emblems/ancient/military.webp",
+      "bytes": 6386,
+      "gitBlob": "096d6d6fccafe5c24bd68db739bc83a69a1037f1"
+    },
+    {
+      "path": "emblems/ancient/mission.webp",
+      "bytes": 8066,
+      "gitBlob": "0fcf067ad5ebf784859b470baf74c92558b44627"
+    },
+    {
+      "path": "emblems/ancient/realm.webp",
+      "bytes": 9184,
+      "gitBlob": "086e3715fdcfbfe68e3d09023d3e982d9960de8b"
+    },
+    {
+      "path": "emblems/ancient/research.webp",
+      "bytes": 9064,
+      "gitBlob": "d0efa6448d56d4bcc654dbc798b5f1a40af8cfef"
+    },
+    {
+      "path": "emblems/ancient/reward.webp",
+      "bytes": 7340,
+      "gitBlob": "9c00a2d7d1534b6b78a1ce6b2380cd4d421b80c6"
+    },
+    {
+      "path": "emblems/bronze/cities.webp",
+      "bytes": 8106,
+      "gitBlob": "de1ad606ddb191342a05d11c73246d525b8f1ea2"
+    },
+    {
+      "path": "emblems/bronze/council.webp",
+      "bytes": 9594,
+      "gitBlob": "4ef864271df90ccdae80041971fc47305503f935"
+    },
+    {
+      "path": "emblems/bronze/cultural.webp",
+      "bytes": 8148,
+      "gitBlob": "10cab65d99495f3d8455998ac28f95781b429380"
+    },
+    {
+      "path": "emblems/bronze/diplomacy.webp",
+      "bytes": 11906,
+      "gitBlob": "b3067faca9a0e4750e4469f13ed6dc4ec2a1a116"
+    },
+    {
+      "path": "emblems/bronze/diplomatic.webp",
+      "bytes": 11824,
+      "gitBlob": "1a4ba0ad7fae33f68e5b29240868bffe9273cc60"
+    },
+    {
+      "path": "emblems/bronze/domination.webp",
+      "bytes": 7192,
+      "gitBlob": "35ad9865dc9647ad956dc38f0b55e7a05e44fe52"
+    },
+    {
+      "path": "emblems/bronze/military.webp",
+      "bytes": 10408,
+      "gitBlob": "464807e08473a43afa8d9bb42beed213c818cdd0"
+    },
+    {
+      "path": "emblems/bronze/mission.webp",
+      "bytes": 7024,
+      "gitBlob": "cb9a9af6ab35b0890b5333113175ac0596c94d55"
+    },
+    {
+      "path": "emblems/bronze/realm.webp",
+      "bytes": 5510,
+      "gitBlob": "4eb1d02f13defa3e06f41e0ea439f5509f290c45"
+    },
+    {
+      "path": "emblems/bronze/research.webp",
+      "bytes": 8610,
+      "gitBlob": "a1973b526cb9a4966ef1666f865200d821c70880"
+    },
+    {
+      "path": "emblems/bronze/reward.webp",
+      "bytes": 8644,
+      "gitBlob": "738f6031f82babba17c42d26a8f04796394d7c2c"
+    },
+    {
+      "path": "emblems/future/ascension.webp",
+      "bytes": 7002,
+      "gitBlob": "9d2a9b3ab97d4764cebaef13c7c6e8118958a955"
+    },
+    {
+      "path": "emblems/future/cities.webp",
+      "bytes": 11542,
+      "gitBlob": "3005f12b6a8120d9a76d1ccbd85e2a9689cbe9c6"
+    },
+    {
+      "path": "emblems/future/council.webp",
+      "bytes": 5568,
+      "gitBlob": "0c2bde6e8c08837a4b378e26b2ea8ce13942f21d"
+    },
+    {
+      "path": "emblems/future/cultural.webp",
+      "bytes": 7432,
+      "gitBlob": "4e1988cc492b99b328af57af7f760305e6c89087"
+    },
+    {
+      "path": "emblems/future/diplomacy.webp",
+      "bytes": 6142,
+      "gitBlob": "fbc802050511535a83af8ec22c5521026e56a7b9"
+    },
+    {
+      "path": "emblems/future/diplomatic.webp",
+      "bytes": 9262,
+      "gitBlob": "d7aa2bd2aa38064484d35854572ebb2f5904e512"
+    },
+    {
+      "path": "emblems/future/domination.webp",
+      "bytes": 6140,
+      "gitBlob": "bc8fad09968d376ae760c1e4293dae9803a10550"
+    },
+    {
+      "path": "emblems/future/exodus.webp",
+      "bytes": 8316,
+      "gitBlob": "19154e817cacbbfc9115f9642d1544127b261245"
+    },
+    {
+      "path": "emblems/future/military.webp",
+      "bytes": 6958,
+      "gitBlob": "cc0ff6fde26558ea9d02cb0e4e320aa267927581"
+    },
+    {
+      "path": "emblems/future/mission.webp",
+      "bytes": 6678,
+      "gitBlob": "f76b2bff70745c21ac80badb8ea9846786d55a3d"
+    },
+    {
+      "path": "emblems/future/realm.webp",
+      "bytes": 11250,
+      "gitBlob": "e53b9e6ecddb1ed57705e744c64f18266590f4e5"
+    },
+    {
+      "path": "emblems/future/research.webp",
+      "bytes": 8044,
+      "gitBlob": "2891c3498ead62bb4e61078ed8a491a4ab6629c1"
+    },
+    {
+      "path": "emblems/future/reward.webp",
+      "bytes": 7174,
+      "gitBlob": "18b8c19b50b21342d258d0668626a937bd9ab569"
+    },
+    {
+      "path": "emblems/industrial/ascension.webp",
+      "bytes": 7282,
+      "gitBlob": "b658f08f15ecaf2a3a5df3924804dd1d45b2a7ee"
+    },
+    {
+      "path": "emblems/industrial/cities.webp",
+      "bytes": 8768,
+      "gitBlob": "e0a5e50d9f57fef48eece1c2311f3aea1720e70a"
+    },
+    {
+      "path": "emblems/industrial/council.webp",
+      "bytes": 7334,
+      "gitBlob": "462f7900a5d09d62347969b3b0a61fbf0563017a"
+    },
+    {
+      "path": "emblems/industrial/cultural.webp",
+      "bytes": 6462,
+      "gitBlob": "b5f8907f217e0493fa7d82623d09f84c7d07a1a8"
+    },
+    {
+      "path": "emblems/industrial/diplomacy.webp",
+      "bytes": 8382,
+      "gitBlob": "bb9a11f3419c8d15cde07c41237ca0a6f24e889c"
+    },
+    {
+      "path": "emblems/industrial/diplomatic.webp",
+      "bytes": 7482,
+      "gitBlob": "a252911a27d18db54603a6c83b16b7ddbd44f3c6"
+    },
+    {
+      "path": "emblems/industrial/domination.webp",
+      "bytes": 7518,
+      "gitBlob": "5390005698b38ffb0b1efdb7e2e6fc488925f354"
+    },
+    {
+      "path": "emblems/industrial/military.webp",
+      "bytes": 8100,
+      "gitBlob": "8525514d86f1a8ba664facf1297bb213176765a5"
+    },
+    {
+      "path": "emblems/industrial/mission.webp",
+      "bytes": 8110,
+      "gitBlob": "63f3f0515febe2a095157302dcf02d65ec6b4f7d"
+    },
+    {
+      "path": "emblems/industrial/realm.webp",
+      "bytes": 8268,
+      "gitBlob": "051902b896fca75e44c82a2058d89827d1944641"
+    },
+    {
+      "path": "emblems/industrial/research.webp",
+      "bytes": 10894,
+      "gitBlob": "c0e3ea3818b1baa44db488f81c75d73ced9ce9e3"
+    },
+    {
+      "path": "emblems/industrial/reward.webp",
+      "bytes": 7432,
+      "gitBlob": "71e98e82334d704aa139a85abbce00904f8dba02"
+    },
+    {
+      "path": "emblems/iron/cities.webp",
+      "bytes": 9136,
+      "gitBlob": "5905e98262223ca56dcd1858fa4af6ae291a890b"
+    },
+    {
+      "path": "emblems/iron/council.webp",
+      "bytes": 10310,
+      "gitBlob": "61818b5b8a0b0b78b411223512f4e19e072e53a4"
+    },
+    {
+      "path": "emblems/iron/cultural.webp",
+      "bytes": 10636,
+      "gitBlob": "64ea87d85bab46c31750da565c9f65f986908f89"
+    },
+    {
+      "path": "emblems/iron/diplomacy.webp",
+      "bytes": 10294,
+      "gitBlob": "dee47c4fa7a6df8373fb70ec4079222dfde18210"
+    },
+    {
+      "path": "emblems/iron/diplomatic.webp",
+      "bytes": 9106,
+      "gitBlob": "016bdcc17ce442892e36884b357a35283cb32e14"
+    },
+    {
+      "path": "emblems/iron/domination.webp",
+      "bytes": 7882,
+      "gitBlob": "6c6e1bf9993c677e81ab6c662c113ed17878c972"
+    },
+    {
+      "path": "emblems/iron/military.webp",
+      "bytes": 8118,
+      "gitBlob": "3f4a3a1346d91605fca65e1c62d945c350070d16"
+    },
+    {
+      "path": "emblems/iron/mission.webp",
+      "bytes": 6944,
+      "gitBlob": "0b1aecd8cc7ffe5dd2b37844ccba165d19fc1893"
+    },
+    {
+      "path": "emblems/iron/realm.webp",
+      "bytes": 10508,
+      "gitBlob": "42258823bd98ceace545779d30f21e623d053fb3"
+    },
+    {
+      "path": "emblems/iron/research.webp",
+      "bytes": 10820,
+      "gitBlob": "9958ee04faa943c00dc060664a635ba6345546df"
+    },
+    {
+      "path": "emblems/iron/reward.webp",
+      "bytes": 11036,
+      "gitBlob": "0f14df6839237f2c0aa99df0c809167a85d90a58"
+    },
+    {
+      "path": "emblems/medieval/cities.webp",
+      "bytes": 9940,
+      "gitBlob": "16abab83bb6fb595ede27f9cbf4164fe4d0c522a"
+    },
+    {
+      "path": "emblems/medieval/council.webp",
+      "bytes": 10138,
+      "gitBlob": "829bf4175602667450e2137bf563f0569f793e30"
+    },
+    {
+      "path": "emblems/medieval/cultural.webp",
+      "bytes": 9374,
+      "gitBlob": "84b6e9e926d94acbc41ee2ff711f47c956e3d914"
+    },
+    {
+      "path": "emblems/medieval/diplomacy.webp",
+      "bytes": 7742,
+      "gitBlob": "86ebe9399777346a9378fb14e0aa92c0057a0941"
+    },
+    {
+      "path": "emblems/medieval/diplomatic.webp",
+      "bytes": 8616,
+      "gitBlob": "afebe7761cee8a543b17a8c05ce2c551bb8aa824"
+    },
+    {
+      "path": "emblems/medieval/domination.webp",
+      "bytes": 7984,
+      "gitBlob": "0ed4cfdb9c4654eb78e6d95cbef80593e2e63961"
+    },
+    {
+      "path": "emblems/medieval/military.webp",
+      "bytes": 6706,
+      "gitBlob": "c1ad45864cd34c1a6885f77c835526bbd3c59e8c"
+    },
+    {
+      "path": "emblems/medieval/mission.webp",
+      "bytes": 8540,
+      "gitBlob": "961daea51a913fb6a73f9d9f501a37d5e1c5d8ef"
+    },
+    {
+      "path": "emblems/medieval/realm.webp",
+      "bytes": 6900,
+      "gitBlob": "c1196b47b7e23cc1947da579b44b42d70d3992df"
+    },
+    {
+      "path": "emblems/medieval/research.webp",
+      "bytes": 9902,
+      "gitBlob": "a898e1db1750ae51714097f982753cdc7c60e0f8"
+    },
+    {
+      "path": "emblems/medieval/reward.webp",
+      "bytes": 11476,
+      "gitBlob": "52e4562e19327ac047ead46e6217b2fc7e9032d1"
+    },
+    {
+      "path": "emblems/modern/ascension.webp",
+      "bytes": 7016,
+      "gitBlob": "fb90fc60f8e451a76a0754ddc86cbe220d95e82c"
+    },
+    {
+      "path": "emblems/modern/cities.webp",
+      "bytes": 8042,
+      "gitBlob": "aee17c1c6add63e8e8f2b57113787bc877a502e5"
+    },
+    {
+      "path": "emblems/modern/council.webp",
+      "bytes": 7618,
+      "gitBlob": "8eefca995ba3ebbef95de02ebf2f77fa302f0c0e"
+    },
+    {
+      "path": "emblems/modern/cultural.webp",
+      "bytes": 7864,
+      "gitBlob": "e92f1063feedd01c8eca9e15798ee7b0f69c764b"
+    },
+    {
+      "path": "emblems/modern/diplomacy.webp",
+      "bytes": 8894,
+      "gitBlob": "20e058efedd557e87097205fca51887f1e4ef1fa"
+    },
+    {
+      "path": "emblems/modern/diplomatic.webp",
+      "bytes": 5166,
+      "gitBlob": "70a9c7a03edea3b877ab976473a745214e1b5d17"
+    },
+    {
+      "path": "emblems/modern/domination.webp",
+      "bytes": 7774,
+      "gitBlob": "89f2bc6ef9a151712e4e70a580c6335f9aeeb6e5"
+    },
+    {
+      "path": "emblems/modern/exodus.webp",
+      "bytes": 7516,
+      "gitBlob": "6afc83181692a7b7d9c1f7a8f126adea6ab76afc"
+    },
+    {
+      "path": "emblems/modern/military.webp",
+      "bytes": 10046,
+      "gitBlob": "35843306938c320c025b39413fda87e2e525c4f2"
+    },
+    {
+      "path": "emblems/modern/mission.webp",
+      "bytes": 7924,
+      "gitBlob": "6d94f0fda7e1e4fa8efaf1858bc239887d65e53f"
+    },
+    {
+      "path": "emblems/modern/realm.webp",
+      "bytes": 7742,
+      "gitBlob": "1dc76b1061796817482dfb5c9daf1b6f52651e49"
+    },
+    {
+      "path": "emblems/modern/research.webp",
+      "bytes": 9334,
+      "gitBlob": "7f5d40de7d0d5d8448d89ddb8cf17a95468962f1"
+    },
+    {
+      "path": "emblems/modern/reward.webp",
+      "bytes": 6802,
+      "gitBlob": "f3ba09dc0ca19d57fcc0e972eaf6bb48de4f9936"
+    },
+    {
+      "path": "emblems/office/air.webp",
+      "bytes": 6304,
+      "gitBlob": "41acf59c83409944e49e36fabd530b1cf541c41d"
+    },
+    {
+      "path": "emblems/office/intelligence.webp",
+      "bytes": 3848,
+      "gitBlob": "21bd0dcf34ffba4b9f967eb0b8b20b90b85f5770"
+    },
+    {
+      "path": "emblems/office/market.webp",
+      "bytes": 6950,
+      "gitBlob": "0d709e90b99f7f8f6e3efc0533060393e34cbdf0"
+    },
+    {
+      "path": "emblems/office/navy.webp",
+      "bytes": 7116,
+      "gitBlob": "77df0d66e34e525cc623a647d6ebc29d1a0b223c"
+    },
+    {
+      "path": "emblems/office/orbital.webp",
+      "bytes": 5396,
+      "gitBlob": "8f652853feb4ff83bb348fb77e786f4aed1e380d"
+    },
+    {
+      "path": "emblems/office/strategic.webp",
+      "bytes": 8182,
+      "gitBlob": "7eb97ba3034bafd632427b882fc83856a90c87d9"
+    },
+    {
+      "path": "emblems/renaissance/cities.webp",
+      "bytes": 11364,
+      "gitBlob": "94068bebb538542ce5eb6b0ee7f7b7f0850eda6d"
+    },
+    {
+      "path": "emblems/renaissance/council.webp",
+      "bytes": 10536,
+      "gitBlob": "19d944edae87ca980daeaa4a6a62b0a958920f99"
+    },
+    {
+      "path": "emblems/renaissance/cultural.webp",
+      "bytes": 10500,
+      "gitBlob": "677fe5a58fcc1e9492706224c06037d926cc717e"
+    },
+    {
+      "path": "emblems/renaissance/diplomacy.webp",
+      "bytes": 9224,
+      "gitBlob": "f03526e07f0986fbb058fd523f64e4b1e1e5f4bc"
+    },
+    {
+      "path": "emblems/renaissance/diplomatic.webp",
+      "bytes": 8872,
+      "gitBlob": "35fa3b49300f4438c1bde477c787ecc7db63e70f"
+    },
+    {
+      "path": "emblems/renaissance/domination.webp",
+      "bytes": 10762,
+      "gitBlob": "29b5e4f50dfae292f95d98a1f8285459af0cdb72"
+    },
+    {
+      "path": "emblems/renaissance/military.webp",
+      "bytes": 11030,
+      "gitBlob": "11fca4b4797a12cd50b0c849823129461172cd7d"
+    },
+    {
+      "path": "emblems/renaissance/mission.webp",
+      "bytes": 10494,
+      "gitBlob": "9aef4a87cf210eda641d5bb880e14ce0ae67f583"
+    },
+    {
+      "path": "emblems/renaissance/realm.webp",
+      "bytes": 9494,
+      "gitBlob": "d70694135a0c44464e04bbffe55c409f90988719"
+    },
+    {
+      "path": "emblems/renaissance/research.webp",
+      "bytes": 11062,
+      "gitBlob": "ac2a5adacd2c6bf863ecbf1f1182b22d477edac6"
+    },
+    {
+      "path": "emblems/renaissance/reward.webp",
+      "bytes": 11992,
+      "gitBlob": "e74c37abc2555c83b4515a55cf32d681104f3c9f"
+    },
+    {
+      "path": "headers/ancient/ages.webp",
+      "bytes": 4604,
+      "gitBlob": "2954e941ef52746421ebded4f8a5be2b99c7a9f5"
+    },
+    {
+      "path": "headers/ancient/armory.webp",
+      "bytes": 5052,
+      "gitBlob": "f40c8e4559b37c0264d7b54d8c436d2d3a0740f3"
+    },
+    {
+      "path": "headers/ancient/army-orders.webp",
+      "bytes": 2904,
+      "gitBlob": "fc2c80968b5e07e9a2c23de3fec669ab189a0d7d"
+    },
+    {
+      "path": "headers/ancient/army-organization.webp",
+      "bytes": 4330,
+      "gitBlob": "8cb26a17828ed28a112ab4eaf4a786b139847350"
+    },
+    {
+      "path": "headers/ancient/army-roster.webp",
+      "bytes": 4818,
+      "gitBlob": "9fbc162434d9ece0c64883c4f64f3a34ad2f0428"
+    },
+    {
+      "path": "headers/ancient/chronicle.webp",
+      "bytes": 4992,
+      "gitBlob": "dfd69794770df7d05e57ac20316b26a56e1fa695"
+    },
+    {
+      "path": "headers/ancient/cities.webp",
+      "bytes": 3374,
+      "gitBlob": "4c6d2b1af11a06cac4fcaa2a1bcc8eef18b20e6b"
+    },
+    {
+      "path": "headers/ancient/cityview.webp",
+      "bytes": 4718,
+      "gitBlob": "16dd08bd153c9c655ab20513928a892ea73b1f95"
+    },
+    {
+      "path": "headers/ancient/council.webp",
+      "bytes": 72630,
+      "gitBlob": "c664989ee4efdfe7db64433a46683e2fd23a9071"
+    },
+    {
+      "path": "headers/ancient/diplomacy.webp",
+      "bytes": 4926,
+      "gitBlob": "bf9be2a6267f3da2baddbfd20704855e5c7cc4fa"
+    },
+    {
+      "path": "headers/ancient/era-map.webp",
+      "bytes": 5364,
+      "gitBlob": "a32370a747c62e56c794ab64a88bd63fc43fceb0"
+    },
+    {
+      "path": "headers/ancient/faith.webp",
+      "bytes": 3116,
+      "gitBlob": "7b80fd7e3cb6be5c922ba24a22e03809f641e87b"
+    },
+    {
+      "path": "headers/ancient/gov.webp",
+      "bytes": 2898,
+      "gitBlob": "3fd1551c9a643ce8e6c86e494611eba1e3aeecd6"
+    },
+    {
+      "path": "headers/ancient/history.webp",
+      "bytes": 4026,
+      "gitBlob": "4dcfec80d2e17d6f2e00074dbbfcc6fbc372cf12"
+    },
+    {
+      "path": "headers/ancient/laws.webp",
+      "bytes": 2924,
+      "gitBlob": "961d8ac1f86c26b970700105dc50cdaeba773bd9"
+    },
+    {
+      "path": "headers/ancient/military.webp",
+      "bytes": 70186,
+      "gitBlob": "acef25d35499a8d49fcdae7e5c9f8e4d2c0d58af"
+    },
+    {
+      "path": "headers/ancient/missions.webp",
+      "bytes": 4100,
+      "gitBlob": "cf5555d407c730bb8e8ab91c120565988ead996d"
+    },
+    {
+      "path": "headers/ancient/navy.webp",
+      "bytes": 4414,
+      "gitBlob": "86bff963750d5141ba79f23a224b9fac68b2290a"
+    },
+    {
+      "path": "headers/ancient/news.webp",
+      "bytes": 3092,
+      "gitBlob": "713fc49aa1455e157df82b931cfa261cc3e34479"
+    },
+    {
+      "path": "headers/ancient/path.webp",
+      "bytes": 2632,
+      "gitBlob": "60a2f7a6c29246d338b799b4da56e6e5e15f5bb5"
+    },
+    {
+      "path": "headers/ancient/people.webp",
+      "bytes": 5708,
+      "gitBlob": "884f830eeb6ff1bd65fcdac6a1ea094dbd41f786"
+    },
+    {
+      "path": "headers/ancient/realm.webp",
+      "bytes": 79952,
+      "gitBlob": "5551791f8c1c8db82e0e0a4984a77229b723f77a"
+    },
+    {
+      "path": "headers/ancient/research.webp",
+      "bytes": 4378,
+      "gitBlob": "5adc8b5f10ccbccb9610c33f40a265a3462854bc"
+    },
+    {
+      "path": "headers/ancient/stability.webp",
+      "bytes": 3568,
+      "gitBlob": "f25ed61e3f8c2edb91ca97aa4bb576eb05734025"
+    },
+    {
+      "path": "headers/ancient/territory.webp",
+      "bytes": 4440,
+      "gitBlob": "8c89d2a467997ec63b569f2cec7615935167e13b"
+    },
+    {
+      "path": "headers/ancient/victory.webp",
+      "bytes": 4532,
+      "gitBlob": "a3d996feb67dba1e256676e27d91445db3088541"
+    },
+    {
+      "path": "headers/ancient/wonders.webp",
+      "bytes": 3468,
+      "gitBlob": "9f3f9051209300138ef8ae0ef1fea62eb942b4e1"
+    },
+    {
+      "path": "headers/bronze/ages.webp",
+      "bytes": 3464,
+      "gitBlob": "631a7ad49bd8f2296c023f0375cfbb1c8ce2c193"
+    },
+    {
+      "path": "headers/bronze/armory.webp",
+      "bytes": 4194,
+      "gitBlob": "1939eea2e0837f15cdcc45cef9860598d365ca78"
+    },
+    {
+      "path": "headers/bronze/army-orders.webp",
+      "bytes": 4114,
+      "gitBlob": "2e1d1af4189faa36c7cc40aa2dff698502e612e0"
+    },
+    {
+      "path": "headers/bronze/army-organization.webp",
+      "bytes": 4400,
+      "gitBlob": "b2add46bcf930c94ae23c3503ca9b4dcb72adbab"
+    },
+    {
+      "path": "headers/bronze/army-roster.webp",
+      "bytes": 4496,
+      "gitBlob": "200cb871c7b149baa458a427cca8f451a6971cb9"
+    },
+    {
+      "path": "headers/bronze/chronicle.webp",
+      "bytes": 5634,
+      "gitBlob": "300491e1a31cd303109d501b7b8538d872620217"
+    },
+    {
+      "path": "headers/bronze/cities.webp",
+      "bytes": 3996,
+      "gitBlob": "b5811700b616290c012aa2a3ea925af82b02fb8c"
+    },
+    {
+      "path": "headers/bronze/cityview.webp",
+      "bytes": 4178,
+      "gitBlob": "4c9e0db7ff1d53b8bc0e59fe65c9820f1773e9dd"
+    },
+    {
+      "path": "headers/bronze/council.webp",
+      "bytes": 72220,
+      "gitBlob": "4f88f80a8e531a5b3b7cd8c9911370b1c18d5d38"
+    },
+    {
+      "path": "headers/bronze/diplomacy.webp",
+      "bytes": 5066,
+      "gitBlob": "e33a95816541a8e4cff208640b221c0a128520fe"
+    },
+    {
+      "path": "headers/bronze/era-map.webp",
+      "bytes": 4462,
+      "gitBlob": "a7dd588d11bcc14928bd282a8511a9eec4eed6b1"
+    },
+    {
+      "path": "headers/bronze/faith.webp",
+      "bytes": 4574,
+      "gitBlob": "fccb062093b15949efd09797632f6bd31618342d"
+    },
+    {
+      "path": "headers/bronze/gov.webp",
+      "bytes": 4708,
+      "gitBlob": "16d2cd9db4e87bcfe0ce9b4c5838c72c8a3ba475"
+    },
+    {
+      "path": "headers/bronze/history.webp",
+      "bytes": 3176,
+      "gitBlob": "a27e09bb0cc3e8f74c05f7eb2b0bc5ff986dcc53"
+    },
+    {
+      "path": "headers/bronze/laws.webp",
+      "bytes": 2888,
+      "gitBlob": "7a9511d82ccd25385cf887f1e59b8a8e62558cfc"
+    },
+    {
+      "path": "headers/bronze/military.webp",
+      "bytes": 74878,
+      "gitBlob": "e5981602149a553e23dc483289d5756d1de3f684"
+    },
+    {
+      "path": "headers/bronze/missions.webp",
+      "bytes": 4418,
+      "gitBlob": "2504eda242637c53580b4521f57e631cb3a9744d"
+    },
+    {
+      "path": "headers/bronze/navy.webp",
+      "bytes": 4646,
+      "gitBlob": "3ee3c893d0597b50098da9af01e88de108276266"
+    },
+    {
+      "path": "headers/bronze/news.webp",
+      "bytes": 3890,
+      "gitBlob": "4125e91311d0c3596c6ea7aef09aa703d97248d0"
+    },
+    {
+      "path": "headers/bronze/path.webp",
+      "bytes": 4450,
+      "gitBlob": "12736a7430e93978c2d51255cf7ab2ef2d5850ed"
+    },
+    {
+      "path": "headers/bronze/people.webp",
+      "bytes": 5176,
+      "gitBlob": "2d15f68f1e7f47378cbf3f1bfe8f0e3f853565ec"
+    },
+    {
+      "path": "headers/bronze/realm.webp",
+      "bytes": 81784,
+      "gitBlob": "67aed7804fb83a4cbf43e06bfa8206a415655ca6"
+    },
+    {
+      "path": "headers/bronze/research.webp",
+      "bytes": 4460,
+      "gitBlob": "02213371fba03554fe1da415ddfcbacc5331bfbb"
+    },
+    {
+      "path": "headers/bronze/stability.webp",
+      "bytes": 3692,
+      "gitBlob": "8c204120c7208c4572a01c8b95c8efea15c02b3d"
+    },
+    {
+      "path": "headers/bronze/territory.webp",
+      "bytes": 5018,
+      "gitBlob": "f0be6813e1ead8215f5ad7fa4f81ae06737b7754"
+    },
+    {
+      "path": "headers/bronze/victory.webp",
+      "bytes": 3572,
+      "gitBlob": "1c9db9edbfcc0a2c9f9509bdc0cfcbcae1ad1caf"
+    },
+    {
+      "path": "headers/bronze/wonders.webp",
+      "bytes": 3758,
+      "gitBlob": "a6bf47aee816327325b8c775812cbc6007ec395b"
+    },
+    {
+      "path": "headers/future/ages.webp",
+      "bytes": 2342,
+      "gitBlob": "98aa37b52acf3fab54a9cff5d0af6ab1dc479cf6"
+    },
+    {
+      "path": "headers/future/air.webp",
+      "bytes": 2772,
+      "gitBlob": "e1c26d4a4868309398b3cb9475b4c73f89a7d0f8"
+    },
+    {
+      "path": "headers/future/armory.webp",
+      "bytes": 2756,
+      "gitBlob": "e5946ce3723dd52f233c14e199f62b97bc4a16ff"
+    },
+    {
+      "path": "headers/future/army-orders.webp",
+      "bytes": 1974,
+      "gitBlob": "d76db695e13299e6058d44a5a006f8e717c86cb1"
+    },
+    {
+      "path": "headers/future/army-organization.webp",
+      "bytes": 3726,
+      "gitBlob": "be10da62a5af627882da50e3a8f744df999119a7"
+    },
+    {
+      "path": "headers/future/army-roster.webp",
+      "bytes": 2476,
+      "gitBlob": "8a7d29e31553e5e6eed7d98c2cca405e47ec7ddf"
+    },
+    {
+      "path": "headers/future/chronicle.webp",
+      "bytes": 3380,
+      "gitBlob": "3a24154652de263d1ec93484a8f977f6c684b91b"
+    },
+    {
+      "path": "headers/future/cities.webp",
+      "bytes": 3394,
+      "gitBlob": "3ac5e96be0d1f8824220c315f947774744a11039"
+    },
+    {
+      "path": "headers/future/cityview.webp",
+      "bytes": 6062,
+      "gitBlob": "96f5f850865c76a8e79b06921fd240e0766f3e62"
+    },
+    {
+      "path": "headers/future/colonies.webp",
+      "bytes": 3036,
+      "gitBlob": "0f179b990294986e106035316f15b5603cc2c6a7"
+    },
+    {
+      "path": "headers/future/council.webp",
+      "bytes": 78022,
+      "gitBlob": "75cd7a3ea7a9aad94e449807d457e6da0e9ca22d"
+    },
+    {
+      "path": "headers/future/diplomacy.webp",
+      "bytes": 3454,
+      "gitBlob": "4a5abbbed4b4a2b79cb1223f5ad6bb5516ca0385"
+    },
+    {
+      "path": "headers/future/doomsday.webp",
+      "bytes": 4234,
+      "gitBlob": "664ee3019b479c2ce8b2124e26d31e53d59ca91f"
+    },
+    {
+      "path": "headers/future/era-map.webp",
+      "bytes": 3260,
+      "gitBlob": "8d34cefe84a1fd0c251a3a643dc18d58afabf225"
+    },
+    {
+      "path": "headers/future/faith.webp",
+      "bytes": 1712,
+      "gitBlob": "f16dfae51c1f3a37d088f1437f342f8b4a9fc438"
+    },
+    {
+      "path": "headers/future/gov.webp",
+      "bytes": 3540,
+      "gitBlob": "30baefb6f58e7aa409b34a33a27160f821252663"
+    },
+    {
+      "path": "headers/future/history.webp",
+      "bytes": 2362,
+      "gitBlob": "a5d7e6516b16d235b0bbfabe913b8cfbceb1517c"
+    },
+    {
+      "path": "headers/future/ideology.webp",
+      "bytes": 2590,
+      "gitBlob": "34b6cc0a87221d5e3032dd2bb090daf5aa99f1be"
+    },
+    {
+      "path": "headers/future/laws.webp",
+      "bytes": 2080,
+      "gitBlob": "82ec24cea8c875e3d25f80db8cd03d330f97a0f5"
+    },
+    {
+      "path": "headers/future/military.webp",
+      "bytes": 64834,
+      "gitBlob": "f0f8c4dda5c11ffffca3a7008e7d8f7489aece51"
+    },
+    {
+      "path": "headers/future/missions.webp",
+      "bytes": 2194,
+      "gitBlob": "ec3ebbfc700687dc6badce1a794ee42ceb8ccfc6"
+    },
+    {
+      "path": "headers/future/navy.webp",
+      "bytes": 1854,
+      "gitBlob": "4dc82d10bed1d778e2c62c74e4101738c8128ef2"
+    },
+    {
+      "path": "headers/future/news.webp",
+      "bytes": 1708,
+      "gitBlob": "9464d27291c671aeab1ea5dfc21f3d29d73f8c03"
+    },
+    {
+      "path": "headers/future/path.webp",
+      "bytes": 2458,
+      "gitBlob": "993808e61e0847d1f3e57f207deaa3a8a9bff8e5"
+    },
+    {
+      "path": "headers/future/people.webp",
+      "bytes": 3760,
+      "gitBlob": "5021732ed391107cc1a4c55ff92275d9257080bb"
+    },
+    {
+      "path": "headers/future/realm.webp",
+      "bytes": 82060,
+      "gitBlob": "ca1806f9cdcc80d46ea4ca153c18cda74e691cd1"
+    },
+    {
+      "path": "headers/future/research.webp",
+      "bytes": 3320,
+      "gitBlob": "624ac9904f59e402cb9a2143f2f3e265dd7c91ba"
+    },
+    {
+      "path": "headers/future/space.webp",
+      "bytes": 1782,
+      "gitBlob": "3ce88f292e3c921fd6f0424f920491254310f7f5"
+    },
+    {
+      "path": "headers/future/stability.webp",
+      "bytes": 2994,
+      "gitBlob": "9da53d898e1c65912577b52b621acd9b65532468"
+    },
+    {
+      "path": "headers/future/territory.webp",
+      "bytes": 2730,
+      "gitBlob": "8ce695674c975b1f7a6aa822a5245798974a86a8"
+    },
+    {
+      "path": "headers/future/victory.webp",
+      "bytes": 4316,
+      "gitBlob": "f0234bdb6f9bb1225e320a6bf704cd4ce2aeba65"
+    },
+    {
+      "path": "headers/future/wonders.webp",
+      "bytes": 2960,
+      "gitBlob": "8da5ab60051c2bab5a1dd698041bd2f1628ef595"
+    },
+    {
+      "path": "headers/industrial/ages.webp",
+      "bytes": 4518,
+      "gitBlob": "525e57813bc54061e2d268aad4bbfd27d26e6f83"
+    },
+    {
+      "path": "headers/industrial/air.webp",
+      "bytes": 4780,
+      "gitBlob": "713a26b10450348ebb4c7c967ee16f2a8e9c49c5"
+    },
+    {
+      "path": "headers/industrial/armory.webp",
+      "bytes": 3992,
+      "gitBlob": "50433d9656ab3d7789e2621ff22e44bb8d8c7051"
+    },
+    {
+      "path": "headers/industrial/army-orders.webp",
+      "bytes": 3206,
+      "gitBlob": "d5b1b322f233fe6f85c5588e748cc05daf2b0c50"
+    },
+    {
+      "path": "headers/industrial/army-organization.webp",
+      "bytes": 3332,
+      "gitBlob": "f2e28dc5be529cd813d402880d5787b129145c4e"
+    },
+    {
+      "path": "headers/industrial/army-roster.webp",
+      "bytes": 5356,
+      "gitBlob": "b841953f0f007ad857e59065c5d6eadc0a843480"
+    },
+    {
+      "path": "headers/industrial/chronicle.webp",
+      "bytes": 5702,
+      "gitBlob": "67b0d25deb981eb3294ba715d0040a933f71c28c"
+    },
+    {
+      "path": "headers/industrial/cities.webp",
+      "bytes": 2610,
+      "gitBlob": "30ae2cfc96b5972f847ee2abaee5ef825fb6529a"
+    },
+    {
+      "path": "headers/industrial/cityview.webp",
+      "bytes": 2946,
+      "gitBlob": "3563dc60cd14fc5e8a656cb5176a3343e9976cd1"
+    },
+    {
+      "path": "headers/industrial/colonies.webp",
+      "bytes": 2806,
+      "gitBlob": "9a25f5a246152340058683334eb0b27835fc8df0"
+    },
+    {
+      "path": "headers/industrial/council.webp",
+      "bytes": 69632,
+      "gitBlob": "1c8b26664b82eec26c15f4a2f4d243d5aba872bf"
+    },
+    {
+      "path": "headers/industrial/diplomacy.webp",
+      "bytes": 3086,
+      "gitBlob": "03fe10fc71a6efe21fb01b3e773ace63a297fc39"
+    },
+    {
+      "path": "headers/industrial/era-map.webp",
+      "bytes": 4154,
+      "gitBlob": "088ef3820730f1a2d87c8f7ae7364e6ff100fb4f"
+    },
+    {
+      "path": "headers/industrial/faith.webp",
+      "bytes": 4068,
+      "gitBlob": "af9dc932fac173eb7becb03134c69fa3bc34e46a"
+    },
+    {
+      "path": "headers/industrial/gov.webp",
+      "bytes": 4138,
+      "gitBlob": "2fd0b0cf25dd2acea3a3a127a076af53a4b193bb"
+    },
+    {
+      "path": "headers/industrial/history.webp",
+      "bytes": 3470,
+      "gitBlob": "003126c676feb5650134d6ed08198c1d762c8048"
+    },
+    {
+      "path": "headers/industrial/ideology.webp",
+      "bytes": 5710,
+      "gitBlob": "8487992ada2ead3f280f051d5111a1cae9bc4998"
+    },
+    {
+      "path": "headers/industrial/laws.webp",
+      "bytes": 3908,
+      "gitBlob": "073882153ec7afce59cc3287f00b3f44345878e1"
+    },
+    {
+      "path": "headers/industrial/military.webp",
+      "bytes": 82720,
+      "gitBlob": "a60ea62a0e4c52749f84cfed812063ba8d0f90bf"
+    },
+    {
+      "path": "headers/industrial/missions.webp",
+      "bytes": 4698,
+      "gitBlob": "b038a93aa86c32792713816ba55d3e27b2a8fb35"
+    },
+    {
+      "path": "headers/industrial/navy.webp",
+      "bytes": 3488,
+      "gitBlob": "be02222e478faa768a60a34b2cd70df030196253"
+    },
+    {
+      "path": "headers/industrial/news.webp",
+      "bytes": 6450,
+      "gitBlob": "58ddb3e85327bacce206b5bdad6303f004148e1e"
+    },
+    {
+      "path": "headers/industrial/path.webp",
+      "bytes": 3708,
+      "gitBlob": "7f048d536e81bb89081d3fde4ae9784b0f43edb8"
+    },
+    {
+      "path": "headers/industrial/people.webp",
+      "bytes": 3722,
+      "gitBlob": "f4c8d73e3cdd8f299a2c24ee9cb91dfef91b7eba"
+    },
+    {
+      "path": "headers/industrial/realm.webp",
+      "bytes": 80264,
+      "gitBlob": "6cdc775a4b3c8f55e16855329e59f37089e64c4b"
+    },
+    {
+      "path": "headers/industrial/research.webp",
+      "bytes": 4844,
+      "gitBlob": "87c56b70c6edf0d54edd316ffdebe8fa394db35f"
+    },
+    {
+      "path": "headers/industrial/stability.webp",
+      "bytes": 3756,
+      "gitBlob": "6be50c10ccdb2a41cd1ab579ca7848e731adbb7c"
+    },
+    {
+      "path": "headers/industrial/territory.webp",
+      "bytes": 4116,
+      "gitBlob": "ef75425d201238607abe9e6cc3e6a17cbda86cd9"
+    },
+    {
+      "path": "headers/industrial/victory.webp",
+      "bytes": 5188,
+      "gitBlob": "e87ee62577a4904bdad3647d18516a09e51bda4d"
+    },
+    {
+      "path": "headers/industrial/wonders.webp",
+      "bytes": 3996,
+      "gitBlob": "4105f5ed4c883dc7a63f9a664306d8fad9876b09"
+    },
+    {
+      "path": "headers/iron/ages.webp",
+      "bytes": 5420,
+      "gitBlob": "582defc2d48661815212c5f48799c84d66a95993"
+    },
+    {
+      "path": "headers/iron/armory.webp",
+      "bytes": 5608,
+      "gitBlob": "716c39ef789e6c64046244016b234fcd5391522a"
+    },
+    {
+      "path": "headers/iron/army-orders.webp",
+      "bytes": 4270,
+      "gitBlob": "16a226c0bdc9591cad7ab9ccfbd19713d52013b6"
+    },
+    {
+      "path": "headers/iron/army-organization.webp",
+      "bytes": 6622,
+      "gitBlob": "f1d46137502b53d733a70572bcf227121e1961bb"
+    },
+    {
+      "path": "headers/iron/army-roster.webp",
+      "bytes": 5918,
+      "gitBlob": "c61497ec0c59176d48b85a520fd6042cfb0e01d5"
+    },
+    {
+      "path": "headers/iron/chronicle.webp",
+      "bytes": 8682,
+      "gitBlob": "a2884c945edaedb8f36bceaa08b2ae2d46a195d6"
+    },
+    {
+      "path": "headers/iron/cities.webp",
+      "bytes": 2916,
+      "gitBlob": "affb404aa13bdd66896d61fe44469bfe1cff3f39"
+    },
+    {
+      "path": "headers/iron/cityview.webp",
+      "bytes": 5444,
+      "gitBlob": "f53271c0a26539a6dcba11f151d8b13cc5fd970c"
+    },
+    {
+      "path": "headers/iron/council.webp",
+      "bytes": 71006,
+      "gitBlob": "4400530f091e2a98d3d8392f4a2e7476f2420923"
+    },
+    {
+      "path": "headers/iron/diplomacy.webp",
+      "bytes": 5696,
+      "gitBlob": "cdc43c17457ec9233c1281b02368392cb9354692"
+    },
+    {
+      "path": "headers/iron/era-map.webp",
+      "bytes": 7926,
+      "gitBlob": "6b67cf6f373bd67817a03a89e7bd95240ca417d9"
+    },
+    {
+      "path": "headers/iron/faith.webp",
+      "bytes": 3672,
+      "gitBlob": "469e5267e5e8f0d5d25890b516ea276f2d80fe4e"
+    },
+    {
+      "path": "headers/iron/gov.webp",
+      "bytes": 5114,
+      "gitBlob": "adf4a31cb2c9c8dd26d6c9f865a3553d0c2376c8"
+    },
+    {
+      "path": "headers/iron/history.webp",
+      "bytes": 5618,
+      "gitBlob": "b769908dc36e637f2c721a292817177f84b30f28"
+    },
+    {
+      "path": "headers/iron/laws.webp",
+      "bytes": 3594,
+      "gitBlob": "377895f6423ffc826d793ba97f99f84d634d0579"
+    },
+    {
+      "path": "headers/iron/military.webp",
+      "bytes": 75134,
+      "gitBlob": "efc7ad9124a425f3ce9624fa3458fdb82b68c377"
+    },
+    {
+      "path": "headers/iron/missions.webp",
+      "bytes": 5496,
+      "gitBlob": "e6b4e03f43da11e15b844282d6f9c1904386090a"
+    },
+    {
+      "path": "headers/iron/navy.webp",
+      "bytes": 6240,
+      "gitBlob": "afe46d0ed4b58c8ec8703a77d02897f7c1e84b10"
+    },
+    {
+      "path": "headers/iron/news.webp",
+      "bytes": 4752,
+      "gitBlob": "de3413ce6c4d1e1ab66514e489e82b472880c935"
+    },
+    {
+      "path": "headers/iron/path.webp",
+      "bytes": 4620,
+      "gitBlob": "af101d54091bbd4761854a14c1e2f3b79f30b18e"
+    },
+    {
+      "path": "headers/iron/people.webp",
+      "bytes": 4676,
+      "gitBlob": "6be484c3950a72945bfb769429de25c3e3e83ee3"
+    },
+    {
+      "path": "headers/iron/realm.webp",
+      "bytes": 83548,
+      "gitBlob": "74b07ba385a0b3c4c729f143544719ea3b88d735"
+    },
+    {
+      "path": "headers/iron/research.webp",
+      "bytes": 7816,
+      "gitBlob": "508bfa4867ff86ed02087b69a08ac535b8e92e38"
+    },
+    {
+      "path": "headers/iron/stability.webp",
+      "bytes": 4828,
+      "gitBlob": "6f68ab614e3ad843a52cabd704ef9d6b3ff8136c"
+    },
+    {
+      "path": "headers/iron/territory.webp",
+      "bytes": 5854,
+      "gitBlob": "585aa9aec6669855fce2c8dbadd12f0bac8c8ad9"
+    },
+    {
+      "path": "headers/iron/victory.webp",
+      "bytes": 7308,
+      "gitBlob": "34bc4d4cdf3960942be2fb249e418bb4b379ca76"
+    },
+    {
+      "path": "headers/iron/wonders.webp",
+      "bytes": 7514,
+      "gitBlob": "5e370241bb9442edaf4a54852e714d0c5fae9b9b"
+    },
+    {
+      "path": "headers/medieval/ages.webp",
+      "bytes": 8492,
+      "gitBlob": "9b6268d8cc7c4844a57bbdb85208bc0410854b83"
+    },
+    {
+      "path": "headers/medieval/armory.webp",
+      "bytes": 3816,
+      "gitBlob": "49f5ea3cfa06aeec4045faeb5263d4447cbafcad"
+    },
+    {
+      "path": "headers/medieval/army-orders.webp",
+      "bytes": 3588,
+      "gitBlob": "82c271e5f8417966c2a4eed7719e5b63028bd793"
+    },
+    {
+      "path": "headers/medieval/army-organization.webp",
+      "bytes": 4872,
+      "gitBlob": "19da2372bc2896fac567556b8d4953a312079020"
+    },
+    {
+      "path": "headers/medieval/army-roster.webp",
+      "bytes": 5204,
+      "gitBlob": "5733718991e1c2a582be7964e6f3c1c5a1571fe3"
+    },
+    {
+      "path": "headers/medieval/chronicle.webp",
+      "bytes": 5998,
+      "gitBlob": "cb7716e9d13bebde47f292822a46fc0bc9c8aa35"
+    },
+    {
+      "path": "headers/medieval/cities.webp",
+      "bytes": 5282,
+      "gitBlob": "d50d66ccca1ee6eb9ad7c707883c18c5658ea034"
+    },
+    {
+      "path": "headers/medieval/cityview.webp",
+      "bytes": 4908,
+      "gitBlob": "d6b425d8f640878fdafd26379a64693966cef54f"
+    },
+    {
+      "path": "headers/medieval/council.webp",
+      "bytes": 68080,
+      "gitBlob": "f5d29e0c0fd49014127f4565d25f1c7f9560911f"
+    },
+    {
+      "path": "headers/medieval/diplomacy.webp",
+      "bytes": 3814,
+      "gitBlob": "aa4523cbbb8b6e3d18a2bbd57cdd6416bd29cd49"
+    },
+    {
+      "path": "headers/medieval/era-map.webp",
+      "bytes": 5726,
+      "gitBlob": "f329a6e024faef25c2c2e2c32244b6a0215a8cd0"
+    },
+    {
+      "path": "headers/medieval/faith.webp",
+      "bytes": 5354,
+      "gitBlob": "aee9e696e83a9d8f3312dd609251c4396607198a"
+    },
+    {
+      "path": "headers/medieval/gov.webp",
+      "bytes": 6418,
+      "gitBlob": "f2f00a1f18ce84fd56edde50f876b749f45c9b82"
+    },
+    {
+      "path": "headers/medieval/history.webp",
+      "bytes": 4952,
+      "gitBlob": "ca0cbadac629e061fc4b4ab4211da5ba825cbe01"
+    },
+    {
+      "path": "headers/medieval/laws.webp",
+      "bytes": 4196,
+      "gitBlob": "9046bf77ccc0d32de88261a33c93a4e3b7a69ff8"
+    },
+    {
+      "path": "headers/medieval/military.webp",
+      "bytes": 74284,
+      "gitBlob": "64acaae4073d3815e02d2038795c2bbe798a5671"
+    },
+    {
+      "path": "headers/medieval/missions.webp",
+      "bytes": 7544,
+      "gitBlob": "da8356c7309daf04058bf9462ecd6c4dcbd3c698"
+    },
+    {
+      "path": "headers/medieval/navy.webp",
+      "bytes": 4358,
+      "gitBlob": "56fb0abedfc0411e9e288cd5a4b1530eb2a8ab7d"
+    },
+    {
+      "path": "headers/medieval/news.webp",
+      "bytes": 3008,
+      "gitBlob": "160cd0411f6855046c1d2ebbd361af20b22ac0d3"
+    },
+    {
+      "path": "headers/medieval/path.webp",
+      "bytes": 5100,
+      "gitBlob": "749e74a5e8535e06aabd7330f7b90ba189c0b070"
+    },
+    {
+      "path": "headers/medieval/people.webp",
+      "bytes": 4466,
+      "gitBlob": "24c819f8ed5c810189b8c4c86ba4440a4d2c404c"
+    },
+    {
+      "path": "headers/medieval/realm.webp",
+      "bytes": 77560,
+      "gitBlob": "aa7abda222c2335be873f9e133316b7774b076f0"
+    },
+    {
+      "path": "headers/medieval/research.webp",
+      "bytes": 7438,
+      "gitBlob": "ddd4d0bdae9afa50344c5719fc54c75dc3ff3213"
+    },
+    {
+      "path": "headers/medieval/stability.webp",
+      "bytes": 4472,
+      "gitBlob": "03d636e2889dda4e72f1bb8d5ffb8b72568f9c77"
+    },
+    {
+      "path": "headers/medieval/territory.webp",
+      "bytes": 4210,
+      "gitBlob": "1349c26af8041b27551d8674173df34fdebe5acb"
+    },
+    {
+      "path": "headers/medieval/victory.webp",
+      "bytes": 6942,
+      "gitBlob": "0a3b61ba2c824a5249bc60f7a4a2000641bbe248"
+    },
+    {
+      "path": "headers/medieval/wonders.webp",
+      "bytes": 6458,
+      "gitBlob": "b94cb7cd8ac18f62ca4034b0a9e59c85d6c9c833"
+    },
+    {
+      "path": "headers/modern/ages.webp",
+      "bytes": 2996,
+      "gitBlob": "f23c4662fc554d52ba0829896eac0699c7200316"
+    },
+    {
+      "path": "headers/modern/air.webp",
+      "bytes": 2278,
+      "gitBlob": "8b8b16d494247333681017b3be7910711d900fb2"
+    },
+    {
+      "path": "headers/modern/armory.webp",
+      "bytes": 4226,
+      "gitBlob": "a9c9a0402096559cf1bba440dfef1ba83953c801"
+    },
+    {
+      "path": "headers/modern/army-orders.webp",
+      "bytes": 3590,
+      "gitBlob": "ee737f49dd181489ef8bda9b7b91d17f9a6870c0"
+    },
+    {
+      "path": "headers/modern/army-organization.webp",
+      "bytes": 2942,
+      "gitBlob": "b35a19921e24a83787cc35fb94e043964648ea96"
+    },
+    {
+      "path": "headers/modern/army-roster.webp",
+      "bytes": 3602,
+      "gitBlob": "102fb8011f1a90ee3f69dc40103caff2685fa198"
+    },
+    {
+      "path": "headers/modern/chronicle.webp",
+      "bytes": 4220,
+      "gitBlob": "9c8c51bfdff5b1e6932c122f0ab758dab8216f39"
+    },
+    {
+      "path": "headers/modern/cities.webp",
+      "bytes": 4376,
+      "gitBlob": "4549d3a4a341bdaa1cd26a4c30e8a2e2824ede9c"
+    },
+    {
+      "path": "headers/modern/cityview.webp",
+      "bytes": 4336,
+      "gitBlob": "8c7bb9531f2eaa329020a42837fdfaec64ce5a41"
+    },
+    {
+      "path": "headers/modern/colonies.webp",
+      "bytes": 3180,
+      "gitBlob": "b2e25b2029d68c31552efbf18a69605bdc4f9ac6"
+    },
+    {
+      "path": "headers/modern/council.webp",
+      "bytes": 63948,
+      "gitBlob": "95839b4ffc7cb7601ce3689ca437eb7ea29f11da"
+    },
+    {
+      "path": "headers/modern/diplomacy.webp",
+      "bytes": 3016,
+      "gitBlob": "d77c00429b55d8ba95d13121bcb5d6267078315f"
+    },
+    {
+      "path": "headers/modern/doomsday.webp",
+      "bytes": 2688,
+      "gitBlob": "5ad4b882e92aa170950f17b8f8417b2bccf7939f"
+    },
+    {
+      "path": "headers/modern/era-map.webp",
+      "bytes": 2870,
+      "gitBlob": "c50e89f618ebf51998bbb8ea495b6ec36ba7afc9"
+    },
+    {
+      "path": "headers/modern/faith.webp",
+      "bytes": 2480,
+      "gitBlob": "e7581f6d581cc0d9538c4329dfaf0dff2edcfb46"
+    },
+    {
+      "path": "headers/modern/gov.webp",
+      "bytes": 2970,
+      "gitBlob": "5ef5a3a758423334229380da2f1022bc9dee991e"
+    },
+    {
+      "path": "headers/modern/history.webp",
+      "bytes": 2582,
+      "gitBlob": "ed536d063db83f5631e25b592b27ebda8ee7dd68"
+    },
+    {
+      "path": "headers/modern/ideology.webp",
+      "bytes": 3986,
+      "gitBlob": "17e689c8acc38856fe423c448caa46f7be989b9f"
+    },
+    {
+      "path": "headers/modern/laws.webp",
+      "bytes": 1924,
+      "gitBlob": "5d7908f655702bb20da7cfc73291abfe853456b0"
+    },
+    {
+      "path": "headers/modern/military.webp",
+      "bytes": 67432,
+      "gitBlob": "9802ab060f116441f80c13846b7d7895a1854c78"
+    },
+    {
+      "path": "headers/modern/missions.webp",
+      "bytes": 2252,
+      "gitBlob": "8043c8b4f6bbb2d410389b922ad5cee1fc8b21e4"
+    },
+    {
+      "path": "headers/modern/navy.webp",
+      "bytes": 3550,
+      "gitBlob": "8ed4645ab6c7b403913d2c3f060d6997cae0ed47"
+    },
+    {
+      "path": "headers/modern/news.webp",
+      "bytes": 2634,
+      "gitBlob": "68257db94c1a912bcc33a26ad1297227ce8a0656"
+    },
+    {
+      "path": "headers/modern/path.webp",
+      "bytes": 3132,
+      "gitBlob": "6d9d8e3bd085fc5e414667942fcebbbab0a74e07"
+    },
+    {
+      "path": "headers/modern/people.webp",
+      "bytes": 3068,
+      "gitBlob": "0f7c59c7fc55e95209a8ad64f8441ba2879ec95a"
+    },
+    {
+      "path": "headers/modern/realm.webp",
+      "bytes": 83210,
+      "gitBlob": "97185b2065f57f87740b2cbc2c372138796d6ba9"
+    },
+    {
+      "path": "headers/modern/research.webp",
+      "bytes": 3506,
+      "gitBlob": "4581f5eb3e714f180daa41af423df68d99b53a95"
+    },
+    {
+      "path": "headers/modern/space.webp",
+      "bytes": 3434,
+      "gitBlob": "870abfc805c33a36b850dc8056df30073f970e35"
+    },
+    {
+      "path": "headers/modern/stability.webp",
+      "bytes": 2410,
+      "gitBlob": "8f8f7ff3b8d8c2f8a45a2a893f584d8e31b37338"
+    },
+    {
+      "path": "headers/modern/territory.webp",
+      "bytes": 2790,
+      "gitBlob": "c0c8e349791fd361340bdb583c7b60c0c8cc312f"
+    },
+    {
+      "path": "headers/modern/victory.webp",
+      "bytes": 4326,
+      "gitBlob": "05a7c033ca4fcaf9135146216f4346eeedab9187"
+    },
+    {
+      "path": "headers/modern/wonders.webp",
+      "bytes": 2816,
+      "gitBlob": "587dd16de422113628f6c918f52fa8ddcdffd833"
+    },
+    {
+      "path": "headers/renaissance/ages.webp",
+      "bytes": 4544,
+      "gitBlob": "b07829998c5b93ffa2bde51f2e1fb3d90e92b68a"
+    },
+    {
+      "path": "headers/renaissance/armory.webp",
+      "bytes": 3582,
+      "gitBlob": "09e8e9dbe8c247ed8f0c03e6e66976025ea3cbec"
+    },
+    {
+      "path": "headers/renaissance/army-orders.webp",
+      "bytes": 4656,
+      "gitBlob": "38028e3750a35dc7a837655ea1e9e92220a083f4"
+    },
+    {
+      "path": "headers/renaissance/army-organization.webp",
+      "bytes": 4494,
+      "gitBlob": "eb421c118e8070c234328ebde24b7b6f32f25e10"
+    },
+    {
+      "path": "headers/renaissance/army-roster.webp",
+      "bytes": 4870,
+      "gitBlob": "45c854ca9aacb9b500ca9080b0c82b5a44b36468"
+    },
+    {
+      "path": "headers/renaissance/chronicle.webp",
+      "bytes": 3076,
+      "gitBlob": "063c5e0eadb433406d0958ae4029b278ac650624"
+    },
+    {
+      "path": "headers/renaissance/cities.webp",
+      "bytes": 2802,
+      "gitBlob": "8b6e72d96e7dcaaf3d4d15e706f50963931d34a1"
+    },
+    {
+      "path": "headers/renaissance/cityview.webp",
+      "bytes": 4840,
+      "gitBlob": "4e417f0b16d9191812f5fc607f3f865c12c8aff5"
+    },
+    {
+      "path": "headers/renaissance/colonies.webp",
+      "bytes": 3760,
+      "gitBlob": "6a6e436742680bb1be0987568b46af955c6aa9c9"
+    },
+    {
+      "path": "headers/renaissance/council.webp",
+      "bytes": 81246,
+      "gitBlob": "f26e151246f34f2b0b723eee7b8a86d0748e5864"
+    },
+    {
+      "path": "headers/renaissance/diplomacy.webp",
+      "bytes": 3972,
+      "gitBlob": "601dd97c3f1be7e89adb9999f0c47935cd420532"
+    },
+    {
+      "path": "headers/renaissance/era-map.webp",
+      "bytes": 4970,
+      "gitBlob": "949158c96c13690fe5cd31c3487eba35d4d734d1"
+    },
+    {
+      "path": "headers/renaissance/faith.webp",
+      "bytes": 6078,
+      "gitBlob": "c02f53ad8deaf8f85f1806499931ecb6e281c64f"
+    },
+    {
+      "path": "headers/renaissance/gov.webp",
+      "bytes": 4106,
+      "gitBlob": "cf670b2568fe948026f88a6eb75d7eb95a30c6da"
+    },
+    {
+      "path": "headers/renaissance/history.webp",
+      "bytes": 2542,
+      "gitBlob": "0769f948422b540ff1f267352ad50ffb6ef68afe"
+    },
+    {
+      "path": "headers/renaissance/laws.webp",
+      "bytes": 3416,
+      "gitBlob": "8a652818aa1d62b3899c1a9c9490e84b6b53a1a7"
+    },
+    {
+      "path": "headers/renaissance/military.webp",
+      "bytes": 76956,
+      "gitBlob": "40a52f253687130d0bc96bd0b84bc33a87a29300"
+    },
+    {
+      "path": "headers/renaissance/missions.webp",
+      "bytes": 5062,
+      "gitBlob": "443004306c707804217b4c6f2d69df7f4c4abfd0"
+    },
+    {
+      "path": "headers/renaissance/navy.webp",
+      "bytes": 4206,
+      "gitBlob": "5c4b4611b982de62ce8a671e78cb675c89c45fbd"
+    },
+    {
+      "path": "headers/renaissance/news.webp",
+      "bytes": 5014,
+      "gitBlob": "47890817df3c07734a57e7bd7a90b13a350ac72e"
+    },
+    {
+      "path": "headers/renaissance/path.webp",
+      "bytes": 4108,
+      "gitBlob": "2e960730870685af1fa31d689c99c63a7372cb11"
+    },
+    {
+      "path": "headers/renaissance/people.webp",
+      "bytes": 4108,
+      "gitBlob": "39943fdce23b5d05afe972d4cd675b8047cde2c8"
+    },
+    {
+      "path": "headers/renaissance/realm.webp",
+      "bytes": 76192,
+      "gitBlob": "3afa2ee49c397db63c3f072b80ab0be8f1294f26"
+    },
+    {
+      "path": "headers/renaissance/research.webp",
+      "bytes": 3228,
+      "gitBlob": "e492039cd3b381d517a30faadeaf7bdcc2a4237a"
+    },
+    {
+      "path": "headers/renaissance/stability.webp",
+      "bytes": 3006,
+      "gitBlob": "ae5657d5300046c2110e2883acb0df17d870b74f"
+    },
+    {
+      "path": "headers/renaissance/territory.webp",
+      "bytes": 4082,
+      "gitBlob": "7b8aae0941401702c39ff00e48bac57d98afaa27"
+    },
+    {
+      "path": "headers/renaissance/victory.webp",
+      "bytes": 4672,
+      "gitBlob": "92295f96ff6b0817f6701a6497046acee7025ae8"
+    },
+    {
+      "path": "headers/renaissance/wonders.webp",
+      "bytes": 2334,
+      "gitBlob": "c96abf9c801c35797220491a9b2196ceb5f8e8f5"
+    },
+    {
+      "path": "heroes/ancient/armory.webp",
+      "bytes": 23304,
+      "gitBlob": "31591d224decfd766014ffd080cbc4a8c81718ea"
+    },
+    {
+      "path": "heroes/ancient/army-orders.webp",
+      "bytes": 21384,
+      "gitBlob": "134f8f4bd957f50d23a11841000f02d638ce9986"
+    },
+    {
+      "path": "heroes/ancient/army-organization.webp",
+      "bytes": 21724,
+      "gitBlob": "0823720612dfa26aae731f001de096feea9f1a19"
+    },
+    {
+      "path": "heroes/ancient/army-roster.webp",
+      "bytes": 137884,
+      "gitBlob": "c53d65b4314a5581edcf7790311f818721ceb1e6"
+    },
+    {
+      "path": "heroes/ancient/auto-cities.webp",
+      "bytes": 26428,
+      "gitBlob": "0a230b93f7f67475c9e161b59c2d94f80179397b"
+    },
+    {
+      "path": "heroes/ancient/auto-diplomacy.webp",
+      "bytes": 30228,
+      "gitBlob": "0663df634d8b63d8c55163b4be96b85525398fe1"
+    },
+    {
+      "path": "heroes/ancient/auto-military.webp",
+      "bytes": 22576,
+      "gitBlob": "ad6ea2931dbb9391f98743ceca832bb502df76f6"
+    },
+    {
+      "path": "heroes/ancient/auto-realm.webp",
+      "bytes": 28480,
+      "gitBlob": "00cde0075885d41b6ec47c825a332e56abe7f935"
+    },
+    {
+      "path": "heroes/ancient/auto-research.webp",
+      "bytes": 23030,
+      "gitBlob": "3f1869071f38fd380bfec1216ebefe345000906e"
+    },
+    {
+      "path": "heroes/ancient/command.webp",
+      "bytes": 138726,
+      "gitBlob": "d916676775cd947ed74f11bafe8f574dcdebca31"
+    },
+    {
+      "path": "heroes/ancient/council-chiefdom.webp",
+      "bytes": 31388,
+      "gitBlob": "8721be5881ed16df0cc2e431a9e128bf8df6b25f"
+    },
+    {
+      "path": "heroes/ancient/council-theocracy.webp",
+      "bytes": 21544,
+      "gitBlob": "90b2b2ec98cdc5a66b1cdf3785707db4ee3de38b"
+    },
+    {
+      "path": "heroes/ancient/council-tribal_council.webp",
+      "bytes": 25492,
+      "gitBlob": "8efc7dbb2a5aef831278747e765e2f02aec0d466"
+    },
+    {
+      "path": "heroes/ancient/council-tribal_despotism.webp",
+      "bytes": 17466,
+      "gitBlob": "42a8cfadd7fb820b9dd0651e480a4f6e199e39fd"
+    },
+    {
+      "path": "heroes/ancient/council-tribal_horde.webp",
+      "bytes": 26870,
+      "gitBlob": "608aaea6afba7c1173e5c220196e7ddd818673f7"
+    },
+    {
+      "path": "heroes/ancient/era-card.webp",
+      "bytes": 29042,
+      "gitBlob": "b2d94926879d7bf67bf0c95dd2d6d7d98b06d1ce"
+    },
+    {
+      "path": "heroes/ancient/era-map.webp",
+      "bytes": 26922,
+      "gitBlob": "0bf749671035bfda776f87e7c60b980410cf974f"
+    },
+    {
+      "path": "heroes/ancient/faith.webp",
+      "bytes": 14814,
+      "gitBlob": "afdeeb8bc9f057752b6310b30443c49f3c1af2b4"
+    },
+    {
+      "path": "heroes/ancient/handbook.webp",
+      "bytes": 27808,
+      "gitBlob": "579e7c829d543974ae9f547e0ff1a605ce8c39bd"
+    },
+    {
+      "path": "heroes/ancient/history.webp",
+      "bytes": 30378,
+      "gitBlob": "0beaf5bf1a71fd1c08d5d420a0e3131a60ea2e33"
+    },
+    {
+      "path": "heroes/ancient/laws.webp",
+      "bytes": 32696,
+      "gitBlob": "aba1baff9c6b50db963c6d41804ac2a1267c8b29"
+    },
+    {
+      "path": "heroes/ancient/military.webp",
+      "bytes": 99558,
+      "gitBlob": "38a87bc5e4b4d9a9f28ac0bb082448aae1c4fc21"
+    },
+    {
+      "path": "heroes/ancient/missions.webp",
+      "bytes": 28856,
+      "gitBlob": "26fe2c916f09c43b7ae6177d09e13dcb7d2baf84"
+    },
+    {
+      "path": "heroes/ancient/navy.webp",
+      "bytes": 22432,
+      "gitBlob": "62bafe27bef41cd7297d56825ca7f966bdb1f50e"
+    },
+    {
+      "path": "heroes/ancient/notification.webp",
+      "bytes": 27240,
+      "gitBlob": "2bdad4d7112b0594cb948136955601f7cc4c2ece"
+    },
+    {
+      "path": "heroes/ancient/people.webp",
+      "bytes": 29564,
+      "gitBlob": "4118e95f428a7b12162310949ae4fcda97cad36f"
+    },
+    {
+      "path": "heroes/ancient/victory.webp",
+      "bytes": 25502,
+      "gitBlob": "69a2548a5c9f36c4ea159c3cbc2693e3564dc814"
+    },
+    {
+      "path": "heroes/bronze/armory.webp",
+      "bytes": 23402,
+      "gitBlob": "139ca25c7a662111498cbdb456811be8da0d6421"
+    },
+    {
+      "path": "heroes/bronze/army-orders.webp",
+      "bytes": 23432,
+      "gitBlob": "5d9edd02bf5710f670d7c19f91d746a6926a01d7"
+    },
+    {
+      "path": "heroes/bronze/army-organization.webp",
+      "bytes": 27982,
+      "gitBlob": "5c7988c709a47c81351ad0d46a5b52851a73e720"
+    },
+    {
+      "path": "heroes/bronze/army-roster.webp",
+      "bytes": 24562,
+      "gitBlob": "11576c88366bcfa54fdd2f96dec4ea0c3d1e2ea5"
+    },
+    {
+      "path": "heroes/bronze/auto-cities.webp",
+      "bytes": 32522,
+      "gitBlob": "fec08d42d651711782e53cb485e3a98e27dfc502"
+    },
+    {
+      "path": "heroes/bronze/auto-diplomacy.webp",
+      "bytes": 28864,
+      "gitBlob": "1cab7d11e2aa820a64f8ff0c89e48fc59dddcb75"
+    },
+    {
+      "path": "heroes/bronze/auto-military.webp",
+      "bytes": 21576,
+      "gitBlob": "5c15f81a87f67e68b949fcd119e60fed2122aae0"
+    },
+    {
+      "path": "heroes/bronze/auto-realm.webp",
+      "bytes": 22694,
+      "gitBlob": "958da923acb0d824e20620aa94018779882513b3"
+    },
+    {
+      "path": "heroes/bronze/auto-research.webp",
+      "bytes": 23934,
+      "gitBlob": "fe137a783d6436ebac0997ca13a4e55b4d388241"
+    },
+    {
+      "path": "heroes/bronze/command.webp",
+      "bytes": 131982,
+      "gitBlob": "167876644a0b9e757add9cff5b1ac543ddb7977e"
+    },
+    {
+      "path": "heroes/bronze/council-chiefdom.webp",
+      "bytes": 27550,
+      "gitBlob": "11ba0f2134dcbd7dfe533ad1126f83fc8cb0d45a"
+    },
+    {
+      "path": "heroes/bronze/council-city_state.webp",
+      "bytes": 31136,
+      "gitBlob": "02c88ae760821be71786c5c170ca27f775fca83d"
+    },
+    {
+      "path": "heroes/bronze/council-despotic_empire.webp",
+      "bytes": 20590,
+      "gitBlob": "e35cd84b9680f57293808fab0b2393998a6329cd"
+    },
+    {
+      "path": "heroes/bronze/council-feudal_monarchy.webp",
+      "bytes": 23016,
+      "gitBlob": "d2d0ac99539d949cba9c2cc29e201278f4b063d7"
+    },
+    {
+      "path": "heroes/bronze/council-theocracy.webp",
+      "bytes": 23790,
+      "gitBlob": "fa70b43ce5636fc302b1944c671e874e77c0f928"
+    },
+    {
+      "path": "heroes/bronze/council-tribal_council.webp",
+      "bytes": 24200,
+      "gitBlob": "08f48b13238fd7a0ddf02f67ef07e2d5aecef0db"
+    },
+    {
+      "path": "heroes/bronze/council-tribal_despotism.webp",
+      "bytes": 19638,
+      "gitBlob": "83d688f71e0a6437604b628ad5354e3e560db3f7"
+    },
+    {
+      "path": "heroes/bronze/council-tribal_horde.webp",
+      "bytes": 25346,
+      "gitBlob": "3519f57853e2ae3135010a760a8c4bdad3807b14"
+    },
+    {
+      "path": "heroes/bronze/era-card.webp",
+      "bytes": 35128,
+      "gitBlob": "341cf01fc2cbd3cf7aa9021dc5a4693d67ef2396"
+    },
+    {
+      "path": "heroes/bronze/era-map.webp",
+      "bytes": 21894,
+      "gitBlob": "a76efbcd43fb5733cd86307581bd585e96da321a"
+    },
+    {
+      "path": "heroes/bronze/faith.webp",
+      "bytes": 23520,
+      "gitBlob": "ddcb69e5ccc712a7751fb13699ef506a2fc0f98c"
+    },
+    {
+      "path": "heroes/bronze/handbook.webp",
+      "bytes": 23588,
+      "gitBlob": "821e63a9d163aa68bff226c436f01e1006d8ba4e"
+    },
+    {
+      "path": "heroes/bronze/history.webp",
+      "bytes": 21904,
+      "gitBlob": "1a9484b37ca93827ad372153a7a9276fbed59b4a"
+    },
+    {
+      "path": "heroes/bronze/laws.webp",
+      "bytes": 27720,
+      "gitBlob": "feeb8558c8b462edf96efe68d0785d5749f41d87"
+    },
+    {
+      "path": "heroes/bronze/military.webp",
+      "bytes": 99256,
+      "gitBlob": "03b633b8c2edd97aa67cc88322290ceb8ec19b79"
+    },
+    {
+      "path": "heroes/bronze/missions.webp",
+      "bytes": 24634,
+      "gitBlob": "e55095499c48fa4fc3ba574c2d4db38cd45479f2"
+    },
+    {
+      "path": "heroes/bronze/navy.webp",
+      "bytes": 27212,
+      "gitBlob": "c168c10b20e4aaab62a999a4edd88ac62c513bd6"
+    },
+    {
+      "path": "heroes/bronze/notification.webp",
+      "bytes": 19250,
+      "gitBlob": "17f80dbf046eb1146a0dad6bf683851968a77ce0"
+    },
+    {
+      "path": "heroes/bronze/people.webp",
+      "bytes": 27142,
+      "gitBlob": "b1ddb1b03975412936a97e93203c105509ad9369"
+    },
+    {
+      "path": "heroes/bronze/victory.webp",
+      "bytes": 20688,
+      "gitBlob": "87eaf2652ff98a22a35297b394594922c20e999a"
+    },
+    {
+      "path": "heroes/future/air.webp",
+      "bytes": 18994,
+      "gitBlob": "ee6c91d26ef4440b9ff8db198a564666c985e305"
+    },
+    {
+      "path": "heroes/future/armory.webp",
+      "bytes": 25460,
+      "gitBlob": "3ded78b4bee42e943de8623c401f4c9672c41288"
+    },
+    {
+      "path": "heroes/future/army-orders.webp",
+      "bytes": 17084,
+      "gitBlob": "fef3e516536631b23509ae3eed1a8fa37d778c02"
+    },
+    {
+      "path": "heroes/future/army-organization.webp",
+      "bytes": 21010,
+      "gitBlob": "55940576203d5e58986a31e48295b34224a1fae6"
+    },
+    {
+      "path": "heroes/future/army-roster.webp",
+      "bytes": 15340,
+      "gitBlob": "48f97d943251a4e6f49a887b4d4eab469e3787f7"
+    },
+    {
+      "path": "heroes/future/auto-cities.webp",
+      "bytes": 23034,
+      "gitBlob": "2492a88047d2892b58c8577c27d10997dc7d9370"
+    },
+    {
+      "path": "heroes/future/auto-diplomacy.webp",
+      "bytes": 21026,
+      "gitBlob": "9b9318787c01e6e7b74709b60e95df9a52416f0e"
+    },
+    {
+      "path": "heroes/future/auto-military.webp",
+      "bytes": 23812,
+      "gitBlob": "1dfd17addd7174171bcccf34bc6cb1a7c3cbdbb8"
+    },
+    {
+      "path": "heroes/future/auto-realm.webp",
+      "bytes": 20866,
+      "gitBlob": "6d7fbbffad7374d3e1e2a3ce66dc2777266e31b4"
+    },
+    {
+      "path": "heroes/future/auto-research.webp",
+      "bytes": 27062,
+      "gitBlob": "d72e4c205aae1cfcf3365a9a3c19e779db8842c1"
+    },
+    {
+      "path": "heroes/future/command.webp",
+      "bytes": 118714,
+      "gitBlob": "710cc281a2b482b80ec7db33eaab12a2379b90d8"
+    },
+    {
+      "path": "heroes/future/council-constitutional_monarchy.webp",
+      "bytes": 24752,
+      "gitBlob": "b532a92d2326a671bede37517d14b0187acaddb2"
+    },
+    {
+      "path": "heroes/future/council-corporate_directorate.webp",
+      "bytes": 18838,
+      "gitBlob": "05e1437bd7f1e93b0362ebcff5078fd42a4eceb5"
+    },
+    {
+      "path": "heroes/future/council-democratic_republic.webp",
+      "bytes": 30610,
+      "gitBlob": "a8c20e1c6791e5fb409e101c47098fcd07a61756"
+    },
+    {
+      "path": "heroes/future/council-military_junta.webp",
+      "bytes": 21156,
+      "gitBlob": "efa0450b806e695bdc374d303a1701d3c459717c"
+    },
+    {
+      "path": "heroes/future/council-planetary_hegemony.webp",
+      "bytes": 26646,
+      "gitBlob": "592f8aa4dbe0cea818fe51a1adca0732db1d4201"
+    },
+    {
+      "path": "heroes/future/council-synth_collective.webp",
+      "bytes": 19846,
+      "gitBlob": "26414007f9f38e977f29baf9bc121c932583dd37"
+    },
+    {
+      "path": "heroes/future/council-theocracy.webp",
+      "bytes": 18072,
+      "gitBlob": "9f4d012a21c32032cbdf795d602ee1ec8f5df389"
+    },
+    {
+      "path": "heroes/future/council-tribal_horde.webp",
+      "bytes": 26968,
+      "gitBlob": "acd9d3b3dcb9e1521e0eb51367f1c8fc0e94b9fe"
+    },
+    {
+      "path": "heroes/future/council-vanguard_state.webp",
+      "bytes": 18464,
+      "gitBlob": "a84129dbd06fbba02fd065d386086b101734bb0b"
+    },
+    {
+      "path": "heroes/future/era-card.webp",
+      "bytes": 25096,
+      "gitBlob": "4a10648d00b6ade6dec92ef5a76f81df8d45ad08"
+    },
+    {
+      "path": "heroes/future/era-map.webp",
+      "bytes": 12418,
+      "gitBlob": "daf3a1d23b021a7a1f63fe57f375aabe041b2fc2"
+    },
+    {
+      "path": "heroes/future/faith.webp",
+      "bytes": 22024,
+      "gitBlob": "1d2123835b74c05cf53b7fdce07cde74a6eab7fa"
+    },
+    {
+      "path": "heroes/future/handbook.webp",
+      "bytes": 15290,
+      "gitBlob": "31669eb49cc859d7d0b244b9bb745a65adba9927"
+    },
+    {
+      "path": "heroes/future/history.webp",
+      "bytes": 21450,
+      "gitBlob": "955562ac7672abe784c951cc7baa57397d38344a"
+    },
+    {
+      "path": "heroes/future/laws.webp",
+      "bytes": 17050,
+      "gitBlob": "65bb2f79d4654cd71eab40216f994b90573fa5a8"
+    },
+    {
+      "path": "heroes/future/military.webp",
+      "bytes": 121596,
+      "gitBlob": "eae490e0403edc62061efb6fa8ffcd32289f23fa"
+    },
+    {
+      "path": "heroes/future/missions.webp",
+      "bytes": 20992,
+      "gitBlob": "e9b3ffe6e8d7c1e426eeaa95e4fa8b800f779146"
+    },
+    {
+      "path": "heroes/future/navy.webp",
+      "bytes": 16780,
+      "gitBlob": "3c0a5f4829936ea8479e3a6feea234cc618e4dad"
+    },
+    {
+      "path": "heroes/future/notification.webp",
+      "bytes": 13302,
+      "gitBlob": "2aab9739bc365904f3e4b03c1ffd3c5395d7fa5f"
+    },
+    {
+      "path": "heroes/future/people.webp",
+      "bytes": 24386,
+      "gitBlob": "9f7acef50c64ea159b6a39966f16fcdc842a05b1"
+    },
+    {
+      "path": "heroes/future/victory.webp",
+      "bytes": 28732,
+      "gitBlob": "adfd9a0ecd18acf553c0f8d2c205b77043eea44d"
+    },
+    {
+      "path": "heroes/industrial/air.webp",
+      "bytes": 16468,
+      "gitBlob": "78cc6af972ef4de45ff1cdafb5550376ec5fb4d9"
+    },
+    {
+      "path": "heroes/industrial/armory.webp",
+      "bytes": 26632,
+      "gitBlob": "1552d44107a3e52952d2058b05d55d7366f3d237"
+    },
+    {
+      "path": "heroes/industrial/army-orders.webp",
+      "bytes": 20162,
+      "gitBlob": "04cc892dfbd9365b3671faaab294f3891f9dc846"
+    },
+    {
+      "path": "heroes/industrial/army-organization.webp",
+      "bytes": 31436,
+      "gitBlob": "ed025e62b811584da9ca33a521522e18c06e040f"
+    },
+    {
+      "path": "heroes/industrial/army-roster.webp",
+      "bytes": 18002,
+      "gitBlob": "f3441a92d800be81f884aa3f51e68a668ece4fa3"
+    },
+    {
+      "path": "heroes/industrial/auto-cities.webp",
+      "bytes": 34484,
+      "gitBlob": "a226f807f3fcfe83ee523c63b7cdd2df03bf3c32"
+    },
+    {
+      "path": "heroes/industrial/auto-diplomacy.webp",
+      "bytes": 31040,
+      "gitBlob": "d0ab8643d90606e1afaa4cb7cfe9a787c98a19a4"
+    },
+    {
+      "path": "heroes/industrial/auto-military.webp",
+      "bytes": 19468,
+      "gitBlob": "90c5a80d5e2621284b35a3fbde40e0b53817637f"
+    },
+    {
+      "path": "heroes/industrial/auto-realm.webp",
+      "bytes": 22600,
+      "gitBlob": "25d20459c23237626f4e7967ec0f06a4917f7eb9"
+    },
+    {
+      "path": "heroes/industrial/auto-research.webp",
+      "bytes": 28892,
+      "gitBlob": "338c0e68fb1e7bedf6352ca741a71a799183fd8d"
+    },
+    {
+      "path": "heroes/industrial/command.webp",
+      "bytes": 119324,
+      "gitBlob": "23102df7da04475909e76c6d3f3a3a827df2673e"
+    },
+    {
+      "path": "heroes/industrial/council-absolute_monarchy.webp",
+      "bytes": 22546,
+      "gitBlob": "5d8cf805dc2929ab02e604201c3a5febe9ec0597"
+    },
+    {
+      "path": "heroes/industrial/council-chiefdom.webp",
+      "bytes": 29586,
+      "gitBlob": "1c9819faf1e8fcebe0bd72e301989fc68ea2e423"
+    },
+    {
+      "path": "heroes/industrial/council-constitutional_monarchy.webp",
+      "bytes": 21842,
+      "gitBlob": "9d2991c12b98e49b8c11179eff11825c72aa3f41"
+    },
+    {
+      "path": "heroes/industrial/council-democratic_republic.webp",
+      "bytes": 29806,
+      "gitBlob": "9332a554e153562b5daf1dd3afa0df8d8a4dc6f5"
+    },
+    {
+      "path": "heroes/industrial/council-military_junta.webp",
+      "bytes": 21108,
+      "gitBlob": "d76caaca2f06a60c40299c8cd124e848fe58f45b"
+    },
+    {
+      "path": "heroes/industrial/council-republic.webp",
+      "bytes": 22596,
+      "gitBlob": "26ab8982e9c3da8017dfd83d92f5cd469b28b6a0"
+    },
+    {
+      "path": "heroes/industrial/council-tribal_council.webp",
+      "bytes": 27422,
+      "gitBlob": "2e20d9b785af0a3f4d3117ba5edd5844a048d84e"
+    },
+    {
+      "path": "heroes/industrial/council-vanguard_state.webp",
+      "bytes": 19548,
+      "gitBlob": "236d2eb5a5647dcc8115d8a136e97374d2acca4e"
+    },
+    {
+      "path": "heroes/industrial/era-card.webp",
+      "bytes": 17426,
+      "gitBlob": "e4a9a9ae499e0f27a491c2ffa04bc413263e1de2"
+    },
+    {
+      "path": "heroes/industrial/era-map.webp",
+      "bytes": 15722,
+      "gitBlob": "35e0f2a2e6f3c0b555533208de09381174f3cc83"
+    },
+    {
+      "path": "heroes/industrial/faith.webp",
+      "bytes": 16302,
+      "gitBlob": "295f9894a8dd307704faaa91a4472c8842af0494"
+    },
+    {
+      "path": "heroes/industrial/handbook.webp",
+      "bytes": 21290,
+      "gitBlob": "4b6715e061c5afb570be375abdd76c725beae32b"
+    },
+    {
+      "path": "heroes/industrial/history.webp",
+      "bytes": 20938,
+      "gitBlob": "4c14770c56d777c7ae6eae3cbe425447fec03dc2"
+    },
+    {
+      "path": "heroes/industrial/laws.webp",
+      "bytes": 16416,
+      "gitBlob": "c6a6e0aacc5c5a1e187f1254c838f4d1d5a513aa"
+    },
+    {
+      "path": "heroes/industrial/military.webp",
+      "bytes": 126536,
+      "gitBlob": "8de97b843b1393a56ab6779f9d04f6b98628e718"
+    },
+    {
+      "path": "heroes/industrial/missions.webp",
+      "bytes": 16996,
+      "gitBlob": "bc1059964bc46784e9c77baa95fbf26e44cd17f4"
+    },
+    {
+      "path": "heroes/industrial/navy.webp",
+      "bytes": 22748,
+      "gitBlob": "ee22f8c9fc409cb195f234ef80346b0bc8222663"
+    },
+    {
+      "path": "heroes/industrial/notification.webp",
+      "bytes": 31128,
+      "gitBlob": "cb070d014d07a326c7d5302b5b532738420c014b"
+    },
+    {
+      "path": "heroes/industrial/people.webp",
+      "bytes": 19074,
+      "gitBlob": "8fad0c0f609992399a54bc34c7923fd2f66cf470"
+    },
+    {
+      "path": "heroes/industrial/victory.webp",
+      "bytes": 30958,
+      "gitBlob": "013a39db811cf581619dac15194a6ffec87e5966"
+    },
+    {
+      "path": "heroes/iron/armory.webp",
+      "bytes": 20038,
+      "gitBlob": "21495232130933756285e594301470bb94519d2d"
+    },
+    {
+      "path": "heroes/iron/army-orders.webp",
+      "bytes": 26132,
+      "gitBlob": "6ce3ba231512d4f0811d74ab66c66d74f9a289e7"
+    },
+    {
+      "path": "heroes/iron/army-organization.webp",
+      "bytes": 19364,
+      "gitBlob": "8102fde172fd398d7d53427ac232860b73e0518e"
+    },
+    {
+      "path": "heroes/iron/army-roster.webp",
+      "bytes": 16796,
+      "gitBlob": "e12930ad5b57cfc62a162e8c569ff1116632f811"
+    },
+    {
+      "path": "heroes/iron/auto-cities.webp",
+      "bytes": 29506,
+      "gitBlob": "234fff45a81835e59dd224be2a6d9ee1972d747b"
+    },
+    {
+      "path": "heroes/iron/auto-diplomacy.webp",
+      "bytes": 27006,
+      "gitBlob": "9c0573dc908feff42f228624ba6f135fe04b0c44"
+    },
+    {
+      "path": "heroes/iron/auto-military.webp",
+      "bytes": 18656,
+      "gitBlob": "424bf5771efa8eac148bfe2a1cb4ab0b45e96b18"
+    },
+    {
+      "path": "heroes/iron/auto-realm.webp",
+      "bytes": 23730,
+      "gitBlob": "82b309906078df40cc3e017ed663581afe9d72f5"
+    },
+    {
+      "path": "heroes/iron/auto-research.webp",
+      "bytes": 19480,
+      "gitBlob": "01929e3a57a6d825d9c4906fcf0b50ad02009354"
+    },
+    {
+      "path": "heroes/iron/command.webp",
+      "bytes": 141110,
+      "gitBlob": "a3b60300c937e7c73c036bd08914d3e9b1de6801"
+    },
+    {
+      "path": "heroes/iron/council-chiefdom.webp",
+      "bytes": 24742,
+      "gitBlob": "5197726bbe1bdba568b22040fba37967b30952f4"
+    },
+    {
+      "path": "heroes/iron/council-city_state.webp",
+      "bytes": 27166,
+      "gitBlob": "85fbaedbf451ecaa691bee8b0f1c9ad283cb62df"
+    },
+    {
+      "path": "heroes/iron/council-despotic_empire.webp",
+      "bytes": 25980,
+      "gitBlob": "b8c5295c28ab9739669c296ab981fdbc4dd5b67a"
+    },
+    {
+      "path": "heroes/iron/council-feudal_monarchy.webp",
+      "bytes": 23476,
+      "gitBlob": "b943636295323b5f5442e0be3fa88a1208812e44"
+    },
+    {
+      "path": "heroes/iron/council-monarchy.webp",
+      "bytes": 23510,
+      "gitBlob": "ef02a071a3b2fcb8ea6b1e721f8d15bc23863c7f"
+    },
+    {
+      "path": "heroes/iron/council-republic.webp",
+      "bytes": 24188,
+      "gitBlob": "527cb472fc3e6457c849074768b1035d5fb82606"
+    },
+    {
+      "path": "heroes/iron/council-theocracy.webp",
+      "bytes": 22438,
+      "gitBlob": "3ee722492d0f8ed75f2eb515d1957494021783d5"
+    },
+    {
+      "path": "heroes/iron/council-tribal_council.webp",
+      "bytes": 26188,
+      "gitBlob": "e04fddcad5dffd669479eba07d65920970f3f341"
+    },
+    {
+      "path": "heroes/iron/council-tribal_horde.webp",
+      "bytes": 26180,
+      "gitBlob": "a2b2c8fb01c180d7581e6502117576d8a0ebbe16"
+    },
+    {
+      "path": "heroes/iron/era-card.webp",
+      "bytes": 26888,
+      "gitBlob": "960d4dacdc3d192e5f8bc15302d3bd39667fc00d"
+    },
+    {
+      "path": "heroes/iron/era-map.webp",
+      "bytes": 18550,
+      "gitBlob": "f5b62ad36f004c482a455318bd7e6119d7b134c9"
+    },
+    {
+      "path": "heroes/iron/faith.webp",
+      "bytes": 14778,
+      "gitBlob": "a263c1ceb0f3b8cda741f255e46c74f8fa676189"
+    },
+    {
+      "path": "heroes/iron/handbook.webp",
+      "bytes": 30782,
+      "gitBlob": "dd5c0205ad8d76911f229d2614bcabdd38097091"
+    },
+    {
+      "path": "heroes/iron/history.webp",
+      "bytes": 19942,
+      "gitBlob": "3e2e76abfa3b9da9bbe5cc4126d929147b1eafd8"
+    },
+    {
+      "path": "heroes/iron/laws.webp",
+      "bytes": 15972,
+      "gitBlob": "9d089884817569048771e328e2b5bd8186d2fb67"
+    },
+    {
+      "path": "heroes/iron/military.webp",
+      "bytes": 129458,
+      "gitBlob": "8fe283c9e64e4a3139cf3428f0ed665d9c38eae9"
+    },
+    {
+      "path": "heroes/iron/missions.webp",
+      "bytes": 29542,
+      "gitBlob": "4562c647610883faa9a1803c6acb6b9451399071"
+    },
+    {
+      "path": "heroes/iron/navy.webp",
+      "bytes": 25172,
+      "gitBlob": "e405a77980bdc7540edd82aff7cace9e3cd9489a"
+    },
+    {
+      "path": "heroes/iron/notification.webp",
+      "bytes": 23008,
+      "gitBlob": "2fcc4a1a94eed2d78724d0791f266da546a2174b"
+    },
+    {
+      "path": "heroes/iron/people.webp",
+      "bytes": 15236,
+      "gitBlob": "cd9e041f3983d068619e558470469f561d2078f6"
+    },
+    {
+      "path": "heroes/iron/victory.webp",
+      "bytes": 28598,
+      "gitBlob": "83cd4f2b1172b3b80df86aa3edd5b184115a93b0"
+    },
+    {
+      "path": "heroes/medieval/armory.webp",
+      "bytes": 27232,
+      "gitBlob": "41d8d944e7563b8d09f8058c068b74519a3938d1"
+    },
+    {
+      "path": "heroes/medieval/army-orders.webp",
+      "bytes": 19322,
+      "gitBlob": "f2ee1c06729f42cd3999be2d72c76889407156bf"
+    },
+    {
+      "path": "heroes/medieval/army-organization.webp",
+      "bytes": 33142,
+      "gitBlob": "69d085391e3120a1589f715b7e6cdf6189f3bc29"
+    },
+    {
+      "path": "heroes/medieval/army-roster.webp",
+      "bytes": 15708,
+      "gitBlob": "fc1c176ce71cb93576760c3356594d148d12f375"
+    },
+    {
+      "path": "heroes/medieval/auto-cities.webp",
+      "bytes": 27586,
+      "gitBlob": "9cf4b8ede886eaca8b8126ad0c3c38d41b5cb381"
+    },
+    {
+      "path": "heroes/medieval/auto-diplomacy.webp",
+      "bytes": 31608,
+      "gitBlob": "d6a2fe4c8c11d992d1d8d8ec3229fae803af8445"
+    },
+    {
+      "path": "heroes/medieval/auto-military.webp",
+      "bytes": 20092,
+      "gitBlob": "178ed2f375e0e1e7a78c462eeade35c194510b68"
+    },
+    {
+      "path": "heroes/medieval/auto-realm.webp",
+      "bytes": 23834,
+      "gitBlob": "d92460d29eeec040c767e973722ad5d89653dc5c"
+    },
+    {
+      "path": "heroes/medieval/auto-research.webp",
+      "bytes": 26140,
+      "gitBlob": "6fab7277b6674e2bbf63ce0aef28b245789caca6"
+    },
+    {
+      "path": "heroes/medieval/command.webp",
+      "bytes": 116160,
+      "gitBlob": "8c16b2b7a3e799dd478413437bf166c6f129b7c0"
+    },
+    {
+      "path": "heroes/medieval/council-chiefdom.webp",
+      "bytes": 26504,
+      "gitBlob": "8cf5dbcca335107797c9b0a8a63c7f20bdfdc02d"
+    },
+    {
+      "path": "heroes/medieval/council-city_state.webp",
+      "bytes": 24114,
+      "gitBlob": "312972a83fb8a8145edd2af88d261b77a7480682"
+    },
+    {
+      "path": "heroes/medieval/council-despotic_empire.webp",
+      "bytes": 29382,
+      "gitBlob": "fcf9bc5bea5d4e0ce44cbaf1fe820ce3fbb8ca7a"
+    },
+    {
+      "path": "heroes/medieval/council-feudal_monarchy.webp",
+      "bytes": 27504,
+      "gitBlob": "374f4e65fc8d5ca647acf17fda7da7becb80d153"
+    },
+    {
+      "path": "heroes/medieval/council-military_junta.webp",
+      "bytes": 26396,
+      "gitBlob": "4f692705a72972cad7dae559e757512e862498e1"
+    },
+    {
+      "path": "heroes/medieval/council-monarchy.webp",
+      "bytes": 25282,
+      "gitBlob": "909e6b7406319f044799986dff0e4eb5e31ae4bd"
+    },
+    {
+      "path": "heroes/medieval/council-republic.webp",
+      "bytes": 24786,
+      "gitBlob": "ba55323720e5dd1ae12325e07b2d1e60e3ed3527"
+    },
+    {
+      "path": "heroes/medieval/council-theocracy.webp",
+      "bytes": 25180,
+      "gitBlob": "19e005c53b377243f0e3241e23b90474c0ecc38e"
+    },
+    {
+      "path": "heroes/medieval/council-tribal_council.webp",
+      "bytes": 21770,
+      "gitBlob": "9582aabff03d5c0a2e3f2aac7f2033719c3ff889"
+    },
+    {
+      "path": "heroes/medieval/council-tribal_horde.webp",
+      "bytes": 27994,
+      "gitBlob": "1d0cbfcdcc8a1748996bf17762bb174b9e933a9d"
+    },
+    {
+      "path": "heroes/medieval/era-card.webp",
+      "bytes": 24600,
+      "gitBlob": "e459912c2be00facb79dd4d9c138143a6af1ce91"
+    },
+    {
+      "path": "heroes/medieval/era-map.webp",
+      "bytes": 19116,
+      "gitBlob": "819b547060c4197f35565c557e1d1f134c6b6a49"
+    },
+    {
+      "path": "heroes/medieval/faith.webp",
+      "bytes": 18994,
+      "gitBlob": "e1c718922ac0ab498f5fc76b09be6b97b763998a"
+    },
+    {
+      "path": "heroes/medieval/handbook.webp",
+      "bytes": 24804,
+      "gitBlob": "7da73db5966bcc12d0efc751be4baee542c996b6"
+    },
+    {
+      "path": "heroes/medieval/history.webp",
+      "bytes": 25186,
+      "gitBlob": "347c9ead385cea4ecd985dbb7aefa0b532c89289"
+    },
+    {
+      "path": "heroes/medieval/laws.webp",
+      "bytes": 20050,
+      "gitBlob": "9b07ce3e2c93a9975a84faf5db09ecdcf60891a1"
+    },
+    {
+      "path": "heroes/medieval/military.webp",
+      "bytes": 126270,
+      "gitBlob": "bb4d2f3487986cb4f43a4500c6eb721e18c5ffde"
+    },
+    {
+      "path": "heroes/medieval/missions.webp",
+      "bytes": 25372,
+      "gitBlob": "bf20071a8217214e24834311bbd57fab7627787b"
+    },
+    {
+      "path": "heroes/medieval/navy.webp",
+      "bytes": 15798,
+      "gitBlob": "2dc2af8fe02106c6de45628f0019795ab6f92b42"
+    },
+    {
+      "path": "heroes/medieval/notification.webp",
+      "bytes": 20214,
+      "gitBlob": "f813d9d74ba0743e0e0355a132b442f48ee76726"
+    },
+    {
+      "path": "heroes/medieval/people.webp",
+      "bytes": 27290,
+      "gitBlob": "cd0e282e74eb85899220b8f238bff074efd57320"
+    },
+    {
+      "path": "heroes/medieval/victory.webp",
+      "bytes": 31146,
+      "gitBlob": "7b22c0ca14a86f1c2c5a131b0601a245d6268612"
+    },
+    {
+      "path": "heroes/modern/air.webp",
+      "bytes": 19608,
+      "gitBlob": "20804cb409b7c31b0936853602d59ba0894c23de"
+    },
+    {
+      "path": "heroes/modern/armory.webp",
+      "bytes": 19402,
+      "gitBlob": "50b8a2c7d1ae65819aef04a1f8d81660a20e0188"
+    },
+    {
+      "path": "heroes/modern/army-orders.webp",
+      "bytes": 19860,
+      "gitBlob": "dbefcebc0ae46d1f7c472697234f882670c5410b"
+    },
+    {
+      "path": "heroes/modern/army-organization.webp",
+      "bytes": 24632,
+      "gitBlob": "7710b448bfe958737dcca2fa818edec51380e2bd"
+    },
+    {
+      "path": "heroes/modern/army-roster.webp",
+      "bytes": 21358,
+      "gitBlob": "35849a4f09a4a7d82d0064d78d03d0f50a3f0b7f"
+    },
+    {
+      "path": "heroes/modern/auto-cities.webp",
+      "bytes": 23972,
+      "gitBlob": "0df00b86d4f70fc98888a113c8902218aec70be1"
+    },
+    {
+      "path": "heroes/modern/auto-diplomacy.webp",
+      "bytes": 27336,
+      "gitBlob": "1cc8006838063737d6f0da25215a265afd6b3f9c"
+    },
+    {
+      "path": "heroes/modern/auto-military.webp",
+      "bytes": 18412,
+      "gitBlob": "1c9f35be1841571915acdccbf3569c181e777ced"
+    },
+    {
+      "path": "heroes/modern/auto-realm.webp",
+      "bytes": 27112,
+      "gitBlob": "ed8b2977e3ddfe8d445264fc6ac406db61d54455"
+    },
+    {
+      "path": "heroes/modern/auto-research.webp",
+      "bytes": 24280,
+      "gitBlob": "c2fb57e0e23d441c5db9d5ca801aca766ab964dc"
+    },
+    {
+      "path": "heroes/modern/command.webp",
+      "bytes": 126962,
+      "gitBlob": "475281c659469187f707f257e4df28950421137e"
+    },
+    {
+      "path": "heroes/modern/council-absolute_monarchy.webp",
+      "bytes": 17734,
+      "gitBlob": "9761a2531635ad143757494756ee514c0e48be14"
+    },
+    {
+      "path": "heroes/modern/council-constitutional_monarchy.webp",
+      "bytes": 22320,
+      "gitBlob": "2199b4bf6d2d3bc3db480b411547f3b1c60edc11"
+    },
+    {
+      "path": "heroes/modern/council-corporate_directorate.webp",
+      "bytes": 20622,
+      "gitBlob": "bc3d98681228b9266054e8a2f6b15c7528b42e44"
+    },
+    {
+      "path": "heroes/modern/council-democratic_republic.webp",
+      "bytes": 29150,
+      "gitBlob": "2bb867426f778ab143e43f81204272fed354069d"
+    },
+    {
+      "path": "heroes/modern/council-military_junta.webp",
+      "bytes": 18658,
+      "gitBlob": "7778e8a4d1caf7c18c855fba44c7431aba9ca0ec"
+    },
+    {
+      "path": "heroes/modern/council-theocracy.webp",
+      "bytes": 16338,
+      "gitBlob": "55e2ff93a8d554341fdb116c8c5a958bb60e8d4a"
+    },
+    {
+      "path": "heroes/modern/council-vanguard_state.webp",
+      "bytes": 19996,
+      "gitBlob": "fd25a6a13ddcaa5e6fd4ea41e32aa163b5f91654"
+    },
+    {
+      "path": "heroes/modern/era-card.webp",
+      "bytes": 28024,
+      "gitBlob": "5aa7c6177e5872cce5b5f393f2df9dd29e5c4008"
+    },
+    {
+      "path": "heroes/modern/era-map.webp",
+      "bytes": 21048,
+      "gitBlob": "5bbfe10f6b1033b17c316315f133e32b72f02e9d"
+    },
+    {
+      "path": "heroes/modern/faith.webp",
+      "bytes": 21512,
+      "gitBlob": "a57c11e80b39a470316b70b39eed03a882cf8df3"
+    },
+    {
+      "path": "heroes/modern/handbook.webp",
+      "bytes": 22440,
+      "gitBlob": "fd0646c6bbbea23b42958d133c211bdc0f8aa0c9"
+    },
+    {
+      "path": "heroes/modern/history.webp",
+      "bytes": 22508,
+      "gitBlob": "e4ace0ee0ef24f3848b7e52ebb69bed0772f7d11"
+    },
+    {
+      "path": "heroes/modern/laws.webp",
+      "bytes": 25936,
+      "gitBlob": "c52a1c900354405a5f6bd12aee9a93c4c452a625"
+    },
+    {
+      "path": "heroes/modern/military.webp",
+      "bytes": 119948,
+      "gitBlob": "d513a3b9205e4823758938fc9a7ba99797f2a23d"
+    },
+    {
+      "path": "heroes/modern/missions.webp",
+      "bytes": 22168,
+      "gitBlob": "7151b92e71012790f797c16dd80953e50ff9844d"
+    },
+    {
+      "path": "heroes/modern/navy.webp",
+      "bytes": 21234,
+      "gitBlob": "c35abb5dbf0215928ca8f701f93a2429ed463288"
+    },
+    {
+      "path": "heroes/modern/notification.webp",
+      "bytes": 9972,
+      "gitBlob": "bd2ce9b904d351ac95ebb56cfca04cda46eeff0f"
+    },
+    {
+      "path": "heroes/modern/people.webp",
+      "bytes": 26710,
+      "gitBlob": "105d5f372aa7f3cb6786db54b95de44aa8a1893f"
+    },
+    {
+      "path": "heroes/modern/victory.webp",
+      "bytes": 25442,
+      "gitBlob": "f2c799474435e828bb0a8842fbaa273f33d4dcc2"
+    },
+    {
+      "path": "heroes/renaissance/armory.webp",
+      "bytes": 18390,
+      "gitBlob": "970cefd94a5d33f3219c476f35fb0290d6a76ea4"
+    },
+    {
+      "path": "heroes/renaissance/army-orders.webp",
+      "bytes": 21828,
+      "gitBlob": "65d7cfed3a3462a607e3081dcb1c8526df6f1640"
+    },
+    {
+      "path": "heroes/renaissance/army-organization.webp",
+      "bytes": 25080,
+      "gitBlob": "505b074b377bc5d35f7854529d9e58c4360d099d"
+    },
+    {
+      "path": "heroes/renaissance/army-roster.webp",
+      "bytes": 17656,
+      "gitBlob": "21d31cc31d817180350842c75fba81cfd047bdf9"
+    },
+    {
+      "path": "heroes/renaissance/auto-cities.webp",
+      "bytes": 30592,
+      "gitBlob": "84701875d78ec3e858a7c2a8d09b403bc6c0243c"
+    },
+    {
+      "path": "heroes/renaissance/auto-diplomacy.webp",
+      "bytes": 16546,
+      "gitBlob": "6d2cd6667c35d20bf5e4c908b6372cfccc00de5e"
+    },
+    {
+      "path": "heroes/renaissance/auto-military.webp",
+      "bytes": 24788,
+      "gitBlob": "49595a766fdafc95f1af77571cf9054493332dea"
+    },
+    {
+      "path": "heroes/renaissance/auto-realm.webp",
+      "bytes": 19762,
+      "gitBlob": "1c0015d6ea649afc00a27e76d564e342bef7749d"
+    },
+    {
+      "path": "heroes/renaissance/auto-research.webp",
+      "bytes": 26244,
+      "gitBlob": "d206da0fd37620c738e1fc48bc9e7efce31587f9"
+    },
+    {
+      "path": "heroes/renaissance/command.webp",
+      "bytes": 144004,
+      "gitBlob": "d8d7589f05a80ab963ebc49395045241b30855b8"
+    },
+    {
+      "path": "heroes/renaissance/council-absolute_monarchy.webp",
+      "bytes": 32724,
+      "gitBlob": "2a6eed90173bdb7c6f4812ad99e78c7c444c68e2"
+    },
+    {
+      "path": "heroes/renaissance/council-chiefdom.webp",
+      "bytes": 26696,
+      "gitBlob": "6b66910c75d764290ef4d81587fa21157b44aff7"
+    },
+    {
+      "path": "heroes/renaissance/council-city_state.webp",
+      "bytes": 25514,
+      "gitBlob": "3babd1b59d324d6eaad7f12cf35d39281e030fe1"
+    },
+    {
+      "path": "heroes/renaissance/council-constitutional_monarchy.webp",
+      "bytes": 26632,
+      "gitBlob": "6ca9bebede7404faa469944f6c11068f6547cbcc"
+    },
+    {
+      "path": "heroes/renaissance/council-despotic_empire.webp",
+      "bytes": 19954,
+      "gitBlob": "daf72d8b8a06aa038451a4902ddaeb077a24d32d"
+    },
+    {
+      "path": "heroes/renaissance/council-feudal_monarchy.webp",
+      "bytes": 22376,
+      "gitBlob": "20a173dff57ce4829a6e44e09a8cf1c520073ada"
+    },
+    {
+      "path": "heroes/renaissance/council-republic.webp",
+      "bytes": 23422,
+      "gitBlob": "11873b3a306b93a4bfbbd04ac5ba9f6c3a511aed"
+    },
+    {
+      "path": "heroes/renaissance/council-theocracy.webp",
+      "bytes": 22366,
+      "gitBlob": "7a39fb3f361bf9f729ee4ce994c6af1d979bd2f7"
+    },
+    {
+      "path": "heroes/renaissance/council-tribal_council.webp",
+      "bytes": 28332,
+      "gitBlob": "58836f8b64b4eba6d4297642ef665fb63c62ff09"
+    },
+    {
+      "path": "heroes/renaissance/council-tribal_horde.webp",
+      "bytes": 29954,
+      "gitBlob": "c90693acf721f43d9fa58eb30e6b9cdfe9d92a4f"
+    },
+    {
+      "path": "heroes/renaissance/era-card.webp",
+      "bytes": 23578,
+      "gitBlob": "57aaebaa029c93cc90bfc9be08ea67879d07d7d4"
+    },
+    {
+      "path": "heroes/renaissance/era-map.webp",
+      "bytes": 22066,
+      "gitBlob": "9b75f1463d9c11d66feff69d3931403a98c3f598"
+    },
+    {
+      "path": "heroes/renaissance/faith.webp",
+      "bytes": 22608,
+      "gitBlob": "f69987d21553c514ea687830bb5514cf6f92cabb"
+    },
+    {
+      "path": "heroes/renaissance/handbook.webp",
+      "bytes": 17150,
+      "gitBlob": "dd43222e800d4d3bd9bfca2c9e15858f5c85dbf0"
+    },
+    {
+      "path": "heroes/renaissance/history.webp",
+      "bytes": 16284,
+      "gitBlob": "376b67d3a07434a525cd5d5127b69688e2614b5f"
+    },
+    {
+      "path": "heroes/renaissance/laws.webp",
+      "bytes": 16782,
+      "gitBlob": "601d962ede81a646b0660469227b3bfe77c1d08e"
+    },
+    {
+      "path": "heroes/renaissance/military.webp",
+      "bytes": 139224,
+      "gitBlob": "08585d1fc1e756381d0882176086a02e666276f3"
+    },
+    {
+      "path": "heroes/renaissance/missions.webp",
+      "bytes": 14902,
+      "gitBlob": "b29465ee324becc249ebba31325f555c9d888ff7"
+    },
+    {
+      "path": "heroes/renaissance/navy.webp",
+      "bytes": 22968,
+      "gitBlob": "b8063d096da3c57a3f3792cb657a90ac5405ceb8"
+    },
+    {
+      "path": "heroes/renaissance/notification.webp",
+      "bytes": 16392,
+      "gitBlob": "a42b5dfbf3182c3d04984352c740add2fbeb3dc1"
+    },
+    {
+      "path": "heroes/renaissance/people.webp",
+      "bytes": 18194,
+      "gitBlob": "17d5db0066c478963aa6a9bf5ece660b4bb466dd"
+    },
+    {
+      "path": "heroes/renaissance/victory.webp",
+      "bytes": 23616,
+      "gitBlob": "c2ea2e490dfb3591807f9439e3dfa96a2a352b7b"
+    },
+    {
+      "path": "page-actions/ancient/attack.webp",
+      "bytes": 8330,
+      "gitBlob": "82865836ebb871628626fda38b86b8ff9dab2688"
+    },
+    {
+      "path": "page-actions/ancient/defend.webp",
+      "bytes": 10122,
+      "gitBlob": "50643015f000bab7393f67b715ae5dfe0702fc20"
+    },
+    {
+      "path": "page-actions/ancient/move.webp",
+      "bytes": 8732,
+      "gitBlob": "f6ecdbd3532068d21f3efc1c7fd29041e20d0e39"
+    },
+    {
+      "path": "page-actions/ancient/raid.webp",
+      "bytes": 6678,
+      "gitBlob": "28b3321fb0edd8f474d4a43c5409be8e9bcda239"
+    },
+    {
+      "path": "page-actions/bronze/attack.webp",
+      "bytes": 9464,
+      "gitBlob": "dfad2f01b84dd64c0aa0ed43a11d764f7d1255f5"
+    },
+    {
+      "path": "page-actions/bronze/defend.webp",
+      "bytes": 10224,
+      "gitBlob": "0c0471bf81facbf92917c901a73dcfe513e50001"
+    },
+    {
+      "path": "page-actions/bronze/move.webp",
+      "bytes": 9388,
+      "gitBlob": "fcbeddfe049831f8b9c683b0cefd46ea5e17d90f"
+    },
+    {
+      "path": "page-actions/bronze/navy.webp",
+      "bytes": 6612,
+      "gitBlob": "1d4406eeaefbd59a4ecde43e4af0c97db2bf6811"
+    },
+    {
+      "path": "page-actions/bronze/raid.webp",
+      "bytes": 7738,
+      "gitBlob": "5a4b9cd536236ef4b3e62031155bf4c5c1fda198"
+    },
+    {
+      "path": "page-actions/bronze/works.webp",
+      "bytes": 5794,
+      "gitBlob": "2731f99f96e1956d1812885ca0d0854966c17d13"
+    },
+    {
+      "path": "page-actions/future/air.webp",
+      "bytes": 5148,
+      "gitBlob": "44ee81e598b555e3feb53e486671ab6d773494c4"
+    },
+    {
+      "path": "page-actions/future/attack.webp",
+      "bytes": 9604,
+      "gitBlob": "bf36cd74ebc446c5a3519c179d8454a2c9643948"
+    },
+    {
+      "path": "page-actions/future/defend.webp",
+      "bytes": 10694,
+      "gitBlob": "9833ca5d1e443b3dc37e35522ff40d8db2e10760"
+    },
+    {
+      "path": "page-actions/future/drones.webp",
+      "bytes": 6070,
+      "gitBlob": "49ea0fed6e2040855e4d00c406d4537372275b05"
+    },
+    {
+      "path": "page-actions/future/front.webp",
+      "bytes": 9724,
+      "gitBlob": "9499d4d5bb4f585875ee463d7fe4afff5d9fde23"
+    },
+    {
+      "path": "page-actions/future/guns.webp",
+      "bytes": 5262,
+      "gitBlob": "8b629a2048da2105269b21ff055053ba96ede65f"
+    },
+    {
+      "path": "page-actions/future/missiles.webp",
+      "bytes": 5254,
+      "gitBlob": "7aff056fb0fbce3bb70a54b610b68a069308d984"
+    },
+    {
+      "path": "page-actions/future/move.webp",
+      "bytes": 9042,
+      "gitBlob": "cc6d7156442b603e0866af9621de6f7062c2e949"
+    },
+    {
+      "path": "page-actions/future/navy.webp",
+      "bytes": 3500,
+      "gitBlob": "6d44d519c4152ceef07b90e215956f5baac37ae1"
+    },
+    {
+      "path": "page-actions/future/orbit.webp",
+      "bytes": 7994,
+      "gitBlob": "5d2f92a53d5d4ab229545642bb7bb5d6d6c81da2"
+    },
+    {
+      "path": "page-actions/future/raid.webp",
+      "bytes": 7994,
+      "gitBlob": "4470b9dc69c77f451cd0ef54ef9719c25114919b"
+    },
+    {
+      "path": "page-actions/future/trenches.webp",
+      "bytes": 8074,
+      "gitBlob": "48e7f140194d6f7df319e52a41ceb7f569bcffcc"
+    },
+    {
+      "path": "page-actions/future/works.webp",
+      "bytes": 5536,
+      "gitBlob": "11044a59dcc261932223aeba272e29364cb165f3"
+    },
+    {
+      "path": "page-actions/industrial/air.webp",
+      "bytes": 5736,
+      "gitBlob": "1950cce4335c4cbd7bdd161670969ceec3fa31cc"
+    },
+    {
+      "path": "page-actions/industrial/attack.webp",
+      "bytes": 9626,
+      "gitBlob": "8cfd211e16e0dd7fb356844bb0fb6d11bf39e53e"
+    },
+    {
+      "path": "page-actions/industrial/defend.webp",
+      "bytes": 9428,
+      "gitBlob": "02d0c3d9be71367c8b037195c8bbcf63c54f7d9d"
+    },
+    {
+      "path": "page-actions/industrial/front.webp",
+      "bytes": 6954,
+      "gitBlob": "614a9a07af5003873866a6866e0d32b370df8f3d"
+    },
+    {
+      "path": "page-actions/industrial/guns.webp",
+      "bytes": 5338,
+      "gitBlob": "a5ccddf39596b5bd25f07392415be79d97cd6e9c"
+    },
+    {
+      "path": "page-actions/industrial/missiles.webp",
+      "bytes": 5274,
+      "gitBlob": "2bf0ddac7ba07c11e8ff71f0ba6a30e807659d29"
+    },
+    {
+      "path": "page-actions/industrial/move.webp",
+      "bytes": 8870,
+      "gitBlob": "6fafd33f0092e7eb8d24804f5a817561e5312057"
+    },
+    {
+      "path": "page-actions/industrial/navy.webp",
+      "bytes": 3560,
+      "gitBlob": "bc71f2a760207a8c2ccfc269d8c5c6a16a2abacb"
+    },
+    {
+      "path": "page-actions/industrial/raid.webp",
+      "bytes": 11292,
+      "gitBlob": "6c1dd9195901bba39ca233a10e48dfe968072204"
+    },
+    {
+      "path": "page-actions/industrial/trenches.webp",
+      "bytes": 9164,
+      "gitBlob": "05a7ce90517b96e4ec28f40ed780e5ed71c828b9"
+    },
+    {
+      "path": "page-actions/industrial/works.webp",
+      "bytes": 6474,
+      "gitBlob": "b5d6b3df19716d133266e59348bdac0f4b4f5f81"
+    },
+    {
+      "path": "page-actions/iron/attack.webp",
+      "bytes": 7280,
+      "gitBlob": "4d03fdd382fa28cfac5e446b2a7c95e3488830ba"
+    },
+    {
+      "path": "page-actions/iron/defend.webp",
+      "bytes": 7154,
+      "gitBlob": "a756696dfb4d95b6eda524bcb5fc3766e192c024"
+    },
+    {
+      "path": "page-actions/iron/move.webp",
+      "bytes": 8594,
+      "gitBlob": "f77a919352258eeaac1583d47ee7d2bd1daf2836"
+    },
+    {
+      "path": "page-actions/iron/navy.webp",
+      "bytes": 4994,
+      "gitBlob": "c2d5daabfba943268668b72dce1105ff712fb418"
+    },
+    {
+      "path": "page-actions/iron/raid.webp",
+      "bytes": 6038,
+      "gitBlob": "07891c469aa07704bb92a3d7ba9df7586340a115"
+    },
+    {
+      "path": "page-actions/iron/siege.webp",
+      "bytes": 5048,
+      "gitBlob": "1b8fe65651126b9a7c911dcb1ca564e9e85c07ed"
+    },
+    {
+      "path": "page-actions/iron/works.webp",
+      "bytes": 5634,
+      "gitBlob": "75fe56fcf550e2886e818192ccc9d266f5f85b67"
+    },
+    {
+      "path": "page-actions/medieval/attack.webp",
+      "bytes": 9028,
+      "gitBlob": "31e656fd2169970a06d32289b4e1738b9bbfa755"
+    },
+    {
+      "path": "page-actions/medieval/defend.webp",
+      "bytes": 11072,
+      "gitBlob": "111ef4d6b31326f58a972974b0d69e98f3b83dce"
+    },
+    {
+      "path": "page-actions/medieval/move.webp",
+      "bytes": 9058,
+      "gitBlob": "a25e96babef3eb5ea496eedd4cf3da2da918580d"
+    },
+    {
+      "path": "page-actions/medieval/navy.webp",
+      "bytes": 6726,
+      "gitBlob": "586026e76b4d6c799f2bd2ccbdc3135c9d7d6b8e"
+    },
+    {
+      "path": "page-actions/medieval/raid.webp",
+      "bytes": 8020,
+      "gitBlob": "9b2af971444e9a6912cb7dcd6f6e1b1588301ed4"
+    },
+    {
+      "path": "page-actions/medieval/siege.webp",
+      "bytes": 6230,
+      "gitBlob": "ca635f3084f591ac055f6f1fddc16475c19107af"
+    },
+    {
+      "path": "page-actions/medieval/works.webp",
+      "bytes": 4966,
+      "gitBlob": "8d4527a9d933bde249fbbe4d1f6a93d3d8bb6afd"
+    },
+    {
+      "path": "page-actions/modern/air.webp",
+      "bytes": 4172,
+      "gitBlob": "f5770cf1dd930898c8cc049617b440a71d40d918"
+    },
+    {
+      "path": "page-actions/modern/attack.webp",
+      "bytes": 9700,
+      "gitBlob": "3363e23347ab2ecc67bcf4c3b5889a55b252fdcb"
+    },
+    {
+      "path": "page-actions/modern/defend.webp",
+      "bytes": 9208,
+      "gitBlob": "023b21b8336f6939e30ccc7f9f0d4088124f5f21"
+    },
+    {
+      "path": "page-actions/modern/drones.webp",
+      "bytes": 4850,
+      "gitBlob": "fd5cb512c3f9b232fe274c93ee754e0bfc96f298"
+    },
+    {
+      "path": "page-actions/modern/front.webp",
+      "bytes": 5780,
+      "gitBlob": "16f72de4b19af9915239d55c3354544c63a30767"
+    },
+    {
+      "path": "page-actions/modern/guns.webp",
+      "bytes": 4624,
+      "gitBlob": "1bf1a40be3007a66699eb30d493e811846880ba8"
+    },
+    {
+      "path": "page-actions/modern/missiles.webp",
+      "bytes": 4698,
+      "gitBlob": "9469a01be3f06ab7cea687caa151e3b035f402fe"
+    },
+    {
+      "path": "page-actions/modern/move.webp",
+      "bytes": 8190,
+      "gitBlob": "012d89dca98e8c4b2fca2e7967daf37cf18dfa61"
+    },
+    {
+      "path": "page-actions/modern/navy.webp",
+      "bytes": 3912,
+      "gitBlob": "b26b5ac8261032f183dec91509620c3294cc3ac2"
+    },
+    {
+      "path": "page-actions/modern/raid.webp",
+      "bytes": 10158,
+      "gitBlob": "4cc216b7f36c65d7277138712d306bccfe3aca67"
+    },
+    {
+      "path": "page-actions/modern/trenches.webp",
+      "bytes": 6186,
+      "gitBlob": "29036cb3cb446514f9c97f41734e86b95f6a1dda"
+    },
+    {
+      "path": "page-actions/modern/works.webp",
+      "bytes": 4720,
+      "gitBlob": "e832a4fdf7b325852b09c21e5d8bae5e43609c55"
+    },
+    {
+      "path": "page-actions/renaissance/attack.webp",
+      "bytes": 10186,
+      "gitBlob": "f0689621ae6c178cbebf81133735d8b181f43517"
+    },
+    {
+      "path": "page-actions/renaissance/defend.webp",
+      "bytes": 10074,
+      "gitBlob": "42c92d544795e2fec3cb41389b74f287f924989b"
+    },
+    {
+      "path": "page-actions/renaissance/guns.webp",
+      "bytes": 4372,
+      "gitBlob": "5cd8b541d000978ce530c27264335cda111ef805"
+    },
+    {
+      "path": "page-actions/renaissance/move.webp",
+      "bytes": 11874,
+      "gitBlob": "fb5c5c15bc9a9ed1b179055aca3eb3e2d52b2203"
+    },
+    {
+      "path": "page-actions/renaissance/navy.webp",
+      "bytes": 7384,
+      "gitBlob": "ee5104ec377d064daff695f2f5f2ef614fb7a3b9"
+    },
+    {
+      "path": "page-actions/renaissance/raid.webp",
+      "bytes": 9858,
+      "gitBlob": "ab9cce2b49aca23683ceef43c65f63f3566451eb"
+    },
+    {
+      "path": "page-actions/renaissance/siege.webp",
+      "bytes": 5028,
+      "gitBlob": "b9c20bc4db94a6318c3b1dbd331aa01c5f21860a"
+    },
+    {
+      "path": "page-actions/renaissance/works.webp",
+      "bytes": 5476,
+      "gitBlob": "9a6d794a6f6314440af6f688bf728339d844cc67"
+    },
+    {
+      "path": "resources/bronze.webp",
+      "bytes": 3972,
+      "gitBlob": "da02a74d786bdad244beaa953bc10ccb39f7929f"
+    },
+    {
+      "path": "resources/coal.webp",
+      "bytes": 5894,
+      "gitBlob": "552f68e43d3fb17deb61ff1fb2f132e6a2f3f7df"
+    },
+    {
+      "path": "resources/food.webp",
+      "bytes": 6122,
+      "gitBlob": "9f8160c8a2e7be74e9bd298cf1dc4403d081a78d"
+    },
+    {
+      "path": "resources/gold.webp",
+      "bytes": 7380,
+      "gitBlob": "0fdd99c4861dd4138b58302bf79b30a4d95f545c"
+    },
+    {
+      "path": "resources/helium3.webp",
+      "bytes": 7878,
+      "gitBlob": "2096f62f6d3d1aaf0c7d04d085e50c021b3e5bef"
+    },
+    {
+      "path": "resources/horses.webp",
+      "bytes": 6160,
+      "gitBlob": "6ac60c0eacb5b3b89935b69384c20ec378dd4c13"
+    },
+    {
+      "path": "resources/influence.webp",
+      "bytes": 5454,
+      "gitBlob": "3e1b39457a53a7631c39c82926481c494e439c0f"
+    },
+    {
+      "path": "resources/iron.webp",
+      "bytes": 3442,
+      "gitBlob": "82267c3c49e20a93eac7fbf6d77de3812a0b5d7d"
+    },
+    {
+      "path": "resources/manpower.webp",
+      "bytes": 5434,
+      "gitBlob": "20b2fe89a6554a9cbd4f8f0d8be1e5d27170a49b"
+    },
+    {
+      "path": "resources/oil.webp",
+      "bytes": 2790,
+      "gitBlob": "b21efe8624875e46fa5dde379665d81930d59724"
+    },
+    {
+      "path": "resources/saltpetre.webp",
+      "bytes": 4458,
+      "gitBlob": "c5e44e2f1ec101be03ffdbdfab1c534f9cc059b4"
+    },
+    {
+      "path": "resources/stone.webp",
+      "bytes": 4426,
+      "gitBlob": "d5156f1eca4dd197d9375065175a1569fcf64a98"
+    },
+    {
+      "path": "resources/uranium.webp",
+      "bytes": 6758,
+      "gitBlob": "c40c5503d2cbea102d2459305d2604777bb2251f"
+    },
+    {
+      "path": "resources/wood.webp",
+      "bytes": 3944,
+      "gitBlob": "83c170013127f3d7e5c0608403f587f766bf7154"
+    }
+  ]
+}

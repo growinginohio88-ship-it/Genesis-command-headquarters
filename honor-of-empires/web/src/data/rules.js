@@ -1,3 +1,5 @@
+import { GREAT_PROJECTS, ADVANCED } from './spending.js';
+import { CANAL_DECISIONS } from './canals.js';
 import { CORRUPTION_LAWS,CORRUPTION_DECISIONS } from './corruption.js';
 import { EXTRA_TECH_LAWS } from './tech_unlocks.js';
 import { LAWS_R04, DECISIONS_R04, EXISTING_LAW_META, EXISTING_DECISION_CATEGORY } from './laws_r04.js';
@@ -33,40 +35,44 @@ export const ERAS = [
     { name: 'Statecraft', text: 'Laws, influence, national decisions, Great People and your Nation Path.' },
   ] },
   { id: 'bronze', name: 'Bronze Age', yearsPerTurn: 5, calendarYears: 26, startYear: -3300, index: 1, systems: [
-    { name: 'Seafaring', tech: 'sailing', text: 'Harbors and galleys. Every ship can carry troops (transports carry the most); escorts clear routes, fleets fight at sea and blockade enemy ports. Open ocean waits for a later age.' },
+    { name: 'Seafaring', tech: 'sailing', text: 'Harbours and galleys. Every ship can carry troops, and transports carry the most. Fleets fight at sea and close enemy ports. The open ocean comes in a later age.' },
     { name: 'Trade', tech: 'currency', text: 'Trade agreements open routes over land or sea. Longer, safer routes earn more; war and blockades cut them.' },
     { name: 'Roads', tech: 'the_wheel', text: 'Build roads territory by territory. Armies march twice as fast on them and land trade earns more.' },
   ] },
   { id: 'iron', name: 'Iron Age', yearsPerTurn: 2, calendarYears: 18, startYear: -1200, index: 2, systems: [
     { name: 'Walls', tech: 'iron_working', text: 'Palisades, then Stone and Fortress Walls. Walled cities can no longer be taken in one assault.' },
     { name: 'Sieges', tech: 'iron_working', text: 'Surround a walled city to starve it and wear down its walls, then storm the breach. Catapults batter walls; fleets cut off sea supply.' },
+    { name: 'Earthworks', tech: 'engineering', text: 'Dig a ditch and bank to strengthen the defence of a territory. It stands only where you build it.' },
   ] },
   { id: 'medieval', name: 'Medieval Era', yearsPerTurn: 1, calendarYears: 8.5, startYear: 500, index: 3, systems: [
-    { name: 'Religion', tech: 'theology', text: 'Establish a state faith. Faith spreads territory by territory through temples, monasteries and missionaries; lands of another faith grow restless; shared faith brings nations together.' },
+    { name: 'Religion', tech: 'theology', text: 'Choose a faith for your state. Temples, monasteries and missionaries spread it. People of another faith grow restless, and nations of the same faith grow closer.' },
     { name: 'Feudal Levies', tech: 'feudalism', text: 'Call the Banners: raise a large army of levies from your lands for a few turns, paid in food rather than gold.' },
+    { name: 'Siege Warfare', tech: 'siege_engines', text: 'Choose how a siege is fought: BREAK THE WALLS with trebuchets and miners, or STARVE THEM OUT behind a tight ring. Storm the city once the walls are down.' },
     { name: 'Commanded Battles', tech: 'chivalry', text: 'Give each army a battle tactic — Charge, Hold the Line, Flank or Skirmish. Each beats one and loses to another.' },
     { name: 'Vassals & Marriages', tech: 'feudalism', text: 'Demand vassalage from a beaten foe (tribute, and they fight beside you); seal friendships with royal marriages.' },
   ] },
   { id: 'renaissance', name: 'Renaissance', yearsPerTurn: 1, calendarYears: 3, startYear: 1450, index: 4, systems: [
+    { name: 'Artillery Bombardment', tech: 'gunpowder', text: 'Armies with cannon can bombard the next territory from the map: walls, earthworks and troops all suffer before a man marches. Each age brings new guns that hit harder, and from the Modern Era they reach further.' },
     { name: 'Ocean Navigation', tech: 'ocean_navigation', text: 'Ships and troops cross the open ocean (deep-sea zones). Galleons rule the waves; voyages reach farther.' },
-    { name: 'Colonies', tech: 'cartography', text: 'Send colonists from your ports to unclaimed coasts across the sea. Colonies ship colonial goods home; a large colony can be chartered as a colonial nation — your vassal, until it seeks independence.' },
+    { name: 'Colonies', tech: 'cartography', text: 'Send colonists from your ports to unclaimed coasts across the sea. Colonies ship colonial goods home; a large colony can become a nation of its own that follows you, until it wants to be free.' },
   ] },
   { id: 'industrial', name: 'Industrial Era & World Wars', yearsPerTurn: 1, calendarYears: 2, startYear: 1760, index: 5, systems: [
-    { name: 'Railways', tech: 'railways', text: 'Lay railways over your roads. Armies ride the rails five territories a turn through your own and allied land; rail-linked land trades and integrates faster.' },
+    { name: 'Railways', tech: 'railways', text: 'Lay railways over your roads. Armies ride the rails five territories a turn through your own and allied land; land with railways trades more and settles faster.' },
     { name: 'Factories', tech: 'industrialization', text: 'Factories pour out gold, materials and research and speed every building and regiment in their city.' },
-    { name: 'Fronts & Army Groups', tech: 'telegraph', text: 'Group armies into a front against one enemy. On HOLD they spread along the border where the threat is greatest; on ADVANCE they pick the weakest points and push. Command several fronts at once.' },
-    { name: 'Total War', tech: 'total_war', text: 'Mass mobilisation puts millions under arms: divisions of ten thousand, armour, artillery and air wings.' },
+    { name: 'Trench Warfare', tech: 'trench_warfare', arrives: true, text: 'Build trenches, up to three levels deep, and set armies along a border as a trench line. A trench line only defends.' },
+    { name: 'Fronts & Army Groups', tech: 'mechanized_warfare', arrives: true, text: 'Group armies into a front against one enemy. On HOLD they spread along the border where the threat is greatest; FALL BACK gives up the border and holds the land behind it. Trenches and other defences can be built along the whole front.' },
+    { name: 'Total War', tech: 'total_war', arrives: true, text: 'Fronts go on the offensive: pick an objective and hold while the staff plan grows, then ADVANCE where the odds are good, or SPEARHEAD with your fastest divisions. Millions of people serve: divisions of ten thousand, tanks, artillery and aircraft.' },
   ] },
   { id: 'modern', name: 'Modern Era', yearsPerTurn: 1, calendarYears: 1.2, startYear: 1945, index: 6, systems: [
-    { name: 'Air Power', tech: 'jet_engines', text: 'Fighter wings based in your cities and armies win the skies within their range: the side with air superiority fights harder below it. Bombers strike enemy cities in range; fighters and radar intercept them.' },
+    { name: 'Air Power', tech: 'jet_engines', text: 'Fighter wings based in your cities and armies win the skies within their range: whoever rules the sky fights better on the ground. Bombers attack enemy cities. Fighters and radar stop them.' },
     { name: 'Ideologies', tech: 'mass_media', text: 'Choose the ideology of the state — Liberalism, Socialism, Nationalism, Technocracy or Ecocentrism. Nations that share it draw together; rivals drift apart.' },
     { name: 'Global Organisations', tech: 'international_law', text: 'Found or join a Defence Pact (members defend one another), a Trade Bloc (more and richer trade) or the World Assembly (stability and influence for members; condemnation for aggressors).' },
-    { name: 'Nuclear Deterrence', tech: 'nuclear_fission', text: 'Nuclear deterrence discourages aggression; it does not prevent conventional declarations of war.' },
+    { name: 'Nuclear Deterrence', tech: 'nuclear_fission', text: 'Nations think twice before they attack somebody with nuclear weapons. It does not stop every war.' },
   ] },
   { id: 'future', name: 'Future Era', yearsPerTurn: 1, calendarYears: 1, startYear: 2050, index: 7, systems: [
     { name: 'Space Programme', tech: 'orbital_mechanics', text: 'Build a Launch Complex and put a station in orbit; then bases on the Moon, colonies on Mars and Venus, mines in the asteroid belt and outposts on the outer moons. Colonies grow over time and ship home gold and research.' },
-    { name: 'The Doomsday Clock', tech: 'fusion_warheads', text: 'Six endgame technologies — warheads, pathogens, conscious machines, nanites, weather control and vacuum energy — each grant great power and push the world toward midnight. Each can unleash a catastrophe. At midnight comes the Extinction Event: only nations with colonies beyond Earth survive.' },
-    { name: 'Counter-Technologies', tech: 'planetary_shield', text: 'Each doomsday technology has a counter: shields, immunisation, alignment, immune lattices, climate restoration and containment. A counter protects you from its catastrophe and lets you sponsor a disarmament treaty in the World Assembly.' },
+    { name: 'The Doomsday Clock', tech: 'fusion_warheads', text: 'Six dangerous technologies, from nuclear warheads to thinking machines, give great power and push the world towards midnight. Each can end in a catastrophe. At midnight, only nations with colonies beyond Earth survive.' },
+    { name: 'Counter-Technologies', tech: 'planetary_shield', text: 'Every dangerous technology has a counter. It protects you from the catastrophe and lets you propose a disarmament treaty in the World Assembly.' },
     { name: 'Megaprojects', tech: 'nanofabrication', text: 'Space Elevator, Orbital Ring, Generation Ark, Global Mind and Dyson Swarm: vast works that change the whole nation.' },
     { name: 'Interstellar Colonies', tech: 'hyperspace_navigation', text: 'Colony ships to other stars: Proxima, Barnard\'s Star, Tau Ceti, TRAPPIST-1 and Kepler-442.' },
     { name: 'Future Tech', tech: 'future_tech', text: 'Research never ends: Future Tech I, II, III… each adds research, gold and stability.' },
@@ -76,7 +82,7 @@ export const ERAS = [
  *  Planned, not built; shown on the Ages tab so players see where the game is going. */
 export const FUTURE_AGES = []; // all eight eras of the master bundle are now built
 // each age's strategic resource joins its list of systems (0.11)
-for (const r of STRATEGIC) { const e = ERAS.find(x => x.id === r.era); if (e) (e.systems ??= []).push({ name: `${r.icon} ${r.name}`, tech: r.reveal, text: r.text, resource: true }); }
+for (const r of STRATEGIC) { const e = ERAS.find(x => x.id === r.era); if (e) (e.systems ??= []).push({ name: `${r.icon} ${r.name}`, tech: r.reveal, text: r.text, resource: true, ...(r.id === 'oil' ? { arrives: true } : {}) }); }
 export const ERA_BY_ID = Object.fromEntries(ERAS.map(e => [e.id, e]));
 export const CORE_BUILD_LAST_ERA = 'future';
 
@@ -141,15 +147,15 @@ export const TECHS = [
   { id: 'railways', name: 'Railways', era: 'industrial', branch: 'infrastructure', cost: 820, requires: ['steam_power'], text: 'RAILWAYS: lay rail over roads.' },
   { id: 'industrialization', name: 'Industrialization', era: 'industrial', branch: 'economic', cost: 820, requires: ['steam_power'], text: 'FACTORIES.' },
   { id: 'rifling', name: 'Rifling', era: 'industrial', branch: 'military', cost: 820, requires: ['steam_power', 'gunpowder'], text: 'Rifle Divisions.' },
-  { id: 'telegraph', name: 'Telegraph', era: 'industrial', branch: 'infrastructure', cost: 860, requires: ['railways'], text: 'FRONTS & ARMY GROUPS. +10% research.' },
+  { id: 'telegraph', name: 'Telegraph', era: 'industrial', branch: 'infrastructure', cost: 860, requires: ['railways'], text: 'ARMY CORPS: larger armies under one command. +10% research.' },
   { id: 'democracy', name: 'Democracy', era: 'industrial', branch: 'cultural', cost: 860, requires: ['steam_power', 'parliamentarism'], text: 'Democratic Republic.' },
   { id: 'socialism', name: 'Socialism', era: 'industrial', branch: 'cultural', cost: 860, requires: ['industrialization'], text: 'One-Party Vanguard State.' },
   { id: 'artillery', name: 'Modern Artillery', era: 'industrial', branch: 'military', cost: 880, requires: ['rifling'], text: 'Artillery Corps; Fortified Line.' },
   { id: 'dreadnoughts', name: 'Dreadnoughts', era: 'industrial', branch: 'military', cost: 900, requires: ['industrialization', 'ocean_navigation'], text: 'Battleships.' },
   { id: 'combustion', name: 'Combustion', era: 'industrial', branch: 'economic', cost: 900, requires: ['industrialization'], text: '+20% materials; Oil Refinery.' },
   { id: 'aviation', name: 'Aviation', era: 'industrial', branch: 'military', cost: 940, requires: ['combustion'], text: 'Fighter Wings.' },
-  { id: 'mechanized_warfare', name: 'Mechanised Warfare', era: 'industrial', branch: 'military', cost: 980, requires: ['combustion', 'rifling'], text: 'Armoured Divisions.' },
-  { id: 'total_war', name: 'Total War', era: 'industrial', branch: 'military', cost: 1000, requires: ['telegraph', 'mechanized_warfare'], text: 'TOTAL WAR: Mass Mobilisation law; Military Junta.' },
+  { id: 'mechanized_warfare', name: 'Mechanised Warfare', era: 'industrial', branch: 'military', cost: 980, requires: ['combustion', 'trench_warfare'], text: 'FRONTS & ARMY GROUPS. Armoured Divisions.' },
+  { id: 'total_war', name: 'Total War', era: 'industrial', branch: 'military', cost: 1000, requires: ['telegraph', 'mechanized_warfare'], text: 'TOTAL WAR: fronts can ADVANCE and SPEARHEAD toward an objective. Mass Mobilisation law; Military Junta.' },
   { id: 'electronics', name: 'Electronics', era: 'industrial', branch: 'infrastructure', cost: 1100, requires: ['total_war', 'aviation'], breakthrough: true, advancesTo: 'modern', text: 'BREAKTHROUGH: enter the Modern Era.' },
   // Modern Era
   { id: 'mass_media', name: 'Mass Media', era: 'modern', branch: 'cultural', cost: 900, requires: ['electronics'], text: 'IDEOLOGIES.' },
@@ -271,7 +277,7 @@ export const BUILDINGS = [
   { id: 'factory', name: 'Factory', requires: 'industrialization', replaces: 'workshop', standaloneUpgrade: true, cost: { stone: 120, wood: 80, gold: 150 }, years: 10, effects: { gold: 1.2, research: 0.3, wood: 0.5, stone: 0.5, buildSpeed: 50 }, text: '+1.2 gold, +0.3 research, +0.5 wood and stone per year; +50% build speed.' },
   { id: 'refinery', name: 'Oil Refinery', requires: 'combustion', cost: { stone: 150, gold: 200 }, years: 10, effects: { gold: 1.5, manpowerPct: 5 }, text: '+1.5 gold/yr; fuels the war machine.' },
   { id: 'fortified_line', name: 'Fortified Line', requires: 'artillery', replaces: 'star_fort', cost: { stone: 300, gold: 150 }, years: 10, effects: { walls: 6 }, text: 'Walls level 6: bunkers and trenches. Needs a Star Fort.' },
-  { id: 'radar_station', name: 'Radar Station', requires: 'radar', cost: { stone: 100, gold: 200 }, years: 6, effects: { airDefence: 50 }, text: 'Fighters defending this city intercept 50% harder.' },
+  { id: 'radar_station', name: 'Radar Station', requires: 'radar', cost: { stone: 100, gold: 200 }, years: 6, effects: { airDefence: 50 }, text: 'Fighters over this city intercept raids 50% harder, and meet enemy fighters 25% better prepared.' },
   { id: 'research_lab', name: 'Research Lab', requires: 'computers', replaces: 'university', standaloneUpgrade: true, cost: { stone: 120, gold: 300 }, years: 8, effects: { research: 2 }, text: '+2 research/yr.' },
   { id: 'power_grid', name: 'National Power Grid', requires: 'electronics', cost: { stone: 140, gold: 240 }, years: 8, effects: { gold: 2.5, buildSpeed: 25 }, text: '+2.5 gold/yr; +25% build speed.' },
   { id: 'stock_exchange', name: 'Stock Exchange', requires: 'stock_exchanges', replaces: 'market', standaloneUpgrade: true, cost: { stone: 120, gold: 320 }, years: 8, effects: { goldPct: 55, tradeRoutes: 1 }, text: '+55% gold; +1 trade route for the realm.' },
@@ -293,6 +299,17 @@ BUILDINGS.push(
  {id:'airfield',name:'Airfield',requires:'aviation',free:true,cost:{gold:130,stone:70},years:4,effects:{},text:'Aircraft production, basing and operations; +50% aircraft production capacity.'}
 );
 for (const b of BUILDINGS) { if (BUILDING_RES[b.id]) b.cost = { ...b.cost, ...BUILDING_RES[b.id] }; if (BUILDING_FUEL[b.id] && Object.keys(BUILDING_FUEL[b.id]).length) b.fuel = BUILDING_FUEL[b.id]; }
+/** Improvements cost a little more gold for what they give (CEO, 22 Dec 2026). Each effect is worth points; a point
+ *  costs more gold in later ages, so a farmstead asks a few coins and a stock exchange a real sum. Wood, stone and
+ *  building time are unchanged. */
+const IMPROVEMENT_POINTS = { foodPct: 0.1, growth: 5, goldPct: 0.12, gold: 1.6, research: 2.4, influence: 3, stability: 0.2, walls: 0.7, capacityPct: 0.07, manpowerPct: 0.15, buildSpeed: 0.06, tradeRoutes: 2, unitStrength: 0.12, equipTier: 0.6, startRank: 0.8, recruitSpeed: 0.03, airDefence: 0.03, storeCap: 0.02, faith: 1, harbor: 1.5, wood: 0.8, stone: 0.8, produce: 2 };
+const IMPROVEMENT_GOLD_PER_POINT = { ancient: 2, bronze: 3, iron: 4, medieval: 5, renaissance: 7, industrial: 9, modern: 13, future: 18 };
+export function improvementValue(b) { let v = 0; for (const [k, x] of Object.entries(b.effects || {})) if (typeof x === 'number') v += x * (IMPROVEMENT_POINTS[k] || 0); return Math.max(1, v); }
+for (const b of BUILDINGS) {
+  const era = TECHS.find(t => t.id === b.requires)?.era ?? 'ancient';
+  b.goldRise = 5 * Math.max(1, Math.round(improvementValue(b) * IMPROVEMENT_GOLD_PER_POINT[era] / 5));
+  b.cost = { ...b.cost, gold: (b.cost.gold || 0) + b.goldRise };
+}
 export const BUILDING_BY_ID = Object.fromEntries(BUILDINGS.map(b => [b.id, b]));
 /** Shared building-chain rules for queues, completed construction and historical presets. */
 export function buildingSupersedes(descendant, ancestor) {
@@ -312,12 +329,12 @@ export function buildingSlotCount(buildings) {
 
 /** Units. One regiment = 500 men (0.5k manpower). Upkeep per year. */
 export const UNITS = [
-  { id: 'militia', name: 'Militia', requires: null, cost: { gold: 5 }, manpower: 0.5, years: 0, attack: 1, defense: 2, speed: 1, upkeep: { food: 0.05 }, upgradesTo: null, text: 'Raised instantly from the population. Weak.' },
+  { id: 'militia', name: 'Militia', requires: null, cost: { gold: 8 }, manpower: 0.5, years: 0, attack: 1, defense: 2, speed: 1, upkeep: { food: 0.05 }, upgradesTo: null, text: 'Raised instantly from the population. Weak.' },
   { id: 'warriors', name: 'Warriors', requires: null, cost: { gold: 15, wood: 5 }, manpower: 0.5, years: 10, attack: 3, defense: 2, speed: 1, upkeep: { gold: 0.2, food: 0.15 }, upgradesTo: 'spearmen' },
   { id: 'archers', name: 'Archers', requires: 'archery', ranged: true, cost: { gold: 20, wood: 15 }, manpower: 0.5, years: 10, attack: 3, defense: 4, speed: 1, upkeep: { gold: 0.25, food: 0.15 }, upgradesTo: 'crossbowmen', text: 'Strong defenders.' },
   { id: 'horsemen', name: 'Horsemen', requires: 'horseback_riding', cost: { gold: 35 }, manpower: 0.5, years: 10, attack: 5, defense: 2, speed: 2, mounted: true, upkeep: { gold: 0.4, food: 0.25 }, upgradesTo: 'chariots' },
-  { id: 'spearmen', name: 'Spearmen', requires: 'bronze_working', cost: { gold: 30, wood: 10 }, manpower: 0.5, years: 10, attack: 4, defense: 5, speed: 1, antiMounted: true, upkeep: { gold: 0.3, food: 0.15 }, upgradesTo: 'swordsmen' },
-  { id: 'chariots', name: 'Chariots', requires: 'chariotry', cost: { gold: 50, wood: 20 }, manpower: 0.5, years: 10, attack: 7, defense: 3, speed: 2, mounted: true, upkeep: { gold: 0.5, food: 0.25 }, upgradesTo: 'cavalry' },
+  { id: 'spearmen', name: 'Spearmen', requires: 'bronze_working', cost: { gold: 24, wood: 10 }, manpower: 0.5, years: 10, attack: 4, defense: 5, speed: 1, antiMounted: true, upkeep: { gold: 0.3, food: 0.15 }, upgradesTo: 'swordsmen' },
+  { id: 'chariots', name: 'Chariots', requires: 'chariotry', cost: { gold: 40, wood: 20 }, manpower: 0.5, years: 10, attack: 7, defense: 3, speed: 2, mounted: true, upkeep: { gold: 0.5, food: 0.25 }, upgradesTo: 'cavalry' },
   { id: 'swordsmen', name: 'Swordsmen', requires: 'iron_working', cost: { gold: 45, stone: 10 }, manpower: 0.5, years: 6, attack: 7, defense: 5, speed: 1, upkeep: { gold: 0.45, food: 0.15 }, upgradesTo: 'men_at_arms' },
   { id: 'catapult', name: 'Catapult', requires: 'siege_craft', cost: { gold: 60, wood: 40 }, manpower: 0.5, years: 6, attack: 5, defense: 2, speed: 1, siege: 4, upkeep: { gold: 0.5, food: 0.1 }, upgradesTo: 'trebuchet', text: 'Four times as effective in sieges.' },
   { id: 'galley', name: 'Galley', requires: 'sailing', naval: true, needsHarbor: true, cost: { gold: 35, wood: 40 }, manpower: 0.25, years: 10, attack: 3, defense: 3, speed: 3, upkeep: { gold: 0.3 }, upgradesTo: 'trireme', text: 'Warship. Raise a fleet from galleys to escort crossings, fight at sea and blockade ports. Needs a Harbor.' },
@@ -331,7 +348,7 @@ export const UNITS = [
   { id: 'pike_and_shot', name: 'Pike & Shot', requires: 'pike_and_shot', ranged: true, cost: { gold: 80, wood: 20 }, manpower: 0.5, years: 3, attack: 11, defense: 14, speed: 1, upkeep: { gold: 0.7, food: 0.15 }, upgradesTo: 'rifle_division', text: 'Pikes and muskets in one formation.' },
   { id: 'musketeers', name: 'Musketeers', requires: 'gunpowder', ranged: true, cost: { gold: 70, wood: 15 }, manpower: 0.5, years: 3, attack: 12, defense: 11, speed: 1, upkeep: { gold: 0.65, food: 0.15 }, upgradesTo: 'rifle_division', text: 'Firearms infantry.' },
   { id: 'cuirassiers', name: 'Cuirassiers', requires: 'cuirassiers', cost: { gold: 120, stone: 10 }, manpower: 0.5, years: 3, attack: 17, defense: 9, speed: 2, mounted: true, upkeep: { gold: 0.95, food: 0.3 }, upgradesTo: 'armored_division', text: 'Armoured pistol cavalry.' },
-  { id: 'cannon', name: 'Cannon', requires: 'gunpowder', cost: { gold: 110, stone: 30 }, manpower: 0.5, years: 3, attack: 9, defense: 2, speed: 1, siege: 10, upkeep: { gold: 0.7, food: 0.1 }, upgradesTo: 'artillery_corps', text: 'Ten times as effective in sieges.' },
+  { id: 'cannon', name: 'Cannon', requires: 'gunpowder', cost: { gold: 110, stone: 30 }, manpower: 0.5, years: 3, attack: 9, defense: 2, speed: 1, siege: 10, upkeep: { gold: 1.3, food: 0.1 }, upgradesTo: 'artillery_corps', text: 'Ten times as effective in sieges.' },
   { id: 'galleon', name: 'Galleon', requires: 'ocean_navigation', naval: true, needsHarbor: true, transportCapacity: 8, cost: { gold: 110, wood: 90 }, manpower: 0.25, years: 3, attack: 11, defense: 11, speed: 4, upkeep: { gold: 0.7 }, upgradesTo: 'battleship', text: 'Ocean-going warship and troop transport. Carries up to 8 land unit stacks. Needs a Harbor.' },
   { id: 'rifle_division', name: 'Rifle Division', requires: 'rifling', ranged: true, men: 10000, cost: { gold: 140, stone: 20 }, manpower: 1, years: 2, attack: 20, defense: 24, speed: 1, upkeep: { gold: 1.1, food: 0.3 }, upgradesTo: 'mech_infantry', text: 'Ten thousand riflemen.' },
   { id: 'artillery_corps', name: 'Artillery Corps', requires: 'artillery', men: 10000, cost: { gold: 180, stone: 60 }, manpower: 1, years: 2, attack: 24, defense: 10, speed: 1, siege: 16, upkeep: { gold: 1.3, food: 0.2 }, upgradesTo: null, text: 'Guns that level fortresses.' },
@@ -345,8 +362,8 @@ export const UNITS = [
   { id: 'powered_armour', name: 'Powered Armour Infantry', requires: 'powered_armour', ranged: true, men: 5000, cost: { gold: 420, stone: 80 }, manpower: 0.5, years: 2, attack: 70, defense: 80, speed: 2, upkeep: { gold: 2.8, food: 0.2 }, upgradesTo: null, text: 'Soldiers in exo-suits: five thousand worth a corps.' },
   { id: 'drone_swarm', name: 'Drone Swarm', requires: 'drone_warfare', air: true, radius: 120, men: 500, cost: { gold: 460, stone: 60 }, manpower: 0.2, years: 1, attack: 60, defense: 50, speed: 4, upkeep: { gold: 2.6 }, upgradesTo: 'starfighter_wing', text: 'Thousands of autonomous drones: air superiority for 120 map units.' },
   { id: 'starfighter_wing', name: 'Starfighter Wing', requires: 'starfighters', air: true, radius: 250, men: 1000, cost: { gold: 700, stone: 120 }, manpower: 0.3, years: 2, attack: 100, defense: 90, speed: 5, upkeep: { gold: 3.6 }, upgradesTo: null, text: 'Fighters that fly in orbit: air superiority for 250 map units.' },
-  { id: 'hover_tank', name: 'Hover Tank Division', requires: 'hover_vehicles', mounted: true, men: 8000, cost: { gold: 620, stone: 160 }, manpower: 0.8, years: 2, attack: 100, defense: 70, speed: 4, upkeep: { gold: 4, food: 0.2 }, upgradesTo: 'assault_walker', text: 'Armour on repulsor fields: fast over any ground.' },
-  { id: 'assault_walker', name: 'Assault Walker Division', requires: 'war_walkers', mounted: true, men: 6000, cost: { gold: 900, stone: 260 }, manpower: 0.6, years: 3, attack: 135, defense: 115, speed: 2, upkeep: { gold: 5.5, food: 0.2 }, upgradesTo: null, text: 'Striding war machines, slow and nearly unstoppable.' },
+  { id: 'hover_tank', name: 'Hover Tank Division', requires: 'hover_vehicles', mounted: true, men: 8000, cost: { gold: 620, stone: 160 }, manpower: 0.8, years: 2, attack: 100, defense: 70, speed: 4, upkeep: { gold: 7.3, food: 0.2 }, upgradesTo: 'assault_walker', text: 'Armour on repulsor fields: fast over any ground.' },
+  { id: 'assault_walker', name: 'Assault Walker Division', requires: 'war_walkers', mounted: true, men: 6000, cost: { gold: 900, stone: 260 }, manpower: 0.6, years: 3, attack: 135, defense: 115, speed: 2, upkeep: { gold: 10.6, food: 0.2 }, upgradesTo: null, text: 'Striding war machines, slow and nearly unstoppable.' },
   { id: 'railgun_cruiser', name: 'Railgun Cruiser', requires: 'railguns', naval: true, needsHarbor: true, men: 800, cost: { gold: 700, stone: 200 }, manpower: 0.4, years: 2, attack: 80, defense: 70, speed: 5, upkeep: { gold: 3.8 }, upgradesTo: 'laser_frigate', text: 'Hypersonic slugs over the horizon. Needs a Harbor.' },
   { id: 'laser_frigate', name: 'Laser Frigate', requires: 'laser_weapons', naval: true, needsHarbor: true, men: 600, cost: { gold: 950, stone: 260 }, manpower: 0.3, years: 2, attack: 110, defense: 100, speed: 6, upkeep: { gold: 4.5 }, upgradesTo: 'void_dreadnought', text: 'Light-speed guns. Needs a Harbor.' },
   { id: 'void_dreadnought', name: 'Void Dreadnought', requires: 'void_dreadnoughts', naval: true, needsHarbor: true, men: 3000, cost: { gold: 2200, stone: 700 }, manpower: 1, years: 4, attack: 220, defense: 200, speed: 6, upkeep: { gold: 9 }, upgradesTo: null, text: 'A warship that sails sea and void alike. Needs a Harbor.' },
@@ -415,7 +432,10 @@ const CORE_LINES = [
  ['horsemen','cavalry','knights','cuirassiers','cavalry_division','armored_division','main_battle_tank','hover_tank','assault_walker'],
  ['log_ram_crew','battering_ram','catapult','trebuchet','cannon','field_artillery','artillery_corps','sp_artillery','plasma_artillery'],
  ['dugout_raiders','galley','trireme','cog','galleon','battleship','missile_cruiser','railgun_cruiser','laser_frigate','void_dreadnought'],
- ['fighter_wing','jet_fighter','drone_swarm','starfighter_wing'],
+ // aircraft and drones are two arms: neither is ever rebuilt into the other
+ ['biplane_fighter','fighter_wing','jet_fighter','starfighter_wing'],['recon_biplane','multirole_jet','starfighter_wing'],['torpedo_bomber','multirole_jet'],['interceptor_jet','starfighter_wing'],['stealth_fighter','stealth_starfighter'],
+ ['zeppelin_bomber','heavy_bomber_i','strategic_bomber','stealth_bomber','orbital_bomber'],['tactical_dive_bomber','cas_wing'],['dive_bomber','cas_wing','orbital_gunship'],['gunship_ac130','orbital_gunship'],
+ ['loitering_drones','drone_swarm','hunter_drone_hives'],['combat_ucav','hunter_drone_hives'],
  ['tribal_healers','field_surgeons','medical_corps','field_hospital','nanite_medics'],
  ['ox_supply_train','supply_train','quartermaster_train','logistics_battalion'],
  ['bronze_sapper','siege_engineers','sapper_corps','engineer_battalion'],
@@ -450,9 +470,9 @@ for (const u of UNITS) {
 }
 // Personnel capacity, not division-stack capacity. Transport units represent multiple hulls where named convoys/flotillas.
 const transportById={raft_transports:1000,cog:1200,galleon:2400,amphib_assault_ship:8000,troopship_convoy:12000};
-const basicShipLift={ancient:250,bronze:400,iron:500,medieval:350,renaissance:500,industrial:600,modern:600,future:1200};
+const basicShipLift={ancient:250,bronze:400,iron:500,medieval:600,renaissance:800,industrial:1000,modern:1200,future:2000};
 for(const u of UNITS){
- if(u.naval){u.transportPersonnel=transportById[u.id]??(/submarine|uboat|nuclear_sub|cloaked_sub/.test(u.id)?50:u.carrierAir?800:basicShipLift[u.era]||300);u.text=(u.text||'').replace(/\s*Lifts \d+ land units?\./g,'').replace(/Carries up to \d+ land unit stacks\./g,'').replace(/carrying up to \d+ land units\./g,'').replace(/lift for up to \d+ land units\./g,'lift capacity.');u.text+=' Personnel lift: '+u.transportPersonnel.toLocaleString('en-US')+'.';}
+ if(u.naval){u.transportPersonnel=transportById[u.id]??(/submarine|uboat|nuclear_sub|cloaked_sub/.test(u.id)?50:u.carrierAir?1600:basicShipLift[u.era]||300);u.text=(u.text||'').replace(/\s*Lifts \d+ land units?\./g,'').replace(/Carries up to \d+ land unit stacks\./g,'').replace(/carrying up to \d+ land units\./g,'').replace(/lift for up to \d+ land units\./g,'lift capacity.');u.text+=' Personnel lift: '+u.transportPersonnel.toLocaleString('en-US')+'.';}
  // Complete missing fuel/material coverage without replacing curated costs.
  if(!['industrial','modern','future'].includes(u.era))continue;
  const machine=u.air||u.naval||u.role==='armor'||u.role==='gunship'||/motor|mechan|ifv|armored_car|armoured_car|tank_destroyer|sp_howitzer|sp_artillery/.test(u.id);
@@ -461,6 +481,11 @@ for(const u of UNITS){
  const fuel=future?'helium3':steam?'coal':'oil';
  if(!Object.keys(u.fuel||{}).length)u.fuel={[fuel]:u.naval ? .12 : u.air ? .12 : .1};
  if(!Object.keys(u.cost).some(k=>['iron','coal','oil','helium3','uranium'].includes(k)))u.cost={...u.cost,iron:u.naval?4:2,[fuel]:u.naval?2:1};
+}
+// Advanced equipment and works are dear (data/spending.js): the deeper into its age a technology lies, the more its products cost.
+for (const era of Object.keys(ADVANCED)) {
+  const [from, to] = ADVANCED[era], order = TECHS.filter(t => t.era === era && t.cost).sort((a, b) => a.cost - b.cost).map(t => t.id);
+  for (const x of [...UNITS, ...BUILDINGS]) if (order.includes(x.requires) && x.cost?.gold) x.cost = { ...x.cost, gold: Math.round(x.cost.gold * (from + (to - from) * order.indexOf(x.requires) / Math.max(1, order.length - 1)) / 5) * 5 };
 }
 export const UNIT_BY_ID = Object.fromEntries(UNITS.map(u => [u.id, u]));
 
@@ -524,8 +549,8 @@ export const PEOPLES = {
   'Mountain People': { id:'mountain', bundle:'TERRAIN_MOUNTAIN', terrain:'mountains', effects:{ stonePct:20, goldPct:10, buildSpeed:10, foodPct:-5, defenseTerrain:{ mountains:15 }, movementCostTerrain:{ mountains:0.85 } }, text:'+20% stone; +10% gold; +10% build; −5% food; +15% mountain defence; −15% mountain movement cost.' },
   'Plains People': { id:'plains', bundle:'TERRAIN_PLAINS', terrain:'plains', effects:{ foodPct:18, manpowerPct:8, mountedCostPct:-15, movementCostTerrain:{ plains:1 / 1.2 } }, text:'+18% food; +8% manpower; mounted units cost 15% less; +20% flatland movement.' },
   'Coastal People': { id:'coastal', bundle:'TERRAIN_COASTAL', terrain:'plains', terrains:['plains','woodland','jungle','mountains','desert'], coastal:true, effects:{ coastalFoodPct:18, tradePct:15, seafaring:true, amphibiousAttackPct:15 }, text:'+18% coastal food; +15% trade; early seafaring; +15% attack on the turn an army lands by sea.' },
-  'Desert People': { id:'desert', bundle:'TERRAIN_DESERT', terrain:'desert', effects:{ desertFertility:0.55, goldPct:12, tradePct:12, foodPct:-5, attritionTerrain:{ desert:0.35 } }, text:'Desert fertility 0.55; +12% gold; +12% trade; −5% food; −35% desert attrition.' },
-  'Arctic People': { id:'arctic', bundle:'TERRAIN_ARCTIC', terrain:'arctic', effects:{ arcticFertility:0.5, tradePct:12, manpowerPct:12, goldPct:-8, defenseTerrain:{ arctic:12 }, attritionTerrain:{ arctic:0.30 } }, text:'Arctic fertility 0.5; +12% trade; +12% manpower; −8% gold; +12% snow defence; −30% cold attrition.' },
+  'Desert People': { id:'desert', bundle:'TERRAIN_DESERT', terrain:'desert', effects:{ desertFertility:0.55, goldPct:12, tradePct:12, foodPct:-5, attritionTerrain:{ desert:0.35 } }, text:'Deserts can be farmed at 55% of good land; +12% gold; +12% trade; −5% food; −35% desert attrition.' },
+  'Arctic People': { id:'arctic', bundle:'TERRAIN_ARCTIC', terrain:'arctic', effects:{ arcticFertility:0.5, tradePct:12, manpowerPct:12, goldPct:-8, defenseTerrain:{ arctic:12 }, attritionTerrain:{ arctic:0.30 } }, text:'Frozen land can be farmed at 50% of good land; +12% trade; +12% manpower; −8% gold; +12% snow defence; −30% cold attrition.' },
 };;
 
 /** Difficulty is primarily behavioral; upper levels receive small CEO-approved combat modifiers only.
@@ -563,21 +588,35 @@ export const TACTICS = {
   volley_fire: { name: 'Volley Fire', era: 'renaissance', requires: 'gunpowder', group: 'Assault', rangedPct: 26, beats: 'hold', text: 'Concentrate fire to break Hold the Line. Adds up to 26% strength according to the share of ranged troops.' },
   trench_defense: { name: 'Trench Defense', era: 'industrial', lastEra: 'future', requires: 'trench_warfare', group: 'Defense', defPct: 10, beats: 'charge', text: 'Requires an existing friendly trench line and a defending army. Adds 10% defending strength; counters Charge.' },
   armored_breakthrough: { name: 'Armored Breakthrough', era: 'modern', requires: 'combined_arms', group: 'Assault', armorPct: 28, beats: 'hold', text: 'Concentrate armor to break Hold the Line. Adds up to 28% strength according to the share of armored troops.' },
+  // Assault tactics for an army with siege weapons (22 Dec 2026): the attacker's answer to a strong line. Each opens
+  // with its own technology. `enginePct` is reached when a quarter of the army is siege weapons or artillery;
+  // `breach` is the share of the enemy's defence bonus (technology, ground and works) they then break;
+  // `ownAge` tactics are for the machines of their own age or older: cannon have better ones.
+  engine_volley: { name: 'Engine Volley', era: 'iron', requires: 'siege_craft', group: 'Assault', enginePct: 20, breach: 10, ownAge: true, beats: 'shield_wall', text: 'Catapults and bolt-throwers open the line before the charge. With siege weapons: up to 20% more attacking strength, and up to 10% of the enemy’s defence bonus is lost. Counters Shield Wall.' },
+  breaking_barrage: { name: 'Breaking Barrage', era: 'medieval', requires: 'siege_engines', group: 'Assault', enginePct: 24, breach: 60, ownAge: true, beats: 'hold', text: 'Mangonels and trebuchets break the ranks at one point. With siege weapons: up to 24% more attacking strength, and up to 60% of the enemy’s defence bonus is lost. Counters Hold the Line.' },
+  grand_battery: { name: 'Grand Battery', era: 'renaissance', requires: 'field_artillery', group: 'Assault', enginePct: 12, beats: 'hold', text: 'Guns are massed against one part of the line. Adds up to 12% attacking strength with artillery. Counters Hold the Line.' },
+  creeping_barrage: { name: 'Creeping Barrage', era: 'industrial', requires: 'rifled_artillery', group: 'Assault', enginePct: 16, beats: 'trench_defense', text: 'Shellfire moves forward just ahead of the infantry. Adds up to 16% attacking strength with artillery. Counters Trench Defense.' },
+  precision_fires: { name: 'Precision Fires', era: 'modern', requires: 'precision_munitions', group: 'Assault', enginePct: 16, beats: 'hold', text: 'Guided shells and rockets take out strongpoints first. Adds up to 16% attacking strength with artillery. Counters Hold the Line.' },
+  rail_barrage: { name: 'Rail Barrage', era: 'future', requires: 'railguns', group: 'Assault', enginePct: 16, beats: 'dispersed_cells', text: 'Kinetic fire saturates the whole front. Adds up to 16% attacking strength with artillery. Counters Dispersed Cells.' },
   dispersed_cells: { name: 'Dispersed Cells', era: 'future', group: 'Maneuver', defPct: 14, beats: 'armored_breakthrough', text: 'Disperse forces against concentrated assaults. Adds 14% defending strength and counters Armored Breakthrough.' },
-  boarding: { name: 'Boarding Action', naval: true, through: 4, group: 'Assault', atkPct: 12, beats: 'escort_screen', text: 'Close to boarding range. Adds 12% attacking strength and counters Escort Screen.' },
-  escort_screen: { name: 'Escort Screen', naval: true, group: 'Defense', defPct: 14, beats: 'standoff_fire', text: 'Screen the fleet. Adds 14% defending strength and counters Stand-off Fire.' },
-  standoff_fire: { name: 'Stand-off Fire', naval: true, from: 5, group: 'Assault', atkPct: 14, beats: 'boarding', text: 'Engage from long range. Adds 14% attacking strength and counters Boarding Action.' },
+  boarding: { name: 'Boarding Action', naval: true, through: 4, group: 'Assault', atkPct: 12, beats: 'escort_screen', text: 'Close to boarding range. Adds 12% strength and counters Escort Screen.' },
+  escort_screen: { name: 'Escort Screen', naval: true, group: 'Defense', defPct: 14, beats: 'standoff_fire', text: 'Screen the fleet. Adds 14% strength and counters Stand-off Fire.' },
+  standoff_fire: { name: 'Stand-off Fire', naval: true, from: 5, group: 'Assault', atkPct: 14, beats: 'boarding', text: 'Engage from long range. Adds 14% strength and counters Boarding Action.' },
   wolfpack: { name: 'Wolfpack', naval: true, from: 5, requires: 'submarines', group: 'Assault', subPct: 30, beats: 'carrier_strike', text: 'Submarines hunt in packs beneath the fleet. Adds up to 30% strength according to the share of submarines, and counters Carrier Strike.' },
-  asw_hunt: { name: 'Hunter-Killer Screen', naval: true, from: 5, requires: 'submarines', group: 'Defense', defPct: 8, screenPct: 20, beats: 'wolfpack', text: 'Escorts sweep ahead with sonar and depth charges. Adds 8% defending strength, up to 20% more according to the share of escorts, and counters Wolfpack.' },
+  asw_hunt: { name: 'Hunter-Killer Screen', naval: true, from: 5, requires: 'submarines', group: 'Defense', defPct: 8, screenPct: 20, beats: 'wolfpack', text: 'Escorts sweep ahead with sonar and depth charges. Adds 8% strength, up to 20% more according to the share of escorts, and counters Wolfpack.' },
   carrier_strike: { name: 'Carrier Strike', naval: true, from: 5, requires: 'carrier_groups', group: 'Assault', carrierPct: 30, beats: 'escort_screen', text: 'Air wings strike the enemy fleet beyond gun range. Adds up to 30% strength according to the share of carriers, and saturates an Escort Screen.' },
   missile_salvo: { name: 'Missile Salvo', naval: true, from: 6, requires: 'guided_missiles', group: 'Assault', standoffPct: 24, beats: 'asw_hunt', text: 'Cruisers launch massed missiles over the horizon. Adds up to 24% strength according to the share of cruisers and battleships, and counters a Hunter-Killer Screen.' },
 };
 export const TACTIC_RULES = { win: 25, lose: -15, mountedCharge: 20, rangedSkirmish: 20, holdDefending: 10 };
-export const AIR = { superiorityMax: 25, bombDamage: 8, bombDevastation: 15, bomberLoss: 0.1, fighterLoss: 0.06 };
+export const AIR = { superiorityMax: 25, bombDamage: 8, bombDevastation: 15, bomberLoss: 0.1, fighterLoss: 0.06, dogfightLuck: 0.3 };
 export const IDEOLOGY = { changeCost: 80, changeCooldown: 30, opinionSame: 0.4, opinionOther: -0.3 };
 export const ORG = { foundCost: { influence: 50 }, kinds: { defence: { name: 'Defence Pact', text: 'Members fight beside any member who is attacked.' }, trade: { name: 'Trade Bloc', text: 'Members: +1 trade route, +20% trade, and warmer relations.' }, world: { name: 'World Assembly', text: 'Open to all: +5 stability and +0.5 influence a year; declaring war on a member costs 30 influence and the goodwill of every member.' } } };
 export const RAIL = { cost: { wood: 40, stone: 60, gold: 60 }, years: 6, stepCost: 0.2, gold: 0.3, integration: 1 };
-export const FRONT = { maxFronts: 6, advanceRatio: 1.4 };
+/** advanceRatio: strength ÷ defence before ADVANCE attacks a territory (measured: at 2.2 attackers win almost always,
+ *  at 1.6–2 about half the time, below that rarely). SPEARHEAD takes the bigger risk. */
+export const FRONT = { trenchTech: 'trench_warfare', tech: 'mechanized_warfare', offensiveTech: 'total_war', maxFronts: 6, advanceRatio: 1.6, spearheadRatio: 1.3, gatherRadius: 3,
+  // The staff plan: a front with an objective that is not yet attacking prepares its offensive, and spends that preparation as it attacks.
+  plan: { perTurn: 4, officer: 2, max: 20, spend: 5 } };
 export const COLONY = { cost: { gold: 120, food: 60, manpower: 1.5, influence: 10 }, range: 12, goodsPerColony: 0.6, charterSize: 6, mercantilismPct: 50 };
 export const FEUDAL = { leviesPerPop: 1 / 35, minLevies: 2, maxLevies: 40, tribute: 0.2, marriageOpinion: 25, vassalWarscore: 10 };
 export const BALANCE = {
@@ -610,13 +649,17 @@ export const BALANCE = {
 export const ROAD = { cost: { wood: 30, stone: 30, gold: 20 }, years: 15, stepCost: 0.5, pavedStepCost: 0.34, gold: 0.15, integration: 0.5 };
 export const TRADE = { baseRoutes: 2, perMarkets: 2, harborBonus: 1, networksBonus: 1, maxLandSteps: 30, maxSeaSteps: 40,
   base: 0.3, popSqrt: 0.08, perStep: 0.04, maxStepBonus: 15, seaMult: 1.25, roadBonus: 0.3, networksMult: 1.5 };
-export const SIEGE = { wallBonusPct: 40, wallDamageBase: 6, wallDamagePerEngine: 5, wallRepairPerTurn: 12,
+export const SIEGE = { wallBonusPct: 40, wallDamageBase: 6, wallDamagePerEngine: 5, minTurnWork: 1, wallRepairPerTurn: 12,
   foodStoreBase: 30, foodStorePerLevel: 15, granaryStore: 30, refillPerTurn: 10, seaSupplyMult: 0.4, blockadeMult: 1.5, stormPenalty: 0.75,
   // R10: disease and short rations in a besieging camp (share of men per siege turn at two years per turn);
   // tripled out of supply, cut by medical support, and avoided by ending the siege sooner.
   besiegerAttrition: 0.006, outOfSupplyAttrition: 3,
   // R10: a garrison below this share of its food stores fights weaker when stormed.
-  hungryStores: 0.25 };
+  hungryStores: 0.25,
+  // Medieval siege warfare (Siege Engines): the besieger chooses between the walls and the granaries.
+  planTech: 'siege_engines', plans: {
+    walls: { name: 'Break the walls', wall: 1.75, eat: 0.7, camp: 1.4, text: 'Engines, miners and ladders go for the walls: they fall much faster, but the camp loses more men.' },
+    starve: { name: 'Starve them out', wall: 0.6, eat: 1.4, camp: 0.8, text: 'A tight ring and patience: food runs out sooner and the camp is safer, but the walls stand longer.' } } };
 
 /** Influence: the currency of statecraft (CEO, 2026-11-25). */
 export const INFLUENCE_COSTS = {
@@ -643,7 +686,7 @@ export const DECISIONS = [
 ];
 DECISIONS.push(...DECISIONS_11);
 for (const d of DECISIONS) d.category ??= EXISTING_DECISION_CATEGORY[d.id] || 'administration';
-DECISIONS.push(...DECISIONS_R04, ...DECISIONS_R06, ...DECISIONS_R06B, ...PROJECTS_R04B, ...CORRUPTION_DECISIONS);
+DECISIONS.push(...DECISIONS_R04, ...DECISIONS_R06, ...DECISIONS_R06B, ...PROJECTS_R04B, ...GREAT_PROJECTS, ...CANAL_DECISIONS, ...CORRUPTION_DECISIONS);
 export const DECISION_BY_ID = Object.fromEntries(DECISIONS.map(d => [d.id, d]));
 // Tech pacing plan: requirement webs need the final building and law lists.
 applyWebs(TECHS, BUILDINGS, LAWS);

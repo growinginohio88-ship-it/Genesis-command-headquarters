@@ -8,8 +8,8 @@ import { activeSpyTargets } from './espionage.js';
  *    owned land ............ 1 ring (2 with Orbital Mechanics; 3 around a Radar Station once Radar is known)
  *    field army / fleet .... 1 ring; 2 with cavalry, horse archers, gunships, aircraft or recon troops
  *    allies & intel-sharing partners share their current sight; a map exchange shares a dated map only. */
-import { TERRITORIES } from '../data/map_data.js';
-import { SEA_ZONES, TERRITORY_ZONES } from '../data/sea_zones.js';
+import { TERRITORIES } from '../data/active_map.js';
+import { SEA_ZONES, TERRITORY_ZONES } from '../data/active_map.js';
 import { UNIT_BY_ID } from '../data/rules.js';
 import { ROLE_OF } from '../data/combat.js';
 import { isDroneUnit } from './warfare_24.js';
@@ -34,7 +34,7 @@ export function armySight(army) {
   let sight = 1;
   for (const [id, n] of Object.entries(army.units || {})) {
     if (!n) continue;
-    if (isDroneUnit(id)) return 3; // Build 2.4: Drone recon +1 ring over standard scouts
+    if (isDroneUnit(id)) return army.airOrder?.mission === 'scout' ? 5 : 3; // Build 2.4: Drone recon +1 ring over standard scouts
     const u = UNIT_BY_ID[id];
     if (SCOUT_IDS.has(id) || u?.air || u?.mounted || SCOUT_ROLES.has(u?.role ?? ROLE_OF[id])) sight = Math.max(sight, 2);
   }
@@ -95,6 +95,19 @@ export function mapSnapshot(state, civId) {
   return { explored: [...explored], snapshot };
 }
 
+/** How many lands away a nation's scholars, traders and envoys had mapped the world by each opening date. */
+const ATLAS_REACH = { bronze: 6, iron: 10, medieval: 14, renaissance: 40 };
+/** What an established nation already knows of the world when a real-borders campaign opens: the borders of its known
+ *  world, as a remembered map. From the Industrial era on every government owns a world map. Armies stay hidden. */
+export function openingAtlas(state, civId) {
+  const reach = ATLAS_REACH[state.civilizations?.[civId]?.eraId];
+  if (reach == null) return new Set(LAND);
+  const known = new Map(), queue = [];
+  for (const t of Object.values(state.territories)) if (t.owner === civId) { known.set(t.id, 0); queue.push(t.id); }
+  for (let i = 0; i < queue.length; i++) { const id = queue[i], d = known.get(id); if (d < reach) for (const n of NB.get(id) || []) if (!known.has(n)) { known.set(n, d + 1); queue.push(n); } }
+  return new Set([...known.keys()].filter(id => LAND.has(id)));
+}
+
 /** The player's intelligence picture after a turn: current sight, explored land, remembered map, sightings.
  *  Pass `{ legacy: true }` for a campaign saved before fog of war: its world is taken as already explored. */
 export function computeIntelligence(state, previous = null, playerId = state.playerCivilizationId, opts = {}) {
@@ -103,6 +116,7 @@ export function computeIntelligence(state, previous = null, playerId = state.pla
   const explored = new Set(old.explored || []);
   const known = { ...(old.knownTerritories || {}) };
   if (opts.legacy) for (const id of LAND) { explored.add(id); if (state.territories[id]) known[id] = memo(state, id, state.turn); }
+  if (opts.atlas) for (const id of openingAtlas(state, playerId)) { explored.add(id); if (state.territories[id]) known[id] = memo(state, id, state.turn); }
   // Exchanged maps: dated geography, applied only where it is newer than what we remember.
   for (const [key, rel] of Object.entries(state.diplomacy || {})) {
     if (!rel?.mapExchange || !rel.mapExchangeSnapshot) continue;

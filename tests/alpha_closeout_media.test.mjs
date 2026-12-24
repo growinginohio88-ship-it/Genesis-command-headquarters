@@ -46,3 +46,6 @@ test('all original replacement moments have offline stills and playable containe
  assert.ok(futureSceneHtml('turbolaser_barrage',{},false).includes('orbital_strike.mp4'));
  assert.ok(!futureSceneHtml('turbolaser_barrage',{},true).includes('<video'));
 });
+
+// Alpha 1.1 manifest and runtime routing checks run with the existing media gate.
+import './alpha11_art_audit.test.mjs';

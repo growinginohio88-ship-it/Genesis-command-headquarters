@@ -17,8 +17,9 @@ const EXPECTED_START_UNITS = {
   iron: ['legionaries', 'horse_archers', 'catapult'],
   medieval: ['men_at_arms', 'longbowmen', 'knights', 'trebuchet'],
   renaissance: ['musketeers', 'cuirassiers', 'field_artillery'],
-  industrial: ['rifle_division', 'armored_division', 'artillery_corps'],
-  modern: ['motorised_infantry', 'main_battle_tank', 'fighter_wing', 'artillery_corps'],
+  // tanks belong to Mechanised Warfare, which an 1871 start still has to research
+  industrial: ['rifle_division', 'cavalry_division', 'artillery_corps'],
+  modern: ['motorised_infantry', 'main_battle_tank', 'jet_fighter', 'artillery_corps'],
   future: ['powered_armour', 'hover_tank', 'assault_walker', 'starfighter_wing', 'plasma_artillery'],
 };
 
@@ -130,6 +131,8 @@ for (const era of ERAS) {
     for (const system of era.systems || []) {
       if (system.tech && TECH_BY_ID[system.tech]) {
         if(TECH_BY_ID[system.tech].repeatable){assert.ok(!state.research[player.id].known.includes(system.tech),'repeatable research starts uncompleted');continue;}
+        // a system marked `arrives` is one the age still has to discover (trenches, fronts, Total War, oil)
+        if(system.arrives){assert.ok(!state.research[player.id].known.includes(system.tech),`${system.name} must still be ahead of a ${era.id} start`);continue;}
         assert.ok(state.research[player.id].known.includes(system.tech),
           `the established ${era.id} system ${system.name} must be available at start`);
       }

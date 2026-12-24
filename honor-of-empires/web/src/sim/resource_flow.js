@@ -2,6 +2,7 @@
 import { STRATEGIC, RES } from '../data/resources.js';
 import { SIEGE } from '../data/rules.js';
 import { strategicIncome } from './effects.js';
+import { strategicPurchaseCost, buyStrategicResource } from './warfare_24.js';
 
 export function nationalFoodCap(state, civId, pop) {
   const own = Object.values(state.territories || {}).filter(t => t.owner === civId);
@@ -79,6 +80,12 @@ export function resolveStrategicEconomy(state, addNews = () => {}) {
   for (const id of ids) {
     const civ = state.civilizations[id], st = state.resources[id], {local, eligible, si} = plans[id];
     const was = civ.shortages || {}, short = {};
+    // fuel contracts: what the machines will burn and the nation neither makes nor trades for is bought on the market
+    if (!civ.isPlayer || civ.fuelContracts) for (const [k, need] of Object.entries(si.burn)) {
+      const lack = Math.ceil(need * 2 - (local[k] ?? 0)); if (!(need > 0) || lack < 1) continue;
+      const qty = Math.min(50, lack), price = strategicPurchaseCost(state, id, k, qty); if (price > (st.gold || 0) * (civ.isPlayer ? 1 : 0.25)) continue;
+      if (buyStrategicResource(state, id, k, qty).ok) local[k] = (local[k] ?? 0) + qty;
+    }
     for (const k of eligible) {
       const v = local[k];
       if (v < -1e-9) short[k] = true;

@@ -24,6 +24,8 @@ import { GP_BALANCE, TRACK_OF_TRAIT, PREFERRED_POST, CAREER_TRACKS, CULTURE_RANK
 import { generatedPersonIdentity } from '../data/person_identity.js';
 import { CULTURE_BY_ID, GREAT_PERSON_TRAITS, TRAIT_BY_ID } from '../data/cultures.js';
 import { ERA_BY_ID } from '../data/rules.js';
+import { campaignOf } from '../data/active_map.js';
+import { ISLES_CAPTAINS } from '../data/isles_campaign.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { COUNCIL_SEATS } from '../data/council.js';
 import { isSeatUnlocked, ensureCouncil, councilEffects } from './council.js';
@@ -57,6 +59,8 @@ export function withGreatPeopleIndex(state, fn) {
 const knowsTech = (state, civId, id) => !!state.research?.[civId]?.known?.includes(id);
 const eraIdOf = (state, civId) => state.civilizations?.[civId]?.eraId || 'ancient';
 
+/** Whose names this nation's people carry (data/nation_names.js). */
+export const nationOf = (state, civId) => { const c = state.civilizations?.[civId]; return c ? { civ: c, country: terr(c.capitalId)?.country } : null; };
 export function cultureOfGpCiv(state, civId) {
   const c = state.civilizations?.[civId];
   const capT = c?.capitalId ? terr(c.capitalId) : null;
@@ -107,6 +111,7 @@ export function talentOf(state, civId) {
   return t;
 }
 
+const ISLES_CAPTAIN_NAMES = new Set(Object.values(ISLES_CAPTAINS).flat()); // they serve from the first day and are never found by chance
 /** Names already in use anywhere (living or remembered), so a legend is never duplicated. */
 function usedNames(state) {
   if (BATCH?.state === state && BATCH.used) return BATCH.used;
@@ -135,7 +140,7 @@ function addCandidate(state,civId,used,ordinary=false){
   const node=TRANSFORMATION_BY_ID[state.nationTransformations?.[civId]?.current];
   const {roster,local}=eligibleLegends({era:eraIdOf(state,civId),cultureId:culture?.id,
    nationNames:[node?.name,node?.rosterName,civ?.displayName],rosterNames:node?.greatPeople||[],used});
-  const src=roster.length&&unit(h32(`r:${h}`))<GP_BALANCE.rosterLegendaryShare?roster:local.length?local:roster;
+  const isles=campaignOf(state)==='isles',src=isles?roster.filter(r=>!ISLES_CAPTAIN_NAMES.has(r.name)):roster.length&&unit(h32(`r:${h}`))<GP_BALANCE.rosterLegendaryShare?roster:local.length?local:roster;
   if(src.length){const row=pickH(src,h32(`n:${h}`));T.legends[serial]=row.name;used.add(legendKey(row.name));}
  }
  T.pool.push(serial);return serial;
@@ -197,7 +202,7 @@ export function candidateOf(state, civId, serial, sources = null) {
   const trait = generatedTrait(state, civId, h32(`t:${h}`));
   const schooling = Math.min(0.5, (sources ?? talentSources(state, civId)).rows.find(r => r.id === 'education')?.value / 3 || 0);
   const tier = unit(h32(`k:${h}`)) < 0.12 + schooling ? 2 : 1;
-  return { serial, ...generatedPersonIdentity(culture.id, h32(`nm:${h}`)), trait, tier, historical: false, track: TRACK_OF_TRAIT[trait] };
+  return { serial, ...generatedPersonIdentity(culture.id, h32(`nm:${h}`), null, nationOf(state, civId)), trait, tier, historical: false, track: TRACK_OF_TRAIT[trait] };
 }
 
 export function listCandidates(state, civId) {
@@ -299,11 +304,12 @@ export function careerTick(state, pushNews) {
 }
 
 /* ---------- recruiting ---------- */
+/** What a candidate asks above the usual price. */
+const candidateFee = c => c ? (c.historical ? GP_BALANCE.recruitLegendary : (c.tier - 1) * GP_BALANCE.recruitPerTier) : 0;
 export function recruitCost(state, civId, serial = null) {
   const living = aliveOf(state, civId).length;
   const c = serial != null ? candidateOf(state, civId, serial) : bestCandidate(state, civId);
-  const extra = c ? (c.historical ? GP_BALANCE.recruitLegendary : (c.tier - 1) * GP_BALANCE.recruitPerTier) : 0;
-  return GP_BALANCE.recruitBase + GP_BALANCE.recruitPerLiving * living + extra;
+  return GP_BALANCE.recruitBase + GP_BALANCE.recruitPerLiving * living + candidateFee(c);
 }
 
 /** Which post is most in need of someone, and which traits fit it. */
@@ -319,8 +325,9 @@ export function neededTraits(state, civId) {
   return need;
 }
 
-export function bestCandidate(state, civId) {
-  const list = listCandidates(state, civId);
+export function bestCandidate(state, civId, budget = Infinity) {
+  const base = GP_BALANCE.recruitBase + GP_BALANCE.recruitPerLiving * (budget < Infinity ? aliveOf(state, civId).length : 0);
+  const list = listCandidates(state, civId).filter(c => base + candidateFee(c) <= budget);
   if (!list.length) return null;
   const need = neededTraits(state, civId);
   const score = (c) => (c.historical ? 100 : 0) + c.tier * 10 + Math.max(0, 8 - (need.indexOf(c.trait) < 0 ? 9 : need.indexOf(c.trait)));
@@ -328,7 +335,7 @@ export function bestCandidate(state, civId) {
 }
 
 /** Turn a candidate into a serving Great Person (no cost is charged here: orders and the AI pay before calling). */
-export function recruitCandidate(state, civId, serial = null) {
+export function recruitCandidate(state, civId, serial = null, { court = false } = {}) {
   const T = talentOf(state, civId);
   pruneLegends(state,civId);
   if(serial!=null&&!T.pool.includes(serial))return null;
@@ -346,7 +353,9 @@ export function recruitCandidate(state, civId, serial = null) {
   const lifeH = h32(`life:${state.meta?.seed ?? 0}:${civId}:${c.serial}`);
   if (!c.historical) { // no two living people of one nation share a generated name
     const taken = new Set(aliveOf(state, civId).map(g => g.name));
-    for (let k = 1; taken.has(c.name) && k < 8; k++) c.name = generatedPersonIdentity(cultureOfGpCiv(state, civId).id, h32(`nm${k}:${lifeH}`),c.portraitPresentation).name;
+    const ends = name => { const w = name.split(' '); return [w[0], w.at(-1)]; }, met = new Set([...taken].flatMap(ends));
+    const clash = name => taken.has(name) || (court && ends(name).some(x => met.has(x))); // the first court: no three Anthonys
+    for (let k = 1; clash(c.name) && k < (court ? 16 : 8); k++) c.name = generatedPersonIdentity(cultureOfGpCiv(state, civId).id, h32(`nm${k}:${lifeH}`),c.portraitPresentation, nationOf(state, civId)).name;
   }
   const gp = {
     id, civId, cultureId: c.cultureId||cultureOfGpCiv(state,civId).id, portraitEra: c.portraitEra||state.civilizations[civId].eraId, portraitName:c.name, ...(c.legendId?{legendId:c.legendId,portraitCultureGroup:c.portraitCultureGroup}:{}), ...(c.portraitPresentation?{portraitPresentation:c.portraitPresentation}:{}), name: c.name, trait: c.trait, historical: !!c.historical, role: 'none', assignment: null, alive: true,
@@ -441,13 +450,20 @@ export function seedStartingPeople(state, civId, { assign = true } = {}) {
   // a basic court: an administrator, a commander, a cleric, a scholar and a builder or merchant, then the best of the rest
   const roles = ['administrator', 'tactician', 'cleric', 'scholar', 'builder', 'merchant', 'defender', 'diplomat'];
   let made = 0, i = 0;
+  // the War for the Isles opens with the captains of its own story
+  if (campaignOf(state) === 'isles') for (const name of ISLES_CAPTAINS[civ.historicalRealmId] || []) {
+    const waiting = T.pool.find(sr => T.legends[sr] === name);
+    const serial = waiting ?? addCandidate(state, civId, used, true);
+    if (waiting == null) { T.legends[serial] = name; used.add(legendKey(name)); }
+    if (recruitCandidate(state, civId, serial, { court: true })) made++;
+  }
   while (aliveOf(state, civId).length < want && made < hi) {
     const role = roles[i++ % roles.length];
     // starting people are basic, never ready-made legends: draw an ordinary candidate (adding one if needed)
     let serial = T.pool.find(sr => !T.legends[sr]);
     if (serial == null) serial = addCandidate(state, civId, used, true);
     if (T.legends[serial]) break;
-    const gp = recruitCandidate(state, civId, serial);
+    const gp = recruitCandidate(state, civId, serial, { court: true });
     if (!gp) break;
     gp.trait = role; gp.track = TRACK_OF_TRAIT[role]; gp.tier = 1; gp.careerXp = 0;
     made++;
@@ -490,9 +506,9 @@ export function aiRecruit(state, civId) {
   if (!talentOf(state, civId).pool.length) return null;
   if (living.some(g => !g.role || g.role === 'none')) return null;
   if (!canGainGreatPerson(state, civId)) return null;
-  const cost = recruitCost(state, civId);
-  if (!stock || stock.influence < cost + 25) return null;
-  const gp = recruitCandidate(state, civId, null);
+  const pick = bestCandidate(state, civId, stock.influence - 25);   // the best they can pay: waiting for a legend left posts empty
+  if (!pick) return null;
+  const cost = recruitCost(state, civId, pick.serial), gp = recruitCandidate(state, civId, pick.serial);
   if (gp) stock.influence -= cost;
   return gp;
 }

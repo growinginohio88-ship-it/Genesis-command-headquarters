@@ -1,6 +1,9 @@
 /* Core Build 0.35: natural landmarks (Civilization-style natural wonders) at their real coordinates.
  * Each sits in the territory that holds it (resolved by tools/build_landmarks.mjs) and gives its owner a lasting bonus.
  * The future-era sprites (orbital tether, energy spire) are not landmarks: they mark megaprojects at a capital. */
+import { IS_ISLES, LATITUDE, TERRITORIES } from './active_map.js';
+import { ISLES_LANDMARKS } from './isles_campaign.js';
+
 export const LANDMARK_TYPES = {
   volcano_active:        { name: 'Active Volcano',    effects: { foodPct: 15, research: 0.3 },            text: 'Volcanic soil and a mountain to study: +15% food, +0.3 research/yr.' },
   desert_oasis:          { name: 'Desert Oasis',      effects: { foodPct: 30, gold: 0.5 },                text: 'Springs in the sand and a caravan stop: +30% food, +0.5 gold/yr.' },
@@ -13,7 +16,7 @@ export const LANDMARK_TYPES = {
   meteor_crystal_crater: { name: 'Impact Crater',     effects: { research: 0.5, stone: 0.6 },             text: 'Rare metals from the sky: +0.5 research/yr, +0.6 stone/yr.' },
   geothermal_hot_springs:{ name: 'Hot Springs',       effects: { stability: 5, gold: 0.4, growth: 0.1 },  text: 'Healing waters and spas: +5 stability, +0.4 gold/yr, faster growth.' },
 };
-export const LANDMARKS = [
+const WORLD_LANDMARKS = [
   {"id":"vesuvius","type":"volcano_active","name":"Mount Vesuvius","x":972.2,"y":245.9,"tid":"1401","text":"Buried Pompeii and Herculaneum in 79 AD; its ash made Campania some of the richest farmland in Italy."},
   {"id":"krakatoa","type":"volcano_active","name":"Krakatoa","x":1427.1,"y":480.5,"tid":"1155","text":"Its 1883 eruption was heard 4,800 km away and cooled the whole planet for a year."},
   {"id":"kilauea","type":"volcano_active","name":"Kīlauea","x":123.6,"y":353,"tid":"1091","text":"One of the most active volcanoes on Earth, home of Pele in Hawaiian tradition, still building new land."},
@@ -47,4 +50,10 @@ export const LANDMARKS = [
   {"id":"pamukkale","type":"geothermal_hot_springs","name":"Pamukkale","x":1045.6,"y":260.4,"tid":"1519","text":"\"Cotton castle\": white travertine terraces of hot springs, the spa of Roman Hierapolis."},
   {"id":"rotorua","type":"geothermal_hot_springs","name":"Rotorua","x":1781.3,"y":640.7,"tid":"1385","text":"Geysers and boiling mud pools at the heart of Te Arawa land in Aotearoa."},
 ];
+/** The tutorial map places its landmarks by latitude and longitude, measured from the seat of their province. */
+function onIsles(l) {
+  const t = TERRITORIES.find(x => x.id === l.tid), k = LATITUDE[1];
+  return { ...l, x: Math.round((t.lx + (l.lo - t.lon) * k * 0.575) * 10) / 10, y: Math.round((t.ly - (l.la - t.lat) * k) * 10) / 10 };
+}
+export const LANDMARKS = IS_ISLES ? ISLES_LANDMARKS.map(onIsles) : WORLD_LANDMARKS;
 export const LANDMARK_BY_TID = new Map(LANDMARKS.map(l => [l.tid, l]));

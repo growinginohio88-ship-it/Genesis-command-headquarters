@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { ROSTER } from '../honor-of-empires/web/src/data/roster.js';
 import { TECH_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import {
@@ -11,10 +12,16 @@ import { techSquareArt, techSquareArtFallback, flagSvg, ancientEmblemArt } from 
 
 test('WO-009 exact icon manifest covers every active technology ID', () => {
   const ids = Object.keys(TECH_ICON_PATH_BY_ID);
-  // Tech tiers: Tier II/III nodes (`tierOf`) reuse their technology's icon, so only base technologies need one.
+  // Preserve the 334 base manifest entries and verify all 702 delivered icons.
   const activeIds = Object.keys(TECH_BY_ID).filter(id => !TECH_BY_ID[id].tierOf && !TECH_BY_ID[id].doctrine);
-  for (const t of Object.values(TECH_BY_ID).filter(t => t.tierOf)) assert.equal(techSquareArt(t), techSquareArt(TECH_BY_ID[t.tierOf]), t.id);
-  for (const t of Object.values(TECH_BY_ID).filter(t => t.doctrine)) assert.equal(techSquareArt(t), techSquareArt(TECH_BY_ID[t.iconOf]), t.id);
+  const selected = new Set();
+  for (const t of Object.values(TECH_BY_ID)) {
+    const route=techSquareArt(t);
+    assert.equal(route.split('/').at(-1), `HOE_ICON_TECH_${t.id.toUpperCase()}_01.webp`, t.id);
+    assert.ok(existsSync('honor-of-empires/web/'+route.slice(2)),route);
+    selected.add(route);
+  }
+  assert.equal(selected.size,702,'each active technology has its own artwork');
   assert.equal(ids.length, 334);
   assert.equal(activeIds.length, 334);
   assert.equal(new Set(ids).size, 334);

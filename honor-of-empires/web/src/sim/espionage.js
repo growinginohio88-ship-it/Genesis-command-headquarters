@@ -1,3 +1,4 @@
+import { SANDBOX_TRAIT_BY_ID } from '../data/sandbox_traits.js';
 import { corruptionEffects } from './corruption.js';
 import { learnTech, canLearn } from './tech.js';
 /**
@@ -114,16 +115,17 @@ export function spyBonus(state, civId) {
     if (gp.civId === civId && gp.alive && gp.trait === 'spymaster') bonus += 0.14;
   }
   const council = state.councils?.[civId] || {};
-  const diplomacyMinister = state.greatPeople?.[council.diplomacy];
-  if (diplomacyMinister?.alive && diplomacyMinister.civId === civId) bonus += 0.10;
+  if (hasSpyOffice(state, civId)) bonus += 0.10;
   return Math.min(0.30, bonus);
 }
 
 /* ---------- spy networks ---------- */
 const knowsT = (state, civId, t) => !!state.research?.[civId]?.known?.includes(t);
 const techSum = (state, civId, table) => Object.entries(table).reduce((a, [t, v]) => a + (knowsT(state, civId, t) ? v : 0), 0);
-const hasSpymaster = (state, civId) => Object.values(state.greatPeople || {}).some(gp => gp.civId === civId && gp.alive && gp.trait === 'spymaster');
-const hasDiplomacySeat = (state, civId) => { const gp = state.greatPeople?.[state.councils?.[civId]?.diplomacy]; return !!(gp?.alive && gp.civId === civId); };
+let _spymasters = null; // nations with a spymaster, read once while every network is updated
+const listSpymasters = (state) => { const set = new Set(); for (const gp of Object.values(state.greatPeople || {})) if (gp.alive && gp.trait === 'spymaster') set.add(gp.civId); return set; };
+const hasSpymaster = (state, civId) => (_spymasters?.state === state ? _spymasters.set : listSpymasters(state)).has(civId);
+const hasSpyOffice = (state, civId) => ['intelligence', 'diplomacy'].some(k => { const gp = state.greatPeople?.[state.councils?.[civId]?.[k]]; return !!(gp?.alive && gp.civId === civId); });
 function roll(state, ...parts) { return (hashString([state.meta?.seed ?? 0, state.turn || 0, ...parts].join('|')) >>> 0) / 4294967296; }
 
 /** `civId`'s network in `targetId`: { strength } (strength 0 when there is none). */
@@ -137,9 +139,9 @@ export function networksOf(state, civId) { return Object.entries(state.spyNetwor
 /** How many nations a spy service can work in at once. */
 export function networkSlots(state, civId) { return NETWORK.baseSlots + techSum(state, civId, NETWORK.slotTechs) + (hasSpymaster(state, civId) ? 1 : 0); }
 /** Tradecraft: how well a nation's agents work. */
-export function tradecraft(state, civId) { return techSum(state, civId, NETWORK.tradecraftTechs) + (hasSpymaster(state, civId) ? NETWORK.spymaster : 0) + (hasDiplomacySeat(state, civId) ? NETWORK.council : 0); }
+export function tradecraft(state, civId) { return techSum(state, civId, NETWORK.tradecraftTechs) + (hasSpymaster(state, civId) ? NETWORK.spymaster : 0) + (hasSpyOffice(state, civId) ? NETWORK.council : 0); }
 /** Counter-intelligence: how well a nation keeps foreign agents out. */
-export function counterIntel(state, civId) { return techSum(state, civId, NETWORK.counterTechs) + (hasSpymaster(state, civId) ? NETWORK.spymaster : 0) + (hasDiplomacySeat(state, civId) ? NETWORK.council : 0); }
+export function counterIntel(state, civId) { return techSum(state, civId, NETWORK.counterTechs) + (hasSpymaster(state, civId) ? NETWORK.spymaster : 0) + (hasSpyOffice(state, civId) ? NETWORK.council : 0); }
 /** Growth per turn of a network. */
 export function networkGrowth(state, civId, targetId) {
   const cover = state.diplomacy?.[pairKey(civId, targetId)]?.trade ? NETWORK.tradeCover : 0;
@@ -156,6 +158,10 @@ function setNetwork(state, civId, targetId, level) {
 }
 /** Each turn: networks grow, and a network facing stronger counter-intelligence may be uncovered. */
 export function espionageTurn(state, say) {
+  _spymasters = { state, set: listSpymasters(state) };
+  try { updateNetworks(state, say); } finally { _spymasters = null; }
+}
+function updateNetworks(state, say) {
   for (const [civId, map] of Object.entries(state.spyNetworks || {})) {
     if (!state.civilizations?.[civId]?.alive) { delete state.spyNetworks[civId]; continue; }
     for (const [targetId, n] of Object.entries(map)) {
@@ -197,7 +203,7 @@ export function covertOpReady(state, civId, targetId, opId) {
   if (!knowsT(state, civId, 'statecraft')) return `Requires ${TECH_BY_ID.statecraft?.name ?? 'Statecraft'}`;
   if (op.requires && !knowsT(state, civId, op.requires)) return `Requires ${TECH_BY_ID[op.requires]?.name ?? op.requires}`;
   const lvl = networkLevel(state, civId, targetId);
-  if (op.network && lvl < op.network) return `Requires network strength ${op.network}; currently ${Math.floor(lvl)}`;
+  if (op.network && lvl < op.network) return `Needs a network of ${op.network}. Yours is ${Math.floor(lvl)}`;
   if (opId === 'recon' && !lvl && networksOf(state, civId).length >= networkSlots(state, civId)) return `All ${networkSlots(state, civId)} of your spy networks are in use`;
   if (opId === 'arm_separatists' && (target.stability ?? 70) >= 50) return `${target.displayName} are too stable (separatists need stability below 50)`;
   if (opId === 'fabricate_claim' && !spyClaimTarget(state, civId, targetId)) return 'You already claim every province you could';
@@ -213,7 +219,7 @@ export function covertOpEligibility(state, civId, targetId, opId) {
  *  counter-intelligence hinders, a Spymaster or the council helps (spyBonus). */
 export function covertOdds(state, civId, targetId, opId) {
   const op = COVERT_OP_BY_ID[opId]; if (!op) return { success: 0, detect: 1 };
-  const bonus = spyBonus(state, civId);
+  const bonus = spyBonus(state, civId) + (state.civilizations[civId]?.customTraits || []).reduce((sum, t) => sum + (SANDBOX_TRAIT_BY_ID[t]?.covert || 0), 0);
   const net = networkLevel(state, civId, targetId), ci = op.defensive ? 0 : counterIntel(state, targetId);
   return {
     success: op.baseSuccess >= 1 ? 1 : Math.max(0.05, Math.min(0.95, op.baseSuccess + bonus + net * NETWORK.successPerLevel - ci * NETWORK.counterSuccess + (op.defensive?0:corruptionEffects(state,targetId).espionage))),

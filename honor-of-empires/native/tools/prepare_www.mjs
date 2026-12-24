@@ -25,7 +25,10 @@ const selectedMusic = new Set([...musicSource.slice(musicStart, musicEnd).matchA
 const menuMatch = musicSource.match(/export const MENU_TRACK = \{ file: '([a-z0-9_]+\.webm)'/);
 if (selectedMusic.size !== 24 || !menuMatch) throw new Error('A08 requires 24 distinct campaign tracks plus the title theme');
 const sourceMusic = path.join(source, 'src/audio/music');
-const musicFiles = (await readdir(sourceMusic, { withFileTypes: true })).filter(e => e.isFile() && /\.webm$/i.test(e.name)).map(e => e.name);
+// The active playlist is exclusively WebM. Older .ogg masters were leaking
+// through the WebM-only filter even though no runtime playlist selects them.
+const isRecording = name => /\.(webm|ogg|opus|mp3|m4a|aac|wav|flac|oga)$/i.test(name);
+const musicFiles = (await readdir(sourceMusic, { withFileTypes: true })).filter(e => e.isFile() && isRecording(e.name)).map(e => e.name);
 for (const name of selectedMusic) {
   if (!musicFiles.includes(name) || (await stat(path.join(sourceMusic, name))).size === 0) throw new Error('Missing/empty selected music: ' + name);
 }
@@ -35,7 +38,8 @@ const excludedMusic = musicFiles.filter(name => !selectedMusic.has(name));
 const excludedBytes = (await Promise.all(excludedMusic.map(name => stat(path.join(sourceMusic, name))))).reduce((sum, info) => sum + info.size, 0);
 
 // Preserve original art in Git; stage only the active map-art generation.
-const retiredMapArt = relative => /^(?:src\/assets\/map_sprites\/(?:hoe-city-culture-atlas\.webp|towns\/town_[^/]+\.webp|cultures\/[^/]+\/(?:[^/]+_city_tier[123]|(?:[^/]+_)?army_stack)\.webp)|src\/assets\/map_armies\/(?:friendly|enemy)_[^/]+\.png)$/.test(relative);
+// The cultures' city pictures left the map but are the besieged city on the siege screen: they stay in the package.
+const retiredMapArt = relative => /^(?:src\/assets\/map_sprites\/(?:hoe-city-culture-atlas\.webp|towns\/town_[^/]+\.webp|cultures\/[^/]+\/(?:[^/]+_)?army_stack\.webp)|src\/assets\/map_armies\/(?:friendly|enemy)_[^/]+\.png)$/.test(relative);
 const retired = [];
 async function collectRetired(dir) {
  for(const e of await readdir(dir,{withFileTypes:true})){
@@ -46,6 +50,42 @@ async function collectRetired(dir) {
 }
 await collectRetired(path.join(source,'src/assets/map_sprites'));
 await collectRetired(path.join(source,'src/assets/map_armies'));
+// Superseded by the later dedicated WO-020 cards. Source masters stay in Git.
+// Exclude only the specifically audited files; if another runtime reference
+// is discovered, retain that file and report the unresolved dependency.
+const supersededCardCandidates = [
+  'src/assets/cards/ships/hoe_bronze_galley.webp',
+  'src/assets/cards/ships/hoe_iron_trireme.webp',
+  'src/assets/cards/units/hoe_medieval_knight.webp',
+  'src/assets/cards/units/hoe_renaissance_musketeer.webp',
+  'src/assets/cards/units/hoe_renaissance_cannon.webp',
+  'src/assets/cards/ships/hoe_renaissance_galleon.webp',
+  'src/assets/cards/units/hoe_industrial_tank.webp',
+  'src/assets/cards/units/hoe_modern_mbt.webp',
+  'src/assets/cards/units/hoe_future_exosuit.webp',
+  'src/assets/cards/units/hoe_future_drop_pod.webp',
+];
+const runtimeReferences = [];
+async function collectRuntimeText(dir) {
+  for (const e of await readdir(dir,{withFileTypes:true})) {
+    const file=path.join(dir,e.name);
+    if(e.isDirectory()) await collectRuntimeText(file);
+    else if(e.isFile() && /\.(js|mjs|html|css|json|svg)$/i.test(e.name))
+      runtimeReferences.push({file:path.relative(source,file),text:await readFile(file,'utf8')});
+  }
+}
+await collectRuntimeText(source);
+const retiredCards = new Map();
+for(const relative of supersededCardCandidates) {
+  const stem=path.basename(relative,'.webp');
+  const refs=runtimeReferences.filter(x=>x.text.includes(stem));
+  // A dynamically assembled legacy hoe_ card filename also needs review.
+  const dynamic=runtimeReferences.filter(x=>/hoe_\$\{|hoe_['"]\s*\+/.test(x.text)&&/cards\//.test(x.text));
+  if(refs.length||dynamic.length) {
+    console.log('Keep superseded candidate pending reference review: '+relative+' -> '+[...new Set([...refs,...dynamic].map(x=>x.file))].join(', '));
+  } else if(existsSync(path.join(source,relative))) retiredCards.set(relative,(await stat(path.join(source,relative))).size);
+}
+console.log('Superseded card exclusions: '+retiredCards.size+' files / '+[...retiredCards.values()].reduce((a,b)=>a+b,0)+' source bytes; originals retained.');
 await rm(destination, { recursive: true, force: true });
 await mkdir(destination, { recursive: true });
 await cp(source, destination, {
@@ -55,15 +95,17 @@ await cp(source, destination, {
   filter: (entry) => {
     if (['.DS_Store', 'Thumbs.db'].includes(path.basename(entry))) return false;
     if(retiredMapArt(path.relative(source,entry).split(path.sep).join('/')))return false;
-    if (path.dirname(entry) === sourceMusic && /\.webm$/i.test(entry)) return selectedMusic.has(path.basename(entry));
+    if(retiredCards.has(path.relative(source,entry).split(path.sep).join('/')))return false;
+    if (path.dirname(entry) === sourceMusic && isRecording(entry)) return selectedMusic.has(path.basename(entry));
     return true;
   },
 });
 
+for(const relative of retiredCards.keys())if(existsSync(path.join(destination,relative)))throw Error('Superseded card leaked into staging: '+relative);
 for(const {path:relative} of retired)if(existsSync(path.join(destination,relative)))throw Error('Retired map art leaked into staging: '+relative);
 for(const f of ['src/assets/map_armies/hoe-army-culture-atlas.webp',...['woodland','mountain','plains','coastal','desert','arctic','structures'].map(c=>'src/assets/map_sprites/phase8/'+c+'.bin')])if(!existsSync(path.join(destination,f)))throw Error('Canonical map art missing: '+f);
 console.log('Retired map-art runtime exclusions: '+retired.length+' files / '+retired.reduce((n,f)=>n+f.bytes,0)+' source bytes; original source retained.');
-const packagedMusic = (await readdir(path.join(destination, 'src/audio/music'), { withFileTypes: true })).filter(e => e.isFile() && /\.webm$/i.test(e.name)).map(e => e.name);
+const packagedMusic = (await readdir(path.join(destination, 'src/audio/music'), { withFileTypes: true })).filter(e => e.isFile() && isRecording(e.name)).map(e => e.name);
 if (packagedMusic.length !== 24 || packagedMusic.some(name => !selectedMusic.has(name)) || !existsSync(path.join(destination, 'src/audio', menuMatch[1]))) {
   throw new Error('Packaged audio does not match the approved 25-track set');
 }

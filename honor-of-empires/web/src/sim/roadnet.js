@@ -1,7 +1,8 @@
 /** The hidden road network (Core Build 0.17): a path between the city sites of every two neighbouring territories.
  *  Nothing here is drawn on its own; the map shows a path once roads are built at both ends, and land trade, marches and
  *  rail lines follow it. Data: src/data/roads.mjs (tools/build_roads.py). */
-import { ROADS, roadPoints } from '../data/roads.js';
+import { roadPoints } from '../data/roads.js';
+import { ROADS } from '../data/active_map.js';
 
 function chaikin(P, n = 2) {
   for (let k = 0; k < n && P.length > 2; k++) {

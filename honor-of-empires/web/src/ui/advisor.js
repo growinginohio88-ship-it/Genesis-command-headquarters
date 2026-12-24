@@ -1,4 +1,9 @@
 import { defringeAdvisor } from './phase101_art.js';
+import { openingBriefing } from './standing.js';
+import { strategicIncome } from '../sim/effects.js';
+import { STRATEGIC } from '../data/resources.js';
+import { ISLES_LESSONS } from './isles_lessons.js';
+import { campaignOf } from '../data/active_map.js';
 /** Presentation-only national advisor. All gameplay uses ordinary UI/order validation. */
 export const ADVISOR_LEVELS=['full','milestones','off'];
 export const ADVISOR_LABELS={full:'FULL GUIDANCE',milestones:'ADVANCED ONLY',off:'OFF'};
@@ -18,7 +23,7 @@ export const FOUNDING_LESSONS=[
  {id:'faith',title:'Choose our faith',panel:'realm',tab:'faith',message:'Choose a faith if available, or retain our present beliefs. Unity and tolerance matter.',orders:['set_faith']},
  {id:'cities',title:'Develop the capital',panel:'cities',message:'Open the capital and choose an affordable building. Food and income sustain our people.',orders:['build']},
  {id:'council',title:'Appoint leadership',panel:'realm',tab:'council',message:'Appoint an available councillor. Their abilities strengthen the realm.',orders:['assign_council']},
- {id:'governor',title:'Organize the cities',panel:'cities',message:'Choose a governor. You may delegate local management, or keep direct control.',orders:['assign_gp','set_automation']},
+ {id:'governor',title:'Organize the cities',panel:'cities',message:'Choose a governor. The governor can run the city for you, or you keep doing it yourself.',orders:['assign_gp','set_automation']},
  {id:'research',title:'Choose research',panel:'research',message:'Select a technology within our era and queue its research. Invest in what the realm needs.',orders:['research']},
  {id:'military',title:'Organize our forces',panel:'military',message:'Review our army, appoint a commander or recruit what we can afford.',orders:['form_army','recruit','assign_gp']},
  {id:'diplomacy',title:'Meet our neighbors',panel:'diplomacy',message:'Select a known nation. A peaceful agreement or envoy can strengthen our position.',orders:['diplomacy']},
@@ -36,9 +41,14 @@ export const MILESTONE_LESSONS=[
  {id:'nuclear',title:'Strategic deterrence',panel:'realm',tab:'overview',message:'Review strategic resources and your era’s available weapons. Their use has global consequences.',orders:[]},
  {id:'space',title:'Beyond Earth',panel:'realm',tab:'space',message:'Review available space infrastructure, resources and launch options.',orders:[]}
 ];
-export function normalizeAdvisor(v){
+/** A nation that already exists is first described to its ruler: what it has, what is strong and what needs care. */
+export const BRIEFING={id:'briefing',title:'The state of the nation',panel:'realm',tab:'overview',orders:[],look:true,message:(st,pid)=>openingBriefing(st,pid,strategicNet(st,pid))};
+const strategicNet=(st,pid)=>{const si=strategicIncome(st,pid);return Object.fromEntries(STRATEGIC.filter(r=>si.revealed.includes(r.id)).map(r=>[r.name.toLowerCase(),(si.income[r.id]||0)-(si.burn[r.id]||0)]));};
+const LATER_LESSONS=[BRIEFING,...FOUNDING_LESSONS];
+export const lessonsFor=st=>campaignOf(st)==='isles'?ISLES_LESSONS:(st?.startEra??st?.settings?.startEra??'ancient')==='ancient'?FOUNDING_LESSONS:LATER_LESSONS;
+export function normalizeAdvisor(v,lessons=FOUNDING_LESSONS){
  const x=v&&typeof v==='object'?v:{};
- return {step:Number.isInteger(x.step)?Math.max(0,Math.min(FOUNDING_LESSONS.length,x.step)):0,
+ return {step:Number.isInteger(x.step)?Math.max(0,Math.min(lessons.length,x.step)):0,
  finished:x.finished===true,seen:[...new Set(Array.isArray(x.seen)?x.seen.filter(id=>MILESTONE_LESSONS.some(l=>l.id===id)):[])]};
 }
 export function milestoneFor(st,pid,seen=[]){
@@ -71,11 +81,12 @@ const CSS=`
 `;
 export class NationalAdvisor {
  constructor(ui){
-  this.ui=ui;this.root=ui.root;this.progress=normalizeAdvisor(ui.s.advisorProgress);ui.s.advisorProgress=this.progress;
+  this.ui=ui;this.root=ui.root;this.progress=normalizeAdvisor(ui.s.advisorProgress,lessonsFor(ui.st));ui.s.advisorProgress=this.progress;
   this.lesson=null;this.done=false;this.kind=null;
   this.style=document.createElement('style');this.style.textContent=CSS;this.root.append(this.style);
   this.click=()=>this.refresh();this.root.addEventListener('click',this.click,true);
  }
+ get lessons(){return lessonsFor(this.ui.st);}
  get level(){return advisorLevel(this.ui.prefs.advisorLevel);}
  art(){const era=this.ui.player()?.eraId;const [fallback,accent]=ADVISOR_ART[era]||ADVISOR_ART.ancient;return {era:ADVISOR_ART[era]?era:'ancient',fallback,accent};}
  portrait(view='face'){const civ=this.ui.player();const {era}=this.art();const src=advisorAsset(civ,view);return '<img src="'+src+'" data-advisor-source="'+src+'" alt="National advisor" data-advisor-fallback="./src/assets/great_people/gp_'+era+'_'+advisorCulture(civ)+'_f01.webp">';}
@@ -93,8 +104,8 @@ export class NationalAdvisor {
  start(reset=false){
   if(this.level==='off')return;
   if(reset)this.progress={...this.progress,step:0,finished:false};
-  if(this.progress.finished||this.progress.step>=FOUNDING_LESSONS.length){this.progress.step=0;this.progress.finished=false;}
-  this.persist();this.kind='founding';this.lesson=FOUNDING_LESSONS[this.progress.step];this.done=false;this.navigate();
+  if(this.progress.finished||this.progress.step>=this.lessons.length){this.progress.step=0;this.progress.finished=false;}
+  this.persist();this.kind='founding';this.lesson=this.lessons[this.progress.step];this.done=false;this.began={turn:this.ui.st.turn,lands:this.lands()};this.navigate();
  }
  navigate(){
   const l=this.lesson;if(!l)return;
@@ -104,17 +115,21 @@ export class NationalAdvisor {
   else this.ui.closeSheet();
   this.render();this.refresh();
  }
+ lands(){return Object.values(this.ui.st.territories).filter(t=>t.owner===this.ui.s.playerId).length;}
+ /** Some lessons are done by what happens in the realm rather than by one order. */
+ achieved(){const l=this.lesson,b=this.began;if(this.kind!=='founding'||!l||!b)return false;return !!(l.check?.(this.ui.st,this.ui.s.playerId)||l.since&&this.ui.st.turn>=b.turn+l.since||l.gain&&this.lands()>=b.lands+l.gain);}
  clearTarget(){this.root.querySelectorAll('.hoe-advisor-target').forEach(x=>x.classList.remove('hoe-advisor-target'));}
  close(){this.clearTarget();this.card?.remove();this.card=null;this.lesson=null;this.kind=null;this.done=false;}
  finishStep(){
   if(this.kind==='milestone'){this.close();return;}
   if(this.kind!=='founding')return;
-  this.progress.step++;if(this.progress.step>=FOUNDING_LESSONS.length){this.progress.finished=true;this.persist();this.close();return;}
-  this.persist();this.lesson=FOUNDING_LESSONS[this.progress.step];this.done=false;this.navigate();
+  this.progress.step++;if(this.progress.step>=this.lessons.length){this.progress.finished=true;this.persist();this.close();return;}
+  this.persist();this.lesson=this.lessons[this.progress.step];this.done=false;this.began={turn:this.ui.st.turn,lands:this.lands()};this.navigate();
  }
  skipAll(){if(this.kind==='founding'){this.progress.finished=true;this.persist();}this.close();}
  onOrder(o,accepted){if(accepted&&matchesAdvisorOrder(this.lesson,o)){this.done=true;this.render();}}
  onTurn(){
+  if(this.kind==='founding'&&!this.done&&this.level!=='off'){if(this.achieved())this.done=true;this.render();this.refresh();}
   if(this.level==='off'||this.lesson||this.ui.st.campaignRetired)return;
   if(this.level==='full'&&!this.progress.finished&&this.ui.st.turn===0)return;
   const l=milestoneFor(this.ui.st,this.ui.s.playerId,this.progress.seen);if(!l)return;
@@ -140,7 +155,7 @@ export class NationalAdvisor {
    this.clearTarget();if(this.done)return;const el=this.target();if(!el)return;
    el.classList.add('hoe-advisor-target');
    const r=this.root.getBoundingClientRect(),b=el.getBoundingClientRect(),h=this.card.offsetHeight;
-   this.card.style.top=b.top-r.top>r.height/2?Math.max(8,Math.min(75,r.height-h-8))+'px':'auto';
+   this.card.style.top=b.bottom-r.top>r.height-66-h-8&&b.top-r.top<r.height-66?Math.max(8,Math.min(75,r.height-h-8))+'px':'auto';
    this.card.style.bottom=this.card.style.top==='auto'?'66px':'auto';
    this.card.style.left=b.left-r.left<r.width/2?'auto':'8px';this.card.style.right=this.card.style.left==='auto'?'8px':'auto';
   });
@@ -151,9 +166,9 @@ export class NationalAdvisor {
    this.card.addEventListener('click',e=>{const k=e.target.closest('[data-advisor]')?.dataset.advisor;if(k==='open')this.navigate();else if(k==='next'||k==='skip')this.finishStep();else if(k==='end')this.skipAll();});
   }
   const {accent}=this.art();this.card.style.setProperty('--advisor-accent',accent);
-  const l=this.lesson,progress=this.kind==='founding'?'STEP '+(this.progress.step+1)+' / '+FOUNDING_LESSONS.length:'NEW OPPORTUNITY';
-  this.card.innerHTML=this.portrait()+'<div><small>'+progress+' · NATIONAL ADVISOR</small><h3></h3><p></p><div class="hoe-advisor-actions"><button class="act" data-advisor="open">SHOW ME</button><button class="act primary" data-advisor="next">'+(this.done?'CONTINUE':'DONE')+'</button><button class="act" data-advisor="skip">SKIP</button><button class="act" data-advisor="end">END GUIDE</button></div></div>';
-  this.card.querySelector('h3').textContent=l.title;this.card.querySelector('p').textContent=this.done?'Order accepted. Continue when ready.':l.message;
+  const l=this.lesson,progress=this.kind==='founding'?'STEP '+(this.progress.step+1)+' / '+this.lessons.length:'NEW OPPORTUNITY';
+  this.card.innerHTML=this.portrait()+'<div><small>'+progress+' · NATIONAL ADVISOR</small><h3></h3><p></p><div class="hoe-advisor-actions">'+(l.panel?'<button class="act" data-advisor="open">SHOW ME</button>':'')+'<button class="act primary" data-advisor="next">'+(this.done||l.look?'CONTINUE':'DONE')+'</button><button class="act" data-advisor="skip">SKIP</button><button class="act" data-advisor="end">END GUIDE</button></div></div>';
+  this.card.querySelector('h3').textContent=l.title;this.card.querySelector('p').textContent=this.done?(l.orders.length&&!this.achieved()?'Your order is given. Continue when you are ready.':'Well done. Continue when you are ready.'):typeof l.message==='function'?l.message(this.ui.st,this.ui.s.playerId):l.message;
   this.bindPortrait(this.card);
  }
  destroy(){this.close();this.root.removeEventListener('click',this.click,true);this.style.remove();}

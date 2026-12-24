@@ -8,7 +8,7 @@
  * none; nothing is migrated.
  */
 import { authorizeAutomationOrder } from './automation_approval.js';
-import { TOWN_SITES } from '../data/town_sites.js';
+import { TOWN_SITES } from '../data/active_map.js';
 import { terr } from './world.js';
 import { ERA_BY_ID } from '../data/rules.js';
 

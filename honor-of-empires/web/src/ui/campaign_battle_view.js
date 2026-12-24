@@ -24,6 +24,16 @@ export function campaignBattleView(state,engagement,attackers,defenders,playerId
  const lab={state:{...state,armies:{...state.armies,'lab-blue':composite(attackers,'blue',a),'lab-red':composite(defenders,'red',d)}},domain,era,target:engagement.territoryId,playerId:a,enemyId:d,viewPlayerId:playerId,roundHistory,initialFormations};
  return {lab,domain,share,priorShare,canReplay,resolved:!!latest};
 }
-export function renderCampaignBattle(view,{animate=false,mode='regiments',resolved=view.resolved}={}){
- return renderOverheadField(view.lab,{resolved,animate:resolved&&animate&&view.canReplay,share:view.share,mode});
+export function renderCampaignBattle(view,{animate=false,mode='regiments',resolved=view.resolved,aspect}={}){
+ return renderOverheadField(view.lab,{resolved,animate:resolved&&animate&&view.canReplay,share:view.share,mode,aspect});
+}
+/** Draws a battlefield into its box in the shape of that box, and again (without replaying) when the phone is turned. */
+export function mountBattleField(host,draw){
+ if(!host?.getBoundingClientRect)return ()=>{};
+ let shown=0;
+ const aspect=()=>{const r=host.getBoundingClientRect(),strip=host.querySelector('.ov-orders-strip')?.offsetHeight||0,h=r.height-strip-2;return r.width>60&&h>50?r.width/h:0;};
+ const paint=(options={})=>{shown=aspect();host.innerHTML=draw({...options,aspect:shown||undefined});const now=aspect();if(now&&Math.abs(now-(shown||9))/now>.04){shown=now;host.innerHTML=draw({...options,aspect:now});}};
+ const turned=()=>{if(!host.isConnected){globalThis.removeEventListener?.('resize',turned);return;}const now=aspect();if(now&&Math.abs(now-shown)/now>.04)paint({animate:false});};
+ globalThis.addEventListener?.('resize',turned);
+ return paint;
 }

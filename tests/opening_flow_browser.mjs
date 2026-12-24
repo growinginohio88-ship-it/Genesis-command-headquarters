@@ -10,7 +10,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
 await mkdir('opening-screens',{recursive:true});
 try{
- for(const [w,h,era,dated] of [[320,568,'ancient',false],[360,780,'bronze',false],[360,780,'iron',false],[780,360,'medieval',false],[430,932,'future',false],[780,360,'modern',true],[1024,600,'industrial',false],[1440,900,'renaissance',true]]){
+ for(const [w,h,era] of [[320,568,'ancient'],[360,780,'ancient'],[360,780,'bronze'],[360,780,'iron'],[780,360,'medieval'],[430,932,'future'],[780,360,'modern'],[1024,600,'industrial'],[1440,900,'renaissance']]){
   const tag=w+'x'+h+'-'+era;
   const page=await browser.newPage({viewport:{width:w,height:h},reducedMotion:'reduce'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&m.text().includes('failed to render'))errors.push(m.text());});
@@ -18,31 +18,34 @@ try{
   await page.evaluate(()=>document.fonts.ready);
   await page.screenshot({path:'opening-screens/'+tag+'-1-title.png'});
   await page.locator('#stage [data-open="panel-new"]').click();
-  await page.locator('#era-slider').fill(String(['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'].indexOf(era)));
-  await page.locator('summary').filter({hasText:/^ADVANCED OPTIONS$/}).click();
-  await page.locator('#density-seg [data-density="Low"]').click();
-  if(dated)await page.locator('#placement-seg [data-placement="Dated"]').click();
+  await page.locator('#era-tiles button').nth(['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'].indexOf(era)).click();
+  await page.locator('summary').filter({hasText:/^ADVANCED OPTIONS/}).click();
+  if(era==='ancient')await page.locator('#density-seg [data-density="Low"]').click();
+  else assert.equal(await page.locator('#placement-seg [data-placement="Realistic"]').getAttribute('aria-pressed'),'true');
   await page.screenshot({path:'opening-screens/'+tag+'-2-options.png'});
   await page.locator('#setup-next').click();
   await page.locator('#people-grid .people').first().click();
   await page.screenshot({path:'opening-screens/'+tag+'-3-nation.png'});
   await page.locator('#people-next').click();
-  await page.locator('#opening-map-header').waitFor({state:'visible',timeout:45000});
-  await page.locator('#opening-start').waitFor({state:'visible'});
-  assert.match(await page.locator('#opening-map-header').textContent(),/starting territor/);
-  assert.equal(await page.locator('#settle-welcome').count(),0);
-  // Back must preserve the selected nation and return to setup without leaving an active canvas.
-  if(w===360){
-   await page.locator('#opening-back').click();
-   await page.locator('#stage-people').waitFor({state:'visible'});
-   assert.equal(await page.locator('#people-next').isEnabled(),true);
-   await page.locator('#people-next').click();await page.locator('#opening-start').waitFor({state:'visible',timeout:45000});
+  // only Ancient settles a homeland; every later era begins inside its nation's real borders
+  if(era==='ancient'){
+    await page.locator('#opening-map-header').waitFor({state:'visible',timeout:45000});
+    await page.locator('#opening-start').waitFor({state:'visible'});
+    assert.match(await page.locator('#opening-map-header').textContent(),/starting territor/);
+    assert.equal(await page.locator('#settle-welcome').count(),0);
+    // Back must preserve the selected nation and return to setup without leaving an active canvas.
+    if(w===360){
+     await page.locator('#opening-back').click();
+     await page.locator('#stage-people').waitFor({state:'visible'});
+     assert.equal(await page.locator('#people-next').isEnabled(),true);
+     await page.locator('#people-next').click();await page.locator('#opening-start').waitFor({state:'visible',timeout:45000});
+    }
+    await page.screenshot({path:'opening-screens/'+tag+'-4-homeland.png'});
+    const boxes=await page.locator('#opening-map-header,#settle-card').evaluateAll(els=>els.map(e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,scroll:e.scrollWidth,client:e.clientWidth};}));
+    for(const box of boxes){assert.ok(box.x>=-1&&box.y>=-1&&box.right<=w+1&&box.bottom<=h+1,JSON.stringify(box));assert.ok(box.scroll<=box.client+2);}
+    assert.ok(boxes[0].bottom<boxes[1].y,'map panels overlap');
+    await page.locator('#opening-start').click();
   }
-  await page.screenshot({path:'opening-screens/'+tag+'-4-homeland.png'});
-  const boxes=await page.locator('#opening-map-header,#settle-card').evaluateAll(els=>els.map(e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,scroll:e.scrollWidth,client:e.clientWidth};}));
-  for(const box of boxes){assert.ok(box.x>=-1&&box.y>=-1&&box.right<=w+1&&box.bottom<=h+1,JSON.stringify(box));assert.ok(box.scroll<=box.client+2);}
-  assert.ok(boxes[0].bottom<boxes[1].y,'map panels overlap');
-  await page.locator('#opening-start').click();
   await page.locator('.opening-intro').waitFor({state:'visible',timeout:60000});
   assert.match(await page.locator('.opening-intro').textContent(),/TURN 0 · PAUSED/);
   const image=page.locator('.opening-intro img');await image.evaluate(img=>img.decode());
@@ -168,28 +171,48 @@ try{
   }
   if (era === 'future' || (w === 780 && h === 360)) {
     await page.evaluate(async () => {
-      const {growTalent} = await import('./src/sim/great_people.js');
+      const {growTalent,releaseFromPost} = await import('./src/sim/great_people.js');
       const session = window.__ui.s;
       session.commitImmediate(draft => {
         draft.resources[session.playerId].influence = 2000;
         for (let step = 0; step < 24; step++) growTalent(draft, session.playerId, 5);
+        // Make a real vacant city post so the current appointment UI can be exercised.
+        const capital=draft.territories[draft.civilizations[session.playerId].capitalId];
+        const governor=draft.greatPeople[capital?.governorId];
+        if(governor)releaseFromPost(draft,governor);
       });
     });
     await page.locator('#hud-flag').click();
     await page.locator('#sheet-tabs [data-tab="people"]').click();
     await page.locator('#talent-pool').waitFor();
-    const manage = page.locator('#sheet-b details').filter({has: page.locator('button[data-a="gov-pick"]')}).first();
-    await manage.locator('summary').click();
-    assert.ok(await page.locator('.gp-row [data-a="rename"]').first().isVisible());
-    assert.ok(await page.locator('#sheet-b button').filter({hasText:'APPOINT TO CLERGY'}).count() > 0);
-    await manage.locator('[data-a="gov-pick"]').click();
+    const manage = page.locator('#sheet-b details.phase102-person').first();
+    if (!(await manage.evaluate(d=>d.open))) await manage.locator('summary').click();
+    assert.ok(await manage.locator('[data-a="rename"]').isVisible());
+    assert.ok(await manage.locator('[data-a="gp-position"][data-role="clergy"]').isVisible());
+    const governorButton=manage.locator('[data-a="gp-position"][data-role="governor"]');
+    const gpId=await governorButton.getAttribute('data-gp');
+    const eligible=await page.evaluate(id=>{
+      const ui=window.__ui, st=ui.st, pid=ui.s.playerId;
+      return Object.values(st.territories).filter(t=>t.owner===pid&&!t.governorId&&st.cities[t.id]&&!st.cities[t.id].ruins&&ui.probe({type:'assign_gp',gpId:id,role:'governor',targetId:t.id})===true).map(t=>t.id).sort();
+    },gpId);
+    assert.ok(eligible.length>0,'fixture must have an eligible vacant governor post');
+    await governorButton.click();
     const picker = page.locator('.centered-chooser');
-    const ownedCount = await page.evaluate(() => Object.values(window.__ui.st.territories).filter(t => t.owner === window.__ui.s.playerId).length);
-    assert.equal(await picker.locator('.chooser-options button').count(), ownedCount);
-    const territory = await picker.locator('.chooser-options button').last().textContent();
+    await picker.waitFor({state:'visible'});
+    assert.deepEqual((await picker.locator('.chooser-options button').evaluateAll(bs=>bs.map(b=>b.dataset.id))).sort(),eligible);
+    const target=picker.locator('.chooser-options button').last();
+    const territory=await target.textContent(), targetId=await target.getAttribute('data-id');
     await picker.getByRole('searchbox').fill(territory);
-    assert.ok(await picker.getByRole('button', {name:territory, exact:true}).first().isVisible());
-    await picker.getByRole('button', {name:'Cancel'}).click();
+    await picker.locator('.chooser-options button').filter({hasText:territory}).first().waitFor({state:'visible'});
+    await picker.locator('.chooser-options button[data-id="'+targetId+'"]').click();
+    // Phase 10.2 appointments are immediate transactions, not End Turn orders.
+    const appointment=await page.evaluate(({gpId,targetId})=>{
+      const session=window.__ui.s, state=session.state, person=state.greatPeople[gpId];
+      return {governor:state.territories[targetId]?.governorId,role:person?.role,assignment:person?.assignment,
+        queued:session.pending.some(o=>o.type==='assign_gp'&&o.gpId===gpId)};
+    },{gpId,targetId});
+    assert.deepEqual(appointment,{governor:gpId,role:'governor',assignment:targetId,queued:false},
+      'real UI must immediately appoint the selected governor and update both links');
 
     // The talent pool folds into one line until opened (master review); open it, then page.
     if (!(await page.locator('#talent-pool').evaluate(d => d.open))) await page.locator('#talent-pool > summary').click();
@@ -202,22 +225,33 @@ try{
     assert.ok(sheet.scroll <= sheet.width + 2, 'court overflows mobile sheet: '+JSON.stringify(sheet));
     await page.screenshot({path:'opening-screens/'+tag+'-7-great-people.png'});
     await page.locator('#sheet-help').click();
-    const peopleHelp=page.locator('.modal[role="presentation"],.modal').filter({has:page.getByRole('heading',{name:'GREAT PEOPLE · HELP',exact:true})});
-    assert.match(await peopleHelp.innerText(),/Base candidate growth/);
+    const peopleHelp=page.locator('.modal[role="presentation"],.modal').filter({has:page.getByRole('heading',{name:'Great people',exact:true})});
+    assert.match(await peopleHelp.innerText(),/How fast new people appear/);
     await peopleHelp.getByRole('button',{name:'CLOSE',exact:true}).click();
     await page.locator('#sheet-tabs [data-tab="council"]').click();
     await page.locator('#sheet-help').click();
-    const councilHelp=page.locator('.modal').filter({has:page.locator('h2').filter({hasText:/ · HELP$/})});
-    assert.match(await councilHelp.innerText(),/matching trait/);
+    const councilHelp=page.locator('.modal').filter({has:page.locator('.help-body')});
+    assert.match(await councilHelp.innerText(),/What each seat does/);
     await councilHelp.getByRole('button',{name:'CLOSE',exact:true}).click();
     const council = await page.evaluate(async () => {
-      const { councilNameFor, councilSeatTitle, unlockedGovernmentSeats } = await import('./src/sim/government_councils.js');
+      const { councilNameFor, councilSeatTitle, governmentSeats } = await import('./src/sim/government_councils.js');
+      const { COUNCIL_SEATS, isSeatUnlocked } = await import('./src/sim/council.js');
       const {st, s} = window.__ui;
-      return { name: councilNameFor(st, s.playerId), seats: unlockedGovernmentSeats(st, s.playerId).map(seat => councilSeatTitle(st, s.playerId, seat.id)) };
+      const seats=[...COUNCIL_SEATS,...governmentSeats(st.civilizations[s.playerId].government)];
+      return { name: councilNameFor(st, s.playerId), seats: seats.filter(seat=>isSeatUnlocked(st,s.playerId,seat)).map(seat=>({id:seat.id,title:councilSeatTitle(st,s.playerId,seat.id)})) };
     });
-    const councilText = await page.locator('#sheet-b').innerText();
-    assert.ok(councilText.includes(council.name.toUpperCase()));
-    assert.ok(council.seats.length > 0 && council.seats.every(title => councilText.includes(title.toUpperCase())));
+    const normalizeTitle = value=>value.replace(/\s+/g,' ').trim().toUpperCase();
+    assert.ok(normalizeTitle(await page.locator('#sheet-b').innerText()).includes(normalizeTitle(council.name)));
+    const rendered = await page.locator('#sheet-b .cc-room .cc-seat:not(.ruler)').evaluateAll(chairs=>chairs.map(chair=>({id:chair.dataset.seat,action:chair.dataset.a,title:chair.querySelector('.cc-name')?.textContent})));
+    assert.ok(council.seats.length>0,'At least one standard or government-specific office should be unlocked');
+    assert.deepEqual(rendered.map(x=>x.id).sort(),council.seats.map(x=>x.id).sort(),'Council must render exactly its unlocked offices, no locked or duplicate seats');
+    for(const seat of council.seats){
+      const card=page.locator('#sheet-b .cc-room .cc-seat[data-seat="'+seat.id+'"]');
+      assert.ok(await card.isVisible(),'Council office not visible: '+seat.id);
+      assert.equal(normalizeTitle(rendered.find(x=>x.id===seat.id).title),normalizeTitle(seat.title),'Incorrect council office title: '+seat.id);
+      assert.ok((await card.getAttribute('aria-label')).startsWith(seat.title+':'),'Chair must say whose office it is: '+seat.id);
+      assert.equal(rendered.find(x=>x.id===seat.id).action,'council-seat','A vacant chair must open the appointment list: '+seat.id);
+    }
     await page.locator('#sheet-tabs [data-tab="overview"]').click();
     const lawsButton=page.locator('#sheet-b [data-a="realm-sub"][data-sub="laws"]');
     assert.ok(await lawsButton.isVisible(), 'Phase 8 Laws & Decrees shortcut must be in Realm Overview');
@@ -226,12 +260,18 @@ try{
     assert.match(await page.locator('#sheet-b').innerText(),/LAWS/);
     assert.match(await page.locator('#sheet-b').innerText(),/DECREES/);
     for (const sub of ['laws', 'decisions']) {
-      const categories = page.locator(`[data-policy-category="${sub}"]`);
-      await categories.selectOption({index:1});
+      // The approved category UI now uses buttons rather than a select dropdown.
+      const categories = page.locator(`#sheet-b [data-a="law-category"][data-kind="${sub}"]`);
+      assert.ok(await categories.count()>0,sub+' must show available category buttons');
+      const category=categories.nth((await categories.count())>1?1:0);
+      const key=await category.getAttribute('data-cat');
+      await category.click();
+      assert.equal(await page.evaluate(kind=>window.__ui.tab[kind+'Category'],sub),key);
+      assert.ok(await page.locator(`#sheet-b [data-a="law-category"][data-kind="${sub}"][data-cat="${key}"]`).evaluate(el=>el.classList.contains('primary')));
       assert.ok(await page.locator('#sheet-b [data-a="order"]').count() > 0);
     }
     await page.locator('#sheet-b [data-a="realm-sub"][data-sub="overview"]').click();
-    assert.ok(await page.locator('#sheet-b .phase8-economy-head [data-a="open-ledger"]').isVisible());
+    assert.ok(await page.locator('#sheet-b .phase8-economy-head [data-a="open-ledger"][data-ltab="resources"]').isVisible());
     for (const res of ['manpower','influence']) {
       const btn=page.locator('#sheet-b .kv [data-a="resource-details"][data-res="'+res+'"]');
       assert.ok(await btn.isVisible());
@@ -240,7 +280,7 @@ try{
     await page.locator('[data-sub="stability"]').click();
     assert.match(await page.locator('#sheet-b').innerText(), /GOVERNING CAPACITY/);
     await page.locator('[data-sub="overview"]').click();
-    await page.locator('[data-a="open-ledger"]').click();
+    await page.locator('#sheet-b .phase8-economy-head [data-a="open-ledger"][data-ltab="resources"]').click();
     await page.locator('.modal [data-treasury-rate="land"]').selectOption('90');
     assert.match(await page.locator('.modal .card').innerText(), /50% → 90%/);
     await page.locator('.modal [data-a="cancel"]').click();

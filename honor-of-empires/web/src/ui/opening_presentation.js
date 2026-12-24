@@ -1,6 +1,8 @@
 import {eraBannerArt} from './art.js';
 import {ERAS,GOVERNMENT_BY_ID} from '../data/rules.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+import {campaignOf} from '../data/active_map.js';
+import {ISLES_CHOICES,ISLES_TITLE} from '../data/isles_campaign.js';
 const PROFILES={
  ancient:['THE FIRST SETTLEMENT','A new people takes root.','Build your settlement, gather resources and discover the technologies that will shape your civilization.'],
  bronze:['THE AGE OF KINGDOMS','Your kingdom stands at the dawn of bronze.','Develop cities, secure trade and resources, and strengthen your armies.'],
@@ -17,8 +19,10 @@ export function openingIntro(state,capitalName){
  const owned=Object.values(state.territories).filter(t=>t.owner===civ.id).length;
  const rivals=Object.values(state.civilizations).filter(c=>c.id!==civ.id&&c.alive).length;
  const gov=GOVERNMENT_BY_ID[civ.government]?.name||'Campaign government';
+ const historical=!!civ.historicalRealmId,overlord=historical?Object.entries(state.diplomacy||{}).find(([k,r])=>r.overlord&&r.overlord!==civ.id&&k.split('|').includes(civ.id))?.[1].overlord:null;
+ if(campaignOf(state)==='isles'){const c=ISLES_CHOICES.find(x=>x.id===(civ.nationId||civ.historicalRealmId));p.title=ISLES_TITLE.toUpperCase();p.lead=c?.text||'Fourteen crowns, one archipelago.';p.guidance='Hold 75% of the map, or bring every rival under your rule, and the Isles are yours. Your adviser will show you how.';}
  const title=era==='ancient'&&owned>1?'THE FOUNDING REALM':p.title;
  const lead=era==='ancient'&&owned>1?'Your people unite their first territories.':p.lead;
- const facts=[['Capital',capitalName],['Territories',owned],['Government',gov],['Rival nations',rivals]].map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('');
+ const facts=[['Capital',capitalName],['Territories',owned],['Government',gov],['Armies',Object.values(state.armies||{}).filter(a=>a.owner===civ.id).length],['Rival nations',rivals],...(overlord?[['Bound to',state.civilizations[overlord]?.displayName||'']]:[])].map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('');
  return {title,html:'<article class="opening-intro"><img class="opening-era-art" src="'+esc(p.art)+'" alt=""><p class="opening-lead">'+esc(lead)+'</p><p class="opening-nation">'+esc(civ.displayName)+'</p><dl class="opening-facts">'+facts+'</dl><p class="note">'+esc(p.guidance)+'</p><p class="opening-paused">TURN 0 · PAUSED</p><p class="opening-help">Manage your realm from the bottom menu. End Turn advances the campaign when you are ready.</p></article>'};
 }

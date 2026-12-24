@@ -2,13 +2,14 @@ import { menPerUnit } from './command_structure.js';
 /**
  * Sea movement on Gemini's sea zones (Order 3 prototype, remapped to map v3).
  * CEO rules (SEA_MOVEMENT_RULES.md): fleets sit only in sea zones or in ports; troops embark aboard
- * dedicated transport-capable fleets and land on any coast. In this build a port is a city with a Harbor.
+ * fleets waiting on the way (every ship lifts some soldiers) and land on any coast. In this build a port is a city with a Harbor.
  *   Coastal zones: open from Sailing (Coastal People: canoes from the start).
  *   Deep zones: open with Ocean Navigation (Renaissance, a later build); Coastal People's
  *   wayfinders may cross deep water once they know Sailing.
  * Zone ids start with 'Z'; territory ids are numeric strings, so the two never collide.
  */
-import { SEA_ZONES, TERRITORY_ZONES } from '../data/sea_zones.js';
+import { SEA_ZONES, TERRITORY_ZONES } from '../data/active_map.js';
+import { CANALS, CANAL_RULES } from '../data/canals.js';
 import { PEOPLES, UNIT_BY_ID } from '../data/rules.js';
 import { MAP, terr } from './world.js';
 
@@ -49,20 +50,24 @@ export function isLiftFleet(fleet){
 export function isEscortFleet(fleet){
   return activeNavalFleet(fleet)&&Object.entries(fleet.units||{}).some(([id,n])=>n>0&&!UNIT_BY_ID[id]?.dedicatedTransport);
 }
-/** Find a friendly transport fleet stationed on the actual voyage route with spare lift capacity. */
-export function transportFleetForVoyage(state, civId, army, route) {
+/** The first of the friendly fleets that carry this army over the route, or null when their spare room together is too small. */
+export function transportFleetForVoyage(state, civId, army, route) { return liftForVoyage(state, civId, army, route)?.[0].fleet ?? null; }
+/** Every ship carries soldiers, so all friendly fleets waiting on the route (or in a port beside it) share the load:
+ *  [{ fleet, men }], the roomiest first, or null when they cannot take the whole army. */
+export function liftForVoyage(state, civId, army, route) {
   if (!army || !Array.isArray(route) || !route.length) return null;
-  const required = armyLiftPersonnel(army);
-  if (!required) return null;
-  return Object.values(state.armies || {})
+  let left = armyLiftPersonnel(army);
+  if (!left) return null;
+  const room = (fleet) => fleetLiftPersonnel(fleet) - usedLiftPersonnel(fleet, state.turn), out = [];
+  const fleets = Object.values(state.armies || {})
     .filter(fleet => fleet.owner === civId && !fleet.order && (route.includes(fleet.territoryId) || zonesOf(fleet.territoryId).some(zoneId => route.includes(zoneId))))
     .filter(fleet => {
       const entries = Object.entries(fleet.units || {}).filter(([, count]) => count > 0);
-      if (!entries.length || !entries.every(([unitId]) => UNIT_BY_ID[unitId]?.naval)) return false;
-      const used = usedLiftPersonnel(fleet,state.turn);
-      return fleetLiftPersonnel(fleet) - used >= required;
+      return entries.length > 0 && entries.every(([unitId]) => UNIT_BY_ID[unitId]?.naval) && room(fleet) > 0;
     })
-    .sort((a, b) => fleetLiftPersonnel(b) - fleetLiftPersonnel(a) || String(a.id).localeCompare(String(b.id)))[0] || null;
+    .sort((a, b) => room(b) - room(a) || String(a.id).localeCompare(String(b.id)));
+  for (const fleet of fleets) { const men = Math.min(left, room(fleet)); out.push({ fleet, men }); left -= men; if (left <= 0) return out; }
+  return null;
 }
 
 const knows = (state, civId, t) => !!state.research?.[civId]?.known?.includes(t);
@@ -77,10 +82,43 @@ export function voyageRange(state, civId) {
 }
 export const zoneOk = (z, deep) => !!z && (z.kind === 'coastal' || deep);
 
+/** May this nation's ships use an open canal? The holder's enemies never may; nobody but the holder during a siege. */
+export function canalPasses(state, civId, canal) {
+  const open = state.canals?.open?.[canal.id]; if (!open) return false;
+  const holder = state.territories?.[canal.land]?.owner; if (!holder || holder === civId) return true;
+  const rel = state.diplomacy?.[[civId, holder].sort().join('|')];
+  if (rel?.status === 'war' || state.cities?.[canal.land]?.siege) return false;
+  if (open.policy !== 'friends' || open.builderId === civId || open.partnerId === civId) return true;
+  return !!rel && (rel.status === 'alliance' || (rel.opinion || 0) >= CANAL_RULES.friendOpinion || !!rel.trade || rel.overlord === civId || rel.overlord === holder);
+}
+const NO_CANALS = { key: '', at: null };
+/** Sea links that exist only through a canal, for one nation or for two that trade: { key, at: { zone: [zones] } }. */
+export function canalLinks(state, civId, otherId = null) {
+  if (!state?.canals?.open) return NO_CANALS;
+  let key = '', at = null;
+  for (const c of CANALS) {
+    if (!canalPasses(state, civId, c) || (otherId && !canalPasses(state, otherId, c))) continue;
+    key += c.id + ';'; at ??= {}; (at[c.a] ??= []).push(c.b); (at[c.b] ??= []).push(c.a);
+  }
+  return at ? { key, at } : NO_CANALS;
+}
+export const zoneLinks = (id, links) => links?.at?.[id] ? [...ZONES.get(id).nb, ...links.at[id]] : ZONES.get(id).nb;
+/** A route with the canals it passes written in, for drawing: 'K:suez' stands between the two seas. */
+export function withCanals(path) {
+  const out = [];
+  for (const [i, id] of (path || []).entries()) {
+    const c = i && isZone(id) ? CANALS.find(k => (k.a === id && k.b === path[i - 1]) || (k.b === id && k.a === path[i - 1])) : null;
+    if (c) out.push(`K:${c.id}`);
+    out.push(id);
+  }
+  return out;
+}
+const CANAL_POINT = Object.fromEntries(CANALS.map(c => { const [la, lo] = c.way[Math.floor(c.way.length / 2)]; return [`K:${c.id}`, { x: (lo + 180) * 5, y: (90 - la) * 5 }]; }));
+
 /** Coastal territories reachable from tid by a voyage of at most `range` zones (geography only, cached). */
 const voyageCache = new Map();
-export function voyageTargets(tid, range, deep) {
-  const key = `${tid}|${range}|${deep ? 1 : 0}`;
+export function voyageTargets(tid, range, deep, links = null) {
+  const key = `${tid}|${range}|${deep ? 1 : 0}|${links?.key || ''}`;
   if (voyageCache.has(key)) return voyageCache.get(key);
   const out = new Set();
   const start = zonesOf(tid).filter(z => zoneOk(ZONES.get(z), deep));
@@ -89,14 +127,14 @@ export function voyageTargets(tid, range, deep) {
     const z = q.shift(); const d = dist.get(z); const Z = ZONES.get(z);
     for (const t of Z.land) if (t !== tid) out.add(t);
     if (d >= range) continue;
-    for (const n of Z.nb) if (!dist.has(n) && zoneOk(ZONES.get(n), deep)) { dist.set(n, d + 1); q.push(n); }
+    for (const n of zoneLinks(z, links)) if (!dist.has(n) && zoneOk(ZONES.get(n), deep)) { dist.set(n, d + 1); q.push(n); }
   }
   const list = [...out];
   voyageCache.set(key, list);
   return list;
 }
 /** Zone path for a voyage from a to b avoiding blocked zones; null if none within range. */
-export function voyagePath(a, b, range, deep, blocked = () => false) {
+export function voyagePath(a, b, range, deep, blocked = () => false, links = null) {
   const goals = new Set(zonesOf(b));
   const start = zonesOf(a).filter(z => zoneOk(ZONES.get(z), deep) && !blocked(z));
   const prev = new Map(start.map(z => [z, null])); let frontier = start;
@@ -104,7 +142,7 @@ export function voyagePath(a, b, range, deep, blocked = () => false) {
     const nf = [];
     for (const z of frontier) {
       if (goals.has(z)) { const p = [z]; let c = prev.get(z); while (c) { p.unshift(c); c = prev.get(c); } return p; }
-      for (const n of ZONES.get(z).nb) if (!prev.has(n) && zoneOk(ZONES.get(n), deep) && !blocked(n)) { prev.set(n, z); nf.push(n); }
+      for (const n of zoneLinks(z, links)) if (!prev.has(n) && zoneOk(ZONES.get(n), deep) && !blocked(n)) { prev.set(n, z); nf.push(n); }
     }
     frontier = nf;
   }
@@ -116,7 +154,7 @@ export function fleetNeighbors(state, civId, id, isFriendlyPort) {
   const deep = canSailDeep(state, civId);
   if (!isZone(id)) return zonesOf(id).filter(z => zoneOk(ZONES.get(z), deep));
   const Z = ZONES.get(id); if (!Z) return [];
-  const out = Z.nb.filter(n => zoneOk(ZONES.get(n), deep));
+  const out = zoneLinks(id, canalLinks(state, civId)).filter(n => zoneOk(ZONES.get(n), deep));
   for (const t of Z.land) if (isFriendlyPort(t)) out.push(t);
   return out;
 }
@@ -153,7 +191,7 @@ export function zoneName(id) {
   nameCache.set(id, n); return n;
 }
 export const placeName = (state, id) => isZone(id) ? zoneName(id) : (state.cities[id]?.name ?? terr(id)?.name ?? id);
-export const pointOf = (id) => { if (isZone(id)) { const z = ZONES.get(id); return z ? { x: z.cx, y: z.cy } : null; } const t = terr(id); return t ? { x: t.lx, y: t.ly } : null; };
+export const pointOf = (id) => { if (CANAL_POINT[id]) return CANAL_POINT[id]; if (isZone(id)) { const z = ZONES.get(id); return z ? { x: z.cx, y: z.cy } : null; } const t = terr(id); return t ? { x: t.lx, y: t.ly } : null; };
 
 
 /** Read-only, bounded sea supply route to an operational friendly harbor.
@@ -179,14 +217,14 @@ export function navalSupplyPath(state,civId,fromZone){
     const t=state.territories?.[id],c=state.cities?.[id];
     return friendly(t?.owner)&&!t.blockadedBy&&!(t.orbitalBlockadeUntil>state.turn)&&!!c&&!c.ruins&&!c.siege&&c.buildings?.includes('harbor');
   };
-  const parent=new Map([[fromZone,null]]);
+  const links=canalLinks(state,civId),parent=new Map([[fromZone,null]]);
   let frontier=[fromZone];
   for(let d=1;d<=max&&frontier.length;d++){
     const next=[];
     for(const z of frontier){
       const source=ZONES.get(z).land.find(port);
       if(source){const path=[source,z];let p=parent.get(z);while(p!==null){path.push(p);p=parent.get(p);}return path.reverse();}
-      for(const n of ZONES.get(z).nb)if(!parent.has(n)&&open(n)){parent.set(n,z);next.push(n);}
+      for(const n of zoneLinks(z,links))if(!parent.has(n)&&open(n)){parent.set(n,z);next.push(n);}
     }
     frontier=next;
   }

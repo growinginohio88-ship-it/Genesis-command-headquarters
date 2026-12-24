@@ -365,7 +365,7 @@ function airFixture(){
  state.territories[near]={id:near,owner:'player'};
  state.cities[near]={territoryId:near,name:'Air base',buildings:[],garrison:{}};
  state.cities[home]={territoryId:home,name:'Home',buildings:[],garrison:{fighter_wing:2},level:1};
- state.research.player.known=['aviation','jet_engines','telegraph'];
+ state.research.player.known=['aviation','jet_engines','telegraph','mechanized_warfare'];
  army.units={fighter_wing:1,jet_fighter:1};
  return {state,army,home,near,order:{...order,targetId:near}};
 }
@@ -682,7 +682,7 @@ test('piracy emergence does not repeat each peaceful turn after suppression',asy
 
 // MC-11: real validated orders, not just geometric sector partitioning.
 test('independent same-enemy fronts can be queued but a formation cannot serve twice',()=>{
- const {state,army}=commandFixture();state.research.player.known=['telegraph'];
+ const {state,army}=commandFixture();state.research.player.known=['mechanized_warfare'];
  const other={...army,id:'mc11-second',units:{...army.units}};state.armies[other.id]=other;
  const first={type:'create_front',civId:'player',enemyCivId:'other',armyIds:[army.id],stance:'hold',orderId:'mc11-first'};
  const second={...first,armyIds:[other.id],orderId:'mc11-second-order'};

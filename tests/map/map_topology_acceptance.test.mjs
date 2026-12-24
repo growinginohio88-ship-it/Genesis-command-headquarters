@@ -22,13 +22,14 @@ const shares = (a, b) => (sharedEdges.get([a, b].sort().join('|')) || 0) > 0;
 const STRAIT_CROSSINGS = ['1244|607', '1245|607', '1446|1455', '1458|723', '1155|1158', '1384|1385', '1350|443',
   '1036|1039', '1068|1070', '1068|1072', '1495|567'];
 const WRAPPED_LAND_CONTACTS = ['471|474']; // verified 3 map units of shared seam
-const CORNER_CONTACTS = ['1064|1095', '1066|1092', '1117|1120', '1526|836', '1540|1545', '1542|596', '1544|1546', '890|896', '892|895'];
+const CORNER_CONTACTS = ['1064|1095', '1066|1092', '1117|1120', '1526|836', '1540|1545', '1544|1546', '890|896', '892|895'];
 
-test('the approved 807-territory baseline is preserved: same ids, same count', () => {
-  assert.equal(TERRITORIES.length, 807);
+// 2026-12-22: the CEO approved redrawing 28 borders and adding seven US states (tools/map_border_redraw.py); 807 -> 814.
+test('the approved 814-territory baseline is preserved: same ids, same count', () => {
+  assert.equal(TERRITORIES.length, 814);
   const ids = TERRITORIES.map(t => t.id).sort();
-  assert.equal(new Set(ids).size, 807);
-  assert.equal(createHash('sha256').update(ids.join(',')).digest('hex'), '8715932543343ec644bcbd81a7d02b577583b8c8a32c1f2efeeda541d3e00f1b');
+  assert.equal(new Set(ids).size, 814);
+  assert.equal(createHash('sha256').update(ids.join(',')).digest('hex'), '5f735feb5c46692d03f84305c3b72f6b41538a8a11e7f6a0e17425ed82bb2b43');
 });
 
 test('every border edge is either a coast or shared by exactly two different territories', () => {

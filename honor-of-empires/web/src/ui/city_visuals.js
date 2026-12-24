@@ -27,7 +27,8 @@ export function cityMiniatureWidth(level,zoom,landRadiusPx) {
   const desired=(20+lv*2+Math.max(0,Math.min(zoom,TILT_START_ZOOM)-CITY_MODEL_ZOOM)*2)*factor;
   return Math.max(0,Math.min(CITY_MAX_WIDTH*factor,desired,landRadiusPx*.72));
 }
-export function cityDotRadius(capital=false) {return capital?4:2.8;}
+/** City dots grow a little as the map comes closer, so a town always reads as larger than the army beside it. */
+export function cityDotRadius(capital=false,zoom=CITY_DOT_ZOOM) {return (capital?4:2.8)+Math.max(0,Math.min(1.2,((Number(zoom)||0)-CITY_DOT_ZOOM)*.6));}
 export const CITY_DOT_COLORS=Object.freeze({player:'#fff7e6',ally:'#5f9dff',enemy:'#f05b55',neutral:'#c6c0af'});
 export function citySpriteBounds(x,y,w,h,anchorY=CITY_ANCHOR_Y) {return {left:x-w/2,right:x+w/2,top:y-h*anchorY,bottom:y+h*(1-anchorY)};}
 const overlap=(a,b,pad=2)=>a.left<b.right+pad&&a.right>b.left-pad&&a.top<b.bottom+pad&&a.bottom>b.top-pad;
@@ -37,7 +38,7 @@ export function layoutCityMarkers(cities,zoom) {
   const result=new Map(),accepted=[];
   const order=[...cities].sort((a,b)=>Number(!!b.cap)-Number(!!a.cap)||(b.level||1)-(a.level||1)||String(a.id).localeCompare(String(b.id)));
   for(const c of order) {
-    const dot=cityDotRadius(c.cap),w=c.width||0,h=c.height||0;
+    const dot=cityDotRadius(c.cap,zoom),w=c.width||0,h=c.height||0;
     const bounds=citySpriteBounds(c.x,c.y,w,h,c.anchorY);
     const clearAnchors=()=>!order.some(o=>o.id!==c.id&&overlap(bounds,{left:o.x-cityDotRadius(o.cap),right:o.x+cityDotRadius(o.cap),top:o.y-cityDotRadius(o.cap),bottom:o.y+cityDotRadius(o.cap)},2));
     const model=zoom>=CITY_MODEL_ZOOM&&c.hasArt&&w>=CITY_MIN_WIDTH&&h>0&&clearAnchors()&&!accepted.some(b=>overlap(bounds,b,3));

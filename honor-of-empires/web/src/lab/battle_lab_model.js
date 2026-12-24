@@ -1,6 +1,7 @@
 import { MODERNIZATIONS } from '../data/modernization.js';
 import { applyModernization, modernizationLockReason } from '../sim/modernization.js';
 
+import {WALL_AGE} from '../data/combat.js';
 import {ERAS,ERA_BY_ID,TECHS,TECH_BY_ID,UNIT_BY_ID} from '../data/rules.js';
 import {createInitialState,createCity,terr,MAP} from '../sim/world.js';
 import {ZONES} from '../sim/sea.js';
@@ -9,6 +10,8 @@ import {fieldOrders} from './battle_overhead.js';
 import {initialBattleMetrics,recordLabRound} from './battle_lab_results.js';
 export const ORBITAL_IDS=new Set(['starfighter_wing','stealth_starfighter','orbital_battlestation','void_dreadnought','carrier_dreadnought','aegis_orbital_ship','orbital_bomber','orbital_gunship','drone_swarm','hunter_drone_hives']);
 export const DOMAINS=['land','naval','air','orbital','siege','trench'];
+/** The strongest walls built for an age (WALL_AGE), stone walls at the least: a siege bench needs walls worth a siege. */
+export const wallsOfAge=era=>Math.max(2,WALL_AGE.builtFor.findLastIndex(e=>e<=ERA_BY_ID[era].index));
 export const fullTech=era=>TECHS.filter(t=>!t.repeatable&&!t.locked&&ERA_BY_ID[t.era]?.index<=ERA_BY_ID[era].index).map(t=>t.id);
 export function unitOptions(era,domain){
  const known=new Set(fullTech(era));
@@ -60,7 +63,7 @@ export function createBattleLab({era='industrial',domain='land',seed=104,attacke
  s.territories[target].owner=EID;s.territories[target].integration=100;s.territories[target].automation=false;
  const c=createCity(s,target,Math.max(3,s.cities[home].level));
  for(const id of [home,target]){
-  const city=s.cities[id];city.level=Math.max(3,city.level);city.garrison={};city.buildings=[...new Set([...city.buildings,'harbor','barracks','storehouse',...(fullTech(era).includes('aviation')?['airfield']:[]),...(era==='future'?['launch_complex']:[])])];city.foodStore=100;
+  const city=s.cities[id];city.level=Math.max(3,city.level);city.garrison={};city.buildings=[...new Set([...city.buildings,'harbor','barracks','storehouse',...(fullTech(era).includes('aviation')?['airfield']:[]),...(fullTech(era).includes('radar')?['radar_station']:[]),...(era==='future'?['launch_complex']:[])])];city.foodStore=100;
  }
 
  s.diplomacy={[[PID,EID].sort().join('|')]:{status:'war',opinion:-100,trust:0,warSince:0}};
@@ -72,7 +75,7 @@ export function createBattleLab({era='industrial',domain='land',seed=104,attacke
  const a=army('lab-blue',PID,aUnits,domain==='air'||domain==='orbital'?home:place,commander('lab-blue-general',PID,playerGp));
  const d=army('lab-red',EID,dUnits,domain==='air'||domain==='orbital'?target:place,commander('lab-red-general',EID,playerGp));
  s.armies[a.id]=a;s.armies[d.id]=d;
- if(domain==='siege'){delete s.armies[d.id];c.garrison=dUnits;c.walls=2;c.wallHp=100;a.order={stance:'attack',targetId:target,fate:'occupy'};}
+ if(domain==='siege'){delete s.armies[d.id];c.garrison=dUnits;c.walls=wallsOfAge(era);c.wallHp=100;a.order={stance:'attack',targetId:target,fate:'occupy'};}
  if(domain==='trench')s.territories[target].fieldWorks={trenches:Math.max(1,Math.min(3,trenchLevel))};
  for(const id of [PID,EID]){for(const k of Object.keys(s.resources[id]))s.resources[id][k]=100000; s.civilizations[id].shortages={};}
  const key=['land','naval','trench'].includes(domain)?initializeBattleLabEngagement(s,a,d,domain==='naval'):null;

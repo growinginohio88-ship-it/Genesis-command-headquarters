@@ -26,7 +26,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,9 +50,10 @@ jobs:
           export VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
           npm ci --no-audit --no-fund
           npm run build:web
-          /tmp/hoe-media/bin/python tools/compact_beta_media.py
-          node tools/prepare_battle_lab.mjs
+          node --experimental-default-type=module tools/prepare_battle_lab.mjs
+          HOE_BATTLE_LAB=1 /tmp/hoe-media/bin/python tools/compact_beta_media.py
           npx cap add android
+          /usr/bin/python3 tools/install_approved_icon.py --prepare
           npx capacitor-assets generate --android
           /usr/bin/python3 tools/install_approved_icon.py
           cp android-templates/variables.gradle android/variables.gradle
@@ -81,7 +82,9 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/HoE-Battle-Lab.apk"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$GITHUB_WORKSPACE/HoE-Battle-Lab.apk"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$GITHUB_WORKSPACE/HoE-Battle-Lab.apk" | grep "package: name='com.honorofempires.battlelab'"
-          test "$(stat -c %s "$GITHUB_WORKSPACE/HoE-Battle-Lab.apk")" -lt 100000000
+          bytes=$(stat -c %s "$GITHUB_WORKSPACE/HoE-Battle-Lab.apk")
+          echo "Signed standalone Battle Lab: $bytes bytes"
+          test "$bytes" -lt 100000000
       - name: Verify shared code byte-for-byte
         run: |
           for f in src/ui/game_ui.js src/ui/tactical_visual.js src/sim/systems.js src/sim/galactic_war.js src/lab/battle_lab_ui.js; do

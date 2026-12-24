@@ -8,7 +8,7 @@ name: Honor of Empires — canonical Beta
 # then installs the test APK on an emulator and fails if the app does not stay open.
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "hoe/alpha-1.1-master"]
     paths:
       - "honor-of-empires/web/**"
       - "honor-of-empires/native/**"
@@ -84,6 +84,7 @@ jobs:
           if [ "$HOE_BETA_COMPACT" = 1 ]; then /tmp/hoe-media/bin/python tools/compact_beta_media.py; fi
           npm run verify
           npx cap add android
+          /usr/bin/python3 tools/install_approved_icon.py --prepare
           npx capacitor-assets generate --android
           /usr/bin/python3 tools/install_approved_icon.py
 

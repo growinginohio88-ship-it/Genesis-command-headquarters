@@ -59,7 +59,8 @@ function calculateArmySupply(state,army) {
   const territory=state.territories?.[tid];
   if(!territory)return result(false,'unknown');
   if((territory.orbitalBlockadeUntil||0)>(state.turn||0))return result(false,'orbital_blockade',[tid]);
-  const relation=id=>id===cid?'own':state.diplomacy?.[[cid,id].sort().join('|')]?.status;
+  const relations=new Map();
+  const relation=id=>{if(id===cid)return 'own';let r=relations.get(id);if(r===undefined){r=state.diplomacy?.[cid<id?cid+'|'+id:id+'|'+cid]?.status??null;relations.set(id,r);}return r;};
   const friendly=id=>['own','alliance'].includes(relation(state.territories?.[id]?.owner));
   const hostile=new Set();
   for(const a of Object.values(state.armies||{}))if(a.owner!==cid&&relation(a.owner)==='war'&&Object.entries(a.units||{}).some(([u,n])=>n>0&&!UNIT_BY_ID[u]?.naval&&!UNIT_BY_ID[u]?.air))hostile.add(a.territoryId);

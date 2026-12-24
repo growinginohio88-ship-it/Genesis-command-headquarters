@@ -9,6 +9,8 @@
  *   SHADE — relief only, grey (0.5 = flat), laid over political or other map-mode colours with 'soft-light'.
  * No WebGL → `ready` stays false and the map falls back to flat colours.
  */
+import { MAP_WIDTH, MAP_HEIGHT, LATITUDE, TERRAIN_FILES } from '../data/active_map.js';
+const f1 = (n) => Number(n).toFixed(2), SIZE = `vec2(${f1(MAP_WIDTH)}, ${f1(MAP_HEIGHT)})`;
 const VS = `attribute vec2 a; varying vec2 vPix; uniform vec2 uRes;
 void main(){ vPix = (a * 0.5 + 0.5) * uRes; vPix.y = uRes.y - vPix.y; gl_Position = vec4(a, 0.0, 1.0); }`;
 
@@ -65,8 +67,8 @@ float fbm(vec2 p, float f0, float gain, float ridged){
   return t > 0.0 ? s / t : 0.5;
 }
 float fbm3(vec2 p, float f){ return (vnoise(p * f) * 0.57 + vnoise(p * f * 2.03 + 5.2) * 0.29 + vnoise(p * f * 4.1 + 9.7) * 0.14); }
-vec4 data(vec2 p){ return texture2D(uData, clamp(p / vec2(1800.0, 760.0), vec2(0.0), vec2(1.0))); }
-vec4 shadeTex(vec2 p){ return texture2D(uShade, clamp(p / vec2(1800.0, 760.0), vec2(0.0), vec2(1.0))); }
+vec4 data(vec2 p){ return texture2D(uData, clamp(p / ${SIZE}, vec2(0.0), vec2(1.0))); }
+vec4 shadeTex(vec2 p){ return texture2D(uShade, clamp(p / ${SIZE}, vec2(0.0), vec2(1.0))); }
 // close-up height: gentle rolls everywhere, sharp ridges in the mountains
 vec3 detailH(vec2 p, float mount){
   vec3 g = fbmD(p, 0.8, 0.45, 0.0);
@@ -86,7 +88,7 @@ void main(){
     D = data(q); vec4 S2 = shadeTex(q); S = vec4(S2.rgb, S.a); p = q;
   }
   float h = D.r * D.r, arid = D.g, forest = D.b;
-  float lat = 90.0 - p.y / 5.0;
+  float lat = ${f1(LATITUDE[0])} - p.y / ${f1(LATITUDE[1])};
   if (uPass < 0.5){                                     // ── SEA
     float depth = smoothstep(0.0, -9.0, sd);
     vec3 shallow = vec3(0.20, 0.38, 0.47), mid = vec3(0.10, 0.23, 0.34), deep = vec3(0.05, 0.13, 0.22);
@@ -187,7 +189,7 @@ export class TerrainGL {
       };
       img.src = new URL('../data/' + file, import.meta.url).href;
     };
-    load(0, 'terrain_shade.webp'); load(1, 'terrain_data.png');
+    load(0, TERRAIN_FILES[0]); load(1, TERRAIN_FILES[1]);
     this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ready = false; });
   }
   /** Render one pass for a view: w×h pixels, top-left at world (x0, y0), `upp` world units per pixel. */

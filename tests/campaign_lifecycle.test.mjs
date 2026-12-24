@@ -41,7 +41,7 @@ await test('New campaigns initialize correctly in every supported starting era',
     assert.equal(state.calendar.eraId,era.id);
     assert.equal(state.meta.settings.startEra,era.id);
     assert.ok(state.civilizations[state.playerCivilizationId]);
-    assert.equal(Object.keys(state.territories).length,807);
+    assert.equal(Object.keys(state.territories).length,814);
     assert.ok(state.civilizations[state.playerCivilizationId].capitalId);
     assert.ok(state.cities[state.civilizations[state.playerCivilizationId].capitalId]);
     console.log('    ERA '+era.id+': eligible='+preview.eligible.length+', nations='+Object.keys(state.civilizations).length);

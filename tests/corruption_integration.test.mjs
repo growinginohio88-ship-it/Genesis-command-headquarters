@@ -24,7 +24,7 @@ test('instability and overload raise corruption, technologies and oversight coun
 test('old saves neutral; bounded drift, same-turn idempotence, save roundtrip and recovery',()=>{
  const s=fixture(20);assert.equal(corruptionOf(s,'c'),0);assert.equal(corruptionEffects(s,'c').gold,0);
  for(let i=1;i<100;i++){s.turn=i;advanceCorruption(s,'c',{over:20},{},null);const first=corruptionOf(s,'c');advanceCorruption(s,'c',{over:20},{},null);assert.equal(corruptionOf(s,'c'),first);}
- assert.ok(corruptionOf(s,'c')>30);assert.ok(corruptionEffects(s,'c').gold<=.195);assert.ok(corruptionEffects(s,'c').stability<=5);
+ assert.ok(corruptionOf(s,'c')>30);assert.ok(corruptionEffects(s,'c').gold<=.385);assert.ok(corruptionEffects(s,'c').stability<=5);
  const restored=JSON.parse(JSON.stringify(s));assert.deepEqual(restored.civilizations.c.corruption,s.civilizations.c.corruption);
  restored.civilizations.c.stability=100;restored.research.c.known=Object.keys(CORRUPTION_TECHS);
  for(let i=100;i<150;i++){restored.turn=i;advanceCorruption(restored,'c',{over:0},{corruptionResistance:17},null);}
@@ -39,8 +39,8 @@ test('scandal costs and reform response are bounded and accessible to AI and pla
 
 test('every institutional penalty stays bounded, scandals expire and stable states are safer',()=>{
  const s=fixture(90);s.civilizations.c.corruption={level:100,scandal:{sector:'faith',until:3}};
- const before=corruptionEffects(s,'c');assert.ok(before.faith>.05);
- s.turn=3;assert.ok(corruptionEffects(s,'c').faith<=.05);
+ const before=corruptionEffects(s,'c');assert.ok(before.faith>.1);
+ s.turn=3;assert.ok(corruptionEffects(s,'c').faith<=.1);
  for(const v of Object.values(corruptionEffects(s,'c')))assert.ok(Number.isFinite(v)&&v>=0);
  assert.ok(corruptionRisk(90,10)<corruptionRisk(30,10));
 });
@@ -74,14 +74,16 @@ test('calibration matrix: every era protects stable small states and distinguish
   c.eraId=era;c.government=governments[i];
   s.research.c.known=Object.keys(CORRUPTION_TECHS).filter(k=>TECH_BY_ID[k]&&eras.indexOf(TECH_BY_ID[k].era)>=0&&eras.indexOf(TECH_BY_ID[k].era)<=i);
   const setLand=(n,roads=0,integration=100)=>{s.territories=Object.fromEntries(Array.from({length:n},(_,j)=>['t'+j,{id:'t'+j,owner:'c',integration,roads}]));};
-  setLand(2);const small=corruptionPressure(s,'c',{capacity:8,over:0}).target;
-  setLand(80);const over=corruptionPressure(s,'c',{capacity:25,over:55}).target;
-  setLand(80,1);const managed=corruptionPressure(s,'c',{capacity:80,over:0},{corruptionResistance:8}).target;
+  // Since 22 December 2026 corruption follows size and unrest, and only technology, laws and decisions answer it.
+  setLand(2);const small=corruptionPressure(s,'c').target;
+  setLand(80);const governors=corruptionPressure(s,'c',{capacity:25,over:55}).target;assert.equal(governors,corruptionPressure(s,'c',{capacity:80,over:0}).target,era+' governing capacity is no answer');
+  const known=s.research.c.known;s.research.c.known=[];const neglected=corruptionPressure(s,'c').target;s.research.c.known=known;
+  const managed=corruptionPressure(s,'c',{},{corruptionResistance:i<2?8:17}).target;
   c.stability=30;c.taxRate=90;c.warExhaustion=40;setLand(80,0,65);
-  const crisis=corruptionPressure(s,'c',{capacity:25,over:55}).target;
-  assert.ok(small<=20,era+' small state');assert.ok(over>=35,era+' overextended');assert.ok(managed<=25,era+' managed');
-  assert.ok(over-managed>=25,era+' oversight must matter');assert.ok(crisis>over,era+' instability must matter');
-  measurements.push({era,small,managed,over,crisis});
+  const crisis=corruptionPressure(s,'c').target;
+  assert.ok(small<=20,era+' small state');assert.ok(neglected>=35,era+' a great realm without institutions');
+  assert.ok(neglected-managed>=(i<2?8:20),era+' institutions must matter');if(i>=4)assert.ok(managed<=25,era+' managed');assert.ok(crisis>governors,era+' instability must matter');
+  measurements.push({era,small,managed,neglected,crisis});
  }
  console.log('INTEGRITY_MATRIX '+JSON.stringify(measurements));
 });

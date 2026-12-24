@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 const root='honor-of-empires/web/';
 const html=readFileSync(root+'index.html','utf8');
 const css=readFileSync(root+'src/ui/menu_polish.css','utf8');
+const pages=readFileSync(root+'src/ui/campaign_setup.css','utf8');
 const setup=html.split('id="stage-setup"')[1].split('<!-- STAGE 2')[0];
 test('original menu and campaign options are preserved',()=>{
  for(const id of ['nation-name','era-slider','difficulty-slider','density-seg','sw-disasters','sw-wonders','pace-seg','events-seg','res-seg','trait-grid','capital-name','banner-color-setup','banner-motif-setup','setup-next']) assert.match(setup,new RegExp('id="'+id+'"'));
@@ -21,8 +22,10 @@ test('original menu and campaign options are preserved',()=>{
 test('menu motion can be disabled and long labels have responsive layout',()=>{
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.match(css,/body\.no-motion #stage::before/);
- assert.match(css,/minmax\(0,1fr\)/);
- assert.match(css,/overflow-wrap:anywhere/);
- assert.match(css,/position:sticky;bottom:0/);
+ assert.match(pages,/minmax\(0,1fr\)/);
+ assert.match(pages,/prefers-reduced-motion:reduce/);
+ assert.match(html,/src\/ui\/campaign_setup\.css/);
+ // every nation is reachable by picture, by search and by the plain list behind them
+ for(const id of ['era-tiles','difficulty-tiles','trait-note','nation-search','nation-list','era-nation-select','nation-tabs']) assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(readFileSync(root+'src/assets/ui/menu_velvet.svg','utf8'),/id="scorch"/);
 });

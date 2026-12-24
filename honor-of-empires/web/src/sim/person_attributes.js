@@ -21,7 +21,8 @@ export function attributeFactor(gp,key){return 0.55+personAttributes(gp)[key]*0.
 export function seatAttribute(seat){
  const id=String(seat?.id||'').toLowerCase(),preferred=seat?.preferredTraits||[];
  if(/science|research|space|education|scholar/.test(id))return 'education';
- if(/war|militar|defen|logistic|command|admiral/.test(id))return 'military';
+ if(['navy','air','strategic','orbital'].includes(id))return 'military';
+ if(/^war$|warlord|militar|defen|logistic|command|admiral/.test(id))return 'military';
  if(/faith|relig|clerg|priest|temple|spirit/.test(id))return 'faith';
  if(preferred.length&&preferred.every(t=>['scholar','philosopher','visionary','engineer'].includes(t)))return 'education';
  if(preferred.length&&preferred.every(t=>['cleric','zealot'].includes(t)))return 'faith';

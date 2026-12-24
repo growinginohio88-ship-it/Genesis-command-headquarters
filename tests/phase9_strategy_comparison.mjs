@@ -187,7 +187,7 @@ async function campaign(cfg,plan){
   if(now.civilizations[id]?.alive)cumulativeRP+=researchPointsPerTurn(now,id,realmYield(now,id));
   if(now.civilizations[id]?.exile)exileTurns++;
   if(Object.values(now.territories).some(t=>t.owner===id&&t.fieldWorks?.trenches))trenchedTurns++;
-  assert.equal(Object.keys(now.territories).length,807);
+  assert.equal(Object.keys(now.territories).length,814);
   for(const t of Object.values(now.territories))assert.ok(!t.owner||now.civilizations[t.owner]);
   for(const [cid,res] of Object.entries(now.resources||{}))for(const [k,v] of Object.entries(res||{}))if(typeof v==='number')assert.ok(Number.isFinite(v),cid+' '+k);
   if(turn%20===0||turn===turns){

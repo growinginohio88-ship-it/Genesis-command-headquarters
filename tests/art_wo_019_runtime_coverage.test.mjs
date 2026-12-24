@@ -54,18 +54,18 @@ test('six foundational peoples map all eight eras and three city tiers to exact 
   assert.equal(checked, 240);
 });
 
-test('four remaining WO-020 RE-HOME cards are byte-identical copies of their original archetype art', () => {
-  const pairs = [
-    ['units/biplane.webp', 'cards/units/biplane_fighter.webp'],
-    ['units/paratroopers.webp', 'cards/units/paratroopers_i.webp'],
-    ['ships/submarine.webp', 'cards/ships/nuclear_sub.webp'],
-    ['units/drop_pod.webp', 'cards/units/orbital_drop_support.webp'],
-  ];
-  for (const [source, target] of pairs) {
-    const sourceBytes = readFileSync(`honor-of-empires/web/src/assets/${source}`);
-    const targetBytes = readFileSync(`honor-of-empires/web/src/assets/${target}`);
-    assert.deepEqual(targetBytes, sourceBytes, `${target} must be an exact re-home of ${source}`);
+// WO-020 first copied archetype art into these cards; Phase 10.2 then painted two of them, and the old sources were
+// retired. What matters now is that each card is a real picture and none is shared with another unit.
+test('the four WO-020 RE-HOME cards are valid WebP pictures of their own', () => {
+  const cards = ['units/biplane_fighter', 'units/paratroopers_i', 'ships/nuclear_sub', 'units/orbital_drop_support'];
+  const seen = new Set();
+  for (const card of cards) {
+    const bytes = readFileSync(`honor-of-empires/web/src/assets/cards/${card}.webp`);
+    assert.equal(bytes.toString('latin1', 0, 4) + bytes.toString('latin1', 8, 12), 'RIFFWEBP', `${card} must be a WebP`);
+    assert.ok(bytes.length > 4000, `${card} must hold a picture`);
+    seen.add(bytes.toString('base64', 0, 3000));
   }
+  assert.equal(seen.size, cards.length, 'each card has its own picture');
 });
 
 test('all 300 per-people runtime sprites have explicit resolver references', () => {

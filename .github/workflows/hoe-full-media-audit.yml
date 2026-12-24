@@ -1,0 +1,102 @@
+name: HoE isolated full media audit
+on:
+  push:
+    branches: [hoe/alpha11-full-media-audit]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare audit tools
+        run: |
+          python -m pip install Pillow==11.3.0
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+      - name: Prepare exact Android staging inventory
+        run: node honor-of-empires/native/tools/prepare_www.mjs
+      - name: Inventory all media and compare visual and audio content
+        run: python honor-of-empires/native/tools/full_media_audit.py
+      - name: Check representative production art routes
+        if: always()
+        run: |
+          mkdir -p media-audit-evidence
+          set -o pipefail
+          node --experimental-default-type=module --test tests/alpha11_art_audit.test.mjs tests/phase101_art.test.mjs tests/art_building_card_coverage.test.mjs tests/art_wo025_building_card_identity.test.mjs tests/alpha_closeout_media.test.mjs tests/art_wo_009_010_resolver.test.mjs tests/art_wo_019_020_021c_resolvers.test.mjs tests/art_wo_020_rehome.test.mjs | tee media-audit-evidence/route-tests.txt
+      - name: Trace actual game artwork choices against approved manifests
+        if: always()
+        run: |
+          mkdir -p media-audit-evidence
+          node --experimental-default-type=module --input-type=module <<'JS'
+          import {existsSync,writeFileSync} from 'node:fs';
+          import {BUILDINGS,UNIT_BY_ID,TECH_BY_ID} from './honor-of-empires/web/src/data/rules.js';
+          import {unitCardArt,shipCardArt,buildingCardArt,techSquareArt,cityBannerArt,portraitArt,peoplePreviewImages,eraBannerArt} from './honor-of-empires/web/src/ui/art.js';
+          import {WO020_UNIT_CARD_IDS,WO020_SHIP_CARD_IDS} from './honor-of-empires/web/src/ui/unit_card_manifest.js';
+          import {TECH_ICON_PATH_BY_ID} from './honor-of-empires/web/src/data/art_asset_paths.js';
+          import {assetFor,cues,sfxUrl} from './honor-of-empires/web/src/lab/bc06_assets.js';
+          import {combatBackground} from './honor-of-empires/web/src/ui/tactical_visual.js';
+          const root='honor-of-empires/web/';
+          const staged='honor-of-empires/native/www/';
+          const eras=['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'];
+          const cultures=['andean','arctic','austronesian_pacific','circumpolar','coastal','desert','east_asian','european','first_nations','greco_roman','mesoamerican','middle_eastern','mountain','nordic','plains','slavic','south_asian','steppe','sub_saharan','woodland'];
+          const routes=[],mismatches=[],missing=[];
+          function record(kind,id,actual,expected=null,context=''){
+            if(typeof actual!=='string'||!actual.startsWith('./src/assets/')) throw Error('Invalid asset route '+kind+' '+id+' '+actual);
+            const relative=actual.slice(2);
+            const row={kind,id,context,actual,expected,source_exists:existsSync(root+relative),staged_exists:existsSync(staged+relative)};
+            routes.push(row);
+            if(expected&&actual!==expected)mismatches.push(row);
+            if(!row.source_exists||!row.staged_exists)missing.push(row);
+          }
+          for(const u of Object.values(UNIT_BY_ID)){
+            const dir=WO020_SHIP_CARD_IDS.has(u.id)?'ships':WO020_UNIT_CARD_IDS.has(u.id)?'units':null;
+            const expected=dir?'./src/assets/cards/'+dir+'/'+u.id+'.webp':null;
+            record('unit-card',u.id,unitCardArt(u,null),expected);
+            if(u.naval)record('direct-naval-card',u.id,shipCardArt(u),unitCardArt(u,null),'compare naval helper against recruitment card');
+            const era=TECH_BY_ID[u.requires]?.era||u.era||'ancient',domain=u.naval?'naval':u.air?'air':'land';
+            for(const role of ['line','ranged','armor','artillery','cavalry','support','ship','air','bomber'])record('battle-miniature',u.id,assetFor(domain,era,role,u.id),null,era+'/'+domain+'/'+role);
+          }
+          for(const b of BUILDINGS)record('building-card',b.id,buildingCardArt(b));
+          for(const t of Object.values(TECH_BY_ID)){
+            const key=String(t.tierOf||t.iconOf||t.id||'').toLowerCase();
+            const direct=TECH_ICON_PATH_BY_ID[t.id];
+            const parent=TECH_ICON_PATH_BY_ID[key];
+            const expected=direct|| (parent?parent.slice(0,parent.lastIndexOf('/')+1)+'HOE_ICON_TECH_'+t.id.toUpperCase()+'_01.webp':null);
+            if(!expected)throw Error('Missing technology icon contract: '+t.id);
+            record('technology',t.id,techSquareArt(t),'./src/assets/'+expected);
+          }
+          for(const era of eras){
+            record('era-banner',era,eraBannerArt(era));
+            for(const culture of cultures)for(const coastal of [false,true]){
+              const id=era+'_'+culture+'_'+(coastal?'coastal':'inland');
+              record('city-banner',id,cityBannerArt({}, {coastal},era,culture),'./src/assets/city_banners/'+id+'.webp');
+            }
+            for(const domain of ['land','naval','air','orbital','siege','trench']){
+              for(const terrain of ['plains','forest','desert','arctic','coastal','mountains'])
+                record('battle-background',era+'/'+domain+'/'+terrain,combatBackground(domain,era,terrain));
+              for(const [at,id] of cues(domain,era,true))record('sound-effect',id,sfxUrl(id),null,era+'/'+domain+'/'+at);
+            }
+          }
+          for(const people of ['Woodland','Mountain','Plains','Coastal','Desert','Arctic'])
+            for(const p of peoplePreviewImages(people))record('people-preview',people,p);
+          const report={routes:routes.length,manifest_or_helper_disagreements:mismatches,missing,selected:[...new Set(routes.map(r=>r.actual))].sort(),note:'Manifest disagreements are precedence review candidates; intentional overrides may be newer or approved. Resolver execution is not full device screenshot proof.'};
+          writeFileSync('media-audit-evidence/live-art-routes.json',JSON.stringify({...report,details:routes},null,2)+'\n');
+          console.log(JSON.stringify({...report,selected:report.selected.length},null,2));
+          if(missing.length||mismatches.length)process.exitCode=1;
+          JS
+      - name: Upload complete evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HoE-full-media-audit
+          path: media-audit-evidence/
+          if-no-files-found: error

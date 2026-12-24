@@ -7,25 +7,33 @@ import { pickAiArchetype, AI_ARCHETYPES } from '../data/ai_profiles.js';
 /** Static map index, world generation and the initial CampaignState. */
 import { REGION_FOLK, FAITH_BY_ID, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { GOVERNMENT_CATALOG, ROSTER_GOVERNMENT_OVERRIDES } from '../data/registry.js';
-import { TERRITORIES } from '../data/map_data.js';
+import { TERRITORIES } from '../data/active_map.js';
 import { ROSTER } from '../data/roster.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
 import { DATED_CROSSWALK } from '../data/dated_crosswalk.js';
+import { HISTORICAL_ERAS, PERIOD_NAMES } from '../data/historical_realms.js';
+import { PRESENT_DAY } from '../data/real_powers.js';
+import { openRealPowers } from './real_powers.js';
+import { historicalGovernment } from '../data/historical_governments.js';
 import { ROSTER_HOMELANDS } from '../data/roster_homelands.js';
 import { historicalProfileFor } from '../data/historical_scenarios.js';
 import { ERA_START_PROFILES } from '../data/era_start_profiles.js';
 import { STRATEGIC } from '../data/resources.js';
-import { TERRITORY_ZONES } from '../data/sea_zones.js';
+import { TERRITORY_ZONES } from '../data/active_map.js';
+import { CANALS } from '../data/canals.js';
 import { cultureFor, CULTURE_BY_ID } from '../data/cultures.js';
 import { AI_DENSITY, STARTING_STOCKS, CITY_LEVELS, PEOPLES, DIFFICULTY, START_YEAR, ERAS, TECH_BY_ID, UNIT_BY_ID, GOVERNMENTS, BUILDING_BY_ID, completedBuildingList, buildingSlotCount } from '../data/rules.js';
-import { createRng, fromSigned, hashString } from './util.js';
+import { createRng, fromSigned, hashString, pairKey, round1 } from './util.js';
 import { createCampaignState } from '../core/game_core_shell.js';
+import { legacyScores } from './legacy_score.js';
+import { capacity } from './effects.js';
+import { openingTechs, learningShare, weighPopulations, applyHistoricalOpening, fillManpower } from './historical_opening.js';
 
 /* ---------- static map index (never stored in CampaignState) ---------- */
 export const MAP = (() => {
   const byId = new Map();
   for (const t of TERRITORIES) {
-    const lon = t.lx / 5 - 180, lat = 90 - t.ly / 5;
+    const lon = t.lon ?? t.lx / 5 - 180, lat = t.lat ?? 90 - t.ly / 5;
     // coastal = touches a sea zone (Gemini Order 3 zones, links re-derived from map v3 geometry)
     byId.set(t.id, { ...t, coastal: (TERRITORY_ZONES[t.id] || []).length > 0, lon, lat, cultureId: cultureFor(lon, lat).id });
   }
@@ -99,6 +107,7 @@ function rgbHexToHsl(hex) {
 }
 
 export function nationGovernment(nation, eraId) {
+  if (nation?.government && GOVERNMENTS.some(g => g.id === nation.government && (!g.eras || g.eras.includes(eraId)))) return nation.government;
   if (!nation?.gov) return null;
   const rosterId = nation.rosterId || nation.id;
   const governmentId = ROSTER_GOVERNMENT_OVERRIDES[rosterId] || nation.gov;
@@ -168,6 +177,7 @@ export function historicalNationAnchor(nation) {
  * Deterministic for a given seed and settings.
  */
 export function generateWorld({ seed, aiDensity = 'Medium', difficulty = 'Classic', startEra = 'ancient', selectedNationId = null, aiMix = 'Random', nationSize = null, placement = null, people = null, homelandId = null, deferHomeland = false }) {
+  if (placement==='Realistic' && HISTORICAL_ERAS[startEra]) return generateHistoricalWorld({seed,difficulty,startEra,selectedNationId,aiMix});
   if (placement==='Dated') return generateDatedWorld({seed,difficulty,startEra,selectedNationId,aiMix});
   if (nationSize || placement) return generateConfiguredWorld({seed,aiDensity,difficulty,startEra,selectedNationId,aiMix,nationSize:nationSize||(startEra==='ancient'?'Single':'Multiple'),placement:placement||'Historical',people,homelandId,deferHomeland});
   const rng = createRng(hashString(`world:${seed}`));
@@ -327,6 +337,91 @@ export function generateDatedWorld({seed,difficulty,startEra,selectedNationId,ai
   return {civs,owners,playerTerritories:[...reserved],eligible:[selected.capitalId],generation:{placement:'Dated',year:selected.year,actualAiTerritories:owners.size,sourceAssigned:DATED_CROSSWALK[startEra].assigned}};
 }
 
+/* ---------- historical realms: true borders for every later-era start ---------- */
+const COUNTRY_LAND = (() => { const m = new Map(); for (const id of MAP.ids) { const c = terr(id).country; if (!m.has(c)) m.set(c, []); m.get(c).push(id); } return m; })();
+function landOf(expression) {
+  const land = new Set();
+  for (const token of expression.split('|')) {
+    const remove = token[0] === '-', key = remove ? token.slice(1) : token;
+    for (const id of MAP.byId.has(key) ? [key] : COUNTRY_LAND.get(key) || []) remove ? land.delete(id) : land.add(id);
+  }
+  return [...land];
+}
+const slug = (s) => s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+/** The main warship of an age, where the strongest one known is a special vessel (a bomb ketch only shells towns). */
+const LINE_SHIPS = { renaissance: ['galleon'], industrial: ['ironclad', 'ship_of_the_line'] };
+const PERIOD_GOVERNMENT = { bronze: 'GOV_CHIEFDOM', iron: 'GOV_CHIEFDOM', medieval: 'GOV_FEUDAL', renaissance: 'GOV_ABSOLUTE', industrial: 'GOV_CONST_MONARCHY', modern: 'GOV_DEMO_REPUBLIC', future: 'GOV_DEMO_REPUBLIC' };
+const historicalCache = new Map();
+/** Every nation that can be played at an era's historical start: the approved roster plus the other states of that date. */
+export function historicalRealms(era) {
+  if (historicalCache.has(era)) return historicalCache.get(era);
+  const source = HISTORICAL_ERAS[era]; if (!source) return [];
+  const entries = source.realms.map(r => ({ ...r, territories: landOf(r.land) }));
+  if (source.everyCountry) {
+    // the modern map leaves nobody out: every country not named in the data is still its own nation
+    const taken = new Set(entries.filter(r => !r.alt).flatMap(r => r.territories));
+    for (const [country, ids] of COUNTRY_LAND) {
+      const land = ids.filter(id => !taken.has(id)); if (!land.length) continue;
+      entries.push({ name: country, cap: land.slice().sort((a, b) => terr(b).pop - terr(a).pop || a.localeCompare(b))[0], territories: land, power: 1 });
+    }
+  }
+  const list = entries.map(r => {
+    const base = r.roster ? ROSTER.find(n => n.id === r.roster) : null;
+    if (r.roster && !base) throw new Error(`Unknown roster nation in historical realms: ${r.roster}`);
+    const name = r.as || PERIOD_NAMES[r.roster] || base?.name || r.name, t = terr(r.cap);
+    const color = r.color || base?.color || realmColor(era + ':' + name), id = base?.id || `realm_${era}_${slug(name)}`;
+    return {
+      ...(base || { flag: '', gov: null, greatPeople: [], uniqueUnit: null, cultureGroup: 'State of the period', trigger: '' }),
+      id, name, era, historical: true, matchedRosterId: base?.id || null,
+      people: r.people || base?.people || peopleOfLand(t), terrain: base?.terrain || 'TERRAIN_' + t.terrain.toUpperCase(), color, gov: base?.gov || r.gov || PERIOD_GOVERNMENT[era], government: r.alt ? null : r.rule || historicalGovernment(era, id, name),
+      territories: r.territories, capitalId: r.cap, capitalName: r.city || null, power: r.power, popMult: r.pop || 1,
+      overlordId: r.of || null, otherCentury: !!r.alt, year: source.year, yearLabel: source.label,
+    };
+  });
+  weighPopulations(era, list); // real numbers of people, so far as the land can feed them
+  historicalCache.set(era, list); return list;
+}
+/** Muted, clearly different map colours for states that have no roster colour. */
+function realmColor(key) {
+  const h = hashString('realm:' + key) >>> 0, hue = h % 360, s = 34 + (h >>> 9) % 26, l = 36 + (h >>> 15) % 20;
+  const f = n => { const k = (n + hue / 30) % 12, a = s / 100 * Math.min(l / 100, 1 - l / 100); return Math.round(255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+/** The year an age opens on; the Modern Age can also open on the present day (settings.startYear). */
+export function historicalStartYear(era, startYear = null) { return era === PRESENT_DAY.era && Number(startYear) === PRESENT_DAY.year ? PRESENT_DAY.year : HISTORICAL_ERAS[era]?.year ?? null; }
+function applyHistoricalIdentity(c, n, era) {
+  if (n.matchedRosterId) applyRosterIdentity(c, n, era);
+  else {
+    const color = rgbHexToHsl(n.color); if (color) c.color = color;
+    c.government = nationGovernment(n, era); c.proceduralRealm = true;
+  }
+  c.displayName = n.name; c.historicalRealmId = n.id;
+}
+/**
+ * The world as it stood. The chosen nation always receives its full historical land; a nation from another century
+ * is laid over the map of the age, and any state it covers keeps what is left, or is gone if its heartland is taken.
+ */
+export function generateHistoricalWorld({ seed, difficulty, startEra, selectedNationId, aiMix }) {
+  const all = historicalRealms(startEra), selected = all.find(n => n.id === selectedNationId);
+  if (!selected) throw Error('Choose a nation of this era');
+  const owners = new Map(), civs = {}, realms = new Map(), rng = createRng(hashString('historical-world:' + seed));
+  const reserved = new Set(selected.territories);
+  for (const n of all) {
+    if (n === selected || n.otherCentury) continue;
+    const land = n.territories.filter(id => !reserved.has(id));
+    if (!land.length || (!land.includes(n.capitalId) && land.length < n.territories.length * 0.4)) continue;
+    const capitalId = land.includes(n.capitalId) ? n.capitalId : land.slice().sort((a, b) => terr(b).pop - terr(a).pop || a.localeCompare(b))[0];
+    const id = 'civ-ai-' + String(Object.keys(civs).length + 1).padStart(3, '0'), t = terr(capitalId);
+    const c = makeCiv({ id, displayName: n.name, cultureId: t.cultureId, people: n.people, hue: 0, rng, difficulty });
+    applyHistoricalIdentity(c, n, startEra);
+    c.capitalId = capitalId; c.aiArchetype = pickAiArchetype(aiMix, rng, n);
+    c.ai.aggression = Math.max(.12, Math.min(.98, c.ai.aggression * (AI_ARCHETYPES[c.aiArchetype]?.warMult ?? 1)));
+    civs[id] = c; realms.set(id, capitalId === n.capitalId ? n : { ...n, capitalName: null });
+    for (const tid of land) owners.set(tid, id);
+  }
+  return { civs, owners, realms, playerTerritories: [...reserved], eligible: [selected.capitalId], generation: { placement: 'Realistic', year: selected.year, actualAiTerritories: owners.size } };
+}
+
 // Explicit new-game controls. Legacy callers retain the original generator.
 export function generateConfiguredWorld({seed,aiDensity,difficulty,startEra,selectedNationId,aiMix,nationSize,placement,people,homelandId=null,deferHomeland=false}){
   if(!['Single','Multiple','Historical'].includes(nationSize))throw Error('Unknown starting nation size');
@@ -482,11 +577,12 @@ const ERA_START_UNITS = {
   iron: { legionaries: 1, horse_archers: 1, catapult: 1 },
   medieval: { men_at_arms: 1, longbowmen: 1, knights: 1, trebuchet: 1 },
   renaissance: { musketeers: 1, cuirassiers: 1, field_artillery: 1 },
-  industrial: { rifle_division: 1, armored_division: 1, artillery_corps: 1 },
-  modern: { motorised_infantry: 1, main_battle_tank: 1, fighter_wing: 1, artillery_corps: 1 },
+  industrial: { rifle_division: 1, cavalry_division: 1, artillery_corps: 1 },
+  modern: { motorised_infantry: 1, main_battle_tank: 1, jet_fighter: 1, artillery_corps: 1 },
   future: { powered_armour: 1, hover_tank: 1, assault_walker: 1, starfighter_wing: 1, plasma_artillery: 1 },
 };
-export function eraStartConfig(startEra) {
+/** What a start in this era begins with. A historical start also knows what its own year knew (`opening`). */
+export function eraStartConfig(startEra, { historical = false, startYear = null } = {}) {
   const era = ERAS.find(e => e.id === startEra) ?? ERAS[0];
   const index = era.index ?? 0;
   const known = new Set(['pottery']);
@@ -500,8 +596,9 @@ export function eraStartConfig(startEra) {
     const id = inherited[group.id] || group.options[0].id;
     if (group.requires.every(req => known.has(req))) known.add(id);
   }
-  // Starting-era systems are assumed established; the era's breakthrough and repeatable research remain researchable.
-  for (const system of era.systems ?? []) if (system.tech && TECH_BY_ID[system.tech] && !TECH_BY_ID[system.tech].repeatable && !TECH_BY_ID[system.tech].locked) known.add(system.tech);
+  // Starting-era systems are assumed established, except those the age itself brings (trenches, fronts, total war):
+  // they open only when researched. The era's breakthrough and repeatable research remain researchable too.
+  for (const system of era.systems ?? []) if (system.tech && !system.arrives && TECH_BY_ID[system.tech] && !TECH_BY_ID[system.tech].repeatable && !TECH_BY_ID[system.tech].locked) known.add(system.tech);
   const units = ERA_START_UNITS[era.id] ?? {};
   for (const id of Object.keys(units)) {
     const unit = UNIT_BY_ID[id];
@@ -520,24 +617,37 @@ export function eraStartConfig(startEra) {
       known.add(id);
       visiting.delete(id);
     };
+    for (const id of profile.techs ?? []) add(id);
     for (const id of [...profile.capital,...profile.regional]) add(BUILDING_BY_ID[id]?.requires);
     add(UNIT_BY_ID[profile.garrison]?.requires);
     for (const id of [...known]) add(id);
   }
-  return { era, index, known: [...known], units, profile };
+  const base = [...known], year = historical ? historicalStartYear(era.id, startYear) : null;
+  const opening = year != null ? openingTechs(era.id, year, base) : [];
+  return { era, index, known: [...base, ...opening.filter(id => !known.has(id))], base, opening, units, profile };
 }
 
 export function createInitialState({ seed, settings, playerName, people, homelandId, world }) {
   const state = createCampaignState({ campaignId: `campaign-${seed}`, rngState: String(hashString(`turns:${seed}`)), playerCivilizationId: 'civ-player' });
-  const start = eraStartConfig(settings.startEra ?? 'ancient');
+  const start = eraStartConfig(settings.startEra ?? 'ancient', { historical: settings.placement === 'Realistic', startYear: settings.startYear });
   const custom = settings.customStartingTechs == null ? null : validateStartingTechs(start.era.id,start.known,TECH_BY_ID,settings.customStartingTechs);
   if(custom && !custom.ok) throw Error(custom.reason);
-  const startingKnown = civ => custom && civ.isPlayer ? custom.known : start.known;
+  const learned = new Map();
+  const startingKnown = civ => {
+    if (custom && civ.isPlayer) return custom.known;
+    if (!start.opening.length) return start.known;
+    const share = learningShare(civ, start.era.id);
+    if (!learned.has(share)) learned.set(share, [...new Set([...start.base, ...start.opening.slice(0, Math.round(start.opening.length * share))])]);
+    return learned.get(share);
+  };
   const unitUnlocked = (civ,id) => !!UNIT_BY_ID[id] && (!UNIT_BY_ID[id].requires || startingKnown(civ).includes(UNIT_BY_ID[id].requires));
   const startingGarrison = civ => !custom || !civ.isPlayer || unitUnlocked(civ,start.profile?.garrison) ? start.profile?.garrison : Object.entries(UNIT_BY_ID).filter(([id,u])=>!u.naval&&!u.air&&!u.levy&&u.role==='inf'&&unitUnlocked(civ,id)).sort((a,b)=>(b[1].defense||0)-(a[1].defense||0)||a[0].localeCompare(b[0]))[0]?.[0] || 'warriors';
-  const startYear = start.era.startYear ?? START_YEAR;
+  const historical = settings.placement === 'Realistic' ? historicalRealms(start.era.id) : [];
+  const startYear = (historical.length ? historicalStartYear(start.era.id, settings.startYear) : null) ?? start.era.startYear ?? START_YEAR;
   const cal = fromSigned(startYear);
   state.calendar = { ...cal, eraId: start.era.id };
+  // A later start already knows part of its era; the calendar counts from here instead of leaping ahead on turn one.
+  if (start.index > 0) state.calendarOrigin = { eraId: start.era.id, year: startYear, progress: null };
   state.meta.createdAt = new Date().toISOString();
   state.meta.settings = { ...settings, startEra: start.era.id };
   state.settings = { ...settings, startEra: start.era.id };
@@ -549,14 +659,15 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   const pTerr = terr(homelandId);
   if (!pTerr) throw new Error(`Unknown homeland ${homelandId}`);
   if (owners.has(homelandId)) throw new Error('That territory is already settled.');
-  const selectedRosterNation = settings.selectedNationId ? (settings.placement==='Dated'?datedScenarioNations(start.era.id):ROSTER).find(n => n.id === settings.selectedNationId) : null;
+  const selectedRosterNation = settings.selectedNationId ? (historical.length?historical:settings.placement==='Dated'?datedScenarioNations(start.era.id):ROSTER).find(n => n.id === settings.selectedNationId) : null;
   if (settings.selectedNationId && !selectedRosterNation) throw new Error(`Unknown selected nation: ${settings.selectedNationId}`);
   if (selectedRosterNation && selectedRosterNation.era !== start.era.id) {
     throw new Error(`Selected nation ${selectedRosterNation.name} does not belong to the selected start era (${start.era.id}).`);
   }
   const playerColor = selectedRosterNation ? rgbHexToHsl(selectedRosterNation.color) : null;
   const player = makeCiv({ id: 'civ-player', displayName: (playerName || 'Your Nation').slice(0, 48), cultureId: `player`, hue: playerColor?.h ?? 214, sat: playerColor?.s ?? 70, light: playerColor?.l ?? 48, isPlayer: true, people, rng });
-  if (selectedRosterNation?.dated) { applyDatedIdentity(player,selectedRosterNation,start.era.id); player.displayName=(playerName||selectedRosterNation.name).slice(0,48); }
+  if (selectedRosterNation?.historical) { applyHistoricalIdentity(player,selectedRosterNation,start.era.id); player.displayName=(playerName||selectedRosterNation.name).slice(0,48); }
+  else if (selectedRosterNation?.dated) { applyDatedIdentity(player,selectedRosterNation,start.era.id); player.displayName=(playerName||selectedRosterNation.name).slice(0,48); }
   else if (selectedRosterNation) applyRosterIdentity(player, selectedRosterNation, start.era.id);
   if (settings.customColorHex && /^#[0-9a-fA-F]{6}$/.test(settings.customColorHex)) {
     const cc = rgbHexToHsl(settings.customColorHex);
@@ -570,7 +681,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   player.capitalId = homelandId;
   player.eraId = start.era.id;
   state.civilizations[player.id] = player;
-  for (const c of Object.values(civs)) { const copy = structuredClone(c); copy.eraId = start.era.id; const rosterNation = copy.nationId ? ROSTER.find(n => n.id === copy.nationId) : ROSTER.find(n => n.era === start.era.id && n.name === copy.displayName); if (rosterNation && !copy.proceduralRealm) applyRosterIdentity(copy, rosterNation, start.era.id); state.civilizations[c.id] = copy; }
+  for (const c of Object.values(civs)) { const copy = structuredClone(c); copy.eraId = start.era.id; const rosterNation = copy.nationId ? ROSTER.find(n => n.id === copy.nationId) : ROSTER.find(n => n.era === start.era.id && n.name === copy.displayName); if (rosterNation && !copy.proceduralRealm) { const shown = copy.displayName; applyRosterIdentity(copy, rosterNation, start.era.id); copy.displayName = shown; const own = generated.realms?.get(c.id); if (own?.government) copy.government = nationGovernment(own, start.era.id); } state.civilizations[c.id] = copy; }
   owners.set(homelandId, player.id);
   // Build 2.4 (Bug #2): Grant later-era players up to 8 adjacent starting provinces so they begin as a peer state
   // Full density: AI nations begin with several provinces each, so the player begins as a small peer state too
@@ -578,6 +689,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   if (generated.playerTerritories) {
     if(!generated.playerTerritories.includes(homelandId))throw Error('Homeland is outside the reserved starting region');
     for(const id of generated.playerTerritories)if(!owners.has(id))owners.set(id,player.id);
+    if(start.index>0)player.foundingLands=generated.playerTerritories.length;
   } else if (start.index > 0) {
     const targetPlayerProvinces = start.index > 0 ? Math.min(8, 2 + start.index) : 4;
     const playerOwned = [homelandId];
@@ -607,11 +719,14 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   }
 
   const diff = DIFFICULTY[settings.difficulty] ?? DIFFICULTY.Classic;
+  // historical starts: each nation's weight at this date (population, treasury, cities, armies, fleets)
+  const realmOf = (civ) => civ.isPlayer ? (selectedRosterNation?.historical ? selectedRosterNation : null) : generated.realms?.get(civ.id) ?? null;
+  const wealth = (civ) => { const r = realmOf(civ); return r ? 0.55 + 0.35 * (r.power - 1) : 1; };
   for (const civ of Object.values(state.civilizations)) {
     const bonus = 1 + (civ.isPlayer ? diff.playerBonusPct : diff.aiBonusPct) / 100;
     const resMult = settings.startingResources === 'Sandbox' ? 3.5 : settings.startingResources === 'Abundant' ? 1.5 : settings.startingResources === 'Modest' ? 0.75 : 1;
     const eraStockMultiplier = (1 + start.index * 0.55) * (civ.isPlayer ? resMult : 1);
-    const hProf = historicalProfileFor(start.era.id, civ.displayName);
+    const hProf = realmOf(civ) ? null : historicalProfileFor(start.era.id, civ.displayName);
     const hGold = hProf?.goldMult || 1;
     const eraGoldBuffer = start.index > 0 ? start.index * 350 : 0;
     const eraStoneBuffer = start.index > 0 ? start.index * 180 : 0;
@@ -622,6 +737,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
       ])),
       manpower: 2.5 * (1 + start.index * 0.35) * (hProf?.popMult || 1),
     };
+    if (realmOf(civ)) for (const k of Object.keys(state.resources[civ.id])) state.resources[civ.id][k] = k === 'manpower' ? round1(state.resources[civ.id][k] * wealth(civ)) : Math.round(state.resources[civ.id][k] * wealth(civ));
     // Initial reserves support established industry and equipment, without creating deposits
     // or removing the ongoing need for trade and resource extraction.
     if (start.profile) for (const [id,amount] of Object.entries(start.profile.stocks)) {
@@ -634,12 +750,18 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   if (PEOPLES[people]?.effects?.seafaring && !state.research[player.id].known.includes('sailing_coastal')) state.research[player.id].known.push('sailing_coastal');
   state.techTiers = TECH_TIERS_VERSION; // tech tiers are native to this game: no save migration
 
+  // a leading power has several great cities, not one: its most populous territories open a step further developed
+  const greatCities = new Set();
+  for (const civ of Object.values(state.civilizations)) {
+    const n = [0, 0, 1, 3, 7][(realmOf(civ)?.power ?? 1) - 1]; if (!n) continue;
+    MAP.ids.filter(id => owners.get(id) === civ.id && id !== civ.capitalId).sort((a, b) => terr(b).pop * terr(b).fertility - terr(a).pop * terr(a).fertility || a.localeCompare(b)).slice(0, n).forEach(id => greatCities.add(id));
+  }
   let armySeq = 1;
   for (const id of MAP.ids) {
     const t = terr(id);
     const owner = owners.get(id) ?? null;
     state.territories[id] = {
-      id, owner, pop: owner ? Math.round(t.pop * (historicalProfileFor(start.era.id, state.civilizations[owner]?.displayName)?.popMult || 1)) : t.pop, cultureId: owner ? cultureOfCiv(state.civilizations[owner], t) : t.cultureId,
+      id, owner, pop: owner ? Math.round(t.pop * (realmOf(state.civilizations[owner])?.popMult ?? historicalProfileFor(start.era.id, state.civilizations[owner]?.displayName)?.popMult ?? 1) * 10) / 10 : t.pop, cultureId: owner ? cultureOfCiv(state.civilizations[owner], t) : t.cultureId,
       faith: REGION_FOLK[t.cultureId] ?? 'REL_ANIMISM', // the old ways (Core Build 0.10)
       integration: 100, unsettledYears: owner ? 0 : 0, governorId: null, automation: owner ? !state.civilizations[owner].isPlayer : false,
       priorities: null, devastation: 0, roads: 0,
@@ -654,13 +776,14 @@ export function createInitialState({ seed, settings, playerName, people, homelan
           const minPop = CITY_LEVELS.find(l=>l.level===level)?.minPop ?? 0;
           state.territories[id].pop = Math.max(state.territories[id].pop,minPop);
         } else {
-          level = CITY_LEVELS.filter(l=>l.level<=profile.regionalLevel && l.minPop<=state.territories[id].pop && (!l.requires||known.includes(l.requires))).at(-1)?.level ?? 1;
+          if (greatCities.has(id)) state.territories[id].pop = Math.max(state.territories[id].pop, CITY_LEVELS.find(l=>l.level===Math.min(profile.capitalLevel,profile.regionalLevel+1))?.minPop ?? 0);
+          level = CITY_LEVELS.filter(l=>l.level<=Math.min(profile.capitalLevel,profile.regionalLevel+(greatCities.has(id)?1:0)) && l.minPop<=state.territories[id].pop && (!l.requires||known.includes(l.requires))).at(-1)?.level ?? 1;
         }
       }
       const cObj = createCity(state, id, level);
       if (profile) {
         const slots = CITY_LEVELS.find(l=>l.level===level)?.slots ?? 2;
-        const candidates = isCapital ? profile.capital : profile.regional;
+        const candidates = isCapital || greatCities.has(id) ? profile.capital : profile.regional;
         // Ports are waterfront infrastructure; build only where the map is coastal.
         for (const buildingId of [...new Set([...candidates,...(t.coastal?['harbor']:[])])]) {
           const building = BUILDING_BY_ID[buildingId];
@@ -673,6 +796,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
         cObj.foodStore = 40 + 10*(level-1);
         state.territories[id].roads = (isCapital || level>=2) ? (custom&&ownerCiv.isPlayer ? Math.min(profile.roads,known.includes('railways')?2:known.includes('the_wheel')?1:0) : profile.roads) : 0;
       }
+      if (isCapital && realmOf(ownerCiv)?.capitalName) cObj.name = realmOf(ownerCiv).capitalName;
       if (id === homelandId && settings.customCapitalName && settings.customCapitalName.trim()) {
         cObj.name = settings.customCapitalName.trim().slice(0, 40);
       }
@@ -688,6 +812,10 @@ export function createInitialState({ seed, settings, playerName, people, homelan
       (state.towns[id] ??= []).push({ site, level: Math.min(townLevelCap(state, id), 1 + Math.floor(start.index / 3)), focus, founded: 0, focusTurn: -99 });
     }
   }
+  // no land of a later start opens with more people than it can hold (small, crowded states)
+  if (start.index >= 1) for (const id of MAP.ids) { const t = state.territories[id]; if (t.owner) t.pop = Math.round(Math.min(t.pop, capacity(state, id)) * 10) / 10; }
+  // the map counts people by the size of a land: in the first age the frozen north opens nearly empty instead
+  if (start.index === 0) for (const id of MAP.ids) { const t = state.territories[id]; if (terr(id).terrain === 'arctic' && t.pop > 8) t.pop = Math.round(Math.max(8, t.pop * 0.25) * 10) / 10; }
   // starting forces
   for (const civ of Object.values(state.civilizations)) {
     const mine = MAP.ids.filter(id => state.territories[id].owner === civ.id);
@@ -703,13 +831,39 @@ export function createInitialState({ seed, settings, playerName, people, homelan
       }
       if (start.profile && UNIT_BY_ID[startingGarrison(civ)]) { const g=startingGarrison(civ); units[g]=(units[g]??0)+1; }
       state.armies[armyId] = { id: armyId, owner: civ.id, territoryId: cap, units, generalId: null, order: null, name: `${ordinal(1)} Army` };
+      const realm = realmOf(civ);
+      if (realm) {
+        // historical starts field forces in proportion to the nation's weight, stationed where its borders and people are
+        const more = realm.power - 1 + (realm.power >= 3 && mine.length >= 30 ? 1 : 0);
+        const exposed = (id) => terr(id).adj.some(n => state.territories[n].owner && state.territories[n].owner !== civ.id) ? 2 : 1;
+        const posts = mine.filter(id => id !== cap).sort((a, b) => exposed(b) * state.territories[b].pop - exposed(a) * state.territories[a].pop || a.localeCompare(b));
+        for (let k = 0; k < more; k++) { const id = `army-${String(armySeq++).padStart(4, '0')}`; state.armies[id] = { id, owner: civ.id, territoryId: posts[k % Math.max(1, posts.length)] ?? cap, units: { ...units }, generalId: null, order: null, name: `${ordinal(k + 2)} Army` }; }
+        const ports = mine.filter(id => state.cities[id].buildings.includes('harbor')).sort((a, b) => (b === cap) - (a === cap) || state.territories[b].pop - state.territories[a].pop || a.localeCompare(b));
+        const ship = (LINE_SHIPS[start.era.id] || []).find(id => unitUnlocked(civ, id)) || Object.entries(UNIT_BY_ID).filter(([id, u]) => u.naval && !u.dedicatedTransport && !u.elite && !u.uniqueTo && unitUnlocked(civ, id)).sort((a, b) => b[1].attack + b[1].defense - a[1].attack - a[1].defense || a[0].localeCompare(b[0]))[0]?.[0];
+        const fleets = ship && ports.length ? Math.max(0, realm.power - 2) + (realm.people === 'Coastal People' && realm.power >= 2 ? 1 : 0) : 0;
+        for (let k = 0; k < fleets; k++) { const id = `army-${String(armySeq++).padStart(4, '0')}`; state.armies[id] = { id, owner: civ.id, territoryId: ports[k % ports.length], units: { [ship]: Math.max(1, realm.power - 1) }, generalId: null, order: null, name: `${ordinal(k + 1)} Fleet` }; }
+      }
     }
   }
+  // dominions, client states and tributaries begin bound to the power they answered to
+  for (const civ of Object.values(state.civilizations)) {
+    const master = realmOf(civ)?.overlordId && Object.values(state.civilizations).find(c => realmOf(c)?.id === realmOf(civ).overlordId);
+    if (master) state.diplomacy[pairKey(civ.id, master.id)] = { status: 'alliance', opinion: 40, trade: true, since: 0, overlord: master.id };
+  }
+  for (const c of CANALS) if (startYear >= c.opened) ((state.canals ??= {}).open ??= {})[c.id] = { builderId: null, partnerId: null, turn: 0, year: c.opened, policy: 'open' };
+  if (historical.length) applyHistoricalOpening(state, start.era.id, startYear); else if (start.index > 0) fillManpower(state);
+  if (historical.length) armySeq = openRealPowers(state, startYear, { names: civ => realmOf(civ)?.name ?? civ.displayName, seq: armySeq, keepTech: custom ? player.id : null });
   state.meta.nextIds = { army: armySeq, gp: 1, civ: Object.keys(state.civilizations).length + 1, news: 1 };
   state.meta.lastCommittedTurn = 0;
   // R02: every playable nation begins with a useful handful of basic people and a pool of candidates to choose from
   withGreatPeopleIndex(state, () => { for (const id of Object.keys(state.civilizations)) seedStartingPeople(state, id, { assign: !state.civilizations[id].isPlayer }); });
-  pushNews(state, { kind: 'founding', text: `${player.displayName} is founded in ${pTerr.name}.`, civIds: [player.id], territoryId: homelandId, importance: 3 });
+  pushNews(state, { kind: 'founding', text: start.era.id === 'ancient' ? `${player.displayName} is founded in ${pTerr.name}.` : `${player.displayName} stands among the nations of the world, governed from ${(state.cities[homelandId]?.name || pTerr.name).replace(/\.$/, '')}.`, civIds: [player.id], territoryId: homelandId, importance: 3 });
+  // Legacy is shown from the first turn, and victory in a later-era start is measured from where each nation begins.
+  const held = {}; let inhabited = 0; for (const t of Object.values(state.territories)) if (t.owner) { inhabited++; held[t.owner] = (held[t.owner] || 0) + 1; }
+  for (const [id, r] of legacyScores(state)) {
+    const c = state.civilizations[id]; c.score = r.score;
+    if (start.era.id !== 'ancient') c.victoryStart = { land: Math.round((held[id] || 0) / Math.max(1, inhabited) * 1000) / 10, legacy: r.score };
+  }
   return state;
 }
 
@@ -718,7 +872,7 @@ export function cultureOfCiv(civ, t) { return civ.isPlayer ? 'player' : civ.cult
 export function createCity(state, territoryId, level = 1) {
   const t = terr(territoryId);
   state.cities[territoryId] = {
-    id: territoryId, territoryId, name: t.name, level, buildings: [], walls: 0, damage: 0, ruins: false,
+    id: territoryId, territoryId, name: t.seat ?? t.name, level, buildings: [], walls: 0, damage: 0, ruins: false,
     garrison: {}, foodStore: 40, siege: null,
   };
   state.production[territoryId] = { queue: [] };

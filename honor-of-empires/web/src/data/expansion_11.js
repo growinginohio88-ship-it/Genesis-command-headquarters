@@ -27,6 +27,9 @@ export const BUILDINGS_11 = [
   // fuel
   { id: 'fuel_depot', name: 'Fuel Depot', requires: 'combustion', free: true, cost: { stone: 60, gold: 120 }, years: 3, effects: { fuelCap: 60 }, text: 'Stores 60 more of every strategic resource. Takes no building slot.' },
   { id: 'synthetic_fuel_plant', name: 'Synthetic Fuel Plant', requires: 'applied_chemistry', cost: { stone: 120, gold: 250 }, years: 5, effects: { produce: { oil: 2 } }, fuel: { coal: 0.8 }, text: 'Turns coal into oil: +2 oil a turn for 0.8 coal.' },
+  // enough of these can fuel an army of any size without a drop of natural oil: they pay for it in coal (or helium-3), gold and city slots
+  { id: 'synthetic_oil_refinery', name: 'Synthetic Oil Refinery', requires: 'automation', replaces: 'synthetic_fuel_plant', standaloneUpgrade: true, cost: { stone: 300, gold: 1200, iron: 12 }, years: 7, effects: { produce: { oil: 8 } }, fuel: { coal: 3 }, upkeep: { gold: 5 }, text: 'Makes oil from coal on a great scale: +8 oil a turn for 3 coal and 5 gold/yr. Replaces a Synthetic Fuel Plant.' },
+  { id: 'air_fuel_refinery', name: 'Air-to-Fuel Refinery', requires: 'fusion_power', replaces: 'synthetic_oil_refinery', standaloneUpgrade: true, cost: { stone: 500, gold: 2600, iron: 20 }, years: 7, effects: { produce: { oil: 20 } }, fuel: { helium3: 0.3 }, upkeep: { gold: 14 }, text: 'Fusion power turns air and water into fuel: +20 oil a turn for 0.3 helium-3 and 14 gold/yr. No coal needed.' },
   { id: 'strategic_reserve', name: 'Strategic Reserve', requires: 'modern_logistics', free: true, cost: { stone: 150, gold: 300 }, years: 4, effects: { fuelCap: 200 }, text: 'Stores 200 more of every strategic resource. Takes no building slot.' },
   { id: 'breeder_reactor', name: 'Breeder Reactor', requires: 'nuclear_navy', cost: { stone: 200, gold: 500 }, years: 6, effects: { produce: { uranium: 1 }, gold: 1 }, text: 'Breeds new fuel: +1 uranium a turn; +1 gold/yr.' },
   { id: 'helium_refinery', name: 'Lunar Helium Refinery', requires: 'lunar_industry', cost: { stone: 200, gold: 600 }, years: 6, effects: { produce: { helium3: 2 } }, text: 'Processes lunar regolith: +2 helium-3 a turn.' },
@@ -96,8 +99,10 @@ export const GOVERNMENT_WE_11 = {
 export const LAW_WE_11 = { warrior_code: -10, standing_army: -10, mass_mobilisation: -10 };
 
 /** People represented by one unit of territory population, by the nation's era (agriculture, then industry,
- *  let the same land feed far more). Anchored on world population: ~15M in 4500 BC, ~2.3B in 1940. */
-export const POP_SCALE = { ancient: 1, bronze: 1.6, iron: 2.5, medieval: 5, renaissance: 8, industrial: 100, modern: 200, future: 300 };
-/** Share of the people that can be called to arms by default (laws and buildings raise it). Close to
- *  Hearts of Iron's volunteer-to-limited conscription range in the modern eras. */
-export const MOBILISABLE = { ancient: 0.06, bronze: 0.05, iron: 0.045, medieval: 0.035, renaissance: 0.03, industrial: 0.025, modern: 0.02, future: 0.02 };
+ *  let the same land feed far more). At a historical start each
+ *  land also carries how densely peopled it is (sim/historical_opening.js), so nations show their real numbers:
+ *  about 30M in all in 1500 BC, 170M in 200 BC, 375M in 1200, 490M in 1600, 1.2B in 1871 and 6B in 2000. */
+export const POP_SCALE = { ancient: 1, bronze: 5, iron: 18, medieval: 32, renaissance: 34, industrial: 100, modern: 200, future: 300 };
+/** Share of the people that can be called to arms by default (laws and buildings raise it). Farming realms could
+ *  spare very few: about one in two hundred. Industry and conscription raise it to one in forty. */
+export const MOBILISABLE = { ancient: 0.06, bronze: 0.016, iron: 0.00625, medieval: 0.00547, renaissance: 0.00706, industrial: 0.025, modern: 0.02, future: 0.02 };

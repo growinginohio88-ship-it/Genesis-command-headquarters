@@ -7,7 +7,7 @@ import { UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { MAP } from '../sim/world.js';
 import { navalRole } from '../sim/military_industry.js';
 import { assetFor } from '../lab/bc06_assets.js';
-import { ARMY_ATLAS_PATH, ARMY_ERAS, ARMY_CULTURES } from './army_formations.js';
+import { renderSortieField } from '../lab/battle_overhead.js';
 // Keep tactical diagrams independent from cinematic files and their asset routing.
 function legalFieldUnits(state, armies, naval = false) {
   const result = [];
@@ -26,20 +26,23 @@ const VARIANTS=new Set(['ancient_desert','bronze_desert','medieval_woodland','me
 const terrainKey=t=>({forest:'woodland',woods:'woodland',woodland:'woodland',mountains:'mountain',mountain:'mountain',hills:'mountain',desert:'desert',plains:'plains',grassland:'plains',steppe:'plains',tundra:'snow',arctic:'snow',snow:'snow',coastal:'coastal'}[String(t||'').toLowerCase()]);
 export function combatBackground(domain,era,terrain,port=false){
  era=canonEra(era);const t=terrainKey(terrain);
- let id=domain==='trench'?(era==='future'?'bg_trench_future':era==='modern'?'bg_trench_modern':'bg_trench_mud'):domain==='siege'?(era==='future'?'bg_siege_future':'bg_siege_approach'):domain==='naval'?(port?'bg_naval_harbor':t==='coastal'?'bg_naval_coastal':'bg_naval_open_sea'):domain==='air'?(ERA_ORDER.indexOf(era)>=6?'bg_air_modern':'bg_air_industrial'):domain==='orbital'?'bg_orbital_earth':VARIANTS.has(era+'_'+t)?'bg_land_'+era+'_'+t:t?'bg_terrain_'+t:'bg_land_'+era;
+ let id=domain==='trench'?(era==='future'?'bg_trench_future':era==='modern'?'bg_trench_modern':'bg_trench_mud'):domain==='siege'?(era==='future'?'bg_siege_future':'bg_siege_approach'):domain==='naval'?(port?'bg_naval_harbor':t==='coastal'?'bg_naval_coastal':'bg_naval_open_sea'):domain==='air'?(ERA_ORDER.indexOf(era)>=6?'bg_air_modern':'bg_air_industrial'):domain==='orbital'?'bg_orbital_earth':VARIANTS.has(era+'_'+t)?'bg_land_'+era+'_'+t:t&&t!=='plains'?'bg_terrain_'+t:'bg_land_'+era;
  return COMBAT_ART+'backgrounds/'+id+'.webp';
 }
 const image=(url,x,y,w,h,extra='')=>'<image href="'+url+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid meet" '+extra+'/>';
 const backdrop=(domain,era,t,port)=>'<image href="'+combatBackground(domain,era,t,port)+'" width="640" height="210" preserveAspectRatio="xMidYMid slice"/><rect width="640" height="210" fill="#15191d" opacity=".14"/>';
-const work=(id,x,y,w=80,h=60)=>image(COMBAT_ART+'fieldworks/'+id+'.webp',x,y,w,h);
+const work=(id,x,y,w=80,h=60)=>image(COMBAT_ART+'bc06/works/'+id+'.webp',x,y,w,h);
+const legacyWork=(id,x,y,w=80,h=60)=>image(COMBAT_ART+'fieldworks/'+id+'.webp',x,y,w,h);
 function effectsFrame(id,x,y,w=72,frame=2){
- const n=Math.max(0,Math.min(5,frame));return '<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+w+'" viewBox="'+(n%3*128)+' '+(Math.floor(n/3)*128)+' 128 128" overflow="hidden">'+image(COMBAT_ART+'effects/'+id+'.webp',0,0,384,256)+'</svg>';
+ const refreshed=new Set(['fx_arrow_impact','fx_naval_broadside','fx_water_column','fx_plasma_hit','fx_missile_hit']);
+ const n=Math.max(0,Math.min(5,frame));return '<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+w+'" viewBox="'+(n%3*128)+' '+(Math.floor(n/3)*128)+' 128 128" overflow="hidden">'+image(COMBAT_ART+(refreshed.has(id)?'bc06/effects/':'effects/')+id+'.webp',0,0,384,256)+'</svg>';
 }
-function fortifications(cue){
+function fortifications(cue,era){
  const level=Math.max(0,Math.min(3,Number(cue.trenches)||0));if(!level)return '';
- let out=work('fw_trench_straight',416,96,96,62)+work('fw_trench_end',491,127,72,55);
- if(level>=2)out+=work('fw_trench_reinforced',389,150,96,60)+work('fw_sandbag_wall',492,95,72,50);
- if(level>=3)out+=work('fw_bunker',525,150,80,60)+work('fw_barbed_wire',381,96,68,48);
+ const trench=era==='future'?'trench_future':era==='modern'?'trench_modern':'trench_zigzag';
+ let out=work(trench,416,96,96,62)+work(trench,491,127,72,55);
+ if(level>=2)out+=work('trench_revetment',389,150,96,60)+legacyWork('fw_sandbag_wall',492,95,72,50);
+ if(level>=3)out+=legacyWork('fw_bunker',525,150,80,60)+work('trench_wire',381,96,68,48);
  return out;
 }
 
@@ -72,22 +75,14 @@ function unitStyle(u,naval){
  if(/spear|pike|phalanx|hoplite/.test(id))return 'spear';return 'infantry';
 }
 const formation=(units,naval)=>[...new Set(units.map(u=>unitStyle(u,naval)))].slice(0,4);
-function infantryArt(unit,state,x,y,dir,color){
- const civ=state.civilizations?.[unit.owner],era=unit.era;
- const e=ARMY_ERAS.indexOf(era),c=ARMY_CULTURES.indexOf(civ?.cultureId);
- if(e<0||c<0)return '';
- return '<g transform="translate('+x+' '+y+') scale('+dir+' 1)"><ellipse cy="17" rx="25" ry="5" fill="#111a18" opacity=".35"/><svg x="-31" y="-42" width="62" height="62" viewBox="'+(e*112)+' '+(c*112)+' 112 112" overflow="hidden"><image href="'+ARMY_ATLAS_PATH+'" width="896" height="672"/></svg><path d="M-13 20H13" stroke="'+color+'" stroke-width="3" stroke-linecap="round"/></g>';
-}
 function fieldPiece(type,units,state,x,y,dir,color,naval){
  const actual=units.find(u=>unitStyle(u,naval)===type);
- if(!naval&&actual&&['infantry','rifle','spear'].includes(type)){
-  // Avoid illustrating guns in a pre-gunpowder unit, or vice versa.
-  const late=ARMY_ERAS.indexOf(actual.era)>=4;
-  if((late&&type==='rifle')||(!late&&['infantry','spear'].includes(type))){
-   const art=infantryArt(actual,state,x,y,dir,color);if(art)return art;
-  }
- }
- return shape(type,x,y,dir,color,naval?1.3:1.5);
+ if(!actual)return shape(type,x,y,dir,color,naval?1.3:1.5);
+ const d=UNIT_BY_ID[actual.id]||{};
+ const role=naval?'ship':type==='armor'||type==='walker'?'armor':type==='artillery'?'artillery':type==='cavalry'?'cavalry':type==='bow'||type==='rifle'?'ranged':'line';
+ const url=assetFor(naval?'naval':'land',actual.era,role,actual.id);
+ const size=naval?68:55;
+ return '<g transform="translate('+x+' '+y+') scale('+dir+' 1)"><svg x="'+(-size/2)+'" y="'+(-size/2)+'" width="'+size+'" height="'+size+'" viewBox="0 0 96 96" overflow="hidden"><image href="'+url+'" width="384" height="96"/></svg></g>';
 }
 const shot=(x,y,tx,ty,color,motion,delay,arc=false)=>{
  const path=arc?'M'+x+' '+y+' Q'+((x+tx)/2)+' '+(Math.min(y,ty)-45)+' '+tx+' '+ty:'M'+x+' '+y+' L'+tx+' '+ty;
@@ -113,7 +108,7 @@ export function renderTacticalVisual(state,engagement,attackers,defenders,motion
  const cue={...(engagement.visualCues||{}),trenches:trenchLevel};
  const aUnits=legalFieldUnits(state,attackers,naval),dUnits=legalFieldUnits(state,defenders,naval);
  const a=formation(aUnits,naval),d=formation(dUnits,naval);
- const colors=['#c5a66d','#b2c0c3'];const civs=state.civilizations||{};const eras=[civs[engagement.attackerId]?.eraId,civs[engagement.defenderId]?.eraId,...[...(attackers||[]),...(defenders||[])].map(a=>civs[a.owner]?.eraId)].filter(Boolean).map(canonEra);const era=eras.sort((a,b)=>ERA_ORDER.indexOf(b)-ERA_ORDER.indexOf(a))[0]||'ancient';const meta=engagement.territoryId?MAP.byId.get(engagement.territoryId):null;let content=terrain(domain,cue.trenches||0)+backdrop(domain,era,meta?.coastal?'coastal':meta?.terrain,!!(naval&&state.cities?.[engagement.territoryId]?.buildings?.some(b=>/harbor|shipyard|dockyard/.test(b))))+(!naval?fortifications(cue):'');
+ const colors=['#c5a66d','#b2c0c3'];const civs=state.civilizations||{};const eras=[civs[engagement.attackerId]?.eraId,civs[engagement.defenderId]?.eraId,...[...(attackers||[]),...(defenders||[])].map(a=>civs[a.owner]?.eraId)].filter(Boolean).map(canonEra);const era=eras.sort((a,b)=>ERA_ORDER.indexOf(b)-ERA_ORDER.indexOf(a))[0]||'ancient';const meta=engagement.territoryId?MAP.byId.get(engagement.territoryId):null;let content=terrain(domain,cue.trenches||0)+backdrop(domain,era,meta?.coastal?'coastal':meta?.terrain,!!(naval&&state.cities?.[engagement.territoryId]?.buildings?.some(b=>/harbor|shipyard|dockyard/.test(b))))+(!naval?fortifications(cue,era):'');
  // Render actual unit stacks rather than one symbol per unique weapon class.
  const displayed={1:[],'-1':[]};
  for(const [units,dir,color] of [[aUnits,1,colors[0]],[dUnits,-1,colors[1]]]){
@@ -133,8 +128,8 @@ export function renderTacticalVisual(state,engagement,attackers,defenders,motion
    if(total>limit)content+='<text x="'+(dir===1?18:622)+'" y="207" text-anchor="'+(dir===1?'start':'end')+'" fill="#fff" font-size="11">+'+(total-limit)+' reserve / additional stacks</text>';
  }
  if(a.length&&d.length){
-   if(naval)content+=effectsFrame('fx_ship_wake',170,150,58,3)+effectsFrame('fx_ship_wake',468,150,58,3)+(r.phase?effectsFrame('fx_naval_fire',308,98,56,1):'');
-   else if(r.phase){if(cue.energy)content+=effectsFrame('fx_energy_beam',285,94,70,2);else if(cue.artillery)content+=effectsFrame('fx_cannon_smoke',200,107,76,3)+effectsFrame('fx_ground_explosion',365,122,66,2);else if(a.includes('bow')||d.includes('bow'))content+=effectsFrame('fx_arrow_volley',287,92,70,2);else if(a.includes('rifle')||d.includes('rifle'))content+=effectsFrame('fx_muzzle_flash',213,116,56,1)+effectsFrame('fx_gun_smoke',354,112,65,3);else content+=effectsFrame('fx_melee_impact',289,130,54,1);}
+   if(naval)content+=effectsFrame('fx_ship_wake',170,150,58,3)+effectsFrame('fx_ship_wake',468,150,58,3)+(r.phase?effectsFrame('fx_naval_broadside',308,98,56,1)+((r.attackerLost||r.defenderLost)?effectsFrame('fx_water_column',335,130,58,2):''):'');
+   else if(r.phase){if(cue.energy)content+=effectsFrame('fx_energy_beam',285,94,70,2);else if(cue.artillery)content+=effectsFrame('fx_cannon_smoke',200,107,76,3)+effectsFrame('fx_ground_explosion',365,122,66,2);else if(a.includes('bow')||d.includes('bow'))content+=effectsFrame('fx_arrow_impact',287,92,70,2);else if(a.includes('rifle')||d.includes('rifle'))content+=effectsFrame('fx_muzzle_flash',213,116,56,1)+effectsFrame('fx_gun_smoke',354,112,65,3);else content+=effectsFrame('fx_melee_impact',289,130,54,1);}
    const ranged=new Set(['bow','rifle','artillery','armor','walker','warship']);
    const fire=(dir,color,delay)=>{
      const own=displayed[dir],enemy=displayed[-dir];
@@ -156,24 +151,7 @@ export function renderTacticalVisual(state,engagement,attackers,defenders,motion
  if(r.defenderAirPower>0)content+=flight(r.defenderUnmanned>0?'drone':'aircraft',-1,70,colors[1],motion);
  return wrap(content,domain);
 }
-export function renderDomainReportVisual(report,domain,motion=true){
- if(!['air','orbital'].includes(domain))return '';
- const era=domain==='orbital'?'future':([report.attackerEra,report.defenderEra,report.eraId].filter(Boolean).map(canonEra).sort((a,b)=>ERA_ORDER.indexOf(b)-ERA_ORDER.indexOf(a))[0]||'modern');
- let content=terrain(domain)+backdrop(domain,era),a=domain==='orbital'?'orbital':(report.attackerUnmannedPower>0||report.attackerUnmannedLost>0)?'drone':'aircraft',d=domain==='orbital'?'orbital':(report.defenderUnmannedPower>0||report.defenderUnmannedLost>0)?'drone':'aircraft';
- const orbital=domain==='orbital',colors=['#85c4f5','#f69b8d'];
- // One representative marker per recorded side, not an invented squadron count.
- const marker=(type,x,y,dir,color)=>{
-  const art=assetFor(domain,era,orbital?'orbital':'air',type==='drone'?'drone':orbital?'escort':'fighter');
-  return '<g transform="translate('+x+' '+y+')"><g>'+(motion?'<animateTransform attributeName="transform" type="translate" values="0 0;'+dir*(orbital?42:76)+' '+(dir>0?-18:18)+';0 0" dur="4s" repeatCount="1"/>':'')+'<ellipse rx="35" ry="24" fill="#132333" fill-opacity=".5" stroke="'+color+'" stroke-dasharray="4 4"/><g transform="scale('+dir+' 1)"><svg x="-32" y="-32" width="64" height="64" viewBox="0 0 96 96" overflow="hidden"><image href="'+art+'" width="384" height="96"/></svg></g><path d="M-22 25H22" stroke="'+color+'" stroke-width="3"/></g></g>';
- };
- if(orbital)content+='<ellipse cx="320" cy="115" rx="235" ry="68" fill="none" stroke="#9caee8" stroke-width="1.5" stroke-dasharray="8 9" opacity=".65"/><ellipse cx="320" cy="115" rx="175" ry="50" fill="none" stroke="#758dbb" opacity=".5"/>';
- else content+='<g stroke="#bdd7ec" fill="none" opacity=".45"><path d="M90 135Q245 38 350 83M550 70Q395 175 290 130" stroke-dasharray="6 6"/><circle cx="320" cy="108" r="54" stroke-dasharray="4 8"/></g>';
- if(orbital)content+='<g fill="#b8caff" font-size="10" font-family="monospace" opacity=".85"><text x="320" y="43" text-anchor="middle">ORBITAL TRACK</text><path d="M320 48V61M313 54H327" stroke="#a9b9ff" fill="none"/><text x="320" y="197" text-anchor="middle">FLEET CONTACT PLOT</text></g>';
- else content+='<g fill="#d1e1eb" font-size="10" font-family="system-ui" opacity=".85"><text x="320" y="43" text-anchor="middle">'+(era==='industrial'?'FLIGHT PLOT':'AIRSPACE PLOT')+'</text><path d="M320 52V67M312 59H328" stroke="#c2d5e2" fill="none"/><text x="320" y="197" text-anchor="middle">RECORDED SORTIE</text></g>';
- if(report.attackerPower>0)content+=marker(a,175,95,1,colors[0]);
- if(report.defenderPower>0)content+=marker(d,465,125,-1,colors[1]);
- if(report.attackerPower>0&&report.defenderPower>0){content+=shot(210,95,430,125,orbital?'#83e8ff':'#edc17a',motion,0,!orbital);content+=shot(430,125,210,95,'#a6d2ef',motion,.6,!orbital);}
- const losses=orbital?[report.attackerLossShare,report.defenderLossShare]:[report.attackerLost,report.defenderLost];
- for(const [i,x] of [[0,175],[1,465]]){const n=Number(losses[i])||0;if(n<=0)continue;const label=orbital?Math.round(n*100)+'% fleet loss share':'−'+Math.round(n).toLocaleString()+' aircraft';const fx=orbital?'fx_orbital_hull_hit':'fx_aircraft_hit';content+='<g transform="translate('+x+' '+(i?125:95)+')">'+(motion?'<g opacity="0"><animate attributeName="opacity" values="0;0;1;0" dur="3.5s" fill="freeze"/><svg x="-28" y="-28" width="56" height="56" viewBox="0 0 128 128" overflow="hidden"><image href="./src/assets/combat/bc06/effects/'+fx+'.webp" width="384" height="256"/></svg></g>':'')+'<rect x="-63" y="32" width="126" height="20" rx="3" fill="#241e28" opacity=".9"/><text x="0" y="46" text-anchor="middle" fill="'+colors[i]+'" font-size="12" font-weight="bold">'+safe(label)+'</text></g>';}
- return wrap(content,domain);
+/** Air and orbital battles use the same battlefield as every other battle screen. */
+export function renderDomainReportVisual(report,domain,motion=true,options={}){
+ return ['air','orbital'].includes(domain)?renderSortieField(report,domain,{...options,animate:motion}):'';
 }

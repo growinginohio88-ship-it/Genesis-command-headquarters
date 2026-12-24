@@ -3,7 +3,7 @@
  * Tech-Driven Army Capacity, 5-Stage Visual Army Size, & Unified War Stats.
  */
 import { TRAIT_BY_ID } from '../data/cultures.js';
-import { UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
+import { FRONT, UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { isDroneUnit } from './warfare_24.js';
 
 /** Max Junior Commander slots unlocked by technology:
@@ -58,7 +58,7 @@ export function organizationCapabilities(state, civId) {
     canGroupOOB: hasRegiments || hasDivisions || hasSquads,
     canSplitDivisions: hasDivisions || hasSquads,
     canDetachSquad: hasDivisions || hasSquads,
-    canAssignFront: known.includes('telegraph'),
+    canAssignFront: known.includes('trench_warfare') || known.includes('mechanized_warfare'),
   };
 }
 
@@ -213,6 +213,7 @@ export function formationLabel(state,army){
   const ids=Object.keys(army?.units||{}).filter(u=>army.units[u]>0);
   if(army?.levyUntil||ids.length&&ids.every(u=>UNIT_BY_ID[u]?.levy))return 'Levies';
   if(ids.length&&ids.every(u=>UNIT_BY_ID[u]?.naval))return 'Fleet';
+  if(ids.length&&ids.every(isDroneUnit))return 'Drone Group';
   if(ids.length&&ids.every(u=>UNIT_BY_ID[u]?.air))return 'Air Group';
   const label=maxArmyUnits(state,army?.owner).label,men=armyPersonnel(army);
   if(label==='Army Corps'||label==='Field Army')return men>=80000?'Field Army':men>=20000?'Army Corps':'Army';
@@ -239,7 +240,7 @@ export function armyPersonnel(army,ready=false){
 function validOfficer(state,army,id){const p=state.greatPeople?.[id];return !!(p?.alive&&p.civId===army.owner&&p.assignment===army.id);}
 export function commandGroups(state,army){
   if(!army)return [];
-  const cap=maxJuniorCommanders(state,army.owner),label=formationLabel(state,army),max=['Fleet','Air Group'].includes(label)?Math.max(8,Math.ceil(maxArmyUnits(state,army.owner).cap/2)):maxArmyUnits(state,army.owner).cap;
+  const cap=maxJuniorCommanders(state,army.owner),label=formationLabel(state,army),max=['Fleet','Air Group','Drone Group'].includes(label)?Math.max(8,Math.ceil(maxArmyUnits(state,army.owner).cap/2)):maxArmyUnits(state,army.owner).cap;
   const entries=Object.entries(army.units||{}).filter(([id,n])=>UNIT_BY_ID[id]&&Number.isFinite(n)&&n>0);
   const count=entries.reduce((n,[,v])=>n+Math.floor(v),0);
   const officers=[...new Set(army.juniorIds||[])].filter(id=>id!==army.generalId&&validOfficer(state,army,id)).slice(0,cap);
@@ -304,6 +305,11 @@ export function frontCommander(state,front){
 export function frontCommandCapacity(state,front){
   const gp=frontCommander(state,front),known=state.research?.[front.owner]?.known||[];
   return 3+(known.includes('combined_arms')?2:0)+(known.includes('neural_command')?2:0)+Math.floor((gp?.commanderRank||1)/3);
+}
+/** The staff plan of an army's front (Total War): extra strength in the attack only. See FRONT.plan. */
+export function frontPlanMultiplier(state,army){
+  const f=army&&Object.values(state.fronts||{}).find(x=>x.owner===army.owner&&x.armies?.includes(army.id));
+  return 1+Math.max(0,Math.min(FRONT.plan.max,Number(f?.plan)||0))/100;
 }
 export function frontCommandMultiplier(state,army){
   const f=Object.values(state.fronts||{}).find(x=>x.owner===army.owner&&x.armies?.includes(army.id));if(!f)return 1;

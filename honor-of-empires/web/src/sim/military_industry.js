@@ -34,5 +34,5 @@ export function navalCompositionModifier(units,opposing,byId){
 }
 
 export function airBaseCapacity(city){if(!city||city.ruins||city.siege)return 0;const b=city.buildings||[];return 2+Math.max(0,Math.min(3,(city.level||1)-1))+(b.includes('factory')||b.includes('nanoforge')?3:0)+(b.includes('airfield')?6:0)+(b.includes('launch_complex')?4:0);}
-export function aircraftPerWing(u){if(!u?.air)return 0;const r=airRole(u);if(/orbital_battlestation/.test(u.id))return 1;if(/drone|ucav/.test(u.id))return 80;if(/zeppelin/.test(u.id))return 8;if(r==='recon')return 18;if(r==='strategic')return 36;if(r==='maritime')return 36;return u.era==='industrial'?48:u.era==='modern'?36:48;}
+export function aircraftPerWing(u){if(!u?.air)return 0;const r=airRole(u);if(/orbital_battlestation/.test(u.id))return 1;if(/drone|ucav/.test(u.id))return 80;if(/zeppelin/.test(u.id))return 8;if(r==='recon')return 18;if(r==='strategic')return 36;if(r==='maritime')return 36;return u.era==='industrial'?48:u.era==='modern'?72:48;}
 export function airBaseReadiness(city,wings){return Math.min(1,airBaseCapacity(city)/Math.max(1,wings));}

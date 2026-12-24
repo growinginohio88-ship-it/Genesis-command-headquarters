@@ -29,7 +29,7 @@ test('new army atlas is preferred and produces all era/culture/size formations',
       const p=formationPlan(era,culture,tier);
       assert.equal(img.spriteKey,'mass-formation|'+p.sx+'|'+p.sy+'|'+tier+'|'+side);
       assert.equal(img.width,p.width);assert.equal(img.height,p.height);
-      assert.equal(p.positions.length,[3,6,10][tier]);keys.add(img.spriteKey);
+      assert.equal(p.positions.length,[1,2,3][tier]);keys.add(img.spriteKey);
     }
     assert.equal(keys.size,288);
     assert.equal(created.length,1);

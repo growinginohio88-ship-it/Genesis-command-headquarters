@@ -131,7 +131,7 @@ export function stabilityBreakdown(state, civId) {
   if (n) push('Temples, governors and local buildings', local / n, 'local');
   if (unint) push('Unintegrated provinces', -Math.min(ADMIN.unintegratedCap, unint), 'integration');
   const admin = adminCapacity(state, civId, cm);
-  if (admin.penalty) push(`Governing capacity exceeded (${admin.load} of ${admin.capacity})`, -admin.penalty, 'admin');
+  if (admin.penalty) push(`More land than your officials can manage (${admin.load} of ${admin.capacity})`, -admin.penalty, 'admin');
   const tax = taxEffects(state, civId, cm);
   if (tax.stability) push(`Land tax at ${tax.rate}%`, tax.stability, 'tax');
   const tariffs = tariffEffects(civ).stability; if (tariffs) push(`Tariffs at ${taxesOf(civ).trade}%`, tariffs, 'tax');
@@ -456,7 +456,7 @@ export function applyAdminDecisionSpecial(state, civId, d, say) {
 }
 /** How much the AI wants an R06 decision right now (0 = not at all). */
 export function aiAdminDecisionValue(state, civId, d) {
-  // Only three decisions are valued here; returning early for the rest avoids scanning all 807 territories for each
+  // Only three decisions are valued here; returning early for the rest avoids scanning all 814 territories for each
   // of the ~100 decisions every AI nation scores each turn (two thirds of the AI decision cost).
   if (d.special !== 'amnesty' && d.special !== 'regional_autonomy' && d.special !== 'martial_law') return null;
   const owned = ownedOf(state, civId); const revolts = owned.filter(t => t.revolt).length;
@@ -470,7 +470,7 @@ export function aiAdminDecisionValue(state, civId, d) {
 
 /* ---------- Ways to counter (for the panel) ---------- */
 export const COUNTERS = {
-  admin: ['Research administration techs (Writing, Code of Laws, Civil Service, Bureaucracy, Telegraph, Computers…)', 'Adopt a more centralised government', 'Enact laws such as Provincial Administration or Regional Capitals', 'Proclaim a Land Survey or Bureaucratic Reform', 'Appoint governors (administrators count double)', 'Found faith institutions and appoint clergy', 'Grow cities to level 3', 'Build roads and railways', 'Charter colonies or release vassals'],
+  admin: ['Research better administration, such as Writing, Civil Service, Bureaucracy or Telegraph', 'Pass laws such as Provincial Administration or Regional Capitals', 'Choose a more centralised government', 'Appoint governors and clergy', 'Grow cities to level 3', 'Build roads and railways', 'Release distant land as vassals or colonies'],
   tax: ['Lower the tax rate', 'Research Tax Surveys, Accounting, Banking Houses or Economics', 'Enact Progressive Taxation', 'Appoint a Treasurer to the council'],
   unrest: ['Raise stability by any means', 'Proclaim Martial Law (halves the loss)'],
   rebels: ['Station troops or a garrison in the province', 'Appoint a governor there', 'Proclaim a General Amnesty', 'Proclaim Martial Law', 'Grant Regional Autonomy', 'Raise stability to 40 (every revolt ends)'],

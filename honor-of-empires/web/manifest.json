@@ -9,16 +9,10 @@
   "theme_color": "#04091a",
   "icons": [
     {
-      "src": "./src/assets/icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "./src/assets/icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "./src/assets/icons/approved-launcher.webp",
+      "sizes": "1024x1024",
+      "type": "image/webp",
+      "purpose": "any"
     }
   ]
 }

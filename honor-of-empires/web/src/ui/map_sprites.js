@@ -5,8 +5,10 @@
 import { getMapEmblemImage } from './map_emblems.js';
 import { MAP } from '../sim/world.js';
 import { peopleOfLand } from '../sim/transform.js';
+import { TECH_BY_ID } from '../data/rules.js';
 import { ATLAS } from './map_atlas.js';
 import { ARMY_ATLAS_PATH, composeArmyFormation } from './army_formations.js';
+import { clearPaper } from './sprite_ground.js';
 import { phase8SpritePath } from './phase8_sprite_manifest.js';
 import { isPhase8PackPath, phase8SpriteURL } from './phase8_sprite_pack.js';
 import { townCulture, townEra, townTier, townBadgePath, townOverlayPath } from './town_art.js';
@@ -104,7 +106,17 @@ export function artCulture(civ, territoryId) {
 
 /** Real-world art culture for page banners: like artCulture, but ignores the six founding-people
  *  identities so a nation is matched by its actual culture (or its capital's land). */
+const LOOK_OF = new Map([
+  // states that settlers from Europe founded build as Europe does, not as the peoples who lived there before them
+  ...['offshoot_013', 'offshoot_014', 'offshoot_015', 'nat_industrial_154', 'nat_industrial_161', 'nat_industrial_165', 'nat_industrial_175', 'nat_industrial_178', 'nat_add_020', 'nat_add_036', 'nat_add_061',
+    'realm_industrial_uruguay', 'realm_industrial_united_states_of_colombia', 'realm_industrial_venezuela', 'realm_industrial_south_african_republic', 'realm_industrial_orange_free_state',
+    'nat_modern_183', 'nat_modern_191', 'nat_modern_195', 'nat_modern_205', 'nat_modern_207', 'nat_modern_210', 'realm_modern_colombia', 'realm_modern_venezuela', 'realm_modern_chile', 'realm_modern_cuba',
+    'realm_modern_new_zealand', 'realm_modern_uruguay', 'realm_modern_suriname', 'realm_modern_guyana', 'realm_modern_dominican_republic',
+    'nat_future_213', 'nat_future_221', 'nat_future_225', 'nat_future_232', 'nat_future_238'].map(id => [id, 'european']),
+  ...['nat_renaissance_121', 'nat_industrial_151', 'nat_modern_181'].map(id => [id, 'slavic']),
+]);
 export function bannerCulture(civ) {
+  const look = LOOK_OF.get(String(civ?.historicalRealmId || '').toLowerCase()); if (look) return look;
   if (NEW_CULTURES.has(civ?.cultureId)) return civ.cultureId;
   const geo = MAP.byId.get(civ?.capitalId);
   let c = civ?.cultureId;
@@ -112,6 +124,13 @@ export function bannerCulture(civ) {
   if (geo && SLAVIC.has(geo.country)) return geo.terrain === 'arctic' ? 'circumpolar' : 'slavic';
   if (c === 'oceanian' && geo) return OCEANIAN_BY_COUNTRY[geo.country] || (Math.abs(geo.lon ?? 0) > 110 || (geo.lat ?? 0) < -10 ? 'austronesian_pacific' : 'middle_eastern');
   return ART_CULTURE[c] || '';
+}
+
+/** Art culture for city panoramas: a historical nation shows its real culture, a people that began in the Ancient
+ *  Era shows its founding people (coast, desert, mountain, plains, woodland or arctic), as on the map. */
+export function cityCulture(civ, territoryId) {
+  const people = typeof civ?.people === 'string' ? civ.people : civ?.people?.name;
+  return (!civ?.historicalRealmId && FOUNDATIONAL_PEOPLE[people] && artCulture(civ, territoryId)) || bannerCulture(civ) || artCulture(civ, territoryId);
 }
 
 /* ---------- loading ---------- */
@@ -152,6 +171,8 @@ function fileSprite(path) {
   }
   return rec.ready ? rec.img : null;
 }
+/** One loaded art file (null until it has arrived; onSpriteLoad tells when). */
+export const spriteFile = (path) => path ? fileSprite(path) : null;
 /** Resolve a six-people city tier to its canonical per-people runtime file. */
 export function foundationalCitySpritePath(culture, eraIdOrSheet, level = 2) {
   if (!FOUNDATION_OLD_LOOK[culture]) return null;
@@ -247,13 +268,14 @@ export function trimmedSprite(img) {
   try {
     const w = img.width, h = img.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
-    const d = g.getImageData(0, 0, w, h).data;
+    const id = g.getImageData(0, 0, w, h), d = id.data;
+    const cleaned = clearPaper(id) > 0; if (cleaned) g.putImageData(id, 0, 0);   // white paper left around the cut-out
     let x0 = w, y0 = h, x1 = -1, y1 = -1;
     for (let y = 0; y < h; y++) for (let x = 0, i = y * w * 4 + 3; x < w; x++, i += 4) if (d[i] > 12) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    if (x1 >= 0 && (x1 - x0 + 1) * (y1 - y0 + 1) < 0.8 * w * h) {
+    if (x1 >= 0 && (cleaned || (x1 - x0 + 1) * (y1 - y0 + 1) < 0.8 * w * h)) {
       const pad = 2; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
       out = document.createElement('canvas'); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
-      out.getContext('2d').drawImage(img, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+      out.getContext('2d').drawImage(cv, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
       out.spriteKey = `${img.spriteKey || 'sprite'}|trim`;
     }
   } catch { out = null; }
@@ -379,7 +401,9 @@ export function aircraftSprite(civ, territoryId, units, UNIT_BY_ID) {
   let best = null, rank = -1;
   for (const [u, n] of Object.entries(units || {})) {
     const d = UNIT_BY_ID[u]; if (!d?.air || !(n > 0)) continue;
-    const r = /starfighter|orbital|battlestation/.test(u) ? 3 : /jet|drone/.test(u) ? 2 : d.bomber ? 1 : 0;
+    // the wing's own age decides, and a modern nation flies jets even where the order still says "Fighter Wing"
+    const age = Math.max(eraIdx(d.era || TECH_BY_ID[d.requires]?.era), Math.min(6, eraIdx(civ?.eraId)));
+    const r = /starfighter|orbital|battlestation/.test(u) ? 3 : age >= 6 || /jet|drone/.test(u) ? 2 : d.bomber ? 1 : 0;
     if (r > rank) { rank = r; best = d; }
   }
   if (!best) return null;

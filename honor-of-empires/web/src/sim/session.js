@@ -1,11 +1,12 @@
 import { migratePortraits } from '../data/portrait_library.js';
 /** Game session facade used by the UI: new game, load/save slots, orders, end turn. */
 import { GameCore, createSaveEnvelope, validateSaveEnvelope } from '../core/game_core_shell.js';
-import { ZONE_ALIASES } from '../data/sea_zones.js';
-import { TERRITORIES } from '../data/map_data.js';
-import { TERRITORY_SPLITS } from '../data/territory_splits.js';
+import { ZONE_ALIASES } from '../data/active_map.js';
+import { TERRITORIES } from '../data/active_map.js';
+import { TERRITORY_SPLITS, TERRITORY_RENAMES, COASTS_LOST } from '../data/territory_splits.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
 import { createSystems } from './systems.js';
+import { isFleet } from './effects.js';
 import { compareOrders, affordable } from './orders.js';
 import { generateWorld, eligibleStarts, createInitialState } from './world.js';
 
@@ -26,8 +27,9 @@ export function migrateZones(envelope) {
   return JSON.parse(raw.replace(/"(Z\d{3})"/g, (m, id) => ZONE_ALIASES[id] ? `"${ZONE_ALIASES[id]}"` : m));
 }
 
-/** Saves made before Core Build 0.17 hold one land where there are now several. Each new land starts with the owner,
- *  people and faith of the land it was cut from, and the old land's population is shared out by the lands' sizes. */
+/** Older saves hold one land where there are now several (Core Build 0.17, and the seven US states of December 2026). Each
+ *  new land starts with the owner, people and faith of the land it was cut from, and the old land's population is shared
+ *  out between it and the lands that are new to the save. Cities still under a corrected land's old name take the new one. */
 export function migrateTerritories(envelope) {
   const st = envelope?.committedState; if (!st || typeof st !== 'object' || !st.territories) return envelope;
   const pops = new Map(TERRITORIES.map(t => [t.id, t.pop]));
@@ -35,7 +37,7 @@ export function migrateTerritories(envelope) {
   for (const [parent, kids] of Object.entries(TERRITORY_SPLITS)) {
     const p = out.territories[parent]; if (!p) continue;
     const missing = kids.filter(k => !out.territories[k]); if (!missing.length) continue;
-    const all = [parent, ...kids], sum = all.reduce((a, k) => a + (pops.get(k) || 1), 0);
+    const all = [parent, ...missing], sum = all.reduce((a, k) => a + (pops.get(k) || 1), 0);
     const total = p.pop;
     for (const k of missing) {
       out.territories[k] = { ...JSON.parse(JSON.stringify(p)), id: k, pop: Math.max(0.3, total * (pops.get(k) || 1) / sum), roads: 0, governorId: null, priorities: null, devastation: 0 };
@@ -49,6 +51,8 @@ export function migrateTerritories(envelope) {
     p.pop = Math.max(0.3, total * (pops.get(parent) || 1) / sum);
     touched = true;
   }
+  if (touched) for (const [id, [was, now]] of Object.entries(TERRITORY_RENAMES)) if (out.cities?.[id]?.name === was) out.cities[id].name = now;
+  if (touched) for (const a of Object.values(out.armies ?? {})) if (COASTS_LOST[a.territoryId] && isFleet(a)) a.territoryId = COASTS_LOST[a.territoryId];
   return touched ? { ...envelope, committedState: out } : envelope;
 }
 
@@ -64,6 +68,8 @@ export function migrateAutomation(envelope) {
 }
 
 import { computeIntelligence } from './intelligence.js';
+import { eraCalendarStep } from './calendar.js';
+import { paceMult } from './util.js';
 import { withTierNodes, TECH_TIERS_VERSION } from '../data/tech_tiers.js';
 import { TECH_BY_ID as TIER_TECH_BY_ID } from '../data/rules.js';
 import { compressSave, decodeStoredSave } from './save_codec.js';
@@ -102,24 +108,26 @@ export function migrateTechTiers(envelope) {
 }
 
 export class Session {
-  constructor(core, intelligence = null, { legacy = false, playtimeMs = 0 } = {}) {
+  constructor(core, intelligence = null, { legacy = false, atlas = false, playtimeMs = 0 } = {}) {
     this.core = core; this.seq = 1; this.listeners = new Set();
     this.playtimeMs = Math.max(0, Number(playtimeMs) || 0); this._playStartedAt = Date.now();
     this.intelligence = intelligence && typeof intelligence === 'object' ? intelligence : {};
-    this._intelTurn = null; this.updateIntelligence({ legacy });
+    this._intelTurn = null; this.updateIntelligence({ legacy, atlas });
   }
   /** The player's fog-of-war picture. Recomputed once per turn (orders do not change the committed world). */
-  updateIntelligence({ legacy = false, force = false } = {}) {
+  updateIntelligence({ legacy = false, atlas = false, force = false } = {}) {
     const st = this.state, pid = st.playerCivilizationId;
     if (!force && !legacy && this._intelTurn === st.turn && this.intelligence[pid]) return this.intelligence[pid];
-    this.intelligence[pid] = computeIntelligence(st, this.intelligence[pid], pid, { legacy });
+    this.intelligence[pid] = computeIntelligence(st, this.intelligence[pid], pid, { legacy, atlas });
     this._intelTurn = st.turn;
     return this.intelligence[pid];
   }
   static newGame({ settings, people, playerName, homelandId, seed, world }) {
     const state = createInitialState({ seed, settings: { ...settings, people }, playerName, people, homelandId, world });
     migratePortraits(state);
-    return new Session(new GameCore({ initialState: state, systems: createSystems(), compareOrders }));
+    const player = state.civilizations[state.playerCivilizationId];
+    if (state.calendarOrigin) state.calendar.step = Math.round(eraCalendarStep(state, player.id, player.eraId, paceMult(state)) * 1000) / 1000; // the HUD shows how far one turn moves the date
+    return new Session(new GameCore({ initialState: state, systems: createSystems(), compareOrders }), null, { atlas: !!player.historicalRealmId });
   }
   static fromEnvelope(envelope) {
     envelope = migrateTechTiers(migrateNationIdentity(migrateAutomation(migrateTerritories(migrateZones(envelope)))));
