@@ -40,6 +40,10 @@ This is a third species-model candidate, not an automatic third ensemble member.
 
 The initial 1.0.0 experiment used the timm DINOv2 mirror and a narrower geofence; it is quarantined as research-only and must not be shipped. The new 1.0.1 candidate uses the pinned official Meta DINOv2 checkpoint, the expanded North America geofence, licensed-photo-only location counts, and results-only output. The first 1.0.1 full-North-America run (Actions run 50721460481) is still in the manifest/eligible-photo scan stage; no new model weights or accuracy result have been produced yet. The training workflow has a fail-closed commercial-rights gate: `LICENSE_REVIEWED=false` by default, the commit script refuses to install candidate weights into app assets until the model, backbone, dataset, and derived metadata rights are explicitly cleared, and the Android shipping model loader independently rejects any model without `production.license_reviewed=true`.
 
+## Photo ID result, 2026-12-25
+
+The chosen 5,013-species candidate passed its one-time final test. It warned on 5,082 of 5,091 everyday dangerous plant photos, and 99.2% of the names it gave were right. See [PR-027-PHOTO-ID-RESULTS.md](PR-027-PHOTO-ID-RESULTS.md). It supersedes the earlier candidates described above and remains research-only.
+
 ## Monetization boundary
 
 - Owner decision, 2026-12-25: a paid app at $1.99 with everything included. No ads, no premium mode and no in-app purchases.
