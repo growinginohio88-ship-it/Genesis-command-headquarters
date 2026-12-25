@@ -8,64 +8,92 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.genesisentertainment.plantrecon.R
 import com.genesisentertainment.plantrecon.ThemeMode
 
-// Ivory and forest-green field-guide palette. Every role is set, so no Material default (purple) shows through.
-private val Forest = Color(0xFF1F4D2B)
-private val Ink = Color(0xFF1B1F1A)
+// The Genesis light botanical palette shared with Harvest Ready: ivory, deep green and a touch of gold.
+// Every role is set, so no Material default (purple) shows through.
+private val Green = Color(0xFF28573B)
+private val GreenDeep = Color(0xFF204831)
+private val GreenSoft = Color(0xFFE4ECDD)
+private val Ink = Color(0xFF26352A)
 
 private val LightColors = lightColorScheme(
-    primary = Forest, onPrimary = Color.White, primaryContainer = Color(0xFFDCE8D2), onPrimaryContainer = Color(0xFF0F2A16),
+    primary = GreenDeep, onPrimary = Color.White, primaryContainer = GreenSoft, onPrimaryContainer = GreenDeep,
     inversePrimary = Color(0xFF9CCB9F),
-    secondary = Color(0xFF3E6B48), onSecondary = Color.White, secondaryContainer = Color(0xFFDCE8D2), onSecondaryContainer = Color(0xFF0F2A16),
-    tertiary = Color(0xFF7A5300), onTertiary = Color.White, tertiaryContainer = Color(0xFFFBE7BF), onTertiaryContainer = Color(0xFF3D2A00),
-    background = Color(0xFFFBF8EF), onBackground = Ink, surface = Color(0xFFFBF8EF), onSurface = Ink,
-    surfaceVariant = Color(0xFFEFEBDD), onSurfaceVariant = Color(0xFF4A5046), surfaceTint = Forest,
-    surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFFFFDF7), surfaceContainer = Color(0xFFF5F1E4),
-    surfaceContainerHigh = Color(0xFFF1ECDD), surfaceContainerHighest = Color(0xFFEAE5D5),
-    inverseSurface = Color(0xFF2F342D), inverseOnSurface = Color(0xFFF1F2EA),
-    error = Color(0xFFB3261E), onError = Color.White, errorContainer = Color(0xFFFBE0DD), onErrorContainer = Color(0xFF5F1410),
-    outline = Color(0xFF75796E), outlineVariant = Color(0xFFDDD9CA),
+    secondary = Green, onSecondary = Color.White, secondaryContainer = GreenSoft, onSecondaryContainer = GreenDeep,
+    tertiary = Color(0xFF765313), onTertiary = Color.White, tertiaryContainer = Color(0xFFFAF0D9), onTertiaryContainer = Color(0xFF5E410C),
+    background = Color(0xFFF8F6EF), onBackground = Ink, surface = Color(0xFFF8F6EF), onSurface = Ink,
+    surfaceVariant = Color(0xFFF5F7EF), onSurfaceVariant = Color(0xFF4A5D4C), surfaceTint = Green,
+    surfaceContainerLowest = Color(0xFFFFFEFA), surfaceContainerLow = Color(0xFFFFFEFA), surfaceContainer = Color(0xFFFFFEFA),
+    surfaceContainerHigh = Color(0xFFFFFEFA), surfaceContainerHighest = Color(0xFFE4ECDD),
+    inverseSurface = GreenDeep, inverseOnSurface = Color(0xFFF4F1E6),
+    error = Color(0xFF8F3A1A), onError = Color.White, errorContainer = Color(0xFFF9E3D8), onErrorContainer = Color(0xFF6E2A10),
+    outline = Color(0xFF8CA88C), outlineVariant = Color(0xFFDEDED0),
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF9CCB9F), onPrimary = Color(0xFF07381A), primaryContainer = Color(0xFF274E31), onPrimaryContainer = Color(0xFFD6EED3),
-    inversePrimary = Forest,
-    secondary = Color(0xFFB4CDB0), onSecondary = Color(0xFF1F3722), secondaryContainer = Color(0xFF2C4632), onSecondaryContainer = Color(0xFFD6EED3),
-    tertiary = Color(0xFFEFC36B), onTertiary = Color(0xFF402D00), tertiaryContainer = Color(0xFF4A3812), onTertiaryContainer = Color(0xFFFBE7BF),
-    background = Color(0xFF101511), onBackground = Color(0xFFE3E6DE), surface = Color(0xFF101511), onSurface = Color(0xFFE3E6DE),
-    surfaceVariant = Color(0xFF283028), onSurfaceVariant = Color(0xFFC3C8BC), surfaceTint = Color(0xFF9CCB9F),
-    surfaceContainerLowest = Color(0xFF181E19), surfaceContainerLow = Color(0xFF181E19), surfaceContainer = Color(0xFF171D18),
-    surfaceContainerHigh = Color(0xFF222923), surfaceContainerHighest = Color(0xFF2D342D),
-    inverseSurface = Color(0xFFE3E6DE), inverseOnSurface = Color(0xFF2F342D),
-    error = Color(0xFFF2B8B5), onError = Color(0xFF601410), errorContainer = Color(0xFF6B1F1A), onErrorContainer = Color(0xFFFDE4E1),
-    outline = Color(0xFF8D9387), outlineVariant = Color(0xFF333B34),
+    primary = Color(0xFFBFE0BE), onPrimary = Color(0xFF07381A), primaryContainer = Color(0xFF274534), onPrimaryContainer = Color(0xFFD9EDD5),
+    inversePrimary = Green,
+    secondary = Color(0xFFB4CDB0), onSecondary = Color(0xFF1F3722), secondaryContainer = Color(0xFF274534), onSecondaryContainer = Color(0xFFD9EDD5),
+    tertiary = Color(0xFFE5C580), onTertiary = Color(0xFF402D00), tertiaryContainer = Color(0xFF42351A), onTertiaryContainer = Color(0xFFF6E2B4),
+    background = Color(0xFF101A14), onBackground = Color(0xFFE7EBE1), surface = Color(0xFF101A14), onSurface = Color(0xFFE7EBE1),
+    surfaceVariant = Color(0xFF1F2C24), onSurfaceVariant = Color(0xFFBCC8BA), surfaceTint = Color(0xFF9CCB9F),
+    surfaceContainerLowest = Color(0xFF18241C), surfaceContainerLow = Color(0xFF18241C), surfaceContainer = Color(0xFF16211A),
+    surfaceContainerHigh = Color(0xFF1F2C24), surfaceContainerHighest = Color(0xFF2B3A30),
+    inverseSurface = Color(0xFFE7EBE1), inverseOnSurface = Color(0xFF26352A),
+    error = Color(0xFFF3B49A), onError = Color(0xFF55200B), errorContainer = Color(0xFF5E2812), onErrorContainer = Color(0xFFFCE3D8),
+    outline = Color(0xFF6F8A74), outlineVariant = Color(0xFF2E3D33),
 )
 
-private val FieldGuideShapes = Shapes(
+/** Brand touches that Material has no role for. */
+object Brand {
+    val gold = Color(0xFFB99A53)
+    val button = Brush.linearGradient(listOf(Color(0xFF326B46), Color(0xFF28573B)))
+    val danger = Brush.linearGradient(listOf(Color(0xFF7C2D12), Color(0xFF9A3412)))
+    val caption = Brush.verticalGradient(listOf(Color.Transparent, Color(0xE60E2818)))
+    val camera = Color(0xFF14231A)
+
+    @Composable
+    fun page(): Brush = Brush.linearGradient(
+        if (MaterialTheme.colorScheme.background.luminance() < 0.5f) listOf(Color(0xFF101A14), Color(0xFF14231A)) else listOf(Color(0xFFF8F6EF), Color(0xFFEDF2E7)),
+    )
+}
+
+private val BrandShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(14.dp),
     large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(22.dp),
 )
 
-private val Serif = FontFamily.Serif
+private val Archivo = FontFamily(
+    Font(R.font.archivo_medium, FontWeight.Medium),
+    Font(R.font.archivo_bold, FontWeight.Bold),
+    Font(R.font.archivo_extrabold, FontWeight.ExtraBold),
+)
 
 private val AppTypography = Typography().let { t ->
+    fun TextStyle.body(size: Int, line: Int) = copy(fontFamily = Archivo, fontWeight = FontWeight.Medium, fontSize = size.sp, lineHeight = line.sp, letterSpacing = 0.sp)
+    fun TextStyle.head(size: Int, line: Int) = copy(fontFamily = Archivo, fontWeight = FontWeight.ExtraBold, fontSize = size.sp, lineHeight = line.sp, letterSpacing = (-0.02).em)
+    fun TextStyle.label(size: Int, line: Int) = copy(fontFamily = Archivo, fontWeight = FontWeight.Bold, fontSize = size.sp, lineHeight = line.sp, letterSpacing = 0.sp)
     t.copy(
-        displaySmall = t.displaySmall.copy(fontFamily = Serif, fontWeight = FontWeight.SemiBold),
-        headlineMedium = t.headlineMedium.copy(fontFamily = Serif, fontWeight = FontWeight.SemiBold),
-        headlineSmall = t.headlineSmall.copy(fontFamily = Serif, fontWeight = FontWeight.SemiBold),
-        titleLarge = t.titleLarge.copy(fontFamily = Serif, fontWeight = FontWeight.SemiBold),
-        titleMedium = t.titleMedium.copy(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
-        bodyLarge = t.bodyLarge.copy(fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.1.sp),
-        bodyMedium = t.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp, letterSpacing = 0.1.sp),
+        displaySmall = t.displaySmall.head(34, 40),
+        headlineLarge = t.headlineLarge.head(30, 36), headlineMedium = t.headlineMedium.head(27, 32), headlineSmall = t.headlineSmall.head(25, 30),
+        titleLarge = t.titleLarge.head(20, 26), titleMedium = t.titleMedium.label(17, 23), titleSmall = t.titleSmall.label(15, 20),
+        bodyLarge = t.bodyLarge.body(16, 24), bodyMedium = t.bodyMedium.body(15, 22), bodySmall = t.bodySmall.body(13, 18),
+        labelLarge = t.labelLarge.label(15, 20), labelMedium = t.labelMedium.label(13, 17), labelSmall = t.labelSmall.label(12, 16),
     )
 }
 
@@ -76,5 +104,5 @@ fun PlantReconTheme(mode: ThemeMode, content: @Composable () -> Unit) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, typography = AppTypography, shapes = FieldGuideShapes, content = content)
+    MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, typography = AppTypography, shapes = BrandShapes, content = content)
 }

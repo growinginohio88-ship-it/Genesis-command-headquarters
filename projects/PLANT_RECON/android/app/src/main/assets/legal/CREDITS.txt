@@ -2,7 +2,7 @@ PLANT RECON: LICENSES & CREDITS
 
 # Photos behind photo ID
 Plant Recon learned to recognize plants from photos shared by thousands of iNaturalist observers, taken from the iNaturalist Licensed Observation Images dataset (iNaturalist Open Data, hosted on the AWS Open Data Registry). Only photos their owners released under CC0 1.0 or CC BY 4.0 were used, and every photographer is listed below by iNaturalist user name.
-Changes made: photos were resized and cropped to train the recognition model. No photo is included in this app.
+Changes made: photos were resized and cropped to train the recognition model. The eight photos used as artwork in this app are CC0 1.0, by annmcpete, erikschiff, askalotl, tniernberger, daniel_e, conhawn, jacksonkusack and evan8 (cropped and resized).
 iNaturalist and the photographers do not endorse Plant Recon.
 https://registry.opendata.aws/inaturalist-open-data/
 https://creativecommons.org/licenses/by/4.0/
@@ -34,3 +34,5 @@ Each plant page lists the sources of its safety information. Those sources do no
 
 # Software
 AndroidX, Jetpack Compose, Material Symbols and Icons, CameraX, Kotlin and LiteRT. Apache License 2.0, full text below.
+Archivo typeface, Copyright 2020 The Archivo Project Authors. SIL Open Font License 1.1, full text below.
+https://github.com/Omnibus-Type/Archivo

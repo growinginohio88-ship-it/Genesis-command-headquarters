@@ -13,21 +13,22 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -35,12 +36,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -58,20 +57,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -99,16 +98,25 @@ import com.genesisentertainment.plantrecon.data.ContentDbState
 import com.genesisentertainment.plantrecon.platform.PhotoStore
 import com.genesisentertainment.plantrecon.policy.Feature
 import com.genesisentertainment.plantrecon.policy.FeaturePolicy
+import com.genesisentertainment.plantrecon.ui.ButtonPair
+import com.genesisentertainment.plantrecon.ui.GhostButton
 import com.genesisentertainment.plantrecon.ui.IconBadge
 import com.genesisentertainment.plantrecon.ui.InfoHelpButton
 import com.genesisentertainment.plantrecon.ui.Muted
 import com.genesisentertainment.plantrecon.ui.Panel
+import com.genesisentertainment.plantrecon.ui.PhotoHero
 import com.genesisentertainment.plantrecon.ui.PlantRow
+import com.genesisentertainment.plantrecon.ui.PrimaryButton
+import com.genesisentertainment.plantrecon.ui.QuietButton
 import com.genesisentertainment.plantrecon.ui.SafetyNoticeList
 import com.genesisentertainment.plantrecon.ui.ScreenHeading
 import com.genesisentertainment.plantrecon.ui.ScreenPadding
 import com.genesisentertainment.plantrecon.ui.StatusTag
+import com.genesisentertainment.plantrecon.ui.TipChip
+import com.genesisentertainment.plantrecon.ui.Tone
+import com.genesisentertainment.plantrecon.ui.Verdict
 import com.genesisentertainment.plantrecon.ui.icon
+import com.genesisentertainment.plantrecon.ui.theme.Brand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -231,7 +239,7 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ScreenPadding), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             ScreenHeading("Identify", Modifier.weight(1f))
             InfoHelpButton("Using photo tools", "Take a clear photo of one plant. If unsure, add a different view from a safe distance. A possible match is never proof of safety.")
@@ -260,14 +268,19 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
         report?.let { ResultCard(container, it, onOpenProfile, onPremium, hazardReview.active) }
         if (photos.isNotEmpty()) {
             if (report == null && !busy && modelAvailable) {
-                Button(onClick = { scan(ScanMode.QUICK) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Identify this plant") }
+                PrimaryButton("Identify this plant", { scan(ScanMode.QUICK) }, Modifier.fillMaxWidth())
             } else if (report?.mode == ScanMode.QUICK && photos.size >= 2 && modelAvailable) {
-                Button(onClick = { scan(ScanMode.DEEP) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Check all ${photos.size} photos together") }
+                PrimaryButton("Check all ${photos.size} photos together", { scan(ScanMode.DEEP) }, Modifier.fillMaxWidth(), enabled = !busy)
             }
             if (photos.size < MAX_PHOTOS) {
-                Text("Add another view", style = MaterialTheme.typography.titleMedium)
-                PhotoButtons(canAdd, ::openCamera, ::openGallery)
-                Muted("A leaf, flower or whole-plant shot helps when the answer isn't certain.")
+                Panel {
+                    Text("Add another view", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                    Muted("A leaf, flower or whole-plant shot helps when the answer isn't certain.")
+                    ButtonPair(
+                        { QuietButton("Take photo", ::openCamera, it, icon(R.drawable.ic_camera), canAdd) },
+                        { QuietButton("Gallery", ::openGallery, it, icon(R.drawable.ic_photo), canAdd) },
+                    )
+                }
             }
             TextButton(
                 onClick = {
@@ -315,51 +328,18 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
 @Composable
 private fun PhotoStart(enabled: Boolean, onCamera: () -> Unit, onGallery: () -> Unit) {
     Panel {
-        Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconBadge(icon(R.drawable.ic_leaf), size = 88.dp)
-            Text("Photograph one plant", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
-            Text(
-                "Get close, keep it in focus and fill the frame.",
-                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
-            )
-        }
-        PhotoButtons(enabled, onCamera, onGallery)
+        PhotoHero(R.drawable.photo_identify, "Photograph one plant", "Get close and fill the frame.", height = 210.dp)
+        TipChip("Good light, sharp focus")
+        PrimaryButton("Take photo", onCamera, Modifier.fillMaxWidth(), icon(R.drawable.ic_camera), enabled)
+        GhostButton("From gallery", onGallery, Modifier.fillMaxWidth(), icon(R.drawable.ic_photo), enabled)
     }
     Panel {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBadge(icon(R.drawable.ic_shield))
             Column(Modifier.weight(1f)) {
-                Text("Recon Guard", style = MaterialTheme.typography.titleMedium)
-                Muted("Looks for poisonous plants in each photo it can identify, and warns you. No warning never means a plant is safe.")
+                Text("Recon Guard", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                Muted("Looks for poisonous plants in every photo. No warning never means a plant is safe.")
             }
-        }
-    }
-}
-
-@Composable
-private fun PhotoButtons(enabled: Boolean, onCamera: () -> Unit, onGallery: () -> Unit) {
-    val camera = @Composable { m: Modifier ->
-        Button(onClick = onCamera, enabled = enabled, modifier = m.heightIn(min = 56.dp)) {
-            Icon(icon(R.drawable.ic_camera), contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Take photo")
-        }
-    }
-    val gallery = @Composable { m: Modifier ->
-        OutlinedButton(onClick = onGallery, enabled = enabled, modifier = m.heightIn(min = 56.dp)) {
-            Icon(icon(R.drawable.ic_photo), contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Gallery")
-        }
-    }
-    // Stack the buttons for large text or narrow screens so labels stay on one line.
-    if (LocalDensity.current.fontScale > 1.15f || LocalConfiguration.current.screenWidthDp < 360) {
-        camera(Modifier.fillMaxWidth())
-        gallery(Modifier.fillMaxWidth())
-    } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            camera(Modifier.weight(1f))
-            gallery(Modifier.weight(1f))
         }
     }
 }
@@ -431,7 +411,7 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
     }
 
     @Composable
-    fun Title(text: String) = Text(text, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite })
+    fun Title(text: String) = Verdict("Result", text, tone = Tone.UNSURE)
 
     val notices = report.guardNotices ?: container.safetyAdvisor?.forOutcome(report.outcome).orEmpty()
     Panel {
@@ -443,25 +423,23 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
             }
             is RecognitionOutcome.Identified -> {
                 val t = remember(o.primary.taxonId) { data?.taxon(o.primary.taxonId) }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(if (o.strength == MatchStrength.CLOSE_MATCH) "Closest match" else "Possible match", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Title(t?.displayName ?: o.primary.taxonId.value)
-                    t?.scientificName?.takeIf { it != t.displayName }?.let { Text(it, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
+                val hazard = remember(o.primary.taxonId) { data?.safetyFor(o.primary.taxonId)?.status == HazardStatus.DOCUMENTED_HAZARDS }
+                Verdict(
+                    if (o.strength == MatchStrength.CLOSE_MATCH) "Closest match" else "Possible match",
+                    t?.displayName ?: o.primary.taxonId.value,
+                    t?.scientificName?.takeIf { it != t.displayName },
+                    if (hazard) Tone.DANGER else Tone.MATCH, scientific = true,
+                )
                 regionText(o.primary)?.let { Muted(it) }
                 if (notices.isNotEmpty()) SafetyNoticeList(notices)
-                Button(onClick = { onOpenProfile(o.primary.taxonId.value) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("See plant details") }
+                PrimaryButton("See plant details", { onOpenProfile(o.primary.taxonId.value) }, Modifier.fillMaxWidth())
                 if (o.alternatives.isNotEmpty()) {
-                    Text("Could also be", style = MaterialTheme.typography.titleMedium)
+                    Text("Could also be", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                     o.alternatives.forEach { CandidateRow(it) }
                 }
             }
             is RecognitionOutcome.GroupLevel -> {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Likely group", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Title(o.group.displayName)
-                    if (o.group.scientificName != o.group.displayName) Text(o.group.scientificName, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                Verdict("Likely group", o.group.displayName, o.group.scientificName.takeIf { it != o.group.displayName }, scientific = true)
                 Text("The photo isn't enough to tell which species it is.")
                 if (notices.isNotEmpty()) SafetyNoticeList(notices)
                 o.contributors.forEach { CandidateRow(it) }
@@ -471,7 +449,7 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
                 if (!hazardReviewActive) Text("Take another clear photo from a different angle, or of a different part. Stay a safe distance away.")
                 if (notices.isNotEmpty()) SafetyNoticeList(notices)
                 if (o.possibilities.isNotEmpty()) {
-                    Text("Possibilities to compare", style = MaterialTheme.typography.titleMedium)
+                    Text("Possibilities to compare", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                     Muted("These are not an identification.")
                     o.possibilities.forEach { CandidateRow(it) }
                 }
@@ -497,7 +475,7 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
                 var saved by remember(report) { mutableStateOf(false) }
                 var saving by remember(report) { mutableStateOf(false) }
                 var saveError by remember(report) { mutableStateOf(false) }
-                OutlinedButton(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !saved && !saving, onClick = {
+                QuietButton(if (saved) "Saved to Journal" else if (saving) "Saving..." else "Save to Journal", modifier = Modifier.fillMaxWidth(), enabled = !saved && !saving, onClick = {
                     saving = true
                     saveError = false
                     val sourcePhoto = container.session.photos.value.lastOrNull()?.file
@@ -534,7 +512,7 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
                         saving = false
                       }
                     }
-                }) { Text(if (saved) "Saved to Journal" else if (saving) "Saving..." else "Save to Journal") }
+                })
                 if (saveError) Text("Could not save this result. Try again.", color = MaterialTheme.colorScheme.error)
             } else {
                 TextButton(onClick = onPremium, modifier = Modifier.heightIn(min = 48.dp)) { Text("Save to Journal (Premium)") }
@@ -580,18 +558,32 @@ fun CameraScreen(container: AppContainer, onDone: () -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(Brand.camera)) {
         AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
-        IconButton(onClick = onDone, modifier = Modifier.align(Alignment.TopStart).padding(16.dp)) {
-            Icon(Icons.Filled.Close, contentDescription = "Close camera", tint = Color.White)
+        Canvas(Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, top = 104.dp, bottom = 190.dp)) {
+            val dash = PathEffect.dashPathEffect(floatArrayOf(9.dp.toPx(), 6.dp.toPx()))
+            drawRoundRect(Color.White.copy(alpha = 0.9f), cornerRadius = CornerRadius(18.dp.toPx()), style = Stroke(2.dp.toPx(), pathEffect = dash))
         }
+        Row(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xCC050D09), Color.Transparent))).padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 28.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("One plant", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                Text("Fill the frame", style = MaterialTheme.typography.bodyMedium, color = Color.White)
+            }
+            IconButton(onClick = onDone) { Icon(Icons.Filled.Close, contentDescription = "Close camera", tint = Color.White) }
+        }
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(160.dp).background(Brush.verticalGradient(listOf(Color(0xC20D1C13), Color(0xF50D1C13)))))
         error?.let { Text(it, color = Color.White, modifier = Modifier.align(Alignment.Center).padding(24.dp)) }
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 40.dp)
-                .size(84.dp)
-                .background(if (capturing) Color.Gray else Color.White, CircleShape)
+                .size(80.dp)
+                .border(4.dp, Color(0xFFF8F6EF), CircleShape)
+                .padding(9.dp)
+                .background(if (capturing) Color.Gray else Color(0xFFF8F6EF), CircleShape)
                 .semantics { contentDescription = "Capture photo" },
         ) {
             IconButton(

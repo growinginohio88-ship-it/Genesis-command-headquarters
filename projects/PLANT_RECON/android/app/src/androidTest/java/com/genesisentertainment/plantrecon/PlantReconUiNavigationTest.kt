@@ -29,7 +29,7 @@ class PlantReconUiNavigationTest {
 
     @Test
     fun homeExplainsResearchBuildAndKeepsTheFiveMainTabs() {
-        compose.onNodeWithText("Plant Recon").assertIsDisplayed()
+        compose.onNodeWithText("PLANT RECON").assertIsDisplayed()
         compose.onNodeWithText("Research build").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Coverage varies by group", substring = true).performScrollTo().assertIsDisplayed()
 
@@ -59,7 +59,8 @@ class PlantReconUiNavigationTest {
     }
 
     @Test
-    fun homeSearchOpensTheOfflineFieldGuide() {
+    fun fieldGuideButtonOpensOfflineSearch() {
+        compose.onNodeWithText("Field guide").performScrollTo().performClick()
         compose.onNode(hasSetTextAction()).performTextInput("maple")
         compose.onNode(hasSetTextAction()).performImeAction()
         compose.onNodeWithText("Encyclopedia").assertIsDisplayed()
@@ -77,7 +78,16 @@ class PlantReconUiNavigationTest {
     }
 
     @Test
+    fun poisonousPlantsAreOneTapFromHome() {
+        compose.onNodeWithText("Poisonous").performScrollTo().performClick()
+        compose.onNodeWithText("Encyclopedia").assertIsDisplayed()
+        val hazards = hasContentDescription("Known hazard", substring = true)
+        compose.waitUntil(20_000) { compose.onAllNodes(hazards).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
     fun exploreTileOpensMatchingPlants() {
+        compose.onNodeWithText("Browse").performClick()
         compose.onNodeWithText("Poisonous").performScrollTo().performClick()
         compose.onNodeWithText("Encyclopedia").assertIsDisplayed()
         val hazards = hasContentDescription("Known hazard", substring = true)
@@ -101,6 +111,9 @@ class PlantReconUiNavigationTest {
         compose.onNodeWithText("Browse").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("Rhus radicans")
         compose.onNode(hasSetTextAction()).performImeAction()
+        // The search runs off the main thread.
+        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Exact name: Rhus radicans")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
         compose.onNodeWithText("Exact name: Rhus radicans").assertIsDisplayed()
         compose.onNode(hasContentDescription("Open profile: Poison ivy", substring = true)).assertIsDisplayed()
         compose.onNode(hasContentDescription("Open profile: Poison ivy", substring = true)).performClick()
@@ -117,6 +130,6 @@ class PlantReconUiNavigationTest {
         compose.onNodeWithText("Settings").assertIsDisplayed()
         compose.onNodeWithText("Privacy").assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("Plant Recon").assertIsDisplayed()
+        compose.onNodeWithText("PLANT RECON").assertIsDisplayed()
     }
 }

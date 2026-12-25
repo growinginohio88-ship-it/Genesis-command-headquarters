@@ -1,6 +1,5 @@
 package com.genesisentertainment.plantrecon.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,8 +25,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -67,12 +63,15 @@ import com.genesisentertainment.plantrecon.R
 import com.genesisentertainment.plantrecon.policy.Feature
 import com.genesisentertainment.plantrecon.policy.FeaturePolicy
 import com.genesisentertainment.plantrecon.ui.BackTopBar
+import com.genesisentertainment.plantrecon.ui.CardSurface
 import com.genesisentertainment.plantrecon.ui.EmptyState
 import com.genesisentertainment.plantrecon.ui.ExpandablePanel
 import com.genesisentertainment.plantrecon.ui.IconBadge
 import com.genesisentertainment.plantrecon.ui.InfoHelpButton
 import com.genesisentertainment.plantrecon.ui.Muted
 import com.genesisentertainment.plantrecon.ui.PlantRow
+import com.genesisentertainment.plantrecon.ui.PrimaryButton
+import com.genesisentertainment.plantrecon.ui.QuietButton
 import com.genesisentertainment.plantrecon.ui.SafetyNoticeList
 import com.genesisentertainment.plantrecon.ui.ScreenHeading
 import com.genesisentertainment.plantrecon.ui.ScreenPadding
@@ -96,7 +95,7 @@ fun DoctorScreen(onBrowse: () -> Unit) {
         ) { StatusTag("Unavailable in this prototype", warning = true) }
         SectionCard("What you can do now") {
             Muted("Some plant pages list known problems, such as tomato blight. They are for reference and are not a diagnosis.")
-            OutlinedButton(onClick = onBrowse, modifier = Modifier.heightIn(min = 48.dp)) { Text("Browse plants") }
+            PrimaryButton("Browse plants", onBrowse, Modifier.fillMaxWidth())
         }
     }
 }
@@ -133,7 +132,7 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
             }
         }
     }
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = ScreenPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = ScreenPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(Modifier.fillMaxWidth().padding(top = ScreenPadding), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -197,10 +196,11 @@ private fun HitRow(h: SearchHit, modelInfo: ModelInfo?, onClick: () -> Unit) {
         HazardStatus.NO_HAZARD_FOUND_IN_REVIEWED_SOURCES -> "No hazard found in sources"
         HazardStatus.NOT_ASSESSED, null -> "Safety not assessed"
     }
-    PlantRow(
+    CardSurface { PlantRow(
         title = h.commonName ?: h.scientificName,
         subtitle = h.scientificName.takeIf { h.commonName != null },
         onClick = onClick,
+        inset = 12.dp,
         warning = hazard,
         modifier = Modifier.clearAndSetSemantics {
             contentDescription = "Open profile: ${h.commonName ?: h.scientificName} (${h.scientificName}). $safetyLabel. ${photoStatus(h.recognitionSupported, modelInfo)}"
@@ -214,7 +214,7 @@ private fun HitRow(h: SearchHit, modelInfo: ModelInfo?, onClick: () -> Unit) {
                 color = if (hazard) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
-    )
+    ) }
 }
 
 private fun photoStatus(supported: Boolean, modelInfo: ModelInfo?) = when {
@@ -275,7 +275,7 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
                     Fact("Who is at risk", h.affected.joinToString { plain(it.dbValue) })
                 }
                 p.safety?.lookalikes?.filter { it.taxonId != null }?.forEach { l ->
-                    OutlinedButton(onClick = { onOpen(l.taxonId!!.value) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Compare with ${l.name}") }
+                    QuietButton("Compare with ${l.name}", { onOpen(l.taxonId!!.value) }, Modifier.fillMaxWidth())
                 }
             }
             p.sections["summary"]?.let { SectionCard("Overview") { Text(it) } }
@@ -333,22 +333,18 @@ fun JournalScreen(container: AppContainer, onIdentify: () -> Unit, onPremium: ()
             item {
                 EmptyState(icon(R.drawable.ic_bookmark), "Keep what you find", "Save each plant you identify with its photo and date, only on this phone. Identification and safety warnings are always free.") {
                     StatusTag("Premium feature")
-                    Button(onClick = onPremium, modifier = Modifier.heightIn(min = 48.dp)) { Text("About Premium") }
+                    PrimaryButton("About Premium", onPremium, Modifier.fillMaxWidth())
                 }
             }
         } else if (list != null && list.isEmpty()) {
             item {
                 EmptyState(icon(R.drawable.ic_bookmark), "Nothing saved yet", "Identify a plant, then tap Save to Journal.") {
-                    Button(onClick = onIdentify, modifier = Modifier.heightIn(min = 48.dp)) { Text("Identify a plant") }
+                    PrimaryButton("Identify a plant", onIdentify, Modifier.fillMaxWidth(), icon(R.drawable.ic_camera))
                 }
             }
         } else {
             items(list.orEmpty(), key = { it.id ?: 0L }) { e ->
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                ) {
+                CardSurface {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth().clickable(enabled = e.taxonId != null) { e.taxonId?.let { onOpen(it.value) } }.padding(10.dp),

@@ -1,18 +1,20 @@
 package com.genesisentertainment.plantrecon.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -23,8 +25,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,23 +34,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.genesisentertainment.botanical.recognition.ModelInfo
 import com.genesisentertainment.plantrecon.AppContainer
 import com.genesisentertainment.plantrecon.BuildConfig
@@ -58,15 +55,22 @@ import com.genesisentertainment.plantrecon.R
 import com.genesisentertainment.plantrecon.ThemeMode
 import com.genesisentertainment.plantrecon.data.ContentDbState
 import com.genesisentertainment.plantrecon.ui.BackTopBar
+import com.genesisentertainment.plantrecon.ui.ButtonPair
+import com.genesisentertainment.plantrecon.ui.CardSurface
 import com.genesisentertainment.plantrecon.ui.ExpandablePanel
+import com.genesisentertainment.plantrecon.ui.Footnote
 import com.genesisentertainment.plantrecon.ui.Muted
 import com.genesisentertainment.plantrecon.ui.Panel
+import com.genesisentertainment.plantrecon.ui.PhotoHero
 import com.genesisentertainment.plantrecon.ui.PlantRow
-import com.genesisentertainment.plantrecon.ui.ScreenHeading
+import com.genesisentertainment.plantrecon.ui.PrimaryButton
+import com.genesisentertainment.plantrecon.ui.QuietButton
 import com.genesisentertainment.plantrecon.ui.ScreenPadding
 import com.genesisentertainment.plantrecon.ui.SectionCard
 import com.genesisentertainment.plantrecon.ui.StatusTag
+import com.genesisentertainment.plantrecon.ui.TipChip
 import com.genesisentertainment.plantrecon.ui.icon
+import com.genesisentertainment.plantrecon.ui.theme.Brand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -74,32 +78,42 @@ import kotlinx.coroutines.withContext
 fun HomeScreen(
     container: AppContainer,
     onIdentify: () -> Unit,
+    onBrowse: () -> Unit,
     onSearch: (String) -> Unit,
     onSettings: () -> Unit,
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
     val model by produceState<Pair<Boolean, ModelInfo?>?>(null, container) {
         value = withContext(Dispatchers.Default) { (container.modelStatus != null) to container.recognizer.modelInfo }
     }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ScreenPadding),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+            Image(painterResource(R.drawable.brand_emblem), contentDescription = null, modifier = Modifier.size(60.dp))
             Column(Modifier.weight(1f)) {
-                ScreenHeading("Plant Recon")
-                Muted("Your offline plant guide")
+                Text("PLANT RECON", style = MaterialTheme.typography.titleLarge, letterSpacing = 0.5.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
+                Text("by Genesis Entertainment", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
             }
-            IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.primary) }
         }
-        IdentifyHero(onIdentify)
-        SearchField(query, onChange = { query = it }, onSearch = { if (query.isNotBlank()) onSearch(query.trim()) })
-        Text("Explore", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-        ExploreTiles(onSearch)
+        PhotoHero(R.drawable.photo_hero, "What plant is this?", "Take a photo. No signal needed.")
+        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Step(R.drawable.ic_camera, "1 photo", "of one plant")
+            Step(R.drawable.ic_shield, "Recon Guard", "checks danger")
+            Step(R.drawable.ic_leaf, "Answer", "on your phone")
+        }
+        Panel {
+            PrimaryButton("Identify a plant", onIdentify, Modifier.fillMaxWidth(), icon(R.drawable.ic_camera))
+            ButtonPair(
+                { QuietButton("Field guide", onBrowse, it, icon(R.drawable.ic_book)) },
+                { QuietButton("Poisonous", { onSearch("poisonous plants") }, it, icon(R.drawable.ic_shield)) },
+            )
+        }
         if (model == null || model?.first == true || model?.second?.researchOnly == true) {
-            Panel {
-                StatusTag("Research build", warning = true)
-                Muted(
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TipChip("Research build")
+                Footnote(
                     when {
                         model == null -> "Checking offline recognition assets..."
                         model?.second?.researchOnly == true -> "Photo ID is a preview. Results are possible matches to compare, never a confirmed identification or a safety verdict."
@@ -108,34 +122,19 @@ fun HomeScreen(
                 )
             }
         }
-        Muted("Coverage varies by group. Your photos and searches stay on this phone.")
+        Footnote("Coverage varies by group. Your photos and searches stay on this phone.")
     }
 }
 
-/** The main thing the app does, first and largest. */
 @Composable
-private fun IdentifyHero(onIdentify: () -> Unit) {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val shades = if (dark) listOf(Color(0xFF274E31), Color(0xFF1A3622)) else listOf(Color(0xFF2B6239), Color(0xFF173C21))
-    Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(Brush.linearGradient(shades))) {
-        Icon(
-            icon(R.drawable.ic_leaf), contentDescription = null, tint = Color.White.copy(alpha = 0.09f),
-            modifier = Modifier.size(210.dp).align(Alignment.TopEnd).offset(x = 48.dp, y = (-24).dp),
-        )
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("What plant is this?", style = MaterialTheme.typography.headlineMedium, color = Color.White, modifier = Modifier.semantics { heading() })
-            Text(
-                "Take a photo in your yard or on the trail. It works without a signal.",
-                style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.88f), modifier = Modifier.fillMaxWidth(0.85f),
-            )
-            Button(
-                onClick = onIdentify,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFBF8EF), contentColor = Color(0xFF173C21)),
-                modifier = Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 56.dp),
-            ) {
-                Icon(icon(R.drawable.ic_camera), contentDescription = null)
-                Spacer(Modifier.width(10.dp))
-                Text("Identify a plant", style = MaterialTheme.typography.titleMedium)
+private fun RowScope.Step(icon: Int, title: String, note: String) {
+    CardSurface(Modifier.weight(1f).fillMaxHeight()) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth().height(3.dp).background(Brand.gold))
+            Column(Modifier.padding(horizontal = 4.dp, vertical = 11.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(icon(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 6.dp).size(28.dp))
+                Text(title, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         }
     }

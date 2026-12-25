@@ -71,3 +71,11 @@ size estimates only and not shipped.
 - Kindwise router.tiny: https://huggingface.co/kindwise/router.tiny/tree/c662e59 — Kindwise, Apache 2.0 model card, SHA-256 737cc59e597533af311d650a7b379375449c3df6e2bc0877fd79b19d68adf6c4, 14,269,664 bytes. Six independent sigmoid output classes. Unknown decisions are conservative experimental rules, not calibrated classifier probabilities.
 - Iris 9 and Kindwise router.tiny are temporary, checksum-pinned comparison models used only by evaluation tooling; they are not included in the Plant Recon APK. The bundled debug APK instead uses the Genesis Botanical Engine assets described above. Release provider returns null and CI audits the release APK for experimental assets.
 - Frozen catalog and pilot evidence: Actions run 49555165554, artifact 16886376750. Catalog CSV SHA-256 35d522e84578db742a34419712444f611ca6c025f29be7611cd6e62d9b27a903; pilot provenance CSV SHA-256 34d4e3b65a41013bf2b21bc23c2dccdb1cd818d72755c586d242fc79266ee18b. Individual photo license, attribution, observation URL and digest retained; photos staged in private test storage only. Catalog names are explicitly unreviewed, encyclopedia-only; no imported safety claims.
+
+## App artwork and typeface
+
+| Item | Source | License | Notes |
+|---|---|---|---|
+| Eight interface photos (`photo_*.webp`) | iNaturalist Open Data on AWS; photo ids and photographers in `data/app_photos.csv` | CC0-1.0 | Cropped and resized. Credited in the app although CC0 does not require it. |
+| Archivo typeface, three weights, Latin subset | https://github.com/Omnibus-Type/Archivo | SIL OFL 1.1 | Full text bundled as `assets/legal/OFL-Archivo.txt`. No reserved font name is declared. |
+| App emblem | Approved Plant Recon icon master | Genesis Entertainment | |

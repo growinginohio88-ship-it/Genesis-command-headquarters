@@ -1,7 +1,9 @@
 package com.genesisentertainment.plantrecon.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -12,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -37,6 +40,7 @@ import com.genesisentertainment.plantrecon.ui.screens.JournalScreen
 import com.genesisentertainment.plantrecon.ui.screens.PremiumScreen
 import com.genesisentertainment.plantrecon.ui.screens.ProfileScreen
 import com.genesisentertainment.plantrecon.ui.screens.SettingsScreen
+import com.genesisentertainment.plantrecon.ui.theme.Brand
 import com.genesisentertainment.plantrecon.ui.theme.PlantReconTheme
 
 object Routes {
@@ -76,8 +80,12 @@ fun PlantReconRoot(container: AppContainer) {
         // Five labels must fit side by side: let them grow with the system text size, but only until they would clip.
         val labelSize = 12.sp * (minOf(LocalDensity.current.fontScale, if (LocalConfiguration.current.screenWidthDp < 360) 1f else 1.15f) / LocalDensity.current.fontScale)
         Scaffold(
+            modifier = Modifier.background(Brand.page()),
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
             bottomBar = {
-                if (showBar) {
+                if (showBar) Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     NavigationBar(modifier = Modifier.testTag("main-bottom-navigation"), containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
                         tabs.forEach { tab ->
                             NavigationBarItem(
@@ -96,6 +104,7 @@ fun PlantReconRoot(container: AppContainer) {
                     HomeScreen(
                         container,
                         onIdentify = { nav.goToTab(Routes.IDENTIFY) },
+                        onBrowse = { nav.goToTab(Routes.ENCYCLOPEDIA) },
                         onSearch = { q -> nav.navigate(Routes.encyclopedia(q)) { launchSingleTop = true } },
                         onSettings = { nav.navigate(Routes.SETTINGS) },
                     )

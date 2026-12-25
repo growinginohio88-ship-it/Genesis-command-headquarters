@@ -69,4 +69,4 @@ jobs:
             find apk -name '*.apk' -print0 | xargs -0 -n1 adb install -r -t
             adb shell am instrument -w -e class com.genesisentertainment.plantrecon.CatalogInstallTest,com.genesisentertainment.plantrecon.PlantReconUiNavigationTest,com.genesisentertainment.plantrecon.recognition.JointGuardAndroidTest#offlineLegalCreditsAreBundled com.genesisentertainment.plantrecon.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
             adb logcat -d -s CatalogInstall
-            grep -q '^OK (11 tests)' result.txt
+            grep -q '^OK (12 tests)' result.txt
