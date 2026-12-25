@@ -315,10 +315,10 @@ def main():
                     fam_hit[rows_k]=(family_of_class[top5[rows_k]]==fam[k]).any(1)
         family_ok=fam_hit|(unknown<topscore)
         risky=pp[:,:n][:,hazard].max(1)>=.05
-        eligible_base=(gate==0)&(unknown<topscore)&~old&~alert&~risky&~hazard[top]&(winner<K)&(guard_score<bt-.005,fam_hit)
+        eligible_base=(gate==0)&(unknown<topscore)&~old&~alert&~risky&~hazard[top]&(winner<K)&(guard_score<bt-.005)
         return (actual,role,hz,top,old,pred,conf,eligible_base,corroborates,rej_margin,family_ok,
                 genus_absent[kk]&(pred>=n),gate,alert,risky,winner<K,unknown<topscore,hazard[top],
-                guard_score<bt-.005)
+                guard_score<bt-.005,fam_hit)
     def eligible_for(d,delta,waive_unknown=False):
         base,corr,rej,fam_ok,absent=d[7],d[8],d[9],d[10],d[11]
         elig=base&np.where(absent,(rej>=delta)&fam_ok,corr)
