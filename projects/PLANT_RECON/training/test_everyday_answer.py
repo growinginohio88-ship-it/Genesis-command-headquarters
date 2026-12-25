@@ -64,7 +64,7 @@ class EndToEnd(unittest.TestCase):
             torch.save({"species": {"fc.weight": torch.tensor(centres, dtype=torch.float32), "fc.bias": torch.zeros(n + 2), "mean": torch.zeros(768), "std": torch.ones(768)}}, f"{d}/ck/heads.pt")
             for head in ("existing", "linear", "residual"):
                 subprocess.run([sys.executable, f"{HERE}/everyday_answer.py", "--manifest", m, "--shards", sh, "--registry", f"{d}/reg.json", "--checkpoint", f"{d}/ck",
-                                "--head", head, "--epochs", "4", "--regression", "--out", f"{d}/{head}"], check=True)
+                                "--head", head, "--epochs", "40", "--regression", "--out", f"{d}/{head}"], check=True)
                 r = json.load(open(f"{d}/{head}/report.json"))
                 self.assertFalse(r["shipping_allowed"])
                 self.assertGreater(r["photo_only"]["everyday_95"]["all"]["top1"], .3)
