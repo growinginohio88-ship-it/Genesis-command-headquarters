@@ -131,9 +131,10 @@ def main():
             pos = int(r[pp]) if r[pp].isdigit() else 99
             if r[po] not in best or pos < best[r[po]][0]:
                 best[r[po]] = (pos, r[pi], r[pe], r[pl].strip().lower().replace(" ", "-").replace("_", "-"))
-    pool = collections.defaultdict(list)
+    # A few photos are attached to more than one observation; their label and observer are ambiguous, so drop them.
+    pool = collections.defaultdict(list); copies = collections.Counter(b[1] for b in best.values())
     for uuid, (_, pid, ext, lic) in best.items():
-        if pid not in old_photos:
+        if pid not in old_photos and copies[pid] == 1:
             observer, sp, lat, lon, month = info[uuid].split("\t")
             pool[sp].append((im.h(uuid, "focus-order-v1"), uuid, pid, ext, lic, observer, lat, lon, month))
     out, summary = [], []
@@ -163,6 +164,7 @@ def main():
     table("focus_attribution.csv", "photo_id observer_login license".split(), ((r[0], logins.get(r[3], ""), r[5]) for r in out))
     os.remove(local); os.remove(obs_tmp)
     stats = {"research_only": True, "shipping_allowed": False, "observations_scanned": scanned, "photos": len(out),
+             "photos_on_several_observations_dropped": sum(n > 1 for n in copies.values()),
              "by_role_split": {f"{x}/{y}": n for (x, y), n in sorted(collections.Counter((r[7], r[6]) for r in out).items())}}
     json.dump(stats, open(os.path.join(a.out, "focus_stats.json"), "w"), indent=2); print(json.dumps(stats, indent=2))
     for r in sorted((r for r in summary if r[1] in EVERYDAY_DANGERS), key=lambda r: r[-3]):

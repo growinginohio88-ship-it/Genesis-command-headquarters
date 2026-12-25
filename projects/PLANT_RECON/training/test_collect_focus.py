@@ -20,6 +20,9 @@ def main():
             obs.append((u, o, lat, -82.0, 10, taxon, grade, "2024-06-01", 1)); photos.append((p, p, u, o, "jpg", lic, 5, 4, 0)); photos.append((p + "b", p + "b", u, o, "jpg", lic, 5, 4, 1))
     add(6000, 501, "a"); add(300, 502, "b", "CC0"); add(900, 601, "c"); add(120, 501, "k", people="k"); add(9, 602, "r")
     add(400, 501, "nc", "CC-BY-NC"); add(400, 501, "far", lat=-30.0); add(400, 501, "need", grade="needs_id")
+    for i in range(5):                # one photo on two observations of different species
+        for taxon in (501, 601):
+            obs.append((f"dup{taxon}-{i}", f"o{i}", 40.0, -82.0, 10, taxon, "research", "2024-06-01", 1)); photos.append((f"dup{i}", f"dup{i}", f"dup{taxon}-{i}", f"o{i}", "jpg", "CC0", 5, 4, 0))
     write(f"{d}/observations.csv.gz", "observation_uuid observer_id latitude longitude positional_accuracy taxon_id quality_grade observed_on anomaly_score".split(), obs)
     write(f"{d}/photos.csv.gz", "photo_uuid photo_id observation_uuid observer_id extension license width height position".split(), photos)
     write(f"{d}/observers.csv.gz", ["observer_id", "login", "name"], [(o, "login-" + o, "") for o in {r[1] for r in obs}])
@@ -32,7 +35,7 @@ def main():
     subprocess.run(cmd + [x for k in ("taxa", "observations", "photos", "observers") for x in (f"--{k}", f"{d}/{k}.csv.gz")], check=True)
     rows = list(csv.DictReader(open(f"{d}/out/focus_images.csv"))); count = collections.Counter((r["label"], r["split"]) for r in rows)
     assert {r["label"] for r in rows} == {"501", "601"} and {r["role"] for r in rows} == {"danger", "lookalike"}
-    assert not any(r["photo_id"].startswith(("nc", "far", "need")) or r["photo_id"].endswith("b") for r in rows)
+    assert not any(r["photo_id"].startswith(("nc", "far", "need", "dup")) or r["photo_id"].endswith("b") for r in rows)
     old = {f"k-{i}" for i in range(60)}; assert not old & {r["photo_id"] for r in rows}
     side = collections.defaultdict(set)
     for r in rows:
