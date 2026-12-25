@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        head: [linear]
+        head: [linear, residual, residual-smooth]
     steps:
       - uses: actions/checkout@v4
         with: {sparse-checkout: projects/PLANT_RECON}
