@@ -327,7 +327,7 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
         val hazard = remember(c.taxonId) { data?.safetyFor(c.taxonId)?.status == HazardStatus.DOCUMENTED_HAZARDS }
         val title = t?.displayName ?: c.taxonId.value
         PlantRow(
-            title, t?.scientificName?.takeIf { it != title }, onClick = { onOpenProfile(c.taxonId.value) }, warning = hazard,
+            title, t?.scientificName?.takeIf { it != title }, onClick = { onOpenProfile(c.taxonId.value) }, warning = hazard, photo = plantPhoto(container, c.taxonId),
             note = if (hazard) { { Text("Known hazard", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error) } } else null,
         )
     }

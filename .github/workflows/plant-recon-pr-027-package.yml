@@ -3,7 +3,7 @@ name: Plant Recon PR-027 photo ID in the app (research only)
 on:
   push:
     branches: [claude/pr-027-everyday-id]
-    paths: ['.github/workflows/plant-recon-pr-027-package.yml', 'projects/PLANT_RECON/training/package_everyday.py', 'projects/PLANT_RECON/training/photo_cases.py']
+    paths: ['.github/workflows/plant-recon-pr-027-package.yml', 'projects/PLANT_RECON/training/package_everyday.py', 'projects/PLANT_RECON/training/photo_cases.py', 'projects/PLANT_RECON/training/pack_photos.py', 'projects/PLANT_RECON/data/plant_photos.csv']
 permissions:
   contents: read
   actions: read
@@ -43,6 +43,7 @@ jobs:
           python -u $T/export_everyday.py head --candidate candidate --manifest "$M" --registry $R --floor 0.98 --recall 0.998 --out everyday_head.bin
           python -u $T/photo_cases.py --manifest "$M" --focus focus --candidate candidate --registry $R --embedder embedder/embedder.tflite --out $A/androidTest/assets/everyday-cases
           python -u $T/package_everyday.py --embedder embedder/embedder.tflite --head everyday_head.bin --classes "$M/classes.csv" --assets $A/debug/assets --version $VERSION
+          python -u $T/pack_photos.py --photos projects/PLANT_RECON/data/plant_photos.csv --labels $A/debug/assets/everyday/labels.txt --out $A/debug/assets/photos
           rm -rf $A/debug/assets/research-genesis
           python projects/PLANT_RECON/data/compact_catalog.py $A/debug/assets/db
       - uses: actions/setup-java@v4
@@ -96,7 +97,7 @@ jobs:
             find apk -name '*.apk' -print0 | xargs -0 -n1 adb install -r -t -g
             adb shell am instrument -w -e class com.genesisentertainment.plantrecon.recognition.EverydayPhotoTest com.genesisentertainment.plantrecon.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
             adb logcat -d -s EverydayPhoto PlantRecon
-            grep -q '^OK (1 test)' result.txt
+            grep -q '^OK (2 tests)' result.txt
   reference:
     runs-on: ubuntu-latest
     timeout-minutes: 60

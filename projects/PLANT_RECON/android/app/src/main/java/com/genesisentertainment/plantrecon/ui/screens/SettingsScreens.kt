@@ -3,7 +3,9 @@ package com.genesisentertainment.plantrecon.ui.screens
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,9 +18,10 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,11 +30,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.genesisentertainment.plantrecon.AppContainer
 import com.genesisentertainment.plantrecon.BuildConfig
@@ -52,27 +58,36 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onCredits: () ->
         BackTopBar("Settings", onBack)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(ScreenPadding), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             SectionCard("Appearance") {
-                Column(Modifier.selectableGroup()) {
+                val colors = MaterialTheme.colorScheme
+                Row(
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(colors.primaryContainer).padding(5.dp).selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     ThemeMode.entries.forEach { m ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.fillMaxWidth().selectable(mode == m, role = Role.RadioButton) { container.setThemeMode(m) }.heightIn(min = 48.dp),
+                        val on = mode == m
+                        Box(
+                            Modifier.weight(1f).clip(MaterialTheme.shapes.medium).background(if (on) colors.primary else Color.Transparent)
+                                .selectable(on, role = Role.RadioButton) { container.setThemeMode(m) }.heightIn(min = 48.dp).padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            RadioButton(selected = mode == m, onClick = null)
-                            Text(when (m) { ThemeMode.SYSTEM -> "Match my phone"; ThemeMode.LIGHT -> "Light"; ThemeMode.DARK -> "Dark" })
+                            Text(
+                                when (m) { ThemeMode.SYSTEM -> "Auto"; ThemeMode.LIGHT -> "Light"; ThemeMode.DARK -> "Dark" },
+                                style = MaterialTheme.typography.labelLarge, color = if (on) colors.onPrimary else colors.onPrimaryContainer, maxLines = 1, softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
+                Muted("Auto follows your phone.")
             }
             LocationSetting(container)
-            SectionCard("Privacy") {
+            SectionCard("Privacy", icon = Icons.Filled.Lock) {
                 Muted("Plant Recon has no internet access, no ads and no accounts. Photos, searches and journal entries stay on this phone.")
             }
             Panel {
                 PlantRow("Licenses & Credits", "Photographers, plant data and software", onCredits, scientific = false, leading = Icons.Filled.Info)
             }
-            SectionCard("Coverage and safety") {
+            SectionCard("Coverage and safety", icon = Icons.Filled.Warning) {
                 Muted("Coverage varies by group. Results are possible matches to compare, never a confirmed identification or proof that a plant is safe.")
             }
             ExpandablePanel("About this build", "Version ${BuildConfig.VERSION_NAME} by Genesis Entertainment") {

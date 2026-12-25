@@ -17,6 +17,7 @@ import com.genesisentertainment.botanical.safety.SafetyAdvisor
 import com.genesisentertainment.botanical.taxonomy.InMemoryTaxonomy
 import com.genesisentertainment.plantrecon.data.ContentDatabase
 import com.genesisentertainment.plantrecon.data.ContentDbState
+import com.genesisentertainment.plantrecon.data.PlantPhotos
 import com.genesisentertainment.plantrecon.data.SqliteBotanicalData
 import com.genesisentertainment.plantrecon.data.SqliteJournalStore
 import com.genesisentertainment.plantrecon.platform.PhotoStore
@@ -71,6 +72,7 @@ class AppContainer(context: Context) {
     val plantDoctor: PlantDoctor = UnavailablePlantDoctor
     val journal by lazy { SqliteJournalStore(app) }
     val photos by lazy { PhotoStore(app) }
+    val plantPhotos by lazy { PlantPhotos(app.assets) }
     val session = IdentifySession()
 
     val themeMode = MutableStateFlow(ThemeMode.entries.getOrElse(prefs.getInt("theme", 0)) { ThemeMode.SYSTEM })

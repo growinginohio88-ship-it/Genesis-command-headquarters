@@ -12,6 +12,10 @@ data class GrowingNeeds(
     val dislikes: List<String>,
     val copesWith: List<String>,
     val fromUsda: Boolean = true,
+    /** 1 to 3 for a simple meter; null where the source gives words only. Light runs from shade to full sun. */
+    val waterLevel: Int? = null,
+    val lightLevel: Int? = null,
+    val feedingLevel: Int? = null,
 ) {
     companion object {
         const val PREFIX = "need_"
@@ -29,6 +33,7 @@ data class GrowingNeeds(
                     .takeIf { it.isNotEmpty() }?.let { if (it.size == 3) "Most soils, from sandy to clay" else it.joinToString(" or ").replaceFirstChar(Char::uppercase) + " soil" },
                 level("ph")?.let { "pH ${it.replace("-", " to ")}" },
             )
+            fun steps(level: String?, vararg order: String) = order.indexOf(level).takeIf { it >= 0 }?.plus(1)
             return GrowingNeeds(
                 water = note("water") ?: when (level("water")) { "low" -> "Little water"; "medium" -> "Moderate water"; "high" -> "Plenty of water"; else -> null },
                 light = note("light") ?: when (shade) { "low" -> "Full sun"; "medium" -> "Sun or part shade"; "high" -> "Grows well in shade"; else -> null },
@@ -42,6 +47,9 @@ data class GrowingNeeds(
                     "Deep shade".takeIf { shade == "low" },
                     "Limey, chalky soil".takeIf { lime == "none" || lime == "low" },
                 ),
+                waterLevel = if (note("water") == null) steps(level("water"), "low", "medium", "high") else null,
+                lightLevel = if (note("light") == null) steps(shade, "high", "medium", "low") else null,
+                feedingLevel = if (note("feeding") == null) steps(level("fertility"), "low", "medium", "high") else null,
                 fromUsda = traits.keys.none { it.startsWith(PREFIX + "note_") },
                 copesWith = listOfNotNull(
                     "Dry spells".takeIf { drought == "high" },

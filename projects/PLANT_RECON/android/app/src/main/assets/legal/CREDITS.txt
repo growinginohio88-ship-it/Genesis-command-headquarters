@@ -2,7 +2,7 @@ PLANT RECON: LICENSES & CREDITS
 
 # Photos behind photo ID
 Plant Recon learned to recognize plants from photos shared by thousands of iNaturalist observers, taken from the iNaturalist Licensed Observation Images dataset (iNaturalist Open Data, hosted on the AWS Open Data Registry). Only photos their owners released under CC0 1.0 or CC BY 4.0 were used, and every photographer is listed below by iNaturalist user name.
-Changes made: photos were resized and cropped to train the recognition model. The seven photos used as artwork in this app are CC0 1.0, by annmcpete, askalotl, tniernberger, daniel_e, conhawn, jacksonkusack and evan8 (cropped and resized).
+Changes made: photos were resized and cropped to train the recognition model. The seven photos used as artwork in this app are CC0 1.0, by annmcpete, askalotl, tniernberger, daniel_e, conhawn, jacksonkusack and evan8 (cropped and resized). Each plant page shows one photo from the same dataset, cropped and resized, with its photographer and license on the photo and the source under Sources.
 iNaturalist and the photographers do not endorse Plant Recon.
 https://registry.opendata.aws/inaturalist-open-data/
 https://creativecommons.org/licenses/by/4.0/

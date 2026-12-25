@@ -1,10 +1,16 @@
 package com.genesisentertainment.plantrecon.ui.screens
 
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,7 +20,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,7 +35,13 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -33,6 +49,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.genesisentertainment.botanical.encyclopedia.EncyclopediaQuery
 import com.genesisentertainment.botanical.encyclopedia.GrowingNeeds
@@ -45,21 +63,29 @@ import com.genesisentertainment.botanical.safety.ReviewStatus
 import com.genesisentertainment.botanical.taxonomy.TaxonId
 import com.genesisentertainment.plantrecon.AppContainer
 import com.genesisentertainment.plantrecon.R
+import com.genesisentertainment.plantrecon.data.PhotoCredit
 import com.genesisentertainment.plantrecon.ui.BackTopBar
 import com.genesisentertainment.plantrecon.ui.CardSurface
+import com.genesisentertainment.plantrecon.ui.ChipGroup
 import com.genesisentertainment.plantrecon.ui.EmptyState
 import com.genesisentertainment.plantrecon.ui.ExpandablePanel
+import com.genesisentertainment.plantrecon.ui.Hue
 import com.genesisentertainment.plantrecon.ui.InfoHelpButton
 import com.genesisentertainment.plantrecon.ui.Muted
+import com.genesisentertainment.plantrecon.ui.NeedsCard
 import com.genesisentertainment.plantrecon.ui.PlantRow
 import com.genesisentertainment.plantrecon.ui.QuietButton
 import com.genesisentertainment.plantrecon.ui.SafetyNoticeList
 import com.genesisentertainment.plantrecon.ui.ScreenHeading
 import com.genesisentertainment.plantrecon.ui.ScreenPadding
 import com.genesisentertainment.plantrecon.ui.SectionCard
+import com.genesisentertainment.plantrecon.ui.SmallPrint
 import com.genesisentertainment.plantrecon.ui.StatusTag
 import com.genesisentertainment.plantrecon.ui.TabHeader
+import com.genesisentertainment.plantrecon.ui.Tile
+import com.genesisentertainment.plantrecon.ui.TileGrid
 import com.genesisentertainment.plantrecon.ui.icon
+import com.genesisentertainment.plantrecon.ui.theme.Brand
 import java.text.NumberFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -125,7 +151,7 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
             } else {
                 item { Muted(if (current?.exactName == true) "Exact name: $submitted" else if (current == null) "Searching..." else describe(parsed)) }
             }
-            items(list.orEmpty(), key = { it.taxonId.value }) { h -> HitRow(h, modelInfo) { onOpen(h.taxonId.value) } }
+            items(list.orEmpty(), key = { it.taxonId.value }) { h -> HitRow(h, plantPhoto(container, h.taxonId), modelInfo) { onOpen(h.taxonId.value) } }
         }
         item { Spacer(Modifier.height(12.dp)) }
     }
@@ -149,8 +175,14 @@ private fun describe(q: EncyclopediaQuery): String = buildList {
     q.region?.let { add(it.label) }
 }.joinToString(" · ").replaceFirstChar { it.uppercase() }
 
+/** The plant's own photo, read off the main thread; null while loading or when there is none. */
 @Composable
-private fun HitRow(h: SearchHit, modelInfo: ModelInfo?, onClick: () -> Unit) {
+internal fun plantPhoto(container: AppContainer, id: TaxonId): Bitmap? = produceState<Bitmap?>(null, id) {
+    value = withContext(Dispatchers.IO) { runCatching { container.plantPhotos.load(id) }.getOrNull() }
+}.value
+
+@Composable
+private fun HitRow(h: SearchHit, photo: Bitmap?, modelInfo: ModelInfo?, onClick: () -> Unit) {
     val hazard = h.hazardStatus == HazardStatus.DOCUMENTED_HAZARDS
     val safetyLabel = when (h.hazardStatus) {
         HazardStatus.DOCUMENTED_HAZARDS -> "Known hazard"
@@ -162,6 +194,7 @@ private fun HitRow(h: SearchHit, modelInfo: ModelInfo?, onClick: () -> Unit) {
         subtitle = h.scientificName.takeIf { h.commonName != null },
         onClick = onClick,
         inset = 12.dp,
+        photo = photo,
         warning = hazard,
         modifier = Modifier.clearAndSetSemantics {
             contentDescription = "Open profile: ${h.commonName ?: h.scientificName} (${h.scientificName}). $safetyLabel. ${photoStatus(h.recognitionSupported, modelInfo)}"
@@ -191,41 +224,20 @@ private fun regionName(code: String) = when (code) {
     "NA" -> "North America"; "EU" -> "Europe"; "UK_IE" -> "UK and Ireland"; else -> code.replace('_', ' ')
 }
 
-/** Likes and dislikes for gardeners. The levels are USDA estimates, so the card says so. */
-@Composable
-private fun NeedsCard(needs: GrowingNeeds?) {
-    SectionCard("Growing needs") {
-        if (needs == null) {
-            Muted("We don't have reliable growing information for this plant yet.")
-            return@SectionCard
-        }
-        needs.water?.let { Fact("Water", it) }
-        needs.light?.let { Fact("Light", it) }
-        needs.soil?.let { Fact("Soil", it) }
-        needs.feeding?.let { Fact("Feeding", it) }
-        needs.cold?.let { Fact("Cold", it) }
-        if (needs.dislikes.isNotEmpty()) Fact("Dislikes", needs.dislikes.joinToString())
-        if (needs.copesWith.isNotEmpty()) Fact("Copes with", needs.copesWith.joinToString())
-        Muted((if (needs.fromUsda) "USDA estimates for established plants." else "From university extension guides.") + " Pots and young plants need closer attention.")
-    }
-}
-
-/** One labelled fact: quiet label above, value below. */
-@Composable
-private fun Fact(label: String, value: String) {
-    Column {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value)
-    }
-}
+private data class Page(val profile: SpeciesProfile, val photo: Bitmap?, val credit: PhotoCredit?)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, onOpen: (String) -> Unit, onHealth: () -> Unit) {
     val data = container.data
-    val profile by produceState<SpeciesProfile?>(null, taxonId) {
-        value = withContext(Dispatchers.IO) { runCatching { data?.profile(TaxonId(taxonId)) }.getOrNull() }
+    // The photo is read with the page, so nothing jumps when it appears.
+    val page by produceState<Page?>(null, taxonId) {
+        value = withContext(Dispatchers.IO) {
+            val id = TaxonId(taxonId)
+            runCatching { data?.profile(id) }.getOrNull()?.let { Page(it, runCatching { container.plantPhotos.load(id) }.getOrNull(), container.plantPhotos.credit(id)) }
+        }
     }
+    val profile = page?.profile
     val notices = remember(taxonId, profile) {
         profile?.let { container.safetyAdvisor?.forProfile(it.taxon.id) }.orEmpty()
     }
@@ -237,6 +249,18 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             val named = p.taxon.displayName != p.taxon.scientificName
+            val credit = page?.credit
+            page?.photo?.let { photo ->
+                Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.large).border(1.5.dp, Brand.goldRim, MaterialTheme.shapes.large)) {
+                    Image(photo.asImageBitmap(), contentDescription = "Photo of ${p.taxon.displayName}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    credit?.let {
+                        Text(
+                            it.caption, style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End,
+                            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xB3000000)))).padding(start = 14.dp, end = 14.dp, top = 18.dp, bottom = 8.dp),
+                        )
+                    }
+                }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ScreenHeading(p.taxon.displayName)
                 if (named) Text(p.taxon.scientificName, style = MaterialTheme.typography.titleMedium, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -246,43 +270,48 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
                 p.categories.forEach { StatusTag(plain(it.dbValue)) }
                 StatusTag(photoStatus(p.taxon.coverage.name == "RECOGNITION_SUPPORTED", container.recognizer.modelInfo))
             }
-            SectionCard("Safety") {
+            SectionCard("Safety", icon = Icons.Filled.Warning, warning = p.safety?.hazards.orEmpty().isNotEmpty()) {
                 SafetyNoticeList(notices)
                 p.safety?.hazards?.forEach { h ->
-                    Fact("Severity", plain(h.severity.dbValue))
-                    h.parts?.let { Fact("Dangerous parts", it.replaceFirstChar { c -> c.uppercase() }) }
-                    Fact("How it harms", h.routes.joinToString { plain(it.dbValue) })
-                    Fact("Who is at risk", h.affected.joinToString { plain(it.dbValue) })
+                    TileGrid(listOfNotNull(
+                        Tile(Icons.Filled.Warning, "How serious", plain(h.severity.dbValue), Hue.DANGER),
+                        h.parts?.let { Tile(icon(R.drawable.ic_leaf), "Dangerous parts", it.replaceFirstChar { c -> c.uppercase() }, Hue.DANGER) },
+                    ))
+                    ChipGroup("How it harms", h.routes.map { plain(it.dbValue) }, hue = Hue.DANGER)
+                    ChipGroup("Who is at risk", h.affected.map { plain(it.dbValue) }, hue = Hue.DANGER)
                 }
                 p.safety?.lookalikes?.filter { it.taxonId != null }?.forEach { l ->
                     QuietButton("Compare with ${l.name}", { onOpen(l.taxonId!!.value) }, Modifier.fillMaxWidth())
                 }
             }
-            p.sections["summary"]?.let { SectionCard("Overview") { Text(it) } }
-            p.sections["identification"]?.let { SectionCard("How to recognize it") { Text(it) } }
-            NeedsCard(remember(p) { GrowingNeeds.from(p.traits) })
-            p.sections["care"]?.let { SectionCard("Care") { Text(it) } }
-            p.sections["education"]?.let { SectionCard("Good to know") { Text(it) } }
-            SectionCard("Where and when") {
-                if (p.distribution.isNotEmpty()) Fact("Regions", p.distribution.joinToString { "${regionName(it.region)} (${it.status})" })
-                if (p.habitats.isNotEmpty()) Fact("Habitats", p.habitats.joinToString { plain(it) })
-                p.seasonality.forEach { (event, seasons) -> Fact(plain(event), seasons.joinToString { plain(it) }) }
-                p.traits.filterKeys { !it.startsWith(GrowingNeeds.PREFIX) }.forEach { (t, vs) -> Fact(plain(t), vs.joinToString { plain(it) }) }
+            p.sections["summary"]?.let { SectionCard("Overview", icon = Icons.Filled.Info) { Text(it) } }
+            p.sections["identification"]?.let { SectionCard("How to recognize it", icon = Icons.Filled.Search) { Text(it) } }
+            val needs = remember(p) { GrowingNeeds.from(p.traits) }
+            if (needs != null || p.categories.none { it.dbValue == "mushroom" }) NeedsCard(needs)
+            p.sections["care"]?.let { SectionCard("Care", icon = icon(R.drawable.ic_drop)) { Text(it) } }
+            p.sections["education"]?.let { SectionCard("Good to know", icon = Icons.Filled.Star) { Text(it) } }
+            SectionCard("Where and when", icon = Icons.Filled.Place) {
+                ChipGroup("Regions", p.distribution.map { "${regionName(it.region)}, ${it.status}" }, hue = Hue.COLD)
+                ChipGroup("Habitats", p.habitats.map(::plain), hue = Hue.SOIL)
+                p.seasonality.forEach { (event, seasons) -> ChipGroup(plain(event), seasons.map(::plain), hue = Hue.SUN) }
+                p.traits.filterKeys { !it.startsWith(GrowingNeeds.PREFIX) }.forEach { (t, vs) -> ChipGroup(plain(t), vs.map(::plain)) }
                 if (p.distribution.isEmpty() && p.habitats.isEmpty()) Muted("No distribution data yet.")
             }
             QuietButton("What's wrong with my plant?", onHealth, Modifier.fillMaxWidth(), icon(R.drawable.ic_leaf))
             if (p.diseases.isNotEmpty()) {
-                SectionCard("Known problems") {
-                    Muted("For reference. This is not a diagnosis.")
+                SectionCard("Known problems", icon = icon(R.drawable.ic_bug)) {
                     p.diseases.forEach { d ->
-                        Text("${d.causeName}${d.causeScientificName?.let { " ($it)" } ?: ""}", style = MaterialTheme.typography.titleSmall)
-                        Text("Signs: ${d.symptomSummary}")
-                        Text("Management: ${d.managementSummary}")
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(d.causeName, style = MaterialTheme.typography.titleMedium)
+                            Text(d.symptomSummary)
+                            Muted(d.managementSummary)
+                        }
                     }
+                    SmallPrint("For reference. This is not a diagnosis.")
                 }
             }
             ExpandablePanel("Other names", null) {
-                p.names.groupBy { it.kind }.forEach { (kind, ns) -> Fact(plain(kind.dbValue), ns.joinToString { it.name }) }
+                p.names.groupBy { it.kind }.forEach { (kind, ns) -> ChipGroup(plain(kind.dbValue), ns.map { it.name }) }
             }
             ExpandablePanel(
                 "Sources",
@@ -293,6 +322,7 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
                 },
             ) {
                 if (p.sources.isEmpty()) Muted("No sources attached yet (draft entry).")
+                credit?.let { Text(it.source, style = MaterialTheme.typography.bodySmall) }
                 p.sources.forEach { s -> Text("${s.title}. ${s.publisher}. ${s.url.orEmpty()} [${s.license}]", style = MaterialTheme.typography.bodySmall) }
             }
         }

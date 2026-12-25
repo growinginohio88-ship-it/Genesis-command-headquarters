@@ -14,6 +14,7 @@ class GrowingNeedsTest {
         assertEquals("Little water", n.water); assertEquals("Full sun", n.light); assertEquals("Sandy or loamy soil, pH 4.8 to 6.8", n.soil)
         assertEquals("Fine in poor soil", n.feeding); assertEquals("Down to about -33 °F", n.cold)
         assertEquals(listOf("Soggy soil", "Deep shade"), n.dislikes); assertEquals(listOf("Dry spells"), n.copesWith)
+        assertEquals(listOf(1, 3, 1), listOf(n.waterLevel, n.lightLevel, n.feedingLevel))
     }
 
     @Test fun marshPlantAndMissingValues() {
@@ -27,6 +28,7 @@ class GrowingNeedsTest {
         val n = needs("note_water" to "1 to 2 inches a week, rain included", "note_cold" to "Killed by frost", "note_dislikes" to "Uneven watering, Shade", "ph" to "5.5-7.5")!!
         assertEquals("1 to 2 inches a week, rain included", n.water); assertEquals("Killed by frost", n.cold); assertEquals("pH 5.5 to 7.5", n.soil)
         assertEquals(listOf("Uneven watering", "Shade"), n.dislikes); assertNull(n.light); assertEquals(false, n.fromUsda)
+        assertNull("words from a guide are not turned into a level", n.waterLevel)
     }
 
     @Test fun noDataStaysEmpty() = assertNull(GrowingNeeds.from(mapOf("growth_habit" to listOf("tree"))))

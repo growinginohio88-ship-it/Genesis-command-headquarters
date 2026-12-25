@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.genesisentertainment.botanical.evidence.EvidenceImage
 import com.genesisentertainment.botanical.evidence.RgbImage
 import com.genesisentertainment.botanical.recognition.RecognitionOutcome
+import com.genesisentertainment.botanical.taxonomy.TaxonId
 import com.genesisentertainment.plantrecon.PlantReconApplication
 import com.genesisentertainment.plantrecon.platform.PhotoStore
 import java.io.File
@@ -83,6 +84,20 @@ class EverydayPhotoTest {
         assertTrue("names differ from the reference", sameName >= cases.size * .9)
         assertTrue("warnings differ from the reference", sameWarning >= cases.size * .95 && lostWarnings <= 1)
         assertTrue("no plant was named", right > 0)
+    }
+
+    @Test
+    fun everyPlantTheAppCanNameHasACreditedPhoto() {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as PlantReconApplication
+        assumeTrue("photos are supplied by the packaging workflow", app.assets.list("photos").orEmpty().contains("plants.pack"))
+        val photos = app.container.plantPhotos
+        val ids = app.assets.open("${EverydayModel.DIR}/labels.txt").bufferedReader().readLines().mapNotNull { it.split('\t').getOrNull(2)?.takeIf { t -> t.startsWith("taxon:") }?.removePrefix("taxon:") }.map(::TaxonId)
+        val credited = ids.filter { photos.credit(it) != null }
+        assertTrue("${credited.size} of ${ids.size} have a photo", credited.size >= ids.size * .98)
+        for (id in credited.filterIndexed { i, _ -> i % 50 == 0 } + credited.last()) {
+            val photo = requireNotNull(photos.load(id)) { "photo of ${id.value} does not open" }
+            assertEquals(360 to 270, photo.width to photo.height)
+        }
     }
 
     private fun floats(bytes: ByteArray) = FloatArray(bytes.size / 4).also { ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(it) }

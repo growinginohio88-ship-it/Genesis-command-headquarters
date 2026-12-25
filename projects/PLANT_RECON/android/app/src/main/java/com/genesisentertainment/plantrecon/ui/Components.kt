@@ -1,7 +1,9 @@
 package com.genesisentertainment.plantrecon.ui
 
+import android.graphics.Bitmap
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,9 +58,11 @@ import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
@@ -275,9 +280,10 @@ fun ScreenHeading(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun SectionCard(title: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun SectionCard(title: String? = null, modifier: Modifier = Modifier, icon: ImageVector? = null, warning: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     Panel(modifier) {
-        if (title != null) {
+        if (title != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (icon != null) IconBadge(icon, warning, 38.dp)
             Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
         }
         content()
@@ -360,6 +366,7 @@ fun PlantRow(
     warning: Boolean = false,
     leading: ImageVector? = null,
     inset: Dp = 4.dp,
+    photo: Bitmap? = null,
     note: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -367,7 +374,14 @@ fun PlantRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        IconBadge(leading ?: if (warning) Icons.Filled.Warning else icon(R.drawable.ic_leaf), warning = warning)
+        if (photo == null) {
+            IconBadge(leading ?: if (warning) Icons.Filled.Warning else icon(R.drawable.ic_leaf), warning = warning, size = if (inset > 4.dp) 56.dp else 44.dp)
+        } else {
+            Box {
+                Image(photo.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(56.dp).clip(MaterialTheme.shapes.medium))
+                if (warning) Box(Modifier.align(Alignment.BottomEnd).offset(5.dp, 5.dp)) { IconBadge(Icons.Filled.Warning, warning = true, size = 24.dp) }
+            }
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             if (subtitle != null) {
@@ -425,9 +439,9 @@ private fun NoticeRow(n: SafetyNotice) {
     if (!critical && !warning) {
         // General cautions stay visible but quiet, so real warnings stand out.
         Row(Modifier.padding(horizontal = 12.dp, vertical = 2.dp), verticalAlignment = Alignment.Top) {
-            Icon(Icons.Filled.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            Icon(Icons.Filled.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(10.dp))
-            Muted(n.message)
+            SmallPrint(n.message)
         }
         return
     }

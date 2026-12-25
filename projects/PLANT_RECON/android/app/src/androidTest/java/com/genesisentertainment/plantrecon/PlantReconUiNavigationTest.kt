@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -83,17 +84,20 @@ class PlantReconUiNavigationTest {
     fun plantProblemGuideUsesTheSoilAnswer() {
         openTab("Encyclopedia")
         compose.onNodeWithText("What's wrong with my plant?").performScrollTo().performClick()
-        waitFor(hasText("See likely causes"))
-        compose.onNode(hasText("See likely causes") and hasClickAction()).assertIsNotEnabled()
+        waitFor(hasText("Tap everything you see"))
+        compose.onNode(hasText("Tap everything you see") and hasClickAction()).assertIsNotEnabled()
+        compose.onNodeWithText("Plant").performClick()
         compose.onNodeWithText("Drooping or wilting").performScrollTo().performClick()
+        compose.onNodeWithText("Next, 1 sign picked").performClick()
         compose.onNodeWithText("Dry").performScrollTo().performClick()
-        compose.onNodeWithText("See likely causes").performScrollTo().performClick()
-        waitFor(hasText("Not enough water"))
-        compose.onNodeWithText("Fits best").assertIsDisplayed()
-        compose.onNodeWithText("Too much water or root rot").assertDoesNotExist()
-        // Back returns to the choices, which are kept.
+        waitFor(hasText("Not enough water", substring = true))
+        compose.onNodeWithText("Fits best", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Too much water or root rot", substring = true).assertDoesNotExist()
+        // Back steps through the soil question to the pictures, which stay picked.
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("Drooping or wilting").performScrollTo().assertIsSelected()
+        compose.onNodeWithText("How does the soil feel?").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Drooping or wilting").performScrollTo().assertIsOn()
     }
 
     @Test
@@ -105,9 +109,10 @@ class PlantReconUiNavigationTest {
         waitFor(profile)
         compose.onNode(profile).performClick()
         waitFor(hasText("Growing needs"))
-        compose.onNodeWithText("Little water").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Little").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Full sun").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Soggy soil, Deep shade").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Soggy soil").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Deep shade").performScrollTo().assertIsDisplayed()
     }
 
     @Test
