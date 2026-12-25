@@ -1,0 +1,123 @@
+name: Plant Recon PR-027 photo ID in the app (research only)
+# TRAIN_RUN and CANDIDATE name the frozen model. Builds a debug app only; nothing is signed or published.
+on:
+  push:
+    branches: [claude/pr-027-everyday-id]
+    paths: ['.github/workflows/plant-recon-pr-027-package.yml', 'projects/PLANT_RECON/training/package_everyday.py', 'projects/PLANT_RECON/training/photo_cases.py']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-pr-027-package
+  cancel-in-progress: true
+env:
+  T: projects/PLANT_RECON/training
+  A: projects/PLANT_RECON/android/app/src
+  TRAIN_RUN: '51766349838'
+  CANDIDATE: 'half-wide'
+  EMBED_RUN: '51734059036'
+  PHONE_RUN: '51754341409'
+  VERSION: everyday-20261225
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet numpy pillow "ai-edge-litert==2.1.6"
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-training-manifest, path: manifest, run-id: 50721460481, github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-pr027-focus-manifest, path: focus, run-id: '${{ env.EMBED_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-pr027-h336-${{ env.CANDIDATE }}', path: candidate, run-id: '${{ env.TRAIN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-pr027-embedder, path: embedder, run-id: '${{ env.PHONE_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - run: |
+          M="$(dirname "$(find manifest -name images.csv | head -1)")"; R=projects/PLANT_RECON/data/safety/na_hazards.json
+          python -u $T/export_everyday.py head --candidate candidate --manifest "$M" --registry $R --floor 0.98 --recall 0.998 --out everyday_head.bin
+          python -u $T/photo_cases.py --manifest "$M" --focus focus --candidate candidate --registry $R --embedder embedder/embedder.tflite --out $A/androidTest/assets/everyday-cases
+          python -u $T/package_everyday.py --embedder embedder/embedder.tflite --head everyday_head.bin --classes "$M/classes.csv" --assets $A/debug/assets --version $VERSION
+          rm -rf $A/debug/assets/research-genesis
+          python projects/PLANT_RECON/data/compact_catalog.py $A/debug/assets/db
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+      - run: test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager "platforms;android-36"
+      - working-directory: projects/PLANT_RECON/android
+        run: ./gradlew --no-daemon :engine:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Size on one phone
+        run: |
+          python - <<'PY'
+          import collections, glob, zipfile
+          with zipfile.ZipFile(glob.glob("projects/PLANT_RECON/android/app/build/outputs/apk/debug/*.apk")[0]) as z:
+              files = z.infolist(); abi = collections.Counter(); part = collections.Counter()
+              for i in files:
+                  p = i.filename.split("/"); part["/".join(p[:2]) if p[0] in ("assets", "lib") else p[0] if len(p) > 1 else p[0].split(".")[-1]] += i.compress_size
+                  if p[0] == "lib": abi[p[1]] += i.compress_size
+          total = sum(part.values()); print(part.most_common(12))
+          for a, n in abi.items():
+              one = total - sum(abi.values()) + n; print("one phone, debug build,", a, one); assert one < 98_000_000
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-pr027-photo-id-app
+          path: |
+            projects/PLANT_RECON/android/app/build/outputs/apk/debug/*.apk
+            projects/PLANT_RECON/android/app/build/outputs/apk/androidTest/debug/*.apk
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-pr027-app-assets, path: 'projects/PLANT_RECON/android/app/src/debug/assets', retention-days: 90}
+  phone:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [24, 34]
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-pr027-photo-id-app, path: apk}
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          disable-animations: true
+          script: |
+            find apk -name '*.apk' -print0 | xargs -0 -n1 adb install -r -t -g
+            adb shell am instrument -w -e class com.genesisentertainment.plantrecon.recognition.EverydayPhotoTest com.genesisentertainment.plantrecon.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
+            adb logcat -d -s EverydayPhoto PlantRecon
+            grep -q '^OK (1 test)' result.txt
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install --quiet numpy && pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-training-manifest, path: manifest, run-id: 50721460481, github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-pr027-focus-manifest, path: focus, run-id: '${{ env.EMBED_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-pr027-h336-${{ env.CANDIDATE }}', path: candidate, run-id: '${{ env.TRAIN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plant-recon-pr027-phone-val-*', path: phone, run-id: '${{ env.PHONE_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plant-recon-pr027-e336-*', path: emb, run-id: '${{ env.EMBED_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - run: |
+          python -u $T/everyday_336.py phone --manifest "$(dirname "$(find manifest -name images.csv | head -1)")" --focus focus --embeddings emb --phone phone \
+            --registry projects/PLANT_RECON/data/safety/na_hazards.json --candidate candidate --out out
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-pr027-phone-parity, path: out, retention-days: 90}
