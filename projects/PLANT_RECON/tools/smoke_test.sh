@@ -11,7 +11,17 @@ say() { echo "$*" | tee -a "$LOG"; }
 pass() { say "PASS $*"; }
 fail() { say "FAIL $*"; FAIL=1; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
-dump() { rm -f "$OUT/ui.xml"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1; }
+snapshot() { rm -f "$OUT/ui.xml"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1; }
+# On a busy test machine Android's own launcher can freeze and cover the screen with a "not responding" box.
+# Close that box for other apps. The same box for Plant Recon is a failure.
+dump() {
+  snapshot || return 1
+  if python3 -I "$HERE/ui.py" has "$OUT/ui.xml" "Plant Recon isn't responding"; then fail "Plant Recon stopped responding"; return 1; fi
+  if python3 -I "$HERE/ui.py" has "$OUT/ui.xml" "isn't responding"; then
+    say "NOTE closed a 'not responding' box from another app"
+    adb shell input tap $(python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "Close app"); sleep 3; snapshot
+  fi
+}
 # A dead emulator is not an app failure, and every later adb call would hang until the job times out.
 device() { [ "$(timeout 20 adb get-state 2>/dev/null | tr -d '\r')" = device ] || { say "RESULT: EMULATOR LOST"; exit 1; }; }
 has() { device; dump && python3 -I "$HERE/ui.py" has "$OUT/ui.xml" "$1"; }
