@@ -121,7 +121,7 @@ private suspend fun addPhoto(container: AppContainer, bitmap: Bitmap, organ: Org
 }
 
 @Composable
-fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onSettings: () -> Unit) {
+fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onHealth: (String?) -> Unit, onSettings: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val photos by container.session.photos.collectAsState()
@@ -251,7 +251,7 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onS
             }
         }
         if (hazardReview.active) GuardPanel(hazardReview, showNotices = report == null)
-        report?.let { ResultCard(container, it, onOpenProfile, hazardReview.active) }
+        report?.let { ResultCard(container, it, onOpenProfile, onHealth, hazardReview.active) }
         if (report == null && !busy && modelAvailable) {
             PrimaryButton("Identify this plant", { scan(ScanMode.QUICK) }, Modifier.fillMaxWidth())
         } else if (report?.mode == ScanMode.QUICK && photos.size >= 2 && modelAvailable) {
@@ -317,7 +317,7 @@ private fun GuardPanel(review: HazardPhotoReview, showNotices: Boolean) {
 }
 
 @Composable
-private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfile: (String) -> Unit, hazardReviewActive: Boolean) {
+private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfile: (String) -> Unit, onHealth: (String?) -> Unit, hazardReviewActive: Boolean) {
     val data = container.data
     fun name(c: Candidate) = data?.taxon(c.taxonId)?.let { "${it.displayName} (${it.scientificName})" } ?: c.taxonId.value
 
@@ -435,6 +435,7 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
                 }
             })
             if (saveError) Text("Could not save this result. Try again.", color = MaterialTheme.colorScheme.error)
+            QuietButton("What's wrong with my plant?", { onHealth((report.outcome as? RecognitionOutcome.Identified)?.primary?.taxonId?.value) }, Modifier.fillMaxWidth(), icon(R.drawable.ic_leaf))
         }
     }
 }

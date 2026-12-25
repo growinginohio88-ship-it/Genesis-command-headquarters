@@ -80,6 +80,23 @@ class PlantReconUiNavigationTest {
     }
 
     @Test
+    fun plantProblemGuideUsesTheSoilAnswer() {
+        openTab("Encyclopedia")
+        compose.onNodeWithText("What's wrong with my plant?").performScrollTo().performClick()
+        waitFor(hasText("See likely causes"))
+        compose.onNode(hasText("See likely causes") and hasClickAction()).assertIsNotEnabled()
+        compose.onNodeWithText("Drooping or wilting").performScrollTo().performClick()
+        compose.onNodeWithText("Dry").performScrollTo().performClick()
+        compose.onNodeWithText("See likely causes").performScrollTo().performClick()
+        waitFor(hasText("Not enough water"))
+        compose.onNodeWithText("Fits best").assertIsDisplayed()
+        compose.onNodeWithText("Too much water or root rot").assertDoesNotExist()
+        // Back returns to the choices, which are kept.
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Drooping or wilting").performScrollTo().assertIsSelected()
+    }
+
+    @Test
     fun settingsHoldsPrivacyAndLocationAndReturnsToTheCamera() {
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNode(hasText("Settings") and isHeading()).assertIsDisplayed()

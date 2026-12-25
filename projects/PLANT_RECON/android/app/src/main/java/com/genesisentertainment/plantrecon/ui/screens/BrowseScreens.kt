@@ -70,7 +70,7 @@ private data class EncyclopediaSearchResult(
 )
 
 @Composable
-fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (String) -> Unit, onSettings: () -> Unit) {
+fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (String) -> Unit, onHealth: () -> Unit, onSettings: () -> Unit) {
     var text by rememberSaveable { mutableStateOf(initialQuery) }
     var submitted by rememberSaveable { mutableStateOf(initialQuery) }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -110,6 +110,7 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
         }
         if (data == null) item { Text("The plant database could not be opened.", color = MaterialTheme.colorScheme.error) }
         if (parsed == null) {
+            item { QuietButton("What's wrong with my plant?", onHealth, Modifier.fillMaxWidth(), icon(R.drawable.ic_leaf)) }
             item { ExploreTiles { q -> text = q; submitted = q } }
             item { Muted("Search by common or scientific name, or describe it: \"vines that cause a skin rash\".") }
             if (catalogPreview) item { Muted("Catalog preview: newly added names are not verified identification or safety profiles.") }
@@ -200,7 +201,7 @@ private fun Fact(label: String, value: String) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
+fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, onOpen: (String) -> Unit, onHealth: () -> Unit) {
     val data = container.data
     val profile by produceState<SpeciesProfile?>(null, taxonId) {
         value = withContext(Dispatchers.IO) { runCatching { data?.profile(TaxonId(taxonId)) }.getOrNull() }
@@ -248,6 +249,7 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
                 p.traits.forEach { (t, vs) -> Fact(plain(t), vs.joinToString { plain(it) }) }
                 if (p.distribution.isEmpty() && p.habitats.isEmpty()) Muted("No distribution data yet.")
             }
+            QuietButton("What's wrong with my plant?", onHealth, Modifier.fillMaxWidth(), icon(R.drawable.ic_leaf))
             if (p.diseases.isNotEmpty()) {
                 SectionCard("Known problems") {
                     Muted("For reference. This is not a diagnosis.")

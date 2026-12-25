@@ -48,6 +48,7 @@ import com.genesisentertainment.plantrecon.ui.screens.EncyclopediaScreen
 import com.genesisentertainment.plantrecon.ui.screens.IdentifyScreen
 import com.genesisentertainment.plantrecon.ui.screens.JournalEntryScreen
 import com.genesisentertainment.plantrecon.ui.screens.JournalScreen
+import com.genesisentertainment.plantrecon.ui.screens.PlantHealthScreen
 import com.genesisentertainment.plantrecon.ui.screens.ProfileScreen
 import com.genesisentertainment.plantrecon.ui.screens.SettingsScreen
 import com.genesisentertainment.plantrecon.ui.theme.Brand
@@ -59,6 +60,8 @@ object Routes {
     const val JOURNAL = "journal"
     const val ENTRY = "journal/entry?id={id}"
     fun entry(id: Long?) = "journal/entry?id=${id ?: -1L}"
+    const val HEALTH = "health?taxonId={taxonId}"
+    fun health(id: String?) = "health?taxonId=${android.net.Uri.encode(id.orEmpty())}"
     const val SETTINGS = "settings"
     const val CREDITS = "credits"
     const val PROFILE = "profile/{taxonId}"
@@ -100,6 +103,7 @@ fun PlantReconRoot(container: AppContainer) {
                     IdentifyScreen(
                         container,
                         onOpenProfile = { nav.navigate(Routes.profile(it)) },
+                        onHealth = { nav.navigate(Routes.health(it)) },
                         onSettings = { nav.navigate(Routes.SETTINGS) },
                     )
                 }
@@ -107,12 +111,13 @@ fun PlantReconRoot(container: AppContainer) {
                     "${Routes.ENCYCLOPEDIA}?q={q}",
                     arguments = listOf(navArgument("q") { type = NavType.StringType; defaultValue = "" }),
                 ) { e ->
-                    Box(page) { EncyclopediaScreen(container, initialQuery = e.arguments?.getString("q").orEmpty(), onOpen = { nav.navigate(Routes.profile(it)) }, onSettings = { nav.navigate(Routes.SETTINGS) }) }
+                    Box(page) { EncyclopediaScreen(container, initialQuery = e.arguments?.getString("q").orEmpty(), onOpen = { nav.navigate(Routes.profile(it)) }, onHealth = { nav.navigate(Routes.health(null)) }, onSettings = { nav.navigate(Routes.SETTINGS) }) }
                 }
                 composable(Routes.JOURNAL) {
                     Box(page) {
                         JournalScreen(
-                            container, onIdentify = { nav.goToTab(Routes.IDENTIFY) },                            onEntry = { nav.navigate(Routes.entry(it)) }, onSettings = { nav.navigate(Routes.SETTINGS) },
+                            container, onIdentify = { nav.goToTab(Routes.IDENTIFY) },
+                            onEntry = { nav.navigate(Routes.entry(it)) }, onSettings = { nav.navigate(Routes.SETTINGS) },
                         )
                     }
                 }
@@ -121,8 +126,12 @@ fun PlantReconRoot(container: AppContainer) {
                 }
                 composable(Routes.SETTINGS) { Box(page) { SettingsScreen(container, onBack = { nav.popBackStack() }, onCredits = { nav.navigate(Routes.CREDITS) }) } }
                 composable(Routes.CREDITS) { Box(page) { CreditsScreen(onBack = { nav.popBackStack() }) } }
+                composable(Routes.HEALTH, arguments = listOf(navArgument("taxonId") { type = NavType.StringType; defaultValue = "" })) { e ->
+                    Box(page) { PlantHealthScreen(container, e.arguments?.getString("taxonId")?.takeIf { it.isNotEmpty() }, onBack = { nav.popBackStack() }) }
+                }
                 composable(Routes.PROFILE, arguments = listOf(navArgument("taxonId") { type = NavType.StringType })) { e ->
-                    Box(page) { ProfileScreen(container, e.arguments?.getString("taxonId").orEmpty(), onBack = { nav.popBackStack() }, onOpen = { nav.navigate(Routes.profile(it)) }) }
+                    val id = e.arguments?.getString("taxonId").orEmpty()
+                    Box(page) { ProfileScreen(container, id, onBack = { nav.popBackStack() }, onOpen = { nav.navigate(Routes.profile(it)) }, onHealth = { nav.navigate(Routes.health(id)) }) }
                 }
             }
         }
