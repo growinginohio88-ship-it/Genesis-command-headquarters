@@ -17,6 +17,15 @@ import torch.nn.functional as F
 import everyday_answer as ea
 from decision_engine import gate_kind
 
+# Dangerous plants people are likely to meet in US and Canadian yards, trails and gardens.
+# An engineering shortlist for stress testing, not a reviewed ranking.
+EVERYDAY_DANGERS = ("Toxicodendron radicans", "Toxicodendron rydbergii", "Toxicodendron diversilobum", "Toxicodendron vernix",
+                    "Conium maculatum", "Cicuta maculata", "Cicuta douglasii", "Digitalis purpurea", "Robinia pseudoacacia",
+                    "Phytolacca americana", "Datura stramonium", "Datura wrightii", "Nerium oleander", "Ricinus communis",
+                    "Convallaria majalis", "Taxus baccata", "Taxus canadensis", "Taxus brevifolia", "Podophyllum peltatum",
+                    "Heracleum mantegazzianum", "Heracleum maximum", "Pastinaca sativa", "Ageratina altissima", "Actaea pachypoda", "Actaea rubra",
+                    "Solanum dulcamara", "Solanum americanum", "Kalmia latifolia", "Gelsemium sempervirens", "Lantana camara",
+                    "Euphorbia myrsinites", "Aconitum columbianum", "Veratrum viride", "Veratrum californicum", "Nicotiana glauca")
 STRONG = {"severe", "potentially_fatal"}
 
 
@@ -106,6 +115,7 @@ def main():
     g = np.load(a.gate); W, bias = g["W"], g["b"]; gmin, gmar = float(g["minimum"]), float(g["margin"])
     kingdom = np.array([0 if c["kingdom"] == "plantae" else 1 for c in classes])
     tr = split[idx] == "train"; A = (split[idx] == "val") & (half[idx] == 0); B = (split[idx] == "val") & (half[idx] == 1)
+    C = split[idx] == "test"
     t_rows = idx[tr & (lab[idx] < n)]; prior = ea.Prior(cells[t_rows], months[t_rows], lab[t_rows], n)
     keep = split[aug[0]] == "train"
     hx, hl = np.concatenate([X[tr], aug[1][keep]]), np.concatenate([lab[idx[tr]], lab[aug[0][keep]]]); del aug
@@ -161,7 +171,7 @@ def main():
     results = {}
     for name, combo, mode in plans:
         net.load_state_dict({k: quantised(v, mode) for k, v in full.items()})
-        results[name] = evaluate(rows, features, A, B, combo, net, s, lab, idx, classes, high)
+        results[name] = evaluate(rows, features, A, B, combo, net, s, lab, idx, classes, high, C if name == "centre224" else None)
         print("RESULT " + json.dumps({name: results[name]}), flush=True)
     res = {"research_only": True, "shipping_allowed": False, "head": s["head"], "configurations": results,
            "caveat": "half B has now informed more than one report; qualification still needs fresh independent photos"}
@@ -169,11 +179,12 @@ def main():
     json.dump(res, open(os.path.join(a.out, "eval.json"), "w"), indent=1)
 
 
-def evaluate(rows, features, A, B, combo, net, s, lab, idx, classes, high):
+def evaluate(rows, features, A, B, combo, net, s, lab, idx, classes, high, C=None):
     LA = torch.stack([ea.logits(net, s["mean"], s["std"], x) for x in features(A, combo)]).mean(0)
     yA = torch.from_numpy(lab[idx[A]])
     T = min((float(F.cross_entropy(LA / t, yA)), t) for t in (.6, .7, .8, .9, 1., 1.1, 1.25, 1.5))[1]; del LA
     da = rows(A, T, combo); db = rows(B, T, combo)
+    history = rows(C, T, combo) if C is not None else None
     th = choose_answers(da, da["passes"])
 
     def named(d):
@@ -197,9 +208,18 @@ def evaluate(rows, features, A, B, combo, net, s, lab, idx, classes, high):
             "warned_unknown_plants": round(float(warn[db["role"] == "unsupported"].mean()), 4),
             "warned_nonplant_after_gate": round(float((warn & db["passes"])[db["role"] == "nonplant"].mean()), 4),
             "severe_named_as_something_harmless_with_no_warning": int((hi & nb & ~high[db["top"]] & ~warn).sum())}
-        if recall == .995:
-            miss = np.flatnonzero(hi & ~warn)
-            guard[str(recall)]["missed_species"] = sorted(classes[int(db["y"][i])]["name"] for i in miss)
+        guard[str(recall)]["missed_species"] = sorted(classes[int(db["y"][i])]["name"] for i in np.flatnonzero(hi & ~warn))
+        if history is not None:       # already-observed test photos: a regression view only, no choice depends on it
+            w2 = combined(history, w) >= t; h2 = history["ishigh"]; n2 = named(history); table = {}
+            for name in EVERYDAY_DANGERS:
+                k = next((i for i, c in enumerate(classes) if c["name"] == name), None)
+                m = history["tgt"] & (history["y"] == k) if k is not None else np.zeros(len(w2), bool)
+                if m.any():
+                    table[name] = {"photos": int(m.sum()), "warned": int((m & w2).sum()), "named_harmless_no_warning": int((m & n2 & ~high[history["top"]] & ~w2).sum())}
+            guard[str(recall)]["historical_test"] = {
+                "severe_photos": int(h2.sum()), "missed": int((h2 & ~w2).sum()), "caught": round(float(w2[h2].mean()), 4),
+                "extra_warnings_other_plants": round(float(w2[history["tgt"] & ~h2].mean()), 4),
+                "severe_named_as_something_harmless_with_no_warning": int((h2 & n2 & ~high[history["top"]] & ~w2).sum()), "everyday_dangers": table}
     nb, tgt = named(db), db["tgt"]
     return {"temperature": T, "answer_thresholds": th,
             "photos": int(tgt.sum()), "top1": round(float(db["ok"][tgt].mean()), 4), "top3": round(float(db["in3"][tgt].mean()), 4), "top5": round(float(db["in5"][tgt].mean()), 4),

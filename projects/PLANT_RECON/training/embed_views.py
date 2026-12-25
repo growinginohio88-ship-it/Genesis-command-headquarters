@@ -48,10 +48,13 @@ def main():
     with open(a.images) as f:
         rows = [(i, r["photo_id"], r["ext"]) for i, r in enumerate(csv.DictReader(f))
                 if r["split"] == "val" and es.shard_of(r["photo_id"], a.shards) == a.shard]
-    model = torch.hub.load(f"{es.DINOV2_REPO}:{es.DINOV2_REF}", "dinov2_vits14", pretrained=True).eval()
+    model = torch.hub.load(f"{es.DINOV2_REPO}:{es.DINOV2_REF}", "dinov2_vits14", pretrained=True,
+                           skip_validation=True).eval()  # pinned commit; the check only spends GitHub API quota
     path = os.path.join(torch.hub.get_dir(), "checkpoints", es.SPECIES_CHECKPOINT)
     import hashlib
     sha = hashlib.sha256(open(path, "rb").read()).hexdigest()
+    if sha != "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9":
+        raise SystemExit("unexpected DINOv2 weights")
     mean, std = (torch.tensor(v).view(1, 3, 1, 1) for v in (es.MEAN, es.STD))
     idx, out = [], {"wide336": [], "zoom224": []}
     with cf.ThreadPoolExecutor(32) as pool:
