@@ -12,8 +12,10 @@ pass() { say "PASS $*"; }
 fail() { say "FAIL $*"; FAIL=1; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 dump() { rm -f "$OUT/ui.xml"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1; }
-has() { dump && python3 -I "$HERE/ui.py" has "$OUT/ui.xml" "$1"; }
-tap() { dump || { fail "UI dump failed"; return 1; }; local xy; xy=$(python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "$1") || { fail "tap: '$1' not found"; return 1; }; adb shell input tap $xy; sleep 2; }
+# A dead emulator is not an app failure, and every later adb call would hang until the job times out.
+device() { [ "$(timeout 20 adb get-state 2>/dev/null | tr -d '\r')" = device ] || { say "RESULT: EMULATOR LOST"; exit 1; }; }
+has() { device; dump && python3 -I "$HERE/ui.py" has "$OUT/ui.xml" "$1"; }
+tap() { device; dump || { fail "UI dump failed"; return 1; }; local xy; xy=$(python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "$1") || { fail "tap: '$1' not found"; return 1; }; adb shell input tap $xy; sleep 2; }
 alive() { adb shell pidof "$PKG" >/dev/null; }
 expect() { if has "$1"; then pass "$2"; else fail "$2 (missing '$1')"; fi; }
 
@@ -82,7 +84,9 @@ alive && pass "alive after dark mode switch" || fail "crash on dark mode"; tap "
 adb shell cmd uimode night no
 
 say "== T07 network isolation"
-if adb shell dumpsys package "$PKG" | grep -q "android.permission.INTERNET"; then fail "INTERNET permission present"; else pass "no INTERNET permission requested or granted"; fi
+device; adb shell dumpsys package "$PKG" > "$OUT/package.txt"
+if ! grep -q "$PKG" "$OUT/package.txt"; then fail "package details unavailable"
+elif grep -q "android.permission.INTERNET" "$OUT/package.txt"; then fail "INTERNET permission present"; else pass "no INTERNET permission requested or granted"; fi
 
 say "== Measurements"
 adb shell am force-stop "$PKG"; sleep 1
