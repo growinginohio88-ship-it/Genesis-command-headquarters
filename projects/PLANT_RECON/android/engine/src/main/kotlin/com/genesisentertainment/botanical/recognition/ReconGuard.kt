@@ -15,6 +15,9 @@ class GuardEvidence private constructor(val candidates: List<Candidate>, val agg
         /** Aggregate alert has no calibrated species identity. Never invent one. */
         fun fromAggregateHazardAlert(alert: Boolean) = GuardEvidence(emptyList(), alert)
 
+        /** Danger check with the dangerous species that hold a real share of the probability, if any. */
+        internal fun fromDangerCheck(suspects: List<Candidate>, alert: Boolean) = GuardEvidence(suspects, alert)
+
         internal fun merge(inputs: List<GuardEvidence>): GuardEvidence? = if (inputs.isEmpty()) null else
             GuardEvidence(inputs.flatMap { it.candidates }.groupBy { it.taxonId }.values.map { cs -> cs.maxBy { it.rawScore } }
                 .sortedByDescending { it.rawScore }, inputs.any { it.aggregateHazardAlert })

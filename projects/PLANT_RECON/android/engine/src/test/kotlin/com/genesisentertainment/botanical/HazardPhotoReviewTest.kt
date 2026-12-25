@@ -38,6 +38,13 @@ class HazardPhotoReviewTest {
         assertEquals(HazardPhotoAction.ASK_SECOND,
             HazardPhotoReview().update(scan(toxic, listOf(notice), research = true), 1) { true }.first.action)
     }
+    @Test fun unreviewedHazardKeepsItsNameAndStillAsksForAnotherPhoto() {
+        val (state, report) = HazardPhotoReview().update(scan(toxic, listOf(notice)), 1) { false }
+        assertEquals(HazardPhotoAction.ASK_SECOND, state.action)
+        assertTrue(report.outcome is RecognitionOutcome.Identified)
+        // A later harmless-looking answer is never shown as a match.
+        assertTrue(state.update(scan(other), 1) { false }.second.outcome is RecognitionOutcome.Inconclusive)
+    }
     @Test fun aggregateOnlyTriggersAndNormalMatchDoesNot() {
         assertEquals(HazardPhotoAction.ASK_SECOND, HazardPhotoReview().update(scan(other, signal = true), 1) { false }.first.action)
         assertEquals(HazardPhotoAction.NORMAL, HazardPhotoReview().update(scan(other), 1) { false }.first.action)

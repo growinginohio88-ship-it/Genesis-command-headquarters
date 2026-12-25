@@ -25,13 +25,14 @@ data class HazardPhotoReview(
         val retained = (notices + signals + alert).distinct()
         val identified = report.outcome as? RecognitionOutcome.Identified
         // No raw score shortcuts, no research/synthetic early confirmation, no group-only claims.
-        val strong = report.model?.let { !it.researchOnly && !it.synthetic } == true &&
+        // The named species is itself documented as dangerous and nothing else dangerous competes with it.
+        val namesTheHazard = report.model?.let { !it.researchOnly && !it.synthetic } == true &&
             distinctUsablePhotos >= 1 && identified != null &&
             identified.strength == MatchStrength.CLOSE_MATCH &&
-            reviewedDirectHazard(identified.primary.taxonId) &&
             current.any { it.kind == NoticeKind.DOCUMENTED_HAZARD && it.relatedTaxon == identified.primary.taxonId } &&
             retained.none { it.relatedTaxon != null && it.relatedTaxon != identified.primary.taxonId &&
                 it.kind in hazardKinds }
+        val strong = namesTheHazard && identified != null && reviewedDirectHazard(identified.primary.taxonId)
         val next = when {
             strong -> HazardPhotoAction.STRONG_HAZARD_MATCH
             distinctUsablePhotos >= 3 -> HazardPhotoAction.WARN_STOP
@@ -39,7 +40,8 @@ data class HazardPhotoReview(
             else -> HazardPhotoAction.ASK_SECOND
         }
         // Prevent a conflicting follow-up from presenting or saving an apparently harmless match.
-        val outcome = if (!strong && identified != null)
+        // "This looks like poison ivy" is itself the warning, so that name stays.
+        val outcome = if (!namesTheHazard && identified != null)
             RecognitionOutcome.Inconclusive(listOf(identified.primary) + identified.alternatives)
         else if (!strong && report.outcome is RecognitionOutcome.GroupLevel)
             RecognitionOutcome.Inconclusive(report.outcome.contributors)
