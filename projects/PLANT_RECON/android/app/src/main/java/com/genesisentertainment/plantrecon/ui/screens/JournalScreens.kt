@@ -181,8 +181,13 @@ fun JournalEntryScreen(container: AppContainer, id: Long?, onDone: () -> Unit, o
                         dataVersion = (container.content as? ContentDbState.Ready)?.info?.dataVersion ?: "unknown"),
                 )
             }
-            onDone()
-        } catch (e: CancellationException) { throw e } catch (_: Exception) { message = "Could not save. Try again." } finally { busy = false }
+        } catch (e: CancellationException) { throw e } catch (_: Exception) {
+            message = "Could not save. Try again."
+            busy = false
+            return@launch
+        }
+        // Saved, so closing the page can no longer be mistaken for a failed save. Navigation needs the main thread.
+        withContext(Dispatchers.Main) { onDone() }
     }
     BackHandler { if (shooting) shooting = false else leave() }
     if (shooting) {

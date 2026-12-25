@@ -1,6 +1,7 @@
 package com.genesisentertainment.plantrecon
 
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -60,15 +61,17 @@ class PlantReconUiNavigationTest {
         compose.onNode(hasSetTextAction() and hasText("Notes")).performScrollTo().performTextInput("By the fence")
         compose.onNodeWithText("Save post").performScrollTo().performClick()
 
-        waitFor(hasText(title))
-        compose.onNodeWithText("By the fence", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText(title).performClick()
-        waitFor(hasSetTextAction() and hasText("By the fence"))
+        // The editor holds the same words while it closes, so look for the row in the list.
+        val row = hasText(title) and hasClickAction() and !hasSetTextAction()
+        waitFor(row)
+        compose.onNode(row).assert(hasText("By the fence"))
+        compose.onNode(row).performClick()
+        waitFor(hasText("Save changes"))
         compose.onNode(hasSetTextAction() and hasText("By the fence")).performScrollTo().performTextReplacement("Behind the shed")
         compose.onNodeWithText("Save changes").performScrollTo().performClick()
 
-        waitFor(hasText("Behind the shed"))
-        compose.onNodeWithText(title).performClick()
+        waitFor(row and hasText("Behind the shed"))
+        compose.onNode(row).performClick()
         waitFor(hasText("Delete entry"))
         compose.onNodeWithText("Delete entry").performScrollTo().performClick()
         compose.onNodeWithText("Delete").performClick()
