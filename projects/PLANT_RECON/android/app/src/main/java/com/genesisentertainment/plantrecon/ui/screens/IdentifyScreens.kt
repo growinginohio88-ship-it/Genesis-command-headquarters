@@ -1,51 +1,37 @@
 package com.genesisentertainment.plantrecon.ui.screens
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.camera.core.CameraSelector
-import androidx.camera.core.ImageCapture
-import androidx.camera.core.ImageCaptureException
-import androidx.camera.core.ImageProxy
-import androidx.camera.core.Preview
-import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.view.PreviewView
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -53,18 +39,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -72,9 +56,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.unit.sp
 import com.genesisentertainment.botanical.evidence.EvidenceBundle
 import com.genesisentertainment.botanical.evidence.EvidenceImage
 import com.genesisentertainment.botanical.evidence.Organ
@@ -96,25 +78,18 @@ import com.genesisentertainment.plantrecon.R
 import com.genesisentertainment.plantrecon.SessionPhoto
 import com.genesisentertainment.plantrecon.data.ContentDbState
 import com.genesisentertainment.plantrecon.platform.PhotoStore
-import com.genesisentertainment.plantrecon.policy.Feature
-import com.genesisentertainment.plantrecon.policy.FeaturePolicy
 import com.genesisentertainment.plantrecon.ui.ButtonPair
-import com.genesisentertainment.plantrecon.ui.GhostButton
-import com.genesisentertainment.plantrecon.ui.IconBadge
-import com.genesisentertainment.plantrecon.ui.InfoHelpButton
 import com.genesisentertainment.plantrecon.ui.Muted
 import com.genesisentertainment.plantrecon.ui.Panel
-import com.genesisentertainment.plantrecon.ui.PhotoHero
 import com.genesisentertainment.plantrecon.ui.PlantRow
 import com.genesisentertainment.plantrecon.ui.PrimaryButton
 import com.genesisentertainment.plantrecon.ui.QuietButton
 import com.genesisentertainment.plantrecon.ui.SafetyNoticeList
-import com.genesisentertainment.plantrecon.ui.ScreenHeading
 import com.genesisentertainment.plantrecon.ui.ScreenPadding
 import com.genesisentertainment.plantrecon.ui.StatusTag
-import com.genesisentertainment.plantrecon.ui.TipChip
 import com.genesisentertainment.plantrecon.ui.Tone
 import com.genesisentertainment.plantrecon.ui.Verdict
+import com.genesisentertainment.plantrecon.ui.finish
 import com.genesisentertainment.plantrecon.ui.icon
 import com.genesisentertainment.plantrecon.ui.theme.Brand
 import kotlinx.coroutines.Dispatchers
@@ -146,7 +121,7 @@ private suspend fun addPhoto(container: AppContainer, bitmap: Bitmap, organ: Org
 }
 
 @Composable
-fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProfile: (String) -> Unit, onPremium: () -> Unit, onBrowseEvidence: (String) -> Unit) {
+fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onSettings: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val photos by container.session.photos.collectAsState()
@@ -156,32 +131,25 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
     val organ by container.session.organ.collectAsState()
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var ready by remember { mutableStateOf(false) }
     val modelInfo by produceState<ModelInfo?>(null, container) {
         value = withContext(Dispatchers.Default) { container.recognizer.modelInfo }
+        ready = true
     }
     val modelAvailable = modelInfo != null
     val useLocation by container.useLocation.collectAsState()
-    val currentLocation by container.session.location.collectAsState()
-    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        container.setUseLocation(granted)
-        if (!granted) message = "Location stays off. Identification still works; results may be less precise."
-    }
-
     val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             busy = true
             try {
                 val bmp = withContext(Dispatchers.IO) { container.photos.decodeUri(uri) }
-                if (bmp == null) message = "That image could not be opened." else try { addPhoto(container, bmp, organ) } finally { bmp.recycle() }
+                if (bmp == null) message = "That image could not be opened." else try { addPhoto(container, bmp, organ); adding = false } finally { bmp.recycle() }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (_: Exception) { message = "That image could not be opened." }
             finally { busy = false }
         }
     }
-    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) onOpenCamera() else message = "Camera permission was not granted. You can still choose a photo from your gallery."
-    }
-
     fun scan(mode: ScanMode) = scope.launch {
         val scanPhotos = container.session.photos.value.toList()
         if (busy || scanPhotos.isEmpty()) return@launch
@@ -239,22 +207,40 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            ScreenHeading("Identify", Modifier.weight(1f))
-            InfoHelpButton("Using photo tools", "Take a clear photo of one plant. If unsure, add a different view from a safe distance. A possible match is never proof of safety.")
+    fun openGallery() = pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    fun startOver() {
+        photos.forEach { container.photos.delete(it.file) }
+        container.session.pendingAutoScan.value = null
+        container.session.hazardReview.value = HazardPhotoReview()
+        container.session.photos.value = emptyList()
+        container.session.lastReport.value = null
+        message = null
+        adding = false
+    }
+    BackHandler(enabled = photos.isNotEmpty() && !busy) { if (adding) adding = false else startOver() }
+
+    if (photos.isEmpty() || adding) {
+        LiveCamera(
+            onPhoto = { addPhoto(container, it, organ); adding = false },
+            onGallery = ::openGallery,
+            enabled = !busy,
+            hint = if (adding) "Same plant, different angle" else "Fill the frame with one plant",
+            message = message ?: if (container.modelStatus != null && ready) "Photo ID isn't in this test build yet" else null,
+        ) {
+            if (adding) {
+                Text("Add another view", Modifier.weight(1f).padding(vertical = 12.dp), style = MaterialTheme.typography.titleLarge, color = Color.White)
+                IconButton(onClick = { adding = false }) { Icon(Icons.Filled.Close, contentDescription = "Back to result", tint = Color.White) }
+            } else {
+                Image(painterResource(R.drawable.brand_emblem), contentDescription = null, modifier = Modifier.size(44.dp))
+                Text("PLANT RECON", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge, letterSpacing = 0.5.sp, color = Color.White)
+                IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White) }
+            }
         }
-        val canAdd = !busy && photos.size < MAX_PHOTOS
-        fun openCamera() {
-            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) onOpenCamera()
-            else cameraPermission.launch(Manifest.permission.CAMERA)
-        }
-        fun openGallery() = pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        if (photos.isEmpty()) {
-            PhotoStart(canAdd, ::openCamera, ::openGallery)
-        } else {
-            PhotoStrip(container, photos)
-        }
+        return
+    }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PhotoStrip(container, photos)
         message?.let { Notice(it) }
         if (busy) {
             Panel {
@@ -265,81 +251,18 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
             }
         }
         if (hazardReview.active) GuardPanel(hazardReview, showNotices = report == null)
-        report?.let { ResultCard(container, it, onOpenProfile, onPremium, hazardReview.active) }
-        if (photos.isNotEmpty()) {
-            if (report == null && !busy && modelAvailable) {
-                PrimaryButton("Identify this plant", { scan(ScanMode.QUICK) }, Modifier.fillMaxWidth())
-            } else if (report?.mode == ScanMode.QUICK && photos.size >= 2 && modelAvailable) {
-                PrimaryButton("Check all ${photos.size} photos together", { scan(ScanMode.DEEP) }, Modifier.fillMaxWidth(), enabled = !busy)
-            }
-            if (photos.size < MAX_PHOTOS) {
-                Panel {
-                    Text("Add another view", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                    Muted("A leaf, flower or whole-plant shot helps when the answer isn't certain.")
-                    ButtonPair(
-                        { QuietButton("Take photo", ::openCamera, it, icon(R.drawable.ic_camera), canAdd) },
-                        { QuietButton("Gallery", ::openGallery, it, icon(R.drawable.ic_photo), canAdd) },
-                    )
-                }
-            }
-            TextButton(
-                onClick = {
-                    photos.forEach { container.photos.delete(it.file) }
-                    container.session.pendingAutoScan.value = null
-                    container.session.hazardReview.value = HazardPhotoReview()
-                    container.session.photos.value = emptyList()
-                    container.session.lastReport.value = null
-                },
-                enabled = !busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) { Text("Start over") }
+        report?.let { ResultCard(container, it, onOpenProfile, hazardReview.active) }
+        if (report == null && !busy && modelAvailable) {
+            PrimaryButton("Identify this plant", { scan(ScanMode.QUICK) }, Modifier.fillMaxWidth())
+        } else if (report?.mode == ScanMode.QUICK && photos.size >= 2 && modelAvailable) {
+            PrimaryButton("Check all ${photos.size} photos together", { scan(ScanMode.DEEP) }, Modifier.fillMaxWidth(), enabled = !busy)
         }
-        if (modelInfo?.locationPrior == true) {
-            Panel {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Use my approximate location", style = MaterialTheme.typography.titleMedium)
-                        Muted(
-                            when {
-                                !useLocation -> "Helps rank plants that grow near you. Stays on this phone."
-                                currentLocation != null -> "On. Used offline, never stored or sent."
-                                else -> "On. Without a recent position, results use photos only."
-                            },
-                        )
-                    }
-                    Switch(
-                        checked = useLocation,
-                        onCheckedChange = { on ->
-                            if (!on) container.setUseLocation(false)
-                            else if (container.approximateLocation.permitted()) container.setUseLocation(true)
-                            else locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-                        },
-                        modifier = Modifier.semantics { contentDescription = "Use my approximate location" },
-                    )
-                }
-            }
-        }
+        ButtonPair(
+            { QuietButton("Add a view", { message = null; adding = true }, it, icon(R.drawable.ic_photo), !busy && photos.size < MAX_PHOTOS) },
+            { PrimaryButton("New scan", ::startOver, it, icon(R.drawable.ic_camera), !busy) },
+        )
         if (modelInfo?.researchOnly == true) {
             Muted("Research preview: covers a limited set of species and can be wrong. Do not eat or handle a plant or mushroom based on its result.")
-        }
-    }
-}
-
-@Composable
-private fun PhotoStart(enabled: Boolean, onCamera: () -> Unit, onGallery: () -> Unit) {
-    Panel {
-        PhotoHero(R.drawable.photo_identify, "Photograph one plant", "Get close and fill the frame.", height = 210.dp)
-        TipChip("Good light, sharp focus")
-        PrimaryButton("Take photo", onCamera, Modifier.fillMaxWidth(), icon(R.drawable.ic_camera), enabled)
-        GhostButton("From gallery", onGallery, Modifier.fillMaxWidth(), icon(R.drawable.ic_photo), enabled)
-    }
-    Panel {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(icon(R.drawable.ic_shield))
-            Column(Modifier.weight(1f)) {
-                Text("Recon Guard", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                Muted("Looks for poisonous plants in every photo. No warning never means a plant is safe.")
-            }
         }
     }
 }
@@ -353,7 +276,7 @@ private fun PhotoStrip(container: AppContainer, photos: List<SessionPhoto>) {
         if (bmp != null) Image(bmp.asImageBitmap(), contentDescription = description, contentScale = ContentScale.Crop, modifier = modifier)
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Shot(photos.last(), 1080, "Your photo", Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.extraLarge))
+        Shot(photos.last(), 1080, "Your photo", Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.extraLarge).border(1.5.dp, Brand.goldRim, MaterialTheme.shapes.extraLarge))
         if (photos.size > 1) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 photos.dropLast(1).forEachIndexed { i, p -> Shot(p, 256, "Earlier photo ${i + 1}", Modifier.size(72.dp).clip(MaterialTheme.shapes.medium)) }
@@ -394,8 +317,7 @@ private fun GuardPanel(review: HazardPhotoReview, showNotices: Boolean) {
 }
 
 @Composable
-private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfile: (String) -> Unit, onPremium: () -> Unit, hazardReviewActive: Boolean) {
-    val ent by container.entitlements.entitlement.collectAsState()
+private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfile: (String) -> Unit, hazardReviewActive: Boolean) {
     val data = container.data
     fun name(c: Candidate) = data?.taxon(c.taxonId)?.let { "${it.displayName} (${it.scientificName})" } ?: c.taxonId.value
 
@@ -468,55 +390,51 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
         }
         report.unusedEvidence.forEach { Muted(it) }
 
-        val identifiable = report.outcome is RecognitionOutcome.Identified || report.outcome is RecognitionOutcome.GroupLevel
+        val identifiable = report.outcome is RecognitionOutcome.Identified || report.outcome is RecognitionOutcome.GroupLevel || report.outcome is RecognitionOutcome.Inconclusive
         if (identifiable) {
-            if (FeaturePolicy.isAllowed(Feature.JOURNAL, ent)) {
-                val scope = rememberCoroutineScope()
-                var saved by remember(report) { mutableStateOf(false) }
-                var saving by remember(report) { mutableStateOf(false) }
-                var saveError by remember(report) { mutableStateOf(false) }
-                QuietButton(if (saved) "Saved to Journal" else if (saving) "Saving..." else "Save to Journal", modifier = Modifier.fillMaxWidth(), enabled = !saved && !saving, onClick = {
-                    saving = true
-                    saveError = false
-                    val sourcePhoto = container.session.photos.value.lastOrNull()?.file
-                    scope.launch {
-                      try {
-                        withContext(Dispatchers.IO) {
-                        val (title, taxon) = when (val o = report.outcome) {
-                            is RecognitionOutcome.Identified -> name(o.primary) to o.primary.taxonId
-                            is RecognitionOutcome.GroupLevel -> o.group.displayName to o.group.id
-                            else -> "Unidentified" to null
-                        }
-                        val journalPhoto = sourcePhoto?.let { container.photos.load(it, 2048) }?.let { container.photos.saveCopy(it) }
-                        try {
-                        container.journal.add(
-                            JournalEntry(
-                                createdAtEpochMs = System.currentTimeMillis(), title = title, taxonId = taxon,
-                                outcomeKind = report.outcome::class.simpleName.orEmpty(),
-                                photoFile = journalPhoto,
-                                modelVersion = report.model?.modelVersion,
-                                dataVersion = (container.content as? ContentDbState.Ready)?.info?.dataVersion ?: "unknown",
-                            ),
-                        )
-                        } catch (e: Exception) {
-                            journalPhoto?.let { container.photos.delete(it) }
-                            throw e
-                        }
-                        }
-                        saved = true
-                      } catch (e: kotlinx.coroutines.CancellationException) {
-                        throw e
-                      } catch (_: Exception) {
-                        saveError = true
-                      } finally {
-                        saving = false
-                      }
+            val scope = rememberCoroutineScope()
+            var saved by remember(report) { mutableStateOf(false) }
+            var saving by remember(report) { mutableStateOf(false) }
+            var saveError by remember(report) { mutableStateOf(false) }
+            QuietButton(if (saved) "Saved to Journal" else if (saving) "Saving..." else "Save to Journal", modifier = Modifier.fillMaxWidth(), icon = icon(R.drawable.ic_bookmark), enabled = !saved && !saving, onClick = {
+                saving = true
+                saveError = false
+                val sourcePhoto = container.session.photos.value.lastOrNull()?.file
+                scope.launch {
+                  try {
+                    withContext(Dispatchers.IO) {
+                    val (title, taxon) = when (val o = report.outcome) {
+                        is RecognitionOutcome.Identified -> name(o.primary) to o.primary.taxonId
+                        is RecognitionOutcome.GroupLevel -> o.group.displayName to o.group.id
+                        else -> "Unidentified plant" to null
                     }
-                })
-                if (saveError) Text("Could not save this result. Try again.", color = MaterialTheme.colorScheme.error)
-            } else {
-                TextButton(onClick = onPremium, modifier = Modifier.heightIn(min = 48.dp)) { Text("Save to Journal (Premium)") }
-            }
+                    val journalPhoto = sourcePhoto?.let { container.photos.load(it, 2048) }?.let { container.photos.saveCopy(it) }
+                    try {
+                    container.journal.add(
+                        JournalEntry(
+                            createdAtEpochMs = System.currentTimeMillis(), title = title, taxonId = taxon,
+                            outcomeKind = report.outcome::class.simpleName.orEmpty(),
+                            photoFile = journalPhoto,
+                            modelVersion = report.model?.modelVersion,
+                            dataVersion = (container.content as? ContentDbState.Ready)?.info?.dataVersion ?: "unknown",
+                        ),
+                    )
+                    } catch (e: Exception) {
+                        journalPhoto?.let { container.photos.delete(it) }
+                        throw e
+                    }
+                    }
+                    saved = true
+                  } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                  } catch (_: Exception) {
+                    saveError = true
+                  } finally {
+                    saving = false
+                  }
+                }
+            })
+            if (saveError) Text("Could not save this result. Try again.", color = MaterialTheme.colorScheme.error)
         }
     }
 }
@@ -527,119 +445,3 @@ private fun regionText(c: Candidate): String? = when (c.regionNote) {
     RegionNote.UNKNOWN -> null
 }
 
-/** Full-screen CameraX capture. No bottom bar; back returns to Identify. */
-@Composable
-fun CameraScreen(container: AppContainer, onDone: () -> Unit) {
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val scope = rememberCoroutineScope()
-    var error by remember { mutableStateOf<String?>(null) }
-    var capturing by remember { mutableStateOf(false) }
-    val capture = remember { ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build() }
-    val previewView = remember { PreviewView(context) }
-
-    DisposableEffect(lifecycleOwner) {
-        val future = ProcessCameraProvider.getInstance(context)
-        var active = true
-        future.addListener({
-            if (!active) return@addListener
-            try {
-                val provider = future.get()
-                val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
-                provider.unbindAll()
-                provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture)
-            } catch (_: Exception) {
-                if (active) error = "Camera unavailable on this device."
-            }
-        }, ContextCompat.getMainExecutor(context))
-        onDispose {
-            active = false
-            if (future.isDone) runCatching { future.get().unbindAll() }
-        }
-    }
-
-    Box(Modifier.fillMaxSize().background(Brand.camera)) {
-        AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
-        Canvas(Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, top = 104.dp, bottom = 190.dp)) {
-            val dash = PathEffect.dashPathEffect(floatArrayOf(9.dp.toPx(), 6.dp.toPx()))
-            drawRoundRect(Color.White.copy(alpha = 0.9f), cornerRadius = CornerRadius(18.dp.toPx()), style = Stroke(2.dp.toPx(), pathEffect = dash))
-        }
-        Row(
-            Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xCC050D09), Color.Transparent))).padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 28.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("One plant", style = MaterialTheme.typography.titleLarge, color = Color.White)
-                Text("Fill the frame", style = MaterialTheme.typography.bodyMedium, color = Color.White)
-            }
-            IconButton(onClick = onDone) { Icon(Icons.Filled.Close, contentDescription = "Close camera", tint = Color.White) }
-        }
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(160.dp).background(Brush.verticalGradient(listOf(Color(0xC20D1C13), Color(0xF50D1C13)))))
-        error?.let { Text(it, color = Color.White, modifier = Modifier.align(Alignment.Center).padding(24.dp)) }
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 40.dp)
-                .size(80.dp)
-                .border(4.dp, Color(0xFFF8F6EF), CircleShape)
-                .padding(9.dp)
-                .background(if (capturing) Color.Gray else Color(0xFFF8F6EF), CircleShape)
-                .semantics { contentDescription = "Capture photo" },
-        ) {
-            IconButton(
-                onClick = {
-                    if (capturing) return@IconButton
-                    capturing = true
-                    try {
-                        capture.takePicture(
-                            ContextCompat.getMainExecutor(context),
-                            object : ImageCapture.OnImageCapturedCallback() {
-                                override fun onCaptureSuccess(image: ImageProxy) {
-                                    val rotation = image.imageInfo.rotationDegrees
-                                    val bitmap = try {
-                                        image.toBitmap()
-                                    } catch (_: Exception) {
-                                        null
-                                    } finally {
-                                        image.close()
-                                    }
-                                    if (bitmap == null) {
-                                        capturing = false
-                                        error = "The camera photo could not be decoded. Please try again."
-                                        return
-                                    }
-                                    scope.launch {
-                                        var orientedForCleanup: Bitmap? = null
-                                        try {
-                                            val oriented = PhotoStore.rotate(bitmap, rotation)
-                                            orientedForCleanup = oriented
-                                            addPhoto(container, oriented, container.session.organ.value)
-                                            onDone()
-                                        } catch (e: kotlinx.coroutines.CancellationException) {
-                                            throw e
-                                        } catch (_: Exception) {
-                                            error = "The photo could not be saved. Please try again."
-                                        } finally {
-                                            if (orientedForCleanup != null && orientedForCleanup !== bitmap) orientedForCleanup.recycle()
-                                            bitmap.recycle()
-                                            capturing = false
-                                        }
-                                    }
-                                }
-
-                                override fun onError(exception: ImageCaptureException) {
-                                    capturing = false
-                                    error = "Capture failed. Please try again."
-                                }
-                            },
-                        )
-                    } catch (_: Exception) {
-                        capturing = false
-                        error = "Camera unavailable. Please try again."
-                    }
-                },
-                modifier = Modifier.fillMaxSize(),
-            ) {}
-        }
-    }
-}

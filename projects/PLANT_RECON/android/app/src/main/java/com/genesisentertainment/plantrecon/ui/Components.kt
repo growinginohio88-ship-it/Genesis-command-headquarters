@@ -1,10 +1,13 @@
 package com.genesisentertainment.plantrecon.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +15,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -42,13 +45,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -95,40 +107,92 @@ fun BackTopBar(title: String, onBack: () -> Unit) {
     }
 }
 
+enum class Finish { GREEN, PEARL }
+
+/**
+ * The app's button finish: a rounded, slightly domed face with an engraved leaf-vein grain, a lit upper edge and a gold rim.
+ * One small tile supplies the grain, so it stays sharp at any size.
+ */
+@Composable
+fun Modifier.finish(finish: Finish, shape: Shape, rim: Dp = 1.5.dp): Modifier {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val tile = ImageBitmap.imageResource(R.drawable.texture_leaf)
+    val grain = remember(tile) { ShaderBrush(ImageShader(tile, TileMode.Repeated, TileMode.Repeated)) }
+    val green = finish == Finish.GREEN
+    return this.shadow(5.dp, shape, ambientColor = ShadowTint, spotColor = ShadowTint)
+        .clip(shape)
+        .drawWithCache {
+            val light = Brush.verticalGradient(0f to Color.White.copy(alpha = if (green) 0.30f else 0.5f), 0.12f to Color.White.copy(alpha = 0.10f), 0.5f to Color.Transparent)
+            val shade = Brush.verticalGradient(0.72f to Color.Transparent, 1f to Color.Black.copy(alpha = if (green) 0.24f else 0.07f))
+            onDrawBehind {
+                drawRect(if (green) Brand.button else if (dark) Brand.pearlDark else Brand.pearl)
+                if (green || dark) drawRect(grain, alpha = 0.13f) else drawRect(grain, alpha = 0.10f, colorFilter = ColorFilter.tint(Color(0xFF1E6239)))
+                drawRect(light)
+                drawRect(shade)
+            }
+        }
+        .border(rim, Brand.goldRim, shape)
+}
+
 /** The main action on a screen. */
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) =
-    BrandButton(text, onClick, modifier, icon, enabled, Color.White, Modifier.shadow(if (enabled) 4.dp else 0.dp, MaterialTheme.shapes.medium, ambientColor = ShadowTint, spotColor = ShadowTint).background(Brand.button, MaterialTheme.shapes.medium))
+    BrandButton(text, onClick, modifier, icon, enabled, Finish.GREEN)
 
-/** A supporting action, on soft green. */
+/** A supporting action. */
 @Composable
 fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) =
-    BrandButton(
-        text, onClick, modifier, icon, enabled, MaterialTheme.colorScheme.onPrimaryContainer,
-        Modifier.background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.medium).border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), MaterialTheme.shapes.medium),
-    )
-
-/** An alternative to the main action, outlined. */
-@Composable
-fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) =
-    BrandButton(
-        text, onClick, modifier, icon, enabled, MaterialTheme.colorScheme.primary,
-        Modifier.background(MaterialTheme.colorScheme.surfaceContainerLowest, MaterialTheme.shapes.medium).border(1.5.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium),
-    )
+    BrandButton(text, onClick, modifier, icon, enabled, Finish.PEARL)
 
 @Composable
-private fun BrandButton(text: String, onClick: () -> Unit, modifier: Modifier, icon: ImageVector?, enabled: Boolean, content: Color, face: Modifier) {
+private fun BrandButton(text: String, onClick: () -> Unit, modifier: Modifier, icon: ImageVector?, enabled: Boolean, finish: Finish) {
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.975f else 1f, label = "press")
+    val content = if (finish == Finish.GREEN) Color.White else MaterialTheme.colorScheme.primary
     Row(
-        modifier.alpha(if (enabled) 1f else 0.5f).then(face).clip(MaterialTheme.shapes.medium)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).heightIn(min = 54.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier.graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (enabled) 1f else 0.5f }
+            .finish(finish, MaterialTheme.shapes.medium)
+            .clickable(press, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(21.dp))
+            Icon(icon, contentDescription = null, tint = if (finish == Finish.GREEN) Color(0xFFF6E3A1) else content, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(9.dp))
         }
         Text(text, color = content, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+/** Round button with the same finish, for actions that float over a picture or a list. */
+@Composable
+fun RoundButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 60.dp, enabled: Boolean = true, finish: Finish = Finish.GREEN) {
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.93f else 1f, label = "press")
+    Box(
+        modifier.size(size).graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (enabled) 1f else 0.5f }.finish(finish, CircleShape, 2.dp)
+            .clickable(press, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, contentDescription = null, tint = if (finish == Finish.GREEN) Color.White else MaterialTheme.colorScheme.primary, modifier = Modifier.size(size * 0.45f)) }
+}
+
+/** Tab heading with settings, shown on every main tab that is not the camera. */
+@Composable
+fun TabHeader(title: String, subtitle: String?, onSettings: () -> Unit, extra: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            // Very large text would push the title onto a second line in the middle of a word.
+            val style = MaterialTheme.typography.headlineMedium
+            Text(
+                title, style = style, fontSize = style.fontSize * minOf(1f, 1.15f / LocalDensity.current.fontScale), maxLines = 1, softWrap = false,
+                color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() },
+            )
+            if (subtitle != null) Muted(subtitle)
+        }
+        extra()
+        IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.primary) }
     }
 }
 
@@ -142,28 +206,6 @@ fun ButtonPair(first: @Composable (Modifier) -> Unit, second: @Composable (Modif
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             first(Modifier.weight(1f))
             second(Modifier.weight(1f))
-        }
-    }
-}
-
-/** Small centred print at the foot of a screen. */
-@Composable
-fun Footnote(text: String) {
-    Text(text, Modifier.fillMaxWidth().padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-}
-
-/** A photo with its title over the bottom edge. */
-@Composable
-fun PhotoHero(photo: Int, title: String, subtitle: String, modifier: Modifier = Modifier, height: Dp = 230.dp) {
-    val shape = MaterialTheme.shapes.large
-    Box(
-        modifier.fillMaxWidth().shadow(4.dp, shape, ambientColor = ShadowTint, spotColor = ShadowTint).clip(shape)
-            .background(Brand.camera).border(1.dp, Brand.gold.copy(alpha = 0.55f), shape),
-    ) {
-        Image(painterResource(photo), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(height))
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Brand.caption).padding(start = 16.dp, end = 16.dp, top = 44.dp, bottom = 14.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineSmall, color = Color.White, modifier = Modifier.semantics { heading() })
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE3ECD4))
         }
     }
 }

@@ -76,6 +76,6 @@ size estimates only and not shipped.
 
 | Item | Source | License | Notes |
 |---|---|---|---|
-| Eight interface photos (`photo_*.webp`) | iNaturalist Open Data on AWS; photo ids and photographers in `data/app_photos.csv` | CC0-1.0 | Cropped and resized. Credited in the app although CC0 does not require it. |
+| Seven interface photos (`photo_*.webp`) | iNaturalist Open Data on AWS; photo ids and photographers in `data/app_photos.csv` | CC0-1.0 | Cropped and resized. Credited in the app although CC0 does not require it. |
 | Archivo typeface, three weights, Latin subset | https://github.com/Omnibus-Type/Archivo | SIL OFL 1.1 | Full text bundled as `assets/legal/OFL-Archivo.txt`. No reserved font name is declared. |
 | App emblem | Approved Plant Recon icon master | Genesis Entertainment | |

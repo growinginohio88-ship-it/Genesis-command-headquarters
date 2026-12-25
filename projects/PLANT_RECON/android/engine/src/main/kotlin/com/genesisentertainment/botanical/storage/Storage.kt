@@ -22,7 +22,7 @@ object Compatibility {
         else "Model requires database schema >= $minSchema but bundled database is ${info.schemaVersion}."
 }
 
-/** Saved identification history (premium). Photos are app-private copies with metadata stripped. */
+/** A saved scan or a post the user wrote. Photos are app-private copies with metadata stripped. */
 data class JournalEntry(
     val id: Long? = null,
     val createdAtEpochMs: Long,
@@ -38,6 +38,8 @@ data class JournalEntry(
 interface JournalStore {
     fun add(entry: JournalEntry): Long
     fun list(): List<JournalEntry>
+    /** Changes the words of an entry; its photo, date and scan result stay as saved. */
+    fun update(id: Long, title: String, note: String): Boolean
     fun delete(id: Long): Boolean
 }
 
@@ -54,6 +56,12 @@ class InMemoryJournalStore : JournalStore {
 
     @Synchronized
     override fun list(): List<JournalEntry> = rows.values.sortedByDescending { it.createdAtEpochMs }
+
+    @Synchronized
+    override fun update(id: Long, title: String, note: String): Boolean {
+        rows[id] = (rows[id] ?: return false).copy(title = title, note = note)
+        return true
+    }
 
     @Synchronized
     override fun delete(id: Long): Boolean = rows.remove(id) != null

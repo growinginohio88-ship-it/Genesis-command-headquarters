@@ -25,7 +25,7 @@ changes. The only dependency direction is `app -> engine`.
 | Layer | Where | Responsibility |
 |---|---|---|
 | UI | `app/.../ui` | Compose screens, navigation, theme. No SQL and no inference code. |
-| Platform | `app/.../platform`, `app/src/debug`, `app/src/release` | CameraX capture, Photo Picker import, permissions, photo storage, entitlement and ads boundaries |
+| Platform | `app/.../platform`, `app/src/debug`, `app/src/release` | CameraX capture, Photo Picker import, permissions, photo storage |
 | Data adapters | `app/.../data`, `app/.../recognition` | SQLite implementations of engine repositories; LiteRT runtime; asset model source |
 | Engine | `engine/` | Typed recognition, evidence, taxonomy, safety, diagnosis contract, encyclopedia query, storage contracts |
 
@@ -75,8 +75,8 @@ new project uses Plant Recon naming throughout:
 4. `SafetyAdvisor.forOutcome` produces ordered notices for the primary candidate and every
    alternative. These include dangerous candidates, dangerous lookalikes, missing data, fungi and
    uncertainty.
-5. The UI renders typed outcomes and shows no percentages. It can save to the Journal only if the
-   entitlement allows it.
+5. The UI renders typed outcomes and shows no percentages. Scans can be saved to the
+   Journal, which every copy of the app includes.
 
 In GF-001 no model is bundled. `ModelLoader` therefore returns `NO_MODEL_INSTALLED`, and every
 scan returns `ModelUnavailable` together with the real photo-quality report. The app never shows a

@@ -42,9 +42,8 @@ The initial 1.0.0 experiment used the timm DINOv2 mirror and a narrower geofence
 
 ## Monetization boundary
 
-- No ad SDK is included; the prototype remains fully offline.
-- Debug builds provide a local premium override so testers can exercise the Journal unlock and lock states.
-- Release builds remain FREE until Google Play Billing purchase, restore, and verified offline entitlement caching are implemented. No payment can be made from this prototype.
+- Owner decision, 2026-12-25: a paid app at $1.99 with everything included. No ads, no premium mode and no in-app purchases.
+- The app needs no billing code: Google Play charges once at download. Google does not allow a free listing to become paid later.
 
 ## Safety and privacy requirements
 

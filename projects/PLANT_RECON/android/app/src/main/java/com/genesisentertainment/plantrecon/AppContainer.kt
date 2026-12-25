@@ -19,11 +19,7 @@ import com.genesisentertainment.plantrecon.data.ContentDatabase
 import com.genesisentertainment.plantrecon.data.ContentDbState
 import com.genesisentertainment.plantrecon.data.SqliteBotanicalData
 import com.genesisentertainment.plantrecon.data.SqliteJournalStore
-import com.genesisentertainment.plantrecon.platform.AdsGateway
-import com.genesisentertainment.plantrecon.platform.EntitlementProvider
-import com.genesisentertainment.plantrecon.platform.NoAds
 import com.genesisentertainment.plantrecon.platform.PhotoStore
-import com.genesisentertainment.plantrecon.platform.createEntitlementProvider
 import com.genesisentertainment.plantrecon.recognition.AssetModelSource
 import com.genesisentertainment.plantrecon.recognition.LiteRtRuntime
 import com.genesisentertainment.plantrecon.recognition.ResearchModelProvider
@@ -75,8 +71,6 @@ class AppContainer(context: Context) {
     val plantDoctor: PlantDoctor = UnavailablePlantDoctor
     val journal by lazy { SqliteJournalStore(app) }
     val photos by lazy { PhotoStore(app) }
-    val entitlements: EntitlementProvider by lazy { createEntitlementProvider(app) }
-    val ads: AdsGateway = NoAds
     val session = IdentifySession()
 
     val themeMode = MutableStateFlow(ThemeMode.entries.getOrElse(prefs.getInt("theme", 0)) { ThemeMode.SYSTEM })

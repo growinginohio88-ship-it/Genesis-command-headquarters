@@ -66,7 +66,7 @@ routes, affected groups, sources), `Lookalike` (`DANGEROUS`/`CONFUSABLE`), `Safe
 - Any fungus anywhere in the result gives the wild-mushroom warning.
 - An uncertain result advises against eating it or handling it bare-handed.
 - A "cannot tell you whether anything is safe to eat" notice is always present.
-- Safety is free and offline, and the entitlement layer never checks it.
+- Safety is always on and offline.
 
 **Group-hazard safety net (GF-002).** A species with no documented hazards of its own inherits a `GROUP_HAZARD` notice from the nearest genus or family that has one. The notice is CRITICAL if that hazard is severe or worse. This also applies to alternative candidates (`DANGEROUS_CANDIDATE_POSSIBLE`) and to genus-level answers.
 

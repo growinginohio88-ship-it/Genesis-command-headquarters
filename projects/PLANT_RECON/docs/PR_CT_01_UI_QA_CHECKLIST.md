@@ -6,7 +6,7 @@
 
 ## Test setup
 - Record app version, commit SHA, device model, Android version, screen size and font scale.
-- Test the release-equivalent build where possible; do not use the debug premium override as proof of Play purchase behavior.
+- Test the release-equivalent build where possible.
 - Run once in light mode and once in dark mode.
 - Run at the default font scale and at 1.3× and 2.0×.
 - Run with TalkBack enabled.
@@ -38,7 +38,7 @@
 - [ ] Research-only model warning is visible before scanning.
 - [ ] Model-unavailable, inconclusive, unsupported and non-plant results are understandable.
 - [ ] No result is presented as a safety verdict.
-- [ ] Save-to-Journal behavior matches the entitlement state and never claims success before saving.
+- [ ] Save to Journal works for every user and never claims success before saving.
 
 ## Browse / field guide
 - [ ] Search results and species profiles distinguish Browse only, Research comparison only, Photo ID unavailable and validated Photo ID supported states.
@@ -61,7 +61,7 @@
 ## Navigation and accessibility
 - [ ] All five bottom tabs remain in their approved order and open the correct destinations.
 - [ ] Selected tab is visually distinct in both themes.
-- [ ] Back navigation works from profile, settings, premium and camera screens.
+- [ ] Back navigation works from profile, settings, journal entry and camera screens.
 - [ ] TalkBack announces page headings, help controls, buttons, search fields and result status.
 - [ ] No control has a touch target smaller than 48dp.
 - [ ] Text remains readable at 2.0× font scale; no essential action or warning is clipped.

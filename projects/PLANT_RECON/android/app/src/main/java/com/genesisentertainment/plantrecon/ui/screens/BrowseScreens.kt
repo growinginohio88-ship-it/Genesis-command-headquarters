@@ -1,46 +1,31 @@
 package com.genesisentertainment.plantrecon.ui.screens
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -56,49 +41,27 @@ import com.genesisentertainment.botanical.encyclopedia.SpeciesProfile
 import com.genesisentertainment.botanical.recognition.ModelInfo
 import com.genesisentertainment.botanical.safety.HazardStatus
 import com.genesisentertainment.botanical.safety.ReviewStatus
-import com.genesisentertainment.botanical.storage.JournalEntry
 import com.genesisentertainment.botanical.taxonomy.TaxonId
 import com.genesisentertainment.plantrecon.AppContainer
 import com.genesisentertainment.plantrecon.R
-import com.genesisentertainment.plantrecon.policy.Feature
-import com.genesisentertainment.plantrecon.policy.FeaturePolicy
 import com.genesisentertainment.plantrecon.ui.BackTopBar
 import com.genesisentertainment.plantrecon.ui.CardSurface
 import com.genesisentertainment.plantrecon.ui.EmptyState
 import com.genesisentertainment.plantrecon.ui.ExpandablePanel
-import com.genesisentertainment.plantrecon.ui.IconBadge
 import com.genesisentertainment.plantrecon.ui.InfoHelpButton
 import com.genesisentertainment.plantrecon.ui.Muted
 import com.genesisentertainment.plantrecon.ui.PlantRow
-import com.genesisentertainment.plantrecon.ui.PrimaryButton
 import com.genesisentertainment.plantrecon.ui.QuietButton
 import com.genesisentertainment.plantrecon.ui.SafetyNoticeList
 import com.genesisentertainment.plantrecon.ui.ScreenHeading
 import com.genesisentertainment.plantrecon.ui.ScreenPadding
 import com.genesisentertainment.plantrecon.ui.SectionCard
 import com.genesisentertainment.plantrecon.ui.StatusTag
+import com.genesisentertainment.plantrecon.ui.TabHeader
 import com.genesisentertainment.plantrecon.ui.icon
-import java.text.DateFormat
 import java.text.NumberFormat
-import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-@Composable
-fun DoctorScreen(onBrowse: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ScreenPadding), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        ScreenHeading("Plant Doctor")
-        EmptyState(
-            icon(R.drawable.ic_doctor),
-            "Coming later",
-            "Plant Doctor will help you work out why a plant looks sick: spots, wilting, yellow leaves and pests.",
-        ) { StatusTag("Unavailable in this prototype", warning = true) }
-        SectionCard("What you can do now") {
-            Muted("Some plant pages list known problems, such as tomato blight. They are for reference and are not a diagnosis.")
-            PrimaryButton("Browse plants", onBrowse, Modifier.fillMaxWidth())
-        }
-    }
-}
 
 private data class EncyclopediaSearchResult(
     val hits: List<SearchHit>,
@@ -107,7 +70,7 @@ private data class EncyclopediaSearchResult(
 )
 
 @Composable
-fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (String) -> Unit) {
+fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (String) -> Unit, onSettings: () -> Unit) {
     var text by rememberSaveable { mutableStateOf(initialQuery) }
     var submitted by rememberSaveable { mutableStateOf(initialQuery) }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -134,11 +97,7 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
     }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = ScreenPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Row(Modifier.fillMaxWidth().padding(top = ScreenPadding), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    ScreenHeading("Encyclopedia")
-                    speciesCount?.let { Muted("${NumberFormat.getIntegerInstance().format(it)} species, all offline") }
-                }
+            TabHeader("Encyclopedia", speciesCount?.let { "${NumberFormat.getIntegerInstance().format(it)} species, all offline" }, onSettings) {
                 InfoHelpButton("About the field guide", "Coverage varies by region and species. Having a page here does not mean photo ID supports a plant or that it is safe. Each page lists its sources and review status.")
             }
         }
@@ -317,64 +276,3 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
     }
 }
 
-@Composable
-fun JournalScreen(container: AppContainer, onIdentify: () -> Unit, onPremium: () -> Unit, onOpen: (String) -> Unit) {
-    val ent by container.entitlements.entitlement.collectAsState()
-    var refresh by remember { mutableIntStateOf(0) }
-    var deleting by remember { mutableStateOf<JournalEntry?>(null) }
-    val allowed = FeaturePolicy.isAllowed(Feature.JOURNAL, ent)
-    val entries by produceState<List<JournalEntry>?>(null, allowed, refresh) {
-        value = if (allowed) withContext(Dispatchers.IO) { container.journal.list() } else emptyList()
-    }
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = ScreenPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { ScreenHeading("Journal", Modifier.padding(top = ScreenPadding)) }
-        val list = entries
-        if (!allowed) {
-            item {
-                EmptyState(icon(R.drawable.ic_bookmark), "Keep what you find", "Save each plant you identify with its photo and date, only on this phone. Identification and safety warnings are always free.") {
-                    StatusTag("Premium feature")
-                    PrimaryButton("About Premium", onPremium, Modifier.fillMaxWidth())
-                }
-            }
-        } else if (list != null && list.isEmpty()) {
-            item {
-                EmptyState(icon(R.drawable.ic_bookmark), "Nothing saved yet", "Identify a plant, then tap Save to Journal.") {
-                    PrimaryButton("Identify a plant", onIdentify, Modifier.fillMaxWidth(), icon(R.drawable.ic_camera))
-                }
-            }
-        } else {
-            items(list.orEmpty(), key = { it.id ?: 0L }) { e ->
-                CardSurface {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().clickable(enabled = e.taxonId != null) { e.taxonId?.let { onOpen(it.value) } }.padding(10.dp),
-                    ) {
-                        val bmp = remember(e.photoFile) { e.photoFile?.let { container.photos.load(it, 240) } }
-                        if (bmp != null) {
-                            Image(bmp.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(72.dp).clip(MaterialTheme.shapes.medium))
-                        } else {
-                            IconBadge(icon(R.drawable.ic_leaf), size = 72.dp)
-                        }
-                        Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                            Text(e.title, style = MaterialTheme.typography.titleMedium)
-                            Muted(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(e.createdAtEpochMs)))
-                        }
-                        IconButton(onClick = { deleting = e }) {
-                            Icon(Icons.Filled.Delete, contentDescription = "Delete entry", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-        }
-        item { Spacer(Modifier.height(12.dp)) }
-    }
-    deleting?.let { e ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text("Delete this entry?") },
-            text = { Text("${e.title} will be removed from your Journal. This can't be undone.") },
-            confirmButton = { TextButton(onClick = { e.id?.let { container.journal.delete(it) }; deleting = null; refresh++ }) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Keep") } },
-        )
-    }
-}

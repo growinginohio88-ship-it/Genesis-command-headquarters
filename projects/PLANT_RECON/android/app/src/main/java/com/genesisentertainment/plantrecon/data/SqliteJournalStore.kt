@@ -72,6 +72,10 @@ class SqliteJournalStore(private val context: Context) :
             }
         }
 
+    override fun update(id: Long, title: String, note: String): Boolean = writableDatabase.update(
+        "journal", ContentValues().apply { put("title", title); put("note", note) }, "id = ?", arrayOf(id.toString()),
+    ) > 0
+
     override fun delete(id: Long): Boolean {
         val photo = readableDatabase.rawQuery("SELECT photo_file FROM journal WHERE id = ?", arrayOf(id.toString())).use { c ->
             if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null

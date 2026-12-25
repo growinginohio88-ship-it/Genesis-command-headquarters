@@ -1,23 +1,36 @@
 package com.genesisentertainment.plantrecon.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -30,28 +43,23 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.genesisentertainment.plantrecon.AppContainer
 import com.genesisentertainment.plantrecon.R
-import com.genesisentertainment.plantrecon.ui.screens.CameraScreen
 import com.genesisentertainment.plantrecon.ui.screens.CreditsScreen
-import com.genesisentertainment.plantrecon.ui.screens.DoctorScreen
 import com.genesisentertainment.plantrecon.ui.screens.EncyclopediaScreen
-import com.genesisentertainment.plantrecon.ui.screens.HomeScreen
 import com.genesisentertainment.plantrecon.ui.screens.IdentifyScreen
+import com.genesisentertainment.plantrecon.ui.screens.JournalEntryScreen
 import com.genesisentertainment.plantrecon.ui.screens.JournalScreen
-import com.genesisentertainment.plantrecon.ui.screens.PremiumScreen
 import com.genesisentertainment.plantrecon.ui.screens.ProfileScreen
 import com.genesisentertainment.plantrecon.ui.screens.SettingsScreen
 import com.genesisentertainment.plantrecon.ui.theme.Brand
 import com.genesisentertainment.plantrecon.ui.theme.PlantReconTheme
 
 object Routes {
-    const val HOME = "home"
     const val IDENTIFY = "identify"
-    const val DOCTOR = "doctor"
     const val ENCYCLOPEDIA = "encyclopedia"
     const val JOURNAL = "journal"
-    const val CAMERA = "camera"
+    const val ENTRY = "journal/entry?id={id}"
+    fun entry(id: Long?) = "journal/entry?id=${id ?: -1L}"
     const val SETTINGS = "settings"
-    const val PREMIUM = "premium"
     const val CREDITS = "credits"
     const val PROFILE = "profile/{taxonId}"
     fun profile(id: String) = "profile/$id"
@@ -60,12 +68,10 @@ object Routes {
 
 private data class Tab(val route: String, val label: String, val icon: Int)
 
-// Fixed order. Main destinations do not move (CEO requirement: no unsolicited UI relocation).
+// Three tabs in this order, opening on the live camera (owner decision, 2026-12-25).
 private val tabs = listOf(
-    Tab(Routes.HOME, "Home", R.drawable.ic_home),
     Tab(Routes.IDENTIFY, "Identify", R.drawable.ic_camera),
-    Tab(Routes.DOCTOR, "Doctor", R.drawable.ic_doctor),
-    Tab(Routes.ENCYCLOPEDIA, "Browse", R.drawable.ic_book),
+    Tab(Routes.ENCYCLOPEDIA, "Encyclopedia", R.drawable.ic_book),
     Tab(Routes.JOURNAL, "Journal", R.drawable.ic_bookmark),
 )
 
@@ -77,62 +83,72 @@ fun PlantReconRoot(container: AppContainer) {
         val entry by nav.currentBackStackEntryAsState()
         val route = entry?.destination?.route?.substringBefore('?')
         val showBar = tabs.any { it.route == route }
-        // Five labels must fit side by side: let them grow with the system text size, but only until they would clip.
-        val labelSize = 12.sp * (minOf(LocalDensity.current.fontScale, if (LocalConfiguration.current.screenWidthDp < 360) 1f else 1.15f) / LocalDensity.current.fontScale)
+        // The labels must fit side by side: let them grow with the system text size, but only until they would clip.
+        val labelSize = 13.sp * (minOf(LocalDensity.current.fontScale, if (LocalConfiguration.current.screenWidthDp < 360) 1f else 1.15f) / LocalDensity.current.fontScale)
         Scaffold(
             modifier = Modifier.background(Brand.page()),
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onBackground,
             bottomBar = {
-                if (showBar) Column {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    NavigationBar(modifier = Modifier.testTag("main-bottom-navigation"), containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
-                        tabs.forEach { tab ->
-                            NavigationBarItem(
-                                selected = route == tab.route,
-                                onClick = { nav.goToTab(tab.route) },
-                                icon = { Icon(icon(tab.icon), contentDescription = null) },
-                                label = { Text(tab.label, maxLines = 1, softWrap = false, fontSize = labelSize, letterSpacing = 0.sp) },
-                            )
-                        }
-                    }
-                }
+                if (showBar) MainTabs(route, labelSize) { nav.goToTab(it) }
             },
         ) { padding ->
-            NavHost(nav, startDestination = Routes.HOME, modifier = Modifier.padding(padding)) {
-                composable(Routes.HOME) {
-                    HomeScreen(
-                        container,
-                        onIdentify = { nav.goToTab(Routes.IDENTIFY) },
-                        onBrowse = { nav.goToTab(Routes.ENCYCLOPEDIA) },
-                        onSearch = { q -> nav.navigate(Routes.encyclopedia(q)) { launchSingleTop = true } },
-                        onSettings = { nav.navigate(Routes.SETTINGS) },
-                    )
-                }
+            // Tabs and pages draw behind the status bar; each one keeps its own content clear of it.
+            val page = Modifier.fillMaxSize().statusBarsPadding()
+            NavHost(nav, startDestination = Routes.IDENTIFY, modifier = Modifier.padding(bottom = padding.calculateBottomPadding())) {
                 composable(Routes.IDENTIFY) {
                     IdentifyScreen(
                         container,
-                        onOpenCamera = { nav.navigate(Routes.CAMERA) },
                         onOpenProfile = { nav.navigate(Routes.profile(it)) },
-                        onPremium = { nav.navigate(Routes.PREMIUM) },
-                        onBrowseEvidence = { query -> nav.navigate(Routes.encyclopedia(query)) { launchSingleTop = true } },
+                        onSettings = { nav.navigate(Routes.SETTINGS) },
                     )
                 }
-                composable(Routes.CAMERA) { CameraScreen(container, onDone = { nav.popBackStack() }) }
-                composable(Routes.DOCTOR) { DoctorScreen(onBrowse = { nav.goToTab(Routes.ENCYCLOPEDIA) }) }
                 composable(
                     "${Routes.ENCYCLOPEDIA}?q={q}",
                     arguments = listOf(navArgument("q") { type = NavType.StringType; defaultValue = "" }),
                 ) { e ->
-                    EncyclopediaScreen(container, initialQuery = e.arguments?.getString("q").orEmpty(), onOpen = { nav.navigate(Routes.profile(it)) })
+                    Box(page) { EncyclopediaScreen(container, initialQuery = e.arguments?.getString("q").orEmpty(), onOpen = { nav.navigate(Routes.profile(it)) }, onSettings = { nav.navigate(Routes.SETTINGS) }) }
                 }
-                composable(Routes.JOURNAL) { JournalScreen(container, onIdentify = { nav.goToTab(Routes.IDENTIFY) }, onPremium = { nav.navigate(Routes.PREMIUM) }, onOpen = { nav.navigate(Routes.profile(it)) }) }
-                composable(Routes.SETTINGS) { SettingsScreen(container, onBack = { nav.popBackStack() }, onPremium = { nav.navigate(Routes.PREMIUM) }, onCredits = { nav.navigate(Routes.CREDITS) }) }
-                composable(Routes.CREDITS) { CreditsScreen(onBack = { nav.popBackStack() }) }
-                composable(Routes.PREMIUM) { PremiumScreen(container, onBack = { nav.popBackStack() }) }
+                composable(Routes.JOURNAL) {
+                    Box(page) {
+                        JournalScreen(
+                            container, onIdentify = { nav.goToTab(Routes.IDENTIFY) },                            onEntry = { nav.navigate(Routes.entry(it)) }, onSettings = { nav.navigate(Routes.SETTINGS) },
+                        )
+                    }
+                }
+                composable(Routes.ENTRY, arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = -1L })) { e ->
+                    JournalEntryScreen(container, e.arguments?.getLong("id")?.takeIf { it >= 0 }, onDone = { nav.popBackStack() }, onOpen = { nav.navigate(Routes.profile(it)) })
+                }
+                composable(Routes.SETTINGS) { Box(page) { SettingsScreen(container, onBack = { nav.popBackStack() }, onCredits = { nav.navigate(Routes.CREDITS) }) } }
+                composable(Routes.CREDITS) { Box(page) { CreditsScreen(onBack = { nav.popBackStack() }) } }
                 composable(Routes.PROFILE, arguments = listOf(navArgument("taxonId") { type = NavType.StringType })) { e ->
-                    ProfileScreen(container, e.arguments?.getString("taxonId").orEmpty(), onBack = { nav.popBackStack() }, onOpen = { nav.navigate(Routes.profile(it)) })
+                    Box(page) { ProfileScreen(container, e.arguments?.getString("taxonId").orEmpty(), onBack = { nav.popBackStack() }, onOpen = { nav.navigate(Routes.profile(it)) }) }
                 }
+            }
+        }
+    }
+}
+
+/** Deep green bar with the button grain, a gold edge and a gold marker on the current tab. */
+@Composable
+private fun MainTabs(route: String?, labelSize: TextUnit, onTab: (String) -> Unit) {
+    val tile = ImageBitmap.imageResource(R.drawable.texture_leaf)
+    val grain = remember(tile) { ShaderBrush(ImageShader(tile, TileMode.Repeated, TileMode.Repeated)) }
+    val gold = Color(0xFFF0D68A)
+    Column(Modifier.background(Brand.bar).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent))).background(grain, alpha = 0.08f)) {
+        Box(Modifier.fillMaxWidth().height(2.dp).background(Brand.goldRim))
+        NavigationBar(modifier = Modifier.testTag("main-bottom-navigation"), containerColor = Color.Transparent, tonalElevation = 0.dp) {
+            tabs.forEach { tab ->
+                NavigationBarItem(
+                    selected = route == tab.route,
+                    onClick = { onTab(tab.route) },
+                    icon = { Icon(icon(tab.icon), contentDescription = null) },
+                    label = { Text(tab.label, maxLines = 1, softWrap = false, fontSize = labelSize, letterSpacing = 0.sp) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = Brand.bar, selectedTextColor = gold, indicatorColor = gold,
+                        unselectedIconColor = Color.White.copy(alpha = 0.85f), unselectedTextColor = Color.White.copy(alpha = 0.85f),
+                    ),
+                )
             }
         }
     }

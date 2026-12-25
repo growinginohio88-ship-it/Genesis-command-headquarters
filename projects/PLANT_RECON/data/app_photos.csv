@@ -1,6 +1,5 @@
 file,species,photo_id,observation_uuid,license,photographer,source
 photo_hero.webp,Rudbeckia hirta,81620455,36e3678e-1040-40a5-b97a-8ef784808b31,CC0-1.0,annmcpete,iNaturalist Open Data on AWS
-photo_identify.webp,Quercus alba,76121818,3a188f71-17d5-4de5-aa8b-dec68eec06e9,CC0-1.0,erikschiff,iNaturalist Open Data on AWS
 photo_poisonous.webp,Toxicodendron radicans,41507645,e2c364cf-9ab6-4213-baee-3578a7b60c52,CC0-1.0,askalotl,iNaturalist Open Data on AWS
 photo_trees.webp,Acer rubrum,441325591,4a67b71a-8154-4940-901b-3ff0f75b1364,CC0-1.0,tniernberger,iNaturalist Open Data on AWS
 photo_shrubs.webp,Kalmia latifolia,677557736,67b2e126-25d3-404a-8d68-8c3a9b7944e6,CC0-1.0,daniel_e,iNaturalist Open Data on AWS

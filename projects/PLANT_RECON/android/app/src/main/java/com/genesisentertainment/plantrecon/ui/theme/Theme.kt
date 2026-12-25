@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.sp
 import com.genesisentertainment.plantrecon.R
 import com.genesisentertainment.plantrecon.ThemeMode
 
-// The Genesis light botanical palette shared with Harvest Ready: ivory, deep green and a touch of gold.
+// The Genesis light botanical palette: white, deep green and gold.
 // Every role is set, so no Material default (purple) shows through.
 private val Green = Color(0xFF28573B)
 private val GreenDeep = Color(0xFF204831)
@@ -33,13 +33,13 @@ private val LightColors = lightColorScheme(
     inversePrimary = Color(0xFF9CCB9F),
     secondary = Green, onSecondary = Color.White, secondaryContainer = GreenSoft, onSecondaryContainer = GreenDeep,
     tertiary = Color(0xFF765313), onTertiary = Color.White, tertiaryContainer = Color(0xFFFAF0D9), onTertiaryContainer = Color(0xFF5E410C),
-    background = Color(0xFFF8F6EF), onBackground = Ink, surface = Color(0xFFF8F6EF), onSurface = Ink,
+    background = Color.White, onBackground = Ink, surface = Color.White, onSurface = Ink,
     surfaceVariant = Color(0xFFF5F7EF), onSurfaceVariant = Color(0xFF4A5D4C), surfaceTint = Green,
-    surfaceContainerLowest = Color(0xFFFFFEFA), surfaceContainerLow = Color(0xFFFFFEFA), surfaceContainer = Color(0xFFFFFEFA),
-    surfaceContainerHigh = Color(0xFFFFFEFA), surfaceContainerHighest = Color(0xFFE4ECDD),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White, surfaceContainer = Color.White,
+    surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFE4ECDD),
     inverseSurface = GreenDeep, inverseOnSurface = Color(0xFFF4F1E6),
     error = Color(0xFF8F3A1A), onError = Color.White, errorContainer = Color(0xFFF9E3D8), onErrorContainer = Color(0xFF6E2A10),
-    outline = Color(0xFF8CA88C), outlineVariant = Color(0xFFDEDED0),
+    outline = Color(0xFF8CA88C), outlineVariant = Color(0xFFE3DCC2),
 )
 
 private val DarkColors = darkColorScheme(
@@ -58,15 +58,20 @@ private val DarkColors = darkColorScheme(
 
 /** Brand touches that Material has no role for. */
 object Brand {
-    val gold = Color(0xFFB99A53)
-    val button = Brush.linearGradient(listOf(Color(0xFF326B46), Color(0xFF28573B)))
+    val gold = Color(0xFFC9A03C)
+    val goldRim = Brush.linearGradient(listOf(Color(0xFFF6E3A1), Color(0xFFB98C2A), Color(0xFFEBCD78), Color(0xFFA87C22)))
+    val goldRing = Brush.sweepGradient(listOf(Color(0xFFF6E3A1), Color(0xFFB98C2A), Color(0xFFF3DC94), Color(0xFFA87C22), Color(0xFFEBCD78), Color(0xFFB98C2A), Color(0xFFF6E3A1)))
+    val button = Brush.verticalGradient(listOf(Color(0xFF2F8050), Color(0xFF1E6239), Color(0xFF134527)))
+    val pearl = Brush.verticalGradient(listOf(Color.White, Color(0xFFF4F8F1), Color(0xFFDDE9DA)))
+    val pearlDark = Brush.verticalGradient(listOf(Color(0xFF2B3F33), Color(0xFF213228), Color(0xFF17241C)))
+    val bar = Color(0xFF12402A)
     val danger = Brush.linearGradient(listOf(Color(0xFF7C2D12), Color(0xFF9A3412)))
     val caption = Brush.verticalGradient(listOf(Color.Transparent, Color(0xE60E2818)))
     val camera = Color(0xFF14231A)
 
     @Composable
     fun page(): Brush = Brush.linearGradient(
-        if (MaterialTheme.colorScheme.background.luminance() < 0.5f) listOf(Color(0xFF101A14), Color(0xFF14231A)) else listOf(Color(0xFFF8F6EF), Color(0xFFEDF2E7)),
+        if (MaterialTheme.colorScheme.background.luminance() < 0.5f) listOf(Color(0xFF101A14), Color(0xFF14231A)) else listOf(Color.White, Color(0xFFF1F7EF)),
     )
 }
 

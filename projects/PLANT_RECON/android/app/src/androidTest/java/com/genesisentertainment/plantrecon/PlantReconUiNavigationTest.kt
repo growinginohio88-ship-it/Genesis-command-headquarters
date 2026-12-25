@@ -1,21 +1,28 @@
 package com.genesisentertainment.plantrecon
 
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -27,69 +34,79 @@ class PlantReconUiNavigationTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
-    @Test
-    fun homeExplainsResearchBuildAndKeepsTheFiveMainTabs() {
-        compose.onNodeWithText("PLANT RECON").assertIsDisplayed()
-        compose.onNodeWithText("Research build").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Coverage varies by group", substring = true).performScrollTo().assertIsDisplayed()
+    private fun tab(label: String) = compose.onNode(hasText(label) and hasAnyAncestor(hasTestTag("main-bottom-navigation")))
+    private fun openTab(label: String) { tab(label).performClick(); compose.waitForIdle() }
 
-        listOf("Home", "Identify", "Doctor", "Browse", "Journal").forEach { label ->
-            compose.onNode(hasText(label) and hasAnyAncestor(hasTestTag("main-bottom-navigation"))).assertIsDisplayed()
-        }
+    @Test
+    fun opensOnTheCameraWithThreeTabs() {
+        compose.onNodeWithText("PLANT RECON").assertIsDisplayed()
+        listOf("Identify", "Encyclopedia", "Journal").forEach { tab(it).assertIsDisplayed() }
+        tab("Identify").assertIsSelected()
+        listOf("Home", "Doctor", "Browse").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        // The gallery button is there with or without camera permission.
+        val gallery = hasContentDescription("Choose from gallery") or hasText("Choose from gallery")
+        compose.onNode(gallery and hasClickAction()).assertIsDisplayed().assertIsEnabled()
     }
 
     @Test
-    fun photoToolsHelpOpensAndClosesWithoutLeavingIdentify() {
-        compose.onNodeWithText("Identify a plant").performClick()
-        compose.onNodeWithText("Photograph one plant").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Help about Using photo tools").performClick()
-        compose.onNodeWithText("Using photo tools").assertIsDisplayed()
-        compose.onNodeWithText("Got it").performClick()
-        compose.onNodeWithText("Photograph one plant").assertIsDisplayed()
+    fun journalPostCanBeWrittenEditedAndDeleted() {
+        val title = "Post ${System.nanoTime()}"
+        openTab("Journal")
+        val write = (hasText("Write a post") or hasContentDescription("Write a post")) and hasClickAction()
+        waitFor(write)
+        compose.onNode(write).performClick()
+        compose.onNode(hasText("Save post") and hasClickAction()).assertIsNotEnabled()
+        compose.onNode(hasSetTextAction() and hasText("Title")).performTextInput(title)
+        compose.onNode(hasSetTextAction() and hasText("Notes")).performScrollTo().performTextInput("By the fence")
+        compose.onNodeWithText("Save post").performScrollTo().performClick()
+
+        waitFor(hasText(title))
+        compose.onNodeWithText("By the fence", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText(title).performClick()
+        waitFor(hasSetTextAction() and hasText("By the fence"))
+        compose.onNode(hasSetTextAction() and hasText("By the fence")).performScrollTo().performTextReplacement("Behind the shed")
+        compose.onNodeWithText("Save changes").performScrollTo().performClick()
+
+        waitFor(hasText("Behind the shed"))
+        compose.onNodeWithText(title).performClick()
+        waitFor(hasText("Delete entry"))
+        compose.onNodeWithText("Delete entry").performScrollTo().performClick()
+        compose.onNodeWithText("Delete").performClick()
+        waitFor(write)
+        compose.onNodeWithText(title).assertDoesNotExist()
+    }
+
+    @Test
+    fun settingsHoldsPrivacyAndLocationAndReturnsToTheCamera() {
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNode(hasText("Settings") and isHeading()).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Use my approximate location").performScrollTo().assertIsOff()
+        compose.onNodeWithText("Privacy").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Premium").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("PLANT RECON").assertIsDisplayed()
+    }
+
+    private fun waitFor(matcher: SemanticsMatcher) {
+        compose.waitUntil(20_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
     }
 
     @Test
     fun browseHelpExplainsCatalogLimits() {
-        compose.onNodeWithText("Browse").performClick()
-        compose.onNodeWithText("Encyclopedia").assertIsDisplayed()
+        openTab("Encyclopedia")
+        compose.onNode(hasText("Encyclopedia") and isHeading()).assertIsDisplayed()
         compose.onNodeWithContentDescription("Help about About the field guide").performClick()
         compose.onNodeWithText("About the field guide").assertIsDisplayed()
         compose.onNodeWithText("Got it").performClick()
-        compose.onNodeWithText("Encyclopedia").assertIsDisplayed()
-    }
-
-    @Test
-    fun fieldGuideButtonOpensOfflineSearch() {
-        compose.onNodeWithText("Field guide").performScrollTo().performClick()
-        compose.onNode(hasSetTextAction()).performTextInput("maple")
-        compose.onNode(hasSetTextAction()).performImeAction()
-        compose.onNodeWithText("Encyclopedia").assertIsDisplayed()
-    }
-
-    @Test
-    fun doctorAndJournalExplainTheirCurrentBetaStates() {
-        compose.onNodeWithText("Doctor").performClick()
-        compose.onNodeWithText("Plant Doctor").assertIsDisplayed()
-        compose.onNodeWithText("Unavailable in this prototype").assertIsDisplayed()
-
-        compose.onNodeWithText("Browse").performClick()
-        compose.onNodeWithText("Journal").performClick()
-        compose.onNodeWithText("Premium feature").assertIsDisplayed()
-    }
-
-    @Test
-    fun poisonousPlantsAreOneTapFromHome() {
-        compose.onNodeWithText("Poisonous").performScrollTo().performClick()
-        compose.onNodeWithText("Encyclopedia").assertIsDisplayed()
-        val hazards = hasContentDescription("Known hazard", substring = true)
-        compose.waitUntil(20_000) { compose.onAllNodes(hazards).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasText("Encyclopedia") and isHeading()).assertIsDisplayed()
     }
 
     @Test
     fun exploreTileOpensMatchingPlants() {
-        compose.onNodeWithText("Browse").performClick()
+        openTab("Encyclopedia")
         compose.onNodeWithText("Poisonous").performScrollTo().performClick()
-        compose.onNodeWithText("Encyclopedia").assertIsDisplayed()
+        compose.onNode(hasText("Encyclopedia") and isHeading()).assertIsDisplayed()
         val hazards = hasContentDescription("Known hazard", substring = true)
         compose.waitUntil(20_000) { compose.onAllNodes(hazards).fetchSemanticsNodes().isNotEmpty() }
     }
@@ -108,7 +125,7 @@ class PlantReconUiNavigationTest {
 
     @Test
     fun browseResolvesCuratedSynonymToAcceptedTaxon() {
-        compose.onNodeWithText("Browse").performClick()
+        openTab("Encyclopedia")
         compose.onNode(hasSetTextAction()).performTextInput("Rhus radicans")
         compose.onNode(hasSetTextAction()).performImeAction()
         // The search runs off the main thread.
@@ -122,14 +139,5 @@ class PlantReconUiNavigationTest {
         compose.waitForIdle()
         compose.onNodeWithText("Toxicodendron radicans").assertIsDisplayed()
         compose.onNodeWithText("Photo ID supported").assertDoesNotExist()
-    }
-
-    @Test
-    fun settingsShowsPrivacyAndReturnsToHome() {
-        compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("Settings").assertIsDisplayed()
-        compose.onNodeWithText("Privacy").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("PLANT RECON").assertIsDisplayed()
     }
 }
