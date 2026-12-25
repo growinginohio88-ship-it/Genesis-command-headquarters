@@ -1,0 +1,37 @@
+name: Plant Recon PR-027 one-time final test (research only)
+# Opens the sealed photos once, for the frozen candidate named below. Do not re-run to choose between candidates.
+on:
+  push:
+    branches: [claude/pr-027-everyday-id]
+    paths: ['.github/workflows/plant-recon-pr-027-final.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  T: projects/PLANT_RECON/training
+  TRAIN_RUN: '51766349838'
+  CANDIDATE: 'half-wide'
+  SEALED_RUN: '51739470852'
+jobs:
+  final:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install --quiet numpy && pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-training-manifest, path: manifest, run-id: 50721460481, github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-pr027-sealed-manifest, path: sealed, run-id: '${{ env.SEALED_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plant-recon-pr027-e336sealed-*', path: emb, run-id: '${{ env.SEALED_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-pr027-h336-${{ env.CANDIDATE }}', path: candidate, run-id: '${{ env.TRAIN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - run: |
+          python -u $T/everyday_336.py final --manifest "$(dirname "$(find manifest -name images.csv | head -1)")" --focus sealed --embeddings emb \
+            --registry projects/PLANT_RECON/data/safety/na_hazards.json --candidate candidate --out out
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-pr027-final, path: out, retention-days: 90}
