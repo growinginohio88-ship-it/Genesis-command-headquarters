@@ -294,7 +294,7 @@ def main():
     hs = {t["name"] for t in reg if t["rank"] == "species"}; hg = {t["name"] for t in reg if t["rank"] == "genus"}
     danger = np.array([c["name"] in hs or c["name"].split()[0] in hg for c in classes]); haz = torch.from_numpy(danger)
     seen = np.array([int(c["eligible_licensed_observations"]) for c in classes])
-    common = seen >= np.sort(seen)[-500]
+    common = seen >= np.sort(seen)[-min(500, n)]
     print(f"{n} species, {int(danger.sum())} on the hazard list", flush=True)
     tr = split[idx] == "train"; va = split[idx] == "val"
     A = va & (half[idx] == 0); B = va & (half[idx] == 1)
