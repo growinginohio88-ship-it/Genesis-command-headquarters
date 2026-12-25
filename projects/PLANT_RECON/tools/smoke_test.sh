@@ -17,6 +17,16 @@ tap() { dump || { fail "UI dump failed"; return 1; }; local xy; xy=$(python3 -I 
 alive() { adb shell pidof "$PKG" >/dev/null; }
 expect() { if has "$1"; then pass "$2"; else fail "$2 (missing '$1')"; fi; }
 
+tap_any() { local l; for l in "$@"; do if has "$l"; then tap "$l"; return; fi; done; fail "none of these found: $*"; }
+# Like expect, but scrolls down to look for it.
+expect_below() { local i; for i in 1 2 3 4 5 6 7 8; do if has "$1"; then pass "$2"; return; fi; adb shell input swipe 540 1600 540 900 300; sleep 1; done; fail "$2 (missing '$1')"; }
+# A new search from the top of the Encyclopedia, through the visible field.
+search() {
+  local i; for i in 1 2 3 4 5 6 7 8; do if has "Clear search" || has "Search plants"; then break; fi; adb shell input swipe 540 900 540 1900 200; sleep 1; done
+  if has "Clear search"; then tap "Clear search"; fi
+  tap "Search plants" && { adb shell input text "$1"; adb shell input keyevent KEYCODE_ENTER; sleep 3; }
+}
+
 adb install -r "$APK" >>"$LOG" 2>&1 || { fail "install"; exit 1; }
 # Network off: airplane mode plus radios disabled.
 adb shell cmd connectivity airplane-mode enable >>"$LOG" 2>&1 || adb shell settings put global airplane_mode_on 1
@@ -29,65 +39,46 @@ say "== T02 cold launch offline"
 adb shell am start -W -n "$PKG/.MainActivity" | tee -a "$LOG"
 sleep 3
 alive && pass "process alive after launch" || fail "process died on launch"
-expect "Identify a plant" "home screen shown first"
-shot 01_home_light
+# The camera is the opening screen, so Android asks for camera permission at once. Refuse it.
+tap_any "Don’t allow" "Don't allow"
+alive && pass "alive after permission denial" || fail "crash after permission denial"
+expect "PLANT RECON" "opens on Identify"
+expect "Allow camera" "camera denial explained"
+expect "Choose from gallery" "gallery still offered without the camera"; shot 01_identify_camera_denied
 
 say "== T06 destinations"
-tap "Identify"; expect "Take photo" "Identify opens"; shot 02_identify
-tap "Home"; expect "Identify a plant" "Home returns before opening Plant Doctor"
-tap "Doctor"; expect "Unavailable in this prototype" "Doctor opens and is labelled unavailable"; shot 03_doctor
-tap "Browse"; expect "Search names" "Encyclopedia opens"; shot 04_encyclopedia
-tap "Journal"; expect "Premium feature" "Journal opens locked for free user"; shot 05_journal_locked
-tap "Home"; expect "Identify a plant" "Home tab returns"
-
-say "== T06 debug premium journal unlock"
-tap "Settings"; expect "Debug: simulate premium" "debug premium override shown"
-tap "Simulate premium"; tap "Back"; tap "Journal"; expect "No saved identifications yet" "debug premium unlocks local journal"; shot 05_journal_unlocked
-tap "Home"; tap "Settings"; tap "Simulate premium"; tap "Back"; tap "Journal"; expect "Premium feature" "journal locks again when debug premium is disabled"; tap "Home"
+tap "Encyclopedia"; expect "Search plants" "Encyclopedia opens"; shot 02_encyclopedia
+tap "Journal"; expect "Your journal is empty" "Journal opens with nothing to unlock"; expect "Write a post" "a post can be written"; shot 03_journal
+if has "Premium"; then fail "Journal mentions Premium"; else pass "no premium lock"; fi
+tap "Identify"; expect "Allow camera" "Identify tab returns"
+tap "Settings"; expect "Use my approximate location" "Settings opens"; tap "Back"; expect "PLANT RECON" "Back returns to Identify"
 
 say "== T04 offline search and profile"
-tap "Browse"
-tap "hemlock" && { expect "Bulblet-bearing water hemlock" "broad hemlock search returns matching records"; shot 06_search_hemlock; }
-if has "Clear search"; then tap "Clear search"; fi
-tap "Search names or describe what you want" && { adb shell input text "Poison%shemlock"; adb shell input keyevent KEYCODE_ENTER; sleep 2; }
+tap "Encyclopedia"
+search "hemlock"; expect_below "Bulblet-bearing water hemlock" "broad hemlock search returns matching records"; shot 04_search_hemlock
+search "Poison%shemlock"
 expect "Exact name: Poison hemlock" "exact common-name search resolves poison hemlock"
-expect "Poison hemlock" "exact name lookup returns poison hemlock"
-tap "Open profile: Poison hemlock" && { expect "Conium maculatum" "accepted species profile shows scientific name"; expect "Poison hemlock" "accepted species profile opens"; expect "Danger" "profile shows prominent danger notice"; expect "Potentially fatal" "profile shows hazard severity"; shot 07_profile_hemlock; }
+tap "Open profile: Poison hemlock" && { expect "Conium maculatum" "accepted species profile shows scientific name"; expect "Danger" "profile shows prominent danger notice"; expect_below "Potentially fatal" "profile shows hazard severity"; shot 05_profile_hemlock; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
-expect "Search names" "back returns to encyclopedia"
-tap "Home"
-tap "Search the encyclopedia" && { adb shell input text "poisonous%splants%swith%swhite%sflowers%sin%swetlands"; adb shell input keyevent KEYCODE_ENTER; sleep 3; expect "Spotted water hemlock" "compound query from home"; expect "wetland" "parsed query summary shown"; shot 08_compound_query; }
-adb shell input keyevent KEYCODE_BACK; sleep 1
+expect "Exact name: Poison hemlock" "back returns to the search"
+search "poisonous%splants%swith%swhite%sflowers%sin%swetlands"
+expect "wetland" "parsed query summary shown"; expect_below "Spotted water hemlock" "compound query finds water hemlock"; shot 06_compound_query
 
 say "== T05 missing safety data"
-tap "Browse"
-if has "Clear search"; then tap "Clear search"; fi
-expect "Search names" "search field ready for a new query"
-# Use a fresh field and the visible submit control rather than appending to a restored query.
-tap "Search names or describe what you want" && { adb shell input text "sugar%smaple"; adb shell input keyevent KEYCODE_ENTER; sleep 3; }
+search "sugar%smaple"
 expect "Exact name: sugar maple" "new query replaces previous query"
-expect "Sugar maple" "name lookup returns sugar maple"
-tap "Open profile: Sugar maple" && { expect "does not mean it is safe" "missing safety data is not presented as safe"; expect "Draft entry" "draft entry labelled"; shot 09_profile_not_assessed; }
-adb shell input keyevent KEYCODE_BACK; sleep 1
-
-say "== Permissions: camera denied"
-tap "Identify"
-tap "Take photo"
-sleep 2; dump
-if python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "Don’t allow" >/dev/null || python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "Don't allow" >/dev/null; then
-  xy=$(python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "Don’t allow" || python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "Don't allow"); adb shell input tap $xy; sleep 2
-fi
-expect "Camera permission was not granted" "camera denial handled; gallery still offered"; shot 10_camera_denied
-alive && pass "alive after permission denial" || fail "crash after permission denial"
+tap "Open profile: Sugar maple" && { expect_below "does not mean it is safe" "missing safety data is not presented as safe"; shot 07_profile_not_assessed; expect_below "Draft entry" "draft entry labelled"; }
+adb shell input keyevent KEYCODE_BACK; sleep 2
 
 say "== Rotation"
+tap "Identify"
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3
-alive && pass "alive after rotation" || fail "crash on rotation"; expect "Identify" "Identify state kept after rotation"; shot 11_landscape
+alive && pass "alive after rotation" || fail "crash on rotation"; expect "PLANT RECON" "Identify state kept after rotation"; shot 08_landscape
 adb shell settings put system user_rotation 0; sleep 2
 
 say "== Dark mode"
 adb shell cmd uimode night yes; sleep 3
-alive && pass "alive after dark mode switch" || fail "crash on dark mode"; tap "Home"; shot 12_home_dark
+alive && pass "alive after dark mode switch" || fail "crash on dark mode"; tap "Encyclopedia"; shot 09_encyclopedia_dark
 adb shell cmd uimode night no
 
 say "== T07 network isolation"
