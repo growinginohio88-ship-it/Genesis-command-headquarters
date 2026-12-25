@@ -25,6 +25,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -60,6 +63,7 @@ class PlantReconUiNavigationTest {
         compose.onNode(hasText("Save post") and hasClickAction()).assertIsNotEnabled()
         compose.onNode(hasSetTextAction() and hasText("Title")).performTextInput(title)
         compose.onNode(hasSetTextAction() and hasText("Notes")).performScrollTo().performTextInput("By the fence")
+        hideKeyboard()
         compose.onNodeWithText("Save post").performScrollTo().performClick()
 
         // The editor holds the same words while it closes, so look for the row in the list.
@@ -69,6 +73,7 @@ class PlantReconUiNavigationTest {
         compose.onNode(row).performClick()
         waitFor(hasText("Save changes"))
         compose.onNode(hasSetTextAction() and hasText("By the fence")).performScrollTo().performTextReplacement("Behind the shed")
+        hideKeyboard()
         compose.onNodeWithText("Save changes").performScrollTo().performClick()
 
         waitFor(row and hasText("Behind the shed"))
@@ -124,6 +129,14 @@ class PlantReconUiNavigationTest {
         compose.onNodeWithText("Premium").assertDoesNotExist()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("PLANT RECON").assertIsDisplayed()
+    }
+
+    /** On a slow device the keyboard is still sliding when the next tap lands, and it moves the button away. */
+    private fun hideKeyboard() {
+        val window = compose.activity.window
+        compose.runOnUiThread { WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.ime()) }
+        compose.waitUntil(10_000) { ViewCompat.getRootWindowInsets(window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) != true }
+        compose.waitForIdle()
     }
 
     private fun waitFor(matcher: SemanticsMatcher) {
