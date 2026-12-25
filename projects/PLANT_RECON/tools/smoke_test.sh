@@ -45,6 +45,8 @@ adb shell cmd connectivity airplane-mode enable >>"$LOG" 2>&1 || adb shell setti
 adb shell svc wifi disable; adb shell svc data disable
 say "airplane_mode_on=$(adb shell settings get global airplane_mode_on | tr -d '\r')"
 adb shell pm revoke "$PKG" android.permission.CAMERA >/dev/null 2>&1 || true
+# Typing uses key events. The on-screen keyboard is not under test, and drawing it in software has taken the emulator down.
+for k in $(adb shell ime list -s | tr -d '\r'); do adb shell ime disable "$k" >>"$LOG" 2>&1; done
 adb logcat -c
 
 say "== T02 cold launch offline"
