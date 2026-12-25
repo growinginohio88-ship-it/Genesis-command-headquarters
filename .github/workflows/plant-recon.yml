@@ -183,7 +183,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
+      # The whole repository leaves too little disk for the emulator, which then dies or never starts.
       - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON/tools}
       - uses: actions/download-artifact@v4
         with:
           name: plant-recon-debug-apk
@@ -206,10 +208,14 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          target: google_apis
+          # Plain Android: no Google launcher or keyboard to freeze or take the emulator down.
+          target: default
           profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
           script: bash projects/PLANT_RECON/tools/smoke_test.sh apk/app-debug.apk smoke && bash projects/PLANT_RECON/tools/android_candidate_test.sh apk/app-debug-androidTest.apk /tmp/iris9-evaluation.tflite smoke
       - uses: actions/upload-artifact@v4
         if: always()
