@@ -206,7 +206,7 @@ private fun NeedsCard(needs: GrowingNeeds?) {
         needs.cold?.let { Fact("Cold", it) }
         if (needs.dislikes.isNotEmpty()) Fact("Dislikes", needs.dislikes.joinToString())
         if (needs.copesWith.isNotEmpty()) Fact("Copes with", needs.copesWith.joinToString())
-        Muted("USDA estimates for established plants. Pots and young plants need closer attention.")
+        Muted((if (needs.fromUsda) "USDA estimates for established plants." else "From university extension guides.") + " Pots and young plants need closer attention.")
     }
 }
 

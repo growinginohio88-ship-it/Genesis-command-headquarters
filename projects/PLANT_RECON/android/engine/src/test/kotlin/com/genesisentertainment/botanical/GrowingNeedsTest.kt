@@ -23,5 +23,11 @@ class GrowingNeedsTest {
         assertEquals("Needs frost-free weather", needs("coldest_f" to "32")!!.cold)
     }
 
+    @Test fun gardenNotesAreShownAsWritten() {
+        val n = needs("note_water" to "1 to 2 inches a week, rain included", "note_cold" to "Killed by frost", "note_dislikes" to "Uneven watering, Shade", "ph" to "5.5-7.5")!!
+        assertEquals("1 to 2 inches a week, rain included", n.water); assertEquals("Killed by frost", n.cold); assertEquals("pH 5.5 to 7.5", n.soil)
+        assertEquals(listOf("Uneven watering", "Shade"), n.dislikes); assertNull(n.light); assertEquals(false, n.fromUsda)
+    }
+
     @Test fun noDataStaysEmpty() = assertNull(GrowingNeeds.from(mapOf("growth_habit" to listOf("tree"))))
 }

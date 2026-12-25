@@ -11,6 +11,7 @@ data class GrowingNeeds(
     val cold: String?,
     val dislikes: List<String>,
     val copesWith: List<String>,
+    val fromUsda: Boolean = true,
 ) {
     companion object {
         const val PREFIX = "need_"
@@ -19,6 +20,8 @@ data class GrowingNeeds(
         fun from(traits: Map<String, List<String>>): GrowingNeeds? {
             fun level(name: String) = traits[PREFIX + name]?.singleOrNull()
             if (traits.keys.none { it.startsWith(PREFIX) }) return null
+            // Garden plants carry a short note from an extension guide where wild plants carry a USDA level.
+            fun note(name: String) = level("note_$name")
             val shade = level("shade"); val drought = level("drought"); val wet = level("wet_soil"); val lime = level("lime")
             val textures = traits[PREFIX + "soil"].orEmpty()
             val soil = listOfNotNull(
@@ -27,18 +30,19 @@ data class GrowingNeeds(
                 level("ph")?.let { "pH ${it.replace("-", " to ")}" },
             )
             return GrowingNeeds(
-                water = when (level("water")) { "low" -> "Little water"; "medium" -> "Moderate water"; "high" -> "Plenty of water"; else -> null },
-                light = when (shade) { "low" -> "Full sun"; "medium" -> "Sun or part shade"; "high" -> "Grows well in shade"; else -> null },
+                water = note("water") ?: when (level("water")) { "low" -> "Little water"; "medium" -> "Moderate water"; "high" -> "Plenty of water"; else -> null },
+                light = note("light") ?: when (shade) { "low" -> "Full sun"; "medium" -> "Sun or part shade"; "high" -> "Grows well in shade"; else -> null },
                 soil = soil.takeIf { it.isNotEmpty() }?.joinToString(", "),
-                feeding = when (level("fertility")) { "low" -> "Fine in poor soil"; "medium" -> "Average fertility"; "high" -> "Rich, fertile soil"; else -> null },
+                feeding = note("feeding") ?: when (level("fertility")) { "low" -> "Fine in poor soil"; "medium" -> "Average fertility"; "high" -> "Rich, fertile soil"; else -> null },
                 // The table lists frost-free tropical plants at 32 F and above.
-                cold = level("coldest_f")?.toDoubleOrNull()?.roundToInt()?.let { if (it >= 32) "Needs frost-free weather" else "Down to about $it °F" },
-                dislikes = listOfNotNull(
+                cold = note("cold") ?: level("coldest_f")?.toDoubleOrNull()?.roundToInt()?.let { if (it >= 32) "Needs frost-free weather" else "Down to about $it °F" },
+                dislikes = note("dislikes")?.split(", ") ?: listOfNotNull(
                     "Drying out".takeIf { drought == "none" || drought == "low" },
                     "Soggy soil".takeIf { wet == "none" },
                     "Deep shade".takeIf { shade == "low" },
                     "Limey, chalky soil".takeIf { lime == "none" || lime == "low" },
                 ),
+                fromUsda = traits.keys.none { it.startsWith(PREFIX + "note_") },
                 copesWith = listOfNotNull(
                     "Dry spells".takeIf { drought == "high" },
                     "Wet, waterlogged soil".takeIf { wet == "high" },
