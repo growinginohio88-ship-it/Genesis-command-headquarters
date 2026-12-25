@@ -1,0 +1,8 @@
+file,species,photo_id,observation_uuid,license,photographer,source
+photo_hero.webp,Rudbeckia hirta,81620455,36e3678e-1040-40a5-b97a-8ef784808b31,CC0-1.0,annmcpete,iNaturalist Open Data on AWS
+photo_poisonous.webp,Toxicodendron radicans,41507645,e2c364cf-9ab6-4213-baee-3578a7b60c52,CC0-1.0,askalotl,iNaturalist Open Data on AWS
+photo_trees.webp,Acer rubrum,441325591,4a67b71a-8154-4940-901b-3ff0f75b1364,CC0-1.0,tniernberger,iNaturalist Open Data on AWS
+photo_shrubs.webp,Kalmia latifolia,677557736,67b2e126-25d3-404a-8d68-8c3a9b7944e6,CC0-1.0,daniel_e,iNaturalist Open Data on AWS
+photo_vines.webp,Campsis radicans,513778121,d3d883f2-e2c5-4e46-be0d-240b5edad4c2,CC0-1.0,conhawn,iNaturalist Open Data on AWS
+photo_grasses.webp,Hordeum jubatum,299511746,3ac7a26a-849d-4441-a42c-c9a301a66d23,CC0-1.0,jacksonkusack,iNaturalist Open Data on AWS
+photo_water.webp,Nymphaea odorata,5059551,bc417225-a1cc-438a-b79d-5dd704842d43,CC0-1.0,evan8,iNaturalist Open Data on AWS

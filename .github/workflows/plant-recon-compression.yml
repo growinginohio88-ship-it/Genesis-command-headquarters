@@ -1,0 +1,107 @@
+name: Plant Recon model compression benchmark
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - plant-recon/gpt-model-compression
+      - plant-recon/pr-opt-007-compression
+    paths:
+      - ".github/workflows/plant-recon-compression.yml"
+      - "projects/PLANT_RECON/training/compression_benchmark.py"
+      - "projects/PLANT_RECON/training/test_compression_recipe.py"
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: plant-recon-model-compression-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet "ai-edge-quantizer==0.9.0" "ai-edge-litert==2.2.0" numpy pillow psutil
+      - name: Recipe matching and precedence tests
+        run: python -u projects/PLANT_RECON/training/test_compression_recipe.py
+        working-directory: .
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-research-model-bundle
+          path: model
+          run-id: 51019384444
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - name: Locate downloaded bundle and manifest
+        id: locate
+        run: |
+          MODEL=$(python3 - <<'PY'
+          from pathlib import Path
+          hits = list(Path("model").rglob("species.tflite"))
+          assert hits, "species.tflite missing from research bundle"
+          print(hits[0].parent)
+          PY
+          )
+          MANIFEST=$(python3 - <<'PY'
+          from pathlib import Path
+          hits = list(Path("manifest").rglob("images.csv"))
+          assert hits, "training manifest images.csv missing"
+          print(hits[0].parent)
+          PY
+          )
+          echo "model=$MODEL" >> "$GITHUB_OUTPUT"
+          echo "manifest=$MANIFEST" >> "$GITHUB_OUTPUT"
+      - name: Compare candidate formats (no retraining, no release)
+        run: python -u projects/PLANT_RECON/training/compression_benchmark.py --bundle "${{ steps.locate.outputs.model }}" --manifest "${{ steps.locate.outputs.manifest }}" --out results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-compression-evidence
+          path: |
+            results/compression_report.json
+            results/SHA256SUMS
+          if-no-files-found: warn
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-compression-binaries
+          path: results/*.tflite
+          if-no-files-found: warn
+          retention-days: 90
+
+  record-evidence:
+    needs: benchmark
+    if: github.ref_name == 'plant-recon/pr-opt-007-compression'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-compression-evidence
+          path: evidence
+      - name: Record measured compression evidence
+        run: |
+          git fetch origin plant-recon/pr-opt-007-compression
+          git checkout -B plant-recon/pr-opt-007-compression origin/plant-recon/pr-opt-007-compression
+          mkdir -p projects/PLANT_RECON/docs/pr-opt-007-evidence
+          cp evidence/compression_report.json projects/PLANT_RECON/docs/pr-opt-007-evidence/compression_report.json
+          cp evidence/SHA256SUMS projects/PLANT_RECON/docs/pr-opt-007-evidence/SHA256SUMS
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add projects/PLANT_RECON/docs/pr-opt-007-evidence
+          if git diff --cached --quiet; then
+            echo "No evaluation docs to commit"
+          else
+            git commit -m "Plant Recon: record measured PR-OPT-007 compression evidence."
+            git push origin HEAD:plant-recon/pr-opt-007-compression
+          fi

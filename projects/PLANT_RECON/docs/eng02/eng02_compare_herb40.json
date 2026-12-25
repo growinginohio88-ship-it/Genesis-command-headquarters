@@ -1,0 +1,17 @@
+{
+ "photos": 4146,
+ "species_in_new_model": 268,
+ "threshold_from_new_model_calibration": 0.6000000000000001,
+ "new": {
+  "top1": 0.7325132657983598,
+  "top3": 0.8499758803666184,
+  "answered": 0.670767004341534,
+  "precision_when_answering": 0.9144192736425746
+ },
+ "baseline": {
+  "top1": 0.7175590931017849,
+  "top3": 0.8437047756874095,
+  "answered_fraction": 0.6895803183791607,
+  "precision_when_answering": 0.8901713885974116
+ }
+}

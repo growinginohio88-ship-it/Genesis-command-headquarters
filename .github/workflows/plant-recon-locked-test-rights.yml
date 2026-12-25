@@ -1,0 +1,138 @@
+name: Plant Recon locked test metadata rights check
+on:
+  push:
+    branches: [plant-recon/gf-003-research]
+    paths: ['.github/workflows/plant-recon-locked-test-rights.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49590586871
+          name: plant-recon-gf002-final-review-evidence
+          path: frozen
+      - name: Recover exact locked partition without opening any image
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import csv, hashlib, pathlib
+          p = pathlib.Path("frozen/combined/combined_pending.csv")
+          assert hashlib.sha256(p.read_bytes()).hexdigest() == "82168add2512b8d04b6c9da1448b14368c6b3d59e37e04dce75423ec46b8bb36"
+          with p.open(newline="", encoding="utf-8-sig") as f:
+              reader = csv.DictReader(f)
+              fields = reader.fieldnames
+              rows = [r for r in reader if r["split"] == "test" and r["sha256"] != "cf9dfd320800668c553e86d6367e81e4cb1912347992fcf0cc472bdfda1c78ab"]
+          assert len(rows) == len({r["sha256"] for r in rows}) == 1474
+          identity = ("\n".join(sorted(r["sha256"] for r in rows))+"\n").encode()
+          assert hashlib.sha256(identity).hexdigest() == "86c678c30761282d09b752b3e1faaa9122b53d323e6286579c69f85bfe3dec83"
+          with open("locked_test.csv", "w", newline="", encoding="utf-8") as f:
+              w = csv.DictWriter(f, fieldnames=fields)
+              w.writeheader()
+              w.writerows(rows)
+          PY
+      - name: Check current source metadata only (no training or approval)
+        shell: bash
+        run: |
+          set -euo pipefail
+          digest=$(sha256sum locked_test.csv | cut -d' ' -f1)
+          python -I projects/PLANT_RECON/tools/gf002_recheck_rights.py locked_test.csv --partition locked_test --expected-sha256 "$digest" --out evidence --shard ${{ matrix.shard }} --shards 4
+          # Public-repository workflow artifacts must not publish test labels, source IDs or per-record hashes.
+          mkdir -p summary
+          cp evidence/report.json summary/report.json
+          python - <<'PY'
+          import csv, collections, json, pathlib
+          with open("evidence/rights_evidence.csv", newline="", encoding="utf-8") as f:
+              rows = list(csv.DictReader(f))
+          result = {"records": len(rows), "statuses": dict(collections.Counter(r["rights_status"] for r in rows)),
+                    "hold_reasons": dict(collections.Counter("source_changed_or_mismatch" if not r.get("reason","").startswith("source request failed") else "source_request_failed" for r in rows if r["rights_status"]=="hold")),
+                    "production_approvals": 0, "individual_private_evidence_retention_required": True}
+          pathlib.Path("summary/aggregate.json").write_text(json.dumps(result, indent=2)+"\n")
+          PY
+      - name: Encrypt private individual rights evidence before upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          cert=projects/PLANT_RECON/tools/research_evidence_public_certificate.pem
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2)" = "2B:A2:2B:3A:D3:21:67:2A:F0:70:E0:5B:0E:A0:31:24:27:31:C3:4C:FB:8E:07:48:E0:29:93:55:2A:22:28:9F"
+          tar -czf /tmp/rights-private.tar.gz -C evidence rights_evidence.csv report.json
+          openssl cms -encrypt -aes-256-gcm -binary -in /tmp/rights-private.tar.gz -outform DER -out summary/rights-private.cms "$cert"
+          rm /tmp/rights-private.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-locked-test-rights-summary-${{ matrix.shard }}
+          path: summary/
+          if-no-files-found: error
+          retention-days: 30
+
+  explicit_objects:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49590586871
+          name: plant-recon-gf002-final-review-evidence
+          path: frozen
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560484862
+          name: plant-recon-candidate-evaluation
+          path: pilot/current
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49555165554
+          name: plant-recon-candidate-evaluation
+          path: pilot/locked
+      - name: Acquire actual CC0 original object images and check duplicates
+        shell: bash
+        run: |
+          set -euo pipefail
+          frozen=frozen/combined/combined_pending.csv
+          echo "82168add2512b8d04b6c9da1448b14368c6b3d59e37e04dce75423ec46b8bb36  $frozen" | sha256sum -c -
+          a=$(find pilot/current -name pilot-provenance.csv -type f)
+          b=$(find pilot/locked -name pilot-provenance.csv -type f)
+          test -f "$a" && test -f "$b"
+          python -I projects/PLANT_RECON/tools/gf002_collect_explicit_objects.py --frozen "$frozen" --pilot "$a" --pilot "$b" --out objects
+      - name: Encrypt private photo candidates and keep aggregate report
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p summary
+          cp objects/report.json summary/
+          cert=projects/PLANT_RECON/tools/research_evidence_public_certificate.pem
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2)" = "2B:A2:2B:3A:D3:21:67:2A:F0:70:E0:5B:0E:A0:31:24:27:31:C3:4C:FB:8E:07:48:E0:29:93:55:2A:22:28:9F"
+          tar -czf /tmp/objects-private.tar.gz -C objects .
+          openssl cms -encrypt -aes-256-gcm -binary -in /tmp/objects-private.tar.gz -outform DER -out summary/objects-private.cms "$cert"
+          rm /tmp/objects-private.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-explicit-objects-private
+          path: summary/
+          if-no-files-found: error
+          retention-days: 30

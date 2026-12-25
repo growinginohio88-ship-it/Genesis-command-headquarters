@@ -1,0 +1,57 @@
+name: Plant Recon scoped review source metadata refresh
+on:
+  push:
+    branches: [plant-recon/gf-003-research]
+    paths: ['.github/workflows/plant-recon-scoped-rights-refresh.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49590586871
+          name: plant-recon-gf002-final-review-evidence
+          path: frozen
+      - name: Select only the twelve proposed classes and development partitions
+        run: |
+          set -euo pipefail
+          p=frozen/combined/combined_pending.csv
+          echo "82168add2512b8d04b6c9da1448b14368c6b3d59e37e04dce75423ec46b8bb36  $p" | sha256sum -c -
+          python - <<'PY'
+          import csv
+          names={"Carnegiea gigantea","Fouquieria splendens","Cornus canadensis","Liriodendron tulipifera","Onoclea sensibilis","Chasmanthium latifolium","Cichorium intybus","Monotropa uniflora","Verbascum thapsus","Polystichum munitum","Mitchella repens","Chamaenerion angustifolium"}
+          with open("frozen/combined/combined_pending.csv",newline="") as f:
+              r=csv.DictReader(f)
+              fields=r.fieldnames
+              rows=[x for x in r if x["split"] in ("train","calibration") and x["kind"]=="plant" and x["scientific_name"] in names]
+          assert rows and all(x["split"]!="test" for x in rows)
+          with open("selected.csv","w",newline="") as f:
+              w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(rows)
+          print("Selected development metadata records",len(rows))
+          PY
+      - name: Refresh individual source metadata
+        run: python -I projects/PLANT_RECON/tools/gf002_recheck_rights.py selected.csv --out rights --shard 0 --shards 1 --partition research
+      - name: Encrypt individual metadata
+        run: |
+          set -euo pipefail
+          mkdir summary
+          cp rights/report.json summary/
+          cert=projects/PLANT_RECON/tools/research_evidence_public_certificate.pem
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2)" = "2B:A2:2B:3A:D3:21:67:2A:F0:70:E0:5B:0E:A0:31:24:27:31:C3:4C:FB:8E:07:48:E0:29:93:55:2A:22:28:9F"
+          openssl cms -encrypt -aes-256-gcm -binary -in rights/rights_evidence.csv -outform DER -out summary/rights-private.cms "$cert"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-scoped-rights-private
+          path: summary/
+          if-no-files-found: error
+          retention-days: 30

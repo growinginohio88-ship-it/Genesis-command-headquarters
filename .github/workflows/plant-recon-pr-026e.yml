@@ -1,0 +1,60 @@
+name: Plant Recon external backyard photo acquisition PR-026E
+on:
+  push:
+    branches: [plant-recon/development]
+    paths:
+      - '.github/workflows/plant-recon-pr-026e.yml'
+      - 'projects/PLANT_RECON/training/collect_commons_backyard.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-pr-026e
+  cancel-in-progress: false
+jobs:
+  commons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m py_compile projects/PLANT_RECON/training/collect_commons_backyard.py
+          pip install --quiet "ai-edge-litert==2.2.0" numpy pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-development-integrated-research-apk
+          path: apk
+          run-id: 51418605648
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-pr026d-*
+          path: prior
+          run-id: 51483248970
+          github-token: ${{ github.token }}
+      - name: Acquire external exact-license photo candidates and compressed graph features
+        run: python -u projects/PLANT_RECON/training/collect_commons_backyard.py --apk apk --manifest manifest --prior prior --out commons
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-pr026e-commons-evidence
+          path: commons/commons-evidence.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: plant-recon-pr026e-commons-candidates
+          path: |
+            commons/commons-candidate-attribution.json
+            commons/commons-candidate-features.npz
+          if-no-files-found: warn

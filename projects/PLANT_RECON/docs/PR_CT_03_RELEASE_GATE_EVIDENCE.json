@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "generated_utc": "2026-12-21T04:30:00Z",
+  "status": "BLOCKED_RESEARCH_ONLY",
+  "candidate": {
+    "name": "research-20261220-herb40 + research-20261220-support-c55",
+    "species_outputs": 268,
+    "backbone": "Keras EfficientNetV2B0 ImageNet-1k",
+    "backbone_license_note": "Apache-2.0 model/code licensing does not independently clear ImageNet pretraining data rights.",
+    "model_bytes": 12466488,
+    "quantization": "float16 weights",
+    "research_only": true,
+    "shipping_allowed": false,
+    "classes_below_minimum_train": 10
+  },
+  "species_head_test": {
+    "test_photos": 4319,
+    "top1_accuracy": 0.7101180829,
+    "top3_accuracy": 0.82982171799,
+    "answered_fraction": 0.6559388747,
+    "precision_when_answering": 0.9036357218,
+    "required_species_precision": 0.95,
+    "passes_species_precision": false,
+    "test_source_independence": false,
+    "note": "Test photos came from the same public sources as training; not an independent field test. The report warns pending-review photos may contain wrong labels."
+  },
+  "deep_scan_same_photo_pairs": {
+    "pairs": 1113,
+    "top1_accuracy": 0.79964061096,
+    "answered_fraction": 0.51212938005,
+    "precision_when_answering": 0.98771929825,
+    "independent_test": false,
+    "note": "Repeated/multi-view subset from the same photo pool; not a replacement for required independent operating-mode tests."
+  },
+  "support_model_comparison": {
+    "main_alone_precision_at_95_target": 0.9467632027,
+    "main_plus_support_precision_at_95_target": 0.940844009,
+    "main_plus_support_answered_fraction": 0.6144940959,
+    "required_species_precision": 0.95,
+    "passes_species_precision": false
+  },
+  "organism_gate_test": {
+    "shipped_rule_plant_precision": 0.9323770492,
+    "non_target_called_plant": 32,
+    "non_target_test_photos": 417,
+    "non_target_false_accept_rate": 0.0767386091,
+    "required_max_nonplant_false_accept_rate": 0.01,
+    "passes_nonplant_false_accept_rate": false,
+    "fungus_or_lichen_called_plant": 1,
+    "fungus_or_lichen_test_photos": 24,
+    "mixed_scenes_called_plant": 20,
+    "mixed_scene_test_photos": 42,
+    "unknown_test_photos_rejected": 156,
+    "unknown_test_photos_total": 156,
+    "note": "Separate organism gate is not a complete production rejection evaluation; its non-target false-accept rate already exceeds the 1% limit."
+  },
+  "dangerous_taxa": [
+    {
+      "name": "Conium maculatum",
+      "held_out_test_photos": 32,
+      "specialist_signoff": false
+    },
+    {
+      "name": "Daucus carota",
+      "held_out_test_photos": 51,
+      "specialist_signoff": false
+    },
+    {
+      "name": "Toxicodendron radicans",
+      "held_out_test_photos": 2,
+      "minimum_required": 3,
+      "specialist_signoff": false
+    }
+  ],
+  "rights_and_review": {
+    "training_photos_approved_for_training_in_PR_NA02_register": 0,
+    "explicit_commercial_rights_review_complete": false,
+    "qualified_botanical_or_toxicology_signoff_complete": false,
+    "independent_final_test_locked": false,
+    "derived_metadata_rights_review_complete": false
+  },
+  "release_gate": {
+    "eligible": false,
+    "target_species_precision": 0.95,
+    "max_unsupported_false_accept_rate": 0.1,
+    "max_nonplant_false_accept_rate": 0.01,
+    "minimum_dangerous_taxon_test_images": 3,
+    "requires_zero_confidently_wrong_dangerous_answers": true,
+    "license_reviewed": false,
+    "reasons": [
+      "Species-head precision is 90.36%, below the required 95% on the reported test pool.",
+      "The support-model comparison reaches only 94.08% precision at the 95% operating target.",
+      "The separate organism gate calls 32 of 417 non-target test photos plant (7.67%), above the 1% limit.",
+      "Mixed-scene rejection is inadequate: 20 of 42 mixed scenes were called plant.",
+      "The species-head test pool is not an independent field test and includes pending-review photos.",
+      "Unknown-species rejection and all required operating modes are not fully evidenced for the 268-species head.",
+      "Toxicodendron radicans has only two held-out test photos; at least three are required.",
+      "No explicit commercial rights approval exists for the model, backbone pretraining data, image dataset and derived metadata.",
+      "Qualified specialist review for dangerous taxa and lookalikes is not complete."
+    ]
+  },
+  "release_build_policy": {
+    "release_research_model_provider_returns_null": true,
+    "debug_research_model_is_marked_research_only": true,
+    "debug_positive_outputs_are_downgraded_to_inconclusive": true,
+    "photo_scans_disabled_when_no_model_is_installed": true,
+    "photo_results_are_not_safety_verdicts": true,
+    "closed_test_mode_if_recognition_gate_remains_blocked": "UX-only; photo identification unavailable/disabled"
+  }
+}

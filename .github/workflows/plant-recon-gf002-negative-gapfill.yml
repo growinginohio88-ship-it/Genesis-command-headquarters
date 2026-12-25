@@ -1,0 +1,60 @@
+name: Plant Recon GF-002 negative gap fill
+on:
+  push:
+    branches: [plant-recon/gf-002-dataset]
+    paths: ['.github/workflows/plant-recon-gf002-negative-gapfill.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49573015956
+          name: plant-recon-gf002-combined-review-index
+          path: frozen/combined
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560484862
+          name: plant-recon-candidate-evaluation
+          path: frozen/catalog
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49572081254
+          name: plant-recon-gf002-pilot-exclusions
+          path: frozen/pilot
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49571863503
+          name: plant-recon-gf002-negative-metadata
+          path: frozen/attempted
+      - name: Replenish actual unknown and non-target split deficits
+        run: |
+          set -euo pipefail
+          prior=$(find frozen/combined -name combined_pending.csv -type f)
+          catalog=$(find frozen/catalog -name candidate_taxa.csv -type f)
+          pilot=$(find frozen/pilot -name pilot_exclusions.csv -type f)
+          previous=$(find frozen/attempted -name negative-candidates.csv -type f)
+          python -I projects/PLANT_RECON/tools/gf002_collect_negatives.py "$catalog" "$prior" --pilot "$pilot" --out candidates --attempted "$previous" --topup
+          python -I projects/PLANT_RECON/tools/gf002_stage_expansion.py candidates/negative-candidates.csv --pilot "$pilot" --prior "$prior" --out review --limit 1000
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-gf002-negative-gapfill
+          path: |
+            candidates/
+            review/
+          retention-days: 90
+          if-no-files-found: error

@@ -1,0 +1,59 @@
+name: Plant Recon GF-002 independent pilot exclusion audit
+on:
+  push:
+    branches: [plant-recon/gf-002-dataset]
+    paths:
+      - 'projects/PLANT_RECON/tools/gf002_audit_pilot_overlap.py'
+      - '.github/workflows/plant-recon-gf002-overlap.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-gf002-overlap-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.ref_name == 'plant-recon/gf-002-dataset'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49568854632
+          name: plant-recon-gf002-review-batch
+          path: frozen/intake
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560484862
+          name: plant-recon-candidate-evaluation
+          path: frozen/current
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49555165554
+          name: plant-recon-candidate-evaluation
+          path: frozen/locked
+      - name: Recover and apply independent pilot exclusions
+        shell: bash
+        run: |
+          set -euo pipefail
+          review=$(find frozen/intake -name review.csv -type f)
+          current=$(find frozen/current -name pilot-provenance.csv -type f)
+          locked=$(find frozen/locked -name pilot-provenance.csv -type f)
+          test -f "$review" && test -f "$current" && test -f "$locked"
+          python -I projects/PLANT_RECON/tools/gf002_audit_pilot_overlap.py "$review" --pilot "$current" --pilot "$locked" --out overlap
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-gf002-pilot-exclusions
+          path: overlap/
+          if-no-files-found: error
+          retention-days: 14

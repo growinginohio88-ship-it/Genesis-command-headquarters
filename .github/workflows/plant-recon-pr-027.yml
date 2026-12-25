@@ -1,0 +1,77 @@
+name: Plant Recon PR-027 full-roster everyday answers (research only)
+on:
+  push:
+    branches: [claude/pr-027-everyday-id]
+    paths: ['.github/workflows/plant-recon-pr-027.yml', 'projects/PLANT_RECON/training/everyday_answer.py']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-pr-027
+  cancel-in-progress: true
+env:
+  T: projects/PLANT_RECON/training
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON/training}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install --quiet numpy && pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python -u $T/test_everyday_answer.py
+  fit:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: existing, args: '--head existing --regression'}
+          - {name: linear, args: '--head linear --epochs 16'}
+          - {name: residual, args: '--head residual --epochs 16'}
+          - {name: residual-smooth, args: '--head residual --epochs 16 --smoothing 0.05'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install --quiet numpy && pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-training-manifest, path: manifest, run-id: 50721460481, github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: plant-recon-emb-*, path: emb, run-id: 50721460481, github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-trained-heads, path: checkpoint, run-id: 51019384444, github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - run: |
+          M=$(dirname "$(find manifest -name images.csv | head -1)"); C=$(dirname "$(find checkpoint -name heads.pt | head -1)")
+          python -u $T/everyday_answer.py --manifest "$M" --shards emb --checkpoint "$C" --registry projects/PLANT_RECON/data/safety/na_hazards.json --out out ${{ matrix.args }}
+      - uses: actions/upload-artifact@v4
+        with: {name: 'plant-recon-pr027-${{ matrix.name }}', path: out, retention-days: 90}
+  preserve:
+    # The original embedding artifacts expire 2027-01-04; keep a copy of the DINOv2 part for 90 days.
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install --quiet numpy
+      - uses: actions/download-artifact@v4
+        with: {pattern: plant-recon-emb-*, path: emb, run-id: 50721460481, github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - run: |
+          python - <<'PY'
+          import glob, os, shutil, numpy as np
+          os.makedirs('keep'); total = 0
+          for p in sorted(glob.glob('emb/**/shard_*.npz', recursive=True)):
+              z = np.load(p); total += len(z['idx'])
+              np.savez('keep/' + os.path.basename(p), **{k: z[k] for k in ('idx', 'species', 'aug_idx', 'aug_species')})
+              shutil.copy(p[:-3] + 'json', 'keep/')
+          print('photos preserved', total); assert total == 710159
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-dinov2-embeddings-preserved, path: keep, retention-days: 90, compression-level: 1}
+# run 3: synthetic check trains long enough to converge

@@ -1,0 +1,98 @@
+name: Plant Recon GF-002 dataset intake
+on:
+  push:
+    branches: [plant-recon/gf-002-dataset]
+    paths:
+      - 'projects/PLANT_RECON/tools/gf002_stage_review.py'
+      - 'projects/PLANT_RECON/tools/test_gf002_stage_review.py'
+      - '.github/workflows/plant-recon-gf002.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-gf002-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  intake:
+    if: github.ref_name == 'plant-recon/gf-002-dataset'
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install image decoder and run intake tests
+        run: |
+          python -m pip install Pillow==11.3.0
+          python -I projects/PLANT_RECON/tools/test_gf002_stage_review.py
+      - name: Restore GF-001 training review metadata
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560484862
+          name: plant-recon-training-review
+          path: frozen/training
+      - name: Restore latest GF-001 pilot and catalog
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560484862
+          name: plant-recon-candidate-evaluation
+          path: frozen/current
+      - name: Restore locked independent GF-001 pilot
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49555165554
+          name: plant-recon-candidate-evaluation
+          path: frozen/locked
+      - name: Freeze and audit restored metadata
+        run: |
+          python - <<'PY'
+          import csv, hashlib, pathlib, json
+          root=pathlib.Path('frozen')
+          def one(folder,name):
+              matches=list((root/folder).rglob(name))
+              if len(matches)!=1: raise ValueError(f'{folder}/{name}: expected one, got {len(matches)}')
+              return matches[0]
+          files={'training':one('training','training-review.csv'), 'catalog':one('current','candidate_taxa.csv'),
+                 'current_pilot':one('current','pilot-provenance.csv'), 'locked_pilot':one('locked','pilot-provenance.csv')}
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          if digest(files['locked_pilot'])!='34d4e3b65a41013bf2b21bc23c2dccdb1cd818d72755c586d242fc79266ee18b':
+              raise ValueError('locked pilot digest mismatch')
+          for k,p in files.items(): print(k,p,digest(p))
+          with files['training'].open(newline='',encoding='utf-8') as f:
+              rows=list(csv.DictReader(f))
+          if len(rows)!=952 or any(x['review']!='pending' for x in rows): raise ValueError('unexpected frozen training count/status')
+          with files['catalog'].open(newline='',encoding='utf-8') as f:
+              catalog=list(csv.DictReader(f))
+          (root/'candidate_taxa.csv').write_bytes(files['catalog'].read_bytes())
+          (root/'training-review.csv').write_bytes(files['training'].read_bytes())
+          with (root/'pilot-exclusions.csv').open('w',newline='',encoding='utf-8') as out:
+              w=csv.DictWriter(out,fieldnames=['observation_id','sha256'],extrasaction='ignore');w.writeheader()
+              for k in ['current_pilot','locked_pilot']:
+                  with files[k].open(newline='',encoding='utf-8') as f:
+                      w.writerows(csv.DictReader(f))
+          (root/'inputs.json').write_text(json.dumps({'source_runs':[49560484862,49555165554],
+              'source_sha256':{k:digest(p) for k,p in files.items()},'training_candidates':len(rows),
+              'catalog_candidates':len(catalog)},indent=2))
+          PY
+      - name: Acquire real photos with current license and label checks
+        run: python -I projects/PLANT_RECON/tools/gf002_stage_review.py frozen/training-review.csv frozen/pilot-exclusions.csv --out gf002-review
+      - name: Validate offline preview import without changing release database
+        run: |
+          python -I projects/PLANT_RECON/tools/build_catalog_preview.py --base projects/PLANT_RECON/android/app/src/main/assets/db/plant_recon_content.db --catalog frozen/candidate_taxa.csv --out gf002-catalog/db
+      - name: Upload intake manifest and checksummed photos (review only)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-gf002-review-batch
+          path: |
+            gf002-review/
+            frozen/inputs.json
+            frozen/candidate_taxa.csv
+            gf002-catalog/
+          if-no-files-found: error
+          retention-days: 14

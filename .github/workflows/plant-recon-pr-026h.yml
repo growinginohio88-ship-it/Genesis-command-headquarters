@@ -1,0 +1,104 @@
+# rerun 2026-12-24 fam_hit fix 712c8b4
+# rerun 2026-12-24 unknown waiver ff9d8cf
+# rerun 2026-12-24 abstention funnel 2a4235d
+# rerun 2026-12-24 family mapping fix 3b99b20
+# rerun 2026-12-24 threshold parse fix a3d435e
+# rerun 2026-12-24 gate calibration fix 770c4e5
+name: Plant Recon PR-026H gate replacement + base audit + corroboration fix
+on:
+  push:
+    branches: [muse/pr-026h-everyday]
+    paths: ['.github/workflows/plant-recon-pr-026h.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-pr-026h
+  cancel-in-progress: false
+jobs:
+  pr026h:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      OPENBLAS_NUM_THREADS: 4
+      OMP_NUM_THREADS: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install --quiet numpy scikit-learn
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-emb-*
+          path: emb
+          run-id: 50721460481
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-trained-heads
+          path: checkpoint
+          run-id: 51019384444
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-opt-006-shared-research
+          path: shared
+          run-id: 51197897897
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-development-integrated-research-apk
+          path: apk
+          run-id: 51418605648
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-pr026d-fit-calibration
+          run-id: 51483248970
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: fit
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-pr026d-cohort-evidence
+          run-id: 51483248970
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: evidence
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-pr026f-frozen-specialist
+          path: previous
+          run-id: 51500626278
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Base photo rights audit (summary only)
+        run: |
+          MANIFEST_DIR=$(dirname "$(find manifest -name attribution.csv | head -1)")
+          echo "manifest dir: $MANIFEST_DIR"
+          python projects/PLANT_RECON/training/audit_training_rights.py --manifest "$MANIFEST_DIR" --out audit/training_rights_audit.json || echo "audit reported issues; continuing"
+          python projects/PLANT_RECON/training/enrich_attribution.py --manifest manifest --out-dir audit --summary-only
+      - name: Train Genesis gate head on DINOv2 embeddings (no ImageNet/timm)
+        run: python -u projects/PLANT_RECON/training/train_gate_head.py --manifest manifest --shards emb --out gate
+      - name: Specialist fit with new gate + genus-absent corroboration fix
+        run: python -u projects/PLANT_RECON/training/train_backyard_hard_negative.py --manifest manifest --shards emb --checkpoint checkpoint --shared shared --apk apk --registry projects/PLANT_RECON/data/safety/na_hazards.json --supplement fit --evidence evidence --previous previous --gate-head gate/gate_head.npz --gate-report gate/gate_report.json --out specialist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-pr026h-results
+          path: |
+            audit/training_rights_audit.json
+            audit/attribution_audit.json
+            gate/gate_report.json
+            gate/gate_head.npz
+            specialist/everyday-supplement-specialist.json
+            specialist/everyday-frozen-research-head.npz
+            specialist/policy.json
+          if-no-files-found: warn

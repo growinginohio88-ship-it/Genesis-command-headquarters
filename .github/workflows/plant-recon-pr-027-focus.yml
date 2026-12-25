@@ -1,0 +1,67 @@
+name: Plant Recon PR-027 focused photo roster (research only)
+on:
+  push:
+    branches: [claude/pr-027-everyday-id]
+    paths: ['.github/workflows/plant-recon-pr-027-focus.yml', 'projects/PLANT_RECON/training/collect_focus.py', 'projects/PLANT_RECON/training/embed_336.py']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-pr-027-focus
+  cancel-in-progress: true
+env:
+  T: projects/PLANT_RECON/training
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install --quiet numpy
+      - run: python -u $T/test_collect_focus.py
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-training-manifest, path: manifest, run-id: 50721460481, github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - name: Select licensed photos (streams the public iNaturalist Open Data tables; no photos are downloaded)
+        run: |
+          S=s3://inaturalist-open-data
+          python -u $T/collect_focus.py --manifest "$(dirname "$(find manifest -name images.csv | head -1)")" --registry projects/PLANT_RECON/data/safety/na_hazards.json \
+            --taxa $S/taxa.csv.gz --observations $S/observations.csv.gz --photos $S/photos.csv.gz --observers $S/observers.csv.gz --out focus
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-pr027-focus-manifest, path: focus, retention-days: 90, if-no-files-found: error}
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON/training}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install --quiet numpy pillow && pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-training-manifest, path: manifest, run-id: 50721460481, github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - run: python -u $T/embed_336.py --images "$(find manifest -name images.csv | head -1)" --shard 0 --shards 40 --limit 192 --out e336
+  embed:
+    needs: [collect, smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON/training}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install --quiet numpy pillow && pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-training-manifest, path: manifest, run-id: 50721460481, github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-pr027-focus-manifest, path: focus}
+      - run: python -u $T/embed_336.py --images "$(find manifest -name images.csv | head -1)" focus/focus_images.csv --shard ${{ matrix.shard }} --shards 40 --out e336
+      - uses: actions/upload-artifact@v4
+        with: {name: 'plant-recon-pr027-e336-${{ matrix.shard }}', path: e336, retention-days: 90, if-no-files-found: error}

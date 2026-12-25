@@ -1,0 +1,97 @@
+name: Plant Recon checkpoint recovery
+on:
+  push:
+    branches:
+      - plant-recon/gpt-ct-recognition-photo-safety
+    paths:
+      - projects/PLANT_RECON/training/RECOVERY
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-checkpoint-recovery
+  cancel-in-progress: false
+jobs:
+  fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet "torch<2.13" --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install --quiet numpy pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-emb-*
+          path: emb
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - name: Require exact 40 shard files
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          for ext in ("npz","json"):
+              files=list(Path("emb").rglob("shard_*."+ext))
+              assert sorted(p.name for p in files)==[f"shard_{i:03d}.{ext}" for i in range(40)]
+          PY
+      - name: Fit and checkpoint
+        run: python -u projects/PLANT_RECON/training/train_model.py --manifest manifest --shards emb --out bundle --stage fit --checkpoint checkpoint --version 1.0.1-recovery --epochs 24
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-trained-heads
+          path: checkpoint/heads.pt
+          if-no-files-found: error
+          retention-days: 90
+  finish:
+    needs: fit
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet "torch<2.13" --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install --quiet "litert-torch==0.9.2" timm huggingface_hub safetensors pillow numpy --extra-index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-emb-*
+          path: emb
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-trained-heads
+          path: checkpoint
+      - name: Resume calibration and export (research only)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -u projects/PLANT_RECON/training/train_model.py --manifest manifest --shards emb --out bundle --stage finish --checkpoint checkpoint --version 1.0.1-recovery --epochs 24
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-evaluation-evidence
+          path: bundle/*report*.json
+          if-no-files-found: warn
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: plant-recon-research-model-bundle
+          path: bundle/
+          if-no-files-found: error
+          retention-days: 90

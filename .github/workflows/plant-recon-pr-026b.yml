@@ -1,0 +1,69 @@
+name: Plant Recon common backyard specialist PR-026B
+on:
+  push:
+    branches: [plant-recon/development]
+    paths:
+      - 'projects/PLANT_RECON/training/train_everyday_specialist.py'
+      - '.github/workflows/plant-recon-pr-026b.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-pr-026b
+  cancel-in-progress: false
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      OPENBLAS_NUM_THREADS: 4
+      OMP_NUM_THREADS: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install --quiet numpy scikit-learn
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-emb-*
+          path: emb
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-trained-heads
+          path: checkpoint
+          run-id: 51019384444
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-opt-006-shared-research
+          path: shared
+          run-id: 51197897897
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-development-integrated-research-apk
+          path: apk
+          run-id: 51414796776
+          github-token: ${{ github.token }}
+      - name: Train compact specialist and evaluate fixed historical holdout
+        run: python -u projects/PLANT_RECON/training/train_everyday_specialist.py --manifest manifest --shards emb --checkpoint checkpoint --shared shared --apk apk --registry projects/PLANT_RECON/data/safety/na_hazards.json --out everyday-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-everyday-specialist-research
+          path: |
+            everyday-results/everyday-specialist.json
+            everyday-results/everyday-research-head.npz
+          if-no-files-found: warn

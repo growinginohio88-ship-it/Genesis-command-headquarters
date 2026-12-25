@@ -1,0 +1,52 @@
+name: Plant Recon PR-027 phone image network (research only)
+on:
+  push:
+    branches: [claude/pr-027-everyday-id]
+    paths: ['.github/workflows/plant-recon-pr-027-embedder.yml', 'projects/PLANT_RECON/training/export_embedder.py']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-pr-027-embedder
+  cancel-in-progress: true
+env:
+  T: projects/PLANT_RECON/training
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON/training}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: |
+          pip install --quiet "torch==2.12.1" torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet numpy pillow "timm==1.0.32" "litert-torch==0.9.2" "ai-edge-litert==2.1.6" "ai-edge-quantizer==0.8.0"
+      - run: python -u $T/export_embedder.py export --out embedder
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-pr027-embedder, path: embedder, retention-days: 90, if-no-files-found: error}
+  embed:
+    needs: export
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON/training}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: |
+          pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet numpy pillow "ai-edge-litert==2.1.6"
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-pr027-embedder, path: embedder}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-training-manifest, path: manifest, run-id: 50721460481, github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-pr027-focus-manifest, path: focus, run-id: 51734059036, github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - run: python -u $T/export_embedder.py embed --model embedder/embedder.tflite --images "$(find manifest -name images.csv | head -1)" focus/focus_images.csv --shard ${{ matrix.shard }} --shards 4 --out phone
+      - uses: actions/upload-artifact@v4
+        with: {name: 'plant-recon-pr027-phone-val-${{ matrix.shard }}', path: phone, retention-days: 90, if-no-files-found: error}

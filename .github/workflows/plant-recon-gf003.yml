@@ -1,0 +1,52 @@
+name: Plant Recon GF-003 research lab
+on:
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: 'Enter CEO-APPROVED only after explicit milestone build authorization'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: plant-recon-gf003
+  cancel-in-progress: true
+jobs:
+  lab:
+    if: ${{ inputs.approval == 'CEO-APPROVED' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: projects/PLANT_RECON/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager "platforms;android-36"
+      - run: ./gradlew --no-daemon :engine:test :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+      - name: Confirm lab is debug-only and no research weights ship
+        run: |
+          set -euo pipefail
+          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+          debug=app/build/outputs/apk/debug/app-debug.apk
+          release=app/build/outputs/apk/release/app-release-unsigned.apk
+          "$AAPT2" dump xmltree "$debug" --file AndroidManifest.xml > debug-manifest.txt
+          "$AAPT2" dump xmltree "$release" --file AndroidManifest.xml > release-manifest.txt
+          grep -q Gf003ResearchActivity debug-manifest.txt
+          if grep -q Gf003ResearchActivity release-manifest.txt; then exit 1; fi
+          if unzip -Z1 "$release" | grep -E '^assets/(research/|.*model\.tsv$)'; then exit 1; fi
+          if "$AAPT2" dump permissions "$debug" | grep -E 'android.permission.(INTERNET|ACCESS_NETWORK_STATE)'; then exit 1; fi
+          sha256sum "$debug" > apk-sha256.txt
+          test "$(stat -c%s "$debug")" -lt 100000000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-gf003-private-lab
+          path: |
+            projects/PLANT_RECON/android/app/build/outputs/apk/debug/app-debug.apk
+            projects/PLANT_RECON/android/apk-sha256.txt
+            projects/PLANT_RECON/android/engine/build/test-results/test/
+          if-no-files-found: error

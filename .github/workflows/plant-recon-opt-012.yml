@@ -1,0 +1,29 @@
+name: Plant Recon hazard photo verification
+on:
+  push:
+    branches: [plant-recon/gpt-opt-012-hazard-photo-review]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Verify Android SDK
+        run: test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager "platforms;android-36"
+      - name: Verify hazard policy and compile Android UI
+        working-directory: projects/PLANT_RECON/android
+        run: ./gradlew --no-daemon :engine:test :app:testDebugUnitTest :app:compileDebugKotlin
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-hazard-photo-test-results
+          path: projects/PLANT_RECON/android/engine/build/test-results/
+          if-no-files-found: warn

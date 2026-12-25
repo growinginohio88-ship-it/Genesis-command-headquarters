@@ -1,0 +1,48 @@
+scientific_name,water,light,feeding,cold,dislikes,ph,sources
+Solanum lycopersicum,"1 to 2 inches a week, rain included","Full sun, at least 6 hours a day",Moderate feeder. Go easy on nitrogen,Killed by frost,"Uneven watering, Shade",5.5-7.5,"uconn_vegetables,uconn_ph,iastate_shade,cornell_vegetables"
+Capsicum annuum,"1 to 2 inches a week, rain included","Full sun, at least 6 hours a day",Light feeder. Go easy on nitrogen,,,5.5-7,"uconn_vegetables,uconn_ph,cornell_vegetables"
+Solanum tuberosum,"1 to 2 inches a week, rain included","Full sun, at least 6 hours a day",Go easy on nitrogen,,,4.5-6,"uconn_vegetables,uconn_ph"
+Cucumis sativus,"1 to 2 inches a week, rain included","Full sun, at least 6 hours a day",Heavy feeder,,Shade,5.5-7.5,"uconn_vegetables,uconn_ph,iastate_shade"
+Cucumis melo,"1 to 2 inches a week, rain included","Full sun, at least 6 hours a day",Heavy feeder,,,5.5-6.5,"uconn_vegetables,uconn_ph"
+Citrullus lanatus,"1 to 2 inches a week, rain included","Full sun, at least 6 hours a day",Heavy feeder,,,5.5-6.5,"uconn_vegetables,uconn_ph"
+Cucurbita pepo,"1 to 2 inches a week, rain included","Full sun, at least 6 hours a day",Moderate to heavy feeder,Killed by frost,,5.5-7.5,"uconn_vegetables,uconn_ph"
+Cucurbita maxima,"1 to 2 inches a week, rain included","Full sun, at least 6 hours a day",Heavy feeder,Killed by frost,,5.5-7.5,"uconn_vegetables,uconn_ph"
+Cucurbita moschata,"1 to 2 inches a week, rain included","Full sun, at least 6 hours a day",Heavy feeder,Killed by frost,,5.5-7.5,"uconn_vegetables,uconn_ph"
+Phaseolus vulgaris,"1 to 2 inches a week, rain included","Full sun, or part shade with 4 to 6 hours of sun",Light feeder,Killed by frost,,6-7.5,"uconn_vegetables,uconn_ph,iastate_shade,cornell_vegetables"
+Phaseolus lunatus,"1 to 2 inches a week, rain included","Full sun, or part shade with 4 to 6 hours of sun",Light feeder,,,6-7.5,"uconn_vegetables,uconn_ph,iastate_shade"
+Vicia faba,"1 to 2 inches a week, rain included","Full sun, or part shade with 4 to 6 hours of sun",Light feeder,,,6-7.5,"uconn_vegetables,uconn_ph,iastate_shade"
+Lathyrus oleraceus,"1 to 2 inches a week, rain included","Full sun, or part shade with 4 to 6 hours of sun",Light feeder,Tolerates light frost,,6-7.5,"uconn_vegetables,uconn_ph,iastate_shade,cornell_vegetables"
+Lactuca sativa,"1 to 2 inches a week, rain included","Full sun, or part shade with 4 to 6 hours of sun",Light feeder,Tolerates light frost,Drying out,6-7,"uconn_vegetables,uconn_ph,iastate_shade,cornell_vegetables"
+Spinacia oleracea,"1 to 2 inches a week, rain included","Full sun, or part shade with 4 to 6 hours of sun",Light feeder,Tolerates heavy frost,,6-7.5,"uconn_vegetables,uconn_ph,iastate_shade"
+Beta vulgaris,"1 to 2 inches a week, rain included","Full sun, or part shade with 4 to 6 hours of sun",Light feeder,Tolerates light frost,,6-7.5,"uconn_vegetables,uconn_ph,iastate_shade"
+Allium cepa,"1 to 2 inches a week, rain included","Full sun, at least 6 hours a day",,Tolerates light frost,Drying out,6-7,"uconn_vegetables,uconn_ph,cornell_vegetables"
+Allium sativum,"1 to 2 inches a week, rain included","Full sun, at least 6 hours a day",Light feeder,Tolerates heavy frost,,5.5-7.5,"uconn_vegetables,uconn_ph"
+Allium porrum,"1 to 2 inches a week, rain included","Full sun, at least 6 hours a day",Light feeder,Tolerates heavy frost,,6-8,"uconn_vegetables,uconn_ph"
+Asparagus officinalis,"1 to 2 inches a week, rain included","Full sun, at least 6 hours a day",Light feeder,Tolerates light frost,,6-8,"uconn_vegetables,uconn_ph"
+Rheum rhabarbarum,"1 to 2 inches a week, rain included","Full sun, or part shade with 4 to 6 hours of sun",Very light feeder,Tolerates light frost,,5.5-7,"uconn_vegetables,uconn_ph,iastate_shade"
+Ipomoea batatas,"1 to 2 inches a week, rain included","Full sun, at least 6 hours a day",,,,5.5-6,"uconn_vegetables,uconn_ph"
+Brassica oleracea,"1 to 2 inches a week, rain included","Full sun, or part shade in summer",Depends on the crop. Cabbage and Brussels sprouts are heavy feeders,"Kale, collards and Brussels sprouts tolerate heavy frost",,6-7.5,"uconn_vegetables,iastate_shade,uconn_ph"
+Ocimum basilicum,Keep the soil moist,Full sun,,Killed by frost,Drying out,5.5-6.5,"missouri_herbs,uconn_ph,cornell_vegetables"
+Salvia rosmarinus,,Full sun,,Tender. Protect it in winter,Soggy soil,5-6,"missouri_herbs,uconn_ph"
+Thymus vulgaris,Lets the soil dry between waterings,Full sun,,Hardy perennial,Soggy soil,5.5-7,"missouri_herbs,uconn_ph"
+Salvia officinalis,,Full sun,,Hardy perennial,Soggy soil,5.5-6.5,"missouri_herbs,uconn_ph"
+Origanum vulgare,,Sun or light shade,,Hardy perennial,Soggy soil,,missouri_herbs
+Mentha spicata,Keep the soil moist,Sun or light shade,,Hardy perennial,Drying out,5.5-7.5,"missouri_herbs,uconn_ph"
+Petroselinum crispum,Keep the soil moist,Sun or light shade,Rich soil,Half-hardy biennial,Drying out,5-7,"missouri_herbs,uconn_ph"
+Coriandrum sativum,,Full sun,Rich soil,Hardy annual,Soggy soil,,missouri_herbs
+Anethum graveolens,,Full sun,Rich soil,Hardy annual,Soggy soil,,missouri_herbs
+Lavandula angustifolia,Lets the soil dry between waterings,Full sun,,"Hardy perennial, but a hard winter can kill it",Soggy soil,,missouri_herbs
+Allium schoenoprasum,Lets the soil dry between waterings,Light shade,,Hardy perennial,Soggy soil,6-7,"missouri_herbs,uconn_ph"
+Melissa officinalis,Keep the soil moist,Sun or light shade,,Hardy perennial,Drying out,,missouri_herbs
+Nepeta cataria,,Sun or light shade,,Hardy perennial,Soggy soil,,missouri_herbs
+Artemisia dracunculus,Lets the soil dry between waterings,Full sun,Rich soil,Hardy perennial,Soggy soil,,missouri_herbs
+Borago officinalis,Lets the soil dry between waterings,Full sun,,Hardy annual,Soggy soil,,missouri_herbs
+Levisticum officinale,Keep the soil moist,Sun or light shade,Rich soil,Hardy perennial,Drying out,,missouri_herbs
+Anthriscus cerefolium,,Light shade,,Hardy annual,Soggy soil,,missouri_herbs
+Satureja montana,,Full sun,,Hardy perennial,Soggy soil,,missouri_herbs
+Foeniculum vulgare,,Full sun,,Hardy perennial,Soggy soil,5-6,"missouri_herbs,uconn_ph"
+Malus domestica,About 1 inch a week,Full sun,,,Soggy soil,6-6.5,missouri_fruit
+Prunus persica,"Steady water, most of all before harvest",Full sun,,Hurt by very cold winters and spring frost,Soggy soil,6-6.5,missouri_fruit
+Prunus avium,,Full sun,,Less hardy than sour cherry,Soggy soil,6-6.5,missouri_fruit
+Prunus cerasus,,Full sun,,Hardier than sweet cherry,Soggy soil,6-6.5,missouri_fruit
+Vitis labrusca,Extra water in drought and before harvest,Full sun,,"Cold-hardy, but spring frost can hurt the flowers",Shade,5.5-6.5,missouri_fruit

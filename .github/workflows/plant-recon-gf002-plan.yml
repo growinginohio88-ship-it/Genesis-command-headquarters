@@ -1,0 +1,54 @@
+name: Plant Recon GF-002 tranche and crosswalk
+on:
+  push:
+    branches: [plant-recon/gf-002-dataset]
+    paths:
+      - 'projects/PLANT_RECON/tools/gf002_plan_tranche.py'
+      - 'projects/PLANT_RECON/tools/gf002_audit_review.py'
+      - 'projects/PLANT_RECON/tools/test_gf002_planning.py'
+      - '.github/workflows/plant-recon-gf002-plan.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-gf002-plan-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: github.ref_name == 'plant-recon/gf-002-dataset'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify planning and taxonomy regressions
+        run: python -I projects/PLANT_RECON/tools/test_gf002_planning.py
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560484862
+          name: plant-recon-training-review
+          path: frozen/training
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560484862
+          name: plant-recon-candidate-evaluation
+          path: frozen/catalog
+      - name: Plan real first tranche and resolve proposed GBIF crosswalks
+        shell: bash
+        run: |
+          set -euo pipefail
+          catalog=$(find frozen/catalog -name candidate_taxa.csv -type f)
+          queue=$(find frozen/training -name training-review.csv -type f)
+          test -f "$catalog" && test -f "$queue"
+          python -I projects/PLANT_RECON/tools/gf002_plan_tranche.py "$catalog" "$queue" --out tranche --resolve
+          sha256sum "$catalog" "$queue" tranche/*.csv tranche/*.json > tranche/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-gf002-tranche-plan
+          path: tranche/
+          if-no-files-found: error

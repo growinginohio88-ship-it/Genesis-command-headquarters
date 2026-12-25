@@ -1,0 +1,39 @@
+PLANT RECON: LICENSES & CREDITS
+
+# Photos behind photo ID
+Plant Recon learned to recognize plants from photos shared by thousands of iNaturalist observers, taken from the iNaturalist Licensed Observation Images dataset (iNaturalist Open Data, hosted on the AWS Open Data Registry). Only photos their owners released under CC0 1.0 or CC BY 4.0 were used, and every photographer is listed below by iNaturalist user name.
+Changes made: photos were resized and cropped to train the recognition model. The seven photos used as artwork in this app are CC0 1.0, by annmcpete, askalotl, tniernberger, daniel_e, conhawn, jacksonkusack and evan8 (cropped and resized). Each plant page shows one photo from the same dataset, cropped and resized, with its photographer and license on the photo and the source under Sources.
+iNaturalist and the photographers do not endorse Plant Recon.
+https://registry.opendata.aws/inaturalist-open-data/
+https://creativecommons.org/licenses/by/4.0/
+https://creativecommons.org/publicdomain/zero/1.0/
+
+# Plant names and ranges
+World Checklist of Vascular Plants (WCVP), v16, 4 June 2026. Board of Trustees of the Royal Botanic Gardens, Kew. CC BY 3.0.
+https://kew.iro.bl.uk/entities/product/998399a0-4b87-4a93-8303-6abc8a2de281
+https://creativecommons.org/licenses/by/3.0/
+Changes made: Plant Recon selects North American records, reformats names and ranges, and builds its own searchable database.
+
+Authors and Editors of Flora of North America North of Mexico; Sachs J (2023). fna-accepted-names, published by Biodiversity Data Journal via GBIF. CC BY 4.0.
+https://doi.org/10.15468/j4zygc
+Used to cross-check names. No Flora of North America descriptions or images are included.
+
+PLANTS Database, United States Department of Agriculture. Common names and growing needs. Public domain.
+Growing needs come through the Encyclopedia of Life data package, https://doi.org/10.5281/zenodo.17903503
+Wikidata contributors. Additional common names. CC0 1.0.
+https://www.wikidata.org/
+
+# Recognition model
+Meta DINOv2 ViT-S/14, official checkpoint. Apache License 2.0.
+https://github.com/facebookresearch/dinov2/tree/7764ea0f912e53c92e82eb78a2a1631e92725fc8
+MobileNetV3-Small from timm. Apache License 2.0. Present only in some research builds.
+https://huggingface.co/timm/mobilenetv3_small_100.lamb_in1k
+Changes made: Genesis Entertainment trained its own species and safety layers, converted the file format and compressed the weights. Research models are not approved for release.
+
+# Safety information
+Each plant page lists the sources of its safety information. Those sources do not endorse Plant Recon. Safety records and photo results are not expert-approved, and cannot show that a plant or mushroom is safe to eat or handle.
+
+# Software
+AndroidX, Jetpack Compose, Material Symbols and Icons, CameraX, Kotlin and LiteRT. Apache License 2.0, full text below.
+Archivo typeface, Copyright 2020 The Archivo Project Authors. SIL Open Font License 1.1, full text below.
+https://github.com/Omnibus-Type/Archivo

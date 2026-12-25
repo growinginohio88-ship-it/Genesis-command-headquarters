@@ -1,0 +1,3145 @@
+{
+  "research_only": true,
+  "source_run": 51019384444,
+  "production_eligible": false,
+  "license_reviewed": false,
+  "limitations": [
+    "Screening on sampled validation and held-out rows, not full release gates.",
+    "CPU runner latency, load time and RSS are not Android measurements.",
+    "Physical-device cold/warm latency, thermal behavior and battery were not measured.",
+    "Original rights and dangerous-species evidence remain uncleared.",
+    "Compressed binaries are research artifacts and are not packaged for release."
+  ],
+  "recipe_corrections": [
+    "Operator matching now uses the quantizer scope, which appends a trailing semicolon to the output tensor name.",
+    "Selective INT8 recipes are applied after the FP16 default because later RecipeManager entries have higher priority.",
+    "A mixed variant fails unless selected fully-connected weights are stored as INT8 and the file is smaller than FP16."
+  ],
+  "versions": {
+    "ai-edge-quantizer": "0.9.0",
+    "ai-edge-litert": "2.2.0",
+    "numpy": "2.5.5"
+  },
+  "models": {
+    "species": {
+      "baseline": {
+        "bytes": 103868188,
+        "sha256": "ea9997fb474c70ae81377197e8a1fce86be0aa59d8a32bbf333c8851e6fba07f",
+        "load_ms": 41.50008500005242,
+        "cold_ms": 37.991938000004666,
+        "median_ms": 35.26102299997547,
+        "p95_ms": 37.420412600022246,
+        "peak_rss_bytes": 1630216192,
+        "rss_before_load_bytes": 1367928832,
+        "threads": 4,
+        "runtime": "ai_edge_litert.interpreter.Interpreter CPU"
+      },
+      "variants": {
+        "fp16": {
+          "scope": {
+            "matched_ops": 0,
+            "matched_weights": 0,
+            "matched_output_names": [],
+            "matched_scopes": [],
+            "matched_kinds": {},
+            "source_inventory": {
+              "file_bytes": 103868188,
+              "constant_bytes": 103583280,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 103582380,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT32": 49
+              },
+              "fully_connected_weight_bytes": 100340736
+            },
+            "quantized_inventory": {
+              "file_bytes": 53252576,
+              "constant_bytes": 52961328,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 2338476,
+                "FLOAT16": 50621952,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT16": 49
+              },
+              "fully_connected_weight_bytes": 50170368
+            }
+          },
+          "bytes": 53252576,
+          "sha256": "c7a083effc56adb1f63950d59c00e2ac3748be2ded0d106a69443d84c34980c5",
+          "load_ms": 29.69590199995764,
+          "cold_ms": 44.24414999994042,
+          "median_ms": 35.31053599999723,
+          "p95_ms": 37.921134599992,
+          "peak_rss_bytes": 1651200000,
+          "rss_before_load_bytes": 1494794240,
+          "threads": 4,
+          "runtime": "ai_edge_litert.interpreter.Interpreter CPU",
+          "baseline_median_ms": 35.26102299997547,
+          "validation": {
+            "decision_agreement": 1.0,
+            "new_confident_wrong": 0,
+            "agreement": 1.0,
+            "accuracy": 0.6764976958525346,
+            "baseline_accuracy": 0.6764976958525346,
+            "max_abs_probability_delta": 0.0023353099822998047,
+            "by_role": {
+              "target": {
+                "n": 785,
+                "agreement": 1.0
+              },
+              "unsupported": {
+                "n": 150,
+                "agreement": 1.0
+              },
+              "nonplant": {
+                "n": 150,
+                "agreement": 1.0
+              },
+              "forced_target": {
+                "n": 193,
+                "agreement": 1.0
+              }
+            }
+          },
+          "validation_decision": {
+            "target_images": 785,
+            "species_answered": 95,
+            "species_correct": 94,
+            "species_wrong": 1,
+            "species_precision": 0.9894736842105263,
+            "species_coverage": 0.12101910828025478,
+            "genus_answered": 88,
+            "genus_correct": 88,
+            "family_answered": 35,
+            "family_correct": 35,
+            "target_abstained": 567,
+            "unsupported_images": 150,
+            "unsupported_species_accepted": 0,
+            "unsupported_group_accepted": 11,
+            "nonplant_images": 150,
+            "nonplant_species_accepted": 0,
+            "nonplant_group_accepted": 1,
+            "nonplant_rejected": 119,
+            "any_answer_precision": 0.9954128440366973,
+            "unsupported_false_accept_rate": 0.07333333333333333,
+            "nonplant_false_accept_rate": 0.006666666666666667,
+            "group_precision": 1.0,
+            "useful_coverage": 0.18821656050955415
+          },
+          "reproduced_previous_fp16_bytes": true,
+          "reproduced_previous_fp16_sha256": true,
+          "screen_pass": true
+        },
+        "mixed_mlp_weight": {
+          "scope": {
+            "matched_ops": 24,
+            "matched_weights": 14155776,
+            "matched_output_names": [
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2"
+            ],
+            "matched_scopes": [
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;"
+            ],
+            "matched_kinds": {
+              "mlp": 24
+            },
+            "source_inventory": {
+              "file_bytes": 103868188,
+              "constant_bytes": 103583280,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 103582380,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT32": 49
+              },
+              "fully_connected_weight_bytes": 100340736
+            },
+            "quantized_inventory": {
+              "file_bytes": 39373760,
+              "constant_bytes": 38805552,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 2338476,
+                "INT8": 14155776,
+                "FLOAT16": 22310400,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT16": 25,
+                "INT8": 24
+              },
+              "fully_connected_weight_bytes": 36014592
+            },
+            "selected_after_quantization": [
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              }
+            ],
+            "selected_int8_ops": 24
+          },
+          "bytes": 39373760,
+          "sha256": "8bf7d03a817c69df72235284f5079ec6c87de241476fde4e6be71e4658078e39",
+          "load_ms": 61.09773900004711,
+          "cold_ms": 44.021088000022246,
+          "median_ms": 35.58192599996346,
+          "p95_ms": 37.948272400012684,
+          "peak_rss_bytes": 1814667264,
+          "rss_before_load_bytes": 1601921024,
+          "threads": 4,
+          "runtime": "ai_edge_litert.interpreter.Interpreter CPU",
+          "baseline_median_ms": 35.26102299997547,
+          "validation": {
+            "decision_agreement": 0.9953917050691244,
+            "new_confident_wrong": 0,
+            "agreement": 0.967741935483871,
+            "accuracy": 0.6746543778801843,
+            "baseline_accuracy": 0.6764976958525346,
+            "max_abs_probability_delta": 0.0932849645614624,
+            "by_role": {
+              "target": {
+                "n": 785,
+                "agreement": 0.9643312101910828
+              },
+              "unsupported": {
+                "n": 150,
+                "agreement": 0.9533333333333334
+              },
+              "nonplant": {
+                "n": 150,
+                "agreement": 1.0
+              },
+              "forced_target": {
+                "n": 193,
+                "agreement": 0.9637305699481865
+              }
+            }
+          },
+          "validation_decision": {
+            "target_images": 785,
+            "species_answered": 95,
+            "species_correct": 94,
+            "species_wrong": 1,
+            "species_precision": 0.9894736842105263,
+            "species_coverage": 0.12101910828025478,
+            "genus_answered": 91,
+            "genus_correct": 91,
+            "family_answered": 31,
+            "family_correct": 31,
+            "target_abstained": 568,
+            "unsupported_images": 150,
+            "unsupported_species_accepted": 0,
+            "unsupported_group_accepted": 11,
+            "nonplant_images": 150,
+            "nonplant_species_accepted": 0,
+            "nonplant_group_accepted": 1,
+            "nonplant_rejected": 119,
+            "any_answer_precision": 0.9953917050691244,
+            "unsupported_false_accept_rate": 0.07333333333333333,
+            "nonplant_false_accept_rate": 0.006666666666666667,
+            "group_precision": 1.0,
+            "useful_coverage": 0.1888535031847134
+          },
+          "screen_pass": false
+        },
+        "mixed_mlp_dynamic": {
+          "scope": {
+            "matched_ops": 24,
+            "matched_weights": 14155776,
+            "matched_output_names": [
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2"
+            ],
+            "matched_scopes": [
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;"
+            ],
+            "matched_kinds": {
+              "mlp": 24
+            },
+            "source_inventory": {
+              "file_bytes": 103868188,
+              "constant_bytes": 103583280,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 103582380,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT32": 49
+              },
+              "fully_connected_weight_bytes": 100340736
+            },
+            "quantized_inventory": {
+              "file_bytes": 39367664,
+              "constant_bytes": 38805552,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 2338476,
+                "INT8": 14155776,
+                "FLOAT16": 22310400,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT16": 25,
+                "INT8": 24
+              },
+              "fully_connected_weight_bytes": 36014592
+            },
+            "selected_after_quantization": [
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "INT8",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              }
+            ],
+            "selected_int8_ops": 24
+          },
+          "bytes": 39367664,
+          "sha256": "7689beff87fda0a4741f39e215361986c7b68db5e62093d14e0a3431364cbb0a",
+          "load_ms": 22.841166999910456,
+          "cold_ms": 29.82992500005821,
+          "median_ms": 23.9983179999399,
+          "p95_ms": 25.84297280002374,
+          "peak_rss_bytes": 1770721280,
+          "rss_before_load_bytes": 1700610048,
+          "threads": 4,
+          "runtime": "ai_edge_litert.interpreter.Interpreter CPU",
+          "baseline_median_ms": 35.26102299997547,
+          "validation": {
+            "decision_agreement": 0.9907834101382489,
+            "new_confident_wrong": 0,
+            "agreement": 0.9649769585253456,
+            "accuracy": 0.6764976958525346,
+            "baseline_accuracy": 0.6764976958525346,
+            "max_abs_probability_delta": 0.11574190855026245,
+            "by_role": {
+              "target": {
+                "n": 785,
+                "agreement": 0.9617834394904459
+              },
+              "unsupported": {
+                "n": 150,
+                "agreement": 0.9466666666666667
+              },
+              "nonplant": {
+                "n": 150,
+                "agreement": 1.0
+              },
+              "forced_target": {
+                "n": 193,
+                "agreement": 0.9533678756476683
+              }
+            }
+          },
+          "validation_decision": {
+            "target_images": 785,
+            "species_answered": 94,
+            "species_correct": 93,
+            "species_wrong": 1,
+            "species_precision": 0.9893617021276596,
+            "species_coverage": 0.1197452229299363,
+            "genus_answered": 89,
+            "genus_correct": 89,
+            "family_answered": 31,
+            "family_correct": 31,
+            "target_abstained": 571,
+            "unsupported_images": 150,
+            "unsupported_species_accepted": 0,
+            "unsupported_group_accepted": 9,
+            "nonplant_images": 150,
+            "nonplant_species_accepted": 0,
+            "nonplant_group_accepted": 1,
+            "nonplant_rejected": 119,
+            "any_answer_precision": 0.9953271028037384,
+            "unsupported_false_accept_rate": 0.06,
+            "nonplant_false_accept_rate": 0.006666666666666667,
+            "group_precision": 1.0,
+            "useful_coverage": 0.18630573248407645
+          },
+          "screen_pass": false
+        },
+        "mixed_mlp_mse": {
+          "scope": {
+            "matched_ops": 24,
+            "matched_weights": 14155776,
+            "matched_output_names": [
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2"
+            ],
+            "matched_scopes": [
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;"
+            ],
+            "matched_kinds": {
+              "mlp": 24
+            },
+            "source_inventory": {
+              "file_bytes": 103868188,
+              "constant_bytes": 103583280,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 103582380,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT32": 49
+              },
+              "fully_connected_weight_bytes": 100340736
+            },
+            "quantized_inventory": {
+              "file_bytes": 39373760,
+              "constant_bytes": 38805552,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 2338476,
+                "INT8": 14155776,
+                "FLOAT16": 22310400,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT16": 25,
+                "INT8": 24
+              },
+              "fully_connected_weight_bytes": 36014592
+            },
+            "selected_after_quantization": [
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              }
+            ],
+            "selected_int8_ops": 24
+          },
+          "bytes": 39373760,
+          "sha256": "1263d1af51692a355395b798aab786fb673b810a15f7779b0ae6742c7bac138c",
+          "load_ms": 39.195925000058196,
+          "cold_ms": 47.31514699994932,
+          "median_ms": 35.49651000002996,
+          "p95_ms": 37.94736699994701,
+          "peak_rss_bytes": 1813692416,
+          "rss_before_load_bytes": 1679060992,
+          "threads": 4,
+          "runtime": "ai_edge_litert.interpreter.Interpreter CPU",
+          "baseline_median_ms": 35.26102299997547,
+          "validation": {
+            "decision_agreement": 0.9170506912442397,
+            "new_confident_wrong": 1,
+            "agreement": 0.5815668202764976,
+            "accuracy": 0.5179723502304148,
+            "baseline_accuracy": 0.6764976958525346,
+            "max_abs_probability_delta": 0.9593461751937866,
+            "by_role": {
+              "target": {
+                "n": 785,
+                "agreement": 0.5477707006369427
+              },
+              "unsupported": {
+                "n": 150,
+                "agreement": 0.4
+              },
+              "nonplant": {
+                "n": 150,
+                "agreement": 0.94
+              },
+              "forced_target": {
+                "n": 193,
+                "agreement": 0.5440414507772021
+              }
+            }
+          },
+          "validation_decision": {
+            "target_images": 785,
+            "species_answered": 26,
+            "species_correct": 26,
+            "species_wrong": 0,
+            "species_precision": 1.0,
+            "species_coverage": 0.033121019108280254,
+            "genus_answered": 31,
+            "genus_correct": 30,
+            "family_answered": 10,
+            "family_correct": 10,
+            "target_abstained": 718,
+            "unsupported_images": 150,
+            "unsupported_species_accepted": 1,
+            "unsupported_group_accepted": 2,
+            "nonplant_images": 150,
+            "nonplant_species_accepted": 0,
+            "nonplant_group_accepted": 0,
+            "nonplant_rejected": 118,
+            "any_answer_precision": 0.9850746268656716,
+            "unsupported_false_accept_rate": 0.02,
+            "nonplant_false_accept_rate": 0.0,
+            "group_precision": 0.975609756097561,
+            "useful_coverage": 0.05605095541401274
+          },
+          "screen_pass": false
+        },
+        "mixed_mlp_head_weight": {
+          "scope": {
+            "matched_ops": 25,
+            "matched_weights": 18007296,
+            "matched_output_names": [
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/__main__.Head_head/torch.nn.modules.linear.Linear_fc;2"
+            ],
+            "matched_scopes": [
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/__main__.Head_head/torch.nn.modules.linear.Linear_fc;2;"
+            ],
+            "matched_kinds": {
+              "mlp": 24,
+              "classifier": 1
+            },
+            "source_inventory": {
+              "file_bytes": 103868188,
+              "constant_bytes": 103583280,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 103582380,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT32": 49
+              },
+              "fully_connected_weight_bytes": 100340736
+            },
+            "quantized_inventory": {
+              "file_bytes": 35582432,
+              "constant_bytes": 34954032,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 2338476,
+                "INT8": 18007296,
+                "FLOAT16": 14607360,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT16": 24,
+                "INT8": 25
+              },
+              "fully_connected_weight_bytes": 32163072
+            },
+            "selected_after_quantization": [
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/__main__.Head_head/torch.nn.modules.linear.Linear_fc;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 3851520,
+                "weight_shape": [
+                  5015,
+                  768
+                ]
+              }
+            ],
+            "selected_int8_ops": 25
+          },
+          "bytes": 35582432,
+          "sha256": "e327ae20990d281e4ba5f3426821bb4069bf4551dd40aad6af8aa7ddeaa2e404",
+          "load_ms": 42.81735100005335,
+          "cold_ms": 46.221615000035854,
+          "median_ms": 36.122094000006655,
+          "p95_ms": 38.25235100000555,
+          "peak_rss_bytes": 1831714816,
+          "rss_before_load_bytes": 1721421824,
+          "threads": 4,
+          "runtime": "ai_edge_litert.interpreter.Interpreter CPU",
+          "baseline_median_ms": 35.26102299997547,
+          "validation": {
+            "decision_agreement": 0.9953917050691244,
+            "new_confident_wrong": 0,
+            "agreement": 0.9668202764976959,
+            "accuracy": 0.6755760368663595,
+            "baseline_accuracy": 0.6764976958525346,
+            "max_abs_probability_delta": 0.09453684091567993,
+            "by_role": {
+              "target": {
+                "n": 785,
+                "agreement": 0.9643312101910828
+              },
+              "unsupported": {
+                "n": 150,
+                "agreement": 0.9466666666666667
+              },
+              "nonplant": {
+                "n": 150,
+                "agreement": 1.0
+              },
+              "forced_target": {
+                "n": 193,
+                "agreement": 0.9637305699481865
+              }
+            }
+          },
+          "validation_decision": {
+            "target_images": 785,
+            "species_answered": 95,
+            "species_correct": 94,
+            "species_wrong": 1,
+            "species_precision": 0.9894736842105263,
+            "species_coverage": 0.12101910828025478,
+            "genus_answered": 91,
+            "genus_correct": 91,
+            "family_answered": 30,
+            "family_correct": 30,
+            "target_abstained": 569,
+            "unsupported_images": 150,
+            "unsupported_species_accepted": 0,
+            "unsupported_group_accepted": 11,
+            "nonplant_images": 150,
+            "nonplant_species_accepted": 0,
+            "nonplant_group_accepted": 1,
+            "nonplant_rejected": 119,
+            "any_answer_precision": 0.9953703703703703,
+            "unsupported_false_accept_rate": 0.07333333333333333,
+            "nonplant_false_accept_rate": 0.006666666666666667,
+            "group_precision": 1.0,
+            "useful_coverage": 0.18853503184713377
+          },
+          "screen_pass": false
+        },
+        "mixed_mlp_late_weight": {
+          "scope": {
+            "matched_ops": 12,
+            "matched_weights": 7077888,
+            "matched_output_names": [
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2"
+            ],
+            "matched_scopes": [
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;"
+            ],
+            "matched_kinds": {
+              "mlp": 12
+            },
+            "source_inventory": {
+              "file_bytes": 103868188,
+              "constant_bytes": 103583280,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 103582380,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT32": 49
+              },
+              "fully_connected_weight_bytes": 100340736
+            },
+            "quantized_inventory": {
+              "file_bytes": 46313168,
+              "constant_bytes": 45883440,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 2338476,
+                "INT8": 7077888,
+                "FLOAT16": 36466176,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT16": 37,
+                "INT8": 12
+              },
+              "fully_connected_weight_bytes": 43092480
+            },
+            "selected_after_quantization": [
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              }
+            ],
+            "selected_int8_ops": 12
+          },
+          "bytes": 46313168,
+          "sha256": "481546911bb76ed28eadbe375493c13cd9208a45649598d36081ebad5b2af4ac",
+          "load_ms": 30.054414000005636,
+          "cold_ms": 45.907568000075116,
+          "median_ms": 35.90042899998025,
+          "p95_ms": 37.843712000039886,
+          "peak_rss_bytes": 1842507776,
+          "rss_before_load_bytes": 1743253504,
+          "threads": 4,
+          "runtime": "ai_edge_litert.interpreter.Interpreter CPU",
+          "baseline_median_ms": 35.26102299997547,
+          "validation": {
+            "decision_agreement": 0.9953917050691244,
+            "new_confident_wrong": 0,
+            "agreement": 0.9769585253456221,
+            "accuracy": 0.6728110599078341,
+            "baseline_accuracy": 0.6764976958525346,
+            "max_abs_probability_delta": 0.07364276051521301,
+            "by_role": {
+              "target": {
+                "n": 785,
+                "agreement": 0.9732484076433121
+              },
+              "unsupported": {
+                "n": 150,
+                "agreement": 0.9733333333333334
+              },
+              "nonplant": {
+                "n": 150,
+                "agreement": 1.0
+              },
+              "forced_target": {
+                "n": 193,
+                "agreement": 0.9740932642487047
+              }
+            }
+          },
+          "validation_decision": {
+            "target_images": 785,
+            "species_answered": 97,
+            "species_correct": 96,
+            "species_wrong": 1,
+            "species_precision": 0.9896907216494846,
+            "species_coverage": 0.12356687898089172,
+            "genus_answered": 85,
+            "genus_correct": 85,
+            "family_answered": 32,
+            "family_correct": 32,
+            "target_abstained": 571,
+            "unsupported_images": 150,
+            "unsupported_species_accepted": 0,
+            "unsupported_group_accepted": 11,
+            "nonplant_images": 150,
+            "nonplant_species_accepted": 0,
+            "nonplant_group_accepted": 1,
+            "nonplant_rejected": 119,
+            "any_answer_precision": 0.9953271028037384,
+            "unsupported_false_accept_rate": 0.07333333333333333,
+            "nonplant_false_accept_rate": 0.006666666666666667,
+            "group_precision": 1.0,
+            "useful_coverage": 0.18789808917197454
+          },
+          "screen_pass": false
+        },
+        "mixed_mlp_midlate_weight": {
+          "scope": {
+            "matched_ops": 16,
+            "matched_weights": 9437184,
+            "matched_output_names": [
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2"
+            ],
+            "matched_scopes": [
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;"
+            ],
+            "matched_kinds": {
+              "mlp": 16
+            },
+            "source_inventory": {
+              "file_bytes": 103868188,
+              "constant_bytes": 103583280,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 103582380,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT32": 49
+              },
+              "fully_connected_weight_bytes": 100340736
+            },
+            "quantized_inventory": {
+              "file_bytes": 44000032,
+              "constant_bytes": 43524144,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 2338476,
+                "INT8": 9437184,
+                "FLOAT16": 31747584,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT16": 33,
+                "INT8": 16
+              },
+              "fully_connected_weight_bytes": 40733184
+            },
+            "selected_after_quantization": [
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc1;1",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  1536,
+                  384
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              }
+            ],
+            "selected_int8_ops": 16
+          },
+          "bytes": 44000032,
+          "sha256": "1a659a4f4292d52d411e3131f7abdc3f2caa9757c23062939f333be43c74afce",
+          "load_ms": 37.055129999998826,
+          "cold_ms": 45.954535999953805,
+          "median_ms": 36.08277000000726,
+          "p95_ms": 38.44500960003643,
+          "peak_rss_bytes": 1805709312,
+          "rss_before_load_bytes": 1671675904,
+          "threads": 4,
+          "runtime": "ai_edge_litert.interpreter.Interpreter CPU",
+          "baseline_median_ms": 35.26102299997547,
+          "validation": {
+            "decision_agreement": 0.9944700460829493,
+            "new_confident_wrong": 0,
+            "agreement": 0.9797235023041475,
+            "accuracy": 0.6755760368663595,
+            "baseline_accuracy": 0.6764976958525346,
+            "max_abs_probability_delta": 0.07626789808273315,
+            "by_role": {
+              "target": {
+                "n": 785,
+                "agreement": 0.975796178343949
+              },
+              "unsupported": {
+                "n": 150,
+                "agreement": 0.98
+              },
+              "nonplant": {
+                "n": 150,
+                "agreement": 1.0
+              },
+              "forced_target": {
+                "n": 193,
+                "agreement": 0.9637305699481865
+              }
+            }
+          },
+          "validation_decision": {
+            "target_images": 785,
+            "species_answered": 96,
+            "species_correct": 95,
+            "species_wrong": 1,
+            "species_precision": 0.9895833333333334,
+            "species_coverage": 0.12229299363057325,
+            "genus_answered": 89,
+            "genus_correct": 89,
+            "family_answered": 31,
+            "family_correct": 31,
+            "target_abstained": 569,
+            "unsupported_images": 150,
+            "unsupported_species_accepted": 0,
+            "unsupported_group_accepted": 11,
+            "nonplant_images": 150,
+            "nonplant_species_accepted": 0,
+            "nonplant_group_accepted": 1,
+            "nonplant_rejected": 119,
+            "any_answer_precision": 0.9953703703703703,
+            "unsupported_false_accept_rate": 0.07333333333333333,
+            "nonplant_false_accept_rate": 0.006666666666666667,
+            "group_precision": 1.0,
+            "useful_coverage": 0.1888535031847134
+          },
+          "screen_pass": false
+        },
+        "mixed_fc2_weight": {
+          "scope": {
+            "matched_ops": 12,
+            "matched_weights": 7077888,
+            "matched_output_names": [
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2"
+            ],
+            "matched_scopes": [
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;",
+              "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2;"
+            ],
+            "matched_kinds": {
+              "mlp": 12
+            },
+            "source_inventory": {
+              "file_bytes": 103868188,
+              "constant_bytes": 103583280,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 103582380,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT32": 49
+              },
+              "fully_connected_weight_bytes": 100340736
+            },
+            "quantized_inventory": {
+              "file_bytes": 46230224,
+              "constant_bytes": 45883440,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 2338476,
+                "FLOAT16": 36466176,
+                "INT8": 7077888,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT16": 37,
+                "INT8": 12
+              },
+              "fully_connected_weight_bytes": 43092480
+            },
+            "selected_after_quantization": [
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_0/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_1/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_2/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_3/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_4/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_5/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_6/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_7/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_8/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_9/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_10/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              },
+              {
+                "output_name": "__main__.SpeciesNet/dinov2.layers.block.NestedTensorBlock_11/dinov2.layers.mlp.Mlp_mlp/torch.nn.modules.linear.Linear_fc2;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 589824,
+                "weight_shape": [
+                  384,
+                  1536
+                ]
+              }
+            ],
+            "selected_int8_ops": 12
+          },
+          "bytes": 46230224,
+          "sha256": "e7ad29316bbdf8b860c2680f1dc34f2a97901ac1430a9d721697047d42b74445",
+          "load_ms": 29.719743999976345,
+          "cold_ms": 49.5342230000233,
+          "median_ms": 35.876960999985386,
+          "p95_ms": 38.10156220004046,
+          "peak_rss_bytes": 1807978496,
+          "rss_before_load_bytes": 1708806144,
+          "threads": 4,
+          "runtime": "ai_edge_litert.interpreter.Interpreter CPU",
+          "baseline_median_ms": 35.26102299997547,
+          "validation": {
+            "decision_agreement": 0.992626728110599,
+            "new_confident_wrong": 0,
+            "agreement": 0.9788018433179724,
+            "accuracy": 0.6755760368663595,
+            "baseline_accuracy": 0.6764976958525346,
+            "max_abs_probability_delta": 0.07940593361854553,
+            "by_role": {
+              "target": {
+                "n": 785,
+                "agreement": 0.9770700636942675
+              },
+              "unsupported": {
+                "n": 150,
+                "agreement": 0.9666666666666667
+              },
+              "nonplant": {
+                "n": 150,
+                "agreement": 1.0
+              },
+              "forced_target": {
+                "n": 193,
+                "agreement": 0.9740932642487047
+              }
+            }
+          },
+          "validation_decision": {
+            "target_images": 785,
+            "species_answered": 96,
+            "species_correct": 95,
+            "species_wrong": 1,
+            "species_precision": 0.9895833333333334,
+            "species_coverage": 0.12229299363057325,
+            "genus_answered": 89,
+            "genus_correct": 89,
+            "family_answered": 32,
+            "family_correct": 32,
+            "target_abstained": 568,
+            "unsupported_images": 150,
+            "unsupported_species_accepted": 0,
+            "unsupported_group_accepted": 11,
+            "nonplant_images": 150,
+            "nonplant_species_accepted": 0,
+            "nonplant_group_accepted": 1,
+            "nonplant_rejected": 119,
+            "any_answer_precision": 0.9953917050691244,
+            "unsupported_false_accept_rate": 0.07333333333333333,
+            "nonplant_false_accept_rate": 0.006666666666666667,
+            "group_precision": 1.0,
+            "useful_coverage": 0.189171974522293
+          },
+          "screen_pass": false
+        },
+        "mixed_classifier_weight": {
+          "scope": {
+            "matched_ops": 1,
+            "matched_weights": 3851520,
+            "matched_output_names": [
+              "__main__.SpeciesNet/__main__.Head_head/torch.nn.modules.linear.Linear_fc;2"
+            ],
+            "matched_scopes": [
+              "__main__.SpeciesNet/__main__.Head_head/torch.nn.modules.linear.Linear_fc;2;"
+            ],
+            "matched_kinds": {
+              "classifier": 1
+            },
+            "source_inventory": {
+              "file_bytes": 103868188,
+              "constant_bytes": 103583280,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 103582380,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT32": 49
+              },
+              "fully_connected_weight_bytes": 100340736
+            },
+            "quantized_inventory": {
+              "file_bytes": 49461280,
+              "constant_bytes": 49109808,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 2338476,
+                "FLOAT16": 42918912,
+                "INT8": 3851520,
+                "INT32": 884,
+                "INT64": 16
+              },
+              "fully_connected_ops": 49,
+              "fully_connected_kinds": {
+                "attention": 24,
+                "mlp": 24,
+                "classifier": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT16": 48,
+                "INT8": 1
+              },
+              "fully_connected_weight_bytes": 46318848
+            },
+            "selected_after_quantization": [
+              {
+                "output_name": "__main__.SpeciesNet/__main__.Head_head/torch.nn.modules.linear.Linear_fc;2",
+                "weight_dtype": "FLOAT32",
+                "stored_weight_dtype": "INT8",
+                "stored_weight_bytes": 3851520,
+                "weight_shape": [
+                  5015,
+                  768
+                ]
+              }
+            ],
+            "selected_int8_ops": 1
+          },
+          "bytes": 49461280,
+          "sha256": "8aaaa64ad63c834e73092f2b28d3d69916ffbf0eb716b6cb2b4e777a6ecf953c",
+          "load_ms": 26.216282000063984,
+          "cold_ms": 46.11118500008615,
+          "median_ms": 35.996974999989106,
+          "p95_ms": 37.880377600026804,
+          "peak_rss_bytes": 1811230720,
+          "rss_before_load_bytes": 1708826624,
+          "threads": 4,
+          "runtime": "ai_edge_litert.interpreter.Interpreter CPU",
+          "baseline_median_ms": 35.26102299997547,
+          "validation": {
+            "decision_agreement": 1.0,
+            "new_confident_wrong": 0,
+            "agreement": 0.9944700460829493,
+            "accuracy": 0.6764976958525346,
+            "baseline_accuracy": 0.6764976958525346,
+            "max_abs_probability_delta": 0.024443864822387695,
+            "by_role": {
+              "target": {
+                "n": 785,
+                "agreement": 0.9949044585987261
+              },
+              "unsupported": {
+                "n": 150,
+                "agreement": 0.9866666666666667
+              },
+              "nonplant": {
+                "n": 150,
+                "agreement": 1.0
+              },
+              "forced_target": {
+                "n": 193,
+                "agreement": 1.0
+              }
+            }
+          },
+          "validation_decision": {
+            "target_images": 785,
+            "species_answered": 95,
+            "species_correct": 94,
+            "species_wrong": 1,
+            "species_precision": 0.9894736842105263,
+            "species_coverage": 0.12101910828025478,
+            "genus_answered": 88,
+            "genus_correct": 88,
+            "family_answered": 33,
+            "family_correct": 33,
+            "target_abstained": 569,
+            "unsupported_images": 150,
+            "unsupported_species_accepted": 0,
+            "unsupported_group_accepted": 11,
+            "nonplant_images": 150,
+            "nonplant_species_accepted": 0,
+            "nonplant_group_accepted": 1,
+            "nonplant_rejected": 119,
+            "any_answer_precision": 0.9953703703703703,
+            "unsupported_false_accept_rate": 0.07333333333333333,
+            "nonplant_false_accept_rate": 0.006666666666666667,
+            "group_precision": 1.0,
+            "useful_coverage": 0.18757961783439492
+          },
+          "screen_pass": true
+        }
+      },
+      "selected_on_validation": "mixed_classifier_weight",
+      "held_out_selected": {
+        "decision_agreement": 0.9972924187725631,
+        "new_confident_wrong": 0,
+        "agreement": 0.9954873646209387,
+        "accuracy": 0.674187725631769,
+        "baseline_accuracy": 0.6732851985559567,
+        "max_abs_probability_delta": 0.01898324489593506,
+        "by_role": {
+          "target": {
+            "n": 808,
+            "agreement": 0.9962871287128713
+          },
+          "unsupported": {
+            "n": 150,
+            "agreement": 0.9866666666666667
+          },
+          "nonplant": {
+            "n": 150,
+            "agreement": 1.0
+          },
+          "forced_target": {
+            "n": 215,
+            "agreement": 0.9906976744186047
+          }
+        },
+        "load_ms": 27.161237999962395,
+        "cold_ms": 50.12632099999337,
+        "median_ms": 36.09902950000787,
+        "p95_ms": 38.37141934997133,
+        "peak_rss_bytes": 1833459712,
+        "rss_before_load_bytes": 1708826624,
+        "threads": 4,
+        "runtime": "ai_edge_litert.interpreter.Interpreter CPU",
+        "baseline_timing": {
+          "load_ms": 20.096785000077944,
+          "cold_ms": 38.886846999957925,
+          "median_ms": 35.60983750003288,
+          "p95_ms": 37.53492469994057,
+          "peak_rss_bytes": 1812709376,
+          "rss_before_load_bytes": 1708826624,
+          "threads": 4,
+          "runtime": "ai_edge_litert.interpreter.Interpreter CPU"
+        },
+        "decision": {
+          "target_images": 808,
+          "species_answered": 95,
+          "species_correct": 95,
+          "species_wrong": 0,
+          "species_precision": 1.0,
+          "species_coverage": 0.11757425742574257,
+          "genus_answered": 86,
+          "genus_correct": 85,
+          "family_answered": 50,
+          "family_correct": 50,
+          "target_abstained": 577,
+          "unsupported_images": 150,
+          "unsupported_species_accepted": 0,
+          "unsupported_group_accepted": 7,
+          "nonplant_images": 150,
+          "nonplant_species_accepted": 0,
+          "nonplant_group_accepted": 0,
+          "nonplant_rejected": 109,
+          "any_answer_precision": 0.9956709956709957,
+          "unsupported_false_accept_rate": 0.04666666666666667,
+          "nonplant_false_accept_rate": 0.0,
+          "group_precision": 0.9926470588235294,
+          "useful_coverage": 0.18626237623762376
+        }
+      },
+      "held_out_baseline_decision": {
+        "target_images": 808,
+        "species_answered": 96,
+        "species_correct": 96,
+        "species_wrong": 0,
+        "species_precision": 1.0,
+        "species_coverage": 0.1188118811881188,
+        "genus_answered": 84,
+        "genus_correct": 83,
+        "family_answered": 49,
+        "family_correct": 49,
+        "target_abstained": 579,
+        "unsupported_images": 150,
+        "unsupported_species_accepted": 0,
+        "unsupported_group_accepted": 7,
+        "nonplant_images": 150,
+        "nonplant_species_accepted": 0,
+        "nonplant_group_accepted": 0,
+        "nonplant_rejected": 109,
+        "any_answer_precision": 0.9956331877729258,
+        "unsupported_false_accept_rate": 0.04666666666666667,
+        "nonplant_false_accept_rate": 0.0,
+        "group_precision": 0.9924812030075187,
+        "useful_coverage": 0.18595297029702967
+      },
+      "held_out_screen_pass": true,
+      "held_out_fp16": {
+        "decision_agreement": 1.0,
+        "new_confident_wrong": 0,
+        "agreement": 1.0,
+        "accuracy": 0.6732851985559567,
+        "baseline_accuracy": 0.6732851985559567,
+        "max_abs_probability_delta": 0.002576589584350586,
+        "by_role": {
+          "target": {
+            "n": 808,
+            "agreement": 1.0
+          },
+          "unsupported": {
+            "n": 150,
+            "agreement": 1.0
+          },
+          "nonplant": {
+            "n": 150,
+            "agreement": 1.0
+          },
+          "forced_target": {
+            "n": 215,
+            "agreement": 1.0
+          }
+        },
+        "load_ms": 25.906496000061452,
+        "cold_ms": 86.20784700019613,
+        "median_ms": 35.76889249995929,
+        "p95_ms": 37.74958449997712,
+        "peak_rss_bytes": 1808891904,
+        "rss_before_load_bytes": 1680465920,
+        "threads": 4,
+        "runtime": "ai_edge_litert.interpreter.Interpreter CPU",
+        "decision": {
+          "target_images": 808,
+          "species_answered": 96,
+          "species_correct": 96,
+          "species_wrong": 0,
+          "species_precision": 1.0,
+          "species_coverage": 0.1188118811881188,
+          "genus_answered": 84,
+          "genus_correct": 83,
+          "family_answered": 49,
+          "family_correct": 49,
+          "target_abstained": 579,
+          "unsupported_images": 150,
+          "unsupported_species_accepted": 0,
+          "unsupported_group_accepted": 7,
+          "nonplant_images": 150,
+          "nonplant_species_accepted": 0,
+          "nonplant_group_accepted": 0,
+          "nonplant_rejected": 109,
+          "any_answer_precision": 0.9956331877729258,
+          "unsupported_false_accept_rate": 0.04666666666666667,
+          "nonplant_false_accept_rate": 0.0,
+          "group_precision": 0.9924812030075187,
+          "useful_coverage": 0.18595297029702967
+        }
+      }
+    },
+    "gate": {
+      "baseline": {
+        "bytes": 6207588,
+        "sha256": "109700b68d895eb8932f23e0d5b4a9a4a3093ec0c18fc8c12fa7e78506bfe0b7",
+        "load_ms": 2.147506000028443,
+        "cold_ms": 0.9346120000373048,
+        "median_ms": 0.6516129999454279,
+        "p95_ms": 0.7276499999989028,
+        "peak_rss_bytes": 1708916736,
+        "rss_before_load_bytes": 1702694912,
+        "threads": 4,
+        "runtime": "ai_edge_litert.interpreter.Interpreter CPU"
+      },
+      "variants": {
+        "fp16": {
+          "scope": {
+            "matched_ops": 0,
+            "matched_weights": 0,
+            "matched_output_names": [],
+            "matched_scopes": [],
+            "matched_kinds": {},
+            "source_inventory": {
+              "file_bytes": 6207588,
+              "constant_bytes": 6070236,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 6067736,
+                "INT32": 2500
+              },
+              "fully_connected_ops": 1,
+              "fully_connected_kinds": {
+                "other_fc": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT32": 1
+              },
+              "fully_connected_weight_bytes": 12288
+            },
+            "quantized_inventory": {
+              "file_bytes": 3223760,
+              "constant_bytes": 3060428,
+              "constant_bytes_by_dtype": {
+                "FLOAT32": 48120,
+                "FLOAT16": 3009808,
+                "INT32": 2500
+              },
+              "fully_connected_ops": 1,
+              "fully_connected_kinds": {
+                "other_fc": 1
+              },
+              "fully_connected_weight_dtypes": {
+                "FLOAT16": 1
+              },
+              "fully_connected_weight_bytes": 6144
+            }
+          },
+          "bytes": 3223760,
+          "sha256": "79a25d552d7e1944455b05f215221f94b9ff485c4fcd9c53376281b367f647a0",
+          "load_ms": 2.3591290000695153,
+          "cold_ms": 0.9287029999995866,
+          "median_ms": 0.6476979999661125,
+          "p95_ms": 0.7086317999892344,
+          "peak_rss_bytes": 1684185088,
+          "rss_before_load_bytes": 1680945152,
+          "threads": 4,
+          "runtime": "ai_edge_litert.interpreter.Interpreter CPU",
+          "baseline_median_ms": 0.6516129999454279,
+          "validation": {
+            "decision_agreement": 0.9990783410138249,
+            "new_confident_wrong": 0,
+            "agreement": 1.0,
+            "accuracy": 0.9290322580645162,
+            "baseline_accuracy": 0.9290322580645162,
+            "max_abs_probability_delta": 0.005371451377868652,
+            "by_role": {
+              "target": {
+                "n": 785,
+                "agreement": 1.0
+              },
+              "unsupported": {
+                "n": 150,
+                "agreement": 1.0
+              },
+              "nonplant": {
+                "n": 150,
+                "agreement": 1.0
+              },
+              "forced_target": {
+                "n": 193,
+                "agreement": 1.0
+              }
+            }
+          },
+          "reproduced_previous_fp16_bytes": true,
+          "screen_pass": true
+        }
+      },
+      "selected_on_validation": "fp16",
+      "held_out_selected": {
+        "decision_agreement": 0.9990974729241877,
+        "new_confident_wrong": 0,
+        "agreement": 0.9990974729241877,
+        "accuracy": 0.924187725631769,
+        "baseline_accuracy": 0.9250902527075813,
+        "max_abs_probability_delta": 0.006847679615020752,
+        "by_role": {
+          "target": {
+            "n": 808,
+            "agreement": 1.0
+          },
+          "unsupported": {
+            "n": 150,
+            "agreement": 1.0
+          },
+          "nonplant": {
+            "n": 150,
+            "agreement": 0.9933333333333333
+          },
+          "forced_target": {
+            "n": 215,
+            "agreement": 1.0
+          }
+        },
+        "load_ms": 2.346851000083916,
+        "cold_ms": 0.7668749999538704,
+        "median_ms": 0.654041999951005,
+        "p95_ms": 0.7154000999094019,
+        "peak_rss_bytes": 1584607232,
+        "rss_before_load_bytes": 1581367296,
+        "threads": 4,
+        "runtime": "ai_edge_litert.interpreter.Interpreter CPU",
+        "baseline_timing": {
+          "load_ms": 2.2440489999553392,
+          "cold_ms": 0.8263919999080827,
+          "median_ms": 0.6532560000778176,
+          "p95_ms": 0.6786353498569042,
+          "peak_rss_bytes": 1664937984,
+          "rss_before_load_bytes": 1658716160,
+          "threads": 4,
+          "runtime": "ai_edge_litert.interpreter.Interpreter CPU"
+        }
+      },
+      "held_out_screen_pass": true
+    }
+  },
+  "investigations": {
+    "shared_backbone": "Not justified without retraining. Species uses DINOv2 ViT-S/14; the organism gate uses MobileNetV3-Small.",
+    "compact_student": "Not justified in this package. Distillation would be new training and must preserve all 5,013 classes.",
+    "full_int8": "Previously failed accuracy screening; not repeated as a release candidate.",
+    "android_runtime": "Interpreter instances are already reused. Gate rejection already skips species inference. Hardware acceleration is unmeasured on physical devices."
+  },
+  "source_inventory": {
+    "species": {
+      "file_bytes": 103868188,
+      "constant_bytes": 103583280,
+      "constant_bytes_by_dtype": {
+        "FLOAT32": 103582380,
+        "INT32": 884,
+        "INT64": 16
+      },
+      "fully_connected_ops": 49,
+      "fully_connected_kinds": {
+        "attention": 24,
+        "mlp": 24,
+        "classifier": 1
+      },
+      "fully_connected_weight_dtypes": {
+        "FLOAT32": 49
+      },
+      "fully_connected_weight_bytes": 100340736
+    },
+    "gate": {
+      "file_bytes": 6207588,
+      "constant_bytes": 6070236,
+      "constant_bytes_by_dtype": {
+        "FLOAT32": 6067736,
+        "INT32": 2500
+      },
+      "fully_connected_ops": 1,
+      "fully_connected_kinds": {
+        "other_fc": 1
+      },
+      "fully_connected_weight_dtypes": {
+        "FLOAT32": 1
+      },
+      "fully_connected_weight_bytes": 12288
+    }
+  },
+  "sample_counts": {
+    "val": {
+      "requested": 1085,
+      "downloaded": 1085,
+      "roles": {
+        "target": 785,
+        "unsupported": 150,
+        "nonplant": 150
+      }
+    },
+    "test": {
+      "requested": 1108,
+      "downloaded": 1108,
+      "roles": {
+        "target": 808,
+        "unsupported": 150,
+        "nonplant": 150
+      }
+    }
+  },
+  "fp32_pair_bytes": 110075776,
+  "fp16_pair_bytes": 56476336,
+  "selected_pair_bytes": 52685040,
+  "pair_target_bytes": 45000000,
+  "fp16_meets_size_target": false,
+  "selected_meets_size_target": false,
+  "selected_pair_screen_pass": true,
+  "selected_pair_is_release_candidate": false,
+  "retained_binaries": [
+    "species_fp16.tflite",
+    "species_mixed_classifier_weight.tflite",
+    "gate_fp16.tflite"
+  ]
+}

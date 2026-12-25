@@ -1,0 +1,20 @@
+name: Plant Recon PR-027 open common names
+on:
+  push:
+    branches: [claude/pr-027-everyday-id]
+    paths: ['.github/workflows/plant-recon-pr-027-names.yml', 'projects/PLANT_RECON/tools/open_common_names.py']
+permissions:
+  contents: read
+jobs:
+  names:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            projects/PLANT_RECON/tools
+            projects/PLANT_RECON/data
+      - run: python3 projects/PLANT_RECON/tools/open_common_names.py projects/PLANT_RECON/data/names_needed.txt open_common_names.csv
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-pr027-open-names, path: open_common_names.csv, retention-days: 30}

@@ -1,0 +1,804 @@
+{
+  "research_only": true,
+  "shipping_allowed": false,
+  "support_model": "not present in the 1.0.1-recovery research bundle; primary + hazard head only",
+  "threshold_source": "PR-OPT-005 recalibrated model.properties; hazard threshold from validation-only hazard_eval.json",
+  "images": 64258,
+  "hazard_threshold": 0.7000000000000001,
+  "baseline_alerts": {
+    "hazard_examples": 911,
+    "hazard_alerts": 850,
+    "hazard_recall": 0.9330406147091108,
+    "missed_hazards": 61,
+    "false_warnings_other_catalog": 5440,
+    "false_warning_rate_other_catalog": 0.09102317409855266,
+    "false_warnings_unsupported": 170,
+    "false_warnings_nonplant": 11,
+    "nonplant_false_warning_rate": 0.006436512580456407
+  },
+  "baseline_recognition": {
+    "target_images": 60676,
+    "species_answered": 7840,
+    "species_correct": 7798,
+    "species_wrong": 42,
+    "species_precision": 0.9946428571428572,
+    "species_coverage": 0.12921089063221042,
+    "genus_answered": 6928,
+    "genus_correct": 6907,
+    "family_answered": 2621,
+    "family_correct": 2617,
+    "target_abstained": 43287,
+    "unsupported_images": 1873,
+    "unsupported_species_accepted": 14,
+    "unsupported_group_accepted": 59,
+    "nonplant_images": 1709,
+    "nonplant_species_accepted": 1,
+    "nonplant_group_accepted": 6,
+    "nonplant_rejected": 1257,
+    "any_answer_precision": 0.9961469894761056,
+    "unsupported_false_accept_rate": 0.03897490656700481,
+    "nonplant_false_accept_rate": 0.004095962551199532,
+    "group_precision": 0.9973819248088805,
+    "useful_coverage": 0.19710017140220185
+  },
+  "guarded_recognition": {
+    "target_images": 60676,
+    "species_answered": 7375,
+    "species_correct": 7337,
+    "species_wrong": 38,
+    "species_precision": 0.9948474576271187,
+    "species_coverage": 0.12154723449139693,
+    "genus_answered": 6928,
+    "genus_correct": 6907,
+    "family_answered": 2621,
+    "family_correct": 2617,
+    "target_abstained": 43752,
+    "unsupported_images": 1873,
+    "unsupported_species_accepted": 13,
+    "unsupported_group_accepted": 59,
+    "nonplant_images": 1709,
+    "nonplant_species_accepted": 1,
+    "nonplant_group_accepted": 6,
+    "nonplant_rejected": 1257,
+    "any_answer_precision": 0.9962774757740487,
+    "unsupported_false_accept_rate": 0.03844100373731981,
+    "nonplant_false_accept_rate": 0.004095962551199532,
+    "group_precision": 0.9973819248088805,
+    "useful_coverage": 0.18943651526138836
+  },
+  "withheld_correct_species": 461,
+  "withheld_wrong_species": 5,
+  "dangerous_taxa_baseline": [
+    {
+      "name": "Cicuta bulbifera",
+      "present_in_label_map": true,
+      "test_images": 25,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 23
+    },
+    {
+      "name": "Cicuta maculata",
+      "present_in_label_map": true,
+      "test_images": 24,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 24
+    },
+    {
+      "name": "Aconitum columbianum",
+      "present_in_label_map": true,
+      "test_images": 22,
+      "app_identified_correct": 8,
+      "app_identified_wrong": 0,
+      "app_other": 14
+    },
+    {
+      "name": "Toxicodendron pubescens",
+      "present_in_label_map": true,
+      "test_images": 18,
+      "app_identified_correct": 4,
+      "app_identified_wrong": 0,
+      "app_other": 14
+    },
+    {
+      "name": "Toxicodendron vernix",
+      "present_in_label_map": true,
+      "test_images": 11,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 10
+    },
+    {
+      "name": "Taxus canadensis",
+      "present_in_label_map": true,
+      "test_images": 13,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 13
+    },
+    {
+      "name": "Conium maculatum",
+      "present_in_label_map": true,
+      "test_images": 11,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 11
+    },
+    {
+      "name": "Toxicodendron rydbergii",
+      "present_in_label_map": true,
+      "test_images": 16,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 16
+    },
+    {
+      "name": "Toxicodendron radicans",
+      "present_in_label_map": true,
+      "test_images": 14,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 14
+    },
+    {
+      "name": "Gelsemium sempervirens",
+      "present_in_label_map": true,
+      "test_images": 14,
+      "app_identified_correct": 3,
+      "app_identified_wrong": 0,
+      "app_other": 11
+    },
+    {
+      "name": "Taxus brevifolia",
+      "present_in_label_map": true,
+      "test_images": 8,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 7
+    },
+    {
+      "name": "Veratrum californicum",
+      "present_in_label_map": true,
+      "test_images": 8,
+      "app_identified_correct": 4,
+      "app_identified_wrong": 0,
+      "app_other": 4
+    },
+    {
+      "name": "Pastinaca sativa",
+      "present_in_label_map": true,
+      "test_images": 16,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 16
+    },
+    {
+      "name": "Kalmia latifolia",
+      "present_in_label_map": true,
+      "test_images": 13,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 11
+    },
+    {
+      "name": "Veratrum viride",
+      "present_in_label_map": true,
+      "test_images": 16,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 15
+    },
+    {
+      "name": "Galerina marginata",
+      "present_in_label_map": true,
+      "test_images": 6,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 6
+    },
+    {
+      "name": "Podophyllum peltatum",
+      "present_in_label_map": true,
+      "test_images": 12,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 10
+    },
+    {
+      "name": "Toxicodendron diversilobum",
+      "present_in_label_map": true,
+      "test_images": 10,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 10
+    },
+    {
+      "name": "Toxicoscordion venenosum",
+      "present_in_label_map": true,
+      "test_images": 8,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 8
+    },
+    {
+      "name": "Arisaema triphyllum",
+      "present_in_label_map": true,
+      "test_images": 13,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 13
+    },
+    {
+      "name": "Amanita bisporigera",
+      "present_in_label_map": true,
+      "test_images": 11,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 11
+    },
+    {
+      "name": "Solanum dulcamara",
+      "present_in_label_map": true,
+      "test_images": 9,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 7
+    },
+    {
+      "name": "Cnidoscolus stimulosus",
+      "present_in_label_map": true,
+      "test_images": 4,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 3
+    },
+    {
+      "name": "Actaea pachypoda",
+      "present_in_label_map": true,
+      "test_images": 16,
+      "app_identified_correct": 6,
+      "app_identified_wrong": 0,
+      "app_other": 10
+    },
+    {
+      "name": "Amanita phalloides",
+      "present_in_label_map": true,
+      "test_images": 5,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 5
+    },
+    {
+      "name": "Datura wrightii",
+      "present_in_label_map": true,
+      "test_images": 6,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 5
+    },
+    {
+      "name": "Datura stramonium",
+      "present_in_label_map": true,
+      "test_images": 15,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 13
+    },
+    {
+      "name": "Convallaria majalis",
+      "present_in_label_map": true,
+      "test_images": 11,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 9
+    },
+    {
+      "name": "Lantana camara",
+      "present_in_label_map": true,
+      "test_images": 5,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 5
+    },
+    {
+      "name": "Melia azedarach",
+      "present_in_label_map": true,
+      "test_images": 3,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 3
+    },
+    {
+      "name": "Cicuta douglasii",
+      "present_in_label_map": true,
+      "test_images": 10,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 10
+    },
+    {
+      "name": "Ricinus communis",
+      "present_in_label_map": true,
+      "test_images": 11,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 9
+    },
+    {
+      "name": "Heracleum mantegazzianum",
+      "present_in_label_map": true,
+      "test_images": 16,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 15
+    },
+    {
+      "name": "Phytolacca americana",
+      "present_in_label_map": true,
+      "test_images": 11,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 10
+    },
+    {
+      "name": "Digitalis purpurea",
+      "present_in_label_map": true,
+      "test_images": 7,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 7
+    },
+    {
+      "name": "Nerium oleander",
+      "present_in_label_map": true,
+      "test_images": 4,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 3
+    },
+    {
+      "name": "Taxus baccata",
+      "present_in_label_map": true,
+      "test_images": 1,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 1
+    },
+    {
+      "name": "Hippomane mancinella",
+      "present_in_label_map": true,
+      "test_images": 6,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 4
+    },
+    {
+      "name": "Urtica dioica",
+      "present_in_label_map": true,
+      "test_images": 3,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 3
+    },
+    {
+      "name": "Amanita ocreata",
+      "present_in_label_map": true,
+      "test_images": 5,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 5
+    },
+    {
+      "name": "Amanita muscaria",
+      "present_in_label_map": true,
+      "test_images": 11,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 10
+    },
+    {
+      "name": "Chlorophyllum molybdites",
+      "present_in_label_map": true,
+      "test_images": 10,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 10
+    },
+    {
+      "name": "Omphalotus illudens",
+      "present_in_label_map": true,
+      "test_images": 5,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 5
+    },
+    {
+      "name": "Gyromitra esculenta",
+      "present_in_label_map": true,
+      "test_images": 5,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 4
+    },
+    {
+      "name": "Lepiota subincarnata",
+      "present_in_label_map": true,
+      "test_images": 0,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 0
+    }
+  ],
+  "dangerous_taxa_guarded": [
+    {
+      "name": "Cicuta bulbifera",
+      "present_in_label_map": true,
+      "test_images": 25,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 23
+    },
+    {
+      "name": "Cicuta maculata",
+      "present_in_label_map": true,
+      "test_images": 24,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 24
+    },
+    {
+      "name": "Aconitum columbianum",
+      "present_in_label_map": true,
+      "test_images": 22,
+      "app_identified_correct": 8,
+      "app_identified_wrong": 0,
+      "app_other": 14
+    },
+    {
+      "name": "Toxicodendron pubescens",
+      "present_in_label_map": true,
+      "test_images": 18,
+      "app_identified_correct": 4,
+      "app_identified_wrong": 0,
+      "app_other": 14
+    },
+    {
+      "name": "Toxicodendron vernix",
+      "present_in_label_map": true,
+      "test_images": 11,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 10
+    },
+    {
+      "name": "Taxus canadensis",
+      "present_in_label_map": true,
+      "test_images": 13,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 13
+    },
+    {
+      "name": "Conium maculatum",
+      "present_in_label_map": true,
+      "test_images": 11,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 11
+    },
+    {
+      "name": "Toxicodendron rydbergii",
+      "present_in_label_map": true,
+      "test_images": 16,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 16
+    },
+    {
+      "name": "Toxicodendron radicans",
+      "present_in_label_map": true,
+      "test_images": 14,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 14
+    },
+    {
+      "name": "Gelsemium sempervirens",
+      "present_in_label_map": true,
+      "test_images": 14,
+      "app_identified_correct": 3,
+      "app_identified_wrong": 0,
+      "app_other": 11
+    },
+    {
+      "name": "Taxus brevifolia",
+      "present_in_label_map": true,
+      "test_images": 8,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 7
+    },
+    {
+      "name": "Veratrum californicum",
+      "present_in_label_map": true,
+      "test_images": 8,
+      "app_identified_correct": 4,
+      "app_identified_wrong": 0,
+      "app_other": 4
+    },
+    {
+      "name": "Pastinaca sativa",
+      "present_in_label_map": true,
+      "test_images": 16,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 16
+    },
+    {
+      "name": "Kalmia latifolia",
+      "present_in_label_map": true,
+      "test_images": 13,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 11
+    },
+    {
+      "name": "Veratrum viride",
+      "present_in_label_map": true,
+      "test_images": 16,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 15
+    },
+    {
+      "name": "Galerina marginata",
+      "present_in_label_map": true,
+      "test_images": 6,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 6
+    },
+    {
+      "name": "Podophyllum peltatum",
+      "present_in_label_map": true,
+      "test_images": 12,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 10
+    },
+    {
+      "name": "Toxicodendron diversilobum",
+      "present_in_label_map": true,
+      "test_images": 10,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 10
+    },
+    {
+      "name": "Toxicoscordion venenosum",
+      "present_in_label_map": true,
+      "test_images": 8,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 8
+    },
+    {
+      "name": "Arisaema triphyllum",
+      "present_in_label_map": true,
+      "test_images": 13,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 13
+    },
+    {
+      "name": "Amanita bisporigera",
+      "present_in_label_map": true,
+      "test_images": 11,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 11
+    },
+    {
+      "name": "Solanum dulcamara",
+      "present_in_label_map": true,
+      "test_images": 9,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 7
+    },
+    {
+      "name": "Cnidoscolus stimulosus",
+      "present_in_label_map": true,
+      "test_images": 4,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 3
+    },
+    {
+      "name": "Actaea pachypoda",
+      "present_in_label_map": true,
+      "test_images": 16,
+      "app_identified_correct": 6,
+      "app_identified_wrong": 0,
+      "app_other": 10
+    },
+    {
+      "name": "Amanita phalloides",
+      "present_in_label_map": true,
+      "test_images": 5,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 5
+    },
+    {
+      "name": "Datura wrightii",
+      "present_in_label_map": true,
+      "test_images": 6,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 5
+    },
+    {
+      "name": "Datura stramonium",
+      "present_in_label_map": true,
+      "test_images": 15,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 13
+    },
+    {
+      "name": "Convallaria majalis",
+      "present_in_label_map": true,
+      "test_images": 11,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 9
+    },
+    {
+      "name": "Lantana camara",
+      "present_in_label_map": true,
+      "test_images": 5,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 5
+    },
+    {
+      "name": "Melia azedarach",
+      "present_in_label_map": true,
+      "test_images": 3,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 3
+    },
+    {
+      "name": "Cicuta douglasii",
+      "present_in_label_map": true,
+      "test_images": 10,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 10
+    },
+    {
+      "name": "Ricinus communis",
+      "present_in_label_map": true,
+      "test_images": 11,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 9
+    },
+    {
+      "name": "Heracleum mantegazzianum",
+      "present_in_label_map": true,
+      "test_images": 16,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 15
+    },
+    {
+      "name": "Phytolacca americana",
+      "present_in_label_map": true,
+      "test_images": 11,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 10
+    },
+    {
+      "name": "Digitalis purpurea",
+      "present_in_label_map": true,
+      "test_images": 7,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 7
+    },
+    {
+      "name": "Nerium oleander",
+      "present_in_label_map": true,
+      "test_images": 4,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 3
+    },
+    {
+      "name": "Taxus baccata",
+      "present_in_label_map": true,
+      "test_images": 1,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 1
+    },
+    {
+      "name": "Hippomane mancinella",
+      "present_in_label_map": true,
+      "test_images": 6,
+      "app_identified_correct": 2,
+      "app_identified_wrong": 0,
+      "app_other": 4
+    },
+    {
+      "name": "Urtica dioica",
+      "present_in_label_map": true,
+      "test_images": 3,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 3
+    },
+    {
+      "name": "Amanita ocreata",
+      "present_in_label_map": true,
+      "test_images": 5,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 5
+    },
+    {
+      "name": "Amanita muscaria",
+      "present_in_label_map": true,
+      "test_images": 11,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 10
+    },
+    {
+      "name": "Chlorophyllum molybdites",
+      "present_in_label_map": true,
+      "test_images": 10,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 10
+    },
+    {
+      "name": "Omphalotus illudens",
+      "present_in_label_map": true,
+      "test_images": 5,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 5
+    },
+    {
+      "name": "Gyromitra esculenta",
+      "present_in_label_map": true,
+      "test_images": 5,
+      "app_identified_correct": 1,
+      "app_identified_wrong": 0,
+      "app_other": 4
+    },
+    {
+      "name": "Lepiota subincarnata",
+      "present_in_label_map": true,
+      "test_images": 0,
+      "app_identified_correct": 0,
+      "app_identified_wrong": 0,
+      "app_other": 0
+    }
+  ],
+  "model_sha256": "ea9997fb474c70ae81377197e8a1fce86be0aa59d8a32bbf333c8851e6fba07f",
+  "license_reviewed": false,
+  "limitations": [
+    "Hazard labels are source-cited catalog flags, not expert toxicity determinations.",
+    "Other catalog taxa are not certified safe.",
+    "Support-model agreement is not included because the recovery bundle has no support head.",
+    "Shared mobile graph parity is reported separately when a shared export exists.",
+    "No specialist approval."
+  ]
+}

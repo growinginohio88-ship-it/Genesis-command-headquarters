@@ -1,0 +1,55 @@
+name: Plant Recon GF-002 full review packet
+on:
+  push:
+    branches: [plant-recon/gf-002-dataset]
+    paths: ['.github/workflows/plant-recon-gf002-full-review.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  packet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49568854632
+          name: plant-recon-gf002-review-batch
+          path: corpus/initial
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49572823109
+          pattern: plant-recon-gf002-expanded-review-*
+          path: corpus/expanded
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49572451550
+          name: plant-recon-gf002-object-review
+          path: corpus/objects
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49573015956
+          name: plant-recon-gf002-combined-review-index
+          path: frozen/combined
+      - name: Generate and verify complete review packet
+        run: |
+          set -euo pipefail
+          index=$(find frozen/combined -name combined_pending.csv -type f)
+          python -I projects/PLANT_RECON/tools/gf002_review_packet.py --root corpus --index "$index" --out packet
+          python -I projects/PLANT_RECON/tools/gf002_apply_review.py --root corpus --index "$index" --decisions packet/review_decisions.csv --out dry-run
+          python -c 'import json; a=json.load(open("packet/report.json")); b=json.load(open("dry-run/report.json")); assert a["pending_photos"]==8043 and a["approved"]==0 and b["decisions"]["pending"]==8043 and not b["approved_manifest_created"]'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-gf002-full-review-packet
+          path: packet/
+          if-no-files-found: error
+          retention-days: 90

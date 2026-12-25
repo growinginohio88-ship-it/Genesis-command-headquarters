@@ -1,0 +1,150 @@
+name: Plant Recon consolidated development
+on:
+  push:
+    branches: [plant-recon/development]
+    paths:
+      - "projects/PLANT_RECON/**"
+      - ".github/workflows/plant-recon-development.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-development-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet "ai-edge-quantizer==0.9.0" "ai-edge-litert==2.2.0" numpy pillow psutil
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-research-model-bundle
+          path: bundle
+          run-id: 51019384444
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-opt-006-shared-research
+          path: shared
+          run-id: 51197897897
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-compression-binaries
+          path: compressed
+          run-id: 51205076558
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - name: Catalog and follow-up regression tests
+        working-directory: projects/PLANT_RECON
+        run: |
+          python3 -I tools/test_pr_ct02_coverage_manifest.py
+          python3 -I tools/test_audit_release_apk.py
+          python3 -I tools/test_wcvp_synonym_index.py
+          python3 tools/test_optimize_catalog_db.py
+          python3 tools/test_pr_na02_review.py
+          python3 -I training/test_leakage_audit.py
+          python3 training/test_audit_severe_hazard_priority.py
+          python3 training/test_pack_weights.py
+      - name: Test taxonomy mapping against bundled database schema
+        run: python projects/PLANT_RECON/training/test_joint_catalog.py
+      - name: Preserve pristine release catalog
+        run: cp -a projects/PLANT_RECON/android/app/src/debug/assets/db pristine-catalog
+      - name: Package checked shared graph, gate and tuned Guard
+        run: |
+          python projects/PLANT_RECON/training/package_joint_android.py --bundle bundle --shared shared --compressed compressed --manifest manifest --app projects/PLANT_RECON/android/app --out joint-results --properties projects/PLANT_RECON/docs/pr-opt-005-evidence/model.properties
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Verify Android SDK
+        run: test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager "platforms;android-36"
+      - name: Build Android package and run JVM regressions
+        working-directory: projects/PLANT_RECON/android
+        run: ./gradlew --no-daemon :engine:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Restore unmodified release catalog before building release
+        run: |
+          cp -a pristine-catalog/. projects/PLANT_RECON/android/app/src/debug/assets/db/
+          cmp pristine-catalog/plant_recon_content.db projects/PLANT_RECON/android/app/src/debug/assets/db/plant_recon_content.db
+      - name: Build release isolation check
+        working-directory: projects/PLANT_RECON/android
+        run: ./gradlew --no-daemon :app:assembleRelease
+      - name: Verify APK assets and size
+        run: |
+          python - <<'PY'
+          import zipfile, pathlib, json
+          base=pathlib.Path("projects/PLANT_RECON/android/app/build/outputs/apk")
+          apk=base/"debug/app-debug.apk"
+          with zipfile.ZipFile(apk) as z:
+              prefix="assets/research-genesis/"
+              models={n for n in z.namelist() if n.endswith(".tflite")}
+              assert models=={prefix+"species.tflite",prefix+"gate.tflite"},models
+              assert prefix+"hazard_head.prgh" in z.namelist()
+              assert json.loads(z.read(prefix+"report.json"))["joint_guard_required"]
+              import hashlib
+              joint=json.loads(z.read(prefix+"joint_eval.json"))
+              assert hashlib.sha256(z.read("assets/db/plant_recon_content.db")).hexdigest()==joint["catalog_sha256"]
+          with zipfile.ZipFile(base/"release/app-release-unsigned.apk") as z:
+              assert not any(n.startswith(("assets/research-genesis/","assets/research-shared-guard/")) for n in z.namelist())
+              assert z.read("assets/db/plant_recon_content.db")==pathlib.Path("pristine-catalog/plant_recon_content.db").read_bytes()
+          for package in (apk, base/"release/app-release-unsigned.apk"):
+              with zipfile.ZipFile(package) as z:
+                  for name in ("CREDITS.txt", "APACHE-2.0.txt"):
+                      expected=pathlib.Path("projects/PLANT_RECON/android/app/src/main/assets/legal")/name
+                      assert z.read("assets/legal/"+name)==expected.read_bytes(), (package,name)
+          size=apk.stat().st_size
+          pathlib.Path("joint-results/apk-size.json").write_text(json.dumps({"apk_bytes":size,"under_100MB":size<=100000000}))
+          print("APK bytes",size)
+          assert size<=100000000, "Research APK exceeds 100 MB target"
+          PY
+      - name: Enable emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Installed joint model offline smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb install projects/PLANT_RECON/android/app/build/outputs/apk/debug/app-debug.apk
+            adb install projects/PLANT_RECON/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell am instrument -w -r -e class com.genesisentertainment.plantrecon.recognition.JointGuardAndroidTest com.genesisentertainment.plantrecon.test/androidx.test.runner.AndroidJUnitRunner | tee joint-results/android-test.txt
+            grep -q 'OK (2 tests)' joint-results/android-test.txt
+            adb shell am force-stop com.genesisentertainment.plantrecon
+            adb shell am instrument -w -r -e class com.genesisentertainment.plantrecon.PlantReconUiNavigationTest com.genesisentertainment.plantrecon.test/androidx.test.runner.AndroidJUnitRunner | tee joint-results/ui-test.txt
+            grep -q 'OK (7 tests)' joint-results/ui-test.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-development-evidence
+          path: joint-results/*.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: plant-recon-development-integrated-research-apk
+          path: |
+            projects/PLANT_RECON/android/app/build/outputs/apk/debug/app-debug.apk
+            joint-results/*.json
+            joint-results/android-test.txt
+            joint-results/ui-test.txt

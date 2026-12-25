@@ -1,0 +1,64 @@
+name: Plant Recon targeted backyard photograph evidence PR-026C
+on:
+  push:
+    branches: [plant-recon/development]
+    paths:
+      - 'projects/PLANT_RECON/training/collect_backyard_supplement.py'
+      - '.github/workflows/plant-recon-pr-026c.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-pr-026c
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet "ai-edge-litert==2.2.0" numpy pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-development-integrated-research-apk
+          path: apk
+          run-id: 51418605648
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-everyday-specialist-research
+          path: previous
+          run-id: 51418606123
+          github-token: ${{ github.token }}
+      - name: Gather targeted photos and compute compressed graph features
+        run: python -u projects/PLANT_RECON/training/collect_backyard_supplement.py --manifest manifest --apk apk --previous previous --out supplement
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-backyard-supplement-evidence
+          path: supplement/backyard-supplement.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: plant-recon-backyard-fit-calibration-features
+          path: |
+            supplement/train-*
+            supplement/val-*
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: plant-recon-backyard-reserved-holdout-features
+          path: supplement/new_holdout-*
+          if-no-files-found: warn

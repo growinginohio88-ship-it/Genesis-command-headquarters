@@ -1,0 +1,1893 @@
+symbol,scientific_name,water,shade,drought,wet_soil,fertility,lime,soils,ph_min,ph_max,coldest_f
+ABGR4,Abelia ×grandiflora,medium,high,medium,none,medium,medium,coarse medium,5.7,7,-13
+ABAM,Abies amabilis,medium,high,low,none,low,low,coarse fine medium,3.3,6,-28
+ABBA,Abies balsamea,medium,high,low,none,medium,low,coarse fine medium,4,6,-43
+ABCO,Abies concolor,medium,medium,medium,none,medium,low,coarse medium,5.5,7.8,-38
+ABFR,Abies fraseri,medium,high,low,low,low,low,coarse medium,3.5,5.5,-23
+ABGR,Abies grandis,medium,high,medium,low,medium,low,coarse medium,4.5,7.5,-33
+ABLA,Abies lasiocarpa,medium,high,low,none,medium,low,coarse medium,4,6.5,-51
+ABMA,Abies magnifica,medium,high,low,none,low,low,coarse medium,5,6.1,-23
+ABPR,Abies procera,low,medium,low,none,low,low,coarse medium,6,7.5,-23
+ACCY2,Acacia cyclops,medium,low,high,none,low,low,coarse fine medium,6,8.3,14
+ACKO,Acacia koa,medium,low,medium,none,medium,medium,coarse fine medium,5,7,31
+ACKO2,Acacia koaia,,low,low,none,medium,medium,coarse medium,4,7.4,25
+ACLO,Acacia longifolia,medium,low,high,none,low,low,coarse fine medium,6,8.3,14
+ACME,Acacia melanoxylon,medium,low,high,none,low,low,coarse fine medium,6,8.3,14
+ACVI,Acalypha virginica,medium,medium,medium,none,medium,low,medium,5.9,7,33
+ACCI,Acer circinatum,medium,high,low,none,medium,none,coarse fine medium,5.5,7.5,-13
+ACGI,Acer ginnala,medium,medium,low,none,medium,medium,coarse medium,6.1,7.5,-38
+ACGL,Acer glabrum,low,medium,medium,low,medium,medium,coarse medium,5.8,7.5,-43
+ACGR3,Acer grandidentatum,medium,medium,low,low,medium,none,coarse fine medium,6,8,-31
+ACMA3,Acer macrophyllum,medium,medium,low,medium,medium,low,coarse fine medium,4.8,7.2,-14
+ACNE2,Acer negundo,medium,high,high,medium,medium,high,coarse fine medium,5,7.8,-46
+ACNI5,Acer nigrum,medium,high,medium,low,medium,medium,coarse fine medium,4.5,7.3,-47
+ACPE,Acer pensylvanicum,low,high,low,none,medium,low,coarse medium,4.4,6.5,-47
+ACPL,Acer platanoides,medium,medium,low,none,medium,medium,medium,4.8,7.2,-28
+ACPS,Acer pseudoplatanus,medium,low,medium,none,medium,low,fine medium,5.8,7,-23
+ACRU,Acer rubrum,high,medium,medium,medium,medium,high,coarse fine medium,4.7,7.3,-47
+ACSA2,Acer saccharinum,medium,medium,low,high,low,medium,coarse fine medium,4,7.3,-47
+ACSA3,Acer saccharum,medium,high,medium,none,medium,medium,coarse medium,3.7,7.9,-47
+ACSP2,Acer spicatum,medium,high,low,low,medium,medium,medium,4.8,7,-47
+ACMI2,Achillea millefolium,medium,medium,medium,none,medium,medium,medium,6,8,-38
+ACHY,Achnatherum hymenoides,low,low,high,none,low,high,coarse medium,6.6,8.6,-43
+ACLE9,Achnatherum lettermanii,low,low,high,none,low,medium,coarse medium,6,7.6,-28
+ACSP12,Achnatherum speciosum,low,low,high,none,low,medium,coarse medium,6,7.7,-13
+ACTH7,Achnatherum thurberianum,low,low,high,none,low,low,coarse medium,6,7.5,-23
+ACCO4,Aconitum columbianum,high,medium,low,medium,medium,medium,coarse fine medium,5.4,7.2,-28
+ACAM,Acorus americanus,high,low,none,high,medium,low,fine medium,5.6,7.2,-38
+ACCA4,Acorus calamus,high,low,none,high,medium,medium,coarse medium,5.2,7.2,-38
+ADFA,Adenostoma fasciculatum,medium,low,high,none,low,low,coarse fine medium,4,6,32
+ADCA,Adiantum capillus-veneris,high,high,none,medium,low,high,fine medium,6,8,-33
+ADPE,Adiantum pedatum,medium,high,low,low,high,low,coarse medium,4.6,6.6,-38
+AECA,Aesculus californica,medium,medium,high,none,low,low,coarse medium,5.5,7.5,2
+AEFL,Aesculus flava,high,high,low,none,high,medium,medium,5,7,-18
+AEGL,Aesculus glabra,medium,high,medium,none,medium,medium,fine medium,5,7.1,-33
+AEPA,Aesculus pavia,high,high,low,medium,medium,medium,coarse fine medium,3.7,7,-20
+AESY,Aesculus sylvatica,high,medium,low,low,high,medium,medium,5,7,7
+AGPA2,Agastache parvifolia,low,low,high,low,low,low,coarse medium,5.6,6.2,-23
+AGUR,Agastache urticifolia,medium,medium,low,low,medium,medium,coarse fine medium,6,8,-33
+AGAM,Agave americana,low,low,high,none,low,medium,coarse medium,6,8,12
+AGUT,Agave utahensis,low,low,high,none,low,high,coarse medium,7,8,-23
+AGAU2,Agoseris aurantiaca,medium,low,medium,none,low,medium,coarse fine medium,6.6,7.5,-33
+AGGL,Agoseris glauca,medium,low,medium,none,low,medium,coarse fine medium,6,8,-33
+AGGR,Agoseris grandiflora,medium,low,medium,low,medium,medium,coarse fine medium,5.8,7.3,-13
+AGGR2,Agrimonia gryposepala,medium,medium,low,none,low,medium,coarse medium,4.5,7,-43
+AGPA6,Agrimonia parviflora,high,medium,low,low,low,low,coarse fine medium,6,8,-33
+AGRO3,Agrimonia rostellata,medium,medium,low,high,low,medium,coarse medium,4.5,7,-33
+AGST,Agrimonia striata,medium,high,medium,medium,medium,none,coarse medium,5.5,7.5,-43
+AGDE2,Agropyron desertorum,medium,low,high,none,medium,high,fine medium,6,8.5,-43
+AGFR,Agropyron fragile,low,low,high,none,low,medium,coarse medium,5.6,9,-43
+AGCA4,Agrostis canina,high,low,low,low,high,medium,coarse medium,5,7.5,-33
+AGCA5,Agrostis capillaris,high,low,low,medium,high,medium,coarse medium,4.9,7.5,-53
+AGEX,Agrostis exarata,medium,low,low,medium,medium,low,coarse fine medium,5.5,7.5,-38
+AGGI2,Agrostis gigantea,medium,low,low,medium,low,low,fine medium,4.5,8,-38
+AGHY,Agrostis hyemalis,high,medium,low,high,medium,none,fine medium,5,7.5,-33
+AGID,Agrostis idahoensis,medium,low,medium,medium,medium,medium,coarse medium,5.5,7.5,-38
+AGPA8,Agrostis pallens,high,medium,low,none,medium,none,fine medium,5.5,8,-23
+AGPE,Agrostis perennans,high,medium,low,high,medium,none,fine medium,5.5,7.5,-33
+AGSC5,Agrostis scabra,medium,low,low,low,low,low,fine medium,6,8,-38
+AGST2,Agrostis stolonifera,high,low,low,high,high,medium,fine medium,5.1,7.5,-53
+AIAL,Ailanthus altissima,medium,low,medium,medium,low,high,coarse fine medium,4.1,7.9,-18
+AJRE,Ajuga reptans,high,high,medium,none,medium,medium,fine medium,5.5,7.5,-23
+ALJU,Albizia julibrissin,medium,low,medium,low,low,high,coarse fine medium,4.8,7.3,2
+ALLA,Alchornea latifolia,,low,medium,,medium,medium,medium,,,40
+ALGR,Alisma gramineum,high,low,none,high,medium,medium,fine medium,5.8,7.4,-43
+ALPL,Alisma plantago-aquatica,high,low,none,high,medium,medium,fine,6.3,7.5,-33
+ALSU,Alisma subcordatum,high,low,none,high,medium,medium,fine medium,5,7,-33
+ALAC4,Allium acuminatum,low,low,medium,none,low,high,coarse medium,6,8,-28
+ALDO,Allium douglasii,medium,low,medium,low,low,medium,coarse fine medium,6,7.8,-28
+ALTE,Allium textile,medium,medium,high,none,low,medium,coarse fine medium,6,8,-38
+ALTO,Allium tolmiei,medium,low,high,none,low,medium,coarse fine medium,6,8,-33
+ALVA,Allium validum,high,medium,low,high,medium,medium,fine medium,6.2,8,-18
+ALGL2,Alnus glutinosa,medium,medium,medium,low,low,low,coarse fine medium,4.4,7.2,-18
+ALIN2,Alnus incana,high,medium,low,high,medium,low,coarse fine medium,5,7,-33
+ALMA7,Alnus maritima,high,medium,low,medium,medium,low,coarse fine medium,5,7,2
+ALRH2,Alnus rhombifolia,high,high,low,low,low,none,coarse fine medium,4.8,7.5,-24
+ALRU2,Alnus rubra,high,low,medium,low,medium,low,coarse fine medium,4.3,7.3,-22
+ALSE2,Alnus serrulata,high,low,low,high,medium,low,coarse fine medium,5,7,-23
+ALAE,Alopecurus aequalis,high,medium,low,high,medium,none,fine medium,5.5,8,-38
+ALAR,Alopecurus arundinaceus,medium,low,medium,high,medium,medium,fine medium,5.5,8.4,-43
+ALCA4,Alopecurus carolinianus,low,low,low,high,low,medium,coarse fine medium,4,7.5,-43
+ALGE2,Alopecurus geniculatus,high,low,none,high,low,low,coarse fine medium,4,7.5,-43
+ALMY,Alopecurus myosuroides,high,low,none,high,low,medium,coarse fine medium,4,7.5,-28
+ALPR3,Alopecurus pratensis,high,low,low,none,high,high,fine medium,5.8,8,-38
+ALPH,Alternanthera philoxeroides,high,medium,low,high,low,medium,coarse fine medium,4.8,8.8,-3
+AMCA,Amaranthus californicus,medium,low,low,low,medium,medium,fine medium,5.5,7.5,-3
+AMDU2,Ambrosia dumosa,low,low,high,none,low,high,coarse medium,7,8.5,-11
+AMAL2,Amelanchier alnifolia,medium,medium,low,none,medium,high,coarse fine medium,4.8,8.4,-62
+AMAR3,Amelanchier arborea,medium,high,low,medium,medium,none,coarse medium,4.8,7.5,-47
+AMCA4,Amelanchier canadensis,medium,medium,low,medium,medium,high,coarse fine medium,5.5,7.5,-33
+AMLA,Amelanchier laevis,medium,high,medium,medium,low,medium,coarse medium,4.8,7,-38
+AMOB2,Amelanchier obovalis,medium,low,low,none,medium,low,coarse fine medium,5,7,-23
+AMSA,Amelanchier sanguinea,medium,high,medium,low,medium,low,coarse medium,4.5,7.2,-43
+AMUT,Amelanchier utahensis,medium,medium,high,none,low,high,coarse fine medium,5.6,8.4,-28
+AMCO,Ammannia coccinea,medium,low,medium,medium,medium,medium,fine medium,4,5.9,-38
+AMAR4,Ammophila arenaria,medium,low,medium,low,medium,high,coarse medium,6,8.5,7
+AMBR,Ammophila breviligulata,medium,low,medium,low,high,high,coarse medium,5.8,7.8,-28
+AMCA6,Amorpha canescens,low,high,high,none,low,high,coarse medium,5.5,8,-38
+AMFR,Amorpha fruticosa,low,low,medium,none,low,medium,coarse medium,5,8.5,-38
+AMGL2,Amorpha glabra,medium,medium,medium,none,low,high,coarse medium,4.7,7,-3
+AMCO2,Ampelopsis cordata,medium,high,low,low,medium,medium,coarse fine medium,5.2,7.4,-8
+AMLY,Amsinckia lycopsoides,low,low,high,none,medium,low,medium,5.8,8.2,-28
+AMEL,Amyris elemifera,low,high,high,medium,low,medium,coarse medium,6,8.5,15
+ANCO30,Ananas comosus,medium,high,medium,low,high,,coarse fine medium,4,6,32
+ANMA,Anaphalis margaritacea,medium,medium,medium,none,medium,low,medium,6,7.5,-43
+ANIN,Andira inermis,low,low,medium,medium,medium,medium,coarse medium,,,32
+ANGE,Andropogon gerardii,low,low,high,medium,low,high,coarse fine medium,6,7.5,-46
+ANGL2,Andropogon glomeratus,high,low,low,high,low,none,coarse fine medium,5,6.3,-23
+ANHA,Andropogon hallii,medium,low,high,medium,high,high,coarse,5.6,8.4,-38
+ANTE2,Andropogon ternarius,low,high,high,none,low,medium,coarse medium,4,7.5,-18
+ANVI2,Andropogon virginicus,medium,low,high,none,low,high,fine medium,4.9,7,-18
+ANMU,Anemone multifida,medium,high,low,none,low,none,coarse medium,6,7.5,-23
+ANCA10,Anemopsis californica,high,low,none,high,low,high,fine medium,6.5,9,22
+ANAR3,Angelica arguta,high,medium,low,high,medium,medium,fine medium,6.5,7.5,-18
+ANTH2,Anisacanthus thurberi,low,low,high,none,low,medium,medium,6.4,8.4,-3
+ANGL4,Annona glabra,,high,medium,high,,,,6.1,7.8,18
+ANMU2,Annona muricata,medium,medium,medium,none,medium,medium,coarse fine medium,5,7,17
+ANRE,Annona reticulata,,low,medium,low,medium,medium,coarse,,,40
+ANSQ,Annona squamosa,,low,high,low,low,medium,coarse medium,,,27
+ANAN2,Antennaria anaphaloides,medium,medium,medium,none,low,low,medium,5.8,7.9,-33
+ANCO,Antennaria corymbosa,high,high,low,medium,low,medium,medium,6,8,-18
+ANDI2,Antennaria dimorpha,low,medium,high,none,medium,,coarse medium,5.8,7.8,-38
+ANLU2,Antennaria luzuloides,medium,low,medium,low,low,medium,coarse medium,5.4,7.4,-33
+ANMI3,Antennaria microphylla,low,low,medium,none,medium,,fine medium,5.9,7.8,-38
+ANNE,Antennaria neglecta,low,low,low,none,medium,medium,fine medium,5.5,7.5,-38
+APAM,Apios americana,medium,high,low,high,medium,high,coarse fine medium,6,7.5,-23
+APCA,Apocynum cannabinum,high,medium,medium,medium,medium,medium,coarse fine medium,4.5,7,-43
+AQFO,Aquilegia formosa,medium,high,medium,low,low,low,coarse medium,6,7.5,-23
+ARDR,Arabis drummondii,medium,medium,low,low,medium,medium,coarse medium,5.4,7.4,-38
+ARHO2,Arabis holboellii,medium,medium,medium,none,medium,medium,coarse medium,5.4,7.4,-33
+ARDI2,Arabis ×divaricarpa,low,high,high,none,low,medium,coarse medium,5,7,-28
+ARNU2,Aralia nudicaulis,medium,high,medium,none,medium,medium,coarse fine medium,5,7.2,-38
+ARSP2,Aralia spinosa,high,low,low,low,high,high,coarse fine medium,4.8,6.6,-25
+ARHE12,Araucaria heterophylla,,medium,medium,none,,,,4.6,7.8,35
+ARAR2,Arbutus arizonica,low,low,high,none,low,medium,coarse medium,6.4,8.4,-4
+ARME,Arbutus menziesii,low,medium,high,none,low,low,coarse medium,4.5,7.4,13
+ARLA2,Arctagrostis latifolia,high,low,low,high,medium,low,coarse fine medium,4.9,6.8,-38
+ARFU2,Arctophila fulva,,low,none,medium,high,,,4,8,-40
+ARAL2,Arctostaphylos alpina,,medium,none,none,medium,low,coarse,4.5,7.7,-62
+ARCO3,Arctostaphylos columbiana,low,medium,low,none,low,none,coarse fine medium,5,7.3,7
+ARGL4,Arctostaphylos glauca,low,medium,high,none,low,low,coarse medium,5.9,7,12
+ARMA,Arctostaphylos manzanita,low,medium,high,none,low,medium,coarse medium,5.5,7.3,-23
+ARNE,Arctostaphylos nevadensis,low,high,high,none,low,medium,coarse medium,6,8.4,-13
+ARPA6,Arctostaphylos patula,medium,medium,high,none,low,medium,coarse medium,5.5,7.6,-28
+ARPU5,Arctostaphylos pungens,low,medium,high,none,low,low,coarse medium,5.7,7,22
+ARUV,Arctostaphylos uva-ursi,low,medium,high,none,low,medium,coarse medium,5.5,8,-33
+ARKI,Arenaria kingii,low,low,low,none,low,medium,fine medium,5.9,8,-28
+ARPO2,Argemone polyanthemos,low,low,high,none,low,high,coarse medium,7,8.5,-23
+ARAN7,Argentina anserina,high,high,low,medium,low,medium,coarse fine medium,7,8,-23
+ARTR,Arisaema triphyllum,high,high,low,medium,high,medium,coarse medium,4.8,7,-18
+ARAR6,Aristida arizonica,low,low,high,none,low,low,coarse,5.5,7.5,-3
+ARDI5,Aristida divaricata,low,medium,high,none,low,medium,coarse medium,4.5,6.5,-8
+ARST5,Aristida stricta,low,high,high,none,low,low,coarse medium,4,6.5,7
+ARMA6,Armeria maritima,medium,low,low,none,medium,low,coarse medium,4.7,7.5,-28
+ARAM2,Arnica amplexicaulis,high,high,low,high,medium,medium,coarse medium,6,7.3,-23
+ARCH3,Arnica chamissonis,high,medium,none,high,medium,medium,coarse medium,6,7.2,-33
+ARCO9,Arnica cordifolia,high,high,low,none,medium,low,coarse fine medium,6,8,-28
+ARFR2,Arnica frigida,,high,none,none,low,,coarse,5.5,7.5,-62
+ARFU3,Arnica fulgens,medium,high,low,low,low,medium,medium,6.2,9,-28
+ARLA8,Arnica latifolia,high,medium,none,high,medium,medium,coarse medium,6,7.2,-33
+ARLO6,Arnica longifolia,high,high,none,high,medium,medium,coarse fine medium,6,8,-33
+ARMO4,Arnica mollis,high,medium,medium,medium,low,medium,coarse medium,5,7,-33
+ARDI7,Arnica ×diversifolia,high,medium,none,high,low,low,coarse medium,6.3,7.8,-23
+AREL3,Arrhenatherum elatius,medium,medium,medium,none,low,high,coarse fine medium,5,7,-38
+ARAR8,Artemisia arbuscula,low,low,high,none,low,high,coarse fine medium,5.5,8.6,-43
+ARAR9,Artemisia arctica,,,low,,,,coarse medium,4.5,7.7,-62
+ARCA13,Artemisia cana,low,low,high,none,medium,medium,coarse fine medium,5.2,9,-43
+ARFR4,Artemisia frigida,low,medium,high,low,low,high,coarse fine medium,7,9,-43
+ARLU,Artemisia ludoviciana,low,low,high,none,low,high,coarse medium,6,9,-33
+ARNO4,Artemisia nova,low,low,high,none,low,medium,coarse fine medium,7,8.5,-23
+ARRI2,Artemisia rigida,low,low,high,none,low,high,coarse fine medium,6.5,8.5,-43
+ARTI,Artemisia tilesii,medium,high,low,none,medium,low,coarse,5,7.5,-62
+ARTR2,Artemisia tridentata,medium,low,high,none,low,high,medium,6,8.2,-43
+ARTR4,Artemisia tripartita,low,low,high,none,low,high,coarse fine medium,6,8.5,-43
+ARAL7,Artocarpus altilis,high,medium,low,low,medium,medium,coarse fine medium,4,7,17
+ARGI,Arundinaria gigantea,medium,low,medium,medium,medium,low,coarse fine medium,5,6.9,-23
+ARDO4,Arundo donax,high,medium,low,medium,medium,low,fine medium,4.8,7,7
+ASIN,Asclepias incarnata,high,low,none,high,medium,medium,fine medium,5,8,-38
+ASSP,Asclepias speciosa,medium,low,low,low,medium,medium,coarse fine medium,5,7,-33
+ASTU,Asclepias tuberosa,low,low,high,none,low,medium,coarse medium,4.8,6.8,-33
+ASTR,Asimina triloba,medium,high,low,low,high,medium,coarse medium,4.7,7.2,-27
+ASAL3,Aster alpinus,medium,medium,medium,none,low,low,fine medium,6,7.5,-28
+ASAG2,Astragalus agrestis,low,low,low,medium,medium,low,medium,6.3,7.7,-33
+ASCA11,Astragalus canadensis,medium,low,medium,medium,medium,low,medium,6,8,-38
+ASCI4,Astragalus cicer,high,low,medium,low,low,high,fine medium,6,8.5,-43
+ASCU4,Astragalus curvicarpus,low,low,high,none,low,medium,coarse medium,7,8,-23
+ASFI,Astragalus filipes,low,low,high,none,low,medium,coarse medium,5.8,7.3,-23
+ASLE8,Astragalus lentiginosus,low,low,high,none,low,medium,coarse fine medium,5.7,7.4,-28
+ASPU9,Astragalus purshii,low,low,high,none,low,medium,coarse medium,5.6,7.5,-33
+ATFI,Athyrium filix-femina,medium,high,low,low,medium,low,medium,4.5,7,-38
+ATCA2,Atriplex canescens,medium,low,high,none,low,high,coarse fine medium,6.5,9.5,-43
+ATCO,Atriplex confertifolia,medium,low,high,none,medium,high,coarse fine medium,7.5,9,-38
+ATFA,Atriplex falcata,low,medium,high,none,low,high,coarse fine medium,6.6,9,-38
+ATGA,Atriplex gardneri,low,low,high,none,low,high,coarse fine medium,6.6,9,-38
+ATLE,Atriplex lentiformis,low,low,high,high,medium,high,medium,7,10,7
+ATNU,Atriplex nummularia,low,low,high,none,medium,high,coarse medium,6,9,-8
+ATPO,Atriplex polycarpa,medium,low,high,none,medium,high,coarse medium,7.5,9,7
+AVFA,Avena fatua,medium,low,medium,none,low,high,coarse fine medium,6,7.5,-23
+AVSA,Avena sativa,medium,low,low,low,medium,low,coarse fine medium,5.3,8.5,-23
+AVST2,Avena strigosa,,low,low,low,,,,4.5,7.3,
+AVGE,Avicennia germinans,high,low,low,medium,low,medium,fine medium,6,8,10
+AXCO,Axonopus compressus,high,low,low,low,medium,none,fine medium,4.5,7,-3
+BAAN,Baccharis angustifolia,high,low,none,high,low,medium,coarse fine medium,5,7.5,12
+BAHA,Baccharis halimifolia,high,medium,low,high,low,low,coarse fine medium,5.5,7.8,-3
+BAPI,Baccharis pilularis,low,low,high,none,low,high,coarse medium,6,8.5,22
+BASA4,Baccharis salicifolia,medium,low,low,low,low,high,coarse fine medium,7,8.5,-3
+BASA2,Baccharis sarothroides,low,low,high,low,low,high,coarse fine medium,7,8.5,28
+BARO,Bacopa rotundifolia,high,low,none,high,low,low,fine medium,5.4,7.8,-33
+BACA3,Balsamorhiza careyana,low,medium,high,none,low,medium,coarse medium,6.6,9,-13
+BAHO,Balsamorhiza hookeri,medium,medium,medium,none,low,medium,coarse fine medium,6.6,9,-18
+BAMA4,Balsamorhiza macrophylla,high,medium,low,low,medium,medium,coarse fine medium,6.3,8.6,-23
+BASA3,Balsamorhiza sagittata,medium,medium,high,none,low,high,fine medium,6.5,8,-38
+BASE2,Balsamorhiza serrata,low,low,high,none,low,low,coarse medium,5.8,7,-28
+BAVU2,Bambusa vulgaris,medium,low,medium,medium,low,medium,coarse fine medium,4,7,17
+BATI,Baptisia tinctoria,low,low,high,none,low,high,coarse medium,5.8,7,2
+BAHY,Bassia hyssopifolia,medium,low,low,medium,low,high,fine medium,6.5,9.1,52
+BAMA5,Batis maritima,medium,low,medium,medium,low,medium,coarse fine medium,4,7.9,17
+BEPE,Beilschmiedia pendula,,,,,medium,,coarse medium,4,7,40
+BEFE,Berberis fendleri,low,low,high,none,low,high,coarse medium,6,8.5,-18
+BETH,Berberis thunbergii,medium,low,low,none,low,none,coarse fine medium,5.5,7.2,-28
+BELY,Berlandiera lyrata,low,low,medium,none,low,high,fine medium,6.5,9.5,-23
+BEER,Berula erecta,high,low,none,high,medium,low,fine medium,4.9,6.9,-33
+BEAL2,Betula alleghaniensis,medium,medium,medium,low,medium,low,coarse fine medium,4,8,-47
+BELE,Betula lenta,medium,low,medium,none,medium,low,coarse medium,3.6,6.8,-26
+BENA,Betula nana,low,medium,medium,low,low,low,coarse fine medium,4.9,6.5,-43
+BENI,Betula nigra,high,low,low,medium,medium,none,coarse fine medium,3,6.5,-31
+BEOC2,Betula occidentalis,high,medium,low,medium,medium,low,coarse fine medium,5.5,7.8,-62
+BEPA,Betula papyrifera,high,low,low,low,medium,low,coarse fine medium,4.2,7.4,-62
+BEPE3,Betula pendula,high,low,low,none,medium,low,coarse fine medium,5,7.5,-33
+BEPO,Betula populifolia,low,medium,medium,none,low,medium,coarse fine medium,3.5,6.5,-35
+BEPU4,Betula pumila,medium,low,low,high,low,low,fine medium,5.1,8.5,-38
+BIAR,Bidens aristosa,high,medium,low,medium,medium,medium,fine medium,5,7,52
+BICE,Bidens cernua,high,medium,low,medium,medium,medium,coarse fine medium,5.1,7,47
+BICO5,Bidens connata,high,medium,low,medium,medium,medium,coarse fine medium,5.2,7.1,47
+BICO,Bidens coronata,high,medium,low,medium,medium,medium,coarse fine medium,5.2,7.1,52
+BIDI,Bidens discoidea,high,medium,low,medium,medium,medium,coarse fine medium,5.1,7.1,52
+BIFR,Bidens frondosa,medium,medium,low,medium,medium,medium,coarse medium,5.2,7.2,47
+BILA,Bidens laevis,high,medium,low,medium,medium,medium,coarse fine medium,5,7,52
+BIMI,Bidens mitis,high,medium,low,medium,medium,medium,fine medium,5,8.6,52
+BITR,Bidens tripartita,high,medium,low,medium,medium,medium,coarse fine medium,5,7.2,47
+BLSP,Blechnum spicant,high,medium,none,medium,high,medium,medium,5.5,7,-8
+BLTR,Blepharoneuron tricholepis,low,medium,medium,low,low,medium,coarse medium,6,8,-23
+BOCY,Boehmeria cylindrica,medium,high,low,medium,medium,low,fine medium,5.1,7,-33
+BOAS,Boltonia asteroides,medium,medium,low,medium,medium,low,coarse medium,5.3,7,-38
+BOFR,Borrichia frutescens,medium,low,low,medium,low,high,coarse fine medium,6.1,7.5,17
+BOBA3,Bothriochloa barbinodis,medium,low,high,none,medium,high,coarse medium,7,8.2,2
+BOBL,Bothriochloa bladhii,medium,low,high,none,high,medium,medium,5,8,-23
+BOPE2,Bothriochloa pertusa,low,low,high,medium,low,medium,coarse fine medium,5,7.5,17
+BOSA,Bothriochloa saccharoides,medium,low,high,none,low,medium,coarse medium,6.5,7.2,-23
+BOLA,Botrychium lanceolatum,medium,high,none,medium,medium,low,fine medium,4.4,6,-33
+BOLU,Botrychium lunaria,medium,medium,low,low,medium,medium,coarse medium,5.8,7.2,-33
+BOVI,Botrychium virginianum,medium,high,low,none,high,low,medium,5.6,6.9,-38
+BOBR,Bouteloua breviseta,low,low,high,none,low,low,medium,5.5,7.9,-3
+BOCU,Bouteloua curtipendula,medium,low,medium,none,medium,medium,coarse fine medium,5.5,8.5,-43
+BOER4,Bouteloua eriopoda,low,low,high,none,medium,medium,coarse medium,7,8.7,-23
+BOGR2,Bouteloua gracilis,medium,low,high,none,low,medium,coarse fine medium,6.6,8.4,-43
+BOHI2,Bouteloua hirsuta,low,low,high,none,low,medium,coarse medium,6,7.2,-38
+BRJU,Brassica juncea,medium,low,low,none,medium,none,fine medium,6,7.2,17
+BRNA,Brassica napus,medium,low,low,none,medium,none,fine medium,6,7.2,17
+BRRA,Brassica rapa,high,medium,low,none,high,high,coarse fine medium,5,8,-13
+BRMA,Briza maxima,medium,low,medium,none,low,medium,fine medium,5.8,7,47
+BRPI4,Bromelia pinguin,low,high,medium,none,medium,medium,coarse fine medium,4.5,6.5,28
+BRAN,Bromus anomalus,low,high,high,none,low,medium,coarse medium,5.4,7.9,-33
+BRAR5,Bromus arvensis,medium,low,low,none,medium,low,fine medium,5.2,7.5,-23
+BRBR5,Bromus briziformis,low,low,medium,none,medium,medium,coarse medium,5.3,7.2,47
+BRCA5,Bromus carinatus,low,low,medium,none,low,medium,coarse medium,5.5,8,17
+BRCA6,Bromus catharticus,high,low,low,none,high,high,coarse medium,5.5,8,7
+BRCI2,Bromus ciliatus,medium,high,low,low,low,medium,coarse fine,5.5,7.5,-3
+BRIN2,Bromus inermis,medium,low,medium,low,high,low,fine medium,5.5,8,-43
+BRKA2,Bromus kalmii,low,high,medium,low,low,medium,coarse medium,5.7,7,-33
+BRMA4,Bromus marginatus,high,low,medium,none,low,medium,coarse medium,5.5,8,-28
+BRRU2,Bromus rubens,low,low,high,none,low,medium,coarse fine medium,6,8.2,22
+BRSI,Bromus sitchensis,low,high,medium,none,medium,low,medium,5.6,7.2,-18
+BRVU,Bromus vulgaris,low,high,high,none,low,medium,coarse medium,5.4,7.9,-23
+BUBU,Bucida buceras,,high,high,low,medium,medium,coarse fine medium,4,8,32
+BUSI,Bursera simaruba,,high,high,low,medium,medium,coarse fine medium,6,7,40
+CACA,Cabomba caroliniana,high,medium,none,high,medium,high,coarse fine medium,5.7,9.2,-23
+CAGI,Caesalpinia gilliesii,low,low,high,none,low,high,coarse medium,7,8.5,27
+CACA27,Cajanus cajan,low,medium,high,low,medium,high,coarse fine medium,5,8.3,31
+CABR,Calamagrostis breweri,high,low,none,medium,medium,low,coarse fine medium,5,7.5,-28
+CACA4,Calamagrostis canadensis,medium,low,low,high,medium,medium,fine medium,4.5,8,-33
+CACO71,Calamagrostis coarctata,medium,low,low,high,medium,medium,fine medium,4,7,-28
+CARU,Calamagrostis rubescens,medium,high,low,high,low,low,fine medium,5.5,8,-28
+CALO,Calamovilfa longifolia,medium,low,high,none,high,high,coarse medium,5.6,8.4,-38
+CAER,Calliandra eriophylla,low,low,high,none,low,high,coarse medium,7,8.5,28
+CAAM2,Callicarpa americana,low,medium,high,none,low,medium,coarse fine medium,4.8,7,-8
+CAIN2,Callirhoe involucrata,medium,low,medium,none,medium,medium,coarse medium,5.5,7.5,-38
+CAHE2,Callitriche hermaphroditica,high,low,none,high,medium,high,coarse fine medium,5.6,7.4,-33
+CAHE3,Callitriche heterophylla,high,low,none,high,medium,medium,fine medium,5.2,6.8,-33
+CAPA52,Callitriche palustris,medium,low,none,high,medium,medium,coarse fine medium,5.2,6.8,-33
+CADE27,Calocedrus decurrens,low,medium,medium,none,medium,low,coarse fine medium,4.6,7.1,-25
+CAMA5,Calochortus macrocarpus,low,low,high,none,low,low,coarse medium,5.7,7,-23
+CAAN22,Calophyllum antillanum,low,medium,medium,none,medium,low,coarse medium,5,7,36
+CAIN4,Calophyllum inophyllum,medium,medium,high,low,medium,none,coarse medium,,,40
+CALE4,Caltha leptosepala,high,low,none,medium,medium,medium,coarse medium,6.6,8.2,-33
+CAPA5,Caltha palustris,high,low,none,high,medium,low,fine medium,4.9,6.8,-38
+CALY2,Calycocarpum lyonii,medium,high,low,low,high,medium,medium,5.8,7,-3
+CAQU2,Camassia quamash,high,high,none,medium,medium,low,coarse fine medium,5.7,7,-28
+CASC5,Camassia scilloides,medium,high,low,low,medium,medium,fine medium,4.2,6.5,-28
+CAAP2,Campanula aparinoides,high,low,low,high,medium,medium,coarse fine medium,6,7.5,-38
+CAAM18,Campanulastrum americanum,medium,high,low,medium,medium,medium,coarse fine medium,5.5,7.5,52
+CARA2,Campsis radicans,low,low,high,none,low,low,coarse medium,4.9,6.8,-13
+CAMO32,Canadanthus modestus,medium,low,medium,none,low,low,medium,5.7,7.5,-38
+CAWI,Canella winterana,,,,,medium,medium,coarse fine,,,40
+CAAM13,Capparis amplissima,,,,,,,,6,8.5,40
+CABA2,Capparis baducca,,,,,,,,,,40
+CACY,Capparis cynophallophora,,medium,medium,none,medium,,coarse medium,,,40
+CAFL2,Capparis flexuosa,,medium,medium,,medium,medium,coarse medium,,,40
+CAHA9,Capparis hastata,,,medium,,,,,6,7.5,40
+CAIN5,Capparis indica,,medium,medium,,medium,medium,coarse medium,,,40
+CASA4,Capparis sandwichiana,,medium,medium,,,,,5,8,40
+CAAR18,Caragana arborescens,medium,medium,high,low,low,high,coarse fine medium,5,8.5,-38
+CABU3,Cardamine bulbosa,medium,high,none,medium,medium,medium,fine medium,5,6.8,-33
+CACO6,Cardamine cordifolia,high,high,none,high,low,low,coarse medium,6,7.5,-28
+CADO,Cardamine douglassii,high,high,none,high,high,high,coarse fine medium,6,7.7,-33
+CAOL,Cardamine oligosperma,medium,high,low,none,high,medium,medium,5.5,7,-23
+CAPE3,Cardamine pensylvanica,medium,high,none,low,medium,medium,coarse fine medium,4.8,6.8,-33
+CAAB5,Carex abscondita,high,high,low,high,medium,medium,fine medium,4.8,6.8,-3
+CAAL5,Carex albolutescens,medium,medium,low,medium,medium,medium,fine medium,4.3,7.8,-38
+CAAM8,Carex amphibola,medium,high,low,medium,high,medium,fine medium,5.9,7,-3
+CAAP3,Carex aperta,high,low,none,none,low,,fine medium,5.5,7,-18
+CAAQ,Carex aquatilis,high,low,low,high,medium,high,fine medium,4,7.5,-38
+CAAT2,Carex atherodes,high,low,low,high,medium,medium,fine medium,4.5,7.2,-38
+CAAT3,Carex athrostachya,high,medium,none,high,low,low,coarse medium,5.8,7.2,-33
+CAAT4,Carex atlantica,high,medium,none,high,medium,low,fine medium,4.5,6,-18
+CAAU3,Carex aurea,high,medium,none,high,low,low,coarse medium,5.5,7.2,-33
+CABA7,Carex baileyi,high,high,none,high,medium,medium,fine medium,4.8,7,-33
+CABE2,Carex bebbii,high,high,none,high,medium,medium,fine medium,4.6,7,-38
+CABE3,Carex bella,high,medium,none,high,low,low,coarse medium,6,7.5,-18
+CABI3,Carex bicknellii,low,high,medium,low,low,low,coarse fine medium,4.5,6.6,-38
+CABI5,Carex bigelowii,medium,medium,low,medium,low,low,coarse medium,4.8,6.4,-43
+CABL,Carex blanda,high,high,low,high,medium,medium,fine medium,4.4,7,-28
+CABU5,Carex bushii,medium,medium,low,medium,medium,high,fine medium,5.8,7.5,-23
+CACA11,Carex canescens,high,medium,none,high,low,low,coarse medium,5.1,7.2,-33
+CACA12,Carex capillaris,medium,high,low,high,low,medium,fine medium,5.8,7.4,-43
+CACE,Carex cephalophora,low,medium,medium,low,low,low,coarse medium,4.8,7,-33
+CACO8,Carex comosa,high,medium,low,high,medium,medium,fine medium,4.6,7.5,-28
+CACR6,Carex crinita,medium,medium,low,high,medium,medium,fine medium,4,7.5,-33
+CACR7,Carex cristatella,high,high,low,high,medium,low,fine medium,4.9,6.8,-33
+CACR8,Carex crus-corvi,medium,medium,medium,low,medium,low,fine medium,3.5,7,-28
+CADE5,Carex debilis,high,high,none,high,low,low,coarse medium,4.6,6.6,-13
+CADE6,Carex decomposita,high,high,none,high,medium,none,coarse medium,4.5,6.6,-13
+CADE9,Carex deweyana,medium,high,medium,low,high,low,medium,5.4,7,-33
+CADI4,Carex diandra,high,medium,none,high,low,low,coarse fine medium,5,7.2,-33
+CADI6,Carex disperma,high,medium,low,high,medium,low,fine medium,4.5,6.5,-38
+CADO2,Carex douglasii,medium,low,medium,medium,low,medium,coarse fine medium,6,8.5,-33
+CAEC,Carex echinata,high,medium,low,high,medium,medium,fine medium,5.6,7.2,-38
+CAEX4,Carex exserta,low,medium,high,high,low,low,coarse fine medium,6,8,-28
+CAFI,Carex filifolia,low,low,medium,none,low,medium,coarse medium,5.2,7.5,-38
+CAFL3,Carex flaccosperma,high,high,low,high,medium,high,fine medium,4.6,7.1,-8
+CAFR3,Carex frankii,high,high,low,high,medium,medium,fine medium,5.9,7.2,-23
+CAGE2,Carex geyeri,low,medium,high,none,low,low,coarse medium,6,7.7,-28
+CAGL5,Carex glaucescens,high,medium,low,high,medium,medium,fine medium,4,8,-13
+CAGR2,Carex gracillima,medium,high,low,medium,medium,low,fine medium,4.7,6.9,-33
+CAGR3,Carex granularis,high,high,low,high,high,high,fine medium,6,7.2,-33
+CAGR5,Carex grayi,high,high,low,high,medium,medium,fine medium,5.7,7.2,-33
+CAHA2,Carex halliana,medium,low,low,medium,low,high,coarse medium,6,7.5,-33
+CAHE7,Carex hendersonii,medium,high,low,low,medium,medium,medium,6,7.5,-8
+CAHY3,Carex hyalinolepis,high,medium,low,high,medium,high,fine medium,5.6,7.9,-28
+CAIN11,Carex interior,high,medium,low,high,medium,medium,fine medium,5.4,7.2,-38
+CAIN12,Carex intumescens,high,high,none,high,high,low,fine medium,4.8,6.9,-33
+CAJO2,Carex joorii,high,high,none,high,medium,low,coarse medium,4.7,7.3,-3
+CALA16,Carex lacustris,high,high,none,high,medium,medium,fine medium,5.6,6.8,-28
+CALE8,Carex lenticularis,high,medium,low,high,low,low,coarse medium,4.7,6.8,-38
+CALE10,Carex leptalea,high,high,none,high,medium,low,fine medium,4.8,6.9,-33
+CALE11,Carex leptonervia,medium,high,low,medium,medium,low,fine medium,5,6.8,-33
+CALI7,Carex limosa,medium,low,none,high,low,medium,coarse medium,4.8,7.5,-33
+CALI,Carex livida,,low,low,medium,high,medium,,5,6.5,-62
+CALU4,Carex lupulina,medium,medium,low,medium,medium,medium,fine medium,6.2,7,-38
+CALU5,Carex lurida,medium,medium,low,medium,medium,medium,coarse fine medium,4.9,6.8,-33
+CALU7,Carex luzulina,high,low,none,high,low,medium,coarse fine medium,5.6,7.6,-33
+CALY3,Carex lyngbyei,,low,low,high,high,,,5,6,-52
+CAMA13,Carex mariposana,low,high,high,low,low,low,coarse medium,6,7.7,-13
+CAME6,Carex mertensii,medium,high,medium,none,low,low,coarse medium,6,7.7,-28
+CAMI7,Carex microptera,high,low,none,high,low,medium,coarse medium,5.6,7.4,-33
+CAMO11,Carex molesta,medium,low,medium,high,low,low,coarse fine medium,4.9,7,-38
+CAMU9,Carex muskingumensis,high,high,none,high,medium,low,fine medium,4.7,6.9,-33
+CANE2,Carex nebrascensis,high,low,none,high,low,medium,coarse fine medium,5.7,7.4,-38
+CANO,Carex normalis,high,high,none,high,high,low,fine medium,4.7,6.7,-33
+CAOB3,Carex obnupta,high,medium,low,none,low,medium,fine medium,5.5,7,-3
+CAPA14,Carex pachystachya,medium,high,high,medium,low,low,fine medium,5.8,7.5,-38
+CAPO4,Carex polymorpha,low,high,medium,low,low,low,coarse medium,4.8,6.8,-33
+CAPR5,Carex praegracilis,medium,medium,low,high,low,medium,coarse fine medium,5.3,6.8,-38
+CAPR12,Carex prasina,medium,high,low,medium,high,low,fine medium,4.8,6.8,-28
+CAPR9,Carex projecta,medium,high,none,high,medium,low,fine medium,4.8,7,-33
+CARA4,Carex ramenskii,,low,low,medium,high,,,4.5,8.5,-52
+CARA6,Carex raynoldsii,medium,high,medium,low,medium,medium,coarse fine medium,5.9,7.4,-33
+CARO5,Carex rossii,medium,medium,high,low,medium,low,coarse medium,5.8,7.7,-33
+CARO6,Carex rostrata,high,high,low,high,medium,medium,fine medium,4.5,7,-38
+CASA10,Carex saxatilis,high,medium,low,high,medium,medium,coarse fine medium,6.1,8,-28
+CASC13,Carex scabrata,high,high,low,high,high,low,fine medium,4.7,6.8,-33
+CASC10,Carex scirpoidea,medium,high,low,medium,medium,low,coarse fine medium,4.5,6.5,-38
+CASC11,Carex scoparia,high,high,none,high,medium,low,fine medium,4.6,6.9,-38
+CASC12,Carex scopulorum,high,medium,low,high,medium,medium,coarse fine medium,6.8,7.5,-38
+CASH2,Carex shortiana,high,medium,none,high,low,low,fine medium,4.7,6.9,-18
+CASI2,Carex simulata,high,medium,low,high,medium,medium,coarse medium,6,7.5,-38
+CASP3,Carex sparganioides,high,high,low,medium,high,low,medium,5,6.8,-33
+CASQ2,Carex squarrosa,medium,high,none,high,medium,low,fine medium,5.6,7.3,-28
+CAST5,Carex stipata,medium,high,low,high,medium,medium,fine medium,4.9,7.9,-38
+CAST6,Carex straminea,high,high,low,high,medium,low,fine medium,4.7,6.9,-28
+CAST8,Carex stricta,medium,high,low,medium,medium,medium,coarse fine medium,3.5,7,-38
+CASU8,Carex subspathacea,,low,none,medium,high,,,4.5,8.5,-52
+CATE3,Carex tenera,medium,high,medium,high,medium,medium,fine medium,4.9,7,-33
+CATO4,Carex torta,medium,high,low,high,low,low,coarse medium,5,7,-33
+CATR7,Carex tribuloides,medium,high,low,high,medium,low,fine medium,4.8,7,-28
+CATR8,Carex trichocarpa,high,medium,none,high,medium,medium,fine medium,5.7,7,-33
+CATR10,Carex trisperma,high,high,none,high,low,low,fine medium,4.5,6.8,-33
+CATY,Carex typhina,high,high,none,high,medium,medium,fine medium,5.7,7,-28
+CAUT,Carex utriculata,high,low,low,high,medium,low,fine medium,5.7,7.7,-43
+CAVE6,Carex vesicaria,high,medium,low,high,medium,medium,coarse fine medium,4.5,7.5,-38
+CAVI5,Carex viridula,high,low,low,high,medium,medium,fine medium,4.5,7.5,-38
+CAVU2,Carex vulpinoidea,medium,medium,low,medium,medium,medium,fine medium,6.8,8.9,-38
+CAPA23,Carica papaya,high,low,low,low,high,medium,fine medium,5,8,32
+CAPA53,Carphephorus paniculatus,low,high,medium,none,medium,low,fine medium,5.8,7,7
+CACA18,Carpinus caroliniana,medium,high,low,low,medium,low,coarse medium,4,7.4,-34
+CAAQ2,Carya aquatica,medium,medium,medium,medium,medium,low,coarse fine medium,4,7.3,-18
+CACO15,Carya cordiformis,medium,low,high,low,medium,high,coarse fine medium,4.8,7.4,-47
+CAGL8,Carya glabra,medium,medium,high,none,medium,high,coarse medium,4.8,7.3,-30
+CAIL2,Carya illinoinensis,high,low,low,none,high,low,coarse fine medium,4.5,7.5,-21
+CALA21,Carya laciniosa,high,high,low,low,high,high,coarse medium,5,6.6,-22
+CAMY,Carya myristiciformis,medium,low,low,low,medium,low,fine medium,4.7,6.5,-10
+CAOV2,Carya ovata,medium,medium,medium,none,medium,medium,coarse fine medium,4,7.3,-40
+CAAR8,Casearia arborea,,,,,medium,medium,coarse medium,,,40
+CATE11,Cassiope tetragona,medium,low,medium,low,low,low,coarse medium,5,7,-43
+CADE12,Castanea dentata,medium,low,medium,none,medium,none,medium,5.5,6.5,-33
+CAMO83,Castanea mollissima,medium,low,low,none,medium,medium,coarse medium,5,7.5,-20
+CAAN7,Castilleja angustifolia,medium,high,medium,low,low,medium,medium,5.6,7.3,-33
+CAAP4,Castilleja applegatei,low,low,high,none,low,medium,fine medium,6.3,7.8,-28
+CACO17,Castilleja coccinea,medium,high,low,low,low,medium,medium,4.9,6.8,-28
+CAHI9,Castilleja hispida,low,low,high,none,low,medium,coarse medium,6,8,-22
+CASE5,Castilleja sessiliflora,low,low,high,none,low,medium,coarse medium,6,7.4,-38
+CACU8,Casuarina cunninghamiana,medium,low,low,medium,low,medium,coarse medium,6.5,7.9,22
+CAEQ,Casuarina equisetifolia,medium,low,low,low,low,medium,coarse medium,6.2,8.8,22
+CAGL11,Casuarina glauca,medium,low,low,high,low,medium,coarse medium,6.5,7.5,17
+CABI8,Catalpa bignonioides,low,medium,medium,none,medium,medium,coarse medium,5.5,7.5,-18
+CASP8,Catalpa speciosa,low,low,medium,none,medium,low,coarse medium,5.5,7,-38
+CAER2,Cathestecum erectum,low,low,high,none,low,medium,coarse medium,5.4,7.5,7
+CATH2,Caulophyllum thalictroides,medium,high,low,low,high,low,medium,4.5,7,-33
+CEAM,Ceanothus americanus,low,high,high,none,low,medium,coarse medium,4.3,6.5,-28
+CECO,Ceanothus cordulatus,low,low,high,none,low,high,coarse medium,7,8.5,-23
+CECU,Ceanothus cuneatus,medium,low,high,none,low,high,coarse fine medium,7.1,8.5,-13
+CEFR,Ceanothus fresnensis,low,high,high,none,low,low,coarse medium,5.8,7,-23
+CEGR,Ceanothus greggii,low,low,high,none,low,high,coarse fine medium,6.2,8.5,-13
+CEIN3,Ceanothus integerrimus,low,low,high,none,low,medium,coarse fine medium,7.1,8.5,-13
+CEME,Ceanothus megacarpus,low,low,high,none,low,high,coarse medium,7,8,24
+CEPA2,Ceanothus papillosus,low,medium,high,none,low,high,coarse medium,7,8,24
+CEPR,Ceanothus prostratus,low,high,high,none,low,medium,coarse medium,7.1,8.5,-23
+CESA,Ceanothus sanguineus,high,medium,medium,low,low,low,coarse medium,6.5,8,-13
+CEVE,Ceanothus velutinus,medium,low,low,none,medium,high,coarse medium,6.5,8.3,-23
+CESC9,Cecropia schreberiana,medium,low,medium,none,low,low,coarse fine medium,5,7,50
+CEOD,Cedrela odorata,medium,low,high,none,medium,high,fine medium,5,7.5,27
+CEDE2,Cedrus deodara,low,high,high,none,low,medium,coarse fine medium,6,7.5,-15
+CEPE2,Ceiba pentandra,,,low,low,medium,,coarse fine medium,,,40
+CEOR7,Celastrus orbiculatus,high,high,medium,none,medium,medium,coarse fine medium,5,7.5,-38
+CESC,Celastrus scandens,high,high,medium,none,medium,medium,coarse fine medium,5,7.5,-38
+CELA,Celtis laevigata,high,high,low,medium,medium,medium,fine medium,4.4,7.7,-21
+CEOC,Celtis occidentalis,low,high,high,medium,medium,medium,coarse fine medium,6,7.8,-47
+CEEX,Centaurium exaltatum,medium,low,low,low,medium,high,coarse medium,6.5,9,52
+CEOC2,Cephalanthus occidentalis,high,high,medium,high,low,medium,coarse fine medium,4.7,8.6,-33
+CEDE4,Ceratophyllum demersum,high,medium,none,high,medium,high,coarse fine medium,6,8.6,-38
+CECA4,Cercis canadensis,low,high,high,none,low,low,fine medium,5,7.9,-28
+CELE3,Cercocarpus ledifolius,low,medium,high,none,low,high,coarse medium,5.5,8.7,-47
+CEMO2,Cercocarpus montanus,low,medium,high,none,low,high,coarse medium,6,8,-41
+CHDO,Chaenactis douglasii,low,medium,medium,none,low,low,coarse medium,5.8,7,-38
+CHJA2,Chaenomeles japonica,medium,medium,high,none,low,medium,coarse fine medium,4.5,8,-43
+CHMI2,Chamaebatiaria millefolium,low,low,high,none,low,high,coarse medium,7,8,-23
+CHFA2,Chamaecrista fasciculata,medium,high,medium,none,medium,,coarse medium,5.5,7.5,-3
+CHLA,Chamaecyparis lawsoniana,medium,high,low,none,low,medium,coarse fine medium,4.2,7.5,-12
+CHTH2,Chamaecyparis thyoides,low,medium,none,high,medium,none,coarse medium,3.5,6.3,-36
+CHCA2,Chamaedaphne calyculata,high,medium,low,low,low,low,coarse fine medium,5,6,-28
+CHLA5,Chasmanthium latifolium,medium,high,medium,medium,low,low,coarse fine medium,5,7,-33
+CHLA6,Chasmanthium laxum,medium,high,medium,medium,low,low,coarse fine medium,4.5,7,-33
+CHSE2,Chasmanthium sessiliflorum,medium,low,high,medium,medium,low,fine medium,5.5,7.2,-3
+CHRU,Chenopodium rubrum,high,low,low,high,medium,low,coarse fine medium,6,8.5,52
+CHLI2,Chilopsis linearis,low,medium,high,low,low,medium,coarse,6.6,10,-23
+CHUM,Chimaphila umbellata,low,high,medium,none,medium,low,coarse medium,5.4,7.4,-38
+CHVI3,Chionanthus virginicus,high,high,medium,low,high,none,coarse medium,4.5,6.5,-30
+CHGA2,Chloris gayana,low,low,medium,none,low,none,fine medium,5,7,-8
+CHDU,Choisya dumosa,low,low,high,none,low,high,coarse medium,6.4,9.5,17
+CHSE11,Chrysolepis sempervirens,low,high,medium,none,low,low,coarse medium,5,7,-8
+CHAR6,Chrysophyllum argenteum,,,,,medium,medium,coarse medium,,,40
+CHVI8,Chrysothamnus viscidiflorus,low,low,high,none,low,high,coarse medium,7,8.5,-23
+CICH,Cibotium chamissoi,medium,medium,low,low,medium,medium,fine,6.5,7.5,40
+CIGL,Cibotium glaucum,medium,medium,low,low,medium,medium,fine,6.5,7.5,40
+CIIN,Cichorium intybus,high,low,medium,low,high,high,coarse fine medium,6,7.5,-43
+CIDO,Cicuta douglasii,high,low,none,high,medium,low,fine medium,4.8,7,-28
+CIAR2,Cinna arundinacea,low,high,low,medium,medium,medium,coarse fine medium,4,8.5,-33
+CILA2,Cinna latifolia,high,medium,low,medium,medium,low,coarse fine medium,4.7,7,-38
+CIAL,Circaea alpina,medium,high,low,none,medium,low,medium,5,6.6,-38
+CIFO,Cirsium foliosum,high,medium,none,medium,medium,low,fine medium,6,7.2,-38
+CIPA3,Citrus ×paradisi,medium,medium,medium,medium,medium,medium,fine medium,4,7.5,31
+CLKE,Cladrastis kentukea,low,medium,medium,none,low,medium,coarse medium,4.8,7.5,-32
+CLGR,Clarkia gracilis,medium,medium,high,none,medium,medium,coarse medium,6.4,8.5,52
+CLPU,Clarkia pulchella,medium,medium,medium,none,medium,medium,coarse,6.2,8.5,47
+CLPE,Claytonia perfoliata,medium,high,none,low,medium,low,coarse medium,6,7,52
+CLLI2,Clematis ligusticifolia,medium,medium,medium,none,medium,low,coarse fine medium,5.6,8.4,-38
+CLVI5,Clematis virginiana,medium,medium,medium,none,medium,low,fine medium,5,6.8,-38
+CLLU2,Cleome lutea,low,low,high,none,low,medium,fine medium,6.2,8.2,47
+CLPL,Cleome platycarpa,medium,low,medium,none,low,high,fine medium,6.5,8.9,52
+CLSE,Cleome serrulata,medium,medium,low,none,medium,medium,coarse medium,6,7.6,52
+CLAL3,Clethra alnifolia,high,medium,low,medium,medium,low,coarse medium,4.5,7,-23
+CLBO3,Clintonia borealis,medium,low,low,low,medium,medium,fine medium,5,6.8,-33
+CODI8,Coccoloba diversifolia,,high,high,medium,medium,medium,coarse fine medium,,,40
+COPU,Coccoloba pubescens,,high,high,low,medium,medium,coarse medium,,,40
+COSW,Coccoloba swartzii,,,,,medium,medium,coarse medium,,,40
+COUV,Coccoloba uvifera,low,medium,high,none,low,medium,coarse fine medium,5,8,17
+CONU,Cocos nucifera,low,low,medium,medium,low,medium,coarse fine medium,4,8,18
+COCY,Coelorachis cylindrica,low,medium,high,none,low,medium,coarse fine medium,4,7,-23
+CORU3,Coelorachis rugosa,medium,medium,low,low,low,none,fine medium,5,7,-8
+COAR2,Coffea arabica,high,high,medium,low,high,medium,coarse medium,4,7.5,17
+COAR9,Cojoba arborea,,,,,medium,medium,coarse,6,8.5,40
+CORA,Coleogyne ramosissima,low,low,high,none,low,low,coarse medium,5.9,8,-18
+COPA3,Collinsia parviflora,medium,high,low,none,medium,low,fine medium,5.6,7,-33
+COEL2,Colubrina elliptica,,,,,medium,,coarse,,,40
+CODI5,Commelina diffusa,medium,high,low,medium,medium,medium,fine medium,5.2,7.2,47
+COVI3,Commelina virginica,medium,high,low,none,high,medium,fine medium,4.7,6.7,-18
+COPE80,Comptonia peregrina,low,medium,high,none,low,low,coarse medium,4,7,-38
+COCO13,Conoclinium coelestinum,medium,high,medium,low,medium,medium,fine medium,5.5,7.5,-13
+COMA7,Convallaria majalis,medium,high,low,none,medium,medium,fine medium,5.5,7.5,-33
+COCA5,Conyza canadensis,medium,low,low,low,medium,low,coarse fine medium,4.8,7.2,52
+COAL,Cordia alliodora,high,low,low,none,low,low,coarse fine medium,4.5,7.5,50
+COSU2,Cordia subcordata,,high,medium,low,,low,,5.5,8,40
+COMA5,Cordylanthus maritimus,medium,low,low,medium,low,high,coarse medium,6.5,9,7
+CORA5,Cordylanthus ramosus,medium,medium,medium,none,low,medium,medium,6,7.8,52
+COFR2,Cordyline fruticosa,medium,medium,medium,low,medium,medium,coarse fine medium,5.5,7.7,35
+COLA5,Coreopsis lanceolata,medium,low,low,none,medium,none,fine medium,6,7,-8
+COTI3,Coreopsis tinctoria,high,medium,low,medium,medium,medium,fine medium,5.2,7.8,52
+COAL2,Cornus alternifolia,medium,high,low,none,medium,low,medium,4.8,7.3,-47
+COAM2,Cornus amomum,high,medium,low,medium,medium,low,coarse fine medium,5,7,-38
+COCA13,Cornus canadensis,high,high,low,none,medium,low,medium,5.5,6.9,-28
+CODR,Cornus drummondii,low,medium,low,low,medium,low,fine medium,4.5,7.5,-28
+COFL2,Cornus florida,low,high,low,none,medium,low,coarse medium,4.8,7.7,-28
+COFO,Cornus foemina,medium,medium,low,medium,medium,low,fine medium,5.8,7.2,-3
+COMA21,Cornus mas,medium,medium,low,none,medium,medium,coarse fine medium,5,7.5,-27
+CONU4,Cornus nuttallii,medium,high,low,low,low,none,fine medium,4.9,7.3,-25
+CORA6,Cornus racemosa,medium,high,medium,low,medium,low,fine medium,4.8,7.4,-47
+CORU,Cornus rugosa,low,high,high,none,medium,low,coarse medium,6.4,7.8,-28
+COCA15,Corydalis caseana,medium,high,low,low,low,low,coarse fine medium,5,7.4,-46
+COFL3,Corydalis flavula,medium,medium,low,low,medium,medium,coarse medium,4.8,6.8,-18
+COAM3,Corylus americana,medium,medium,medium,none,medium,medium,fine medium,5,7,-33
+COCO6,Corylus cornuta,medium,high,medium,none,medium,medium,medium,4.8,7.5,-47
+COAC2,Cotoneaster acutifolius,medium,medium,medium,none,medium,high,coarse fine medium,5.5,7.5,-38
+COAP3,Cotoneaster apiculatus,medium,medium,low,none,medium,medium,medium,5,7.5,-33
+COHO80,Cotoneaster horizontalis,medium,high,medium,none,medium,medium,medium,5.5,7,-28
+CRAE,Crataegus aestivalis,high,low,low,medium,medium,low,medium,4.3,7.3,-8
+CRCR2,Crataegus crus-galli,low,low,high,none,low,high,coarse fine medium,4.5,7.2,-33
+CRDO2,Crataegus douglasii,high,medium,low,medium,low,low,coarse fine medium,4.8,7.5,-47
+CRER,Crataegus erythropoda,low,low,low,low,low,medium,coarse medium,3,8,-50
+CRMA5,Crataegus marshallii,medium,high,low,high,medium,low,fine medium,5.8,7.2,-3
+CRMO3,Crataegus monogyna,medium,low,high,none,medium,medium,coarse fine medium,6,7.2,-23
+CRPH,Crataegus phaenopyrum,medium,low,medium,none,medium,low,fine medium,4.3,7,-33
+CRVI2,Crataegus viridis,high,low,low,medium,medium,medium,fine medium,4.3,7.3,-24
+CRAC2,Crepis acuminata,low,medium,high,none,low,medium,coarse medium,6,7.8,-38
+CRMO4,Crepis modocensis,low,low,medium,none,medium,low,coarse fine medium,5.5,7.4,-28
+CROC,Crepis occidentalis,low,low,medium,none,low,low,coarse fine medium,5.7,7.5,-23
+CRRU3,Crepis runcinata,medium,low,low,medium,medium,high,fine medium,6.5,9.5,-38
+CRCU,Crescentia cujete,,,,,medium,medium,coarse fine,,,40
+CRLI5,Crescentia linearifolia,,low,low,none,medium,low,coarse,6,8.5,40
+CRPO6,Crescentia portoricensis,,medium,low,,medium,,coarse,5,6,40
+CRTR5,Cressa truxillensis,medium,low,low,medium,low,high,fine medium,6.8,9.2,-13
+CRSP2,Crotalaria spectabilis,medium,low,medium,none,medium,high,coarse fine medium,4.9,8,7
+CRJA3,Cryptomeria japonica,medium,low,medium,none,medium,none,fine medium,5.5,7,-8
+CUFO,Cucurbita foetidissima,low,low,high,none,low,high,coarse fine medium,7,8.8,-20
+CUAM,Cupania americana,,,low,low,medium,medium,coarse medium,6,8.5,40
+CYAR,Cyathea arborea,,,,,medium,,coarse medium,4,7,40
+CYOB2,Cydonia oblonga,medium,low,low,none,low,low,coarse medium,5,6.5,-23
+CYDA,Cynodon dactylon,high,low,medium,high,high,medium,coarse fine medium,5,8,-8
+CYAC2,Cyperus acuminatus,high,medium,none,high,medium,low,fine medium,4.9,6.8,-38
+CYBI6,Cyperus bipartitus,medium,low,low,high,medium,medium,coarse fine medium,4.5,6.5,32
+CYCO,Cyperus compressus,medium,low,low,medium,low,medium,coarse medium,5,6.5,37
+CYER2,Cyperus erythrorhizos,medium,low,medium,medium,low,medium,coarse medium,5,6.5,37
+CYES,Cyperus esculentus,low,low,medium,low,medium,medium,coarse fine medium,5,7,42
+CYFL,Cyperus flavescens,medium,low,low,medium,medium,medium,coarse medium,5,7,42
+CYHA,Cyperus haspan,medium,low,low,medium,medium,medium,coarse fine medium,4.5,7.5,7
+CYLA3,Cyperus lancastriensis,low,low,low,low,medium,medium,coarse medium,5,7,7
+CYOD,Cyperus odoratus,medium,low,low,medium,medium,medium,coarse medium,5,8.3,42
+CYPO,Cyperus polystachyos,medium,low,low,medium,low,low,coarse fine medium,4.5,6.5,47
+CYPS,Cyperus pseudovegetus,high,low,none,high,medium,low,coarse fine medium,4.6,6.8,7
+CYST,Cyperus strigosus,medium,low,low,medium,medium,medium,fine medium,6.4,7,-33
+CYRA,Cyrilla racemiflora,,high,low,high,high,low,coarse fine medium,4.9,6.8,-6
+CYSC4,Cytisus scoparius,low,low,high,none,medium,medium,coarse fine medium,5.5,7,-13
+DAEX,Dacryodes excelsa,medium,medium,low,none,low,none,fine,4.5,5.5,50
+DAGL,Dactylis glomerata,medium,high,medium,low,medium,low,medium,5,7.5,-33
+DAFO,Dalea formosa,low,low,high,none,low,medium,coarse medium,5.5,7.5,-13
+DACA12,Damasonium californicum,high,low,none,high,low,medium,fine medium,5.8,7.8,-23
+DACA3,Danthonia californica,medium,low,medium,none,low,medium,fine medium,6,7,17
+DACO,Danthonia compressa,medium,high,medium,none,low,low,coarse fine medium,4.8,7,-33
+DAIN,Danthonia intermedia,low,medium,medium,none,low,medium,coarse,6,7.8,-33
+DAUN,Danthonia unispicata,low,low,high,none,low,medium,coarse medium,6,8,-26
+DAWH2,Dasylirion wheeleri,low,low,high,none,low,medium,coarse medium,6.6,9,27
+DEVE,Decodon verticillatus,high,medium,none,high,medium,medium,coarse fine medium,4.9,8.6,-23
+DERE,Delonix regia,medium,medium,medium,low,low,medium,coarse fine medium,4,7,31
+DEAN,Delphinium andersonii,low,high,high,none,low,medium,coarse,6,8,-18
+DEGL3,Delphinium glaucum,high,high,none,medium,high,medium,coarse fine medium,5.6,7,-28
+DEDA,Deschampsia danthonioides,medium,medium,medium,low,low,medium,coarse fine medium,5.8,7.2,52
+DEEL,Deschampsia elongata,low,low,medium,medium,low,medium,coarse fine medium,6,7.8,-38
+DEFL,Deschampsia flexuosa,medium,high,medium,none,low,medium,coarse medium,4.8,6.8,-38
+DEIL,Desmanthus illinoensis,medium,low,medium,none,medium,medium,coarse fine medium,5,8,-18
+DEVI3,Desmanthus virgatus,low,high,high,low,medium,medium,coarse fine medium,5,8,17
+DEHE9,Desmodium heterophyllum,medium,high,none,low,medium,high,coarse,5,7,12
+DEIN3,Desmodium incanum,medium,low,high,none,low,medium,coarse fine,5,7,6
+DEPA6,Desmodium paniculatum,low,medium,medium,none,low,none,fine medium,6,7,-13
+DEPE80,Desmodium perplexum,medium,medium,low,medium,low,low,coarse fine medium,5.6,7,-33
+DETO,Desmodium tortuosum,low,low,high,none,low,low,coarse fine medium,5,7.2,17
+DETR4,Desmodium triflorum,,medium,high,none,medium,,coarse,5,6,16
+DIFO,Dicentra formosa,low,high,none,low,medium,none,coarse fine medium,5.5,6,-23
+DIAC,Dichanthelium aciculare,low,medium,high,none,low,low,coarse medium,4,6.5,2
+DICL,Dichanthelium clandestinum,low,low,high,low,low,low,coarse fine medium,4,7.5,-33
+DICO2,Dichanthelium commutatum,low,medium,medium,none,low,medium,coarse medium,4,6.5,-28
+DILA8,Dichanthelium latifolium,low,medium,medium,none,low,medium,coarse medium,4,6.5,-43
+DIOV,Dichanthelium ovale,low,high,high,none,low,medium,coarse medium,4,6.5,-13
+DISC2,Dichanthelium scabriusculum,medium,medium,low,none,low,medium,coarse fine medium,4,7,-3
+DISC3,Dichanthelium scoparium,medium,high,low,none,medium,high,coarse medium,4.5,7.5,-38
+DIAR5,Dichanthium aristatum,medium,low,low,none,high,low,coarse fine medium,5.5,7,22
+DILO,Diervilla lonicera,low,medium,high,none,medium,medium,coarse medium,4.8,7,-23
+DIPU,Digitalis purpurea,medium,low,low,none,medium,none,fine medium,5.5,7,-13
+DICA8,Digitaria californica,low,low,high,none,high,medium,coarse medium,7.5,8.3,-13
+DIER,Digitaria eriantha,low,low,medium,none,low,none,coarse fine medium,5,7,17
+DIVI5,Diospyros virginiana,medium,high,medium,none,medium,none,coarse fine medium,4.7,7.5,-21
+DISP,Distichlis spicata,medium,low,medium,high,medium,high,fine medium,6.4,10,-35
+DOME,Dodecatheon meadia,medium,high,low,none,medium,high,coarse medium,4.5,7.5,-38
+DOPU,Dodecatheon pulchellum,medium,medium,low,high,medium,low,coarse medium,6,7.8,-33
+DOVI,Dodonaea viscosa,low,medium,high,none,medium,medium,coarse fine medium,6.5,9.2,18
+DOLA,Douglasia laevigata,medium,medium,low,medium,low,low,coarse medium,6,7.8,-13
+DOBI,Downingia bicornuta,medium,low,low,medium,medium,medium,fine medium,6,8.2,47
+DOLA2,Downingia laeta,high,low,low,high,low,medium,fine medium,6.4,7.9,52
+DRFR2,Dracaena fragrans,,high,low,,medium,,,,,40
+DRAM,Dracopis amplexicaulis,high,low,high,low,low,medium,coarse fine medium,6,7.5,32
+DRDR,Dryas drummondii,medium,high,low,none,medium,medium,coarse medium,6,7.5,-43
+DROC,Dryas octopetala,low,medium,medium,low,medium,high,coarse,6,9,-62
+DRCR4,Dryopteris cristata,high,high,low,high,low,high,fine medium,3.5,6.5,-33
+DUAR3,Dulichium arundinaceum,high,medium,low,medium,medium,medium,coarse fine medium,4.7,7.5,-38
+ECPA,Echinacea pallida,medium,low,medium,none,low,low,coarse fine medium,6.5,7.2,-33
+ECPU,Echinacea purpurea,medium,low,low,none,low,low,coarse fine medium,6.5,7.2,-33
+ECCO2,Echinochloa colona,medium,low,low,low,medium,medium,coarse fine medium,4,8.5,37
+ECFR,Echinochloa frumentacea,medium,low,low,high,medium,medium,fine medium,4.7,7.4,37
+ECWA,Echinochloa walteri,high,low,low,high,low,medium,fine,3.8,9.4,32
+ECPR,Eclipta prostrata,medium,medium,low,high,low,low,coarse fine medium,5.2,7.9,32
+EHCA,Ehrharta calycina,medium,low,low,none,medium,low,fine medium,6,7,17
+ELAN,Elaeagnus angustifolia,high,low,high,low,medium,high,coarse medium,6,9.5,-38
+ELCO,Elaeagnus commutata,low,low,high,none,low,high,coarse medium,5,7.9,-38
+ELUM,Elaeagnus umbellata,medium,low,high,none,low,medium,coarse fine medium,5,7.5,-23
+ELAC,Eleocharis acicularis,medium,low,low,medium,medium,low,fine medium,4.5,7,-23
+ELCE,Eleocharis cellulosa,high,low,none,high,medium,high,coarse fine medium,5.7,8.8,12
+ELCO2,Eleocharis compressa,high,low,none,medium,medium,high,coarse medium,5.4,7,-33
+ELEQ,Eleocharis equisetoides,high,low,none,high,low,low,coarse fine medium,5,7,-33
+ELOB2,Eleocharis obtusa,medium,low,low,medium,medium,medium,coarse fine medium,4.1,8.7,37
+ELOV,Eleocharis ovata,medium,low,none,high,low,low,coarse fine medium,4.6,6.8,47
+ELPA3,Eleocharis palustris,high,low,low,high,medium,medium,coarse fine,4,8,-38
+ELPA5,Eleocharis parvula,medium,low,none,high,low,none,coarse fine medium,6,8,-38
+ELQU,Eleocharis quadrangulata,high,low,none,high,low,low,coarse fine medium,5.8,7.2,-28
+ELRO2,Eleocharis rostellata,high,low,none,medium,low,medium,coarse fine medium,6,8,-28
+ELTE,Eleocharis tenuis,low,low,low,medium,medium,low,coarse fine medium,6.2,7,-23
+ELCA3,Elephantopus carolinianus,medium,low,medium,none,medium,medium,coarse fine medium,5,7.2,-13
+ELPY,Elliottia pyroliflora,,,low,low,,,coarse medium,5,6,-22
+ELCA7,Elodea canadensis,high,low,none,high,medium,high,fine,4.8,7.8,-33
+ELCA4,Elymus canadensis,medium,high,medium,low,medium,high,coarse fine medium,5,7.9,-43
+ELEL5,Elymus elymoides,low,low,high,none,low,high,fine medium,6,8.4,-43
+ELGL,Elymus glaucus,low,high,high,high,low,high,coarse fine medium,5.8,8.5,-38
+ELRE4,Elymus repens,medium,low,low,low,medium,low,coarse fine medium,5.2,7.8,-43
+ELRI,Elymus riparius,high,high,low,medium,medium,medium,coarse fine medium,4.5,7.2,-33
+ELSI,Elymus sibiricus,low,low,high,none,low,low,coarse medium,5,7.2,-33
+ELVI3,Elymus virginicus,medium,high,medium,medium,medium,medium,coarse fine medium,5,7,-28
+EMNI,Empetrum nigrum,low,low,medium,low,medium,medium,fine medium,4.3,7.8,-43
+ENFA,Encelia farinosa,low,low,high,none,low,high,coarse fine medium,7,8.5,27
+EPNE,Ephedra nevadensis,low,low,none,none,low,high,coarse medium,7,8.5,-13
+EPTO,Ephedra torreyana,low,low,high,none,low,medium,coarse medium,6.5,9.5,-28
+EPTR,Ephedra trifurca,low,low,none,none,low,high,coarse medium,7.5,9.5,-13
+EPVI,Ephedra viridis,low,medium,high,none,medium,high,coarse medium,7,8,-18
+EPCO,Epilobium coloratum,high,medium,low,high,medium,medium,fine medium,4.5,7.5,-33
+EPGL,Epilobium glaberrimum,medium,high,low,none,low,medium,fine medium,6.1,7.5,-8
+EPLE2,Epilobium leptophyllum,high,medium,low,high,low,low,fine medium,4,6.5,-33
+EQAR,Equisetum arvense,high,medium,none,medium,low,medium,coarse fine medium,4,7,-43
+EQFL,Equisetum fluviatile,high,low,none,high,medium,medium,coarse fine medium,4.5,6,-33
+EQLA,Equisetum laevigatum,low,low,none,high,low,low,fine medium,4.5,6.5,-38
+EQSY,Equisetum sylvaticum,low,high,high,medium,low,medium,coarse fine medium,4,6.5,-43
+ERCU2,Eragrostis curvula,medium,low,high,low,medium,high,coarse medium,4.5,8.5,-8
+ERHY,Eragrostis hypnoides,high,low,none,medium,medium,medium,coarse fine medium,4.5,8.5,-38
+ERIN,Eragrostis intermedia,low,low,high,none,medium,low,coarse medium,5.7,7.8,-23
+ERLE,Eragrostis lehmanniana,low,low,medium,none,medium,medium,coarse medium,5,8.5,8
+ERSP,Eragrostis spectabilis,low,low,high,none,low,low,coarse medium,4,7.5,-43
+ERSU,Eragrostis superba,medium,low,high,low,low,high,coarse medium,4.5,8,12
+ERTR3,Eragrostis trichodes,medium,low,high,low,low,high,coarse,6,8.5,-23
+ERVA,Eragrostis variabilis,,low,medium,low,medium,none,coarse fine medium,5,6,40
+EROP,Eremochloa ophiuroides,medium,medium,medium,low,high,medium,coarse medium,5,7.5,12
+ERPI7,Ericameria pinifolia,medium,low,high,none,low,medium,coarse medium,6.5,8.5,29
+ERCO4,Erigeron compositus,low,low,high,none,low,high,coarse fine medium,6.1,8.1,-33
+EREA,Erigeron eatonii,low,low,high,none,medium,medium,coarse fine medium,6.5,8.8,-18
+ERFI2,Erigeron filifolius,low,low,high,low,low,high,coarse medium,6,7.5,-12
+ERLI,Erigeron linearis,low,low,high,none,medium,medium,coarse medium,6.5,8.8,-23
+ERPE3,Erigeron peregrinus,high,medium,low,medium,medium,medium,coarse medium,6.4,7.5,-38
+ERPE5,Erigeron petrophilus,low,high,medium,none,low,medium,coarse medium,6.4,8.5,7
+ERPH,Erigeron philadelphicus,medium,medium,low,low,high,medium,fine medium,4.8,7.8,-28
+ERST3,Erigeron strigosus,medium,low,medium,none,medium,medium,coarse fine medium,4.8,7.2,-28
+ERDE5,Eriocaulon decangulare,medium,low,medium,medium,medium,low,coarse medium,4,7.6,-8
+ERPO3,Eriochloa polystachya,,low,medium,medium,medium,,,5,6.5,18
+ERCA6,Eriodictyon californicum,low,low,high,none,low,low,coarse fine medium,7,8,-3
+ERCA17,Eriogonum capistratum,low,low,high,none,low,medium,medium,6.5,8.3,-28
+EREL5,Eriogonum elatum,low,low,high,none,low,medium,coarse medium,6,8.5,-28
+ERFA2,Eriogonum fasciculatum,low,low,high,none,low,high,coarse medium,7.5,8.5,7
+ERMA4,Eriogonum marifolium,low,low,high,none,low,low,coarse,6,7.5,-18
+ERMI4,Eriogonum microthecum,low,low,high,none,low,medium,coarse medium,5.8,8.5,-38
+ERNI2,Eriogonum niveum,low,medium,high,low,low,high,coarse medium,6.5,8,-23
+ERSP7,Eriogonum sphaerocephalum,low,low,high,none,low,medium,coarse medium,6,8.6,-23
+ERST4,Eriogonum strictum,low,low,high,none,low,medium,coarse medium,6,8.6,-23
+ERTH4,Eriogonum thymoides,low,low,high,none,low,medium,coarse medium,6,8.6,-23
+ERUM,Eriogonum umbellatum,low,low,high,none,low,high,coarse medium,6.5,9,7
+ERWR,Eriogonum wrightii,low,medium,high,none,low,none,coarse medium,6,8,-13
+ERAN6,Eriophorum angustifolium,high,low,none,high,medium,low,coarse fine medium,4,6.5,-43
+ERGR8,Eriophorum gracile,high,low,none,high,medium,low,coarse fine medium,4,6.5,-43
+ERVI8,Eriophorum virginicum,medium,low,low,medium,low,low,coarse fine medium,3.8,6.5,-33
+ERBO,Erodium botrys,medium,low,high,none,medium,high,fine medium,5.6,7.6,17
+ERSA11,Erythrina sandwicensis,medium,medium,high,none,medium,medium,coarse fine medium,5.5,7,50
+ESCA2,Eschscholzia californica,low,medium,medium,medium,low,medium,fine medium,5.8,7.5,7
+EUCA2,Eucalyptus camaldulensis,high,medium,medium,medium,low,medium,coarse fine medium,5,8.5,17
+EUGL,Eucalyptus globulus,high,low,low,none,medium,low,coarse fine medium,5,6.8,17
+EUGR12,Eucalyptus grandis,medium,low,low,medium,medium,none,coarse fine medium,4,6,28
+EURO2,Eucalyptus robusta,medium,low,low,medium,medium,none,coarse fine medium,4.5,6.5,16
+EUSA,Eucalyptus saligna,medium,low,medium,none,low,none,coarse medium,4,6,21
+EUBR13,Eucephalus brickellioides,low,low,high,none,low,high,coarse medium,6,7.5,7
+EUEN,Eucephalus engelmannii,medium,high,low,low,medium,low,fine medium,5.9,7.3,-33
+EURH,Eugenia rhombea,,high,high,low,,,coarse medium,5.5,8,40
+EUGL19,Eurybia glauca,medium,low,medium,none,low,medium,coarse medium,5.9,8,-43
+EUIN9,Eurybia integrifolia,low,low,high,none,low,high,coarse medium,6,7.5,-23
+EUMA27,Eurybia macrophylla,medium,high,low,low,medium,medium,fine medium,4.9,6.9,-28
+EUOC4,Euthamia occidentalis,medium,low,medium,low,medium,medium,coarse fine medium,4.5,7,-28
+FAES2,Fagopyrum esculentum,,medium,low,,medium,,coarse medium,6,8.5,40
+FATA,Fagopyrum tataricum,low,low,high,none,low,low,coarse medium,4.6,6.5,42
+FAGR,Fagus grandifolia,medium,high,high,low,low,low,coarse medium,4.1,7.2,-44
+FAPA,Fallugia paradoxa,low,low,high,none,low,high,coarse medium,7,8,-23
+FERU,Fendlera rupicola,low,low,high,none,low,high,coarse,7,8.5,-13
+FEWI,Ferocactus wislizeni,low,low,high,none,low,high,coarse medium,7,8.5,-23
+FEAR2,Festuca arizonica,low,low,medium,none,low,high,fine,6.5,7.5,-23
+FECA,Festuca californica,medium,low,high,none,low,medium,fine medium,6.1,7.5,7
+FECA4,Festuca campestris,low,medium,low,none,medium,low,coarse medium,6,8,-38
+FEHE2,Festuca heteromalla,low,high,high,none,low,high,fine medium,5,8,-43
+FEID,Festuca idahoensis,medium,medium,low,low,low,high,coarse fine medium,5.6,8.4,-38
+FEOC,Festuca occidentalis,low,high,high,none,low,low,coarse medium,6,7.5,-43
+FEOV,Festuca ovina,low,medium,high,none,medium,none,coarse medium,5.5,7.5,-43
+FERU2,Festuca rubra,medium,high,medium,none,high,high,fine medium,5,7.5,-43
+FESU,Festuca subulata,high,high,low,low,medium,medium,coarse fine medium,5.8,7.4,-38
+FESU3,Festuca subverticillata,medium,medium,low,none,low,low,coarse medium,5.5,7.2,-43
+FETH,Festuca thurberi,low,low,medium,medium,medium,low,fine medium,6,8,-33
+FEVI,Festuca viridula,medium,medium,low,medium,medium,low,coarse medium,6,7.3,-33
+FLCE,Flourensia cernua,low,low,high,none,low,high,coarse fine medium,7,8.5,-23
+FOAC,Forestiera acuminata,high,high,low,high,medium,medium,fine medium,6,8,-18
+FOSU,Forsythia suspensa,medium,low,low,none,medium,medium,medium,5,7.5,-43
+FOGA,Fothergilla gardenii,high,medium,none,high,low,none,fine medium,5,6,-8
+FOSP2,Fouquieria splendens,low,low,high,none,low,high,coarse,7,8.5,-3
+FRCH,Fragaria chiloensis,medium,medium,medium,none,low,medium,coarse medium,5.8,7.8,-33
+FRCA13,Frangula caroliniana,,high,low,low,,medium,coarse fine medium,6,7.5,-27
+FRPU7,Frangula purshiana,medium,high,medium,none,low,low,coarse medium,5.9,7.9,-3
+FRAL,Franklinia alatamaha,high,medium,low,none,medium,low,coarse medium,5.5,7,-3
+FRAM2,Fraxinus americana,high,low,low,low,high,medium,coarse medium,4.7,7.5,-34
+FRAN2,Fraxinus anomala,medium,low,medium,none,low,medium,coarse medium,6.5,9,-23
+FRCA3,Fraxinus caroliniana,high,high,low,high,medium,low,coarse medium,3.5,6,2
+FRLA,Fraxinus latifolia,medium,medium,low,high,medium,low,coarse fine medium,4.8,7,-8
+FRNI,Fraxinus nigra,high,low,low,medium,medium,,coarse medium,4.4,8.2,-47
+FRPE,Fraxinus pennsylvanica,medium,high,medium,medium,medium,high,coarse fine medium,4.7,8.1,-47
+FRPR,Fraxinus profunda,high,medium,low,medium,medium,none,fine medium,4.5,7.3,-24
+FRVE2,Fraxinus velutina,low,low,medium,low,low,none,fine,5.8,7.5,-13
+FRCA6,Fremontodendron californicum,low,low,high,none,low,low,coarse medium,7,7.5,23
+FRPU2,Fritillaria pudica,medium,medium,medium,none,low,medium,coarse fine medium,6.5,9,47
+FUTU,Furcraea tuberosa,,,medium,,,,coarse medium,5.1,8.4,40
+GAAR,Gaillardia aristata,medium,low,medium,none,low,medium,coarse medium,5.5,7.9,-33
+GAPU,Gaillardia pulchella,medium,low,high,none,medium,high,coarse fine medium,7,8.5,32
+GAAP2,Galium aparine,high,high,none,low,high,medium,fine medium,5.4,7.2,52
+GAAS2,Galium asprellum,medium,high,medium,low,medium,medium,coarse fine medium,5,7,-33
+GABO2,Galium boreale,medium,medium,medium,none,medium,high,coarse medium,5,7.2,-33
+GAOB,Galium obtusum,high,high,none,high,high,medium,coarse fine medium,4.6,7,-33
+GAOR,Galium oreganum,low,high,none,medium,medium,none,fine medium,6,7.5,-13
+GATI,Galium tinctorium,high,high,none,high,medium,medium,coarse fine medium,4.6,7,-33
+GATR2,Galium trifidum,high,medium,none,high,medium,medium,coarse fine medium,4.6,8,-38
+GAWR3,Garrya wrightii,low,low,high,none,low,medium,coarse medium,6.5,8.8,12
+GAHI2,Gaultheria hispidula,medium,high,medium,medium,medium,low,coarse fine medium,4,6.5,-28
+GAPR2,Gaultheria procumbens,low,high,high,none,low,low,coarse medium,4,6.5,-33
+GASH,Gaultheria shallon,high,high,low,low,medium,none,coarse fine medium,5.5,7,7
+GABA,Gaylussacia baccata,low,high,medium,low,low,low,coarse fine medium,4.5,6.5,-33
+GADU,Gaylussacia dumosa,low,high,medium,low,low,low,coarse fine medium,4.3,6.5,-23
+GAFR2,Gaylussacia frondosa,low,high,high,none,low,none,coarse,3.8,5.5,-23
+GEAN,Gentiana andrewsii,medium,medium,medium,low,high,low,medium,5.8,7.2,-38
+GECA,Gentiana calycosa,medium,high,none,medium,medium,low,fine medium,5.6,7.5,7
+GECL,Gentiana clausa,medium,medium,medium,low,high,low,medium,5.8,7.2,-38
+GEER2,Geranium erianthum,,low,none,none,medium,,,4,7.5,-20
+GEOR2,Geranium oreganum,high,high,none,medium,low,low,fine medium,7,8,7
+GERI,Geranium richardsonii,high,medium,low,low,high,medium,fine medium,6.1,7.6,-38
+GEVI2,Geranium viscosissimum,low,high,none,none,low,low,medium,7,8,-13
+GECA7,Geum canadense,medium,high,low,none,medium,medium,coarse fine medium,4.5,7.5,-33
+GELA,Geum laciniatum,medium,medium,low,low,medium,medium,coarse fine medium,5,7,-23
+GEMA4,Geum macrophyllum,medium,high,low,low,medium,medium,coarse fine medium,5,7,-33
+GERI2,Geum rivale,high,low,low,medium,high,medium,coarse fine medium,4.8,7,-33
+GETR,Geum triflorum,medium,medium,high,none,medium,high,medium,6,7.5,-38
+GEVE,Geum vernum,medium,high,low,low,high,medium,coarse fine medium,4.8,7,-18
+GLMA,Glaux maritima,high,low,none,high,low,high,coarse fine medium,6.5,8.8,-33
+GLAQ,Gleditsia aquatica,,medium,none,low,,low,coarse fine medium,6,8,27
+GLTR,Gleditsia triacanthos,medium,low,high,none,medium,medium,fine medium,4.8,8,-36
+GLSE2,Gliricidia sepium,medium,low,medium,none,low,medium,coarse fine medium,5,7,17
+GLBO,Glyceria borealis,high,low,low,high,medium,medium,coarse fine medium,5,8.5,-33
+GLCA,Glyceria canadensis,medium,low,low,medium,medium,medium,coarse fine medium,5,8.5,-33
+GLME2,Glyceria melicaria,medium,low,low,medium,medium,medium,fine medium,4.5,8,-33
+GLOB,Glyceria obtusa,high,high,low,high,medium,medium,fine medium,4,7,-8
+GLST,Glyceria striata,medium,high,low,high,medium,medium,fine medium,4,8,-35
+GLMA4,Glycine max,medium,low,medium,low,low,low,coarse fine medium,5.5,7.8,-28
+GLLE3,Glycyrrhiza lepidota,high,medium,none,high,medium,medium,fine medium,5.5,8,-38
+GOLA,Gordonia lasianthus,high,high,low,high,medium,none,coarse medium,4.5,6.3,-4
+GOTO,Gossypium tomentosum,medium,medium,high,none,medium,medium,coarse fine medium,6,7,50
+GRSP,Grayia spinosa,low,low,high,none,low,high,coarse fine medium,6.5,9,-33
+GRRO,Grevillea robusta,medium,low,medium,none,medium,none,coarse fine medium,5.3,7,17
+GUOF,Guaiacum officinale,,low,,low,medium,medium,coarse medium,6,8,40
+GUSA,Guaiacum sanctum,,,medium,low,medium,medium,coarse fine,6,8.5,36
+GUGU,Guarea guidonia,,,,,medium,,coarse,6,8,40
+GUSA2,Gutierrezia sarothrae,medium,low,high,none,low,medium,coarse fine medium,6,8,-38
+GYDI,Gymnocladus dioicus,medium,low,medium,none,low,,coarse fine medium,6,8,-32
+GYSA,Gynerium sagittatum,high,medium,medium,high,medium,,,6,8.5,40
+HACA3,Halesia carolina,medium,high,low,medium,medium,low,coarse medium,4.7,7,-10
+HADI3,Halesia diptera,,medium,low,medium,low,low,fine medium,6,8,10
+HAVI4,Hamamelis virginiana,medium,medium,low,low,medium,low,fine medium,4.5,6.2,-28
+HEHE,Hedera helix,medium,high,low,none,medium,medium,coarse fine medium,5.2,7.8,-23
+HEAL,Hedysarum alpinum,medium,low,low,low,low,low,coarse medium,6,8,-62
+HEBO,Hedysarum boreale,medium,low,high,none,low,low,coarse fine medium,5.2,8,-38
+HESU,Hedysarum sulphurescens,low,medium,high,none,low,medium,medium,6,7.5,-33
+HEAU,Helenium autumnale,medium,low,low,low,low,high,coarse fine medium,4,7.5,-43
+HEFL,Helenium flexuosum,low,low,medium,none,medium,low,coarse fine medium,4.5,7.5,-28
+HEUN,Helianthella uniflora,low,medium,high,none,low,high,coarse,7,8,-23
+HEAN2,Helianthus angustifolius,medium,medium,medium,none,low,medium,coarse medium,4,7,-28
+HEAN3,Helianthus annuus,medium,low,medium,low,low,medium,coarse fine medium,5.5,7.8,52
+HEDE4,Helianthus debilis,medium,low,medium,low,medium,high,coarse medium,5.2,7.2,22
+HEGR4,Helianthus grosseserratus,medium,low,medium,none,medium,medium,coarse fine medium,5.8,7.3,-43
+HENU,Helianthus nuttallii,medium,low,low,medium,medium,low,fine medium,5.9,7.5,-38
+HETU,Helianthus tuberosus,low,medium,high,none,medium,medium,coarse medium,4,7,-43
+HECU3,Heliotropium curassavicum,medium,low,medium,low,low,none,fine medium,6.5,8.5,-28
+HEMA80,Heracleum maximum,high,low,low,medium,medium,medium,coarse fine medium,5.4,7.3,-38
+HEMA3,Hesperis matronalis,medium,medium,medium,none,medium,low,medium,5,7,-23
+HESP11,Hesperostipa spartea,medium,low,medium,none,medium,medium,medium,5,7.5,-38
+HECO10,Heteropogon contortus,low,low,high,none,low,none,coarse medium,6,8,7
+HEVI4,Heterotheca villosa,low,low,medium,none,low,medium,coarse medium,6,7.5,-33
+HECY2,Heuchera cylindrica,low,medium,high,none,low,low,coarse,7,8,-13
+HESA3,Heuchera sanguinea,medium,medium,low,none,medium,medium,coarse medium,5.2,8,-23
+HIAC,Hibiscus aculeatus,medium,low,medium,high,medium,high,fine medium,6,8.5,15
+HILA2,Hibiscus laevis,high,medium,low,high,medium,low,fine medium,5.5,7.2,-13
+HIMO,Hibiscus moscheutos,high,low,none,high,medium,medium,fine medium,4,7.5,-13
+HIAL2,Hieracium albiflorum,low,medium,high,none,medium,medium,medium,6.5,7.8,-33
+HISC2,Hieracium scouleri,medium,low,high,none,low,low,medium,6.5,7.8,-33
+HIOD,Hierochloe odorata,high,medium,low,medium,medium,medium,coarse medium,5.7,7.4,-38
+HIBE,Hilaria belangeri,low,low,high,none,low,none,coarse fine medium,6,8,12
+HIVU2,Hippuris vulgaris,high,low,none,high,medium,low,coarse fine medium,4.8,7,-38
+HOLA,Holcus lanatus,low,medium,medium,none,low,low,coarse medium,4,7,-23
+HODI,Holodiscus discolor,high,low,low,medium,low,low,coarse fine medium,6.5,7.5,7
+HODU,Holodiscus dumosus,low,low,high,none,low,high,coarse medium,7,8,-23
+HOBR2,Hordeum brachyantherum,medium,low,medium,high,low,medium,coarse fine medium,6,8.5,-43
+HOPU,Hordeum pusillum,medium,low,low,medium,low,medium,fine medium,6.2,8,32
+HOVU,Hordeum vulgare,medium,low,medium,low,medium,medium,medium,5,8.5,-43
+HUTO,Hudsonia tomentosa,low,low,high,none,low,high,coarse,5.5,6.9,-13
+HUCR,Hura crepitans,,high,low,,medium,,coarse fine medium,6,8,32
+HYQU3,Hydrangea quercifolia,medium,low,medium,none,medium,medium,coarse fine medium,4.6,7.5,-3
+HYQU,Hydrolea quadrivalvis,high,low,medium,high,medium,medium,coarse fine medium,5.7,8.3,12
+HYCA4,Hydrophyllum capitatum,high,high,low,medium,medium,medium,fine medium,6.4,7.8,-28
+HYOC,Hydrophyllum occidentale,medium,high,medium,medium,low,low,medium,6.2,7.5,-18
+HYCO,Hymenaea courbaril,,high,low,low,medium,medium,coarse,5.5,7.5,40
+HYLI,Hymenocallis liriosme,medium,low,low,medium,medium,medium,fine medium,5.5,9,3
+HYMO,Hymenoclea monogyra,,,high,medium,,,coarse medium,6.1,7.9,27
+HYAN2,Hypericum anagalloides,high,medium,none,medium,medium,medium,fine medium,6,8,47
+HYAS80,Hypericum ascyron,medium,low,low,medium,medium,low,fine medium,5.7,7.1,-23
+HYBO2,Hypericum boreale,high,medium,none,high,medium,low,coarse medium,4.4,6,-33
+HYCA10,Hypericum calycinum,medium,high,medium,none,medium,low,coarse fine medium,5.5,7.5,-43
+HYCI,Hypericum cistifolium,medium,low,medium,none,low,low,coarse medium,4.6,7,-33
+HYCR3,Hypericum crux-andreae,medium,medium,medium,low,low,low,coarse medium,4.6,7,-8
+HYDE,Hypericum densiflorum,medium,high,low,medium,low,low,coarse fine medium,4,7.5,7
+HYDE2,Hypericum denticulatum,medium,medium,medium,medium,low,low,coarse fine medium,4.8,6.4,2
+HYFA,Hypericum fasciculatum,,low,high,low,,,coarse,5,5,4
+HYGA,Hypericum galioides,high,low,none,low,medium,low,medium,4.6,7.2,-3
+HYGE,Hypericum gentianoides,low,medium,medium,none,low,low,coarse medium,4.6,7,47
+HYMU,Hypericum mutilum,medium,medium,none,medium,medium,low,fine medium,4.6,7.2,-23
+HYPR,Hypericum prolificum,high,medium,low,medium,medium,low,coarse fine medium,4.6,7.2,-28
+HYPU,Hypericum punctatum,medium,high,low,medium,medium,low,coarse fine medium,4.6,7,-33
+HYHI2,Hypoxis hirsuta,medium,medium,medium,medium,medium,medium,fine medium,5.2,7.3,-33
+ILAM2,Ilex amelanchier,medium,high,medium,low,low,low,coarse medium,3.5,6.5,12
+ILCA,Ilex cassine,high,high,low,high,low,low,coarse fine medium,3.5,6.5,12
+ILCO,Ilex coriacea,high,high,low,high,medium,none,fine medium,5.5,6.7,7
+ILCO80,Ilex cornuta,medium,low,medium,none,medium,none,coarse medium,4.5,5.5,-23
+ILCR2,Ilex crenata,medium,high,medium,none,medium,none,coarse medium,4.5,5.5,-13
+ILDE,Ilex decidua,medium,high,medium,medium,low,low,coarse fine medium,3.5,6.5,-18
+ILGL,Ilex glabra,high,low,low,high,medium,medium,coarse fine medium,4.5,7,-13
+ILOP,Ilex opaca,medium,high,medium,low,medium,low,coarse medium,4.5,7,-20
+ILVE,Ilex verticillata,high,medium,low,low,medium,low,fine medium,4.5,7.5,-28
+ILVO,Ilex vomitoria,low,medium,high,none,low,low,coarse medium,4.5,7,7
+ILRI,Iliamna rivularis,medium,medium,low,medium,high,low,medium,6,8.5,-33
+IMCA,Impatiens capensis,medium,high,low,low,medium,low,coarse fine medium,6.4,7.4,32
+IMPA,Impatiens pallida,medium,high,low,low,medium,high,coarse fine medium,6.8,7.4,32
+INHI,Indigofera hirsuta,medium,low,medium,none,low,none,fine medium,5,8,17
+INLA,Inga laurina,,high,,,medium,,coarse medium,6,8.5,40
+INVE,Inga vera,medium,,low,,medium,medium,coarse,6,8.5,40
+IPPE,Ipomoea pes-caprae,medium,medium,medium,none,medium,high,coarse medium,6,7.5,17
+IRBR,Iris bracteata,medium,high,medium,low,medium,medium,coarse medium,6,8,-18
+IRFU,Iris fulva,high,high,low,high,medium,high,fine medium,5,8.5,-24
+IRMI,Iris missouriensis,high,medium,low,high,low,high,coarse fine medium,7,8.5,-28
+IRTE,Iris tenax,medium,high,medium,medium,medium,medium,coarse medium,6,8,-13
+IRVI,Iris virginica,high,high,none,high,medium,low,fine medium,4.8,7.3,12
+ITVI,Itea virginica,high,high,low,high,low,medium,fine medium,4,7.5,-24
+IVFR,Iva frutescens,high,low,low,high,low,medium,coarse fine medium,5,5.7,2
+JAAM,Jamesia americana,medium,low,high,none,low,high,coarse medium,7,8.5,-23
+JUCI,Juglans cinerea,medium,low,low,none,medium,none,coarse medium,6,7,-33
+JUMA,Juglans major,medium,low,medium,none,medium,low,coarse medium,6,7,-33
+JUMI,Juglans microcarpa,medium,low,medium,none,low,low,coarse fine medium,5.5,6.9,-3
+JUNI,Juglans nigra,high,low,low,none,high,high,medium,4.6,8.2,-28
+JURE80,Juglans regia,high,low,medium,none,medium,medium,fine medium,6,7.5,-8
+JUAC,Juncus acuminatus,high,medium,low,high,medium,medium,coarse fine medium,4.4,7.2,-33
+JUAR4,Juncus articulatus,high,medium,low,high,medium,medium,coarse fine medium,4.8,7.5,-28
+JUBI,Juncus biflorus,high,high,none,high,medium,low,coarse fine medium,4.5,7,-18
+JUBI2,Juncus biglumis,high,medium,low,high,medium,medium,coarse fine medium,5,7.5,-38
+JUBR,Juncus brachycarpus,medium,medium,low,high,medium,low,coarse fine medium,4.5,6.7,-23
+JUBR2,Juncus brachycephalus,high,medium,none,high,medium,medium,coarse fine medium,5.9,7.1,-28
+JUBU,Juncus bufonius,medium,low,low,high,low,medium,coarse fine medium,4.6,7.6,47
+JUCA3,Juncus canadensis,medium,medium,none,high,low,none,coarse fine medium,4.5,5.9,-33
+JUCA6,Juncus castaneus,medium,low,none,high,medium,high,fine medium,5.7,7.5,-38
+JUCO2,Juncus confusus,high,medium,low,high,medium,medium,coarse fine medium,6,8,-38
+JUDI,Juncus dichotomus,medium,medium,low,high,low,low,coarse medium,4.5,6.5,12
+JUDR,Juncus drummondii,medium,medium,low,medium,low,medium,coarse medium,5.4,7,-38
+JUEF,Juncus effusus,medium,low,medium,medium,medium,low,coarse fine medium,5.5,8.8,-38
+JUEN,Juncus ensifolius,high,medium,low,high,medium,medium,coarse fine medium,6,8,-38
+JUIN2,Juncus interior,medium,medium,low,medium,low,medium,coarse fine medium,5.7,7,-38
+JULO,Juncus longistylis,high,medium,low,high,medium,medium,coarse fine medium,6,8,-38
+JUMA4,Juncus marginatus,medium,medium,low,medium,low,medium,coarse medium,5.5,6.8,-23
+JUME,Juncus megacephalus,high,high,none,high,low,medium,coarse fine medium,4.5,6.8,12
+JUME3,Juncus mertensianus,high,medium,low,high,medium,medium,coarse medium,6,8,-33
+JUME4,Juncus mexicanus,medium,low,low,high,medium,medium,fine medium,6.2,8.2,-18
+JUNE,Juncus nevadensis,high,medium,low,high,medium,medium,coarse medium,6,7.8,-33
+JUNO2,Juncus nodosus,medium,low,medium,medium,medium,medium,coarse fine medium,4,7.5,-28
+JUPA,Juncus parryi,low,medium,medium,low,low,low,coarse,5.2,7,-33
+JURE2,Juncus repens,high,low,none,high,low,low,coarse fine medium,5.5,7,12
+JURO,Juncus roemerianus,high,low,none,high,medium,high,fine medium,4,7,17
+JUSC,Juncus scirpoides,high,high,none,high,medium,medium,coarse medium,5.6,6.8,-3
+JUSE,Juncus secundus,low,low,low,low,low,low,coarse medium,4.9,6.8,-33
+JUSU,Juncus subcaudatus,high,high,none,high,low,medium,fine medium,4.5,6,-8
+JUTE,Juncus tenuis,medium,medium,low,low,low,medium,coarse fine medium,4.5,7,-38
+JUTO,Juncus torreyi,medium,low,low,medium,low,low,coarse medium,4.5,6.5,-38
+JUTR4,Juncus triglumis,high,low,low,high,medium,medium,medium,6,7.5,-23
+JUVA2,Juncus validus,high,medium,low,high,low,medium,coarse medium,5,6.8,-3
+JUCO6,Juniperus communis,low,low,high,none,low,high,coarse fine medium,5.5,8,-43
+JUHO2,Juniperus horizontalis,high,low,low,none,high,medium,medium,5.5,7.8,-43
+JUMO,Juniperus monosperma,low,low,high,none,low,high,coarse fine medium,7,8.5,-13
+JUOC,Juniperus occidentalis,low,low,high,none,low,high,coarse medium,6,8.5,-33
+JUOS,Juniperus osteosperma,low,low,high,none,low,high,coarse medium,6.5,8.2,-28
+JUSC2,Juniperus scopulorum,low,low,high,none,low,high,coarse medium,5,8.5,-38
+JUVI,Juniperus virginiana,low,medium,high,low,low,high,coarse fine medium,4.7,8,-43
+JUAM,Justicia americana,medium,high,low,high,low,medium,coarse fine medium,5.4,7.6,-28
+KALA,Kalmia latifolia,low,high,high,none,low,none,coarse medium,4.5,5.5,-23
+KAMI,Kalmia microphylla,medium,high,low,medium,low,medium,coarse medium,6,7.3,-28
+KAPO,Kalmia polifolia,medium,high,low,medium,low,medium,coarse fine medium,6,7.3,-28
+KOMA,Koeleria macrantha,high,high,high,none,medium,high,coarse medium,6,8,-38
+KOPA,Koelreuteria paniculata,medium,low,medium,none,low,medium,coarse fine medium,4.5,8,-28
+KRER,Krameria erecta,low,low,high,none,low,high,coarse medium,7,8.5,-13
+KRLA2,Krascheninnikovia lanata,low,low,high,none,low,high,coarse fine medium,6.6,8.5,-52
+KUST,Kummerowia stipulacea,low,low,medium,low,low,low,coarse fine medium,5.5,7.5,6
+KUST2,Kummerowia striata,low,low,medium,low,low,low,coarse fine medium,4.9,7.3,8
+LAPU6,Lablab purpureus,medium,medium,high,low,medium,medium,coarse fine medium,4.5,7.8,31
+LACA5,Lachnanthes caroliana,medium,low,low,high,low,low,coarse fine medium,4,7.4,13
+LAIN,Lagerstroemia indica,low,low,medium,none,low,medium,coarse medium,5,7.5,-3
+LARA2,Laguncularia racemosa,high,low,low,medium,low,medium,coarse fine medium,6,8.5,40
+LADE2,Larix decidua,medium,low,none,none,low,none,coarse medium,6,7,-38
+LAKA2,Larix kaempferi,medium,low,none,none,low,none,coarse medium,6,7.5,-38
+LALA,Larix laricina,medium,low,low,low,low,low,coarse medium,5.5,6.5,-79
+LALY,Larix lyallii,low,low,high,none,low,none,coarse medium,3.9,5.6,-58
+LAOC,Larix occidentalis,low,low,low,none,low,low,coarse medium,6,7,-43
+LAHI2,Lathyrus hirsutus,high,low,none,none,medium,low,coarse fine medium,5.8,6.2,17
+LAJA,Lathyrus japonicus,medium,medium,medium,none,low,high,coarse medium,6,7.5,-33
+LALI2,Lathyrus littoralis,medium,medium,medium,none,medium,high,coarse medium,5.8,7.8,7
+LAPO3,Lathyrus polyphyllus,medium,medium,medium,none,low,high,coarse medium,5.9,8,2
+LATU,Lathyrus tuberosus,medium,medium,medium,none,low,medium,coarse medium,4.8,7.6,-28
+LAAS,Lavatera assurgentiflora,medium,low,low,none,low,low,coarse medium,6.8,7.5,31
+LEGL,Ledum glandulosum,medium,high,none,medium,medium,medium,fine medium,4.6,7,-28
+LEGR,Ledum groenlandicum,medium,medium,medium,high,low,low,fine medium,5,7,-33
+LEPA11,Ledum palustre,,,none,low,medium,,coarse,4.5,7.5,-62
+LELE2,Leersia lenticularis,medium,low,low,high,medium,medium,coarse fine medium,5,8,-33
+LEOR,Leersia oryzoides,high,low,low,medium,medium,medium,coarse fine medium,5.1,8.8,-33
+LEVI2,Leersia virginica,medium,high,none,medium,medium,medium,coarse medium,4.5,8.5,-43
+LEMI3,Lemna minor,high,low,none,high,medium,medium,,4.1,8.8,-38
+LETR,Lemna trisulca,high,low,none,high,medium,low,,5.7,7,-38
+LEVA,Lemna valdiviana,high,low,none,high,medium,low,,5.7,7,-33
+LEMO2,Lepidium montanum,low,medium,medium,none,low,low,coarse fine medium,6,8,-33
+LEDU,Leptochloa dubia,medium,low,high,low,medium,high,coarse fine medium,6,8,-13
+LECA8,Lespedeza capitata,low,low,high,none,low,medium,coarse medium,5.7,8.2,-28
+LEHI2,Lespedeza hirta,low,low,medium,none,low,medium,coarse fine medium,5.8,6.9,-13
+LEVI80,Lespedeza virgata,low,low,medium,none,low,none,coarse fine medium,5,6.9,-3
+LELE10,Leucaena leucocephala,low,low,high,low,medium,medium,coarse fine medium,5,8.7,25
+LERE5,Leucaena retusa,low,low,high,none,low,high,coarse medium,6.2,8.5,12
+LEVU,Leucanthemum vulgare,low,medium,medium,none,low,low,coarse medium,5.2,7,-28
+LEAX,Leucothoe axillaris,low,high,low,medium,low,low,coarse fine medium,3.5,7,2
+LEAR11,Leymus arenarius,medium,low,medium,none,medium,medium,coarse medium,5.7,6.5,7
+LECI4,Leymus cinereus,high,low,medium,medium,high,high,coarse fine medium,5.6,9,-43
+LECO12,Leymus condensatus,high,low,low,low,medium,low,coarse fine medium,6.5,7.9,-38
+LEFL4,Leymus flavescens,medium,low,high,none,low,medium,coarse medium,6.2,7.6,-18
+LERA5,Leymus racemosus,medium,low,high,none,medium,high,coarse medium,6,9,-33
+LESA4,Leymus salinus,low,low,high,none,low,low,coarse medium,6.2,7.6,-28
+LETR5,Leymus triticoides,high,low,high,high,medium,high,fine medium,6,9,-43
+LIPU,Liatris punctata,medium,low,high,none,medium,low,coarse fine medium,6,7.8,-43
+LIPY,Liatris pycnostachya,medium,low,medium,none,medium,low,coarse fine medium,6,8.5,-33
+LISP,Liatris spicata,medium,medium,low,medium,low,low,fine medium,5.6,7.5,-18
+LISQ2,Liatris squarrulosa,medium,medium,medium,medium,medium,low,fine medium,5.4,7.5,-3
+LIAM,Ligustrum amurense,medium,medium,medium,low,medium,low,fine medium,5.8,7.5,-38
+LIJA,Ligustrum japonicum,low,high,medium,none,low,low,coarse fine medium,5.5,6.9,-13
+LIOV,Ligustrum ovalifolium,medium,low,medium,low,medium,low,fine medium,5.9,7.7,-3
+LIVU,Ligustrum vulgare,medium,medium,medium,none,medium,low,fine medium,5,7.5,-38
+LISC4,Lilaea scilloides,high,high,none,high,medium,medium,fine medium,6,9,52
+LISP2,Limnobium spongia,high,low,none,high,medium,medium,fine medium,5,5.9,-24
+LICA17,Limonium carolinianum,high,low,low,medium,low,low,coarse fine medium,6,8.5,-8
+LIBE3,Lindera benzoin,medium,medium,low,medium,high,medium,fine medium,4.5,6,-23
+LILE3,Linum lewisii,medium,low,medium,none,low,high,coarse medium,5.6,8.4,-36
+LIST,Linum striatum,medium,high,low,none,medium,medium,fine medium,5,8,-43
+LIMI6,Lippia micromera,,low,low,,,,coarse medium,6.1,7.8,40
+LIST2,Liquidambar styraciflua,high,low,low,low,medium,low,coarse fine medium,4.5,7,-21
+LITU,Liriodendron tulipifera,medium,low,low,none,high,low,coarse medium,4.5,6.5,-18
+LIMU6,Liriope muscari,low,high,medium,none,medium,medium,coarse fine medium,5,8,-23
+LICO5,Listera convallarioides,high,high,none,high,medium,low,fine medium,4.5,7.5,-38
+LIRU4,Lithospermum ruderale,low,low,medium,none,low,medium,medium,6,7.8,-28
+LOCA2,Lobelia cardinalis,low,high,medium,low,medium,medium,medium,5.8,7.8,-34
+LOPE,Lolium perenne,high,low,low,low,high,medium,fine medium,5,8,-18
+LORI,Lolium rigidum,high,low,low,none,high,medium,coarse fine medium,5.5,7.5,12
+LOCA4,Lomatium canbyi,low,low,high,none,low,medium,coarse medium,6,8.5,-28
+LOCO4,Lomatium cous,low,low,high,none,low,medium,coarse medium,6,8.5,-28
+LODI,Lomatium dissectum,low,medium,high,none,low,high,coarse fine medium,6.5,7.5,7
+LOMA3,Lomatium macrocarpum,low,low,high,none,low,medium,coarse medium,6,8.5,-28
+LOTR2,Lomatium triternatum,medium,medium,low,none,low,medium,coarse medium,6.5,8.8,-33
+LOIN5,Lonicera involucrata,high,high,low,low,medium,high,fine medium,5.5,8,-43
+LOJA,Lonicera japonica,medium,high,medium,low,medium,low,fine medium,4.9,7.8,-13
+LOMA6,Lonicera maackii,medium,low,low,low,medium,none,coarse fine medium,5.5,8,-33
+LOSE,Lonicera sempervirens,medium,high,low,low,medium,medium,fine medium,6,8.5,-33
+LOTA,Lonicera tatarica,medium,medium,medium,none,medium,medium,coarse medium,5.2,7.5,-38
+LOUT2,Lonicera utahensis,high,high,none,none,low,low,fine medium,6,8,-23
+LOCO6,Lotus corniculatus,medium,low,medium,medium,medium,medium,coarse fine medium,5,8,-43
+LOCR,Lotus crassifolius,medium,low,low,none,medium,high,fine medium,6,7.5,-3
+LOWR,Lotus wrightii,low,medium,high,none,low,low,coarse medium,6,8,-3
+LUDE4,Ludwigia decurrens,high,high,none,high,medium,low,fine medium,4,6,7
+LUPA,Ludwigia palustris,high,low,none,high,low,high,coarse fine medium,5,8.5,-34
+LUAL3,Lupinus albicaulis,medium,low,low,none,medium,none,coarse fine medium,6,7,47
+LUAL22,Lupinus albus,medium,low,low,none,medium,none,coarse medium,5.6,7.5,-1
+LUAN4,Lupinus angustifolius,medium,low,low,none,medium,none,coarse medium,5.6,7.5,21
+LUAR,Lupinus arboreus,low,low,high,none,low,low,coarse medium,6,7.5,22
+LUAR2,Lupinus arcticus,,medium,low,none,,low,coarse,5,7.5,-62
+LUAR3,Lupinus argenteus,low,low,medium,none,low,medium,coarse fine medium,7,8,-43
+LUCA,Lupinus caudatus,low,low,medium,none,low,high,coarse medium,7,8,-28
+LUCO4,Lupinus covillei,high,low,none,medium,low,low,fine medium,6.5,7,23
+LUEL2,Lupinus elmeri,medium,medium,low,none,medium,low,fine medium,6,7.2,-33
+LUHA,Lupinus havardii,low,medium,high,none,low,high,coarse medium,7.5,8,-23
+LULA4,Lupinus latifolius,high,high,none,high,low,low,fine medium,6.5,7,-18
+LULE2,Lupinus lepidus,low,low,high,none,low,medium,coarse medium,7,8,-18
+LULU2,Lupinus luteolus,medium,medium,high,none,low,medium,coarse fine medium,6.4,8,52
+LULU80,Lupinus luteus,medium,low,low,none,medium,none,coarse medium,5.6,7,23
+LUNE,Lupinus nevadensis,medium,low,high,none,low,medium,coarse medium,6.4,8,-23
+LUNO,Lupinus nootkatensis,medium,medium,none,none,medium,low,coarse medium,6,7,-35
+LUSE4,Lupinus sericeus,low,low,high,none,low,medium,coarse medium,7,7.5,-28
+LUSU5,Lupinus sulphureus,low,low,high,none,low,medium,coarse medium,6.5,7.5,-33
+LUAL5,Lupinus ×alpestris,low,low,high,none,low,low,coarse medium,5.7,7.5,-38
+LUPA4,Luzula parviflora,high,high,low,medium,medium,low,medium,4,5.5,-33
+LUSP4,Luzula spicata,high,high,low,high,medium,low,fine medium,4,5.5,-33
+LYCA2,Lycium carolinianum,high,low,none,high,low,medium,coarse fine medium,5.5,9,17
+LYPA,Lycium pallidum,medium,low,high,none,low,high,coarse medium,7,8.5,-13
+LYSA3,Lycium sandwicense,medium,medium,medium,none,medium,,,5.8,7.2,40
+LYAN2,Lycopodium annotinum,high,high,none,high,low,low,coarse fine medium,4,5.3,-43
+LYAM,Lycopus americanus,high,high,low,high,medium,medium,fine medium,5.2,7.8,-38
+LYAS,Lycopus asper,high,high,low,high,medium,medium,coarse fine medium,6,8,-38
+LYRU,Lycopus rubellus,high,high,low,high,medium,medium,coarse fine medium,5.2,7.2,-23
+LYVI4,Lycopus virginicus,high,high,low,medium,medium,none,fine medium,5,6.3,-33
+LYLI,Lyonia ligustrina,,high,high,high,low,,fine medium,5,6.5,-21
+LYLU3,Lyonia lucida,medium,high,low,medium,low,low,coarse fine medium,3.5,6,2
+LYLA,Lysimachia lanceolata,medium,high,medium,low,medium,medium,coarse fine medium,5,7,-23
+LYTH2,Lysimachia thyrsiflora,high,medium,none,high,medium,low,fine medium,4.8,7.2,-33
+MATA2,Machaeranthera tanacetifolia,medium,low,medium,none,low,high,medium,6.5,8.5,-33
+MAPO,Maclura pomifera,medium,low,medium,none,medium,high,coarse medium,4.5,7.5,-23
+MAAT80,Macroptilium atropurpureum,low,medium,medium,medium,medium,medium,coarse fine medium,5,8,23
+MAAC,Magnolia acuminata,high,medium,none,low,high,low,coarse medium,5.2,7,-16
+MAFR,Magnolia fraseri,high,medium,low,none,medium,low,coarse medium,4.5,6.8,-13
+MAGR4,Magnolia grandiflora,high,high,low,none,low,low,fine medium,4.5,6.5,7
+MAPO2,Magnolia portoricensis,,high,none,,medium,medium,coarse fine medium,5,7.5,40
+MAST6,Magnolia stellata,medium,low,low,none,medium,none,medium,5,6.2,-8
+MATR,Magnolia tripetala,medium,high,low,none,high,low,fine medium,5,7.5,-3
+MAVI2,Magnolia virginiana,high,medium,none,low,medium,none,coarse fine medium,5,6.9,17
+MASO9,Magnolia ×soulangiana,medium,low,low,none,medium,none,medium,5,6.2,-8
+MAAQ2,Mahonia aquifolium,low,high,high,none,low,low,coarse medium,5,8,-43
+MANE2,Mahonia nervosa,low,high,high,none,low,low,coarse medium,5,7.5,-18
+MARE11,Mahonia repens,medium,high,high,none,medium,medium,medium,5.5,7.5,-23
+MAFL80,Malus floribunda,medium,low,medium,none,medium,medium,fine medium,5,7.8,-43
+MAFU,Malus fusca,,medium,low,low,,low,coarse medium,6,8,27
+MAIO,Malus ioensis,medium,low,high,none,medium,high,coarse fine medium,5,7,-28
+MASA9,Malus sargentii,medium,low,medium,none,medium,medium,coarse fine medium,5.5,7.5,-33
+MASY2,Malus sylvestris,medium,low,medium,none,medium,low,coarse medium,4.8,7,-28
+MAAM2,Mammea americana,,low,high,none,medium,medium,coarse fine medium,4,8.5,40
+MAIN3,Mangifera indica,medium,low,medium,medium,low,medium,coarse fine medium,4,7,17
+MAES,Manihot esculenta,medium,low,low,low,high,medium,fine medium,5,5.5,17
+MABI5,Manilkara bidentata,medium,high,low,none,medium,none,fine medium,4.6,5.8,52
+MAZA,Manilkara zapota,medium,medium,low,medium,medium,medium,coarse fine medium,4,7,17
+MAAN9,Maurandella antirrhiniflora,medium,low,medium,none,medium,high,coarse fine medium,6.8,9,-8
+MELU,Medicago lupulina,medium,low,none,none,medium,none,fine medium,5.5,8,23
+MEPO3,Medicago polymorpha,medium,low,none,none,medium,none,fine medium,5.9,8.2,32
+MESA,Medicago sativa,high,low,high,none,high,high,fine medium,6,8.5,-43
+MESC6,Medicago scutellata,medium,low,none,none,medium,none,fine medium,5.9,7.5,32
+MEAZ,Melia azedarach,low,low,high,none,low,medium,coarse fine medium,4,8,17
+MEBU,Melica bulbosa,low,medium,high,none,low,medium,coarse fine medium,5.5,8,-43
+MECA2,Melica californica,low,medium,medium,low,low,low,coarse medium,6,7.5,7
+MEIM,Melica imperfecta,low,low,high,none,low,medium,coarse medium,6,7.8,27
+MESP,Melica spectabilis,low,medium,high,none,low,low,fine medium,6,7.5,-33
+MESU,Melica subulata,medium,high,medium,none,medium,medium,coarse fine medium,5.7,7.3,-33
+MEBI,Melicoccus bijugatus,medium,medium,high,low,medium,medium,fine medium,4,7.5,17
+MEOF,Melilotus officinalis,medium,low,high,low,high,high,fine medium,6.5,8.2,-38
+MESC,Menodora scabra,low,low,high,none,low,high,coarse medium,6.6,8.4,18
+MEAR4,Mentha arvensis,medium,medium,low,medium,medium,medium,fine medium,5,7,-33
+MEDE2,Mentzelia decapetala,medium,low,high,none,medium,medium,coarse medium,6,8.4,-38
+METR3,Menyanthes trifoliata,high,medium,none,high,medium,low,fine medium,4.8,6.5,-33
+MECI3,Mertensia ciliata,high,medium,low,medium,high,low,coarse medium,6.2,7.2,-23
+MEVI3,Mertensia virginica,high,high,low,low,high,medium,fine medium,4.5,8,-28
+MEGL8,Metasequoia glyptostroboides,high,low,low,low,medium,medium,medium,6.2,8.4,-13
+MEPO5,Metrosideros polymorpha,medium,low,low,none,medium,none,coarse medium,4.3,5.7,22
+MINU,Microseris nutans,medium,high,medium,low,low,low,medium,6,7.2,-28
+MISC,Mikania scandens,medium,high,low,medium,medium,medium,fine medium,5.7,8.7,-38
+MIAL2,Mimulus alatus,high,high,none,high,medium,medium,fine medium,6.2,7.8,-23
+MICA3,Mimulus cardinalis,high,high,low,medium,medium,medium,medium,6,7.2,-28
+MIDE3,Mimulus dentatus,medium,high,low,low,medium,medium,coarse fine medium,6,8,2
+MIGU,Mimulus guttatus,high,high,none,medium,high,medium,coarse fine medium,6,8,-38
+MINA,Mimulus nanus,low,low,medium,none,low,medium,fine medium,6.5,7.5,32
+MIPR,Mimulus primuloides,high,high,low,medium,medium,low,fine medium,6,7.2,-33
+MISU2,Mimulus suksdorfii,medium,high,low,medium,low,low,coarse medium,6.5,8,52
+MIMU,Mirabilis multiflora,low,low,high,none,low,medium,coarse medium,6.5,8.5,-18
+MISI,Miscanthus sinensis,medium,low,medium,low,medium,medium,coarse fine medium,4.6,7.5,-18
+MOFI,Monarda fistulosa,high,medium,none,high,medium,medium,fine medium,6,8,-32
+MONU,Monolepis nuttalliana,medium,low,medium,medium,low,high,fine medium,6.5,9,47
+MOCA6,Morella californica,medium,low,low,low,low,medium,coarse medium,6,7.5,22
+MOCA7,Morella caroliniensis,medium,high,low,high,low,low,coarse fine medium,4.5,7,-13
+MOCE2,Morella cerifera,high,low,medium,medium,low,medium,coarse fine medium,5.4,9.1,-3
+MOIN,Morella inodora,medium,high,low,high,low,low,coarse fine medium,4,7.5,17
+MOPE6,Morella pensylvanica,medium,low,high,low,low,medium,coarse medium,5.5,7.8,-28
+MOCI3,Morinda citrifolia,medium,medium,medium,none,medium,medium,coarse fine medium,5.5,7,36
+MOAL,Morus alba,low,medium,medium,none,low,none,coarse fine medium,5,7,-18
+MORU2,Morus rubra,medium,high,medium,medium,low,medium,coarse fine medium,5,7,-33
+MUAS,Muhlenbergia asperifolia,high,high,low,medium,low,high,fine medium,6,8.4,-18
+MUCA2,Muhlenbergia capillaris,high,low,low,medium,low,low,coarse fine medium,5.8,6.8,7
+MUCU3,Muhlenbergia cuspidata,low,low,high,none,low,medium,coarse medium,5,6.7,-38
+MUFR2,Muhlenbergia frondosa,medium,high,low,low,low,high,fine medium,5.9,7.9,-38
+MUGL3,Muhlenbergia glomerata,medium,medium,low,high,medium,medium,fine medium,5.3,7.5,-33
+MUME2,Muhlenbergia mexicana,medium,medium,low,medium,medium,medium,medium,5.5,7.5,-33
+MUMO,Muhlenbergia montana,medium,low,high,none,low,high,coarse medium,6.5,7.5,-38
+MUPO2,Muhlenbergia porteri,medium,medium,high,none,medium,none,coarse fine medium,6.2,8,12
+MUPU2,Muhlenbergia pungens,low,low,high,none,low,medium,coarse medium,5,7,-23
+MURA,Muhlenbergia racemosa,medium,high,low,low,medium,medium,coarse fine medium,5.9,8,-38
+MURE,Muhlenbergia repens,low,low,high,none,low,medium,coarse medium,5,7,17
+MURI,Muhlenbergia richardsonis,high,low,low,none,low,high,fine medium,7.5,9.5,-28
+MURI2,Muhlenbergia rigens,low,medium,high,none,low,none,coarse medium,5.5,7.5,23
+MUSC,Muhlenbergia schreberi,low,high,medium,none,low,high,fine medium,4.5,7.5,-33
+MUSY,Muhlenbergia sylvatica,medium,medium,low,low,medium,low,medium,5.9,7.5,-28
+MUUN,Muhlenbergia uniflora,high,low,low,high,medium,low,fine medium,4.8,6.8,-33
+MUWR,Muhlenbergia wrightii,medium,low,medium,none,low,high,coarse medium,5.8,7.5,-18
+MYSA,Myoporum sandwicense,,low,medium,low,medium,,,6.1,7.8,40
+MYSC,Myosotis scorpioides,high,medium,none,high,medium,low,fine medium,5.5,7.5,-33
+MYMI2,Myosurus minimus,medium,medium,low,medium,medium,medium,fine medium,5.2,7.5,52
+MYGA,Myrica gale,medium,high,medium,medium,low,low,fine medium,5,7.8,-33
+NAFL,Najas flexilis,high,medium,none,high,medium,medium,coarse fine medium,6.5,7.5,47
+NAGU,Najas guadalupensis,high,low,none,high,medium,high,coarse fine medium,5.2,9.6,-36
+NAMI,Najas minor,high,medium,none,high,medium,medium,fine medium,6.3,7.2,47
+NADO,Nandina domestica,high,high,low,none,high,low,coarse fine medium,4.5,6,2
+NACE,Nassella cernua,low,low,medium,none,low,medium,fine medium,5.8,7.2,17
+NALE2,Nassella lepida,low,low,medium,none,low,medium,fine medium,5.8,7.2,17
+NAPU4,Nassella pulchra,medium,medium,medium,none,medium,low,coarse fine medium,6,7.5,12
+NAVI4,Nassella viridula,low,low,high,none,medium,high,fine medium,6.6,8.4,-38
+NECO,Nectandra coriacea,,high,medium,none,medium,medium,coarse medium,5.6,8.5,25
+NELU,Nelumbo lutea,high,low,none,high,medium,medium,coarse fine medium,4.6,8.7,-36
+NEMA,Nemophila maculata,medium,high,low,none,low,medium,fine medium,6.5,7.9,52
+NEWI2,Neonotonia wightii,medium,medium,high,none,medium,medium,coarse fine medium,5.5,7.8,50
+NEOL,Nerium oleander,low,low,high,none,low,low,coarse fine medium,5.5,7.8,14
+NIOC2,Nitrophila occidentalis,medium,low,low,low,low,high,fine medium,7,10,-13
+NOMI,Nolina microcarpa,low,low,high,none,low,high,coarse,6.5,9.5,14
+NYME,Nymphaea mexicana,high,low,none,high,medium,medium,fine medium,5,9,-2
+NYAQ2,Nyssa aquatica,high,low,none,high,medium,none,coarse fine medium,4.3,5.7,-23
+NYBI,Nyssa biflora,high,low,none,high,medium,none,fine medium,4.5,5.7,-18
+NYOG,Nyssa ogeche,high,low,low,high,medium,low,coarse fine medium,4.5,6.5,-8
+NYSY,Nyssa sylvatica,medium,high,low,low,medium,none,coarse medium,4.5,6,-18
+OCFL,Ocotea floribunda,,,,,medium,medium,coarse medium,4.5,7.5,40
+OCLE,Ocotea leucoxylon,,,,,medium,medium,coarse medium,,,40
+OCMO,Ocotea moschata,,,,,medium,,coarse medium,5,7.5,40
+OCSP,Ocotea spathulata,,,,,medium,medium,coarse medium,,,40
+OECE,Oemleria cerasiformis,,medium,low,medium,,,,5,7.2,28
+OEBI,Oenothera biennis,medium,low,medium,none,medium,medium,coarse fine medium,5,7,-28
+OECA10,Oenothera caespitosa,low,low,high,none,low,high,coarse medium,6.5,8,-13
+OEEL,Oenothera elata,high,low,low,medium,medium,low,coarse medium,5.5,7.5,-23
+OEFL,Oenothera flava,medium,medium,low,low,low,low,coarse medium,6,7.8,-33
+OEFR,Oenothera fruticosa,high,high,low,high,low,high,coarse fine medium,4.5,7,-33
+OEPA,Oenothera pallida,low,low,high,none,low,medium,coarse medium,6,8,-38
+OEPI2,Oenothera pilosella,medium,medium,low,medium,medium,low,medium,5.8,7.2,-23
+OLTE,Olneya tesota,low,low,high,none,low,high,coarse fine medium,6.8,8.6,22
+ONVI,Onobrychis viciifolia,medium,low,medium,none,medium,high,coarse medium,6,8.5,-40
+OPFI,Opuntia ficus-indica,low,low,high,none,low,high,coarse fine medium,7,8.5,-3
+OPPO,Opuntia polyacantha,low,low,high,none,low,high,coarse fine medium,7,8.8,-28
+ORLU2,Orthocarpus luteus,low,low,high,none,low,medium,coarse medium,6,8.5,52
+ORTE2,Orthocarpus tenuifolius,low,low,high,none,low,medium,coarse medium,6.5,8.5,52
+OSDE,Osmorhiza depauperata,medium,high,low,low,medium,medium,fine medium,5,8,-33
+OSOC,Osmorhiza occidentalis,medium,high,high,none,low,low,coarse fine medium,5.2,7.5,-38
+OSCI,Osmunda cinnamomea,medium,high,medium,medium,medium,low,fine medium,4.5,7,-33
+OSCL2,Osmunda claytoniana,high,high,low,medium,high,low,fine medium,4,6,-38
+OSRE,Osmunda regalis,high,high,low,medium,high,low,coarse fine medium,4,6,-38
+OSAN,Osteomeles anthyllidifolia,medium,medium,medium,none,medium,medium,coarse fine medium,5.5,7,35
+OSVI,Ostrya virginiana,low,high,medium,none,low,medium,coarse fine medium,4.2,7.6,-38
+OXAR,Oxydendrum arboreum,low,high,medium,none,low,none,coarse medium,4,6.5,-13
+OXDI3,Oxyria digyna,medium,medium,low,low,low,low,coarse medium,6,8,-43
+OXLA3,Oxytropis lambertii,low,low,medium,none,low,high,coarse medium,6.4,9,-38
+OXSP,Oxytropis splendens,medium,low,low,none,low,low,coarse medium,6.1,7.4,-33
+PATE11,Pachysandra terminalis,high,high,low,none,high,medium,coarse fine medium,5.5,7.5,-28
+PAAU3,Packera aurea,high,high,low,low,medium,high,fine medium,4.5,8.5,-43
+PACA15,Packera cana,low,low,high,none,low,medium,coarse fine medium,6.5,8.5,-43
+PAGL17,Packera glabella,high,low,medium,low,low,high,coarse fine,4,7.5,32
+PATR7,Packera tridenticulata,medium,low,medium,medium,medium,low,coarse fine medium,5,7.5,-23
+PABR,Paeonia brownii,medium,medium,medium,none,medium,low,medium,6,8,-23
+PATE2,Pandanus tectorius,,medium,,medium,high,,coarse,6,7.5,40
+PAAM2,Panicum amarum,medium,low,high,medium,low,low,coarse medium,5,7.5,-18
+PAAN4,Panicum antidotale,high,low,medium,none,high,low,fine medium,6,8,2
+PACO2,Panicum coloratum,medium,low,high,low,high,medium,fine medium,6.5,8.5,-23
+PADI,Panicum dichotomiflorum,high,low,none,high,low,high,coarse fine medium,4.8,7,-43
+PAMI2,Panicum miliaceum,low,low,low,none,medium,none,fine medium,5.8,6.8,47
+PAOB,Panicum obtusum,high,medium,low,high,medium,medium,coarse medium,4.8,7,-23
+PARI4,Panicum rigidulum,high,low,low,high,low,medium,fine medium,5,7.5,-33
+PAVI2,Panicum virgatum,medium,low,medium,medium,high,low,coarse fine medium,4.5,8,-43
+PAGO4,Papaver gorodkovii,,high,none,none,medium,low,coarse medium,5.5,7.5,-54
+PAFI3,Parnassia fimbriata,high,medium,none,high,medium,medium,fine medium,6,8,-28
+PAPA8,Parnassia palustris,high,low,none,high,medium,medium,fine medium,6,8,-38
+PAQU2,Parthenocissus quinquefolia,low,medium,high,none,low,medium,fine medium,5,7.5,-28
+PATR6,Parthenocissus tricuspidata,high,high,low,none,medium,none,coarse medium,5,6.5,-28
+PASM,Pascopyrum smithii,medium,low,high,medium,medium,high,fine medium,4.5,9,-43
+PACO14,Paspalum conjugatum,medium,high,medium,medium,low,medium,coarse fine medium,5,7,15
+PADI3,Paspalum dilatatum,high,medium,low,high,high,low,fine medium,4.9,6.5,-3
+PADI6,Paspalum distichum,high,low,none,high,medium,high,fine medium,4.9,8.9,-13
+PAFL5,Paspalum fluitans,high,medium,none,high,medium,medium,fine medium,6,8.6,-23
+PALA10,Paspalum laeve,medium,medium,medium,low,low,medium,coarse medium,4.5,7.5,-13
+PAPL3,Paspalum plicatulum,low,medium,low,none,low,medium,coarse medium,4,6.5,7
+PAVA,Paspalum vaginatum,high,low,none,high,medium,high,fine medium,5.1,6.7,15
+PALU2,Passiflora lutea,low,high,low,none,medium,medium,coarse fine medium,4.5,8,-23
+PATO2,Paulownia tomentosa,medium,low,medium,none,medium,low,coarse medium,4.5,7.5,-8
+PEAN,Pectis angustifolia,low,low,high,none,low,high,coarse medium,5.9,7.2,-23
+PECA,Pedicularis canadensis,medium,high,low,none,medium,medium,fine medium,4,7,-43
+PEGR2,Pedicularis groenlandica,high,medium,low,medium,medium,low,medium,5.8,7.2,-33
+PEVI,Peltandra virginica,high,medium,none,high,medium,medium,coarse fine medium,5,8.8,-23
+PEAL,Pennisetum alopecuroides,low,low,medium,none,medium,low,coarse medium,5,7,-18
+PECI,Pennisetum ciliare,low,low,high,low,low,medium,coarse fine medium,6,8.5,7
+PEGL2,Pennisetum glaucum,low,low,medium,none,low,low,coarse medium,5.5,6.8,-35
+PEPU2,Pennisetum purpureum,medium,low,high,none,high,medium,coarse fine medium,5.2,8.7,17
+PESE3,Pennisetum setaceum,low,low,high,none,medium,none,coarse medium,6,7.5,17
+PEAC,Penstemon acuminatus,low,low,high,none,low,medium,coarse,6,8,-33
+PEAL11,Penstemon albertinus,medium,medium,low,none,low,none,coarse medium,4.5,7,28
+PEAN4,Penstemon angustifolius,low,low,high,none,low,high,coarse fine medium,7,8.5,-28
+PECO6,Penstemon confertus,medium,high,low,none,low,none,coarse fine medium,6,7.5,-23
+PECY2,Penstemon cyananthus,medium,low,low,low,medium,low,coarse fine medium,5.8,7.4,-23
+PEDE4,Penstemon deustus,low,low,high,none,low,medium,coarse medium,6,8,-33
+PEDI,Penstemon digitalis,low,high,high,low,medium,low,coarse fine medium,5.5,7,-38
+PEEA,Penstemon eatonii,low,medium,medium,none,low,high,coarse fine medium,7,8,-33
+PEFR3,Penstemon fruticosus,medium,low,medium,none,medium,medium,coarse medium,6,8,-13
+PEGA,Penstemon gairdneri,low,low,high,none,low,medium,coarse medium,6.3,8,-28
+PEGL3,Penstemon glaber,medium,low,medium,none,medium,medium,coarse medium,6,8,-38
+PELA7,Penstemon laetus,medium,low,high,none,medium,medium,coarse medium,6,7.6,12
+PELY2,Penstemon lyallii,medium,low,high,none,low,medium,coarse medium,6,8,-23
+PENE3,Penstemon newberryi,low,medium,high,none,low,medium,coarse medium,6,7.5,-23
+PERY,Penstemon rydbergii,low,low,low,none,medium,low,fine medium,6,8,-38
+PESP,Penstemon speciosus,low,low,high,none,low,medium,coarse medium,6.4,8,-33
+PEST2,Penstemon strictus,low,low,medium,none,medium,low,coarse,6,8,-33
+PEVE2,Penstemon venustus,medium,medium,none,none,low,low,coarse medium,6.8,8,-18
+PEWH,Penstemon whippleanus,medium,medium,medium,none,low,high,coarse medium,7,8,-34
+PEWI,Penstemon wilcoxii,low,low,high,none,low,medium,coarse medium,6.3,8,-33
+PESE6,Penthorum sedoides,medium,medium,medium,low,medium,medium,fine,5,7,-28
+PEGA3,Perideridia gairdneri,high,high,low,low,medium,low,fine medium,6,7.5,-18
+PEPA21,Perideridia parishii,high,high,low,low,medium,low,fine medium,6,7.5,-33
+PEBO,Persea borbonia,high,high,low,high,medium,none,fine medium,5,6.7,7
+PEPA37,Persea palustris,high,medium,low,low,medium,low,coarse medium,5,7,12
+PEDO,Petitia domingensis,,low,,,medium,medium,coarse fine,6,8.5,40
+PHHA,Phacelia hastata,medium,medium,high,none,low,low,coarse medium,6.1,7.3,-38
+PHTA,Phacelia tanacetifolia,medium,low,medium,high,low,medium,coarse fine medium,6.4,8.6,52
+PHAQ,Phalaris aquatica,high,low,high,high,medium,low,fine medium,5.4,7.5,7
+PHAR3,Phalaris arundinacea,high,low,low,high,high,medium,fine medium,5.5,8,-38
+PHCO7,Philadelphus coronarius,medium,low,low,none,medium,medium,fine,5.3,7.5,-18
+PHLE4,Philadelphus lewisii,low,low,medium,low,low,medium,coarse medium,7,8,7
+PHMI4,Philadelphus microphyllus,low,low,high,none,low,high,coarse medium,7,8.5,-23
+PHAL2,Phleum alpinum,medium,medium,low,low,medium,low,fine medium,5,7.5,-43
+PHPR3,Phleum pratense,medium,medium,low,low,medium,high,fine medium,5,7.8,-43
+PHDI3,Phlox diffusa,low,high,high,none,low,medium,coarse medium,6.5,8.5,-13
+PHDI5,Phlox divaricata,medium,medium,low,low,medium,medium,coarse fine medium,5.5,7.2,-33
+PHGL4,Phlox glaberrima,high,medium,low,high,medium,low,fine medium,5.8,7,-28
+PHLO2,Phlox longifolia,low,medium,high,none,low,medium,coarse medium,6.5,8.5,-13
+PHSU3,Phlox subulata,high,medium,low,none,high,low,coarse fine medium,5.7,7.5,-28
+PHAU7,Phragmites australis,medium,low,low,high,medium,medium,coarse fine medium,4.5,8.7,-38
+PHNO2,Phyla nodiflora,low,medium,medium,low,low,medium,coarse fine medium,6,8.5,-18
+PHBR4,Phyllodoce breweri,high,medium,none,none,low,none,coarse,5.5,7.5,-3
+PHAU8,Phyllostachys aurea,low,low,low,none,low,low,coarse fine medium,5,7.5,-3
+PHCA11,Physocarpus capitatus,low,low,low,none,low,none,coarse medium,6.5,7,-33
+PHMA5,Physocarpus malvaceus,low,low,high,low,low,high,coarse fine medium,6,7.5,-33
+PHOP,Physocarpus opulifolius,low,low,high,none,low,low,coarse fine medium,4.5,6.5,-33
+PHAM4,Phytolacca americana,medium,high,medium,low,medium,high,coarse fine medium,4.7,8,-33
+PIAB,Picea abies,medium,medium,medium,none,medium,low,fine medium,5,7,-38
+PIBR,Picea breweriana,medium,high,low,none,medium,none,coarse medium,4.6,7.5,-13
+PIEN,Picea engelmannii,medium,high,low,none,low,high,fine medium,6,8,-50
+PIGL,Picea glauca,medium,medium,high,none,high,low,coarse fine medium,4,8.2,-65
+PIMA,Picea mariana,high,high,low,low,medium,low,coarse fine medium,4.7,6.5,-79
+PIPU,Picea pungens,medium,medium,medium,none,medium,high,coarse medium,5.5,7.8,-38
+PIRU,Picea rubens,medium,high,medium,low,medium,low,coarse fine medium,4,5.8,-47
+PISI,Picea sitchensis,medium,high,low,low,high,medium,coarse medium,3.9,5.7,-33
+PIDE4,Picrothamnus desertorum,low,low,high,none,low,high,coarse fine medium,6,8.5,-43
+PIAC,Pictetia aculeata,,,medium,low,medium,medium,coarse medium,6,8.5,40
+PIAL,Pinus albicaulis,medium,medium,high,none,low,low,coarse medium,4.8,8,-58
+PIAR,Pinus aristata,low,low,high,none,low,medium,coarse medium,5.7,7.5,-33
+PIBA2,Pinus banksiana,low,low,low,none,low,low,coarse fine medium,6,8.2,-53
+PICE,Pinus cembroides,low,low,high,none,low,high,coarse fine medium,7,8.5,-33
+PICL,Pinus clausa,medium,medium,low,none,low,none,coarse,4.2,5.5,2
+PICO,Pinus contorta,medium,low,low,low,medium,high,coarse fine medium,6.2,7.5,-70
+PICO3,Pinus coulteri,medium,low,low,low,low,medium,medium,5.5,7,12
+PIEC2,Pinus echinata,medium,low,medium,none,low,low,coarse fine medium,4,6,-18
+PIED,Pinus edulis,low,low,high,none,medium,low,coarse fine medium,6.5,8.5,-31
+PIEL,Pinus elliottii,medium,low,low,low,low,low,fine medium,4,6.4,-18
+PIFL2,Pinus flexilis,low,low,high,none,low,medium,medium,5.7,6.5,-43
+PIGL2,Pinus glabra,medium,high,low,high,medium,none,coarse medium,3.8,5.6,-2
+PIJE,Pinus jeffreyi,medium,low,medium,none,low,none,coarse medium,5.6,8.4,-38
+PILA,Pinus lambertiana,medium,medium,medium,none,low,none,coarse medium,5.6,8,-28
+PIMO,Pinus monophylla,low,low,high,none,low,high,coarse medium,6.2,7.5,-23
+PIMO3,Pinus monticola,medium,medium,low,none,medium,medium,coarse medium,5.5,7,-33
+PIMU80,Pinus mugo,low,low,low,none,medium,medium,coarse medium,5.5,8,-38
+PIMU,Pinus muricata,medium,high,low,none,low,none,coarse medium,5.4,7,17
+PINI,Pinus nigra,medium,low,medium,none,medium,high,medium,5.5,7.5,-38
+PIPA2,Pinus palustris,medium,low,medium,low,low,low,coarse medium,6,7,-3
+PIPO,Pinus ponderosa,medium,low,high,none,low,low,coarse medium,5,9,-36
+PIPU5,Pinus pungens,low,low,high,none,low,low,coarse fine medium,4.5,7,-18
+PIRA2,Pinus radiata,high,medium,low,none,medium,low,coarse medium,4.5,5.2,23
+PIRE,Pinus resinosa,low,low,low,none,low,none,coarse medium,4.5,6,-43
+PIRI,Pinus rigida,low,low,medium,low,low,low,coarse medium,3.5,5.1,-43
+PISA2,Pinus sabiniana,low,low,high,none,low,medium,coarse medium,6,8.3,12
+PISE,Pinus serotina,medium,low,none,medium,low,medium,fine medium,4.8,6.8,-3
+PIST,Pinus strobus,medium,medium,none,none,low,none,medium,4,6.5,-33
+PISY,Pinus sylvestris,medium,low,medium,medium,medium,low,coarse medium,5,7.5,-36
+PITA,Pinus taeda,high,low,low,medium,medium,medium,coarse fine medium,4,7,-8
+PIVI2,Pinus virginiana,low,low,high,low,low,low,coarse fine medium,4.5,7.5,-23
+PIME,Piper methysticum,,medium,low,low,high,,,3.5,7.3,40
+PIAL2,Pipturus albidus,,medium,,low,,,,,,40
+PIAL3,Pisonia albida,,,medium,low,medium,medium,coarse medium,,,40
+PITO2,Pittosporum tobira,medium,medium,high,none,medium,low,coarse medium,5.5,7,7
+PIVI5,Pittosporum viridiflorum,medium,medium,high,none,medium,low,coarse medium,5.5,7,7
+PIGR4,Pityopsis graminifolia,medium,medium,high,none,low,medium,fine medium,5.8,7,-3
+PLAQ,Planera aquatica,medium,high,low,high,medium,medium,fine medium,5,8.5,-3
+PLMA2,Plantago major,medium,medium,medium,low,low,medium,coarse fine medium,4.8,7.3,-38
+PLPA2,Plantago patagonica,low,low,high,none,low,medium,coarse fine medium,6.4,9,52
+PLOC,Platanus occidentalis,high,medium,low,medium,medium,none,coarse medium,4.9,6.5,-34
+PLRA,Platanus racemosa,medium,low,medium,medium,low,medium,coarse medium,5.8,7.3,7
+PLWR2,Platanus wrightii,low,low,high,low,low,medium,coarse medium,5.8,7.5,-8
+PLOR80,Platycladus orientalis,medium,medium,medium,low,medium,low,coarse fine medium,4.7,6.5,-28
+PLJA,Pleuraphis jamesii,low,low,high,none,low,high,coarse fine medium,6.6,8.4,-23
+PLMU3,Pleuraphis mutica,low,low,medium,none,medium,low,coarse fine medium,6,7.8,2
+PLRI3,Pleuraphis rigida,low,low,high,none,low,none,coarse fine medium,6,8,12
+POAN,Poa annua,medium,medium,low,low,low,medium,coarse fine medium,4.8,8,47
+POAR2,Poa arctica,,low,low,none,medium,,coarse,5,7.8,-62
+POAU,Poa autumnalis,medium,medium,low,low,medium,medium,coarse medium,5.8,6.9,-8
+POBU,Poa bulbosa,medium,medium,medium,low,medium,medium,coarse fine medium,5,7.2,-33
+POCO,Poa compressa,medium,high,medium,none,low,medium,coarse fine medium,5,7,-38
+POEM,Poa eminens,,low,medium,medium,medium,,,5,7.5,-52
+POFE,Poa fendleriana,low,low,high,none,low,high,coarse medium,6,8,-38
+POGL,Poa glauca,,low,medium,low,medium,high,coarse,8,8,-40
+POLE,Poa leibergii,medium,low,high,none,low,low,coarse medium,6.3,7.5,-23
+POLE2,Poa leptocoma,high,high,low,high,low,low,fine medium,6.2,7.5,-28
+POMA26,Poa macrantha,low,low,high,none,low,high,coarse medium,5.8,8,24
+PONE2,Poa nervosa,medium,low,low,none,low,low,coarse medium,6.2,7.5,-18
+POPA2,Poa palustris,medium,medium,low,medium,medium,medium,fine medium,4.9,7.5,-38
+POPR,Poa pratensis,high,low,low,low,high,high,fine medium,5,8.4,-38
+POSE,Poa secunda,low,medium,high,none,medium,medium,coarse medium,6,8,-36
+POSY,Poa sylvestris,high,high,low,high,medium,low,coarse medium,5.9,7,-33
+POTR2,Poa trivialis,high,high,low,low,medium,medium,fine medium,4.8,7.5,-28
+POMA32,Podocarpus macrophyllus,medium,medium,low,none,medium,none,medium,5.5,7,7
+POAC,Polemonium acutiflorum,,high,none,low,medium,,coarse medium,5,7.8,-62
+POOC2,Polemonium occidentale,high,high,none,high,medium,low,fine medium,4.6,7,-43
+POCO5,Polygala cowellii,,,,,medium,medium,coarse medium,5,7.5,40
+POAM8,Polygonum amphibium,high,low,none,high,medium,medium,fine medium,4,7,-23
+POBI5,Polygonum bistorta,medium,medium,low,low,medium,low,coarse medium,5.5,7,-18
+POBI6,Polygonum bistortoides,high,low,none,medium,medium,low,coarse medium,6.5,8,-38
+PODA,Polygonum davisiae,low,medium,medium,none,low,low,coarse medium,6.4,7.8,-23
+POHY,Polygonum hydropiper,high,low,none,low,medium,low,coarse fine medium,5,7.5,52
+POHY2,Polygonum hydropiperoides,medium,low,low,high,medium,high,fine medium,4.5,8.8,32
+POPE2,Polygonum pensylvanicum,medium,low,medium,medium,medium,medium,coarse fine medium,4,8.5,32
+POPE3,Polygonum persicaria,medium,low,medium,medium,low,medium,coarse fine medium,4,8.5,32
+POPU5,Polygonum punctatum,medium,low,low,high,low,medium,coarse fine medium,6,8.7,32
+POSA5,Polygonum sagittatum,medium,low,low,low,medium,medium,coarse fine medium,4,8.5,-13
+POVI3,Polygonum viviparum,high,low,none,low,medium,medium,coarse fine medium,6.5,9,-38
+POMO5,Polypogon monspeliensis,high,low,low,high,low,medium,coarse fine medium,4.8,7.8,52
+POMU,Polystichum munitum,high,high,low,low,medium,medium,medium,5.8,7.5,-33
+POCO14,Pontederia cordata,high,low,none,high,medium,medium,coarse fine medium,4.9,8.7,-23
+POAL7,Populus alba,high,low,medium,low,medium,medium,coarse fine medium,4.9,7,-38
+POAN3,Populus angustifolia,high,low,low,medium,low,high,coarse medium,6,7.5,-28
+POBA2,Populus balsamifera,high,low,low,medium,medium,high,coarse fine medium,4.5,7,-79
+PODE3,Populus deltoides,high,low,medium,high,medium,medium,coarse fine medium,4.6,6.5,-43
+POFR2,Populus fremontii,high,low,medium,medium,medium,medium,coarse fine medium,6,8,-13
+POGR4,Populus grandidentata,high,low,low,low,medium,medium,coarse medium,4.8,7.2,-43
+POHE4,Populus heterophylla,high,low,low,high,medium,low,fine medium,4.6,5.9,-23
+PONI,Populus nigra,high,low,low,none,medium,high,coarse medium,5,8.5,-28
+POTR5,Populus tremuloides,high,low,low,low,medium,high,coarse fine medium,4.3,9,-70
+POAM5,Potamogeton amplifolius,high,low,none,high,medium,low,,5.5,7,-33
+POCR3,Potamogeton crispus,high,low,none,high,medium,low,,6.4,8.5,-33
+PODI,Potamogeton diversifolius,high,low,none,high,medium,medium,coarse fine medium,5,7.7,-38
+POEP2,Potamogeton epihydrus,high,low,none,high,medium,low,,5.4,7,-33
+POGR8,Potamogeton gramineus,high,low,none,high,medium,low,,5.5,7,-38
+PONA4,Potamogeton natans,high,low,none,high,medium,low,,5.8,7,-38
+PONO2,Potamogeton nodosus,high,low,none,high,medium,low,,5.8,7,-38
+POPR5,Potamogeton praelongus,high,low,none,high,medium,low,,5.8,7,-38
+PORO2,Potamogeton robbinsii,high,low,none,high,medium,low,,5.8,7,-38
+POZO,Potamogeton zosteriformis,high,low,none,high,medium,low,,5.8,7,-38
+POAR7,Potentilla arguta,medium,medium,low,medium,low,low,medium,6,8,-38
+PODI2,Potentilla diversifolia,medium,medium,low,medium,low,low,coarse fine medium,7,8,-33
+POGL9,Potentilla glandulosa,low,medium,low,low,low,low,medium,7,8,-33
+POGR9,Potentilla gracilis,low,low,medium,none,low,medium,coarse medium,4,7.5,-43
+POPL,Potentilla plattensis,medium,medium,low,medium,low,low,medium,7,8,-38
+PRIN,Primula incana,high,medium,low,high,medium,medium,medium,5.5,7.5,-33
+PRMU3,Pritchardia munroi,,medium,low,low,,medium,,,,40
+PRPU,Prosopis pubescens,medium,medium,medium,none,low,medium,coarse fine medium,7.5,9,-3
+PRVU,Prunella vulgaris,medium,medium,medium,none,medium,medium,coarse fine medium,5.4,8,-38
+PRAM,Prunus americana,medium,low,none,medium,medium,high,coarse medium,5,7,-38
+PRAN3,Prunus angustifolia,medium,low,none,none,medium,high,coarse medium,5,7.5,-28
+PREM,Prunus emarginata,medium,low,medium,none,medium,medium,coarse,6.2,7.8,-23
+PRFA,Prunus fasciculata,low,low,high,none,low,high,coarse medium,7,8.5,12
+PRMA2,Prunus maritima,medium,low,high,medium,low,medium,coarse medium,5.8,7.7,-33
+PRNI,Prunus nigra,,low,none,low,,low,fine medium,6.5,8.5,24
+PRPA5,Prunus padus,medium,low,none,none,medium,high,coarse medium,5,7,-33
+PRPE2,Prunus pensylvanica,medium,low,low,low,low,none,coarse fine medium,4.3,7.3,-38
+PRPU3,Prunus pumila,low,high,medium,none,low,high,coarse medium,5.9,7,-33
+PRSE2,Prunus serotina,medium,low,medium,none,medium,high,coarse medium,4,7.5,-33
+PRSU2,Prunus subcordata,low,low,medium,none,low,medium,coarse medium,6.5,7.5,-28
+PRTO80,Prunus tomentosa,medium,low,medium,none,medium,medium,coarse medium,5.7,7.2,-38
+PRVI,Prunus virginiana,medium,low,medium,medium,medium,high,coarse fine medium,5.2,8.4,-43
+PSJU3,Psathyrostachys juncea,low,low,high,low,low,medium,fine medium,6.5,9,-43
+PSMA,Pseudotsuga macrocarpa,low,low,high,none,low,none,coarse medium,5,7,-13
+PSME,Pseudotsuga menziesii,medium,medium,low,low,medium,low,coarse medium,5,7.5,-33
+PSGU,Psidium guajava,medium,medium,medium,low,medium,medium,coarse fine medium,5.5,7,33
+PTTR,Ptelea trifoliata,high,medium,low,low,low,medium,coarse medium,4.8,7,-33
+PTAQ,Pteridium aquilinum,medium,high,medium,none,low,medium,coarse medium,4.5,7,-43
+PTOF,Pterocarpus officinalis,,,low,high,high,medium,coarse fine medium,6,8.5,40
+PTKI,Ptilagrostis kingii,medium,high,low,medium,low,low,fine medium,6.2,7.2,-23
+PUNU2,Puccinellia nuttalliana,medium,low,low,high,low,medium,coarse fine medium,6.5,8.5,-38
+PUGR2,Punica granatum,medium,medium,none,none,medium,none,fine medium,6,6.9,-13
+PUGL2,Purshia glandulosa,low,low,high,none,low,high,coarse medium,6.8,8,-13
+PUST,Purshia stansburiana,low,low,high,none,low,high,coarse medium,7,8.5,-23
+PUTR2,Purshia tridentata,low,medium,high,low,medium,high,coarse medium,5.6,8.4,-36
+PYCO2,Pyracantha coccinea,medium,low,low,none,high,medium,fine medium,5.8,8,12
+PYCO,Pyrus communis,medium,low,low,none,high,low,fine medium,5.2,6.7,-18
+QUAG,Quercus agrifolia,medium,low,medium,none,low,low,coarse medium,5.5,7.5,7
+QUAL,Quercus alba,medium,medium,medium,none,low,medium,coarse medium,4.5,6.8,-43
+QUBI,Quercus bicolor,high,medium,low,medium,medium,low,coarse fine medium,4.3,6.5,-28
+QUCH2,Quercus chrysolepis,medium,high,high,none,low,none,coarse fine medium,4.5,7.5,11
+QUCO2,Quercus coccinea,medium,low,medium,none,medium,low,coarse medium,4.5,6.9,-28
+QUDO,Quercus douglasii,low,low,high,none,low,none,coarse medium,4.5,7.5,10
+QUDU,Quercus dumosa,low,low,high,none,low,medium,coarse medium,6,8.5,22
+QUFA,Quercus falcata,medium,medium,high,none,medium,medium,coarse fine medium,4.8,7,-13
+QUGA,Quercus gambelii,low,low,low,none,medium,high,coarse medium,6.5,8,-43
+QUGA4,Quercus garryana,low,low,high,low,low,none,coarse fine medium,4.8,6.7,-33
+QUIM,Quercus imbricaria,medium,low,medium,low,medium,medium,coarse medium,4.5,6,-18
+QUKE,Quercus kelloggii,medium,low,medium,none,low,low,coarse medium,5.5,7.5,-3
+QULA2,Quercus laevis,medium,low,high,none,low,none,coarse medium,4,5.8,-3
+QULA3,Quercus laurifolia,medium,high,low,low,low,none,coarse medium,4.2,6.5,-3
+QULO,Quercus lobata,medium,low,medium,none,medium,none,coarse medium,4.5,7.5,7
+QULY,Quercus lyrata,high,medium,none,high,medium,low,fine medium,4.5,7.5,-23
+QUMA2,Quercus macrocarpa,medium,medium,high,none,medium,medium,coarse fine medium,4.5,7.5,-38
+QUMA3,Quercus marilandica,low,low,high,none,low,low,coarse medium,4.6,5.6,-13
+QUMI,Quercus michauxii,medium,low,low,none,medium,none,fine medium,4.5,6.5,-20
+QUMU,Quercus muehlenbergii,medium,low,high,none,medium,high,medium,5,8,-33
+QUNI,Quercus nigra,high,low,low,medium,medium,none,fine medium,4.8,7.3,-20
+QUPA5,Quercus pagoda,medium,low,low,none,high,none,fine medium,4.5,6,-7
+QUPA2,Quercus palustris,high,low,low,medium,medium,low,fine medium,4.5,6.5,-33
+QUPH,Quercus phellos,high,low,none,low,medium,none,fine medium,4.5,6.5,-23
+QUPU80,Quercus pumila,low,low,high,low,low,low,coarse medium,4.6,6,12
+QURU,Quercus rubra,medium,medium,low,none,low,low,coarse fine medium,4.3,7.3,-35
+QUSH,Quercus shumardii,medium,low,high,low,medium,low,coarse medium,5,7.6,-22
+QUST,Quercus stellata,medium,low,high,low,medium,medium,coarse medium,4.8,6.5,-33
+QUTE,Quercus texana,medium,low,none,medium,medium,none,fine,4.5,5.5,-18
+QUVA,Quercus vacciniifolia,low,high,medium,none,low,none,coarse medium,5,7,-28
+QUVE,Quercus velutina,medium,medium,low,low,medium,low,coarse fine medium,4.5,6.5,-30
+QUVI,Quercus virginiana,medium,medium,medium,medium,low,none,coarse fine medium,4.5,7.3,7
+RAAB,Ranunculus abortivus,medium,high,low,none,medium,medium,fine medium,5,7.5,-43
+RAAL,Ranunculus alismifolius,high,medium,low,medium,medium,medium,coarse medium,6,7.5,-33
+RACY,Ranunculus cymbalaria,high,high,low,medium,medium,medium,fine medium,6.5,8,-38
+RAES,Ranunculus eschscholtzii,medium,low,low,low,medium,medium,coarse medium,6.2,8,-33
+RAFL2,Ranunculus flammula,high,high,low,medium,medium,low,fine medium,6,7.5,-33
+RAGL,Ranunculus glaberrimus,high,low,low,medium,medium,medium,medium,6,7.5,-43
+RAHI,Ranunculus hispidus,medium,high,low,none,high,medium,fine medium,4.5,8,-33
+RAHY2,Ranunculus hyperboreus,,low,low,low,medium,,,5,7,-62
+RALA2,Ranunculus laxicaulis,high,medium,low,medium,medium,medium,medium,6,7.5,-8
+RALO2,Ranunculus longirostris,high,high,low,medium,medium,high,fine medium,5,8,-28
+RAMA2,Ranunculus macounii,,low,low,medium,medium,,,5,8,-62
+RAPE2,Ranunculus pensylvanicus,high,high,low,none,high,medium,fine medium,5,7.5,-28
+RARE3,Ranunculus repens,medium,high,low,low,medium,low,fine medium,5.6,7.2,-28
+RASC3,Ranunculus sceleratus,high,high,none,high,medium,medium,coarse fine medium,4.8,8.4,52
+RACO3,Ratibida columnifera,medium,low,medium,none,medium,low,coarse fine medium,5.9,7,-43
+RAPI,Ratibida pinnata,medium,low,medium,none,medium,low,coarse medium,5.6,6.8,-38
+RATA,Ratibida tagetes,low,low,high,none,low,high,coarse medium,7,8.5,-28
+RANI2,Rauvolfia nitida,,high,,,medium,medium,fine medium,6,8.5,40
+RHAL,Rhamnus alnifolia,high,high,low,high,medium,high,fine medium,4,8,-33
+RHCR,Rhamnus crocea,low,low,high,none,low,high,coarse medium,6.5,8.5,22
+RHAL2,Rhododendron albiflorum,high,medium,none,none,medium,none,coarse medium,4.5,6.5,7
+RHAR3,Rhododendron arborescens,medium,high,low,medium,low,none,coarse medium,4.2,5.7,-13
+RHAT,Rhododendron atlanticum,high,high,medium,low,low,none,coarse,4.2,5.7,7
+RHCA6,Rhododendron canadense,high,high,low,none,low,none,coarse medium,4,5.3,-23
+RHCA7,Rhododendron canescens,medium,high,low,medium,low,none,fine medium,4.3,5.8,-13
+RHLA2,Rhododendron lapponicum,,high,,,medium,,coarse,4.4,6.1,-62
+RHMA3,Rhododendron macrophyllum,high,medium,none,none,medium,none,fine medium,5.5,7,7
+RHMA4,Rhododendron maximum,medium,high,high,low,low,none,coarse medium,4,5.5,-13
+RHOC,Rhododendron occidentale,high,medium,none,none,medium,none,coarse medium,4.5,6.5,13
+RHPE4,Rhododendron periclymenoides,low,high,medium,medium,medium,none,coarse medium,4.3,5.5,-18
+RHVI2,Rhododendron viscosum,high,high,medium,medium,low,low,coarse fine medium,4,7,-18
+RHCO,Rhus copallinum,low,low,medium,medium,low,low,coarse fine medium,5.3,7.5,-28
+RHGL,Rhus glabra,low,low,medium,low,low,low,coarse medium,5.3,7.5,-33
+RHMI3,Rhus microphylla,low,low,high,none,low,high,coarse medium,7,8.5,-13
+RHOV,Rhus ovata,low,low,high,none,low,medium,coarse medium,6,7.5,7
+RHTR,Rhus trilobata,low,medium,medium,none,low,low,coarse medium,6.5,8.2,-53
+RHCO2,Rhynchospora corniculata,medium,low,medium,high,medium,medium,coarse fine medium,5.1,7.4,-13
+RIAM2,Ribes americanum,,,high,low,,,coarse fine medium,5,7.8,-46
+RIAU,Ribes aureum,low,medium,medium,none,high,high,medium,6,8,-38
+RICE,Ribes cereum,low,low,high,none,low,high,coarse medium,6.5,7.5,-23
+RIER,Ribes erythrocarpum,high,medium,high,none,high,low,coarse medium,5.8,7,-18
+RIHU,Ribes hudsonianum,high,medium,medium,medium,high,low,coarse medium,5,6.9,-33
+RIIN2,Ribes inerme,medium,high,low,medium,medium,low,coarse medium,6,7.5,-28
+RILA,Ribes lacustre,,high,low,low,,,,5,7.8,-62
+RIMO2,Ribes montigenum,medium,medium,high,none,medium,medium,coarse medium,7,8,-3
+RINE,Ribes nevadense,high,medium,low,medium,low,medium,coarse medium,6,7.5,-28
+RIRO,Ribes roezlii,low,medium,high,none,medium,medium,coarse medium,6,7.5,-28
+RISA,Ribes sanguineum,medium,medium,medium,none,medium,medium,coarse medium,6,7.5,7
+RITR,Ribes triste,medium,high,low,none,medium,medium,coarse medium,5,7.5,-62
+RIVI,Ribes viburnifolium,low,high,high,none,low,low,coarse fine medium,5,7.5,-3
+RIVI3,Ribes viscosissimum,,low,medium,low,,,coarse medium,5.8,8.4,-37
+RONE,Robinia neomexicana,medium,low,medium,low,low,high,coarse fine medium,7,8.5,-23
+ROPS,Robinia pseudoacacia,medium,low,high,low,low,high,coarse fine medium,4.6,8.2,-37
+ROCU,Rorippa curvisiliqua,high,high,none,medium,medium,low,coarse fine medium,6,7.5,52
+ROSE,Rorippa sessiliflora,high,medium,none,high,medium,low,coarse fine medium,5.5,7.5,52
+ROSI2,Rorippa sinuata,medium,low,low,low,medium,low,coarse medium,5,8.5,-38
+ROSY,Rorippa sylvestris,high,medium,none,medium,medium,low,coarse medium,5,8,-28
+ROAC,Rosa acicularis,high,high,low,none,low,low,fine medium,6.8,7.5,-38
+ROCA2,Rosa californica,high,medium,medium,none,low,none,coarse fine medium,7,8,7
+ROCA4,Rosa carolina,low,medium,high,none,low,low,coarse medium,4,7,-43
+ROGY,Rosa gymnocarpa,medium,high,medium,none,medium,medium,medium,6,7.8,-18
+RONU,Rosa nutkana,high,high,low,low,low,low,fine medium,6.5,7,7
+ROPA,Rosa palustris,medium,high,low,medium,medium,low,fine medium,4,7,-33
+ROPI2,Rosa pisocarpa,,low,medium,medium,,,coarse fine medium,5,7.3,-24
+RORU,Rosa rugosa,medium,low,high,low,medium,medium,coarse medium,5.5,7.5,-33
+ROSE2,Rosa setigera,low,low,high,none,medium,medium,coarse medium,5,7.5,-13
+ROVI2,Rosa virginiana,medium,medium,low,low,medium,low,coarse medium,5,7,-18
+ROWI,Rosa wichuraiana,medium,low,medium,none,medium,medium,coarse medium,4.8,7,-23
+ROWO,Rosa woodsii,medium,medium,medium,none,medium,low,coarse medium,5,8,-43
+ROOF,Rosmarinus officinalis,low,low,high,none,low,medium,coarse medium,5,7.5,-3
+ROBO,Roystonea borinquena,,high,low,medium,medium,medium,coarse medium,5,7.5,40
+RUAL,Rubus allegheniensis,medium,high,high,low,medium,high,fine medium,4.6,7.5,-28
+RUAL9,Rubus alumnus,medium,medium,medium,none,medium,medium,coarse fine medium,4.8,7,-28
+RUAR,Rubus arcticus,,low,low,medium,medium,high,coarse,5,7,-62
+RUAR2,Rubus argutus,medium,low,medium,low,low,low,coarse fine medium,4.5,7,-13
+RUBA2,Rubus baileyanus,high,medium,medium,low,medium,medium,coarse fine medium,5,7,-28
+RUCH,Rubus chamaemorus,high,medium,none,high,medium,none,fine medium,4,5.2,-38
+RUCU,Rubus cuneifolius,medium,medium,low,none,medium,medium,coarse medium,5,7,-13
+RUHI,Rubus hispidus,high,low,medium,low,low,low,coarse fine medium,4.5,7,-38
+RUID,Rubus idaeus,,high,high,,medium,,,5,7.5,-62
+RULA,Rubus laciniatus,medium,high,low,low,medium,high,fine medium,5.2,7.7,-33
+RULE,Rubus leucodermis,medium,low,low,low,medium,medium,coarse fine medium,5.6,7.3,7
+RUOC,Rubus occidentalis,medium,medium,medium,low,medium,high,fine medium,5.2,7.5,-28
+RUOD,Rubus odoratus,medium,medium,medium,none,medium,medium,coarse fine medium,4.5,6.5,-38
+RUPA,Rubus parviflorus,high,medium,medium,low,medium,high,fine medium,4.8,7.2,-28
+RUSP,Rubus spectabilis,medium,medium,high,medium,low,medium,fine medium,5.7,7.2,-33
+RUUR,Rubus ursinus,medium,low,medium,none,medium,medium,coarse fine medium,6,7.5,7
+RUHI2,Rudbeckia hirta,medium,low,medium,none,medium,none,fine medium,6,7,-23
+RULA3,Rudbeckia laciniata,low,high,high,low,low,medium,coarse fine medium,4.5,7,-38
+RUMA3,Rudbeckia maxima,high,low,none,high,medium,low,coarse fine medium,4,7,-23
+RUHU,Ruellia humilis,low,high,medium,none,low,low,coarse fine medium,4.5,7.5,-33
+RUST2,Ruellia strepens,low,high,medium,medium,medium,high,fine medium,6,8.5,-13
+RUAR6,Rumex arcticus,,low,none,low,medium,low,coarse,5,7.8,-62
+RUMA4,Rumex maritimus,high,medium,none,high,low,low,coarse fine medium,5,8.2,-38
+RUMA5,Ruppia maritima,high,low,none,high,low,medium,fine medium,5.4,8.5,-2
+SACA,Sabal causiarum,,low,medium,,medium,medium,coarse medium,6,8,28
+SAMI8,Sabal minor,high,high,none,high,low,none,fine medium,5.5,6.5,7
+SAPA,Sabal palmetto,medium,high,low,low,low,medium,coarse fine medium,5.1,7.8,16
+SABR18,Saccharum brevibarbe,medium,low,medium,medium,low,low,coarse fine medium,4,7.5,-8
+SAGI,Saccharum giganteum,medium,low,none,medium,medium,low,coarse medium,3.5,7,-28
+SAOF,Saccharum officinarum,medium,medium,high,high,medium,,coarse fine medium,4,7,17
+SARA3,Saccharum ravennae,medium,low,medium,low,medium,low,coarse fine medium,4.8,7,-8
+SAST,Sacciolepis striata,low,low,medium,medium,medium,medium,fine medium,5,7.3,-18
+SASA,Sagina saginoides,high,medium,none,high,medium,medium,fine medium,6,7.5,-33
+SACU,Sagittaria cuneata,medium,low,none,high,low,high,fine medium,4.7,8.6,-33
+SALA2,Sagittaria latifolia,high,low,none,high,low,high,fine medium,4.7,8.9,-33
+SAPL,Sagittaria platyphylla,high,low,none,high,medium,medium,coarse fine medium,5,7,-13
+SARU,Salicornia rubra,medium,low,low,medium,high,high,coarse medium,6.5,9.4,52
+SAAL2,Salix alba,high,low,low,high,medium,low,coarse fine medium,4.5,7.8,-33
+SAAM2,Salix amygdaloides,high,low,low,medium,medium,medium,coarse medium,6,8,-33
+SAAR3,Salix arbusculoides,,low,none,medium,,,,5.5,7.5,
+SABA3,Salix barclayi,high,low,low,high,medium,low,coarse fine medium,5.5,7.5,-43
+SABO,Salix bonplandiana,,high,,low,,low,,6,8.5,30
+SABO2,Salix boothii,high,high,low,medium,low,medium,coarse fine medium,5.5,8,13
+SABR,Salix brachycarpa,,,low,,,,coarse medium,4.8,8,-21
+SACA4,Salix candida,high,medium,low,high,medium,high,coarse fine medium,5.7,7.6,-33
+SACA5,Salix caroliniana,high,medium,medium,medium,low,medium,coarse fine medium,4.5,8.8,2
+SACO2,Salix commutata,,,low,medium,,,fine medium,5,7.3,-38
+SADI,Salix discolor,high,high,low,high,low,medium,coarse fine medium,4,7,-33
+SADR,Salix drummondiana,high,medium,low,low,medium,medium,coarse fine medium,5.2,7.4,-28
+SAER,Salix eriocephala,high,high,low,high,low,medium,fine medium,4,7,-38
+SAEX,Salix exigua,high,medium,medium,high,low,high,coarse medium,6,8.5,-38
+SAFU,Salix fuscescens,,,none,medium,low,medium,coarse medium,,,40
+SAGE2,Salix geyeriana,high,high,none,low,low,low,coarse fine medium,6.5,7.5,-38
+SAGL,Salix glauca,,,,medium,,,fine medium,5.5,8,24
+SAGO,Salix gooddingii,high,low,medium,high,medium,low,coarse medium,5.7,7.4,-23
+SAHA,Salix hastata,,,none,low,,,,5,7.5,-62
+SAHU2,Salix humilis,high,medium,low,medium,medium,medium,coarse medium,5.9,7,-43
+SAIN3,Salix interior,,low,low,medium,low,low,fine,4,7.8,-62
+SAIR,Salix irrorata,,,medium,low,,,coarse medium,5.5,7.5,-50
+SALE,Salix lemmonii,high,medium,low,low,medium,medium,coarse fine medium,5.2,7.4,-28
+SALU,Salix lucida,high,medium,low,medium,medium,medium,fine medium,5.8,7.2,-43
+SALU2,Salix lutea,high,medium,low,medium,medium,medium,coarse fine medium,5.8,7.2,-43
+SAMO2,Salix monticola,low,low,medium,high,low,high,coarse,5,7,-38
+SANI,Salix nigra,high,low,low,high,medium,low,coarse fine medium,4.8,8,-58
+SAOR,Salix orestera,high,low,low,medium,medium,low,coarse medium,5.8,7.4,-23
+SAPE4,Salix pentandra,high,medium,low,low,low,low,fine medium,6.5,7.5,-38
+SAPL2,Salix planifolia,medium,low,low,medium,low,none,coarse medium,4.5,6,-38
+SAPO,Salix polaris,,,none,medium,low,low,coarse medium,5.5,8.5,-62
+SAPR3,Salix prolixa,low,low,medium,high,low,medium,coarse,5,7,-50
+SAPU15,Salix pulchra,,low,none,medium,low,,fine medium,4.4,8.5,-62
+SARE2,Salix reticulata,,,low,medium,low,medium,coarse fine medium,4.2,8.5,-62
+SARI4,Salix richardsonii,low,low,medium,high,low,medium,coarse medium,,,-38
+SARO2,Salix rotundifolia,,,low,medium,low,,coarse medium,5.5,7.5,-30
+SASC,Salix scouleriana,high,medium,medium,medium,low,high,coarse fine medium,6.5,8,-13
+SASE,Salix sericea,high,medium,low,high,medium,low,coarse fine medium,5.2,7,-28
+SASE3,Salix sessilifolia,medium,medium,medium,low,low,high,coarse medium,6,8.5,-33
+SASI2,Salix sitchensis,high,low,medium,low,medium,medium,coarse fine medium,5.5,7.5,-18
+SATA,Salix taxifolia,,low,medium,,,,medium,5,8.5,20
+SASE10,Salix ×sepulcralis,high,low,medium,high,medium,low,coarse fine medium,4.5,7.5,-23
+SADO4,Salvia dorrii,medium,low,medium,none,medium,none,coarse medium,6.5,8,-23
+SAOF4,Saponaria officinalis,medium,medium,high,low,medium,medium,coarse medium,5,7,-18
+SAVE4,Sarcobatus vermiculatus,low,low,high,low,low,high,fine medium,7.5,8.5,-38
+SAAL5,Sassafras albidum,low,low,high,none,low,high,coarse medium,4.5,7.3,-27
+SCSE6,Scaevola sericea,low,medium,high,medium,medium,high,coarse fine medium,5.5,8,31
+SCMO10,Schefflera morototonii,high,low,low,none,low,low,coarse fine medium,4.3,6.6,47
+SCTE,Schinus terebinthifolius,high,low,low,low,low,low,coarse fine medium,6.5,7.5,28
+SCSC,Schizachyrium scoparium,low,low,high,none,low,high,coarse fine medium,5,8.4,-38
+SCTE5,Schizachyrium tenerum,medium,low,medium,low,medium,low,coarse medium,5.8,6.8,12
+SCCA11,Schoenoplectus californicus,high,low,low,high,medium,medium,fine medium,5,9,17
+SCHE5,Schoenoplectus heterochaetus,high,low,low,high,medium,medium,coarse fine medium,4,7.5,-38
+SCTA2,Schoenoplectus tabernaemontani,high,low,none,high,low,medium,coarse fine medium,5.4,7.5,-38
+SCAT2,Scirpus atrovirens,medium,low,low,medium,medium,medium,fine medium,4,8,-53
+SCCY,Scirpus cyperinus,high,medium,low,medium,medium,medium,coarse fine medium,4.8,7.2,-33
+SCGE2,Scirpus georgianus,medium,medium,low,medium,low,low,fine medium,4.5,7,-38
+SCMI2,Scirpus microcarpus,medium,low,none,high,low,low,coarse fine medium,5.4,7.4,-38
+SCPA8,Scirpus pallidus,medium,low,low,high,low,low,coarse fine medium,5.3,7.2,-38
+SCPE3,Scirpus pedicellatus,high,low,low,medium,medium,medium,fine medium,4,8,-28
+SCPE4,Scirpus pendulus,medium,low,none,high,low,low,coarse fine medium,4.9,7,-38
+SCFE,Scolochloa festucacea,high,low,low,high,medium,medium,fine medium,5,8,-38
+SECE,Secale cereale,high,low,medium,none,medium,medium,coarse medium,4.5,8.2,-33
+SEHY,Senecio hydrophiloides,high,high,none,high,medium,low,coarse fine medium,5,7.5,-28
+SEIN2,Senecio integerrimus,medium,medium,low,low,medium,medium,coarse fine medium,6.5,8.5,-38
+SETR,Senecio triangularis,high,medium,low,high,medium,medium,fine medium,6.2,7.8,-33
+SEVU,Senecio vulgaris,medium,low,medium,none,medium,medium,coarse fine medium,5,8.5,47
+SEGA2,Senna gaudichaudii,,,,,medium,,,5,8,40
+SEMA11,Senna marilandica,low,medium,medium,none,low,medium,coarse medium,4,7,-18
+SESE3,Sequoia sempervirens,medium,high,low,none,low,low,coarse medium,5,7,7
+SEGI2,Sequoiadendron giganteum,medium,low,medium,none,low,low,coarse medium,5.5,7.5,-24
+SERE2,Serenoa repens,high,high,high,high,low,none,coarse fine medium,4.5,7.5,7
+SEGR5,Sesbania grandiflora,low,medium,high,low,low,medium,coarse fine medium,5.5,7,49
+SETO3,Sesbania tomentosa,medium,medium,high,none,medium,high,coarse medium,6,8,50
+SEIT,Setaria italica,low,low,low,none,low,none,fine medium,5.3,6.9,52
+SEPU8,Setaria pumila,low,low,low,none,low,none,fine medium,5,7,52
+SEVU2,Setaria vulpiseta,medium,medium,medium,none,medium,medium,medium,6,8,-13
+SHAR,Shepherdia argentea,medium,medium,medium,none,low,high,coarse medium,5.3,8,-38
+SHCA,Shepherdia canadensis,medium,medium,high,low,low,high,coarse medium,5.3,8,-63
+SINE3,Sidalcea neomexicana,high,high,low,medium,medium,medium,fine medium,6.2,7.8,-23
+SIOR,Sidalcea oregana,high,high,none,high,medium,medium,coarse medium,6.4,8,-38
+SILY,Sideroxylon lycioides,low,high,high,medium,low,low,coarse,4,7,-27
+SIPE2,Silphium perfoliatum,,medium,low,low,,,coarse fine medium,4.5,7.5,-49
+SICH,Simmondsia chinensis,low,low,high,none,low,high,coarse medium,7,8.5,-3
+SIAN3,Sisyrinchium angustifolium,medium,medium,low,low,low,low,fine medium,5,7,-3
+SIID,Sisyrinchium idahoense,high,high,low,medium,medium,medium,coarse fine medium,6.4,8.2,-38
+SLBE,Sloanea berteriana,,low,,medium,medium,medium,coarse medium,4.5,6,40
+SMBO2,Smilax bona-nox,medium,high,medium,medium,low,medium,coarse fine medium,4.5,8.5,-18
+SMGL,Smilax glauca,medium,high,medium,low,medium,medium,coarse fine medium,4.5,7.5,-13
+SMLA,Smilax laurifolia,high,high,low,high,medium,low,coarse fine medium,4,7,-8
+SMRO,Smilax rotundifolia,medium,low,medium,none,medium,low,medium,5,7.5,-33
+SMSM,Smilax smallii,medium,high,low,high,low,low,coarse fine medium,4,7,-8
+SMWA,Smilax walteri,high,high,low,high,medium,low,coarse fine medium,4,7,-8
+SOME,Solanum melongena,high,medium,low,low,high,medium,coarse medium,5.5,7.2,17
+SOCA4,Solidago caesia,medium,medium,low,none,low,medium,fine medium,5.5,7,-28
+SOCA6,Solidago canadensis,medium,low,medium,medium,medium,medium,coarse fine medium,4.8,7.5,-43
+SOFI,Solidago fistulosa,high,high,low,high,low,low,coarse fine medium,4.5,7,7
+SOFL2,Solidago flexicaulis,medium,medium,medium,low,medium,medium,medium,5.3,7,-18
+SOGI,Solidago gigantea,medium,medium,medium,low,medium,medium,fine medium,4,8,-33
+SOMI2,Solidago missouriensis,low,medium,high,low,low,medium,coarse medium,5.5,7.5,-38
+SOMU,Solidago multiradiata,,low,low,low,medium,,coarse,5,7.3,-62
+SONE,Solidago nemoralis,medium,low,medium,none,low,medium,coarse medium,6.5,7.5,-33
+SOPA2,Solidago patula,high,medium,low,high,low,medium,coarse fine medium,4.5,7,-43
+SORU2,Solidago rugosa,medium,medium,medium,low,medium,medium,coarse medium,5,7.5,-33
+SOSE,Solidago sempervirens,low,low,medium,low,low,low,coarse medium,5.5,7.5,-13
+SOCH,Sophora chrysophylla,medium,medium,medium,none,medium,medium,coarse fine medium,5.5,7.5,24
+SOSE3,Sophora secundiflora,medium,low,medium,none,low,high,fine medium,6,9.5,7
+SOAM3,Sorbus americana,medium,medium,low,low,medium,low,coarse fine medium,5.3,6.8,-38
+SOAU,Sorbus aucuparia,medium,medium,low,none,medium,low,coarse medium,5.5,7.5,-33
+SODE3,Sorbus decora,low,high,low,low,medium,low,fine,4,7,-50
+SOSC2,Sorbus scopulina,medium,medium,none,low,medium,low,coarse medium,5.6,7.3,-3
+SONU2,Sorghastrum nutans,medium,low,medium,low,low,high,coarse fine medium,4.8,8,-38
+SOBI2,Sorghum bicolor,medium,low,high,none,high,low,coarse fine medium,5.5,7.5,47
+SOHA,Sorghum halepense,high,low,low,low,medium,low,coarse fine medium,5,7,-13
+SPAM,Sparganium americanum,high,medium,none,high,low,low,coarse fine medium,4.9,7.3,-33
+SPEU,Sparganium eurycarpum,high,medium,none,high,low,medium,coarse fine medium,5,8.5,-33
+SPAL,Spartina alterniflora,high,low,none,high,medium,low,coarse fine medium,5.4,7,-23
+SPBA,Spartina bakeri,high,low,none,high,low,high,coarse fine medium,5,8.6,17
+SPCY,Spartina cynosuroides,high,low,none,high,medium,medium,coarse fine medium,5.8,7.5,-3
+SPGR,Spartina gracilis,medium,low,medium,medium,low,high,fine medium,7,9.5,-38
+SPPA,Spartina patens,high,low,low,high,medium,high,coarse fine medium,5.5,7.5,-3
+SPPE,Spartina pectinata,high,low,low,high,medium,medium,coarse medium,6,8.5,-38
+SPSP,Spartina spartinae,medium,low,medium,medium,medium,medium,coarse fine medium,5.5,7.5,17
+SPAM2,Sphaeralcea ambigua,low,low,high,none,low,high,coarse fine medium,7.5,8.5,-6
+SPCO,Sphaeralcea coccinea,low,low,high,none,low,high,coarse medium,6.5,8.4,-23
+SPGR2,Sphaeralcea grossulariifolia,low,medium,medium,none,low,low,coarse medium,5,7,-23
+SPMU2,Sphaeralcea munroana,low,low,high,none,low,medium,coarse medium,6.3,8,-28
+SPOB,Sphenopholis obtusata,medium,medium,low,low,medium,medium,fine medium,5,7.5,-43
+SPAL2,Spiraea alba,medium,medium,low,medium,low,low,coarse fine medium,4.3,6.8,-33
+SPBE2,Spiraea betulifolia,high,high,low,medium,medium,low,coarse fine medium,6,7.5,-38
+SPDO,Spiraea douglasii,low,low,medium,high,low,low,coarse medium,5.5,7.5,-23
+SPTO2,Spiraea tomentosa,low,low,medium,low,low,medium,coarse fine medium,4.5,7,-33
+SPCE,Spiranthes cernua,high,low,none,high,medium,low,fine medium,4.5,6.5,-38
+SPRO,Spiranthes romanzoffiana,high,medium,none,high,medium,low,fine medium,4.5,8.5,-38
+SPPO,Spirodela polyrrhiza,high,medium,none,high,medium,medium,fine medium,5,8.6,-38
+SPMO,Spondias mombin,,low,low,medium,medium,medium,coarse fine medium,4.8,7.9,30
+SPAI,Sporobolus airoides,low,low,high,medium,medium,high,coarse fine medium,6.6,9,-38
+SPCR,Sporobolus cryptandrus,low,low,high,none,low,medium,coarse medium,6.6,8,-38
+SPFL2,Sporobolus flexuosus,low,low,high,none,low,low,coarse medium,6,8,-3
+SPHE,Sporobolus heterolepis,low,medium,medium,none,medium,low,medium,6,7.2,-38
+SPIN5,Sporobolus interruptus,low,medium,high,none,low,medium,coarse fine medium,5,8,-8
+SPVI3,Sporobolus virginicus,low,medium,high,medium,medium,high,coarse fine medium,6,8,17
+SPWR2,Sporobolus wrightii,medium,low,medium,none,low,high,coarse medium,5.6,8,-13
+STPA,Stachys palustris,high,medium,low,high,medium,medium,coarse fine medium,5.7,8,-38
+STTE,Stachys tenuifolia,high,high,low,high,medium,low,coarse fine medium,5.7,7.4,-33
+STMO,Stahlia monosperma,,,medium,medium,medium,,coarse medium,7.5,7.9,40
+STLO,Stellaria longifolia,high,high,none,high,low,low,fine medium,4,6.5,-38
+STLO2,Stellaria longipes,high,medium,low,low,medium,medium,coarse fine medium,4.8,8.5,-33
+STNI,Stellaria nitens,medium,high,low,none,medium,medium,coarse fine medium,6.4,8.5,47
+STUM,Stellaria umbellata,high,high,none,high,medium,medium,fine medium,6,7.5,-28
+STSE,Stenotaphrum secundatum,high,high,low,none,high,medium,fine medium,4.8,7.5,2
+STAM4,Styrax americanus,,medium,low,low,,,coarse medium,4.5,8.5,-16
+STGR4,Styrax grandifolius,,medium,,none,,,coarse medium,4.5,6.5,-26
+SWMA,Swietenia macrophylla,low,low,high,low,low,medium,fine medium,4,7.5,17
+SWMA2,Swietenia mahagoni,,medium,medium,low,medium,medium,coarse medium,6,7,40
+SYAL,Symphoricarpos albus,medium,low,high,none,medium,high,coarse fine medium,6,7.8,-38
+SYOC,Symphoricarpos occidentalis,low,medium,high,none,medium,high,medium,6.6,8,-36
+SYOR,Symphoricarpos orbiculatus,high,medium,medium,none,medium,low,fine medium,5.5,7.5,-23
+SYOR2,Symphoricarpos oreophilus,low,medium,high,none,low,low,fine medium,5.2,7.5,-33
+SYCO4,Symphyotrichum cordifolium,low,low,medium,none,medium,medium,coarse medium,5.7,7.5,-38
+SYPR6,Symphyotrichum prenanthoides,medium,low,medium,medium,low,low,medium,5.5,7.2,-38
+SYSU5,Symphyotrichum subulatum,medium,low,low,medium,low,low,fine medium,5.6,7,-3
+SYFO,Symplocarpus foetidus,high,high,low,medium,medium,low,coarse fine medium,4,7,-33
+SYTI,Symplocos tinctoria,,high,none,none,,,coarse medium,4.5,6.5,-22
+SYVU,Syringa vulgaris,medium,medium,medium,none,medium,high,coarse fine medium,5.8,7.8,-38
+SYCU,Syzygium cumini,medium,medium,medium,none,medium,medium,coarse fine medium,5,7,49
+TAHE,Tabebuia heterophylla,high,low,low,low,low,medium,coarse fine medium,4.5,8,32
+TAIN2,Tamarindus indica,low,low,high,low,medium,medium,fine medium,4.5,8,26
+TAOF,Taraxacum officinale,medium,medium,medium,none,low,low,coarse fine medium,4.8,7.5,-38
+TAAS,Taxodium ascendens,high,medium,none,high,low,low,fine medium,5.2,7.2,7
+TADI2,Taxodium distichum,high,medium,low,high,medium,none,coarse fine medium,4.5,6,-18
+TABA80,Taxus baccata,medium,high,medium,none,medium,high,medium,5.3,7.8,-28
+TABR2,Taxus brevifolia,low,high,medium,none,high,low,medium,6.2,7.5,-18
+TACA7,Taxus canadensis,medium,high,medium,none,low,high,fine,5.3,7.5,-28
+TACU,Taxus cuspidata,medium,high,medium,none,medium,high,medium,5.3,7.8,-28
+TEST,Tecoma stans,low,low,high,none,low,high,coarse medium,6.5,8,17
+TECA,Terminalia catappa,medium,medium,medium,low,medium,high,coarse medium,6,7.5,31
+TECA2,Tetradymia canescens,low,low,high,none,low,high,coarse medium,7,8,17
+TEGL,Tetradymia glabrata,low,low,high,none,low,high,coarse medium,7,8,-13
+TESP2,Tetradymia spinosa,low,low,high,none,low,high,coarse fine medium,6.5,8.2,-28
+TECA3,Teucrium canadense,high,medium,low,high,medium,medium,fine medium,4.5,8,-43
+THMO,Thamnosma montana,low,low,high,none,low,high,coarse medium,7.5,8,-1
+THNO,Thelypteris noveboracensis,low,high,medium,high,low,low,coarse fine medium,4,7,-28
+THGR2,Thespesia grandiflora,,high,,,medium,medium,coarse medium,,,40
+THPO3,Thespesia populnea,low,medium,high,none,medium,high,coarse fine medium,6,7.5,31
+THIN6,Thinopyrum intermedium,low,low,medium,low,medium,high,coarse fine medium,5.6,8.4,-38
+THPO7,Thinopyrum ponticum,medium,low,medium,low,medium,high,coarse fine medium,6.6,10,-38
+THOC2,Thuja occidentalis,medium,medium,low,medium,medium,high,coarse fine medium,5.2,7,-33
+THPL,Thuja plicata,medium,high,low,none,medium,medium,medium,5.1,7.1,-33
+TIAM,Tilia americana,medium,high,low,none,medium,low,coarse medium,4.5,7.5,-46
+TICO2,Tilia cordata,medium,medium,medium,none,medium,low,coarse medium,4.8,7.2,-33
+TIUS,Tillandsia usneoides,medium,high,none,none,low,none,,6,6.9,22
+TOTA,Torreya taxifolia,medium,high,low,none,medium,medium,medium,5,7,12
+TRJA,Trachelospermum jasminoides,medium,medium,medium,none,medium,low,coarse fine medium,5.5,7,7
+TRVI,Tradescantia virginiana,medium,medium,medium,none,low,low,fine medium,4,8,-38
+TRDU,Tragopogon dubius,low,low,high,none,low,medium,coarse fine medium,6.5,7.5,-28
+TRPO,Tragopogon porrifolius,medium,medium,medium,none,medium,high,coarse fine medium,5.2,7.8,-28
+TRMI2,Trema micrantha,,high,medium,low,medium,medium,coarse medium,6,8.5,40
+TRHI3,Trichilia hirta,,medium,,,medium,medium,coarse medium,,,40
+TRFL2,Tridens flavus,low,low,high,low,low,low,coarse fine medium,4.5,6.5,-23
+TRST2,Tridens strictus,low,medium,high,low,low,low,coarse medium,3.5,7,-53
+TRAL6,Trifolium alexandrinum,medium,low,low,low,medium,low,fine medium,6.5,8,-2
+TRAM15,Trifolium ambiguum,medium,low,medium,low,medium,medium,fine medium,5.7,7.4,-34
+TRFR2,Trifolium fragiferum,high,low,low,high,medium,medium,medium,6,8.6,-40
+TRHI4,Trifolium hirtum,medium,medium,medium,none,low,low,fine medium,5,7.5,10
+TRHY,Trifolium hybridum,high,low,low,high,medium,medium,fine medium,5.6,7.5,-38
+TRIN3,Trifolium incarnatum,medium,low,low,low,high,none,coarse fine medium,5.5,7.5,-7
+TRLO,Trifolium longipes,medium,medium,medium,none,medium,low,coarse fine medium,5.6,6.8,7
+TRMA3,Trifolium macrocephalum,low,medium,medium,high,low,high,coarse medium,6.2,7.1,52
+TRNI3,Trifolium nigrescens,medium,low,none,low,medium,none,fine medium,5.6,6.9,4
+TRPR2,Trifolium pratense,medium,low,low,none,medium,medium,coarse fine medium,5.5,7.6,-34
+TRRE3,Trifolium repens,medium,low,low,medium,high,medium,fine medium,5.2,8,-62
+TRSU3,Trifolium subterraneum,low,medium,medium,low,medium,low,fine medium,5,8,5
+TRVE,Trifolium vesiculosum,medium,low,low,none,high,low,coarse fine medium,6,7.5,-3
+TRWO,Trifolium wormskioldii,medium,medium,low,medium,low,high,medium,6.2,7,-28
+TRDA3,Tripsacum dactyloides,high,low,low,medium,high,none,coarse fine medium,5.1,7.5,-23
+TRCA21,Trisetum canescens,medium,medium,medium,medium,low,low,medium,6,7,-33
+TRSP2,Trisetum spicatum,medium,medium,medium,none,low,low,fine,4.9,7.5,-38
+TRGR7,Triteleia grandiflora,medium,medium,medium,medium,medium,low,medium,6,7.5,-33
+TRAE,Triticum aestivum,low,high,medium,none,medium,medium,coarse fine medium,5.5,8,-28
+TSCA,Tsuga canadensis,medium,high,low,none,medium,none,coarse medium,4.2,5.7,-33
+TSCA2,Tsuga caroliniana,medium,high,low,none,medium,none,coarse medium,4.2,5.9,2
+TSHE,Tsuga heterophylla,medium,high,low,none,medium,none,medium,4.5,6,-23
+TSME,Tsuga mertensiana,high,high,low,none,medium,low,coarse,4.5,7.3,-18
+TYAN,Typha angustifolia,high,low,low,high,medium,low,coarse fine medium,3.7,8.5,-33
+TYLA,Typha latifolia,high,medium,none,high,medium,medium,coarse fine medium,5.5,8.7,-36
+ULAL,Ulmus alata,medium,high,low,low,medium,low,coarse fine medium,5,7,-18
+ULAM,Ulmus americana,high,medium,medium,low,medium,medium,coarse fine medium,5,8,-46
+ULCR,Ulmus crassifolia,medium,medium,medium,none,medium,low,coarse fine medium,5,8.1,-10
+ULPA,Ulmus parvifolia,medium,low,medium,none,medium,low,coarse fine medium,4.8,7,-13
+ULPU,Ulmus pumila,medium,low,high,none,medium,low,coarse fine medium,5.5,8,-38
+ULRU,Ulmus rubra,high,high,medium,low,medium,low,coarse fine medium,5,7.5,-43
+ULSE,Ulmus serotina,medium,high,medium,none,medium,medium,coarse medium,5,7.3,-21
+ULTH,Ulmus thomasii,high,medium,low,none,medium,medium,coarse fine medium,4.5,7.2,-46
+UMCA,Umbellularia californica,high,high,low,none,medium,none,coarse fine medium,5.7,7.4,-13
+UNPA,Uniola paniculata,low,low,high,medium,medium,medium,coarse medium,6,7.5,7
+URBR2,Urochloa brizantha,low,low,medium,none,low,low,fine medium,5,7.5,17
+URMA3,Urochloa maxima,medium,low,high,none,medium,low,coarse fine medium,5.2,6.9,22
+URMU,Urochloa mutica,medium,medium,medium,medium,medium,medium,coarse fine medium,5.3,8.7,17
+URPL2,Urochloa platyphylla,medium,low,low,high,medium,medium,fine medium,5,7,17
+URRA,Urochloa ramosa,medium,low,low,none,medium,none,fine medium,5.5,6.9,52
+UTMI,Utricularia minor,high,low,none,high,medium,low,coarse fine medium,6.5,7.5,-43
+VAAN,Vaccinium angustifolium,medium,low,medium,low,medium,low,coarse fine medium,4.7,7.5,-33
+VAAR,Vaccinium arboreum,medium,high,medium,low,low,medium,coarse medium,4,7,-13
+VACO,Vaccinium corymbosum,medium,high,low,medium,medium,low,coarse fine medium,4.7,7.5,-33
+VAEL,Vaccinium elliottii,medium,medium,low,none,medium,none,coarse medium,4.5,5.6,-3
+VAME,Vaccinium membranaceum,low,medium,low,low,low,none,coarse medium,4.5,5.6,-38
+VAOV,Vaccinium ovalifolium,medium,medium,medium,low,medium,low,fine medium,4.5,7.5,-33
+VAOV2,Vaccinium ovatum,low,high,medium,none,medium,low,coarse medium,5.5,7.5,7
+VAPA,Vaccinium parvifolium,low,high,high,none,low,low,coarse medium,5,7.5,-13
+VASC,Vaccinium scoparium,medium,high,medium,none,low,none,coarse medium,5,7,-13
+VAST,Vaccinium stamineum,low,high,high,none,low,low,coarse medium,4,7,-23
+VAUL,Vaccinium uliginosum,medium,medium,low,none,low,none,medium,4.5,5.7,-38
+VAVI,Vaccinium vitis-idaea,,low,low,low,medium,,coarse,4.5,6,-62
+VAOC2,Valeriana occidentalis,high,low,none,high,medium,medium,fine medium,6,7.8,-28
+VAAM3,Vallisneria americana,high,low,none,high,medium,medium,coarse fine medium,5,8.8,-33
+VECA2,Veratrum californicum,high,high,low,low,medium,medium,fine medium,5.5,7.5,-38
+VEMI2,Vernonia missurica,medium,low,low,medium,medium,medium,coarse fine medium,5,7,-33
+VENO,Vernonia noveboracensis,medium,medium,medium,none,medium,medium,fine medium,4.5,8,-33
+VEAM2,Veronica americana,high,high,low,medium,medium,medium,fine medium,5.7,7.5,-38
+VEWO2,Veronica wormskjoldii,high,medium,low,none,medium,low,fine medium,6,7.3,-28
+VEZI80,Vetiveria zizanioides,low,medium,high,high,low,medium,coarse fine medium,3,8,14
+VIAC,Viburnum acerifolium,medium,high,high,none,low,high,coarse medium,4.8,7.5,-28
+VIED,Viburnum edule,,high,low,low,medium,,coarse fine medium,5,7.3,-62
+VILA,Viburnum lantana,high,low,none,low,medium,none,medium,5.5,7.5,-33
+VILA11,Viburnum lantanoides,medium,high,medium,high,low,high,fine medium,4.9,7,-38
+VILE,Viburnum lentago,medium,high,low,medium,medium,low,fine medium,5,7,-33
+VIOB,Viburnum obovatum,,medium,,medium,low,,coarse,5,7.5,3
+VIOP,Viburnum opulus,medium,high,medium,low,medium,high,fine medium,5.2,7,-38
+VIPR,Viburnum prunifolium,medium,high,medium,none,low,high,fine medium,4.8,7.5,-33
+VIRA,Viburnum rafinesqueanum,low,high,medium,none,low,high,coarse medium,4.5,7.1,-43
+VIAM,Vicia americana,low,low,high,none,high,low,coarse medium,5.9,7.2,-38
+VIBE,Vicia benghalensis,,low,low,low,medium,,,,,
+VICR,Vicia cracca,low,medium,high,none,low,high,coarse fine medium,4.9,7,-33
+VIGR,Vicia grandiflora,medium,low,none,none,medium,none,fine medium,6,6.9,37
+VILU2,Vicia lutea,medium,low,none,none,medium,none,fine medium,5.5,6.9,-23
+VISA,Vicia sativa,high,high,low,low,medium,low,fine medium,6,7,
+VIVI,Vicia villosa,medium,low,medium,none,medium,medium,coarse fine medium,6,7.5,-30
+VIRA4,Vigna radiata,medium,low,none,none,medium,none,fine medium,6,6.9,47
+VIUN,Vigna unguiculata,medium,low,none,none,medium,none,fine medium,6,8,47
+VIMI2,Vinca minor,low,high,medium,none,medium,medium,coarse fine medium,5.5,7.7,-33
+VIMA2,Viola macloskeyi,high,high,low,high,high,low,fine medium,6,7.3,-28
+VIPU3,Viola pubescens,medium,high,medium,low,high,low,medium,6,7,-33
+VISO,Viola sororia,high,medium,low,low,medium,high,fine medium,6,7.8,-28
+VIDI2,Vitex divaricata,,low,medium,medium,medium,medium,coarse medium,4.5,7,40
+VIAE,Vitis aestivalis,medium,high,high,low,medium,medium,coarse medium,5.3,7,-23
+VICI2,Vitis cinerea,medium,medium,high,low,medium,medium,coarse medium,5.4,7,-8
+VIPA7,Vitis palmata,medium,medium,low,high,medium,medium,coarse medium,5.5,7,-13
+VIRI,Vitis riparia,medium,medium,medium,medium,high,medium,coarse medium,6.1,8.5,-33
+VIRO3,Vitis rotundifolia,medium,medium,medium,medium,medium,medium,fine medium,6,8,-18
+VIVU,Vitis vulpina,medium,medium,low,medium,medium,medium,coarse medium,6,7.5,-23
+WIUV,Wikstroemia uva-ursi,high,low,low,low,low,low,coarse medium,,,
+WIFR,Wisteria frutescens,medium,high,low,medium,medium,low,coarse fine medium,4,7,-3
+WYAM,Wyethia amplexicaulis,medium,low,low,none,medium,medium,fine medium,6.2,7.6,-38
+WYMO,Wyethia mollis,low,high,high,none,low,medium,coarse medium,6.5,8.5,-13
+XETE,Xerophyllum tenax,low,medium,medium,none,low,low,coarse medium,5.5,7.2,7
+YUAL,Yucca aloifolia,,medium,medium,low,medium,,coarse fine medium,5,8.5,-1
+YUBA,Yucca baccata,low,low,high,none,low,high,coarse medium,7,8.5,-3
+YUEL,Yucca elata,low,low,high,none,low,high,coarse medium,7,8.5,-13
+YUGL,Yucca glauca,low,low,high,none,low,high,coarse medium,7,8.5,-28
+ZEMA,Zea mays,high,high,low,none,high,medium,medium,5.5,7.5,32
+ZESE80,Zelkova serrata,medium,low,none,none,high,none,coarse fine medium,6,6.9,-33
+ZEPU3,Zenobia pulverulenta,high,high,none,high,medium,none,fine medium,5.4,6.5,2
+ZIPA2,Zigadenus paniculatus,medium,low,medium,low,low,medium,coarse fine medium,6,8.5,-33
+ZIAQ,Zizania aquatica,high,low,none,high,medium,low,coarse fine medium,6.4,7.4,32
+ZIMI,Zizaniopsis miliacea,high,low,none,high,medium,medium,coarse fine medium,4.3,9,12

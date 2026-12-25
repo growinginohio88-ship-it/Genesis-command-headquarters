@@ -1,0 +1,201 @@
+name: Plant Recon model training
+
+# Trains the offline North American recognizer from licensed iNaturalist Open Data photos.
+# Started by editing projects/PLANT_RECON/training/RUN. Results are committed back to the branch.
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - "projects/PLANT_RECON/training/RUN"
+
+concurrency:
+  group: plant-recon-model-${{ github.sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.p.outputs.shards }}
+      shard_list: ${{ steps.p.outputs.shard_list }}
+      classes: ${{ steps.p.outputs.classes }}
+      max_train: ${{ steps.p.outputs.max_train }}
+      epochs: ${{ steps.p.outputs.epochs }}
+      version: ${{ steps.p.outputs.version }}
+      commit: ${{ steps.p.outputs.commit }}
+      pool_run_id: ${{ steps.p.outputs.pool_run_id }}
+      reservoir: ${{ steps.p.outputs.reservoir }}
+      license_reviewed: ${{ steps.p.outputs.license_reviewed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON/training
+      - id: p
+        run: |
+          set -a; source <(grep -E '^[A-Z_]+=' projects/PLANT_RECON/training/RUN); set +a
+          echo "shards=$SHARDS" >> "$GITHUB_OUTPUT"
+          echo "shard_list=$(python3 -c "import json;print(json.dumps(list(range($SHARDS))))")" >> "$GITHUB_OUTPUT"
+          echo "classes=$CLASSES" >> "$GITHUB_OUTPUT"
+          echo "max_train=$MAX_TRAIN" >> "$GITHUB_OUTPUT"
+          echo "epochs=$EPOCHS" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "commit=${COMMIT:-results}" >> "$GITHUB_OUTPUT"
+          echo "pool_run_id=${POOL_RUN_ID:-}" >> "$GITHUB_OUTPUT"
+          echo "reservoir=${RESERVOIR:-320}" >> "$GITHUB_OUTPUT"
+          echo "license_reviewed=${LICENSE_REVIEWED:-false}" >> "$GITHUB_OUTPUT"
+
+  manifest:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON/training
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Manifest builder regression test
+        run: python3 -I projects/PLANT_RECON/training/test_inat_manifest.py
+      - uses: actions/download-artifact@v4
+        if: ${{ needs.setup.outputs.pool_run_id != '' }}
+        with:
+          name: plant-recon-training-pool
+          path: pool
+          run-id: ${{ needs.setup.outputs.pool_run_id }}
+          github-token: ${{ github.token }}
+      - name: Build licensed North American manifest (streams iNaturalist Open Data from AWS, or reuses a saved pool)
+        run: |
+          COMMON="--out manifest --classes ${{ needs.setup.outputs.classes }} --max-train ${{ needs.setup.outputs.max_train }}"
+          if [ -f pool/pool.json.gz ]; then
+            python3 -I projects/PLANT_RECON/training/inat_manifest.py --pool-in pool/pool.json.gz $COMMON
+          else
+            mkdir -p pool
+            python3 -I projects/PLANT_RECON/training/inat_manifest.py \
+              --taxa s3://inaturalist-open-data/taxa.csv.gz \
+              --observations s3://inaturalist-open-data/observations.csv.gz \
+              --photos s3://inaturalist-open-data/photos.csv.gz \
+              --observers s3://inaturalist-open-data/observers.csv.gz \
+              --reservoir ${{ needs.setup.outputs.reservoir }} --pool-out pool/pool.json.gz $COMMON
+          fi
+          wc -l manifest/*.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-training-pool
+          path: pool/pool.json.gz
+          retention-days: 90
+          overwrite: true
+      - name: English common names (public iNaturalist API; names are facts)
+        run: python3 -I projects/PLANT_RECON/training/common_names.py manifest/classes.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest/
+          retention-days: 30
+
+  embed:
+    needs: [setup, manifest]
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: ${{ fromJSON(needs.setup.outputs.shard_list) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          sparse-checkout: projects/PLANT_RECON/training
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CPU inference stack
+        run: |
+          pip install --quiet "torch<2.13" --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet timm huggingface_hub safetensors pillow numpy
+          python3 -c "import torch,timm;print('torch',torch.__version__,'timm',timm.__version__)"
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+      - name: Embed shard
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 projects/PLANT_RECON/training/embed_shard.py --images manifest/images.csv --shard ${{ matrix.shard }} --shards ${{ needs.setup.outputs.shards }} --out emb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-emb-${{ matrix.shard }}
+          path: emb/
+          retention-days: 14
+
+  train:
+    needs: [setup, manifest, embed]
+    if: ${{ !cancelled() && needs.manifest.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install training and LiteRT conversion stack
+        run: |
+          pip install --quiet "torch<2.13" --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet "litert-torch==0.9.2" timm huggingface_hub safetensors pillow numpy --extra-index-url https://download.pytorch.org/whl/cpu
+          pip freeze | grep -iE "^(torch|timm|litert|ai-edge|numpy)" 
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-emb-*
+          path: emb
+      - name: Require every shard
+        run: |
+          got=$(ls emb/*/shard_*.npz | wc -l); echo "shards present: $got / ${{ needs.setup.outputs.shards }}"
+          test "$got" -eq "${{ needs.setup.outputs.shards }}"
+      - name: Train, evaluate, calibrate, export
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          LICENSE_ARG=""
+          if [ "${{ needs.setup.outputs.license_reviewed }}" = "true" ]; then LICENSE_ARG="--license-reviewed"; fi
+          python3 projects/PLANT_RECON/training/train_model.py --manifest manifest --shards emb --out bundle \
+            --epochs ${{ needs.setup.outputs.epochs }} --version ${{ needs.setup.outputs.version }} $LICENSE_ARG
+          ls -l bundle
+      - name: Evaluation summary
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json; r=json.load(open("bundle/eval_report.json"))
+          print("## Plant Recon model", r["artifacts"]["species.tflite"])
+          for k in ("raw_accuracy_test","app_behaviour_test","thresholds","gate_thresholds","tflite_parity","production_eligibility"):
+              print(f"### {k}\n```\n{json.dumps(r[k], indent=1)[:6000]}\n```")
+          print("### dangerous_taxa_test\n```\n"+json.dumps(r["dangerous_taxa_test"], indent=1)[:8000]+"\n```")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-model-bundle
+          path: bundle/
+          retention-days: 90
+      - name: Commit model and reports to the branch
+        run: |
+          V=${{ needs.setup.outputs.version }}
+          bash projects/PLANT_RECON/training/commit_results.sh "$V" "${{ needs.setup.outputs.commit }}" bundle manifest
+          A=projects/PLANT_RECON/android/app/src/main/assets/models
+          R=projects/PLANT_RECON/training/results/$V
+          git config user.name "plant-recon-training[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$A" "$R" projects/PLANT_RECON/android/app/src/main/assets/db
+          git commit -m "Plant Recon model $V: trained in run ${{ github.run_id }} [skip ci]"
+          for i in 1 2 3; do git pull --rebase --quiet origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && break; sleep 5; done

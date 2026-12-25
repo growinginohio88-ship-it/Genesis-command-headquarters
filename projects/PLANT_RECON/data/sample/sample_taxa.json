@@ -1,0 +1,195 @@
+{
+  "data_version": "2026.12.14-sample1",
+  "notes": "GF-001 prototype sample. Facts are paraphrased from the cited public sources; no text or images were copied. Nothing here is expert-reviewed. Taxa marked draft_unsourced carry only basic names/categories and must be shown as drafts.",
+  "sources": [
+    {"id": "usda_ars_conium", "title": "Poison Hemlock (Conium maculatum)", "publisher": "USDA Agricultural Research Service, Poisonous Plant Research Lab", "url": "https://www.ars.usda.gov/pacific-west-area/logan-ut/poisonous-plant-research/docs/poison-hemlock-conium-maculatum/", "license": "US Government work (public domain)", "usage": "facts paraphrased", "accessed": "2026-12-14"},
+    {"id": "umn_ext_poison_hemlock", "title": "Poison hemlock", "publisher": "University of Minnesota Extension", "url": "https://extension.umn.edu/identify-invasive-species/poison-hemlock", "license": "Copyrighted page; facts only, paraphrased with attribution", "usage": "facts paraphrased", "accessed": "2026-12-14"},
+    {"id": "usfs_cicuta", "title": "Plant of the Week: Water Hemlock (Cicuta maculata)", "publisher": "USDA Forest Service", "url": "https://www.fs.usda.gov/wildflowers/plant-of-the-week/cicuta_maculata.shtml", "license": "US Government work (public domain)", "usage": "facts paraphrased", "accessed": "2026-12-14"},
+    {"id": "mdc_water_hemlock", "title": "Common Water Hemlock", "publisher": "Missouri Department of Conservation", "url": "https://mdc.mo.gov/discover-nature/field-guide/common-water-hemlock", "license": "State agency page; facts only, paraphrased with attribution", "usage": "facts paraphrased", "accessed": "2026-12-14"},
+    {"id": "cornell_wild_carrot", "title": "Wild Carrot", "publisher": "Cornell University Weed Identification", "url": "https://blogs.cornell.edu/weedid/?p=4742", "license": "Copyrighted page; facts only, paraphrased with attribution", "usage": "facts paraphrased", "accessed": "2026-12-14"},
+    {"id": "isu_wild_carrot", "title": "Wild carrot", "publisher": "Iowa State University Extension", "url": "https://crops.extension.iastate.edu/encyclopedia/wild-carrot", "license": "Copyrighted page; facts only, paraphrased with attribution", "usage": "facts paraphrased", "accessed": "2026-12-14"},
+    {"id": "mdc_poison_hemlock", "title": "Poison Hemlock", "publisher": "Missouri Department of Conservation", "url": "https://mdc.mo.gov/discover-nature/field-guide/poison-hemlock", "license": "State agency page; facts only, paraphrased with attribution", "usage": "facts paraphrased", "accessed": "2026-12-14"},
+    {"id": "niosh_2010_118", "title": "Fast Facts: Protecting Yourself from Poisonous Plants (DHHS/NIOSH 2010-118)", "publisher": "CDC / NIOSH", "url": "https://www.cdc.gov/niosh/docs/2010-118", "license": "US Government work (public domain)", "usage": "facts paraphrased", "accessed": "2026-12-14"},
+    {"id": "cdc_mmwr_2017_amanita", "title": "Amanita phalloides Mushroom Poisonings - Northern California, December 2016 (MMWR 66(21))", "publisher": "CDC", "url": "https://www.cdc.gov/mmwr/volumes/66/wr/mm6621a1.htm", "license": "US Government work (public domain)", "usage": "facts paraphrased", "accessed": "2026-12-14"},
+    {"id": "cdph_foraged_mushrooms", "title": "Foraged Wild Mushrooms (CAHAN advisory)", "publisher": "California Department of Public Health", "url": "https://www.cdph.ca.gov/Programs/OPA/Pages/CAHAN/Foraged-Wild-Mushrooms.aspx", "license": "State agency page; facts only, paraphrased with attribution", "usage": "facts paraphrased", "accessed": "2026-12-14"},
+    {"id": "psu_tomato_diseases", "title": "Tomato Diseases and Disorders in the Home Garden", "publisher": "Penn State Extension", "url": "https://extension.psu.edu/tomato-diseases-and-disorders-in-the-home-garden", "license": "Copyrighted page; facts only, paraphrased with attribution", "usage": "facts paraphrased", "accessed": "2026-12-14"},
+    {"id": "umass_tomato_blights", "title": "Recognizing Tomato Blights", "publisher": "UMass Extension Vegetable Program", "url": "https://www.umass.edu/agriculture-food-environment/vegetable/fact-sheets/recognizing-tomato-blights", "license": "Copyrighted page; facts only, paraphrased with attribution", "usage": "facts paraphrased", "accessed": "2026-12-14"}
+  ],
+  "higher_taxa": [
+    ["apiaceae", "Apiaceae", "family", "plantae", null, "Carrot family"],
+    ["anacardiaceae", "Anacardiaceae", "family", "plantae", null, "Cashew family"],
+    ["amanitaceae", "Amanitaceae", "family", "fungi", null, null],
+    ["solanaceae", "Solanaceae", "family", "plantae", null, "Nightshade family"],
+    ["asteraceae", "Asteraceae", "family", "plantae", null, "Aster family"],
+    ["sapindaceae", "Sapindaceae", "family", "plantae", null, "Soapberry family"],
+    ["typhaceae", "Typhaceae", "family", "plantae", null, "Cattail family"],
+    ["poaceae", "Poaceae", "family", "plantae", null, "Grass family"],
+    ["polytrichaceae", "Polytrichaceae", "family", "plantae", null, null],
+    ["parmeliaceae", "Parmeliaceae", "family", "fungi", null, null],
+    ["dryopteridaceae", "Dryopteridaceae", "family", "plantae", null, "Wood fern family"],
+    ["conium", "Conium", "genus", "plantae", "apiaceae", null],
+    ["cicuta", "Cicuta", "genus", "plantae", "apiaceae", "Water hemlocks"],
+    ["daucus", "Daucus", "genus", "plantae", "apiaceae", null],
+    ["toxicodendron", "Toxicodendron", "genus", "plantae", "anacardiaceae", null],
+    ["amanita", "Amanita", "genus", "fungi", "amanitaceae", null],
+    ["solanum", "Solanum", "genus", "plantae", "solanaceae", null],
+    ["taraxacum", "Taraxacum", "genus", "plantae", "asteraceae", null],
+    ["acer", "Acer", "genus", "plantae", "sapindaceae", "Maples"],
+    ["typha", "Typha", "genus", "plantae", "typhaceae", "Cattails"],
+    ["digitaria", "Digitaria", "genus", "plantae", "poaceae", null],
+    ["polytrichum", "Polytrichum", "genus", "plantae", "polytrichaceae", null],
+    ["flavoparmelia", "Flavoparmelia", "genus", "fungi", "parmeliaceae", null],
+    ["polystichum", "Polystichum", "genus", "plantae", "dryopteridaceae", null]
+  ],
+  "species": [
+    {
+      "id": "conium_maculatum", "scientific": "Conium maculatum", "authorship": "L.", "kingdom": "plantae", "parent": "conium",
+      "common": ["Poison hemlock", "Deadly hemlock", "Poison parsley", "Spotted hemlock"], "synonyms": [],
+      "review": "source_cited_unreviewed", "categories": ["weed", "wildflower"],
+      "distribution": [["EU", "native", "usda_ars_conium"], ["NA", "introduced", "umn_ext_poison_hemlock"]],
+      "habitats": [["open_disturbed", "umn_ext_poison_hemlock"], ["wetland", "usda_ars_conium"]],
+      "traits": [["flower_color", "white", "usda_ars_conium"], ["life_cycle", "biennial", "usda_ars_conium"], ["stem", "hollow, hairless, with purple spots or blotches", "usda_ars_conium"]],
+      "seasonality": [["flowering", "spring", "mdc_poison_hemlock"], ["flowering", "summer", "mdc_poison_hemlock"]],
+      "sections": {
+        "summary": ["A tall biennial in the carrot family, introduced to North America from Europe. Every part of the plant is poisonous.", "usda_ars_conium,umn_ext_poison_hemlock"],
+        "identification": ["Small white flowers in umbrella-shaped clusters; finely divided, parsley-like leaves; a hollow stem usually marked with purple spots; a white taproot. Often found along fence lines, ditches and moist waste ground.", "usda_ars_conium"]
+      },
+      "safety": {"status": "documented_hazards", "review": "source_cited_unreviewed",
+        "hazards": [{"summary": "All parts (leaves, stem, fruit, root) are poisonous if eaten and small amounts can be fatal to people and livestock. Wear gloves when working around it.", "severity": "potentially_fatal", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "usda_ars_conium,umn_ext_poison_hemlock"}],
+        "lookalikes": [
+          {"taxon": "daucus_carota", "name": "Wild carrot (Queen Anne's lace)", "risk": "confusable", "distinguishing": "Wild carrot has hairy stems without purple blotches and is usually shorter.", "sources": "isu_wild_carrot,mdc_poison_hemlock"},
+          {"taxon": "cicuta_maculata", "name": "Spotted water hemlock", "risk": "dangerous", "distinguishing": "Also deadly. Treat any wild white-flowered carrot-family plant as potentially fatal.", "sources": "mdc_water_hemlock"}
+        ]},
+      "diseases": []
+    },
+    {
+      "id": "cicuta_maculata", "scientific": "Cicuta maculata", "authorship": "L.", "kingdom": "plantae", "parent": "cicuta",
+      "common": ["Spotted water hemlock", "Common water hemlock", "Spotted cowbane"], "synonyms": [],
+      "review": "source_cited_unreviewed", "categories": ["wildflower", "aquatic"],
+      "distribution": [["NA", "native", "usfs_cicuta"]],
+      "habitats": [["wetland", "mdc_water_hemlock"]],
+      "traits": [["flower_color", "white", "mdc_water_hemlock"], ["life_cycle", "perennial", "mdc_water_hemlock"]],
+      "seasonality": [["flowering", "summer", "mdc_water_hemlock"]],
+      "sections": {
+        "summary": ["A native North American perennial of the carrot family, regarded as the most toxic plant on the continent. It grows in wet places.", "mdc_water_hemlock,usfs_cicuta"],
+        "identification": ["White flowers in umbrella-shaped clusters; stout, smooth stems sometimes streaked or mottled purple near the base; usually near water.", "mdc_water_hemlock"]
+      },
+      "safety": {"status": "documented_hazards", "review": "source_cited_unreviewed",
+        "hazards": [{"summary": "Extremely poisonous; all parts are deadly if eaten, and poisoning can cause death quickly after ingestion.", "severity": "potentially_fatal", "parts": "all parts, especially roots", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "mdc_water_hemlock,usfs_cicuta"}],
+        "lookalikes": [
+          {"taxon": "conium_maculatum", "name": "Poison hemlock", "risk": "dangerous", "distinguishing": "Also deadly. Poison hemlock has more finely divided, fern-like leaves.", "sources": "mdc_water_hemlock"}
+        ]},
+      "diseases": []
+    },
+    {
+      "id": "daucus_carota", "scientific": "Daucus carota", "authorship": "L.", "kingdom": "plantae", "parent": "daucus",
+      "common": ["Wild carrot", "Queen Anne's lace"], "synonyms": [],
+      "review": "source_cited_unreviewed", "categories": ["weed", "wildflower"],
+      "distribution": [["EU", "native", "isu_wild_carrot"], ["NA", "introduced", "isu_wild_carrot"]],
+      "habitats": [["open_disturbed", "cornell_wild_carrot"]],
+      "traits": [["flower_color", "white", "isu_wild_carrot"], ["life_cycle", "biennial", "cornell_wild_carrot"], ["stem", "hairy", "isu_wild_carrot"]],
+      "seasonality": [["flowering", "summer", "cornell_wild_carrot"]],
+      "sections": {
+        "summary": ["A common biennial weed of roadsides and fields and the wild ancestor of the garden carrot. It is frequently confused with deadly poison hemlock.", "cornell_wild_carrot,isu_wild_carrot"],
+        "identification": ["Flat-topped white flower clusters, often with a single dark purple floret in the centre; hairy stems and leaf stalks.", "isu_wild_carrot,mdc_poison_hemlock"]
+      },
+      "safety": {"status": "documented_hazards", "review": "source_cited_unreviewed",
+        "hazards": [{"summary": "Sap can irritate skin, especially when skin is then exposed to sunlight.", "severity": "low", "parts": "sap", "routes": ["skin_contact_sunlight"], "affected": ["humans"], "sources": "cornell_wild_carrot"}],
+        "lookalikes": [
+          {"taxon": "conium_maculatum", "name": "Poison hemlock", "risk": "dangerous", "distinguishing": "Poison hemlock has smooth, hairless stems with purple blotches and grows much taller. All parts are deadly.", "sources": "cornell_wild_carrot,isu_wild_carrot"},
+          {"taxon": "cicuta_maculata", "name": "Spotted water hemlock", "risk": "dangerous", "distinguishing": "Water hemlock has smooth stems and grows in wet places. All parts are deadly.", "sources": "mdc_water_hemlock"}
+        ]},
+      "diseases": []
+    },
+    {
+      "id": "toxicodendron_radicans", "scientific": "Toxicodendron radicans", "authorship": "(L.) Kuntze", "kingdom": "plantae", "parent": "toxicodendron",
+      "common": ["Poison ivy", "Eastern poison ivy"], "synonyms": ["Rhus radicans"],
+      "review": "source_cited_unreviewed", "categories": ["vine", "shrub"],
+      "distribution": [["NA", "native", "niosh_2010_118"]],
+      "habitats": [["woodland", "niosh_2010_118"], ["open_disturbed", "niosh_2010_118"]],
+      "traits": [["leaf", "three leaflets", "niosh_2010_118"], ["growth_habit", "climbing vine or low shrub", "niosh_2010_118"]],
+      "seasonality": [],
+      "sections": {
+        "summary": ["A native vine or shrub whose oil, urushiol, causes an allergic skin rash in most people.", "niosh_2010_118"],
+        "identification": ["Usually three leaflets per leaf; often a hairy, rope-like climbing vine in the east; leaves may turn red in autumn.", "niosh_2010_118"]
+      },
+      "safety": {"status": "documented_hazards", "review": "source_cited_unreviewed",
+        "hazards": [
+          {"summary": "Urushiol oil causes an itchy, blistering allergic rash after direct or indirect contact (tools, clothing, pets).", "severity": "moderate", "parts": "all parts", "routes": ["skin_contact"], "affected": ["humans"], "sources": "niosh_2010_118"},
+          {"summary": "Smoke from burning plants can irritate the lungs. Never burn it.", "severity": "severe", "parts": "smoke", "routes": ["smoke_inhalation"], "affected": ["humans"], "sources": "niosh_2010_118"}
+        ],
+        "lookalikes": []},
+      "diseases": []
+    },
+    {
+      "id": "amanita_phalloides", "scientific": "Amanita phalloides", "authorship": "(Vaill. ex Fr.) Link", "kingdom": "fungi", "parent": "amanita",
+      "common": ["Death cap"], "synonyms": [],
+      "review": "source_cited_unreviewed", "categories": ["mushroom"],
+      "distribution": [["EU", "native", "cdc_mmwr_2017_amanita"], ["NA", "introduced", "cdph_foraged_mushrooms"]],
+      "habitats": [["woodland", "cdph_foraged_mushrooms"]],
+      "traits": [],
+      "seasonality": [["fruiting_body", "autumn", "cdph_foraged_mushrooms"], ["fruiting_body", "winter", "cdph_foraged_mushrooms"]],
+      "sections": {
+        "summary": ["A mushroom responsible for most deaths from eating foraged mushrooms worldwide. Established in parts of California, often near oaks.", "cdc_mmwr_2017_amanita,cdph_foraged_mushrooms"],
+        "identification": ["Do not rely on any app or field mark. It can resemble edible species and cannot be told apart by taste.", "cdph_foraged_mushrooms"]
+      },
+      "safety": {"status": "documented_hazards", "review": "source_cited_unreviewed",
+        "hazards": [{"summary": "Contains amatoxins that can cause liver failure and death. Cooking, boiling or drying does not remove the toxins.", "severity": "potentially_fatal", "parts": "entire mushroom", "routes": ["ingestion"], "affected": ["humans"], "sources": "cdc_mmwr_2017_amanita,cdph_foraged_mushrooms"}],
+        "lookalikes": []},
+      "diseases": []
+    },
+    {
+      "id": "solanum_lycopersicum", "scientific": "Solanum lycopersicum", "authorship": "L.", "kingdom": "plantae", "parent": "solanum",
+      "common": ["Tomato"], "synonyms": ["Lycopersicon esculentum"],
+      "review": "source_cited_unreviewed", "categories": ["crop"],
+      "distribution": [["NA", "cultivated", ""]],
+      "habitats": [["cultivated", ""]],
+      "traits": [["flower_color", "yellow", ""]],
+      "seasonality": [],
+      "sections": {
+        "summary": ["A widely grown garden crop. Disease information below is reference material, not a diagnosis.", "psu_tomato_diseases"]
+      },
+      "safety": {"status": "not_assessed", "review": "draft_unsourced", "hazards": [], "lookalikes": []},
+      "diseases": [
+        {"cause": "Early blight", "scientific": "Alternaria solani", "type": "fungal", "symptoms": "Dark leaf spots with concentric 'target' rings, usually starting on the oldest, lowest leaves; can also affect stems and fruit.", "management": "Grow resistant cultivars and keep foliage dry; remove infected debris.", "codes": "leaf_spot_concentric,lower_leaves_first", "sources": "psu_tomato_diseases,umass_tomato_blights"},
+        {"cause": "Late blight", "scientific": "Phytophthora infestans", "type": "oomycete", "symptoms": "Spreading dark, water-soaked lesions on leaves and stems, worst in cool wet weather; firm brown spots on fruit. Can destroy plants quickly.", "management": "Use resistant varieties; remove and bag infected plants; lab confirmation is needed to be sure.", "codes": "water_soaked_lesion,stem_lesion,fruit_brown_firm", "sources": "psu_tomato_diseases,umass_tomato_blights"}
+      ]
+    },
+    {"id": "taraxacum_officinale", "scientific": "Taraxacum officinale", "authorship": "F.H. Wigg.", "kingdom": "plantae", "parent": "taraxacum",
+      "common": ["Dandelion", "Common dandelion"], "synonyms": [], "review": "draft_unsourced", "categories": ["weed", "wildflower"],
+      "distribution": [["EU", "native", ""], ["NA", "introduced", ""]], "habitats": [["lawn_garden", ""], ["open_disturbed", ""]],
+      "traits": [["flower_color", "yellow", ""]], "seasonality": [["flowering", "spring", ""]],
+      "sections": {"summary": ["Draft entry: names and basic traits only, pending source verification.", ""]},
+      "safety": {"status": "not_assessed", "review": "draft_unsourced", "hazards": [], "lookalikes": []}, "diseases": []},
+    {"id": "acer_saccharum", "scientific": "Acer saccharum", "authorship": "Marshall", "kingdom": "plantae", "parent": "acer",
+      "common": ["Sugar maple"], "synonyms": [], "review": "draft_unsourced", "categories": ["tree"],
+      "distribution": [["NA", "native", ""]], "habitats": [["woodland", ""]], "traits": [], "seasonality": [],
+      "sections": {"summary": ["Draft entry: names and basic traits only, pending source verification.", ""]},
+      "safety": {"status": "not_assessed", "review": "draft_unsourced", "hazards": [], "lookalikes": []}, "diseases": []},
+    {"id": "typha_latifolia", "scientific": "Typha latifolia", "authorship": "L.", "kingdom": "plantae", "parent": "typha",
+      "common": ["Broadleaf cattail", "Common cattail"], "synonyms": [], "review": "draft_unsourced", "categories": ["aquatic"],
+      "distribution": [["NA", "native", ""], ["EU", "native", ""]], "habitats": [["wetland", ""]], "traits": [], "seasonality": [],
+      "sections": {"summary": ["Draft entry: names and basic traits only, pending source verification.", ""]},
+      "safety": {"status": "not_assessed", "review": "draft_unsourced", "hazards": [], "lookalikes": []}, "diseases": []},
+    {"id": "digitaria_sanguinalis", "scientific": "Digitaria sanguinalis", "authorship": "(L.) Scop.", "kingdom": "plantae", "parent": "digitaria",
+      "common": ["Large crabgrass", "Hairy crabgrass"], "synonyms": [], "review": "draft_unsourced", "categories": ["grass", "weed"],
+      "distribution": [["NA", "introduced", ""]], "habitats": [["lawn_garden", ""]], "traits": [], "seasonality": [],
+      "sections": {"summary": ["Draft entry: names and basic traits only, pending source verification.", ""]},
+      "safety": {"status": "not_assessed", "review": "draft_unsourced", "hazards": [], "lookalikes": []}, "diseases": []},
+    {"id": "polytrichum_commune", "scientific": "Polytrichum commune", "authorship": "Hedw.", "kingdom": "plantae", "parent": "polytrichum",
+      "common": ["Common haircap moss"], "synonyms": [], "review": "draft_unsourced", "categories": ["moss"],
+      "distribution": [["NA", "native", ""], ["UK_IE", "native", ""], ["EU", "native", ""]], "habitats": [["woodland", ""], ["wetland", ""]], "traits": [], "seasonality": [],
+      "sections": {"summary": ["Draft entry: names and basic traits only, pending source verification.", ""]},
+      "safety": {"status": "not_assessed", "review": "draft_unsourced", "hazards": [], "lookalikes": []}, "diseases": []},
+    {"id": "flavoparmelia_caperata", "scientific": "Flavoparmelia caperata", "authorship": "(L.) Hale", "kingdom": "fungi", "parent": "flavoparmelia",
+      "common": ["Common greenshield lichen"], "synonyms": ["Parmelia caperata"], "review": "draft_unsourced", "categories": ["lichen"],
+      "distribution": [["NA", "native", ""], ["EU", "native", ""]], "habitats": [["woodland", ""]], "traits": [], "seasonality": [],
+      "sections": {"summary": ["Draft entry: names and basic traits only, pending source verification.", ""]},
+      "safety": {"status": "not_assessed", "review": "draft_unsourced", "hazards": [], "lookalikes": []}, "diseases": []},
+    {"id": "polystichum_acrostichoides", "scientific": "Polystichum acrostichoides", "authorship": "(Michx.) Schott", "kingdom": "plantae", "parent": "polystichum",
+      "common": ["Christmas fern"], "synonyms": [], "review": "draft_unsourced", "categories": ["fern"],
+      "distribution": [["NA", "native", ""]], "habitats": [["woodland", ""]], "traits": [], "seasonality": [],
+      "sections": {"summary": ["Draft entry: names and basic traits only, pending source verification.", ""]},
+      "safety": {"status": "not_assessed", "review": "draft_unsourced", "hazards": [], "lookalikes": []}, "diseases": []}
+  ]
+}

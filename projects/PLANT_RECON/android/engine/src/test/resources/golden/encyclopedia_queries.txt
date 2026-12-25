@@ -1,0 +1,49 @@
+# Golden encyclopedia queries. Shared by QueryTest.kt and data/tests/test_sample_db.py.
+
+### name-common
+query: hemlock
+expect: cicuta_maculata,conium_maculatum
+sql: SELECT t.taxon_id, t.scientific_name, t.primary_common_name, t.coverage, s.hazard_status FROM taxon t LEFT JOIN safety s ON s.taxon_id = t.taxon_id WHERE t.rank IN ('species','infraspecies') AND t.taxon_id IN (SELECT n.taxon_id FROM taxon_name n JOIN name_fts f ON f.docid = n.name_id WHERE name_fts MATCH ?) ORDER BY COALESCE(t.primary_common_name, t.scientific_name) COLLATE NOCASE LIMIT 50
+args: hemlock*
+
+### name-synonym-prefix
+query: queen anne
+expect: daucus_carota
+sql: SELECT t.taxon_id, t.scientific_name, t.primary_common_name, t.coverage, s.hazard_status FROM taxon t LEFT JOIN safety s ON s.taxon_id = t.taxon_id WHERE t.rank IN ('species','infraspecies') AND t.taxon_id IN (SELECT n.taxon_id FROM taxon_name n JOIN name_fts f ON f.docid = n.name_id WHERE name_fts MATCH ?) ORDER BY COALESCE(t.primary_common_name, t.scientific_name) COLLATE NOCASE LIMIT 50
+args: queen* anne*
+
+### name-scientific
+query: Amanita phalloides
+expect: amanita_phalloides
+sql: SELECT t.taxon_id, t.scientific_name, t.primary_common_name, t.coverage, s.hazard_status FROM taxon t LEFT JOIN safety s ON s.taxon_id = t.taxon_id WHERE t.rank IN ('species','infraspecies') AND t.taxon_id IN (SELECT n.taxon_id FROM taxon_name n JOIN name_fts f ON f.docid = n.name_id WHERE name_fts MATCH ?) ORDER BY COALESCE(t.primary_common_name, t.scientific_name) COLLATE NOCASE LIMIT 50
+args: amanita* phalloides*
+
+### compound-wetland-white-poisonous-na
+query: poisonous plants with white flowers in wetlands in North America
+expect: cicuta_maculata,conium_maculatum
+sql: SELECT t.taxon_id, t.scientific_name, t.primary_common_name, t.coverage, s.hazard_status FROM taxon t LEFT JOIN safety s ON s.taxon_id = t.taxon_id WHERE t.rank IN ('species','infraspecies') AND EXISTS (SELECT 1 FROM hazard h WHERE h.taxon_id = t.taxon_id) AND EXISTS (SELECT 1 FROM distribution d WHERE d.taxon_id = t.taxon_id AND d.region_code = ?) AND EXISTS (SELECT 1 FROM habitat hb WHERE hb.taxon_id = t.taxon_id AND hb.habitat = ?) AND EXISTS (SELECT 1 FROM trait tr WHERE tr.taxon_id = t.taxon_id AND tr.trait = 'flower_color' AND tr.value = ?) ORDER BY COALESCE(t.primary_common_name, t.scientific_name) COLLATE NOCASE LIMIT 50
+args: NA	wetland	white
+
+### compound-deadly-mushrooms
+query: deadly mushrooms
+expect: amanita_phalloides
+sql: SELECT t.taxon_id, t.scientific_name, t.primary_common_name, t.coverage, s.hazard_status FROM taxon t LEFT JOIN safety s ON s.taxon_id = t.taxon_id WHERE t.rank IN ('species','infraspecies') AND EXISTS (SELECT 1 FROM taxon_category c WHERE c.taxon_id = t.taxon_id AND c.category = ?) AND EXISTS (SELECT 1 FROM hazard h WHERE h.taxon_id = t.taxon_id AND h.severity IN (?)) ORDER BY COALESCE(t.primary_common_name, t.scientific_name) COLLATE NOCASE LIMIT 50
+args: mushroom	potentially_fatal
+
+### compound-skin-rash-vines
+query: vines that cause a skin rash
+expect: toxicodendron_radicans
+sql: SELECT t.taxon_id, t.scientific_name, t.primary_common_name, t.coverage, s.hazard_status FROM taxon t LEFT JOIN safety s ON s.taxon_id = t.taxon_id WHERE t.rank IN ('species','infraspecies') AND EXISTS (SELECT 1 FROM taxon_category c WHERE c.taxon_id = t.taxon_id AND c.category = ?) AND EXISTS (SELECT 1 FROM hazard h WHERE h.taxon_id = t.taxon_id AND EXISTS (SELECT 1 FROM hazard_route r WHERE r.hazard_id = h.hazard_id AND r.route IN (?, ?))) ORDER BY COALESCE(t.primary_common_name, t.scientific_name) COLLATE NOCASE LIMIT 50
+args: vine	skin_contact	skin_contact_sunlight
+
+### compound-moss-na
+query: mosses in north america
+expect: polytrichum_commune
+sql: SELECT t.taxon_id, t.scientific_name, t.primary_common_name, t.coverage, s.hazard_status FROM taxon t LEFT JOIN safety s ON s.taxon_id = t.taxon_id WHERE t.rank IN ('species','infraspecies') AND EXISTS (SELECT 1 FROM taxon_category c WHERE c.taxon_id = t.taxon_id AND c.category = ?) AND EXISTS (SELECT 1 FROM distribution d WHERE d.taxon_id = t.taxon_id AND d.region_code = ?) ORDER BY COALESCE(t.primary_common_name, t.scientific_name) COLLATE NOCASE LIMIT 50
+args: moss	NA
+
+### compound-no-match
+query: poisonous lichens in australia
+expect: 
+sql: SELECT t.taxon_id, t.scientific_name, t.primary_common_name, t.coverage, s.hazard_status FROM taxon t LEFT JOIN safety s ON s.taxon_id = t.taxon_id WHERE t.rank IN ('species','infraspecies') AND EXISTS (SELECT 1 FROM taxon_category c WHERE c.taxon_id = t.taxon_id AND c.category = ?) AND EXISTS (SELECT 1 FROM hazard h WHERE h.taxon_id = t.taxon_id) AND EXISTS (SELECT 1 FROM distribution d WHERE d.taxon_id = t.taxon_id AND d.region_code = ?) ORDER BY COALESCE(t.primary_common_name, t.scientific_name) COLLATE NOCASE LIMIT 50
+args: lichen	AU_NZ

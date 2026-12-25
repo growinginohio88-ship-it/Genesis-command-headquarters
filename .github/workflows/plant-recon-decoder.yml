@@ -1,0 +1,46 @@
+name: Plant Recon offline decoder parity
+on:
+  push:
+    branches: [plant-recon/opt-followup-1222]
+    paths: ['.github/workflows/plant-recon-decoder.yml', 'projects/PLANT_RECON/training/RestoreWeights.java']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet "ai-edge-litert==2.2.0" numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-compression-binaries
+          path: half
+          run-id: 51205076558
+          github-token: ${{ github.token }}
+      - name: Decode real pinned archive and reject damaged input
+        run: |
+          export PYTHONPATH=projects/PLANT_RECON/training
+          python - <<'PY'
+          from pathlib import Path
+          from hashlib import sha256
+          import pack_weights
+          src, = Path("half").rglob("species_fp16.tflite")
+          raw = src.read_bytes()
+          assert sha256(raw).hexdigest() == "c7a083effc56adb1f63950d59c00e2ac3748be2ded0d106a69443d84c34980c5"
+          data = pack_weights.pack(raw)
+          Path("weights").write_bytes(data)
+          Path("expected").write_bytes(pack_weights.restore(data))
+          PY
+          javac "$PYTHONPATH/RestoreWeights.java"
+          archive=$(sha256sum weights | cut -d' ' -f1)
+          model=$(sha256sum expected | cut -d' ' -f1)
+          java -Xmx64m -cp "$PYTHONPATH" RestoreWeights weights actual "$archive" "$model"
+          cmp expected actual
+          sha256sum weights expected actual
+          truncate -s -1 weights
+          if java -Xmx64m -cp "$PYTHONPATH" RestoreWeights weights corrupt "$archive" "$model"; then exit 1; fi

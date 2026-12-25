@@ -1,0 +1,61 @@
+name: Plant Recon GF-002 handoff regression
+on:
+  push:
+    branches: [plant-recon/gf-002-dataset]
+    paths:
+      - 'projects/PLANT_RECON/tools/gf002_*.py'
+      - 'projects/PLANT_RECON/tools/test_gf002*.py'
+      - '.github/workflows/plant-recon-gf002-regression.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-gf002-regression-${{ github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - name: Test review and export gates
+        run: |
+          python -I projects/PLANT_RECON/tools/test_gf002_stage_review.py
+          python -I projects/PLANT_RECON/tools/test_gf002_planning.py
+          python -I projects/PLANT_RECON/tools/test_gf002_review_gate.py
+          python -I projects/PLANT_RECON/tools/test_gf002_review_tier.py
+          python -m compileall -q projects/PLANT_RECON/tools
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49568854632
+          name: plant-recon-gf002-review-batch
+          path: corpus/initial
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49572081254
+          name: plant-recon-gf002-pilot-exclusions
+          path: frozen/audit
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49570707753
+          name: plant-recon-gf002-tranche-plan
+          path: frozen/plan
+      - name: Recheck combined audit on actual first batch
+        run: |
+          set -euo pipefail
+          pilot=$(find frozen/audit -name pilot_exclusions.csv -type f)
+          plan=$(find frozen/plan -name first_tranche_plan.csv -type f)
+          python -I projects/PLANT_RECON/tools/gf002_combine_review.py --root corpus --pilot "$pilot" --plan "$plan" --out verified
+          python -c 'import json; r=json.load(open("verified/report.json")); assert r["actual_pending_photos"]==824 and r["quarantined"]==128 and not r["ready_for_gf003"]'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-gf002-first-batch-regression
+          path: verified/
+          if-no-files-found: error
