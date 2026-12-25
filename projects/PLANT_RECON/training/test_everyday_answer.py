@@ -59,7 +59,7 @@ class EndToEnd(unittest.TestCase):
                 w = csv.writer(f); w.writerow("photo_id ext label taxon_id observer_id observation_uuid license split role kingdom lat lon month region".split()); w.writerows(rows)
             x = (centres[y] + rng.normal(size=(9000, 768)) * 3).astype(np.float16); tr = np.array([r[7] == "train" for r in rows]); ti = np.flatnonzero(tr)
             np.savez(f"{sh}/shard_000.npz", idx=np.arange(9000), species=x, aug_idx=ti, aug_species=x[ti])
-            json.dump({"taxa": [{"name": "Conium", "rank": "genus"}]}, open(f"{d}/reg.json", "w"))
+            json.dump({"taxa": [{"name": "Conium", "rank": "genus", "hazards": [{"severity": "potentially_fatal", "affected": ["humans"]}]}]}, open(f"{d}/reg.json", "w"))
             os.makedirs(f"{d}/ck")
             torch.save({"species": {"fc.weight": torch.tensor(centres, dtype=torch.float32), "fc.bias": torch.zeros(n + 2), "mean": torch.zeros(768), "std": torch.ones(768)}}, f"{d}/ck/heads.pt")
             for head in ("existing", "linear", "residual"):
@@ -69,6 +69,13 @@ class EndToEnd(unittest.TestCase):
                 self.assertFalse(r["shipping_allowed"])
                 self.assertGreater(r["photo_only"]["everyday_95"]["all"]["top1"], .3)
                 self.assertGreater(r["photo_only"]["hazard"]["0.98"]["mass"]["caught"], .8)
+            W = np.zeros((768, 4), np.float32); np.savez(f"{d}/gate.npz", W=W, b=np.array([5., 0, 0, -30], np.float32), minimum=.5, margin=.2)
+            for head in ("linear", "residual"):
+                subprocess.run([sys.executable, f"{HERE}/everyday_eval.py", "--manifest", m, "--shards", sh, "--registry", f"{d}/reg.json", "--gate", f"{d}/gate.npz",
+                                "--head", f"{d}/{head}/head.pt", "--out", f"{d}/eval"], check=True)
+                r = json.load(open(f"{d}/eval/eval.json"))
+                self.assertFalse(r["shipping_allowed"]); self.assertEqual(r["gate_passes_real_plants"], 1.0)
+                self.assertGreater(r["recon_guard"]["0.99"]["severe_photos"], 0)
 
 
 if __name__ == "__main__":
