@@ -1,8 +1,8 @@
-name: Plant Recon PR-027 app size (research only)
+name: Plant Recon PR-027 app build and size (research only)
 on:
   push:
     branches: [claude/pr-027-everyday-id]
-    paths: ['.github/workflows/plant-recon-pr-027-app.yml', 'projects/PLANT_RECON/android/**', 'projects/PLANT_RECON/data/compact_catalog.py']
+    paths: ['.github/workflows/plant-recon-pr-027-app.yml', 'projects/PLANT_RECON/android/**', 'projects/PLANT_RECON/data/compact_catalog.py', 'projects/PLANT_RECON/data/tests/test_compact_catalog.py']
 permissions:
   contents: read
 concurrency:
