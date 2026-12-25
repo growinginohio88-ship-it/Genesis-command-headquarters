@@ -336,6 +336,7 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -370,6 +371,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
+          disk-size: 4096M
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
@@ -387,6 +389,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
       - id: m
         name: Is a production model bundled?
         run: |
@@ -424,6 +427,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
+          disk-size: 4096M
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
@@ -441,6 +445,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -526,6 +531,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
+          disk-size: 4096M
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
