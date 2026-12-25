@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import com.genesisentertainment.botanical.encyclopedia.EncyclopediaQuery
+import com.genesisentertainment.botanical.encyclopedia.GrowingNeeds
 import com.genesisentertainment.botanical.encyclopedia.QueryParser
 import com.genesisentertainment.botanical.encyclopedia.SearchHit
 import com.genesisentertainment.botanical.encyclopedia.SpeciesProfile
@@ -190,6 +191,25 @@ private fun regionName(code: String) = when (code) {
     "NA" -> "North America"; "EU" -> "Europe"; "UK_IE" -> "UK and Ireland"; else -> code.replace('_', ' ')
 }
 
+/** Likes and dislikes for gardeners. The levels are USDA estimates, so the card says so. */
+@Composable
+private fun NeedsCard(needs: GrowingNeeds?) {
+    SectionCard("Growing needs") {
+        if (needs == null) {
+            Muted("We don't have reliable growing information for this plant yet.")
+            return@SectionCard
+        }
+        needs.water?.let { Fact("Water", it) }
+        needs.light?.let { Fact("Light", it) }
+        needs.soil?.let { Fact("Soil", it) }
+        needs.feeding?.let { Fact("Feeding", it) }
+        needs.cold?.let { Fact("Cold", it) }
+        if (needs.dislikes.isNotEmpty()) Fact("Dislikes", needs.dislikes.joinToString())
+        if (needs.copesWith.isNotEmpty()) Fact("Copes with", needs.copesWith.joinToString())
+        Muted("USDA estimates for established plants. Pots and young plants need closer attention.")
+    }
+}
+
 /** One labelled fact: quiet label above, value below. */
 @Composable
 private fun Fact(label: String, value: String) {
@@ -240,13 +260,14 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
             }
             p.sections["summary"]?.let { SectionCard("Overview") { Text(it) } }
             p.sections["identification"]?.let { SectionCard("How to recognize it") { Text(it) } }
+            NeedsCard(remember(p) { GrowingNeeds.from(p.traits) })
             p.sections["care"]?.let { SectionCard("Care") { Text(it) } }
             p.sections["education"]?.let { SectionCard("Good to know") { Text(it) } }
             SectionCard("Where and when") {
                 if (p.distribution.isNotEmpty()) Fact("Regions", p.distribution.joinToString { "${regionName(it.region)} (${it.status})" })
                 if (p.habitats.isNotEmpty()) Fact("Habitats", p.habitats.joinToString { plain(it) })
                 p.seasonality.forEach { (event, seasons) -> Fact(plain(event), seasons.joinToString { plain(it) }) }
-                p.traits.forEach { (t, vs) -> Fact(plain(t), vs.joinToString { plain(it) }) }
+                p.traits.filterKeys { !it.startsWith(GrowingNeeds.PREFIX) }.forEach { (t, vs) -> Fact(plain(t), vs.joinToString { plain(it) }) }
                 if (p.distribution.isEmpty() && p.habitats.isEmpty()) Muted("No distribution data yet.")
             }
             QuietButton("What's wrong with my plant?", onHealth, Modifier.fillMaxWidth(), icon(R.drawable.ic_leaf))

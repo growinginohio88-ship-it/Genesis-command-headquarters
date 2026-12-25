@@ -37,6 +37,7 @@ import com.genesisentertainment.botanical.diagnosis.PlantProblemGuide
 import com.genesisentertainment.botanical.diagnosis.PlantSign
 import com.genesisentertainment.botanical.diagnosis.SignGroup
 import com.genesisentertainment.botanical.diagnosis.SoilFeel
+import com.genesisentertainment.botanical.encyclopedia.GrowingNeeds
 import com.genesisentertainment.botanical.encyclopedia.SpeciesProfile
 import com.genesisentertainment.botanical.taxonomy.TaxonId
 import com.genesisentertainment.plantrecon.AppContainer
@@ -78,6 +79,11 @@ fun PlantHealthScreen(container: AppContainer, taxonId: String?, onBack: () -> U
             ) {
                 plant?.let { Text(it.taxon.displayName, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.tertiary) }
                 if (hazards.isNotEmpty()) TipChip("This plant has known hazards. Read its Safety section before you handle it.", Icons.Filled.Warning)
+                val usual = remember(plant) { plant?.let { GrowingNeeds.from(it.traits) } }
+                if (showing && usual != null) {
+                    val facts = listOfNotNull(usual.water, usual.light, usual.dislikes.takeIf { it.isNotEmpty() }?.joinToString(prefix = "Dislikes: "))
+                    if (facts.isNotEmpty()) SectionCard("What this plant likes") { Text(facts.joinToString(". ") + ".") }
+                }
                 if (showing) Causes(signs, soil, onChange = { showing = false }) else {
                     Muted("Tap everything you can see.")
                     SignGroup.entries.forEach { group ->

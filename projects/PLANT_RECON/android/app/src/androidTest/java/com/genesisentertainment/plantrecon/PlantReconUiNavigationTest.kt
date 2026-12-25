@@ -97,6 +97,20 @@ class PlantReconUiNavigationTest {
     }
 
     @Test
+    fun plantPageShowsGrowingNeedsWithoutInventingThem() {
+        openTab("Encyclopedia")
+        compose.onNode(hasSetTextAction()).performTextInput("Asclepias tuberosa")
+        compose.onNode(hasSetTextAction()).performImeAction()
+        val profile = hasContentDescription("(Asclepias tuberosa)", substring = true)
+        waitFor(profile)
+        compose.onNode(profile).performClick()
+        waitFor(hasText("Growing needs"))
+        compose.onNodeWithText("Little water").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Full sun").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Soggy soil, Deep shade").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun settingsHoldsPrivacyAndLocationAndReturnsToTheCamera() {
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNode(hasText("Settings") and isHeading()).assertIsDisplayed()

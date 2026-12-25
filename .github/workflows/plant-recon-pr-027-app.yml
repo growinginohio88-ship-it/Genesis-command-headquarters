@@ -18,6 +18,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: python projects/PLANT_RECON/data/tests/test_compact_catalog.py
+      - run: python projects/PLANT_RECON/data/tests/test_growing_needs.py
       - run: python projects/PLANT_RECON/data/compact_catalog.py projects/PLANT_RECON/android/app/src/debug/assets/db
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
@@ -70,4 +71,4 @@ jobs:
             find apk -name '*.apk' -print0 | xargs -0 -n1 adb install -r -t -g
             adb shell am instrument -w -e class com.genesisentertainment.plantrecon.CatalogInstallTest,com.genesisentertainment.plantrecon.PlantReconUiNavigationTest,com.genesisentertainment.plantrecon.LiveCameraTest,com.genesisentertainment.plantrecon.recognition.JointGuardAndroidTest#offlineLegalCreditsAreBundled com.genesisentertainment.plantrecon.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
             adb logcat -d -s CatalogInstall
-            grep -q '^OK (11 tests)' result.txt
+            grep -q '^OK (12 tests)' result.txt

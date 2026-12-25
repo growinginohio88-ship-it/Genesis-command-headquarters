@@ -18,7 +18,8 @@ Authors and Editors of Flora of North America North of Mexico; Sachs J (2023). f
 https://doi.org/10.15468/j4zygc
 Used to cross-check names. No Flora of North America descriptions or images are included.
 
-PLANTS Database, United States Department of Agriculture. Common names. Public domain.
+PLANTS Database, United States Department of Agriculture. Common names and growing needs. Public domain.
+Growing needs come through the Encyclopedia of Life data package, https://doi.org/10.5281/zenodo.17903503
 Wikidata contributors. Additional common names. CC0 1.0.
 https://www.wikidata.org/
 
