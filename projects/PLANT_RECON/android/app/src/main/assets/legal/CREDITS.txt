@@ -1,30 +1,36 @@
-PLANT RECON — LICENSES & CREDITS
+PLANT RECON: LICENSES & CREDITS
 
-Botanical catalog
+# Photos behind photo ID
+Plant Recon learned to recognize plants from photos shared by thousands of iNaturalist observers, taken from the iNaturalist Licensed Observation Images dataset (iNaturalist Open Data, hosted on the AWS Open Data Registry). Only photos their owners released under CC0 1.0 or CC BY 4.0 were used, and every photographer is listed below by iNaturalist user name.
+Changes made: photos were resized and cropped to train the recognition model. No photo is included in this app.
+iNaturalist and the photographers do not endorse Plant Recon.
+https://registry.opendata.aws/inaturalist-open-data/
+https://creativecommons.org/licenses/by/4.0/
+https://creativecommons.org/publicdomain/zero/1.0/
+
+# Plant names and ranges
 World Checklist of Vascular Plants (WCVP), v16, 4 June 2026. Board of Trustees of the Royal Botanic Gardens, Kew. CC BY 3.0.
 https://kew.iro.bl.uk/entities/product/998399a0-4b87-4a93-8303-6abc8a2de281
 https://creativecommons.org/licenses/by/3.0/
-Plant Recon selects North American records, reformats names and distributions, and builds its own searchable database.
+Changes made: Plant Recon selects North American records, reformats names and ranges, and builds its own searchable database.
 
 Authors and Editors of Flora of North America North of Mexico; Sachs J (2023). fna-accepted-names, published by Biodiversity Data Journal via GBIF. CC BY 4.0.
 https://doi.org/10.15468/j4zygc
-https://creativecommons.org/licenses/by/4.0/
-Used for taxonomy cross-checks, not blanket permission to reproduce Flora treatments or images.
+Used to cross-check names. No Flora of North America descriptions or images are included.
 
-Research recognition (only in builds explicitly marked research)
-Meta DINOv2 ViT-S/14, official checkpoint and Apache 2.0 license:
+PLANTS Database, United States Department of Agriculture. Common names. Public domain.
+Wikidata contributors. Additional common names. CC0 1.0.
+https://www.wikidata.org/
+
+# Recognition model
+Meta DINOv2 ViT-S/14, official checkpoint. Apache License 2.0.
 https://github.com/facebookresearch/dinov2/tree/7764ea0f912e53c92e82eb78a2a1631e92725fc8
-MobileNetV3-Small from timm, model card Apache 2.0:
+MobileNetV3-Small from timm. Apache License 2.0. Present only in some research builds.
 https://huggingface.co/timm/mobilenetv3_small_100.lamb_in1k
-Genesis has adapted the models by adding trained classification heads, converting their format and compressing their weights. Research models are not approved for release. Their underlying pretraining data rights remain under review.
+Changes made: Genesis Entertainment trained its own species and safety layers, converted the file format and compressed the weights. Research models are not approved for release.
 
-iNaturalist contributors — research training and evaluation image source. Individual image licenses vary. The training pipeline selects CC0 and CC BY. Per-photo credit and source records are retained for review; raw training images are not distributed with this application.
-https://registry.opendata.aws/inaturalist-open-data/
-https://creativecommons.org/publicdomain/zero/1.0/
-No reference photograph is authorized for shipping by this notice.
+# Safety information
+Each plant page lists the sources of its safety information. Those sources do not endorse Plant Recon. Safety records and photo results are not expert-approved, and cannot show that a plant or mushroom is safe to eat or handle.
 
-Software
-AndroidX, Jetpack Compose, CameraX, Kotlin and LiteRT are third-party software components; their applicable notices and dependency-specific terms must be preserved. Apache 2.0 license text follows. This is a preliminary attribution notice, not an exhaustive resolved dependency notice register.
-
-Safety sources are listed in the relevant plant profiles. Sources do not endorse Plant Recon. Safety records and recognition results are not expert-approved and cannot establish that a specimen is safe to eat or handle.
-
+# Software
+AndroidX, Jetpack Compose, Material Symbols and Icons, CameraX, Kotlin and LiteRT. Apache License 2.0, full text below.

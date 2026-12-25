@@ -4,8 +4,10 @@ import hashlib, json, sqlite3, sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"data"))
 from apply_catalog_hazards import apply_hazards
+import open_names  # noqa: E402
 
 def integrate(db, classes, labels_path, report_path):
+    names=open_names.load()
     con=sqlite3.connect(db)
     con.execute("PRAGMA foreign_keys=ON")
     before=con.execute("SELECT COUNT(*) FROM taxon WHERE rank='species'").fetchone()[0]
@@ -59,7 +61,7 @@ def integrate(db, classes, labels_path, report_path):
             else:
                 fam=ensure(c.get("family"),"family",k)
                 gen=ensure(c.get("genus"),"genus",k,fam)
-                tid=ensure(name,"species",k,gen,(c.get("common_name") or "").strip() or None)
+                tid=ensure(name,"species",k,gen,names.get(name))
             if tid is None:
                 target="unsupported";stats["unsupported"].append(name)
             else: target="taxon:"+tid

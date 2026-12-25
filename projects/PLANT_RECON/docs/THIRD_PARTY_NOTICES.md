@@ -1,6 +1,6 @@
 # Plant Recon third-party notices register
 
-Updated 2026-12-24 (PR-026H, Decision A). Direct dependencies resolved
+Updated 2026-12-25 (PR-027). Direct dependencies resolved
 from `android/gradle/libs.versions.toml` + module build files at
 9604c50f. Transitive dependencies still require a resolved-graph dump
 from the release build before shipping; no copyleft runtime dependency
@@ -12,7 +12,8 @@ is present in the direct set.
 |---|---|---|---|
 | Meta DINOv2 ViT-S/14 code + weights | repo 7764ea0f, backbone sha256 b938bf1b | Apache 2.0 | Apache text in app legal assets; Genesis modifications stated (trained heads, format conversion, FP16) |
 | Genesis heads (species/gate/guard/specialist) | per model.properties | Genesis Entertainment | Gate head PR-026H: trained on DINOv2 embedding, CC0/CC-BY rows only; no MobileNet/timm/ImageNet component |
-| iNaturalist training photos | manifest + supplement | CC0 1.0 / CC BY 4.0 per photo | Contributor notice + license links; per-photo records retained; raw photos not distributed; no reference photos shipped |
+| iNaturalist Open Data training photos (AWS) | base manifest + focused roster, hashes in each model's `photo_rights` record | CC0 1.0 / CC BY 4.0 per photo | All 7,950 photographers named in the app (`PHOTO_CONTRIBUTORS.txt`), license links and statement of changes; per-photo records retained; no photo distributed |
+| Wikidata common names | `data/common_names_open.csv` | CC0 1.0 | Credited; no attribution required |
 | WCVP v16 (Kew) | 4 June 2026 | CC BY 3.0 | Credit + license URL + changes statement |
 | Flora of North America accepted-names (Sachs 2023) | DOI 10.15468/j4zygc | CC BY 4.0 | Credit + license URL; no treatments/images |
 | Hazard registry sources (21) | na_hazards.json 2026.12.19-na1 | US Gov public domain / facts paraphrased with attribution | Per-profile source attribution |

@@ -6,6 +6,9 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -38,11 +41,11 @@ class PlantReconUiNavigationTest {
     @Test
     fun photoToolsHelpOpensAndClosesWithoutLeavingIdentify() {
         compose.onNodeWithText("Identify a plant").performClick()
-        compose.onNodeWithText("What does the photo show?").assertIsDisplayed()
+        compose.onNodeWithText("Photograph one plant").assertIsDisplayed()
         compose.onNodeWithContentDescription("Help about Using photo tools").performClick()
         compose.onNodeWithText("Using photo tools").assertIsDisplayed()
         compose.onNodeWithText("Got it").performClick()
-        compose.onNodeWithText("What does the photo show?").assertIsDisplayed()
+        compose.onNodeWithText("Photograph one plant").assertIsDisplayed()
     }
 
     @Test
@@ -73,15 +76,37 @@ class PlantReconUiNavigationTest {
         compose.onNodeWithText("Premium feature").assertIsDisplayed()
     }
 
+    @Test
+    fun exploreTileOpensMatchingPlants() {
+        compose.onNodeWithText("Poisonous").performScrollTo().performClick()
+        compose.onNodeWithText("Encyclopedia").assertIsDisplayed()
+        val hazards = hasContentDescription("Known hazard", substring = true)
+        compose.waitUntil(20_000) { compose.onAllNodes(hazards).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun creditsNameThePhotographersOffline() {
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithText("Licenses & Credits").performScrollTo().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("Photos behind photo ID")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("photographers", substring = true) and hasClickAction())
+        compose.onNode(hasText("photographers", substring = true) and hasClickAction()).performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Photographers whose CC BY 4.0 photos were used"))
+        compose.onNodeWithText("Photographers whose CC BY 4.0 photos were used").assertIsDisplayed()
+    }
+
 
     @Test
     fun browseResolvesCuratedSynonymToAcceptedTaxon() {
         compose.onNodeWithText("Browse").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("Rhus radicans")
-        compose.onNodeWithText("Search").performClick()
+        compose.onNode(hasSetTextAction()).performImeAction()
         compose.onNodeWithText("Exact name: Rhus radicans").assertIsDisplayed()
         compose.onNode(hasContentDescription("Open profile: Poison ivy", substring = true)).assertIsDisplayed()
         compose.onNode(hasContentDescription("Open profile: Poison ivy", substring = true)).performClick()
+        // The page loads off the main thread and the list behind it fades out.
+        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Safety")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
         compose.onNodeWithText("Toxicodendron radicans").assertIsDisplayed()
         compose.onNodeWithText("Photo ID supported").assertDoesNotExist()
     }

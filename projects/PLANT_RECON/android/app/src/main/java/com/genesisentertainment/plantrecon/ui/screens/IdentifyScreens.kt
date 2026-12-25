@@ -20,23 +20,29 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,17 +51,27 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -63,30 +79,36 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.genesisentertainment.botanical.evidence.EvidenceBundle
 import com.genesisentertainment.botanical.evidence.EvidenceImage
 import com.genesisentertainment.botanical.evidence.Organ
+import com.genesisentertainment.botanical.recognition.Candidate
+import com.genesisentertainment.botanical.recognition.DeepFusion
 import com.genesisentertainment.botanical.recognition.HazardPhotoAction
 import com.genesisentertainment.botanical.recognition.HazardPhotoReview
-import com.genesisentertainment.botanical.recognition.DeepFusion
-import com.genesisentertainment.botanical.safety.HazardStatus
-import com.genesisentertainment.botanical.safety.ReviewStatus
-import com.genesisentertainment.botanical.recognition.Candidate
-import com.genesisentertainment.botanical.recognition.ModelInfo
 import com.genesisentertainment.botanical.recognition.MatchStrength
+import com.genesisentertainment.botanical.recognition.ModelInfo
 import com.genesisentertainment.botanical.recognition.RecognitionOutcome
 import com.genesisentertainment.botanical.recognition.RegionNote
 import com.genesisentertainment.botanical.recognition.ScanMode
 import com.genesisentertainment.botanical.recognition.ScanReport
+import com.genesisentertainment.botanical.safety.HazardStatus
+import com.genesisentertainment.botanical.safety.ReviewStatus
 import com.genesisentertainment.botanical.storage.JournalEntry
 import com.genesisentertainment.plantrecon.AppContainer
+import com.genesisentertainment.plantrecon.R
 import com.genesisentertainment.plantrecon.SessionPhoto
 import com.genesisentertainment.plantrecon.data.ContentDbState
 import com.genesisentertainment.plantrecon.platform.PhotoStore
 import com.genesisentertainment.plantrecon.policy.Feature
 import com.genesisentertainment.plantrecon.policy.FeaturePolicy
+import com.genesisentertainment.plantrecon.ui.IconBadge
+import com.genesisentertainment.plantrecon.ui.InfoHelpButton
+import com.genesisentertainment.plantrecon.ui.Muted
+import com.genesisentertainment.plantrecon.ui.Panel
+import com.genesisentertainment.plantrecon.ui.PlantRow
 import com.genesisentertainment.plantrecon.ui.SafetyNoticeList
 import com.genesisentertainment.plantrecon.ui.ScreenHeading
-import com.genesisentertainment.plantrecon.ui.InfoHelpButton
-import com.genesisentertainment.plantrecon.ui.SectionCard
+import com.genesisentertainment.plantrecon.ui.ScreenPadding
 import com.genesisentertainment.plantrecon.ui.StatusTag
+import com.genesisentertainment.plantrecon.ui.icon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -115,7 +137,6 @@ private suspend fun addPhoto(container: AppContainer, bitmap: Bitmap, organ: Org
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProfile: (String) -> Unit, onPremium: () -> Unit, onBrowseEvidence: (String) -> Unit) {
     val context = LocalContext.current
@@ -210,147 +231,186 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ScreenPadding), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             ScreenHeading("Identify", Modifier.weight(1f))
             InfoHelpButton("Using photo tools", "Take a clear photo of one plant. If unsure, add a different view from a safe distance. A possible match is never proof of safety.")
         }
-        if (modelInfo?.researchOnly == true) {
-            StatusTag("Research preview - comparisons only", warning = true)
-            Text("Runs offline. This experimental model covers a limited set of species and can be wrong. Do not eat or handle a plant or mushroom based on its result.", style = MaterialTheme.typography.bodySmall)
+        val canAdd = !busy && photos.size < MAX_PHOTOS
+        fun openCamera() {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) onOpenCamera()
+            else cameraPermission.launch(Manifest.permission.CAMERA)
         }
-        Text("What does the photo show?", style = MaterialTheme.typography.titleSmall)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(Organ.WHOLE, Organ.LEAF, Organ.FLOWER, Organ.FRUIT, Organ.SEED, Organ.BARK, Organ.ROOT, Organ.FUNGUS_CAP_TOP, Organ.FUNGUS_UNDERSIDE, Organ.THALLUS).forEach { o ->
-                FilterChip(selected = organ == o, onClick = { container.session.organ.value = o }, label = { Text(organLabel(o)) })
-            }
+        fun openGallery() = pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        if (photos.isEmpty()) {
+            PhotoStart(canAdd, ::openCamera, ::openGallery)
+        } else {
+            PhotoStrip(container, photos)
         }
-        if (modelInfo?.locationPrior == true) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.weight(1f)) {
-                    Text("Use my approximate location", style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        when {
-                            !useLocation -> "Off. Helps rank locally common species. Stays on this device."
-                            currentLocation != null -> "On: approximate position used offline, never stored or sent."
-                            else -> "On. If no recent position is available, results use photos only."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+        message?.let { Notice(it) }
+        if (busy) {
+            Panel {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
+                    Text("Checking your photo...")
                 }
-                androidx.compose.material3.Switch(checked = useLocation, onCheckedChange = { on ->
-                    if (!on) container.setUseLocation(false)
-                    else if (container.approximateLocation.permitted()) container.setUseLocation(true)
-                    else locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-                })
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(
-                onClick = {
-                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) onOpenCamera()
-                    else cameraPermission.launch(Manifest.permission.CAMERA)
-                },
-                enabled = !busy && photos.size < MAX_PHOTOS,
-                modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-            ) { Text("Take photo") }
-            OutlinedButton(
-                onClick = { pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                enabled = !busy && photos.size < MAX_PHOTOS,
-                modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-            ) { Text("From gallery") }
-        }
-        message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-
+        if (hazardReview.active) GuardPanel(hazardReview, showNotices = report == null)
+        report?.let { ResultCard(container, it, onOpenProfile, onPremium, hazardReview.active) }
         if (photos.isNotEmpty()) {
-            SectionCard("Photos (${photos.size}/$MAX_PHOTOS)") {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    photos.forEach { p ->
-                        val bmp = remember(p.file) { container.photos.load(p.file, 256) }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            if (bmp != null) Image(bmp.asImageBitmap(), contentDescription = "Photo: ${organLabel(p.organ)}", modifier = Modifier.size(88.dp))
-                            Text(organLabel(p.organ), style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                }
-                TextButton(onClick = {
+            if (report == null && !busy && modelAvailable) {
+                Button(onClick = { scan(ScanMode.QUICK) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Identify this plant") }
+            } else if (report?.mode == ScanMode.QUICK && photos.size >= 2 && modelAvailable) {
+                Button(onClick = { scan(ScanMode.DEEP) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Check all ${photos.size} photos together") }
+            }
+            if (photos.size < MAX_PHOTOS) {
+                Text("Add another view", style = MaterialTheme.typography.titleMedium)
+                PhotoButtons(canAdd, ::openCamera, ::openGallery)
+                Muted("A leaf, flower or whole-plant shot helps when the answer isn't certain.")
+            }
+            TextButton(
+                onClick = {
                     photos.forEach { container.photos.delete(it.file) }
                     container.session.pendingAutoScan.value = null
                     container.session.hazardReview.value = HazardPhotoReview()
                     container.session.photos.value = emptyList()
                     container.session.lastReport.value = null
-                }) { Text("Start over") }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = { scan(ScanMode.QUICK) }, enabled = !busy && modelAvailable, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Quick Scan") }
-                OutlinedButton(
-                    onClick = { scan(ScanMode.DEEP) },
-                    enabled = !busy && modelAvailable && photos.size >= 2,
-                    modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                ) { Text("Deep Scan") }
-            }
-            if (!modelAvailable) StatusTag("Deep Scan unavailable: no recognition model in this build", warning = true)
-            else if (photos.size < 2) Text("If we're not sure, take another photo of a different part. We'll compare both.", style = MaterialTheme.typography.bodySmall)
-        } else {
-            Text("Fill the frame with one plant part in good light. Add more photos of other parts for Deep Scan.", style = MaterialTheme.typography.bodyMedium)
+                },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text("Start over") }
         }
-        if (busy) Text("Checking your photo...", style = MaterialTheme.typography.bodyMedium)
-        if (hazardReview.active) {
-            SectionCard("Guard safety check") {
-                StatusTag("Possible hazard — avoid contact", warning = true)
-                Text(when (hazardReview.action) {
-                    HazardPhotoAction.ASK_SECOND -> "Take one more clear photo of the same plant from a different angle. Stay a safe distance away."
-                    HazardPhotoAction.ASK_THIRD -> "Still uncertain. Take one final clear photo of another visible feature, only if you can do so safely."
-                    HazardPhotoAction.WARN_STOP -> "We cannot rule out a dangerous plant. No more photos are required. Ask a qualified expert."
-                    HazardPhotoAction.STRONG_HAZARD_MATCH -> "Strong match to a documented hazardous plant. No extra photo is required. Avoid touching or eating it."
-                    HazardPhotoAction.NORMAL -> ""
-                })
-                if (report == null) SafetyNoticeList(hazardReview.notices)
+        if (modelInfo?.locationPrior == true) {
+            Panel {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Use my approximate location", style = MaterialTheme.typography.titleMedium)
+                        Muted(
+                            when {
+                                !useLocation -> "Helps rank plants that grow near you. Stays on this phone."
+                                currentLocation != null -> "On. Used offline, never stored or sent."
+                                else -> "On. Without a recent position, results use photos only."
+                            },
+                        )
+                    }
+                    Switch(
+                        checked = useLocation,
+                        onCheckedChange = { on ->
+                            if (!on) container.setUseLocation(false)
+                            else if (container.approximateLocation.permitted()) container.setUseLocation(true)
+                            else locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                        },
+                        modifier = Modifier.semantics { contentDescription = "Use my approximate location" },
+                    )
+                }
             }
         }
-        report?.let { ResultCard(container, it, onOpenProfile, onPremium, hazardReview.active) }
-        ManualEvidenceCard(onBrowseEvidence)
+        if (modelInfo?.researchOnly == true) {
+            Muted("Research preview: covers a limited set of species and can be wrong. Do not eat or handle a plant or mushroom based on its result.")
+        }
     }
 }
 
-/** A photo-independent, local field key. Results are candidates to inspect, never an identification. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ManualEvidenceCard(onBrowse: (String) -> Unit) {
-    var type by remember { mutableStateOf("") }
-    var habitat by remember { mutableStateOf("") }
-    var flower by remember { mutableStateOf("") }
-    SectionCard("Identify by features") {
-        Text("Choose what you can see. Browse matching descriptions, even when a photo cannot be identified.")
-        Text("Plant type", style = MaterialTheme.typography.labelLarge)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("Any" to "", "Tree" to "tree", "Shrub" to "shrub", "Wildflower" to "wildflower", "Grass" to "grass", "Fern" to "fern", "Moss" to "moss", "Mushroom" to "mushroom", "Lichen" to "lichen", "Vine" to "vine", "Aquatic" to "aquatic").forEach { (label,value) ->
-                FilterChip(selected=type==value,onClick={type=value},label={Text(label)})
+private fun PhotoStart(enabled: Boolean, onCamera: () -> Unit, onGallery: () -> Unit) {
+    Panel {
+        Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            IconBadge(icon(R.drawable.ic_leaf), size = 88.dp)
+            Text("Photograph one plant", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
+            Text(
+                "Get close, keep it in focus and fill the frame.",
+                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+            )
+        }
+        PhotoButtons(enabled, onCamera, onGallery)
+    }
+    Panel {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(icon(R.drawable.ic_shield))
+            Column(Modifier.weight(1f)) {
+                Text("Recon Guard", style = MaterialTheme.typography.titleMedium)
+                Muted("Looks for poisonous plants in each photo it can identify, and warns you. No warning never means a plant is safe.")
             }
         }
-        Text("Habitat", style = MaterialTheme.typography.labelLarge)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("Any" to "", "Woods" to "woodland", "Wetland" to "wetlands", "Field" to "field", "Garden" to "garden", "Grassland" to "grassland").forEach { (label,value) ->
-                FilterChip(selected=habitat==value,onClick={habitat=value},label={Text(label)})
-            }
-        }
-        Text("Flower color (if visible)", style = MaterialTheme.typography.labelLarge)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("", "white","yellow","purple","pink","red","blue","green","orange","brown").forEach { value ->
-                FilterChip(selected=flower==value,onClick={flower=value},label={Text(if(value.isEmpty()) "Unknown" else value.replaceFirstChar { it.uppercase() })})
-            }
-        }
-        val query = listOf(type, habitat, if(flower.isEmpty()) "" else "$flower flowers").filter { it.isNotEmpty() }.joinToString(" ")
-        OutlinedButton(onClick={onBrowse(query)}, enabled=query.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text("Compare matching species") }
-        Text("These are database matches, not a confirmed identification. Missing records do not rule out a species or establish safety.",style=MaterialTheme.typography.bodySmall)
     }
 }
 
-private fun organLabel(o: Organ) = when (o) {
-    Organ.WHOLE -> "Whole plant"; Organ.LEAF -> "Leaf"; Organ.FLOWER -> "Flower"; Organ.FRUIT -> "Fruit"
-    Organ.SEED -> "Seed"; Organ.BARK -> "Bark"; Organ.STEM -> "Stem"; Organ.ROOT -> "Root"
-    Organ.FUNGUS_CAP_TOP -> "Mushroom cap"; Organ.FUNGUS_UNDERSIDE -> "Gills/underside"; Organ.THALLUS -> "Moss/lichen"
-    Organ.UNKNOWN -> "Unknown"
+@Composable
+private fun PhotoButtons(enabled: Boolean, onCamera: () -> Unit, onGallery: () -> Unit) {
+    val camera = @Composable { m: Modifier ->
+        Button(onClick = onCamera, enabled = enabled, modifier = m.heightIn(min = 56.dp)) {
+            Icon(icon(R.drawable.ic_camera), contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Take photo")
+        }
+    }
+    val gallery = @Composable { m: Modifier ->
+        OutlinedButton(onClick = onGallery, enabled = enabled, modifier = m.heightIn(min = 56.dp)) {
+            Icon(icon(R.drawable.ic_photo), contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Gallery")
+        }
+    }
+    // Stack the buttons for large text or narrow screens so labels stay on one line.
+    if (LocalDensity.current.fontScale > 1.15f || LocalConfiguration.current.screenWidthDp < 360) {
+        camera(Modifier.fillMaxWidth())
+        gallery(Modifier.fillMaxWidth())
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            camera(Modifier.weight(1f))
+            gallery(Modifier.weight(1f))
+        }
+    }
+}
+
+/** The newest photo large, earlier views beneath it. */
+@Composable
+private fun PhotoStrip(container: AppContainer, photos: List<SessionPhoto>) {
+    @Composable
+    fun Shot(p: SessionPhoto, size: Int, description: String, modifier: Modifier) {
+        val bmp = remember(p.file) { container.photos.load(p.file, size) }
+        if (bmp != null) Image(bmp.asImageBitmap(), contentDescription = description, contentScale = ContentScale.Crop, modifier = modifier)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Shot(photos.last(), 1080, "Your photo", Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.extraLarge))
+        if (photos.size > 1) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                photos.dropLast(1).forEachIndexed { i, p -> Shot(p, 256, "Earlier photo ${i + 1}", Modifier.size(72.dp).clip(MaterialTheme.shapes.medium)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Notice(text: String) {
+    Surface(color = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+        Text(text, Modifier.padding(14.dp).semantics { liveRegion = LiveRegionMode.Polite })
+    }
+}
+
+@Composable
+private fun GuardPanel(review: HazardPhotoReview, showNotices: Boolean) {
+    Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Warning, contentDescription = null)
+                Text(
+                    "Possible hazard. Don't touch it.",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Assertive },
+                )
+            }
+            Text(when (review.action) {
+                HazardPhotoAction.ASK_SECOND -> "Take one more clear photo of the same plant from a different angle. Stay a safe distance away."
+                HazardPhotoAction.ASK_THIRD -> "Still uncertain. Take one final clear photo of another visible feature, only if you can do so safely."
+                HazardPhotoAction.WARN_STOP -> "We cannot rule out a dangerous plant. No more photos are required. Ask a qualified expert."
+                HazardPhotoAction.STRONG_HAZARD_MATCH -> "Strong match to a documented hazardous plant. No extra photo is required. Avoid touching or eating it."
+                HazardPhotoAction.NORMAL -> ""
+            })
+            if (showNotices) SafetyNoticeList(review.notices)
+        }
+    }
 }
 
 @Composable
@@ -358,47 +418,77 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
     val ent by container.entitlements.entitlement.collectAsState()
     val data = container.data
     fun name(c: Candidate) = data?.taxon(c.taxonId)?.let { "${it.displayName} (${it.scientificName})" } ?: c.taxonId.value
-    SectionCard(if (report.mode == ScanMode.QUICK) "Quick Scan result" else "Deep Scan result") {
+
+    @Composable
+    fun CandidateRow(c: Candidate) {
+        val t = remember(c.taxonId) { data?.taxon(c.taxonId) }
+        val hazard = remember(c.taxonId) { data?.safetyFor(c.taxonId)?.status == HazardStatus.DOCUMENTED_HAZARDS }
+        val title = t?.displayName ?: c.taxonId.value
+        PlantRow(
+            title, t?.scientificName?.takeIf { it != title }, onClick = { onOpenProfile(c.taxonId.value) }, warning = hazard,
+            note = if (hazard) { { Text("Known hazard", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error) } } else null,
+        )
+    }
+
+    @Composable
+    fun Title(text: String) = Text(text, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite })
+
+    val notices = report.guardNotices ?: container.safetyAdvisor?.forOutcome(report.outcome).orEmpty()
+    Panel {
         if (report.model?.researchOnly == true) StatusTag("Unvalidated research comparison", warning = true)
-        val q = report.quality
-        if (q.isNotEmpty()) {
-            val usable = q.count { it.usable }
-            Text("Photo check: $usable of ${q.size} usable", style = MaterialTheme.typography.bodyMedium)
-            q.flatMap { it.issues }.distinct().forEach { Text("- ${it.advice}", style = MaterialTheme.typography.bodySmall) }
-        }
         when (val o = report.outcome) {
             is RecognitionOutcome.ModelUnavailable -> {
-                StatusTag("Identification unavailable", warning = true)
-                Text("This prototype build does not include a validated recognition model, so it will not guess. Browse the Encyclopedia instead.")
+                Title("Photo ID isn't available")
+                Text("This prototype build has no validated recognition model, so it will not guess. You can still browse the field guide.")
             }
             is RecognitionOutcome.Identified -> {
-                Text(if (o.strength == MatchStrength.CLOSE_MATCH) "Closest match" else "Possible match", style = MaterialTheme.typography.labelLarge)
-                TextButton(onClick = { onOpenProfile(o.primary.taxonId.value) }) { Text(name(o.primary), style = MaterialTheme.typography.titleLarge) }
-                regionText(o.primary)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                val t = remember(o.primary.taxonId) { data?.taxon(o.primary.taxonId) }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(if (o.strength == MatchStrength.CLOSE_MATCH) "Closest match" else "Possible match", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Title(t?.displayName ?: o.primary.taxonId.value)
+                    t?.scientificName?.takeIf { it != t.displayName }?.let { Text(it, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+                regionText(o.primary)?.let { Muted(it) }
+                if (notices.isNotEmpty()) SafetyNoticeList(notices)
+                Button(onClick = { onOpenProfile(o.primary.taxonId.value) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("See plant details") }
                 if (o.alternatives.isNotEmpty()) {
-                    Text("Also compare:", style = MaterialTheme.typography.labelLarge)
-                    o.alternatives.forEach { c -> TextButton(onClick = { onOpenProfile(c.taxonId.value) }) { Text(name(c)) } }
+                    Text("Could also be", style = MaterialTheme.typography.titleMedium)
+                    o.alternatives.forEach { CandidateRow(it) }
                 }
             }
             is RecognitionOutcome.GroupLevel -> {
-                Text("Likely group: ${o.group.displayName} (${o.group.scientificName})", style = MaterialTheme.typography.titleMedium)
-                Text("The photos do not support a species-level answer.")
-                o.contributors.forEach { c -> TextButton(onClick = { onOpenProfile(c.taxonId.value) }) { Text(name(c)) } }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Likely group", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Title(o.group.displayName)
+                    if (o.group.scientificName != o.group.displayName) Text(o.group.scientificName, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text("The photo isn't enough to tell which species it is.")
+                if (notices.isNotEmpty()) SafetyNoticeList(notices)
+                o.contributors.forEach { CandidateRow(it) }
             }
             is RecognitionOutcome.Inconclusive -> {
-                Text("Not sure yet.", style = MaterialTheme.typography.titleMedium)
-                if (!hazardReviewActive) Text("Take another clear photo of the same plant from a different angle or show a different part. Stay a safe distance away.")
-                if (o.possibilities.isNotEmpty()) Text("Possibilities to compare (not an identification):")
-                o.possibilities.forEach { c -> TextButton(onClick = { onOpenProfile(c.taxonId.value) }) { Text(name(c)) } }
+                Title("Not sure yet")
+                if (!hazardReviewActive) Text("Take another clear photo from a different angle, or of a different part. Stay a safe distance away.")
+                if (notices.isNotEmpty()) SafetyNoticeList(notices)
+                if (o.possibilities.isNotEmpty()) {
+                    Text("Possibilities to compare", style = MaterialTheme.typography.titleMedium)
+                    Muted("These are not an identification.")
+                    o.possibilities.forEach { CandidateRow(it) }
+                }
             }
-            RecognitionOutcome.NotAPlant -> Text("This doesn't look like a plant, mushroom or lichen.")
-            RecognitionOutcome.Unsupported -> Text("This looks like something Plant Recon does not support yet.")
-            is RecognitionOutcome.InsufficientEvidence -> Text("The photo isn't clear enough to analyse. Try again using the tips above.")
-            is RecognitionOutcome.DeepScanUnavailable -> Text(o.detail)
+            RecognitionOutcome.NotAPlant -> { Title("No plant found"); Text("This doesn't look like a plant, mushroom or lichen.") }
+            RecognitionOutcome.Unsupported -> { Title("Not covered yet"); Text("This looks like something Plant Recon does not support yet.") }
+            is RecognitionOutcome.InsufficientEvidence -> { Title("Let's try that again"); Text("The photo isn't clear enough to identify.") }
+            is RecognitionOutcome.DeepScanUnavailable -> { Title("One more photo needed"); Text("Add a different, clear photo of the same plant so the views can be compared.") }
         }
-        val notices = report.guardNotices ?: container.safetyAdvisor?.forOutcome(report.outcome).orEmpty()
-        if (notices.isNotEmpty()) SafetyNoticeList(notices)
-        report.unusedEvidence.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        val shown = report.outcome is RecognitionOutcome.Identified || report.outcome is RecognitionOutcome.GroupLevel || report.outcome is RecognitionOutcome.Inconclusive
+        if (!shown && notices.isNotEmpty()) SafetyNoticeList(notices)
+        val advice = report.quality.flatMap { it.issues }.distinct()
+        if (advice.isNotEmpty()) {
+            Text("For a better photo", style = MaterialTheme.typography.titleMedium)
+            advice.forEach { Muted(it.advice) }
+        }
+        report.unusedEvidence.forEach { Muted(it) }
 
         val identifiable = report.outcome is RecognitionOutcome.Identified || report.outcome is RecognitionOutcome.GroupLevel
         if (identifiable) {
@@ -407,7 +497,7 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
                 var saved by remember(report) { mutableStateOf(false) }
                 var saving by remember(report) { mutableStateOf(false) }
                 var saveError by remember(report) { mutableStateOf(false) }
-                OutlinedButton(enabled = !saved && !saving, onClick = {
+                OutlinedButton(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !saved && !saving, onClick = {
                     saving = true
                     saveError = false
                     val sourcePhoto = container.session.photos.value.lastOrNull()?.file
@@ -447,7 +537,7 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
                 }) { Text(if (saved) "Saved to Journal" else if (saving) "Saving..." else "Save to Journal") }
                 if (saveError) Text("Could not save this result. Try again.", color = MaterialTheme.colorScheme.error)
             } else {
-                TextButton(onClick = onPremium) { Text("Journal (Premium): save this result") }
+                TextButton(onClick = onPremium, modifier = Modifier.heightIn(min = 48.dp)) { Text("Save to Journal (Premium)") }
             }
         }
     }

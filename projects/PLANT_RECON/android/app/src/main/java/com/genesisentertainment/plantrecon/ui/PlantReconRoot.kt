@@ -1,12 +1,7 @@
 package com.genesisentertainment.plantrecon.ui
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -17,9 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -29,7 +26,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.genesisentertainment.plantrecon.AppContainer
+import com.genesisentertainment.plantrecon.R
 import com.genesisentertainment.plantrecon.ui.screens.CameraScreen
+import com.genesisentertainment.plantrecon.ui.screens.CreditsScreen
 import com.genesisentertainment.plantrecon.ui.screens.DoctorScreen
 import com.genesisentertainment.plantrecon.ui.screens.EncyclopediaScreen
 import com.genesisentertainment.plantrecon.ui.screens.HomeScreen
@@ -49,20 +48,21 @@ object Routes {
     const val CAMERA = "camera"
     const val SETTINGS = "settings"
     const val PREMIUM = "premium"
+    const val CREDITS = "credits"
     const val PROFILE = "profile/{taxonId}"
     fun profile(id: String) = "profile/$id"
     fun encyclopedia(query: String) = "encyclopedia?q=${android.net.Uri.encode(query)}"
 }
 
-private data class Tab(val route: String, val label: String, val icon: ImageVector)
+private data class Tab(val route: String, val label: String, val icon: Int)
 
 // Fixed order. Main destinations do not move (CEO requirement: no unsolicited UI relocation).
 private val tabs = listOf(
-    Tab(Routes.HOME, "Home", Icons.Filled.Home),
-    Tab(Routes.IDENTIFY, "Identify", Icons.Filled.Search),
-    Tab(Routes.DOCTOR, "Doctor", Icons.Filled.Favorite),
-    Tab(Routes.ENCYCLOPEDIA, "Browse", Icons.AutoMirrored.Filled.List),
-    Tab(Routes.JOURNAL, "Journal", Icons.Filled.DateRange),
+    Tab(Routes.HOME, "Home", R.drawable.ic_home),
+    Tab(Routes.IDENTIFY, "Identify", R.drawable.ic_camera),
+    Tab(Routes.DOCTOR, "Doctor", R.drawable.ic_doctor),
+    Tab(Routes.ENCYCLOPEDIA, "Browse", R.drawable.ic_book),
+    Tab(Routes.JOURNAL, "Journal", R.drawable.ic_bookmark),
 )
 
 @Composable
@@ -73,16 +73,18 @@ fun PlantReconRoot(container: AppContainer) {
         val entry by nav.currentBackStackEntryAsState()
         val route = entry?.destination?.route?.substringBefore('?')
         val showBar = tabs.any { it.route == route }
+        // Five labels must fit side by side: let them grow with the system text size, but only until they would clip.
+        val labelSize = 12.sp * (minOf(LocalDensity.current.fontScale, if (LocalConfiguration.current.screenWidthDp < 360) 1f else 1.15f) / LocalDensity.current.fontScale)
         Scaffold(
             bottomBar = {
                 if (showBar) {
-                    NavigationBar(modifier = Modifier.testTag("main-bottom-navigation"), containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp) {
+                    NavigationBar(modifier = Modifier.testTag("main-bottom-navigation"), containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
                         tabs.forEach { tab ->
                             NavigationBarItem(
                                 selected = route == tab.route,
                                 onClick = { nav.goToTab(tab.route) },
-                                icon = { Icon(tab.icon, contentDescription = null) },
-                                label = { Text(tab.label) },
+                                icon = { Icon(icon(tab.icon), contentDescription = null) },
+                                label = { Text(tab.label, maxLines = 1, softWrap = false, fontSize = labelSize, letterSpacing = 0.sp) },
                             )
                         }
                     }
@@ -95,7 +97,6 @@ fun PlantReconRoot(container: AppContainer) {
                         container,
                         onIdentify = { nav.goToTab(Routes.IDENTIFY) },
                         onSearch = { q -> nav.navigate(Routes.encyclopedia(q)) { launchSingleTop = true } },
-                        onOpen = { nav.goToTab(it) },
                         onSettings = { nav.navigate(Routes.SETTINGS) },
                     )
                 }
@@ -116,8 +117,9 @@ fun PlantReconRoot(container: AppContainer) {
                 ) { e ->
                     EncyclopediaScreen(container, initialQuery = e.arguments?.getString("q").orEmpty(), onOpen = { nav.navigate(Routes.profile(it)) })
                 }
-                composable(Routes.JOURNAL) { JournalScreen(container, onPremium = { nav.navigate(Routes.PREMIUM) }, onOpen = { nav.navigate(Routes.profile(it)) }) }
-                composable(Routes.SETTINGS) { SettingsScreen(container, onBack = { nav.popBackStack() }, onPremium = { nav.navigate(Routes.PREMIUM) }) }
+                composable(Routes.JOURNAL) { JournalScreen(container, onIdentify = { nav.goToTab(Routes.IDENTIFY) }, onPremium = { nav.navigate(Routes.PREMIUM) }, onOpen = { nav.navigate(Routes.profile(it)) }) }
+                composable(Routes.SETTINGS) { SettingsScreen(container, onBack = { nav.popBackStack() }, onPremium = { nav.navigate(Routes.PREMIUM) }, onCredits = { nav.navigate(Routes.CREDITS) }) }
+                composable(Routes.CREDITS) { CreditsScreen(onBack = { nav.popBackStack() }) }
                 composable(Routes.PREMIUM) { PremiumScreen(container, onBack = { nav.popBackStack() }) }
                 composable(Routes.PROFILE, arguments = listOf(navArgument("taxonId") { type = NavType.StringType })) { e ->
                     ProfileScreen(container, e.arguments?.getString("taxonId").orEmpty(), onBack = { nav.popBackStack() }, onOpen = { nav.navigate(Routes.profile(it)) })

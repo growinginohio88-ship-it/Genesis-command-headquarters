@@ -19,6 +19,7 @@ import torch
 import torch.nn.functional as F
 
 import everyday_answer as ea
+import photo_rights
 from decision_engine import gate_kind
 from everyday_eval import choose_answers, threshold_for_recall, wilson_low
 from hazard_roster import EVERYDAY_DANGERS, hazard_levels
@@ -141,6 +142,7 @@ def main():
     ap.add_argument("--candidate", default="", help="final: directory written by train")
     ap.add_argument("--epochs", type=int, default=16); ap.add_argument("--hidden", type=int, default=1536)
     ap.add_argument("--rank", type=int, default=384); ap.add_argument("--power", type=float, default=.5)
+    ap.add_argument("--credits", default="", help="train: the photographer credits bundled with the app")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True); torch.set_num_threads(os.cpu_count() or 4)
     roster = Roster(a.manifest, a.registry); focus = ea.read_csv(os.path.join(a.focus, "focus_images.csv")); n = roster.n
     if a.mode == "final":
@@ -154,6 +156,8 @@ def main():
         p = Photos(roster, [("focus", focus)], a.embeddings)
         d = answer(p, np.arange(len(p.y)), roster, net.eval(), s["mean"], s["std"], np.load(os.path.join(a.candidate, "gate_head.npz")), prior, config["temperature"])
     else:
+        # Fitting and tuning use only these two licensed AWS lists: gate, species head, place prior and thresholds.
+        rights = photo_rights.check({"base": a.manifest, "focus": a.focus}, a.credits)
         focus = [r for r in focus if r["split"] in ("train", "val")]           # the sealed rows never enter this process
         base = [r for r in ea.read_csv(os.path.join(a.manifest, "images.csv")) if r["split"] in ("train", "val")]
         p = Photos(roster, [("base", base), ("focus", focus)], a.embeddings)
@@ -179,7 +183,7 @@ def main():
             answers[str(f)] = {**th, "species": max(th["species"], ea.pick(da["p1"], da["ok"], f, usable))}
         config = {"research_only": True, "shipping_allowed": False, "input": 336, "temperature": T, "prior": PLACE, "answers": answers,
                   "warn": {str(r): threshold_for_recall(da["score"], da["ishigh"], r) for r in RECALLS},
-                  "fit": {"photos": len(tr), "epochs": a.epochs, "power": a.power}, "head_sha256": hashlib.sha256(open(head, "rb").read()).hexdigest()}
+                  "fit": {"photos": len(tr), "epochs": a.epochs, "power": a.power}, "photo_rights": rights, "head_sha256": hashlib.sha256(open(head, "rb").read()).hexdigest()}
         json.dump(config, open(os.path.join(a.out, "config.json"), "w"), indent=1)
         print("RESULT_A " + json.dumps(report(da, config, roster)["everything"]), flush=True)
         d = answer(p, B, roster, net, mean, std, gate, prior, T)

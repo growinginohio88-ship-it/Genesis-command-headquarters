@@ -19,6 +19,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import build_sample_db as base  # noqa: E402
+import open_names  # noqa: E402
 
 HAZARDS = os.path.join(HERE, "safety", "na_hazards.json")
 GROUP_CATEGORY = {"grasses": "grass", "ferns": "fern", "conifers": "tree", "mosses": "moss",
@@ -29,10 +30,10 @@ INAT_TAXONOMY_SOURCE = {
     "publisher": "iNaturalist (AWS Open Data Sponsorship Program)", "url": "https://registry.opendata.aws/inaturalist-open-data/",
     "license": "Dataset metadata; names and taxonomy are facts (legal review pending)",
     "usage": "scientific names, genus/family placement, North American presence", "accessed": "2026-12-19"}
-INAT_NAMES_SOURCE = {
-    "id": "inat_common_names", "title": "iNaturalist preferred English common names", "publisher": "iNaturalist API",
-    "url": "https://api.inaturalist.org/v1/taxa", "license": "Names are facts; attribution given",
-    "usage": "English common names", "accessed": "2026-12-19"}
+OPEN_NAMES_SOURCE = {
+    "id": "wikidata_common_names", "title": "Wikidata English common names", "publisher": "Wikidata contributors",
+    "url": "https://www.wikidata.org/", "license": "CC0 1.0",
+    "usage": "English common names missing from the USDA/WCVP catalog", "accessed": "2026-12-25"}
 
 
 def slug(name):
@@ -46,7 +47,7 @@ def build(classes_path, out_dir):
     con.execute("PRAGMA foreign_keys = ON")
     with open(HAZARDS, encoding="utf-8") as f:
         hz = json.load(f)
-    for s in [INAT_TAXONOMY_SOURCE, INAT_NAMES_SOURCE] + hz["sources"]:
+    for s in [INAT_TAXONOMY_SOURCE, OPEN_NAMES_SOURCE] + hz["sources"]:
         con.execute("INSERT OR IGNORE INTO source VALUES (?,?,?,?,?,?,?)",
                     (s["id"], s["title"], s["publisher"], s.get("url"), s["license"],
                      s.get("usage", "facts paraphrased; no text copied"), s.get("accessed", "2026-12-19")))
@@ -82,12 +83,13 @@ def build(classes_path, out_dir):
     else:
         classes = []
     supported = 0
+    names = open_names.load()
     for c in sorted(classes, key=lambda r: int(r["class_index"])):
         kingdom = "fungi" if c["kingdom"] == "fungi" else "plantae"
         fam = higher(c["family"], "family", kingdom, None)
         gen = higher(c["genus"], "genus", kingdom, fam)
         tid = c.get("slug") or slug(c["name"])
-        common = (c.get("common_name") or "").strip() or None
+        common = names.get(c["name"])
         if tid in existing:
             # Existing curated taxa still need the model's accepted/common names and NA presence.
             # Preserve curated names and safety data; only fill missing taxonomy fields.
