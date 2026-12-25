@@ -89,6 +89,7 @@ def main():
     ap = argparse.ArgumentParser()
     for k in ("manifest", "shards", "registry", "head", "gate", "out"):
         ap.add_argument("--" + k, required=True)
+    ap.add_argument("--views", default="", help="directory of views_*.npz from embed_views.py")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True); torch.set_num_threads(os.cpu_count() or 4)
     classes, images, idx, X, aug = ea.load(a.manifest, a.shards, True)
     n = len(classes); ci = {c["taxon_id"]: k for k, c in enumerate(classes)}
@@ -111,8 +112,30 @@ def main():
     flag = np.r_[high, False, False]
     hnet, hscore = fit_hazard(hx, flag[hl]); del hx
 
-    def rows(mask, T):
-        r = idx[mask]; L = ea.logits(net, s["mean"], s["std"], X[mask])
+    extra = {}
+    if a.views:
+        import glob
+        parts = [np.load(p) for p in sorted(glob.glob(os.path.join(a.views, "**", "views_*.npz"), recursive=True))]
+        vi = np.concatenate([p["idx"] for p in parts]); where = np.full(len(images), -1); where[vi] = np.arange(len(vi))
+        have = where[idx] >= 0; print(f"extra views for {int((have & (A | B)).sum())} of {int((A | B).sum())} validation photos", flush=True)
+        A, B = A & have, B & have                 # every combination is judged on identical photos
+        for k in ("wide336", "zoom224"):
+            v = np.concatenate([p[k] for p in parts]); extra[k] = {id(m): v[where[idx[m]]] for m in (A, B)}
+
+    def quantised(weight, mode):
+        if mode == "fp16":
+            return weight.half().float()
+        if mode == "int8" and weight.dim() == 2:   # symmetric, one scale per output row
+            scale = weight.abs().amax(1, keepdim=True).clamp_min(1e-9) / 127
+            return (weight / scale).round().clamp(-127, 127) * scale
+        return weight
+
+    def features(mask, combo):
+        return [X[mask] if k == "centre224" else extra[k][id(mask)] for k in combo]
+
+    def rows(mask, T, combo):
+        r = idx[mask]; feats = features(mask, combo)
+        L = torch.stack([ea.logits(net, s["mean"], s["std"], x) for x in feats]).mean(0)
         kw = dict(place=prior.place(cells[r], 1.0), alpha=.8, season=prior.season(months[r]), beta=.6)
         located, plain = [], []
         for b in range(0, len(r), 8192):
@@ -124,15 +147,33 @@ def main():
         D, Q = ({q: np.concatenate([d[q] for d in part]) for q in part[0]} for part in (located, plain))
         yc = np.clip(D["y"], 0, n - 1)
         # Location may rank species but must never talk the app out of a warning.
-        D["highmass"] = np.maximum(D["highmass"], Q["highmass"]); D["anymass"] = np.maximum(D["haz"], Q["haz"])
-        D["ishigh"] = D["tgt"] & high[yc]; D["head"] = hscore(X[mask])
+        D["highmass"] = np.maximum(D["highmass"], Q["highmass"]); D["ishigh"] = D["tgt"] & high[yc]
+        D["head"] = np.mean([hscore(x) for x in feats], 0)
         gp = F.softmax(torch.from_numpy(X[mask].astype(np.float32) @ W + bias), 1).numpy()
         D["passes"] = gate_kind(gp, gmin, gmar) == kingdom[D["top"]]
-        return D, L
+        return D
 
-    LA = ea.logits(net, s["mean"], s["std"], X[A]); yA = torch.from_numpy(lab[idx[A]])
+    full = {k: v.clone() for k, v in net.state_dict().items()}
+    plans = [("centre224", ["centre224"], "full"), ("centre224_fp16", ["centre224"], "fp16"), ("centre224_int8", ["centre224"], "int8")]
+    if extra:
+        plans += [("wide336", ["wide336"], "full"), ("centre224+wide336", ["centre224", "wide336"], "full"),
+                  ("centre224+zoom224", ["centre224", "zoom224"], "full"), ("all_views", ["centre224", "wide336", "zoom224"], "full")]
+    results = {}
+    for name, combo, mode in plans:
+        net.load_state_dict({k: quantised(v, mode) for k, v in full.items()})
+        results[name] = evaluate(rows, features, A, B, combo, net, s, lab, idx, classes, high)
+        print("RESULT " + json.dumps({name: results[name]}), flush=True)
+    res = {"research_only": True, "shipping_allowed": False, "head": s["head"], "configurations": results,
+           "caveat": "half B has now informed more than one report; qualification still needs fresh independent photos"}
+    torch.save(hnet.state_dict(), os.path.join(a.out, "hazard_head.pt"))
+    json.dump(res, open(os.path.join(a.out, "eval.json"), "w"), indent=1)
+
+
+def evaluate(rows, features, A, B, combo, net, s, lab, idx, classes, high):
+    LA = torch.stack([ea.logits(net, s["mean"], s["std"], x) for x in features(A, combo)]).mean(0)
+    yA = torch.from_numpy(lab[idx[A]])
     T = min((float(F.cross_entropy(LA / t, yA)), t) for t in (.6, .7, .8, .9, 1., 1.1, 1.25, 1.5))[1]; del LA
-    da, _ = rows(A, T); db, _ = rows(B, T)
+    da = rows(A, T, combo); db = rows(B, T, combo)
     th = choose_answers(da, da["passes"])
 
     def named(d):
@@ -160,15 +201,12 @@ def main():
             miss = np.flatnonzero(hi & ~warn)
             guard[str(recall)]["missed_species"] = sorted(classes[int(db["y"][i])]["name"] for i in miss)
     nb, tgt = named(db), db["tgt"]
-    res = {"research_only": True, "shipping_allowed": False, "head": s["head"], "temperature": T, "answer_thresholds": th,
-           "photos": int(tgt.sum()), "top1": round(float(db["ok"][tgt].mean()), 4), "top3": round(float(db["in3"][tgt].mean()), 4), "top5": round(float(db["in5"][tgt].mean()), 4),
-           "named_share": round(float(nb[tgt].mean()), 4), "named_right": round(float(db["ok"][nb & tgt].mean()), 4),
-           "named_right_500_commonest": round(float(db["ok"][nb & db["common"]].mean()), 4), "named_share_500_commonest": round(float(nb[db["common"]].mean()), 4),
-           "unknown_plants_named": round(float(nb[db["role"] == "unsupported"].mean()), 4), "nonplant_named": round(float(nb[db["role"] == "nonplant"].mean()), 4),
-           "gate_passes_real_plants": round(float(db["passes"][tgt].mean()), 4), "recon_guard": guard,
-           "caveat": "half B has now informed more than one report; qualification still needs fresh independent photos"}
-    torch.save(hnet.state_dict(), os.path.join(a.out, "hazard_head.pt"))
-    json.dump(res, open(os.path.join(a.out, "eval.json"), "w"), indent=1); print("RESULT " + json.dumps(res), flush=True)
+    return {"temperature": T, "answer_thresholds": th,
+            "photos": int(tgt.sum()), "top1": round(float(db["ok"][tgt].mean()), 4), "top3": round(float(db["in3"][tgt].mean()), 4), "top5": round(float(db["in5"][tgt].mean()), 4),
+            "named_share": round(float(nb[tgt].mean()), 4), "named_right": round(float(db["ok"][nb & tgt].mean()), 4),
+            "named_right_500_commonest": round(float(db["ok"][nb & db["common"]].mean()), 4), "named_share_500_commonest": round(float(nb[db["common"]].mean()), 4),
+            "unknown_plants_named": round(float(nb[db["role"] == "unsupported"].mean()), 4), "nonplant_named": round(float(nb[db["role"] == "nonplant"].mean()), 4),
+            "gate_passes_real_plants": round(float(db["passes"][tgt].mean()), 4), "recon_guard": guard}
 
 
 if __name__ == "__main__":

@@ -69,13 +69,17 @@ class EndToEnd(unittest.TestCase):
                 self.assertFalse(r["shipping_allowed"])
                 self.assertGreater(r["photo_only"]["everyday_95"]["all"]["top1"], .3)
                 self.assertGreater(r["photo_only"]["hazard"]["0.98"]["mass"]["caught"], .8)
+            os.makedirs(f"{d}/v"); np.savez(f"{d}/v/views_000.npz", idx=np.arange(9000), wide336=x, zoom224=x)
             W = np.zeros((768, 4), np.float32); np.savez(f"{d}/gate.npz", W=W, b=np.array([5., 0, 0, -30], np.float32), minimum=.5, margin=.2)
             for head in ("linear", "residual"):
                 subprocess.run([sys.executable, f"{HERE}/everyday_eval.py", "--manifest", m, "--shards", sh, "--registry", f"{d}/reg.json", "--gate", f"{d}/gate.npz",
-                                "--head", f"{d}/{head}/head.pt", "--out", f"{d}/eval"], check=True)
+                                "--head", f"{d}/{head}/head.pt", "--views", f"{d}/v", "--out", f"{d}/eval"], check=True)
                 r = json.load(open(f"{d}/eval/eval.json"))
-                self.assertFalse(r["shipping_allowed"]); self.assertEqual(r["gate_passes_real_plants"], 1.0)
-                self.assertGreater(r["recon_guard"]["0.99"]["severe_photos"], 0)
+                self.assertFalse(r["shipping_allowed"]); r = r["configurations"]
+                self.assertEqual(r["centre224"]["gate_passes_real_plants"], 1.0)
+                self.assertGreater(r["centre224"]["recon_guard"]["0.99"]["severe_photos"], 0)
+                self.assertEqual(r["wide336"]["top1"], r["centre224"]["top1"])       # identical features, identical answers
+                self.assertAlmostEqual(r["centre224_int8"]["top1"], r["centre224"]["top1"], delta=.02)
 
 
 if __name__ == "__main__":

@@ -23,14 +23,32 @@ jobs:
         with: {python-version: '3.12'}
       - run: pip install --quiet numpy && pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
       - run: python -u $T/test_everyday_answer.py
-  eval:
+  views:
     needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON/training}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install --quiet numpy pillow && pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-training-manifest, path: manifest, run-id: 50721460481, github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - run: python -u $T/embed_views.py --images "$(find manifest -name images.csv | head -1)" --shard ${{ matrix.shard }} --shards 16 --out views
+      - uses: actions/upload-artifact@v4
+        with: {name: 'plant-recon-pr027-views-${{ matrix.shard }}', path: views, retention-days: 90}
+  eval:
+    needs: views
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        head: [linear, residual, residual-smooth]
+        head: [linear, residual]
     steps:
       - uses: actions/checkout@v4
         with: {sparse-checkout: projects/PLANT_RECON}
@@ -45,8 +63,10 @@ jobs:
         with: {name: 'plant-recon-pr027-${{ matrix.head }}', path: head, run-id: '${{ env.HEAD_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
       - uses: actions/download-artifact@v4
         with: {name: plant-recon-pr026h-results, path: gate, run-id: 51700885810, github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plant-recon-pr027-views-*', path: views}
       - run: |
           M=$(dirname "$(find manifest -name images.csv | head -1)")
-          python -u $T/everyday_eval.py --manifest "$M" --shards emb --head head/head.pt --gate "$(find gate -name gate_head.npz)" --registry projects/PLANT_RECON/data/safety/na_hazards.json --out out
+          python -u $T/everyday_eval.py --manifest "$M" --shards emb --head head/head.pt --gate "$(find gate -name gate_head.npz)" --registry projects/PLANT_RECON/data/safety/na_hazards.json --views views --out out
       - uses: actions/upload-artifact@v4
         with: {name: 'plant-recon-pr027-eval-${{ matrix.head }}', path: out, retention-days: 90}
