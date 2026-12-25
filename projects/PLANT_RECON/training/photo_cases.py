@@ -40,8 +40,11 @@ def main():
         name = f"{r['photo_id']}.{r['ext']}"
         with urllib.request.urlopen(es.URL.format(pid=r["photo_id"], ext=r["ext"]), timeout=60) as f:
             open(os.path.join(a.out, name), "wb").write(f.read())
-        located, plain, danger, kind = ref.read(lite(x[None].astype(np.float32) / 255)[0], -1, month); top = int(located[:roster.n].argmax())
-        lines.append("\t".join((name, roster.classes[k]["name"], str(int(roster.high[k])), roster.classes[top]["name"], str(int(danger >= settings["warn"])))))
+        described = lite(x[None].astype(np.float32) / 255)[0]; described.astype("<f4").tofile(os.path.join(a.out, name + ".emb"))
+        if len(lines) % 3 == 0:                       # every third photo also carries its exact pixels, to separate decoding from the network
+            x.tofile(os.path.join(a.out, name + ".rgb"))
+        located, plain, danger, kind = ref.read(described, -1, month); top = int(located[:roster.n].argmax()); second, first = np.sort(located[:roster.n])[-2:]
+        lines.append("\t".join((name, roster.classes[k]["name"], str(int(roster.high[k])), roster.classes[top]["name"], str(int(danger >= settings["warn"])), f"{first:.4f}", f"{second:.4f}")))
     open(os.path.join(a.out, "cases.tsv"), "w").write("\n".join(lines) + "\n"); print(len(lines), "photos"); assert len(lines) >= 50
 
 
