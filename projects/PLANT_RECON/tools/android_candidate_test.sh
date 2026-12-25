@@ -24,5 +24,8 @@ grep -q 'PASS Android local model inference' "$OUT/android_model_inference.txt"
 
 # Run the real activity-level Compose tests on the same offline emulator.
 adb shell am force-stop "$PKG"
+# The smoke test before this one refused the camera, so Android's permission box would cover the app. Grant what the install tests grant.
+adb shell pm grant "$PKG" android.permission.CAMERA
+adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION
 adb shell am instrument -w -r -e class "$PKG.PlantReconUiNavigationTest" "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/android_ui_test.txt"
 grep -Fq 'OK (9 tests)' "$OUT/android_ui_test.txt"
