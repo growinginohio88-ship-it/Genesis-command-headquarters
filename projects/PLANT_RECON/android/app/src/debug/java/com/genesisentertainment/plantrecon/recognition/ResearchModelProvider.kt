@@ -16,7 +16,9 @@ import org.json.JSONObject
  */
 object ResearchModelProvider {
     fun create(context: Context, taxonomy: SqliteBotanicalData): BotanicalRecognizer? =
-        genesis(context, taxonomy)
+        runCatching { EverydayModel.create(context, taxonomy) }
+            .onFailure { android.util.Log.w("PlantRecon", "Everyday model refused: ${it.message}") }.getOrNull()
+            ?: genesis(context, taxonomy)
 
     /**
      * Genesis Botanical Engine research preview (assets/research-genesis, debug source set only).
