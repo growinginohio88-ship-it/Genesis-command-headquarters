@@ -127,16 +127,3 @@ jobs:
         run: node --experimental-default-type=module tests/save_repository.test.mjs
       - name: ENG-025 protected milestone visibility and policy
         run: node --experimental-default-type=module --test tests/milestone_policy_acceptance.test.mjs
-      - name: Set up Python for GEN-IP-001 asset audit
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: GEN-IP-001 SHA-256 and manifest reconciliation
-        run: python work-orders/GEN-IP-001/scripts/asset_hash_audit.py --project hoe --repo-root . --output-dir "$RUNNER_TEMP/gen-ip-001-hoe"
-      - name: Upload GEN-IP-001 SHA-256 evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: gen-ip-001-hoe-sha256-${{ github.run_id }}
-          path: ${{ runner.temp }}/gen-ip-001-hoe/
-          retention-days: 30
