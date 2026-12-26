@@ -59,12 +59,14 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      # The newest emulator (37.3.10) dies while the plant photo list scrolls. Fixed older builds, and one without Vulkan.
+      # The emulated phone dies at a random point with no error from the app, on three emulator versions. Compare setups.
       matrix:
         include:
-          - {emulator: '12414864', extra: ''}
-          - {emulator: '11237101', extra: ''}
-          - {emulator: '', extra: '-feature -Vulkan'}
+          - {api: 34, target: default, cores: 4}
+          - {api: 34, target: default, cores: 2}
+          - {api: 34, target: google_apis, cores: 2}
+          - {api: 35, target: default, cores: 2}
+          - {api: 33, target: default, cores: 2}
     steps:
       - uses: actions/checkout@v4
         with: {sparse-checkout: projects/PLANT_RECON}
@@ -75,20 +77,22 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
-          target: default
+          target: ${{ matrix.target }}
           profile: pixel_6
-          cores: 4
+          cores: ${{ matrix.cores }}
           ram-size: 4096M
           disk-size: 4096M
-          emulator-build: ${{ matrix.emulator }}
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated ${{ matrix.extra }}
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -show-kernel
           script: bash projects/PLANT_RECON/tools/smoke_test.sh /tmp/app/universal.apk smoke /tmp/app/photos
       - name: Last words of a lost emulator
         if: failure()
-        run: tail -40 smoke/logcat.txt || true
+        run: |
+          tail -5 smoke/logcat.txt || true
+          lscpu | grep -E 'Model name|Virtualization|Hypervisor'; free -m; sudo dmesg | tail -25
+          find /tmp/android-runner -type f | head
       - name: Print the photo screens
         if: always()
         run: |
