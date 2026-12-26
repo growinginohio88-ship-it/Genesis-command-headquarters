@@ -2,6 +2,7 @@ name: Plant Recon Google Play testing build
 # Builds the release bundle with the finished photo ID, as the owner approved for testing, and uses it on an emulated
 # phone. Nothing is signed for Google Play, uploaded or published. One job, so it needs no stored build files.
 on:
+  workflow_dispatch:
   push:
     branches: [claude/plant-recon-play-test]
     paths: ['.github/workflows/plant-recon-play-test.yml', 'projects/PLANT_RECON/android/**', 'projects/PLANT_RECON/tools/**']
