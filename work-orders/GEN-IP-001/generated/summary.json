@@ -1,0 +1,17 @@
+{
+  "project": "hoe",
+  "tracked_asset_files_hashed": 6952,
+  "lfs_pointer_files": 0,
+  "manifest_checks": 1993,
+  "manifest_status_counts": {
+    "PASS": 1691,
+    "PRESENT_NO_EXPECTED_HASH": 14,
+    "REFERENCE_ONLY": 5,
+    "MISSING": 172,
+    "SIZE_MISMATCH": 111
+  },
+  "hash_mismatches": 0,
+  "size_mismatches": 111,
+  "missing_manifest_paths": 172,
+  "scope_note": "Hashes identify the checked-out Git commit's files. They do not prove copyright ownership or prove that the same files are inside a published APK/AAB."
+}
