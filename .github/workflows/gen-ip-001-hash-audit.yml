@@ -6,7 +6,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: gen-ip-001-hoe-\${{ github.ref }}
+  group: gen-ip-001-hoe-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   asset-hash-audit:
@@ -16,7 +16,7 @@ jobs:
       - name: Check out audit branch
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.ref_name }}
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
       - name: Set up Python
         uses: actions/setup-python@v5
