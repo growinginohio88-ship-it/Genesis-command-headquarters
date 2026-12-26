@@ -59,14 +59,16 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      # The emulated phone dies at a random point with no error from the app, on three emulator versions. Compare setups.
+      # The emulator's default software drawing (swiftshader_indirect) dies at a random point on every emulator version,
+      # Android version and processor tried, with no error from the app. Compare the other ways to draw.
       matrix:
         include:
-          - {api: 34, target: default, cores: 4}
-          - {api: 34, target: default, cores: 2}
-          - {api: 34, target: google_apis, cores: 2}
-          - {api: 35, target: default, cores: 2}
-          - {api: 33, target: default, cores: 2}
+          - {api: 34, gpu: swangle_indirect}
+          - {api: 34, gpu: lavapipe}
+          - {api: 34, gpu: guest}
+          - {api: 34, gpu: swiftshader_indirect}
+          - {api: 35, gpu: swiftshader_indirect}
+          - {api: 35, gpu: swangle_indirect}
     steps:
       - uses: actions/checkout@v4
         with: {sparse-checkout: projects/PLANT_RECON}
@@ -79,13 +81,13 @@ jobs:
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
-          target: ${{ matrix.target }}
+          target: default
           profile: pixel_6
-          cores: ${{ matrix.cores }}
+          cores: 4
           ram-size: 4096M
           disk-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -show-kernel
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back emulated
           script: bash projects/PLANT_RECON/tools/smoke_test.sh /tmp/app/universal.apk smoke /tmp/app/photos
       - name: Last words of a lost emulator
         if: failure()

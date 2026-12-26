@@ -47,8 +47,11 @@ adb shell cmd connectivity airplane-mode enable >>"$LOG" 2>&1 || adb shell setti
 adb shell svc wifi disable; adb shell svc data disable
 say "airplane_mode_on=$(adb shell settings get global airplane_mode_on | tr -d '\r')"
 adb shell pm revoke "$PKG" android.permission.CAMERA >/dev/null 2>&1 || true
-# Typing uses key events. The on-screen keyboard is not under test, and drawing it in software has taken the emulator down.
-for k in $(adb shell ime list -s | tr -d '\r'); do adb shell ime disable "$k" >>"$LOG" 2>&1; done
+# Typing uses key events. The on-screen keyboard is not under test, and drawing it in software takes the emulator down.
+# "ime disable" is not enough: Android turns its default keyboard back on. So switch off the keyboard apps themselves.
+for _ in $(seq 10); do KEYBOARDS=$(adb shell ime list -a -s | tr -d '\r' | cut -d/ -f1 | sort -u); [ -n "$KEYBOARDS" ] && break; sleep 2; done
+for k in $KEYBOARDS; do adb shell pm disable-user --user 0 "$k" >>"$LOG" 2>&1; done
+sleep 2; say "on-screen keyboards still on: $(adb shell ime list -s | tr -d '\r' | tr '\n' ' ')"
 adb logcat -c
 (adb logcat > "$OUT/logcat.txt" 2>/dev/null &)  # Kept outside the emulator, so it survives if the emulator dies.
 
