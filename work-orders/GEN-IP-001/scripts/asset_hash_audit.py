@@ -113,24 +113,27 @@ def main() -> int:
         actual = inventory.get(path) if path else None
         status = match
         if actual:
-            tests = []
+            hash_tests = []
+            size_test = None
             if expected_sha256:
-                tests.append(actual["sha256"].lower() == expected_sha256.lower())
+                hash_tests.append(actual["sha256"].lower() == expected_sha256.lower())
             if expected_md5:
-                tests.append(actual["md5"].lower() == expected_md5.lower())
+                hash_tests.append(actual["md5"].lower() == expected_md5.lower())
             if expected_git_sha1:
-                tests.append(actual["git_blob_sha1"].lower() == expected_git_sha1.lower())
+                hash_tests.append(actual["git_blob_sha1"].lower() == expected_git_sha1.lower())
             if expected_bytes not in ("", None):
                 try:
-                    tests.append(actual["bytes"] == int(expected_bytes))
+                    size_test = actual["bytes"] == int(expected_bytes)
                 except (TypeError, ValueError):
-                    tests.append(False)
+                    size_test = False
             if actual["git_lfs_pointer"]:
                 status = "LFS_POINTER_NOT_BINARY"
-            elif tests and all(tests):
+            elif hash_tests and not all(hash_tests):
+                status = "HASH_MISMATCH"
+            elif size_test is False:
+                status = "SIZE_MISMATCH"
+            elif hash_tests or size_test is True:
                 status = "PASS"
-            elif tests:
-                status = "HASH_OR_SIZE_MISMATCH"
             else:
                 status = "PRESENT_NO_EXPECTED_HASH"
         manifest_rows.append({
@@ -335,13 +338,14 @@ def main() -> int:
         "lfs_pointer_files": sum(1 for r in inventory_rows if r["git_lfs_pointer"]),
         "manifest_checks": len(manifest_rows),
         "manifest_status_counts": dict(Counter(r["status"] for r in manifest_rows)),
-        "sha256_mismatches": sum(1 for r in manifest_rows if r["status"] == "HASH_OR_SIZE_MISMATCH"),
+        "hash_mismatches": sum(1 for r in manifest_rows if r["status"] == "HASH_MISMATCH"),
+        "size_mismatches": sum(1 for r in manifest_rows if r["status"] == "SIZE_MISMATCH"),
         "missing_manifest_paths": sum(1 for r in manifest_rows if r["status"] in {"MISSING", "AMBIGUOUS_SUFFIX", "AMBIGUOUS_EXACT"}),
         "scope_note": "Hashes identify the checked-out Git commit's files. They do not prove copyright ownership or prove that the same files are inside a published APK/AAB.",
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
-    return 1 if summary["sha256_mismatches"] else 0
+    return 1 if summary["hash_mismatches"] else 0
 
 if __name__ == "__main__":
     raise SystemExit(main())
