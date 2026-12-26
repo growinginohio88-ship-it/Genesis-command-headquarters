@@ -130,8 +130,10 @@ def main() -> int:
                 status = "LFS_POINTER_NOT_BINARY"
             elif hash_tests and not all(hash_tests):
                 status = "HASH_MISMATCH"
+            elif hash_tests and all(hash_tests) and size_test is False:
+                status = "HASH_MATCH_SIZE_METADATA_DRIFT"
             elif size_test is False:
-                status = "SIZE_MISMATCH"
+                status = "SIZE_MISMATCH_NO_HASH"
             elif hash_tests or size_test is True:
                 status = "PASS"
             else:
@@ -241,10 +243,12 @@ def main() -> int:
 
         p = base / "web/src/assets/combat/bc06/manifest.csv"
         for r in csv_rows(p):
+            filename = r["filename"]
+            candidate = filename if filename.startswith("honor-of-empires/") else "honor-of-empires/web/src/assets/combat/bc06/" + filename
             check("BC-06 manifest.csv", r.get("asset_id", ""),
-                  ["honor-of-empires/web/src/assets/combat/bc06/" + r["filename"]],
+                  [candidate],
                   expected_bytes=r.get("bytes", ""),
-                  note="BC-06 has no per-file SHA-256; checks path and byte count only.")
+                  note="BC-06 has no per-file SHA-256; checks declared path and byte count only. Some rows are auxiliary previews or legacy reuse.")
 
         p = docs / "WO-025_specialized_building_art.json"
         j = json.loads(p.read_text(encoding="utf-8"))
@@ -339,7 +343,8 @@ def main() -> int:
         "manifest_checks": len(manifest_rows),
         "manifest_status_counts": dict(Counter(r["status"] for r in manifest_rows)),
         "hash_mismatches": sum(1 for r in manifest_rows if r["status"] == "HASH_MISMATCH"),
-        "size_mismatches": sum(1 for r in manifest_rows if r["status"] == "SIZE_MISMATCH"),
+        "hash_match_size_metadata_drift": sum(1 for r in manifest_rows if r["status"] == "HASH_MATCH_SIZE_METADATA_DRIFT"),
+        "size_mismatches": sum(1 for r in manifest_rows if r["status"] == "SIZE_MISMATCH_NO_HASH"),
         "missing_manifest_paths": sum(1 for r in manifest_rows if r["status"] in {"MISSING", "AMBIGUOUS_SUFFIX", "AMBIGUOUS_EXACT"}),
         "scope_note": "Hashes identify the checked-out Git commit's files. They do not prove copyright ownership or prove that the same files are inside a published APK/AAB.",
     }
