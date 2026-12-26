@@ -1,6 +1,6 @@
 name: Plant Recon Google Play testing build
 # Builds the release bundle with the finished photo ID, as the owner approved for testing, and uses it on an emulated
-# phone. Nothing is signed for Google Play, uploaded or published. One job, so it needs no stored build files.
+# phone. Nothing is signed for Google Play, uploaded to a store or published.
 on:
   workflow_dispatch:
   push:
@@ -15,7 +15,7 @@ concurrency:
 env:
   PACKAGE_RUN: '51838667510'
 jobs:
-  play-test:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -50,16 +50,30 @@ jobs:
           if grep -E "INTERNET|NETWORK|STORAGE|READ_MEDIA|FINE_LOCATION|BACKGROUND" /tmp/permissions; then echo "Unexpected permission"; exit 1; fi
           printf '%s\t%s\t%s\n' 220671122.jpeg 'Asclepias incarnata' 0 90245360.jpeg 'Conium maculatum' 1 285829023.jpeg 'Solanum dulcamara' 1 > photos/photos.tsv
           for f in $(cut -f1 photos/photos.tsv); do unzip -p "$(find /tmp/cases -name '*androidTest*.apk')" "assets/everyday-cases/$f" > photos/$f; done
-          rm -rf projects/PLANT_RECON/android/*/build /tmp/cases /tmp/play.apks /tmp/one.apks; df -h / | tail -1
+          mv photos /tmp/app/photos
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-play-test-app, path: /tmp/app, retention-days: 1}
+  play-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      # The newest emulator (37.3.10) dies while the plant photo list scrolls. Fixed older builds, and one without Vulkan.
+      matrix:
+        include:
+          - {emulator: '12414864', extra: ''}
+          - {emulator: '11237101', extra: ''}
+          - {emulator: '', extra: '-feature -Vulkan'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-play-test-app, path: /tmp/app}
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      # The Kotlin compiler can stay in memory after the build. Free that memory for the emulator.
-      - run: pkill -f '[K]otlinCompileDaemon' || true; free -m
-      - name: Use the app on an emulated phone
-        id: phone
-        continue-on-error: true
-        uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
@@ -68,33 +82,14 @@ jobs:
           cores: 4
           ram-size: 4096M
           disk-size: 4096M
+          emulator-build: ${{ matrix.emulator }}
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
-          script: bash projects/PLANT_RECON/tools/smoke_test.sh /tmp/app/universal.apk smoke photos
-      # Only a crashed emulator earns a second try. A failed check in the app does not.
-      - name: Did the emulator itself crash?
-        id: lost
-        if: steps.phone.outcome == 'failure'
-        run: |
-          free -m; sudo dmesg | grep -iE "out of memory|killed process|segfault|trap" | tail -5 || true
-          if grep -q "RESULT: EMULATOR LOST" smoke/smoke_log.txt && ! grep "^FAIL" smoke/smoke_log.txt | grep -qv "process died on launch"; then echo "again=true" >> "$GITHUB_OUTPUT"; fi
-      - name: Second try after an emulator crash
-        id: again
-        if: steps.lost.outputs.again == 'true'
-        continue-on-error: true
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: default
-          profile: pixel_6
-          cores: 4
-          ram-size: 4096M
-          disk-size: 4096M
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
-          script: bash projects/PLANT_RECON/tools/smoke_test.sh /tmp/app/universal.apk smoke photos
-      - name: Print the photo screens, since stored files are not needed
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated ${{ matrix.extra }}
+          script: bash projects/PLANT_RECON/tools/smoke_test.sh /tmp/app/universal.apk smoke /tmp/app/photos
+      - name: Last words of a lost emulator
+        if: failure()
+        run: tail -40 smoke/logcat.txt || true
+      - name: Print the photo screens
         if: always()
         run: |
           pip install --quiet pillow
@@ -105,7 +100,3 @@ jobs:
               m = Image.open(p).convert("RGB"); m.thumbnail((400, 900)); b = io.BytesIO(); m.save(b, "JPEG", quality=70)
               print("SCREEN", p, base64.b64encode(b.getvalue()).decode())
           PY
-      - name: Result
-        if: always()
-        run: |
-          tail -1 smoke/smoke_log.txt | grep -x "RESULT: ALL PASS"

@@ -50,6 +50,7 @@ adb shell pm revoke "$PKG" android.permission.CAMERA >/dev/null 2>&1 || true
 # Typing uses key events. The on-screen keyboard is not under test, and drawing it in software has taken the emulator down.
 for k in $(adb shell ime list -s | tr -d '\r'); do adb shell ime disable "$k" >>"$LOG" 2>&1; done
 adb logcat -c
+(adb logcat > "$OUT/logcat.txt" 2>/dev/null &)  # Kept outside the emulator, so it survives if the emulator dies.
 
 say "== T02 cold launch offline"
 adb shell am start -W -n "$PKG/.MainActivity" | tee -a "$LOG"
