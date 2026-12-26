@@ -59,16 +59,8 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      # The emulator's default software drawing (swiftshader_indirect) dies at a random point on every emulator version,
-      # Android version and processor tried, with no error from the app. Compare the other ways to draw.
       matrix:
-        include:
-          - {api: 34, gpu: swangle_indirect}
-          - {api: 34, gpu: lavapipe}
-          - {api: 34, gpu: guest}
-          - {api: 34, gpu: swiftshader_indirect}
-          - {api: 35, gpu: swiftshader_indirect}
-          - {api: 35, gpu: swangle_indirect}
+        api: [34, 35]
     steps:
       - uses: actions/checkout@v4
         with: {sparse-checkout: projects/PLANT_RECON}
@@ -87,7 +79,8 @@ jobs:
           ram-size: 4096M
           disk-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back emulated
+          # swiftshader_indirect dies at a random point while the app draws, on every emulator and Android version tried.
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
           script: bash projects/PLANT_RECON/tools/smoke_test.sh /tmp/app/universal.apk smoke /tmp/app/photos
       - name: Last words of a lost emulator
         if: failure()

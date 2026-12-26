@@ -33,7 +33,7 @@ expect() { if has "$1"; then pass "$2"; else fail "$2 (missing '$1')"; fi; }
 
 tap_any() { local l; for l in "$@"; do if has "$l"; then tap "$l"; return; fi; done; fail "none of these found: $*"; }
 # Like expect, but scrolls down to look for it.
-expect_below() { local i; for i in 1 2 3 4 5 6 7 8; do if has "$1"; then pass "$2"; return; fi; adb shell input swipe 540 1600 540 900 300; sleep 1; done; fail "$2 (missing '$1')"; }
+expect_below() { local i; for i in $(seq 12); do if has "$1"; then pass "$2"; return; fi; adb shell input swipe 540 1600 540 900 300; sleep 1; done; fail "$2 (missing '$1')"; }
 # A new search from the top of the Encyclopedia, through the visible field.
 search() {
   local i; for i in 1 2 3 4 5 6 7 8; do if has "Clear search" || has "Search plants"; then break; fi; adb shell input swipe 540 900 540 1900 200; sleep 1; done
@@ -117,7 +117,7 @@ if [ -n "$PHOTOS" ]; then
     adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null; sleep 3
     tap "Choose from gallery"; sleep 4
     tap "Photo taken" || { python3 -I "$HERE/ui.py" list "$OUT/ui.xml"; adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
-    for _ in $(seq 20); do sleep 2; if has "Save to Journal"; then break; fi; if has "$name"; then break; fi; done
+    for _ in $(seq 20); do sleep 2; if has "Save to Journal" || has "Closest match" || has "Possible hazard" || has "Result"; then break; fi; done
     shot "photo_${file%.*}"
     if [ "$danger" = 1 ]; then
       if has "Possible hazard" || has "Danger:"; then pass "warns about $name"; else fail "no warning for $name"; fi
