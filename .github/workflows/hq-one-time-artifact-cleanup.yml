@@ -1,0 +1,107 @@
+name: HQ one-time Actions artifact cleanup
+
+on:
+  schedule:
+    - cron: "0 18 26 12 *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: hq-one-time-artifact-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Remove superseded build duplicates only
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Prune old duplicate APK/AAB/build artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const repo = process.env.REPOSITORY;
+          const token = process.env.GH_TOKEN;
+          const base = `https://api.github.com/repos/${repo}`;
+          const headers = {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28'
+          };
+
+          // Keep the two newest build outputs per branch + artifact name.
+          // Protect model/training data, source parts, research, and evidence.
+          const buildName = /(apk|aab|build|app-debug)/i;
+          const protectedName = /(model|training|pool|manifest|research|dataset|inventory|hazard|rights|license|photo|preserved|evidence|report|calibration|source|coverage|eval|strategy|balance|emb-|embedding|batch|data|archive|test|review|smoke|screen|battle-lab|backup|catalog|asset)/i;
+          const cutoff = Date.now() - 48 * 60 * 60 * 1000;
+
+          async function api(url, options = {}) {
+            const response = await fetch(url, { ...options, headers: { ...headers, ...(options.headers || {}) } });
+            if (!response.ok) {
+              const body = await response.text();
+              throw new Error(`${options.method || 'GET'} ${url} failed: ${response.status} ${body.slice(0, 400)}`);
+            }
+            return response;
+          }
+
+          const artifacts = [];
+          for (let page = 1; page <= 100; page++) {
+            const response = await api(`${base}/actions/artifacts?per_page=100&page=${page}`);
+            const data = await response.json();
+            artifacts.push(...(data.artifacts || []));
+            if (!data.artifacts || data.artifacts.length < 100) break;
+          }
+
+          const groups = new Map();
+          for (const artifact of artifacts) {
+            const branch = artifact.workflow_run?.head_branch;
+            const name = artifact.name || '';
+            if (!branch || artifact.expired || !buildName.test(name) || protectedName.test(name)) continue;
+            const key = `${branch}\\0${name}`;
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(artifact);
+          }
+
+          const candidates = [];
+          for (const group of groups.values()) {
+            group.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+            for (const artifact of group.slice(2)) {
+              if (Date.parse(artifact.created_at) < cutoff) candidates.push(artifact);
+            }
+          }
+
+          let deleted = 0;
+          let bytesFreed = 0;
+          const failures = [];
+          for (const artifact of candidates) {
+            try {
+              await api(`${base}/actions/artifacts/${artifact.id}`, { method: 'DELETE' });
+              deleted++;
+              bytesFreed += artifact.size_in_bytes || 0;
+              console.log(`Deleted ${artifact.id} | ${artifact.name} | ${artifact.workflow_run?.head_branch} | ${artifact.size_in_bytes || 0} bytes`);
+            } catch (error) {
+              failures.push({ id: artifact.id, name: artifact.name, error: String(error) });
+              console.error(String(error));
+            }
+          }
+
+          const summary = [
+            '## HQ Actions artifact cleanup',
+            `- Artifacts scanned: ${artifacts.length}`,
+            `- Superseded build artifacts eligible: ${candidates.length}`,
+            `- Successfully deleted: ${deleted}`,
+            `- Artifact bytes released: ${(bytesFreed / 1073741824).toFixed(2)} GB`,
+            '- Rule: retain the two newest APK/AAB/build artifacts per branch and artifact name; delete older duplicates only after 48 hours.',
+            '- Protected: model/training/embedding data, datasets, research bundles, reports, evidence, manifests, source parts, and unique artifacts.',
+            `- Deletion failures: ${failures.length}`
+          ].join('\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
+          console.log(summary);
+          if (failures.length) process.exitCode = 1;
+          NODE
