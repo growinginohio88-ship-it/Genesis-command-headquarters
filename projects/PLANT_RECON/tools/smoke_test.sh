@@ -56,6 +56,8 @@ adb shell am start -W -n "$PKG/.MainActivity" | tee -a "$LOG"
 sleep 3
 alive && pass "process alive after launch" || fail "process died on launch"
 # The camera is the opening screen, so Android asks for camera permission at once. Refuse it.
+# The first start on a busy test machine can take longer than Android waits for it.
+for _ in $(seq 20); do if has "PLANT RECON" || has "to take"; then sleep 2; if has "to take"; then break; fi; fi; sleep 3; done
 tap_any "Don’t allow" "Don't allow"
 alive && pass "alive after permission denial" || fail "crash after permission denial"
 expect "PLANT RECON" "opens on Identify"
