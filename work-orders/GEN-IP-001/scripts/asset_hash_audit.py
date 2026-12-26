@@ -188,6 +188,7 @@ def main() -> int:
             if r.get("file", "").endswith("_base.svg"):
                 check("WO-021c_manifest.csv", r.get("file", ""), [],
                       note="Reference-only base SVG; excluded from runtime.")
+                manifest_rows[-1]["status"] = "REFERENCE_ONLY"
             else:
                 check("WO-021c_manifest.csv", r.get("file", ""),
                       ["honor-of-empires/web/src/assets/glyphs/" + r["file"]],
@@ -284,6 +285,7 @@ def main() -> int:
                 if name.endswith("/"):
                     check("WO-08 UI manifest.csv", r.get("asset", "") + "/" + name,
                           [], note="Directory reference, not a file.")
+                    manifest_rows[-1]["status"] = "DIRECTORY_REFERENCE"
                 else:
                     check("WO-08 UI manifest.csv", r.get("asset", "") + "/" + name,
                           ["Assets/_Project/Art/Drive/WO-08_UI_Kit_HUD_TownMap/out/" + name],
@@ -339,7 +341,7 @@ def main() -> int:
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
-    return 0
+    return 1 if summary["sha256_mismatches"] else 0
 
 if __name__ == "__main__":
     raise SystemExit(main())
