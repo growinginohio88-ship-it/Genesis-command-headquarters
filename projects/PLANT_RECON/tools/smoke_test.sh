@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Emulator smoke test (GF1-T02, T06, T07 evidence). Runs with network disabled and the camera
-# permission denied. Usage: tools/smoke_test.sh path/to/app-debug.apk OUTDIR
+# permission denied. Usage: tools/smoke_test.sh path/to/app-debug.apk OUTDIR [PHOTOS]
+# PHOTOS holds photos with known answers and photos.tsv (file, scientific name, 1 if it must be warned about). They go
+# through the phone's own photo picker, so this also tests photo ID in a release build.
 set -uo pipefail
-APK="$1"; OUT="$2"; PKG=com.genesisentertainment.plantrecon
+APK="$1"; OUT="$2"; PHOTOS="${3:-}"; PKG=com.genesisentertainment.plantrecon
 HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$OUT"
 LOG="$OUT/smoke_log.txt"; : > "$LOG"
@@ -99,6 +101,26 @@ say "== T07 network isolation"
 device; adb shell dumpsys package "$PKG" > "$OUT/package.txt"
 if ! grep -q "$PKG" "$OUT/package.txt"; then fail "package details unavailable"
 elif grep -q "android.permission.INTERNET" "$OUT/package.txt"; then fail "INTERNET permission present"; else pass "no INTERNET permission requested or granted"; fi
+
+if [ -n "$PHOTOS" ]; then
+  say "== Photo ID through the gallery"
+  tap "Identify"
+  while IFS=$'\t' read -r -u 3 file name danger; do
+    adb shell rm -f "/sdcard/Pictures/*"
+    adb push "$PHOTOS/$file" "/sdcard/Pictures/$file" >/dev/null
+    adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null; sleep 3
+    tap "Choose from gallery"; sleep 4
+    tap "Photo taken" || { python3 -I "$HERE/ui.py" list "$OUT/ui.xml"; adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
+    for _ in $(seq 20); do sleep 2; if has "Save to Journal"; then break; fi; if has "$name"; then break; fi; done
+    shot "photo_${file%.*}"
+    if [ "$danger" = 1 ]; then
+      if has "Possible hazard" || has "Danger:"; then pass "warns about $name"; else fail "no warning for $name"; fi
+    elif has "Possible hazard"; then fail "false alarm for $name"; else pass "no false alarm for $name"; fi
+    expect_below "$name" "names $name"
+    python3 -I "$HERE/ui.py" list "$OUT/ui.xml" | tee -a "$LOG"
+    adb shell input keyevent KEYCODE_BACK; sleep 2
+  done 3< "$PHOTOS/photos.tsv"
+fi
 
 say "== Measurements"
 adb shell am force-stop "$PKG"; sleep 1
