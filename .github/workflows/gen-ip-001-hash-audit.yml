@@ -1,0 +1,46 @@
+name: GEN-IP-001 SHA-256 Asset Audit
+on:
+  push:
+    branches:
+      - audit/gen-ip-001-assets-2026-12-26
+permissions:
+  contents: write
+concurrency:
+  group: gen-ip-001-hoe-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  asset-hash-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out audit branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compute SHA-256 inventory and manifest reconciliation
+        id: audit
+        run: |
+          set +e
+          python work-orders/GEN-IP-001/scripts/asset_hash_audit.py --project hoe --repo-root . --output-dir work-orders/GEN-IP-001/generated
+          code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Commit generated audit evidence to branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add work-orders/GEN-IP-001/generated
+          if git diff --cached --quiet; then
+            echo "No generated audit changes."
+            exit 0
+          fi
+          git commit -m "Add generated GEN-IP-001 SHA-256 evidence"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+      - name: Fail if a recorded manifest hash differs
+        if: steps.audit.outputs.exit_code != '0'
+        run: exit 1
