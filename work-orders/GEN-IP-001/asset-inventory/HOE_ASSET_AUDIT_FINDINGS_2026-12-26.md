@@ -64,7 +64,7 @@ The CI inventory identifies the checked-out repository files. It does not prove 
 | WO-025 specialized buildings | 9 | 9 exact runtime paths present | Described as original editable vector illustrations; creator and signed assignment evidence are absent. |
 | ART-WO-025 Great Person portraits | 28 manifest rows / 56 files | 0 masters or derivatives present in the current repo | The delivery folder contains only `ART_MANIFEST.csv`, `QA_REPORT.md`, `README.md` and `RESEARCH_NOTES.md`; none of the 16 portrait, 8 quarry or 4 concept-sheet binaries are committed. Drive searches also did not locate the source files. QA says delivered, while the production tracker still says WO-003 in progress. Treat as unverified delivery until the binaries are recovered. |
 
-The supplemental CSV preserves the individual rows, expected hashes and match results. A same-name or same-size match is not a cryptographic identity check.
+The supplemental CSV preserves per-entry path and hash results. Where a manifest supplies only MD5 or no hash, the audit explicitly records that limitation; path or size alone is not cryptographic identity evidence.
 
 ## Audio
 
@@ -84,7 +84,9 @@ The supplemental CSV preserves the individual rows, expected hashes and match re
 1. **5,300 files** in the primary runtime ledger are not covered by the six primary per-file manifests used for this pass. This is a manifest-coverage gap, not proof that each file is third-party. The complete set still needs a unified, deduplicated provenance mapping.
 2. Many art work orders identify a delivery group or say “original for Genesis,” but do not record the exact AI product/model, account plan, creation date, applicable provider terms, source master, prompt/production record, human edits or signed transfer.
 3. A source/license label or copyright footer is not a signed copyright assignment. No contributor-by-contributor chain-of-title schedule was verified in this asset pass.
-4. No exact release APK/AAB was compared with this source tree. The audit therefore does not establish which of these files are in the shipping binary.
+4. ART-WO-025 is not verifiably delivered: its manifest and QA report claim 28 assets, but all 56 master/derivative files are absent from the repository and were not found in the active Drive search. The production tracker still shows WO-003 in progress.
+5. No exact release APK/AAB was compared with this source tree. The audit therefore does not establish which of these files are in the shipping binary.
+6. A search of the active Personal Drive account for signed copyright/IP assignments, work-made-for-hire agreements, contractor agreements and contributor agreements did not locate signed transfer documents. This is a search result, not proof that no agreement exists elsewhere.
 
 ## Required closeout
 
