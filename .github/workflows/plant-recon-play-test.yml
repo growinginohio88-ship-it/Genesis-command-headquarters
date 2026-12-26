@@ -1,0 +1,101 @@
+name: Plant Recon Google Play testing build
+# Builds the release bundle with the finished photo ID, as the owner approved for testing, and uses it on an emulated
+# phone. Nothing is signed for Google Play, uploaded to a store or published.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/plant-recon-play-test]
+    paths: ['.github/workflows/plant-recon-play-test.yml', 'projects/PLANT_RECON/android/**', 'projects/PLANT_RECON/tools/**']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-play-test
+  cancel-in-progress: true
+env:
+  PACKAGE_RUN: '51838667510'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
+      - run: python3 -I projects/PLANT_RECON/tools/test_release_model_policy.py
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-pr027-app-assets, path: /tmp/play-assets, run-id: '${{ env.PACKAGE_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-pr027-photo-id-app, path: /tmp/cases, run-id: '${{ env.PACKAGE_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+      - run: test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager "platforms;android-36"
+      - working-directory: projects/PLANT_RECON/android
+        run: ./gradlew --no-daemon -PplayTestAssets=/tmp/play-assets :app:bundleRelease
+      - name: Turn the bundle into an installable app, as Google Play does
+        run: |
+          AAB=projects/PLANT_RECON/android/app/build/outputs/bundle/release/app-release.aab
+          if unzip -Z1 $AAB | grep -q "assets/research"; then echo "Experimental assets in the bundle"; exit 1; fi
+          for f in everyday/embedder.tflite everyday/everyday_head.bin photos/plants.pack; do unzip -Z1 $AAB | grep -qx "base/assets/$f"; done
+          curl --fail --silent --show-error --location --retry 3 -o /tmp/bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          keytool -genkeypair -keystore /tmp/test.keystore -storepass android -keypass android -alias test -dname "CN=Emulator test only" -keyalg RSA -validity 30
+          sign="--ks=/tmp/test.keystore --ks-pass=pass:android --ks-key-alias=test"
+          java -jar /tmp/bundletool.jar build-apks --bundle=$AAB --output=/tmp/play.apks $sign
+          echo '{"supportedAbis":["arm64-v8a"],"supportedLocales":["en-US"],"screenDensity":420,"sdkVersion":34}' > /tmp/phone.json
+          size=$(java -jar /tmp/bundletool.jar get-size total --apks=/tmp/play.apks --device-spec=/tmp/phone.json | tail -1); echo "Google Play download, smallest and largest: $size bytes"
+          test "${size#*,}" -lt 98000000
+          java -jar /tmp/bundletool.jar build-apks --bundle=$AAB --output=/tmp/one.apks --mode=universal $sign
+          mkdir -p /tmp/app photos; unzip -q /tmp/one.apks universal.apk -d /tmp/app
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2" dump permissions /tmp/app/universal.apk | tee /tmp/permissions
+          if grep -E "INTERNET|NETWORK|STORAGE|READ_MEDIA|FINE_LOCATION|BACKGROUND" /tmp/permissions; then echo "Unexpected permission"; exit 1; fi
+          printf '%s\t%s\t%s\n' 220671122.jpeg 'Asclepias incarnata' 0 90245360.jpeg 'Conium maculatum' 1 285829023.jpeg 'Solanum dulcamara' 1 > photos/photos.tsv
+          for f in $(cut -f1 photos/photos.tsv); do unzip -p "$(find /tmp/cases -name '*androidTest*.apk')" "assets/everyday-cases/$f" > photos/$f; done
+          mv photos /tmp/app/photos
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-play-test-app, path: /tmp/app, retention-days: 1}
+  play-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 35]
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-play-test-app, path: /tmp/app}
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 4096M
+          disable-animations: true
+          # swiftshader_indirect dies at a random point while the app draws, on every emulator and Android version tried.
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
+          script: bash projects/PLANT_RECON/tools/smoke_test.sh /tmp/app/universal.apk smoke /tmp/app/photos
+      - name: Last words of a lost emulator
+        if: failure()
+        run: |
+          tail -5 smoke/logcat.txt || true
+          lscpu | grep -E 'Model name|Virtualization|Hypervisor'; free -m; sudo dmesg | tail -25
+          find /tmp/android-runner -type f | head
+      - name: Print the photo screens
+        if: always()
+        run: |
+          pip install --quiet pillow
+          python3 - <<'PY'
+          import base64, glob, io
+          from PIL import Image
+          for p in sorted(glob.glob("smoke/photo_*.png")) + glob.glob("smoke/01_identify_camera_denied.png"):
+              m = Image.open(p).convert("RGB"); m.thumbnail((400, 900)); b = io.BytesIO(); m.save(b, "JPEG", quality=70)
+              print("SCREEN", p, base64.b64encode(b.getvalue()).decode())
+          PY

@@ -1,0 +1,24 @@
+Plant Recon is made by Genesis Entertainment. This policy covers the Plant Recon app for Android.
+
+Nothing is collected or shared
+Plant Recon has no internet access, no accounts, no ads and no tracking. It does not send your photos, searches, journal or location to us or to anyone else.
+
+Camera and photos
+The app uses the camera only while its camera screen is open. When you choose a photo from your gallery, the app sees only that photo. Photos are checked on your phone. The app works on its own copy, without the location details a camera may add. If you do not save a scan, that copy is deleted when you start a new scan or the next time the app starts. Your gallery photos are never changed.
+
+Location
+Location is off unless you turn it on in Settings. The app then uses your approximate location during a scan to rank plants that grow near you. It is not stored.
+
+Journal
+Journal entries and their photos stay in the app's private storage until you delete them. They are not included in Android backups. Clearing the app's storage or uninstalling the app deletes everything it saved.
+
+Payment
+Google Play handles the purchase of the app under its own privacy policy. We do not receive your payment details.
+
+Children
+Plant Recon is made for a general audience and does not collect information from anyone, including children.
+
+Questions and changes
+Contact us with the support email on Plant Recon's Google Play page. If this policy changes, we will update this page and the date.
+
+Effective December 26, 2026

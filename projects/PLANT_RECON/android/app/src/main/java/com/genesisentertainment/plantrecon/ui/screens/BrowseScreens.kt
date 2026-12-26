@@ -214,7 +214,7 @@ private fun HitRow(h: SearchHit, photo: Bitmap?, modelInfo: ModelInfo?, onClick:
 private fun photoStatus(supported: Boolean, modelInfo: ModelInfo?) = when {
     !supported -> "Browse only"
     modelInfo == null -> "Photo ID unavailable"
-    modelInfo.researchOnly -> "Research comparison only"
+    modelInfo.researchOnly -> "Photo ID in testing"
     else -> "Photo ID supported"
 }
 

@@ -127,6 +127,8 @@ class PlantReconUiNavigationTest {
         compose.onNodeWithContentDescription("Use my approximate location").performScrollTo().assertIsOff()
         compose.onNodeWithText("Privacy").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Premium").assertDoesNotExist()
+        compose.onNodeWithText("Privacy policy").performScrollTo().performClick()
+        compose.onNodeWithText("Nothing is collected or shared").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("PLANT RECON").assertIsDisplayed()
     }

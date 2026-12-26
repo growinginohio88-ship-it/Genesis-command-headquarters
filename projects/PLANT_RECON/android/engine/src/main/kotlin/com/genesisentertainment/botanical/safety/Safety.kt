@@ -199,7 +199,7 @@ class SafetyAdvisor(private val taxonomy: TaxonomyRepository, private val safety
         if (p != null && p.review != ReviewStatus.EXPERT_REVIEWED && isPrimary) {
             out += SafetyNotice(
                 NoticeLevel.CAUTION, NoticeKind.UNREVIEWED_DATA,
-                "Prototype data: this safety information has not yet been reviewed by a qualified expert.", id,
+                "This safety information has not yet been reviewed by a qualified expert.", id,
             )
         }
         return out

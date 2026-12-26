@@ -215,7 +215,8 @@ jobs:
           ram-size: 4096M
           disk-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
+          # swiftshader_indirect dies at a random point while the app draws, on every emulator and Android version tried.
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
           script: bash projects/PLANT_RECON/tools/smoke_test.sh apk/app-debug.apk smoke && bash projects/PLANT_RECON/tools/android_candidate_test.sh apk/app-debug-androidTest.apk /tmp/iris9-evaluation.tflite smoke
       - uses: actions/upload-artifact@v4
         if: always()
@@ -352,12 +353,18 @@ jobs:
         with:
           name: plant-recon-candidate-evaluation
           path: research
+          run-id: 49560484862  # same pilot-provenance.csv as run 49555165554, whose copy was deleted
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-catalog-preview
+          path: frozen-catalog
           run-id: 49555165554
           github-token: ${{ github.token }}
       - name: Verify locked evaluation inputs
         run: |
           echo '34d4e3b65a41013bf2b21bc23c2dccdb1cd818d72755c586d242fc79266ee18b  research/pilot-provenance.csv' | sha256sum -c -
-          echo '35d522e84578db742a34419712444f611ca6c025f29be7611cd6e62d9b27a903  research/coverage-catalog/candidate_taxa.csv' | sha256sum -c -
+          echo '35d522e84578db742a34419712444f611ca6c025f29be7611cd6e62d9b27a903  frozen-catalog/research/coverage-catalog/candidate_taxa.csv' | sha256sum -c -
       - name: Stage pinned held-out photographs and research models
         run: python -I projects/PLANT_RECON/tools/stage_real_photo_path.py research/pilot-provenance.csv --out /tmp/photo-path-evaluation
       - name: Enable KVM
@@ -374,7 +381,7 @@ jobs:
           disk-size: 4096M
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim
           script: bash projects/PLANT_RECON/tools/android_real_photo_test.sh apk/app-debug.apk apk/app-debug-androidTest.apk /tmp/photo-path-evaluation real-photo-report
       - uses: actions/upload-artifact@v4
         if: always()
@@ -430,7 +437,7 @@ jobs:
           disk-size: 4096M
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim
           script: bash projects/PLANT_RECON/tools/android_real_photo_test.sh apk/app-debug.apk apk/app-debug-androidTest.apk /tmp/photo-path-evaluation production-report ProductionRecognitionTest
       - uses: actions/upload-artifact@v4
         if: always() && steps.m.outputs.has == 'true'
@@ -453,7 +460,7 @@ jobs:
         with:
           name: plant-recon-candidate-evaluation
           path: research
-          run-id: 49555165554
+          run-id: 49560484862  # same pilot-provenance.csv as run 49555165554, whose copy was deleted
           github-token: ${{ github.token }}
       - name: Verify locked held-out photo provenance
         run: echo '34d4e3b65a41013bf2b21bc23c2dccdb1cd818d72755c586d242fc79266ee18b  research/pilot-provenance.csv' | sha256sum -c -
@@ -534,7 +541,7 @@ jobs:
           disk-size: 4096M
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim
           script: bash projects/PLANT_RECON/tools/android_real_photo_test.sh apk/app-debug.apk androidTest/app-debug-androidTest.apk /tmp/photo-path-evaluation genesis-beta-test ResearchPreviewTest
       - name: Record failed research-only evaluation without blocking UX/catalog work
         if: steps.research_photo_eval.outcome == 'failure'
