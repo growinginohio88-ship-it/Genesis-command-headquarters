@@ -1,0 +1,3 @@
+GEN-IP-001 read-only audit trigger.
+
+This file exists only to run the repository's existing .github/workflows/hoe-full-media-audit.yml against the current main baseline after a fast-forward of the isolated audit branch. No runtime assets or production code are changed by this marker.
