@@ -27,8 +27,8 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 /**
- * Consent-aware interstitial ads. The SDK is not initialized and no ad is loaded unless the
- * device has validated internet, the user is not Premium, and UMP permits ad requests.
+ * Consent-aware banner and interstitial ads. The SDK is not initialized and no ad is loaded unless
+ * the device has validated internet, the user is not Premium, and UMP permits ad requests.
  */
 class AdsManager(
     context: Context,
