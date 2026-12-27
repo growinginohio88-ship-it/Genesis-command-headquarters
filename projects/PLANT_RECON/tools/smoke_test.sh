@@ -77,7 +77,7 @@ expect "Choose from gallery" "gallery still offered without the camera"; shot 01
 
 say "== T06 destinations"
 tap "Encyclopedia"; expect "Search plants" "Encyclopedia opens"; shot 02_encyclopedia
-tap "Journal"; expect "Plant Recon Premium" "Journal tab shows the Premium offer"; expect "Unlock for $1.99" "one-time purchase price is shown"; expect "One-time purchase" "purchase is permanent, not a subscription"; shot 03_journal
+tap "Journal"; expect "Plant Recon Premium" "Journal tab shows the Premium offer"; expect 'Unlock for $1.99' "one-time purchase price is shown"; expect "One-time purchase" "purchase is permanent, not a subscription"; shot 03_journal
 if has "Write a post"; then fail "free Journal allows writing"; else pass "Journal writing is premium-gated"; fi
 tap "Identify"; expect "Allow camera" "Identify tab returns"
 tap "Settings"; expect "Use my approximate location" "Settings opens"; tap "Back"; expect "PLANT RECON" "Back returns to Identify"
