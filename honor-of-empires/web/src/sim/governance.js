@@ -229,7 +229,7 @@ export function advanceGovernance(state, newsFn, court = null) {
     if (!civ.alive) continue;
     const first = !state.governance?.[civ.id], g = ensureGovernance(state, civ.id);
     if (!g) continue;
-    if (first && court && civ.id === pid && campaignOf(state) !== 'isles') court.open(state, pid, 'founding'); // the first head of state is the player's choice
+    if (first && court && civ.id === pid && campaignOf(state) !== 'isles') { if ((state.settings?.startEra ?? 'ancient') === 'ancient' || !court.seat) court.open(state, pid, 'founding'); else court.seat(state, pid); } // a new people chooses its first head of state; an old nation has one already
 
     // Age ruler & heirs gently (1–3 years per turn capped so rulers last ~15–25 turns)
     const ageStep = civ.eraId === 'ancient' ? 3 : civ.eraId === 'bronze' ? 2 : 1;

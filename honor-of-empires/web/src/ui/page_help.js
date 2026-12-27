@@ -161,7 +161,7 @@ export const PAGE_HELP = Object.freeze({
     ['Watch for wars near your borders.', 'Send spies or make friends to learn more.'],
     'Things you cannot see are not reported.'),
   'victory': page('Paths to Victory', 'All the ways to win, and how close you are to each.',
-    ['Choose one path and work towards it.', 'Keep an eye on rivals who are ahead of you.'],
+    ['The paths open in the Modern era. Until then, grow strong.', 'Choose one path and prepare for it.', 'Only the conquest of nearly the whole world wins earlier.'],
     'The legacy score alone does not win the game.'),
   'history': page('World History', 'What has happened since the first turn.',
     ['Open a span of turns to read it.', 'Scroll down for the great people of your nation.'],

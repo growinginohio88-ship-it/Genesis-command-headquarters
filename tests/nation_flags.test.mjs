@@ -15,7 +15,7 @@ test('every recorded state flag belongs to a realm of the game and draws cleanly
   for (const id of STATE_FLAG_IDS) { assert.ok(ids.has(id), id); assert.doesNotMatch(stateFlag(id), /undefined|NaN/, id); assert.ok(stateFlag(id).length > 40, id); }
   assert.equal(stateFlag('realm_modern_atlantis'), ''); assert.equal(stateFlag('constructor'), ''); assert.equal(stateFlag('realm_modern_constructor'), '');
 });
-test('the countries of AD 2000 fly their real, different flags', () => {
+test('the countries of AD 2026 fly their real, different flags', () => {
   const realms = historicalRealms('modern'), seen = new Map();
   for (const r of realms) {
     const svg = flagSvg(civOf(r), 'sm'), key = cloth(svg); assert.doesNotMatch(svg, /undefined|NaN/, r.name);

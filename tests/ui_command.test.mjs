@@ -65,7 +65,7 @@ const PROOF = {
   'taxes>gold': [s => { s.civilizations[pid].taxRate = 70; }, gold], 'taxes>stability': [s => { s.civilizations[pid].taxRate = 95; }, s => stabilityBreakdown(s, pid).raw],
   'taxes>people': [s => { s.civilizations[pid].taxRate = 95; }, s => taxEffects(s, pid).growthPct], 'taxes>corruption': [s => { s.civilizations[pid].taxRate = 90; }, corrupt],
   'trade>gold': [s => { s.trade ??= {}; s.trade.routes = { q: { a: pid, b: 'x', value: 50, kind: 'land', path: [] } }; }, gold],
-  'trade>influence': [s => { s.diplomacy = { ...s.diplomacy, [[pid, 'zzz'].sort().join('|')]: { status: 'peace', trade: true } }; }, s => realmYield(s, pid).influence],
+  'trade>influence': [s => { s.diplomacy = { ...s.diplomacy, [[pid, Object.keys(s.civilizations).find(x => x !== pid && !s.diplomacy[[pid, x].sort().join('|')]?.trade && s.diplomacy[[pid, x].sort().join('|')]?.status !== 'alliance')].sort().join('|')]: { status: 'peace', trade: true } }; }, s => realmYield(s, pid).influence],
   'prices>gold': [s => { s.civilizations[pid].inflation = 30; }, gold], 'prices>corruption': [s => { s.civilizations[pid].inflation = 30; }, corrupt],
   'stability>influence': [s => { s.civilizations[pid].stability = 90; }, s => realmYield(s, pid).influence, s => { s.civilizations[pid].stability = 70; }],
   'stability>gold': [s => { s.civilizations[pid].stability = 70; }, gold, s => { s.civilizations[pid].stability = 5; }], 'stability>research': [s => { s.civilizations[pid].stability = 70; }, s => realmYield(s, pid).research, s => { s.civilizations[pid].stability = 5; }],

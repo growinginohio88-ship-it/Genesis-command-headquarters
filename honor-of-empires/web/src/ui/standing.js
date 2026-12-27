@@ -12,10 +12,12 @@ export function nationStanding(state, civId) {
   const best = mine?.paths.find(p => p.id === mine.path), rival = [...race].filter(([id]) => id !== civId).sort((a, b) => b[1].pct - a[1].pct)[0];
   const value = { rank: at + 1, of: rows.length, score: rows[at]?.score ?? 0, best: best ? { name: best.name, pct: best.pct } : null, rival: rival ? { civId: rival[0], pct: rival[1].pct } : null };
   // ahead: nobody is nearer to winning; behind: a rival is well on the way and nearer than we are
-  value.mood = !rival || (mine?.pct ?? 0) >= rival[1].pct ? 'ahead' : rival[1].pct >= 50 && rival[1].pct > (mine?.pct ?? 0) + 10 ? 'behind' : 'level';
+  // a small nation is not 'ahead' because nobody is near to winning yet: before that, its place among the nations decides
+  const racing = Math.max(mine?.pct ?? 0, rival?.[1].pct ?? 0) >= 50, part = rows.length ? value.rank / rows.length : 1;
+  value.mood = !racing ? (part <= 0.1 || value.rank <= 3 ? 'ahead' : part <= 0.5 ? 'level' : 'behind') : !rival || (mine?.pct ?? 0) >= rival[1].pct ? 'ahead' : rival[1].pct >= 50 && rival[1].pct > (mine?.pct ?? 0) + 10 ? 'behind' : 'level';
   last = { key, value }; return value;
 }
-export const standingText = (state, s) => `We are ${place(s.rank)} of ${s.of} nations.${s.best?.pct >= 1 ? ` Our nearest victory: ${s.best.name}, ${s.best.pct}%.` : ''}${s.rival && s.mood === 'behind' ? ` ${state.civilizations[s.rival.civId]?.displayName} is ahead of us with ${s.rival.pct}%.` : ''}`;
+export const standingText = (state, s) => `We are ${place(s.rank)} of ${s.of} nations.${s.best?.pct >= 1 ? ` Our nearest victory: ${s.best.name}, ${s.best.pct}%.` : ''}${s.rival && s.rival.pct >= 50 && s.mood === 'behind' ? ` ${state.civilizations[s.rival.civId]?.displayName} is ahead of us with ${s.rival.pct}%.` : ''}`;
 /** The adviser's opening words for a nation that already exists: what we have, what is strong, what needs care. */
 export function openingBriefing(state, civId, income = {}) {
   const civ = state.civilizations[civId], s = nationStanding(state, civId), living = Object.values(state.civilizations).filter(c => c.alive && !c.isTribe);

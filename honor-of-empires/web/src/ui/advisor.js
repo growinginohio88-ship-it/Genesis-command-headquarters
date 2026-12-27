@@ -167,7 +167,7 @@ export class NationalAdvisor {
   }
   const {accent}=this.art();this.card.style.setProperty('--advisor-accent',accent);
   const l=this.lesson,progress=this.kind==='founding'?'STEP '+(this.progress.step+1)+' / '+this.lessons.length:'NEW OPPORTUNITY';
-  this.card.innerHTML=this.portrait()+'<div><small>'+progress+' · NATIONAL ADVISOR</small><h3></h3><p></p><div class="hoe-advisor-actions">'+(l.panel?'<button class="act" data-advisor="open">SHOW ME</button>':'')+'<button class="act primary" data-advisor="next">'+(this.done||l.look?'CONTINUE':'DONE')+'</button><button class="act" data-advisor="skip">SKIP</button><button class="act" data-advisor="end">END GUIDE</button></div></div>';
+  this.card.innerHTML=this.portrait()+'<div><small>'+progress+' · NATIONAL ADVISOR</small><h3></h3><p></p><div class="hoe-advisor-actions">'+(l.panel?'<button class="act" data-advisor="open">SHOW ME</button>':'')+(this.done||l.look||!l.orders.length||this.kind!=='founding'?'<button class="act primary" data-advisor="next">'+(this.kind==='founding'?'CONTINUE':'GOT IT')+'</button>':'')+'<button class="act" data-advisor="skip">SKIP</button><button class="act" data-advisor="end">END GUIDE</button></div></div>';
   this.card.querySelector('h3').textContent=l.title;this.card.querySelector('p').textContent=this.done?(l.orders.length&&!this.achieved()?'Your order is given. Continue when you are ready.':'Well done. Continue when you are ready.'):typeof l.message==='function'?l.message(this.ui.st,this.ui.s.playerId):l.message;
   this.bindPortrait(this.card);
  }

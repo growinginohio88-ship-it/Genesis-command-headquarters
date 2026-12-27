@@ -183,21 +183,21 @@ test('all five victory paths evaluate their defining conditions', () => {
   assert.equal(evaluateVictoryProgress(exodus, 'player').paths.find(p => p.id === 'exodus').won, true);
 
   const cultural = victoryState();
-  cultural.civilizations.player.eraId = 'industrial';
+  cultural.civilizations.player.eraId = 'modern';
   for (const c of Object.values(cultural.civilizations)) if (c.id !== 'player') c.eraId = 'modern'; // Build 1.1: the world must reach the Modern era
   cultural.territories = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`t${i}`, { id: `t${i}`, owner: 'player', pop: 10 }]));
-  cultural.wonders.built = Object.fromEntries(['a','b','c','d','e'].map(id => [id, { owner: 'player' }]));
-  cultural.research = { player: { known: Array(300).fill('calibration_tech'), futureLevel: 10 } };
-  assert.equal(LEGACY_SCORE_TARGET, 2500);
+  cultural.wonders.built = Object.fromEntries(['a','b','c','d','e','f','g','h'].map(id => [id, { owner: 'player' }]));
+  cultural.research = { player: { known: Array(2600).fill('calibration_tech'), futureLevel: 10 } };
+  assert.equal(LEGACY_SCORE_TARGET, 10000);
   assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, true);
   cultural.research.player.known = Array(100).fill('calibration_tech');
   assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, false,
-    'five Wonders alone must not bypass the calibrated 2,500 Legacy score target');
+    'eight Wonders alone must not bypass the 10,000 Legacy score target');
 
   const diplomatic = victoryState();
   diplomatic.turn = 11;
   for (const c of Object.values(diplomatic.civilizations)) c.eraId = 'modern'; // Build 1.1: the world must reach the Modern era
-  diplomatic.resources.player.influence = 120;
+  diplomatic.resources.player.influence = 500;
   diplomatic.diplomacy['player|rival'] = { status: 'alliance' };
   assert.equal(evaluateVictoryProgress(diplomatic, 'player').paths.find(p => p.id === 'diplomatic').won, true);
 
@@ -224,15 +224,16 @@ test('player is prioritized in simultaneous victory checks and victory is record
 test('victory thresholds use exact shares and influence, not rounded display values', () => {
   const state = victoryState();
   state.turn = 20;
-  state.territories = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`t${i}`, { id: `t${i}`, owner: i < 59 ? 'player' : 'rival', pop: 10 }]));
+  for (const c of Object.values(state.civilizations)) c.eraId = 'modern'; // the endgame is open
+  state.territories = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`t${i}`, { id: `t${i}`, owner: i < 79 ? 'player' : 'rival', pop: 10 }]));
   const path = id => evaluateVictoryProgress(state, 'player').paths.find(p => p.id === id);
-  assert.equal(path('domination').won, false, '29.5% is below the 30% threshold');
+  assert.equal(path('domination').won, false, '39.5% is below the 40% threshold');
   assert.ok(path('domination').pct < 100);
-  state.territories.t59.owner = 'player';
+  state.territories.t79.owner = 'player';
   assert.equal(path('domination').won, true);
-  state.resources.player.influence = 119.5;
+  state.resources.player.influence = 499.5;
   state.diplomacy['player|rival'] = { status: 'alliance' };
-  assert.equal(path('diplomatic').won, false, '119.5 influence is below 120');
-  state.resources.player.influence = 120;
+  assert.equal(path('diplomatic').won, false, '499.5 influence is below 500');
+  state.resources.player.influence = 500;
   assert.equal(path('diplomatic').won, true);
 });

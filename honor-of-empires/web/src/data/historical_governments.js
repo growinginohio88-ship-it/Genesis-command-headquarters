@@ -37,7 +37,7 @@ const TABLE = {
     constitutional_monarchy: 'nat_modern_183 denmark belgium luxembourg jordan malaysia cambodia new_zealand papua_new_guinea solomon_islands jamaica the_bahamas',
     absolute_monarchy: 'oman qatar kuwait bhutan',
     vanguard_state: 'laos turkmenistan eritrea',
-    military_junta: 'sudan ivory_coast dr_congo somalia',
+    military_junta: 'sudan mali niger burkina_faso madagascar',
     theocracy: 'afghanistan',
   },
 };
@@ -45,7 +45,7 @@ const TABLE = {
 const BY_NAME = {
   industrial: { 'German Empire': 'constitutional_monarchy', 'Ottoman Empire': 'absolute_monarchy', 'Qing Empire': 'absolute_monarchy', 'Empire of Japan': 'absolute_monarchy', Joseon: 'absolute_monarchy',
     'Kingdom of Portugal': 'constitutional_monarchy', 'Khedivate of Egypt': 'absolute_monarchy', 'Kingdom of Nepal': 'absolute_monarchy', 'Sultanate of Morocco': 'absolute_monarchy', 'Grand Duchy of Finland': 'constitutional_monarchy' },
-  modern: { 'Kingdom of Nepal': 'constitutional_monarchy', 'Islamic Republic of Pakistan': 'military_junta' },
+  modern: {},
 };
 const LOOKUP = new Map(Object.entries(TABLE).flatMap(([era, forms]) => Object.entries(forms).flatMap(([form, names]) => names.split(' ').map(n => [/^nat_/.test(n) ? n : `realm_${era}_${n}`, form]))));
 export const historicalGovernment = (era, id, name) => BY_NAME[era]?.[name] || LOOKUP.get(id) || null;

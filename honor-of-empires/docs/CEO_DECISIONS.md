@@ -4,6 +4,12 @@ A short record, so that nobody has to guess later. Newest first.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-27 | Nothing is capped that does not need it. A peace deal is limited by the war score alone: what you gain you gain. |
+| 2026-12-27 | No campaign is won before the end of history. The paths open when a nation and most of the world are Modern (or the nation is in the Future). Before that only near-total conquest wins. |
+| 2026-12-27 | Every nation in every dated start opens roughly as it really was: people, economy, army, fleet, allies and rivals. |
+| 2026-12-27 | War must be easy to declare, and the major options easy to see and find. |
+| 2026-12-27 | The action buttons on the map for armies, fleets and cities all match, and are the same in every era. |
+| 2026-12-27 | The opening of AD 2000 is removed. The Modern Age opens in 2026. Campaigns saved in 2000 can still be played. |
 | 2026-12-24 | The interface revamp is merged and becomes the Final Alpha. `main` is the one source from now on (this replaces the decision of 2026-12-23 to keep the Alpha master apart). |
 | 2026-12-24 | Rank badges: troops wear one to five silver chevrons, then one to five gold; commanders the same in stars. The old drawn plates are gone. |
 | 2026-12-24 | Every unit card ends in one health bar that carries the head count on the left and the rank on the right. |

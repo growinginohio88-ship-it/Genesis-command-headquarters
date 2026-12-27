@@ -130,6 +130,11 @@ export function openCourt(s, civId, why, more = {}) {
   g.court = { kind, why, stage: 'person', since: s.turn, people: people(s, civId, kind), old: more.old ?? (why === 'death' ? g.ruler?.name : null), ...(more.extra || {}) };
   return g.court;
 }
+/** An established nation of a dated start has its head of state when the campaign opens; nobody is asked to fill an empty throne. */
+export function seatFirst(s, civId) {
+  const c = openCourt(s, civId, 'founding'); if (!c) return; const g = s.governance[civId], p = c.people[0]; delete g.court;
+  seatRuler(s, civId, p); if (p.party) g.partyId = p.party; g.electionDue = false; g.nextElectionTurn = s.turn + 8;
+}
 /** How the old order would take a change: 'calm', 'unrest' or 'rising'. The screens show this before the player decides. */
 export function moodOfChange(s, civId, from, to, before = false) {
   const civ = s.civilizations[civId], g = s.governance?.[civId], same = govSystemOf({ government: from }) === govSystemOf({ government: to });

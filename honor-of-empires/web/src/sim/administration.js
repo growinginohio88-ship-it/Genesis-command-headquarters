@@ -36,7 +36,15 @@ export function territoryLoad(state, t) {
 }
 /** Governing capacity and load, with a row for every source so the panel can show them.
  *  { capacity, load, over, penalty, rows: [{label, value}], loadRows } */
-export function adminCapacity(state, civId, cm = civMods(state, civId)) {
+const _frozenAdmin = new WeakMap(), _frozenStability = new WeakMap();
+/** A frozen state never changes (the AI's planning view, the screens), so an answer worked out once is kept. */
+function once(store, state, civId, make) {
+  if (!Object.isFrozen(state)) return make();
+  let m = store.get(state); if (!m) store.set(state, m = new Map());
+  if (!m.has(civId)) m.set(civId, make()); return m.get(civId);
+}
+export function adminCapacity(state, civId, cm = null) { return !Object.isFrozen(state) ? computeAdminCapacity(state, civId, cm || civMods(state, civId)) : cm && cm !== civMods(state, civId) ? computeAdminCapacity(state, civId, cm) : once(_frozenAdmin, state, civId, () => computeAdminCapacity(state, civId, cm || civMods(state, civId))); }
+function computeAdminCapacity(state, civId, cm) {
   const civ = state.civilizations[civId];
   const rows = [];
   const push = (label, value) => { if (value) rows.push({ label, value: round1(value) }); };
@@ -114,7 +122,8 @@ export function stabilityModifierRows(state, civId) {
 
 /* ---------- The stability breakdown ---------- */
 /** Every term of a nation's stability, so the number is never a mystery. nationStability returns .total. */
-export function stabilityBreakdown(state, civId) {
+export function stabilityBreakdown(state, civId) { return once(_frozenStability, state, civId, () => computeStability(state, civId)); }
+function computeStability(state, civId) {
   const civ = state.civilizations[civId];
   const cm = civMods(state, civId);
   const rows = [];

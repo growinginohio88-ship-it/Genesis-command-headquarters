@@ -24,9 +24,10 @@ export function peaceBudget(state, proposerId, targetId) {
   const mine = rel.warScore?.[proposerId] || 0;
   const theirs = rel.warScore?.[targetId] || 0;
   const net = mine - theirs;
-  const turns = Math.max(0, (state.turn || 0) - (rel.since || 0));
-  const raw = Math.round(net * 3.5 + (net >= 0 && turns >= 5 ? 10 : 0) + (net > 8 ? 12 : 0));
-  return Math.max(0, Math.min(200, raw));
+  // Land already taken is kept anyway, so the score buys what comes on top: about one ordinary province for each
+  // province or field army won. A clear victory is worth a little more. Small leads no longer buy whole regions.
+  const raw = Math.round(net * 3 + (net >= 10 ? 10 : 0));
+  return Math.max(0, raw); // no ceiling (CEO, 27 Dec 2026): what a nation wins in the war is what it can ask for
 }
 
 /** War Score cost of a clause for this proposer: its war goal can make one cheaper (sim/war_goals.js). */
@@ -71,7 +72,8 @@ export function dealValue(state, winnerId, loserId, deal = {}) {
   return v;
 }
 /** The settlement a winner would ask for, or a loser would offer: the war goal first, then border land, then money.
- *  Never the capital, never more than a quarter of the loser's land, and never more than the war score allows. */
+ *  Only the war score limits it (CEO, 27 Dec 2026): a crushing war can take everything, the capital last of all.
+ *  Land is taken outward from the winner's border, so treaties leave no scattered islands behind. */
 export function settlementFor(state, winnerId, loserId, terrFn, { budget = peaceBudget(state, winnerId, loserId), vassal = false, seesTreasury = true, seesArmies = true } = {}) {
   const rel = state.diplomacy?.[[winnerId, loserId].sort().join('|')];
   const g = warGoalOf(rel), goal = g?.by === winnerId ? g.id : null;
@@ -81,12 +83,16 @@ export function settlementFor(state, winnerId, loserId, terrFn, { budget = peace
   if (vassal && (goal === 'subjugate' || held <= 6 || budget >= 110) && clause('vassalize')) return deal;
   if (goal === 'humiliate' && seesArmies) clause('humiliate');
   if (goal === 'retaliation' || goal === 'liberation') clause('reparations');
-  const most = Math.min(Math.max(1, Math.floor(held / 4)), goal === 'conquest' || goal === 'claim' ? 4 : 2, held - 1);
-  const annex = [];
-  for (const t of annexableTerritories(state, winnerId, loserId, terrFn)) {
-    if (annex.length >= most) break;
-    if (t.isCapital || !(t.border || t.claimed) || t.cost > left) continue;
-    annex.push(t.id); left -= t.cost;
+  const annex = [], open = annexableTerritories(state, winnerId, loserId, terrFn).sort((a, b) => a.isCapital - b.isCapital);
+  const reach = new Set(open.filter(t => t.border || t.claimed).map(t => t.id));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const t of open) {
+      if (annex.includes(t.id) || !reach.has(t.id) || t.cost > left || (t.isCapital && annex.length < held - 1)) continue;
+      annex.push(t.id); left -= t.cost; grew = true;
+      for (const n of terrFn?.(t.id)?.adj || []) reach.add(n);
+    }
+    if (!grew) for (const t of open) if (!reach.has(t.id) && open.every(x => annex.includes(x.id) || !reach.has(x.id) || x.isCapital)) { reach.add(t.id); grew = true; } // far shores last
   }
   if (annex.length) deal.annex = annex;
   if (seesTreasury) clause('reparations');
@@ -97,10 +103,12 @@ export function settlementFor(state, winnerId, loserId, terrFn, { budget = peace
 export function refusesWhitePeace(state, targetId, proposerId) {
   return peaceBudget(state, targetId, proposerId) >= 15 && !willingToSettle(state, targetId, proposerId, 1, 1);
 }
-/** Terms the proposer gives up (deal.yield): accepted when they are worth at least half of what the winner could take. */
+/** Share of what the winner could take that it accepts without a fight at the table. */
+export const YIELD_SHARE = 0.8;
+/** Terms the proposer gives up (deal.yield): accepted when they are worth most of what the winner could take. */
 function evaluateYield(state, proposerId, targetId, deal) {
   const target = state.civilizations[targetId];
-  const budget = peaceBudget(state, targetId, proposerId), totalCost = dealValue(state, targetId, proposerId, deal), need = Math.ceil(budget * 0.5);
+  const budget = peaceBudget(state, targetId, proposerId), totalCost = dealValue(state, targetId, proposerId, deal), need = Math.ceil(budget * YIELD_SHARE);
   const foreign = (deal.annex || []).some(tid => state.territories?.[tid]?.owner !== proposerId);
   const willAccept = !foreign && (!!target.isPlayer || totalCost >= need || !refusesWhitePeace(state, targetId, proposerId));
   return { yield: true, budget, need, totalCost, remaining: need - totalCost, willAccept, reason: willAccept ? 'They will accept these terms.' : foreign ? 'You can only offer your own provinces.' : `They are winning and want more: your terms are worth ${totalCost} pts, they expect ${need}.` };

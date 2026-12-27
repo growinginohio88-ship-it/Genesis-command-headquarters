@@ -1,6 +1,6 @@
 # Honor of Empires — Current Status
 
-Last updated: 2026-12-23
+Last updated: 2026-12-27
 
 ## Canonical source
 
@@ -16,6 +16,10 @@ Last updated: 2026-12-23
 - A searchable encyclopedia, a first-turn briefing for later starts, and a marker that shows the nation's rank.
 
 Details: `CHANGELOG/2026-12-23-alpha11-master-refinement.md`. Measurements: `honor-of-empires/docs/evidence/2026-12-23-balance-and-pace.md`.
+
+## Final-testing candidate (27 December 2026)
+
+Branch `hoe/final-testing-rebalance`. Not merged, not built as an APK, not a release. What changed, the numbers and the checks: `CHANGELOG/2026-12-27-final-testing-rebalance.md`. New here: peace without caps, victory only at the end of history, realistic openings in every dated start, 2026 as the modern date, one-step declaration of war, one set of map buttons.
 
 ## Not done
 

@@ -80,6 +80,8 @@ export const ORDER_TYPES = Object.keys(PHASE);
  * 3. Then each nation's orders in the order it gave them, and fixed ids for anything still tied.
  * Army movement follows the same rule (systems.js marchOrder).
  */
+/** Governments with a throne to marry into. */
+const RULING_HOUSE = new Set(['chiefdom', 'tribal_despotism', 'tribal_horde', 'monarchy', 'feudal_monarchy', 'absolute_monarchy', 'constitutional_monarchy', 'despotic_empire']);
 const HOSTILE_DIPLOMACY = new Set(['declare_war', 'denounce', 'demand_vassal', 'fabricate_claim']);
 const HOSTILE_ORDERS = new Set(['covert_op', 'assault', 'set_bomb_target', 'wmd_strike', 'cyber_strike', 'proxy_arms', 'kinetic_strike', 'assault_colony', 'rte_launch']);
 export function orderActsAgainstNation(o) {
@@ -762,7 +764,7 @@ function validateBody(o, state, civ, dup) {
         case 'royal_marriage': {
           if (!knows(state, o.civId, 'feudalism')) return 'Royal marriages require Feudalism';
           if (rel.status === 'war') return 'At war'; if (rel.marriage) return 'Already joined by marriage';
-          if (['republic', 'city_state', 'tribal_council'].includes(civ.government) || other.isTribe) return 'Needs a ruling house on both sides';
+          if (!RULING_HOUSE.has(civ.government) || !RULING_HOUSE.has(other.government) || other.isTribe) return 'Needs a ruling house on both sides';
           return true;
         }
         case 'release_vassal': return rel.overlord === o.civId ? true : 'Not your vassal';

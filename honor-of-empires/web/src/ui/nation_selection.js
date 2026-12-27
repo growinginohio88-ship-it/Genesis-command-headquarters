@@ -1,3 +1,4 @@
+import { TECH_YEAR } from '../data/tech_dates.js';
 import { ROSTER } from '../data/roster.js';
 import { PEOPLES, GOVERNMENT_BY_ID, UNIT_BY_ID, BUILDING_BY_ID, CITY_LEVELS } from '../data/rules.js';
 import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
@@ -78,13 +79,13 @@ export function foundingCardHtml(people){
 export function featuredCardHtml(n){
  return '<button type="button" class="people nation-roster-card" data-nation-id="'+esc(n.id)+'" data-people="'+esc(n.people)+'" aria-pressed="false" aria-label="Choose '+esc(n.name)+'"><span class="nation-crest">'+flagSvg(n,'lg')+'</span><span class="pname">'+esc(SHORT[n.id]||n.name).replace('Linearbandkeramik','Linearband&shy;keramik')+'</span></button>';
 }
-export function eraStartBriefHtml(eraId){
+export function eraStartBriefHtml(eraId,n=null){
  const cfg=eraStartConfig(eraId);
  if(!cfg.profile)return '';
  const p=cfg.profile,level=CITY_LEVELS.find(l=>l.level===p.capitalLevel);
  const buildings=p.capital.filter(id=>BUILDING_BY_ID[id]&&!BUILDING_BY_ID[id].coastal&&(!BUILDING_BY_ID[id].requires||cfg.known.includes(BUILDING_BY_ID[id].requires))).map(id=>BUILDING_BY_ID[id].name);
  const forces={...cfg.units};forces[p.garrison]=(forces[p.garrison]||0)+1;
- return '<details class="nation-more"><summary>What you start with</summary><p><b>Capital:</b> '+esc(level?.name||'Established city')+' · '+esc(p.roads===2?'Railways':'Roads')+'</p><p><b>Core infrastructure:</b> '+esc(buildings.join(' · '))+'; harbors where coastal.</p><p><b>Starting field army:</b> '+esc(Object.entries(forces).map(([id,n])=>n+' × '+(UNIT_BY_ID[id]?.name||id)).join(' · '))+'</p><p><b>Defensive garrison:</b> '+esc(UNIT_BY_ID[p.garrison]?.name||p.garrison)+'</p><p><b>Systems of this era:</b> '+esc((cfg.era.systems||[]).filter(x=>!x.resource).map(x=>x.name).join(' · '))+'</p></details>';
+ return '<details class="nation-more"><summary>What you start with</summary><p><b>Capital:</b> '+esc(level?.name||'Established city')+' · '+esc(p.roads===2?'Railways':'Roads')+'</p><p><b>Core infrastructure:</b> '+esc(buildings.join(' · '))+'; harbors where coastal.</p><p><b>Starting field army:</b> '+(n?.historical?'as large as this nation could really field in '+esc(String(n.yearLabel).replace(/^around /,''))+', with the treasury to match.':esc(Object.entries(forces).map(([id,n])=>n+' × '+(UNIT_BY_ID[id]?.name||id)).join(' · ')))+'</p><p><b>Defensive garrison:</b> '+esc(UNIT_BY_ID[p.garrison]?.name||p.garrison)+'</p><p><b>Systems of this era:</b> '+esc((cfg.era.systems||[]).filter(x=>!x.resource).map(x=>x.name).join(' · '))+'</p></details>';
 }
 const factRow=([k,v,extra=''])=>'<div><dt>'+esc(k)+'</dt><dd>'+extra+esc(v)+'</dd></div>';
 const pips=p=>'<span class="power-pips" aria-hidden="true">'+[1,2,3,4,5].map(i=>'<i'+(i<=p?' class="on"':'')+'></i>').join('')+'</span>';
@@ -116,7 +117,7 @@ export function nationDossierHtml(n,capital=null){
  const facts=[...(overlord?[['Bound to',overlord.name]]:[]),...(n.otherCentury?[['Borders','At its height, laid over the world of '+n.yearLabel.replace(/^around /,'')]]:[]),['Government effects',gov?.text||'Determined by campaign'],['Heritage and homeland',n.people+' · '+homeland(n)],['Cultural strengths',cultural?.strength||'Varies with campaign'],['Public works',/\(([^)]+)\)/.exec(cultural?.uniqueBuild||'')?.[1].replace(' & ',' · ')||'Standard'],...(n.dated?[['Source year',n.year]]:[])];
  const more=n.historical&&!n.matchedRosterId?'A state of the time, drawn on the map with the borders of '+n.yearLabel+'.':n.dated?'Cliopatria province-center assignment. Government, banner and capital are game approximations.':n.trigger||'';
  return '<article class="nation-dossier">'+galleryHtml(images)+'<dl class="nation-facts">'+facts.map(factRow).join('')+'</dl>'+
- (unique?'<section class="nation-unit">'+(signature?'<img src="'+esc(signature)+'" alt="">':'')+'<div><span class="nation-kicker">SIGNATURE UNIT</span><strong>'+esc(unique.name)+'</strong><p>'+esc(stat)+'</p>'+(unit?'<small>In place of: '+esc(unit.name)+'</small>':'')+'</div></section>':'')+
- eraStartBriefHtml(n.era)+
+ (unique?'<section class="nation-unit">'+(signature?'<img src="'+esc(signature)+'" alt="">':'')+'<div><span class="nation-kicker">SIGNATURE UNIT'+(unit&&n.historical&&(TECH_YEAR[unit.requires]??-9999)>n.year+15?' · LATER, FROM ABOUT '+TECH_YEAR[unit.requires]:'')+'</span><strong>'+esc(unique.name)+'</strong><p>'+esc(stat)+'</p>'+(unit?'<small>In place of: '+esc(unit.name)+'</small>':'')+'</div></section>':'')+
+ eraStartBriefHtml(n.era,n)+
  (more||n.greatPeople?.length||n.flag?'<details class="nation-more"><summary>History and identity</summary>'+(more?'<p><b>'+note+':</b> '+esc(more)+'</p>':'')+(n.greatPeople?.length?'<p><b>Great people:</b> '+esc(n.greatPeople.join(' · '))+'</p>':'')+(n.flag?'<p><b>Heraldry:</b> '+esc(n.flag)+'</p>':'')+'</details>':'')+'</article>';
 }

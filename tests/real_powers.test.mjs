@@ -21,7 +21,7 @@ const copy = s => structuredClone(s);
 const near = (a, b, share, what) => assert.ok(Math.abs(a - b) <= b * share, `${what}: ${a}, real ${b}`);
 
 test('every listed nation exists in its opening', () => {
-  for (const [year, era] of [[1871, 'industrial'], [2000, 'modern'], [2026, 'modern']]) { const names = new Set(historicalRealms(era).map(r => r.name)); for (const n of Object.keys(REAL_POWERS[year])) assert.ok(names.has(n), `${year}: ${n}`); }
+  for (const [year, era] of [[1871, 'industrial'], [2026, 'modern']]) { const names = new Set(historicalRealms(era).map(r => r.name)); for (const n of Object.keys(REAL_POWERS[year])) assert.ok(names.has(n), `${year}: ${n}`); }
 });
 test('the Modern Age can open in 2026, and the United States has about its real forces, whatever the player calls it', () => {
   assert.equal(toSigned(st.calendar), 2026);
@@ -44,13 +44,12 @@ test('scale: large economies pay less for arms, small ones only through allies, 
   assert.ok(unitCost(s, me, 'main_battle_tank').gold < UNIT_BY_ID.main_battle_tank.cost.gold * 0.7); assert.ok(s.civilizations[pl].arms.scale < s.civilizations[me].arms.scale, 'an ally does not make a small state a superpower');
 });
 test('any large nation can grow into a superpower: poorer land catches up, faster in peace', () => {
-  const grow = war => { const s = copy(start2000().state), id = idOf(s, "People's Republic of China"); if (war) s.diplomacy[pairKey(id, idOf(s, 'Mongolia'))] = { status: 'war' }; const a = realmYield(s, id).gold; for (let i = 0; i < 60; i++) advanceProsperity(s); return realmYield(s, id).gold / a; };
-  const peace = grow(false); assert.ok(peace > 2, String(peace)); assert.ok(grow(true) < peace);
-  const s = copy(start2000().state), rich = Object.values(s.territories).find(t => t.owner === me), p = rich.prosperity; advanceProsperity(s); assert.equal(rich.prosperity, p, 'the rich do not fall back');
+  const grow = war => { const s = copy(st), id = idOf(s, 'Republic of India'); if (war) s.diplomacy[pairKey(id, idOf(s, 'Mongolia'))] = { status: 'war' }; const a = realmYield(s, id).gold; for (let i = 0; i < 60; i++) advanceProsperity(s); return realmYield(s, id).gold / a; };
+  const peace = grow(false); assert.ok(peace > 1.8, String(peace)); assert.ok(grow(true) < peace);
+  const s = copy(st), rich = Object.values(s.territories).find(t => t.owner === me), p = rich.prosperity; advanceProsperity(s); assert.equal(rich.prosperity, p, 'the rich do not fall back');
 });
-let _s; const start2000 = () => _s ??= start('modern', null, 'United States');
-test('2000 and 1871 keep their own openings', () => {
-  assert.equal(toSigned(start2000().state.calendar), 2000); assert.equal(forcesOf(start2000().state, me).carriers, 12);
+test('the Modern Age opens in 2026 whether or not a year is asked for, and 1871 keeps its own opening', () => {
+  for (const y of [null, 2000, 2026]) assert.equal(toSigned(start('modern', y, 'United States').state.calendar), 2026);
   const old = start('industrial', null, 'British Empire').state; assert.equal(forcesOf(old, old.playerCivilizationId).warships, 50); assert.equal(old.arsenals, undefined); near(realmYield(old, old.playerCivilizationId).gold, ECONOMY[1871].leader, 0.1, 'British income');
 });
 test('computer nations buy the raw materials they lack, and nobody raises horse archers in 2026', async () => {

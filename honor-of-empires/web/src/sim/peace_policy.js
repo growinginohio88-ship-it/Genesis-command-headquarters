@@ -19,6 +19,8 @@ export function willingToSettle(s,civId,otherId,myStr,theirStr){
  if(g?.id==='independence'&&g.by===civId)return true;
  // An ally's war ends for its helpers when the nations it began between have settled.
  if(g?.joined&&turns>=4&&!principalsAtWar(s,civId,otherId))return true;
+ // the stronger side does not sign away land after one lost battle: it brings up its armies first
+ if(margin<0&&myStr>theirStr*1.4&&turns<24&&we<45)return false;
  const goalBias=g&&!g.joined&&goalHeld(s,rel)?(g.by===civId?6:3):0;
  const pressure=turns/4+we/5+(myStr<theirStr*.6?10:0)-(myStr>theirStr*1.5?5:0)+goalBias;
  return pressure>margin+6;

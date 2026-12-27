@@ -289,6 +289,8 @@ export function resolveCultureId(state, civId) {
 export function culturalUniqueFor(state, civId, unitId) {
   const civ = state?.civilizations?.[civId];
   if (!civ) return null;
+  // a real state of 1871 or 2026 fields its own army, not "Steppe Guards" of its founding culture
+  if (civ.historicalRealmId && state.realEconomy?.year >= 1800) return null;
   const list = CULTURAL_UNIQUES[resolveCultureId(state, civId)];
   if (!list) return null;
   return list.find(u => u.replaces === unitId) || null;

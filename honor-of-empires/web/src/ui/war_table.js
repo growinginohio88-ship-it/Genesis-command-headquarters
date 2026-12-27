@@ -25,6 +25,7 @@ import { drawCommandRoom } from './command_room.js';
 import { emblem as mark } from './emblems.js';
 import { slip } from './action_show.js';
 import { optionHelp } from './option_help.js';
+import { warButton, warOpen } from './war_declaration.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const big = n => n >= 1e6 ? `${(n / 1e6).toFixed(2)} million` : Math.round(n).toLocaleString('en-US');
@@ -160,6 +161,7 @@ export function warTableHtml(ui) {
     <nav class="cp-arms" aria-label="Arms">${list.map(id => `<button data-a="war-arm" data-arm-pick="${id}" aria-pressed="${id === now}">${ARM_ART[id](x)}<span>${ARM_NAME[id]}</span></button>`).join('')}</nav>
     <div class="cp-room"><canvas data-command-room aria-label="The theatre of war"></canvas>
       ${foes.length ? `<label class="cp-foe"><span>${war ? 'WAR' : 'PEACE'}</span><select data-wt="foe" aria-label="Which nation">${foes.map(c => `<option value="${esc(c.id)}" ${c.id === foe ? 'selected' : ''}>${esc(st.civilizations[c.id].displayName)}${c.war ? ' · at war' : ''}</option>`).join('')}</select></label>` : ''}
+      ${!war ? (foe && warOpen(ui, foe) === true ? warButton(foe) : warButton('', 'CHOOSE A WAR')) : ''}
       ${arms.guns && war ? button('fire-all', arms.air ? 'ALL ARMS: FIRE' : 'ALL GUNS: FIRE', true, '', 'danger cp-all') : ''}</div>
     <div class="cp-orders">${CARD[now](ui, x)}</div></div>`;
 }

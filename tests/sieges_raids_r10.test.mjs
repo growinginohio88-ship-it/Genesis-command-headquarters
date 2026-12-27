@@ -49,7 +49,7 @@ test('R10: garrisons resist raids, mounted garrisons best, and stripped land yie
 });
 
 test('R10: a besieging camp loses men to disease, and a starved city is reported', () => {
-  const siege = attack({ pikemen: 2 }, { pikemen: 30, trebuchet: 2 }, 'attack', 8);
+  const siege = attack({ pikemen: 2 }, { pikemen: 30 }, 'attack', 8);
   const camp = siege.s.cities[tid].siege;
   assert.ok(camp.turns === 8 && camp.attritionLost > 0, 'the camp loses men while the siege drags on');
   const starving = attack({ pikemen: 2 }, { pikemen: 30, trebuchet: 2 }, 'attack', 1, { foodStore: 0.5, walls: 3, wallHp: 100 });

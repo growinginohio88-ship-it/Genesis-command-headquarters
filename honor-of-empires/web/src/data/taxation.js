@@ -54,7 +54,8 @@ export const INFLATION = {
   max: 40,
   decay: 1,                  // points a turn
   techDecay: { banking: 0.5, banking_houses: 0.5, economics: 0.5 },
-  hoardTurns: 40,            // gold above this many turns of income is idle money...
+  hoardTurns: 25,            // gold above this many turns of income is idle money...
+  hoardWaste: 0.03,          // ...3% of the idle part is lost each turn to rising prices and grasping hands (never the rest)
   hoardRise: 1.5,            // ...and pushes prices up this much a turn (net +0.5 without banking)
   incomeLossPerPoint: 0.5,   // % of gold income lost per point
 };

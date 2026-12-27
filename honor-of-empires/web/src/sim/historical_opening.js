@@ -39,7 +39,7 @@ export const learningShare = (civ, era) => { const rank = RANK[era]?.get(civ?.di
 /* ---------- people ---------- */
 /** Corrects each realm's population weight toward its real one, keeping the world's total as it was. */
 export function weighPopulations(era, realms) {
-  const real = REAL_POPULATION[era]; if (!real) return;
+  const real = era === PRESENT_DAY.era ? PRESENT_POPULATION : REAL_POPULATION[era]; if (!real) return;
   const units = (r) => r.territories.reduce((n, id) => n + (terr(id)?.pop || 0), 0) * (r.popMult || 1);
   const list = realms.filter(r => !r.otherCentury && real[r.name]); let R = 0, U = 0;
   for (const r of list) { R += real[r.name]; U += units(r); }
@@ -51,11 +51,11 @@ export function weighPopulations(era, realms) {
 
 const SMALLER = Object.fromEntries(Object.entries(SMALLER_POPULATION).map(([era, rows]) => [era, new Map(rows.split('|').map(r => { const cut = r.lastIndexOf(' '); return [r.slice(0, cut), Number(r.slice(cut + 1))]; }))]));
 /** Millions of people a nation really had on the opening date, or null where no estimate is given. */
-export const realPopulation = (era, name, year = null) => { const then = REAL_POPULATION[era]?.[name] ?? SMALLER[era]?.get(name) ?? null; return year === PRESENT_DAY.year && era === PRESENT_DAY.era ? PRESENT_POPULATION[name] ?? (then && then * PRESENT_POPULATION.usual) : then; };
+export const realPopulation = (era, name, year = null) => { const then = REAL_POPULATION[era]?.[name] ?? SMALLER[era]?.get(name) ?? null; return era === PRESENT_DAY.era && (year == null || year === PRESENT_DAY.year) ? PRESENT_POPULATION[name] ?? (then && then * PRESENT_POPULATION.usual) : then; };
 /** Where a nation's people live: few in the ice, the desert and the high mountains, many round the capital. */
 const LIVABLE = { arctic: .04, desert: .3, mountains: .5, jungle: .5, woodland: .9, plains: 1 };
-/** Real people of the American states, in millions (census of 2000), for the ages in which the Union fills the continent. */
-const STATES = Object.fromEntries('California 33.9|Texas 20.9|New York 19|Florida 16|Illinois 12.4|Pennsylvania 12.3|Ohio 11.4|Michigan 9.9|New Jersey 8.4|Georgia 8.2|North Carolina 8|Virginia 7.1|Massachusetts 6.3|Indiana 6.1|Washington 5.9|Washington, D.C. 5.9|Tennessee 5.7|Missouri 5.6|Wisconsin 5.4|Arizona 5.1|Minnesota 4.9|Louisiana 4.5|Alabama 4.4|Colorado 4.3|Kentucky 4|South Carolina 4|Puerto Rico 3.8|Oklahoma 3.5|Oregon 3.4|Connecticut 3.4|Iowa 2.9|Mississippi 2.8|Kansas 2.7|Arkansas 2.7|Utah 2.2|Nevada 2|New Mexico 1.8|West Virginia 1.8|Nebraska 1.7|Idaho 1.3|Maine 1.3|New Hampshire 1.2|Hawaii 1.2|Rhode Island 1|Montana .9|Delaware .8|South Dakota .75|North Dakota .64|Alaska .6|Vermont .6|Wyoming .5|Guam .15|Kodiak .01|St. Lawrence Island .002|Nunivak .001|Unalaska .004'.split('|').map(r => { const cut = r.lastIndexOf(' '); return [r.slice(0, cut), Number(r.slice(cut + 1))]; }));
+/** Real people of the American states, in millions (estimates for 2025), for the ages in which the Union fills the continent. */
+const STATES = Object.fromEntries('California 39.4|Texas 31.3|Florida 23.4|New York 19.9|Pennsylvania 13.1|Illinois 12.7|Ohio 11.9|Georgia 11.2|North Carolina 11|Michigan 10.1|New Jersey 9.5|Virginia 8.8|Washington 8|Washington, D.C. 7|Arizona 7.6|Tennessee 7.2|Massachusetts 7.1|Indiana 6.9|Missouri 6.2|Wisconsin 6|Colorado 6|Minnesota 5.8|South Carolina 5.5|Alabama 5.2|Louisiana 4.6|Kentucky 4.6|Oregon 4.3|Oklahoma 4.1|Connecticut 3.7|Utah 3.5|Nevada 3.3|Iowa 3.2|Puerto Rico 3.2|Arkansas 3.1|Kansas 3|Mississippi 2.9|New Mexico 2.1|Idaho 2|Nebraska 2|West Virginia 1.8|Hawaii 1.4|New Hampshire 1.4|Maine 1.4|Montana 1.1|Rhode Island 1.1|Delaware 1.05|South Dakota .92|North Dakota .8|Alaska .74|Vermont .65|Wyoming .59|Guam .17|Kodiak .01|St. Lawrence Island .002|Nunivak .001|Unalaska .004'.split('|').map(r => { const cut = r.lastIndexOf(' '); return [r.slice(0, cut), Number(r.slice(cut + 1))]; }));
 /** Spreads a nation's people over its lands. The nation's total stays what it was. */
 function spreadPeople(state, civId, mine) {
   const union = state.civilizations[civId]?.displayName === 'United States' && !['ancient', 'bronze', 'iron', 'medieval', 'renaissance'].includes(state.settings?.startEra ?? state.civilizations[civId].eraId);
@@ -152,6 +152,8 @@ export function fillManpower(state) {
   for (const civ of Object.values(state.civilizations)) {
     const st = state.resources[civ.id]; if (!st) continue;
     const full = realmYield(state, civ.id).manpowerPop * BALANCE.manpowerCapShare * manpowerFactorForCiv(state, civ.id) * Math.max(0, 1 + (civMods(state, civ.id).manpowerPct || 0) / 100);
-    st.manpower = Math.round(Math.max(st.manpower || 0, full / 2) * 10) / 10;
+    // nobody calls up more than one in twenty of the people who really live there (Iceland has no army of millions)
+    const people = peopleOf(state, civ.id) * 0.05;
+    st.manpower = Math.round(Math.min(Math.max(st.manpower || 0, full / 2), Math.max(0.5, people)) * 10) / 10;
   }
 }

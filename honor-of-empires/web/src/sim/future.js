@@ -518,7 +518,8 @@ export function futureUpdates(s, r, news, { destroyCiv, spawnArmy }) {
   if (!anyFuture) return;
   const fresh = !s.doomsday;
   const D = doomW(s);
-  if (fresh && starter) {
+  if (fresh && starter && s.turn <= 2 && s.realEconomy) news({ kind: 'doom', text: 'The great powers already hold weapons that could end the world. The Doomsday Clock is running: war between them, doomsday technologies and strikes push it toward midnight; treaties and counter-technologies turn it back.', civIds: [], importance: 2, public: true });
+  else if (fresh && starter) {
     const t = DOOM_START_TECHS.find(x => knows(s, starter.id, x));
     news({ kind: 'doom', text: `THE DOOMSDAY CLOCK STARTS: ${starter.displayName} master${starter.isPlayer ? '' : 's'} ${TECH_BY_ID[t]?.name ?? t}. From now on weapons of mass destruction, doomsday technologies and nations marching toward victory push the world toward midnight; counter-technologies, treaties, arms reduction and the World Assembly pull it back.`, civIds: alive(s).map(c => c.id), importance: 3 });
   }

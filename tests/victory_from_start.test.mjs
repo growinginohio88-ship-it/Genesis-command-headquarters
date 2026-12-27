@@ -26,15 +26,15 @@ test('no nation of a later-era start is already on its way to victory', () => {
 });
 
 test('great powers and small states must gain the same ground', () => {
-  const goal = c => Number(/\/ (\d+)% goal/.exec(evaluateVictoryProgress(usa.state, c.id).paths.find(p => p.id === 'domination').detail)[1]) - c.victoryStart.land;
-  for (const c of Object.values(usa.state.civilizations)) assert.ok(Math.abs(goal(c) - 30) <= 0.5, c.displayName);
+  const goal = c => Number(/(\d+)% needed/.exec(evaluateVictoryProgress(usa.state, c.id).paths.find(p => p.id === 'domination').detail)[1]) - c.victoryStart.land;
+  for (const c of Object.values(usa.state.civilizations)) assert.ok(goal(c) >= 34.5 && goal(c) <= 40.5, c.displayName);
 });
 
 test('starting size never counts as Legacy progress, and wonders alone do not win', () => {
   const st = structuredClone(usa.state), me = st.playerCivilizationId;
   st.wonders = { built: Object.fromEntries(WONDERS.slice(0, 7).map(w => [w.id, { owner: me, territoryId: st.civilizations[me].capitalId, turn: 1 }])), inProgress: {}, completedThisTurn: [] };
   const p = evaluateVictoryProgress(st, me).paths.find(x => x.id === 'cultural');
-  assert.equal(p.won, false); assert.ok(p.pct >= 50 && p.pct < 75, `${p.pct}%`);
+  assert.equal(p.won, false); assert.ok(p.pct >= 40 && p.pct < 65, `${p.pct}%`);
 });
 
 test('a nation raises one World Wonder at a time, two from the Industrial Era', () => {

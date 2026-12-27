@@ -1,4 +1,5 @@
 import { aiModernizationPick, platformClassOf } from './modernization.js';
+import { defendersOf, sameDefencePact } from './opening_ties.js';
 import { productionFacility, airRoleProfile, navalRole } from './military_industry.js';
 /**
  * AI planner (baseline §3 step 3 and §6): plans from the frozen pre-resolution snapshot and
@@ -16,7 +17,7 @@ import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { FAITHS, FAITH_BY_ID, BRANCH_REGIONS, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr } from './world.js';
 import { validateOrder, findPath, atWar, orderCost, committed, delegatedCommandActive } from './orders.js';
-import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, industrialProductionReady, hasIndustrialProduction, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, effectiveWalls, nationStability } from './effects.js';
+import { peopleOf, homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, industrialProductionReady, hasIndustrialProduction, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, effectiveWalls, nationStability } from './effects.js';
 import { unitManpower, menOf, realmYield } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
 import { ZONES, zonesOf, pointOf, canalLinks, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetLiftPersonnel, armyLiftPersonnel, usedLiftPersonnel, transportFleetForVoyage, navalZoneBlocker, activeNavalFleet, isEscortFleet, isLiftFleet } from './sea.js';
@@ -637,8 +638,10 @@ export function planAI(s, expectedTurn) {
     }
     // expansion into empty land
     const settles = 1;
+    // in a dated world a people of twenty thousand does not fill a continent: small nations send out settlers rarely
+    const settlers = s.realEconomy?.year < 1800 ? Math.max(0.12, Math.min(1, peopleOf(s, id) / 2500)) : 1;
     const sc = settleCost(mine.length, administration.capacity);
-    if (!foodStress && !financialStress && st.influence >= sc.influence + 4 && st.gold >= sc.gold + 15 && jitter('settle') < Math.min(0.90,(0.35 + civ.ai.expansion * 0.4)*(1+0.25*(priorities.expansionist-1))/(1+administration.over/Math.max(1,administration.capacity)))) {
+    if (!foodStress && !financialStress && st.influence >= sc.influence + 4 && st.gold >= sc.gold + 15 && jitter('settle') < settlers * Math.min(0.90,(0.35 + civ.ai.expansion * 0.4)*(1+0.25*(priorities.expansionist-1))/(1+administration.over/Math.max(1,administration.capacity)))) {
       const cands = new Map();
       for (const t of mine) for (const n of terr(t.id).adj) { const nt = s.territories[n]; if (!nt.owner) cands.set(n, (nt.pop + 1) * terr(n).fertility * (LANDMARK_BY_TID.has(n) ? 1.5 : 1)); }   // natural landmarks are prized
       const ranked = [...cands].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
@@ -677,11 +680,11 @@ export function planAI(s, expectedTurn) {
     const books = (civ.arms?.own || 0) >= 0.1 ? realmYield(s, id) : { gold: 0, upkeepGold: 0 }, defence = books.upkeepGold - (books.developmentGold || 0) - (books.programmeGold || 0);
     const standing = (civ.arms?.own || 0) >= 0.1 && !foodStress && !financialStress && defence < books.gold * (0.12 + 0.1 * (civ.ai.aggression || 0));
     const threat = enemies.reduce((n, e) => n + KP(e, id), 0);
-    const desired = (pop * 0.12 * (0.6 + civ.ai.aggression) * D.aiArmy + threat * 0.6) * warMult * (rich ? 1.6 : 1) * (goal === 'domination' ? 1.2 : 1);
+    const desired = (pop * 0.12 * (0.6 + civ.ai.aggression) * D.aiArmy + threat * 0.6) * warMult * (1 + Math.min(1.8, 0.6 * (st.gold || 0) / (1200 * (1 + eraI)))) * (goal === 'domination' ? 1.2 : 1);
     // Build 1.1: armies also follow manpower, so late-era nations field corps and fronts, not a handful of divisions
     // Naval and air personnel cannot satisfy the land force readiness target.
     const menNow = (armiesByOwner.get(id) || []).filter(a=>!isFleet(a)&&!isAirGroup(a)).reduce((n, a) => n + menOf(a.units), 0);
-    const wantMen = strategicLandManpowerTarget(st.manpower,menNow,enemies.length>0,priorities,foodStress||financialStress);
+    const wantMen = strategicLandManpowerTarget(st.manpower,menNow,enemies.length>0,priorities,foodStress||financialStress) * (civ.ai.aggression >= 0.72 && !enemies.length ? 2 : 1); // a conqueror keeps a standing army
     const lateEra = (ERA_BY_ID[civ.eraId]?.index ?? 0) >= 5;
     if ((P(id) < desired || menNow < wantMen || (standing && jitter('standing') < 0.5)) && st.gold > 35 && st.manpower >= 1 && (atWarNow || (!foodStress && !financialStress))) {
       let units = availableUnits(s, id).filter(u => u.id !== 'militia' && !u.naval && !u.air && fuelReady(u));
@@ -800,6 +803,8 @@ export function planAI(s, expectedTurn) {
     const prize = (tid) => visible.has(tid) ? hunger.filter(k => depositsOf(terr(tid)).includes(k)).length : 0;
     const myArmies = myArmiesNow.filter(a => !frontOf(s, a.id));
     const recentlyAtWar = Object.entries(s.diplomacy).some(([k, r]) => k.split('|').includes(id) && (r.status === 'war' || (r.truceUntil || -1) > expectedTurn - 6));
+    // empires are built by one war after another: a conqueror waits for no truce but the one it signed itself
+    const freeHand = eraI < 6 && civ.ai.aggression >= 0.72 && (civ.warExhaustion || 0) < 25 && (!enemies.length || (enemies.length < 2 && threat < P(id) * 0.2));
     const temper = civ.ai.aggression + D.aggression + (goal === 'domination' ? 0.12 : 0);
     const warPressure = temper * warMult;
     const warlike = civ.ai.aggression >= 0.72 || goal === 'domination' || civ.aiArchetype === 'militaristic';
@@ -812,18 +817,18 @@ export function planAI(s, expectedTurn) {
     if (!civ.isTribe && distantRival && (frRel.opinion || 0) < 0 && (frRel.denouncedTurn == null || expectedTurn - frRel.denouncedTurn >= 10) && jitter('distant-rival') < 0.1 * D.rivalry) emit({type:'diplomacy',action:'denounce',targetCivId:frontRunner});
     const canContestLeader = !foodStress && !financialStress && !enemies.length && frontRunner && frontRunner !== id && neigh.has(frontRunner) && !atWar(s, id, frontRunner) && !civ.isTribe
       && !((frRel.truceUntil || -1) > expectedTurn) && frRel.status !== 'alliance'
-      && KP(frontRunner, id) < P(id) * (0.9 + 0.35 * D.rivalry) && jitter('stop-leader') < 0.12 + 0.08 * D.rivalry;
+      && !sameDefencePact(s, id, frontRunner) && KP(frontRunner, id) + 0.5 * defendersOf(s, frontRunner, id).reduce((n, x) => n + KP(x, id), 0) < P(id) * (0.9 + 0.35 * D.rivalry) && jitter('stop-leader') < 0.12 + 0.08 * D.rivalry;
     if (canContestLeader) {
       const stopThresh = warlike ? -5 : -20;
       if ((frRel.opinion || 0) <= stopThresh) emit({ type: 'diplomacy', action: 'declare_war', targetCivId: frontRunner });
       else if ((frRel.denouncedTurn == null || expectedTurn - frRel.denouncedTurn >= 10) && (frRel.opinion || 0) < 25) emit({ type: 'diplomacy', action: 'denounce', targetCivId: frontRunner });
-    } else if (!foodStress && !financialStress && !enemies.length && !recentlyAtWar && expectedTurn > 4 && warPressure > (hunger.length ? 0.40 : 0.48) && jitter('war') < 0.25) {
+    } else if (!foodStress && !financialStress && (!enemies.length && !recentlyAtWar || freeHand) && expectedTurn > 4 && warPressure > (hunger.length ? 0.40 : 0.48) && jitter('war') < (eraI >= 6 ? 0.06 : 0.25)) { // open war between states is rare in the Modern era
       const coveted = (o) => mine.some(t => terr(t.id).adj.some(n => ownerOfT(n) === o && prize(n)));
       const warOpLimit = warlike ? 0 : Math.max(-35, Math.min(-10, -25 + (warMult - 1) * 20));
       // Hidden armies are assumed from the size of the nation, so wars are not begun on an empty horizon.
       const myPop = mine.reduce((n, t) => n + t.pop, 0) || 1, popIn = (o) => Object.values(s.territories).reduce((n, t) => n + (t.owner === o ? t.pop : 0), 0);
       const targets = [...neigh].filter(o => { const r = rel(s, id, o); return r.status === 'peace' && !((r.truceUntil || -1) > expectedTurn) && (r.opinion || 0) < 15; })
-        .map(o => [o, Math.max(KP(o, id), P(id) * 0.5 * Math.min(1.6, popIn(o) / myPop))]).filter(([o, p]) => !(s.civilizations[o].isTribe && civ.isTribe) && p < P(id) * (0.55 + warPressure * 0.3 + (coveted(o) ? 0.15 : 0)))
+        .filter(o => !sameDefencePact(s, id, o)).map(o => [o, Math.max(KP(o, id), P(id) * 0.5 * Math.min(1.6, popIn(o) / myPop)) + 0.5 * defendersOf(s, o, id).reduce((n, x) => n + KP(x, id), 0)]).filter(([o, p]) => !(s.civilizations[o].isTribe && civ.isTribe) && p < P(id) * (0.55 + warPressure * 0.3 + (coveted(o) ? 0.15 : 0)))
         .sort((a, b) => coveted(b[0]) - coveted(a[0]) || a[1] - b[1]); // a neighbour sitting on what we lack comes first
       // The opening truce protects the player. Computer nations in a historical world settle old scores sooner.
       const opening = (o) => s.civilizations[o]?.isPlayer || (s.settings?.startEra ?? 'ancient') === 'ancient' ? D.grace : Math.min(D.grace, 6);
@@ -877,20 +882,24 @@ export function planAI(s, expectedTurn) {
     if (enemies.length && knows(s, id, 'feudalism') && st.influence > 40) emit({ type: 'decision', decisionId: 'call_banners' });
     for (const e of enemies) {
       const r = rel(s, id, e);
-      if (knows(s, id, 'feudalism') && (r.warScore?.[id] || 0) - (r.warScore?.[e] || 0) >= FEUDAL.vassalWarscore + 5 && !s.civilizations[e].isPlayer && emit({ type: 'diplomacy', action: 'demand_vassal', targetCivId: e })) continue;
+      if (warGoalOf(r)?.id !== 'conquest' && knows(s, id, 'feudalism') && (r.warScore?.[id] || 0) - (r.warScore?.[e] || 0) >= FEUDAL.vassalWarscore + 5 && !s.civilizations[e].isPlayer && emit({ type: 'diplomacy', action: 'demand_vassal', targetCivId: e })) continue;
       const stubborn = e === frontRunner && (r.warScore?.[e] || 0) <= (r.warScore?.[id] || 0) + 6 && P(id) > KP(e, id) * 0.5;
       const warTurns = expectedTurn - (r.since || 0);
       // The losing side sues for peace with terms worth taking; the winner may fight on for more.
       if (warTurns > 5 && peaceBudget(s, e, id) >= 15 && acceptsPeace(s, id, e, turnIdx)) {
         if (jitter('sue-for-peace-' + e) < 0.35) {
-          const terms = settlementFor(s, e, id, terr, { budget: Math.round(peaceBudget(s, e, id) * (P(id) < KP(e, id) * 0.6 ? 0.9 : 0.65)) });
+          const terms = settlementFor(s, e, id, terr, { budget: Math.round(peaceBudget(s, e, id) * (P(id) < KP(e, id) * 0.6 ? 1 : 0.85)) });
           if (terms.annex || terms.reparations || terms.humiliate) emit({ type: 'peace_deal', targetCivId: e, deal: { ...terms, yield: true } });
         }
         continue;
       }
       // The winning side stops when it holds what it came for, or has won enough to dictate the peace.
-      const satisfied = goalHeld(s, r) && warGoalOf(r)?.by === id && peaceBudget(s, id, e) >= 20 || peaceBudget(s, id, e) >= 70;
-      if (!stubborn && warTurns > 4 && (satisfied || acceptsPeace(s, id, e, turnIdx)) && jitter('peace-conference-' + e) < 0.35) {
+      // A conqueror that is still the stronger presses on until the peace would pay for most of the enemy's land.
+      const wg = warGoalOf(r), spoils = peaceBudget(s, id, e), mineWar = wg?.by === id && !wg.joined;
+      const pressOn = mineWar && (wg.id === 'conquest' || wg.id === 'subjugate' || warlike) && P(id) > KP(e, id) * 1.15 && (civ.warExhaustion || 0) < 45 && warTurns < 30;
+      const wanted = pressOn ? Math.max(60, (owned.get(e)?.length || 0) * 15) : 70;
+      const satisfied = goalHeld(s, r) && mineWar && !pressOn && spoils >= 20 || spoils >= wanted;
+      if (!stubborn && warTurns > 4 && (satisfied || !pressOn && acceptsPeace(s, id, e, turnIdx)) && jitter('peace-conference-' + e) < 0.35) {
         const deal = settlementFor(s, id, e, terr, { vassal: knows(s, id, 'feudalism') || KP(e, id) < P(id) * 0.45, seesTreasury: !spyTargets.has(e) || (s.resources[e]?.gold || 0) >= 100, seesArmies: (armiesByOwner.get(e) || []).some(a => isVisibleToCiv(s, id, a.territoryId)) });
         const evaluation = evaluatePeaceDeal(s, id, e, deal);
         if (evaluation.willAccept) emit({ type: 'peace_deal', targetCivId: e, deal });
@@ -900,11 +909,24 @@ export function planAI(s, expectedTurn) {
     // conduct war: idle armies attack the weakest reachable enemy territory, or fall back to defend
     if (enemies.length) {
       const enemyTerr = knownEnemyTerritories(s, id, enemies, owned);
+      // Concentration of force: idle armies near the same strong place march on it together when none could take it alone.
+      const hosts = new Map();
+      { const idle = myArmiesNow.filter(a => !a.order && !a.lowSupply && (a.morale ?? 100) >= 45).map(a => ({ a, p: terr(a.territoryId), str: unitsStrength(s, id, a.units, { attacking: true, siege: true }) }));
+        if (idle.length > 1) {
+          const used = new Set();
+          const goals = enemyTerr.map(t => { const g = terr(t.id), near = idle.filter(x => Math.hypot(g.lx - x.p.lx, g.ly - x.p.ly) <= 60); return { t, near, def: near.length > 1 ? seenDefence(s, id, t, armiesByTerr) : Infinity }; })
+            .filter(g => g.near.length > 1 && g.near.every(x => x.str <= g.def * 1.1)).sort((x, y) => (y.t.pop + prize(y.t.id) * 30) / y.def - (x.t.pop + prize(x.t.id) * 30) / x.def || x.t.id.localeCompare(y.t.id));
+          for (const g of goals.slice(0, 6)) {
+            const host = []; let sum = 0;
+            for (const x of g.near.filter(x => !used.has(x.a.id)).sort((x, y) => y.str - x.str)) { if (sum > g.def * 1.35) break; if (!cachedPath(id, x.a.territoryId, g.t.id, 'attack')) continue; host.push(x); sum += x.str; }
+            if (host.length > 1 && sum > g.def * 1.35) for (const x of host) { used.add(x.a.id); hosts.set(x.a.id, g.t); }
+          }
+        } }
       for (const a of myArmiesNow) {
         if (a.order) continue;
         const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true });
-        let best = null, bestScore = -Infinity, needsTransport = false;
-        for (const t of enemyTerr) {
+        let best = hosts.get(a.id) || null, bestScore = -Infinity, needsTransport = false;
+        if (!best) for (const t of enemyTerr) {
           const d = Math.hypot(terr(t.id).lx - terr(a.territoryId).lx, terr(t.id).ly - terr(a.territoryId).ly);
           if (d > 120) continue;
           const def = seenDefence(s, id, t, armiesByTerr);
@@ -1033,7 +1055,7 @@ export function planAI(s, expectedTurn) {
     if (!civ.isTribe && knows(s, id, 'international_law')) {
       const orgs = Object.values(s.organisations || {});
       const world = orgs.find(g => g.kind === 'world');
-      if (world && !world.members.includes(id) && !world.members.some(m => atWar(s, id, m))) emit({ type: 'join_org', orgId: world.id });
+      if (world && !world.members.includes(id) && !world.excluded?.includes(id) && !world.members.some(m => atWar(s, id, m))) emit({ type: 'join_org', orgId: world.id });
       else if (!world && jitter('found-world') < 0.08) emit({ type: 'found_org', kind: 'world' });
       const mineOrgs = orgs.filter(g => g.members.includes(id) && g.kind !== 'world');
       const opOf = o => s.diplomacy[[id, o].sort().join('|')]?.opinion ?? 0;
@@ -1152,7 +1174,7 @@ export function planAI(s, expectedTurn) {
       const cand = Object.entries(s.diplomacy).filter(([k, r]) => k.split('|').includes(id) && r.status !== 'war' && !r.marriage && r.opinion >= 10).map(([k]) => k.split('|').find(x => x !== id)).filter(o => !s.civilizations[o]?.isPlayer);
       if (cand.length) emit({ type: 'diplomacy', action: 'royal_marriage', targetCivId: cand[0] });
     }
-    for (const [k, r] of Object.entries(s.diplomacy)) if (r.overlord && r.overlord !== id && k.split('|').includes(id) && P(id) > KP(r.overlord, id) * 0.9 && jitter('indep') < 0.1) emit({ type: 'diplomacy', action: 'break_alliance', targetCivId: r.overlord });
+    for (const [k, r] of Object.entries(s.diplomacy)) if (r.overlord && r.overlord !== id && k.split('|').includes(id) && P(id) > P(r.overlord) * 0.75 && expectedTurn > D.grace && jitter('indep') < 0.1) emit({ type: 'diplomacy', action: 'break_alliance', targetCivId: r.overlord });
     if (civ.faith && st.influence > 150 && jitter('preach') < 0.2) emit({ type: 'decision', decisionId: 'crusade_preaching' });
     // trade and friendship
     if (!civ.isTribe && knows(s, id, 'currency') && jitter('trade') < 0.3) {

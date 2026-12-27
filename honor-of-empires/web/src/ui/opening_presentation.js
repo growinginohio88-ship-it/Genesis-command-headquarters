@@ -1,4 +1,5 @@
 import {eraBannerArt} from './art.js';
+import {isFleet,isAirGroup} from '../sim/effects.js';
 import {ERAS,GOVERNMENT_BY_ID} from '../data/rules.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 import {campaignOf} from '../data/active_map.js';
@@ -23,6 +24,6 @@ export function openingIntro(state,capitalName){
  if(campaignOf(state)==='isles'){const c=ISLES_CHOICES.find(x=>x.id===(civ.nationId||civ.historicalRealmId));p.title=ISLES_TITLE.toUpperCase();p.lead=c?.text||'Fourteen crowns, one archipelago.';p.guidance='Follow the years as they were, or change them. Your adviser will show you how.';}
  const title=era==='ancient'&&owned>1?'THE FOUNDING REALM':p.title;
  const lead=era==='ancient'&&owned>1?'Your people unite their first territories.':p.lead;
- const facts=[['Capital',capitalName],['Territories',owned],['Government',gov],['Armies',Object.values(state.armies||{}).filter(a=>a.owner===civ.id).length],['Rival nations',rivals],...(overlord?[['Bound to',state.civilizations[overlord]?.displayName||'']]:[])].map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('');
+ const facts=[['Capital',capitalName],['Territories',owned],['Government',gov],...(()=>{const f=Object.values(state.armies||{}).filter(a=>a.owner===civ.id),sea=f.filter(isFleet).length,air=f.filter(isAirGroup).length;return [['Armies',f.length-sea-air],...(sea?[['Fleets',sea]]:[]),...(air?[['Air groups',air]]:[])];})(),['Rival nations',rivals],...(overlord?[['Bound to',state.civilizations[overlord]?.displayName||'']]:[])].map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('');
  return {title,html:'<article class="opening-intro"><img class="opening-era-art" src="'+esc(p.art)+'" alt=""><p class="opening-lead">'+esc(lead)+'</p><p class="opening-nation">'+esc(civ.displayName)+'</p><dl class="opening-facts">'+facts+'</dl><p class="note">'+esc(p.guidance)+'</p><p class="opening-paused">TURN 0 · PAUSED</p><p class="opening-help">Manage your realm from the bottom menu. Play advances the campaign when you are ready.</p></article>'};
 }

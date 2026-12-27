@@ -43,7 +43,7 @@ import { LANDMARK_BY_TID } from '../data/landmarks.js';
 import { MapView, hsl, geometry, wrapMapDeltaX } from './map_view.js';
 import { SIEGE, TECHS, TECH_BY_ID, BUILDING_BY_ID, buildingSlotCount, buildingSupersedes, UNIT_BY_ID, UNITS, UNIT_BRANCHES, branchOfUnit, GOVERNMENTS, GOVERNMENT_BY_ID, LAWS, LAW_BY_ID, CITY_LEVELS, ERA_BY_ID, ERAS, FUTURE_AGES, BRANCHES, PEOPLES, settleCost, RESOURCE_LABELS, DECISIONS, INFLUENCE_COSTS, ROAD, TACTICS, COLONY, RAIL, ORG, IDEOLOGY } from '../data/rules.js';
 import { VICTORY_RANKS, DEFEAT_RANKS, resolveCaptiveDisposition, countArmiesMen } from '../sim/battle_reports.js';
-import { PEACE_CLAUSES, clauseCost, peaceBudget, annexableTerritories, evaluatePeaceDeal, executePeaceDeal } from '../sim/peace.js';
+import { YIELD_SHARE, PEACE_CLAUSES, clauseCost, peaceBudget, annexableTerritories, evaluatePeaceDeal, executePeaceDeal } from '../sim/peace.js';
 import { COVERT_OPS, covertOpCost, covertOpEligibility, spyBonus, spyNetwork, executeCovertOp } from '../sim/espionage.js';
 import { OP_STANCES } from '../data/sandbox_traits.js';
 import { GALACTIC_DOCTRINES, GALACTIC_OPS, orbitalPower, hasOrbitalSupremacy, hasActivePlanetaryShield, galacticOpCost, galacticOpEligibility, setGalacticDoctrine, executeGalacticOp } from '../sim/galactic_war.js';
@@ -70,6 +70,9 @@ import { RELIGIOUS_STANCES, holyWarTitle, holyOrderUnitFor, religiousUnity, quot
 import { councilChamberHtml, onCouncilClick, onCouncilChange } from './council_chamber.js';
 import { formationPolicy, dutiesOf, officeCanAct, officeRunsCities, formationLed } from '../sim/duties.js';
 import { warTableHtml, dressCommandRoom, onWarClick, onWarChange } from './war_table.js';
+import { openWarDeclaration, chooseWarTarget, warButton, warOpen } from './war_declaration.js';
+import { mapActionButton } from './map_buttons.js';
+import { storedFood } from '../sim/resource_flow.js';
 import { COUNCIL_AUTO_DESC, isCouncilAuto, toggleCouncilAuto } from '../sim/council_auto.js';
 import { adminCapacity } from '../sim/administration.js';
 import { automationRequests, urgentAutomationRequests, automationOverflow, automationPermissions, resolveAutomationRequest, resetAutomationPermission } from '../sim/automation_approval.js';
@@ -99,7 +102,7 @@ import { uniqueUnitFor, nationUniqueUnit } from '../sim/transform.js';
 import { terr, MAP, pushNews } from '../sim/world.js';
 import { campaignHistoryOf } from '../sim/campaign_history.js';
 import { wallAgeNote, realmYield, territoryYield, capacity, knows, availableBuildings, projectedBuildings, availableUnits, requiresIndustrialProduction, hasIndustrialProduction, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, unitsStrength, cityLevelInfo, nationStability, popOf, canCrossSea, isFleet, isAirGroup, canRebaseAirGroup, menOf, menPerUnit, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements } from '../sim/effects.js';
-import { influenceCap, storeCap, overlordOf, vassalsOf, leviesFor } from '../sim/systems.js';
+import { influenceCap, manpowerCap, storeCap, overlordOf, vassalsOf, leviesFor } from '../sim/systems.js';
 import { upgradeTarget, frontOf, colonyCluster as colonyClusterUI, validateOrder, findPath, findFleetPath, fleetTargetHostile, friendlyPort, atWar, allied, canEnter, neighbors, orderCost, committed, applyOrder } from '../sim/orders.js';
 import { isZone, pointOf, zonesOf, fleetNeighbors, fleetLiftPersonnel, usedLiftPersonnel, placeName } from '../sim/sea.js';
 import { transformOptions, currentNode, pathPosition } from '../sim/transform.js';
@@ -235,7 +238,7 @@ export class GameUI {
     const cap = this.player().capitalId; if (cap) this.map.flyTo(cap, 5);
     this.advisor=storyFor(this.st)?new IslesGuide(this):new NationalAdvisor(this);
   }
-  destroy() { this.advisor?.destroy(); this.fit?.destroy(); this._hudObserver?.disconnect(); window.removeEventListener('resize', this._placeHud); if (window.__ui === this) delete window.__ui; if (window.__mapView === this.map) delete window.__mapView; document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); stopShots(); this.map?.destroy(); this.root.innerHTML = ''; }
+  destroy() { this.stopResume(); this.advisor?.destroy(); this.fit?.destroy(); this._hudObserver?.disconnect(); window.removeEventListener('resize', this._placeHud); if (window.__ui === this) delete window.__ui; if (window.__mapView === this.map) delete window.__mapView; document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); stopShots(); this.map?.destroy(); this.root.innerHTML = ''; }
   /** Build 4.1: Android hardware Back button & Escape handler inside active campaign. */
   handleBack() {
     const modals = this.root.querySelectorAll('.modal');
@@ -403,6 +406,10 @@ export class GameUI {
     const st = this.st, pid = this.s.playerId, r = st.resources[pid];
     const y = realmYield(st, pid), pace = civPace(st, this.s.playerId);
     const d = { food: (y.food - y.foodUse - y.upkeepFood) * pace, wood: y.wood * pace, stone: y.stone * pace, gold: (y.gold - y.upkeepGold) * pace, influence: y.influence * pace, manpower: y.manpower * pace };
+    // what the store really gains: food that does not fit the granaries spoils, and influence stops at its limit
+    const foodCap = nationalFoodCap(st, pid, y.pop), foodNet = d.food; this.foodFull = r.food + d.food > foodCap; d.food = storedFood(r.food + d.food, foodCap) - r.food;
+    d.manpower = Math.max(0, Math.min(manpowerCap(st, pid, y), r.manpower + d.manpower) - r.manpower);
+    d.influence = Math.min(influenceCap(st, pid), r.influence + d.influence) - r.influence;
     this.root.dataset.era = this.player().eraId;
     if(this.phase101NavEra!==this.player().eraId){this.phase101NavEra=this.player().eraId;this.$('nav').querySelectorAll('[data-nav]').forEach(b=>{const icon=b.querySelector('.ic'),src=bottomNavEmblem(b.dataset.nav,this.phase101NavEra);if(icon&&!src&&b.dataset.nav==='economy')icon.innerHTML=engraved('coins',this.phase101NavEra);if(icon&&src){const img=document.createElement('img');img.className='phase104-nav-emblem';img.alt='';img.src=src;icon.replaceChildren(img);}});}
     this.renderPhase102Header();
@@ -413,7 +420,7 @@ export class GameUI {
     // the header follows the age: the newest resource the nation actually holds, until the player picks one
     if(!this.resourceChoice.picked)this.resourceChoice.advanced=[...advanced].reverse().find(k=>(r[k]??0)>=1||(si.income?.[k]??0)>0)||advanced.at(-1);
     const resourceMark=(k,fallback)=>{const src=phase102Resource(k);return src?'<img src="'+src+'" alt="" style="width:1.35em;height:1.35em;object-fit:contain;vertical-align:middle">':fallback;};
-    const perTurn=(k)=>d[k]??((si.income?.[k]||0)-(si.burn?.[k]||0));const chip=(k)=>'<button class="chip phase7-res-chip" data-help="'+k+'" title="'+esc(RESOURCE_LABELS[k]||STRATEGIC.find(x=>x.id===k)?.name||k)+'">'+'<span class="phase101-res-mark">'+resourceMark(k,ICON[k]||STRATEGIC.find(x=>x.id===k)?.icon||'◆')+'</span><b>'+fmt(r[k]??0)+(k==='manpower'?'k':'')+'</b><small><i class="res-name">'+esc(RESOURCE_LABELS[k]||STRATEGIC.find(x=>x.id===k)?.name||k)+'</i> '+change(perTurn(k),fmt(Math.abs(perTurn(k)))+(k==='manpower'?'k':''),false)+'</small></button>';
+    const perTurn=(k)=>d[k]??((si.income?.[k]||0)-(si.burn?.[k]||0));const chip=(k)=>'<button class="chip phase7-res-chip'+(k==='food'&&this.foodFull?' res-full':'')+'" data-help="'+k+'" title="'+esc((RESOURCE_LABELS[k]||STRATEGIC.find(x=>x.id===k)?.name||k)+(k==='food'&&this.foodFull?': granaries full ('+fmt(foodCap)+'). You grow '+(foodNet>=0?'+':'')+fmt(foodNet)+' a turn, but the surplus spoils. Build granaries or raise more people.':': net change each turn, after upkeep'))+'">'+'<span class="phase101-res-mark">'+resourceMark(k,ICON[k]||STRATEGIC.find(x=>x.id===k)?.icon||'◆')+'</span><b>'+fmt(r[k]??0)+(k==='manpower'?'k':'')+'</b><small><i class="res-name">'+esc(RESOURCE_LABELS[k]||STRATEGIC.find(x=>x.id===k)?.name||k)+'</i> '+change(perTurn(k),fmt(Math.abs(perTurn(k)))+(k==='manpower'?'k':''),false)+'</small></button>';
     const group=(name,keys)=>{let k=this.resourceChoice[name];if(!keys.includes(k))k=keys[0];this.resourceChoice[name]=k;if(!k)return '';return '<div class="phase7-res-group">'+chip(k)+'<button class="phase7-res-open" data-res-group="'+name+'" aria-label="Choose '+name+' resource" aria-expanded="'+(this.resourceOpen===name)+'">▾</button>'+(this.resourceOpen===name?'<div class="phase7-res-menu">'+keys.map(x=>'<button data-res-pick="'+x+'" data-group="'+name+'">'+resourceMark(x,ICON[x]||STRATEGIC.find(t=>t.id===x)?.icon||'◆')+' '+esc(RESOURCE_LABELS[x]||STRATEGIC.find(t=>t.id===x)?.name||x)+' '+fmt(r[x]??0)+' '+change(perTurn(x),fmt(Math.abs(perTurn(x))),false)+'</button>').join('')+'</div>':'')+'</div>';};
     this.$('res').innerHTML=chip('gold')+group('common',['food','wood','stone'])+group('advanced',advanced)+chip('manpower')+chip('influence');
     const era = ERA_BY_ID[st.calendar.eraId];
@@ -430,7 +437,7 @@ export class GameUI {
   }
   setPlay(speed) {
     if (this.st?.campaignRetired && speed) speed = 0;
-    this.playing = speed; clearTimeout(this.timer);
+    this.playing = speed; clearTimeout(this.timer); if (!this._keepResume) this.stopResume();
     this.$('t-pause').setAttribute('aria-pressed', String(!speed));
     this.$('t-play').setAttribute('aria-pressed', 'false');
     this.$('t-fast').setAttribute('aria-pressed', String(speed === 1));
@@ -438,6 +445,19 @@ export class GameUI {
     this.$('t-play').setAttribute('aria-busy', String(!!this.busy));
     if (speed) this.schedule();
   }
+  /** Fast advance stops for something that needs a look, then goes on by itself once that has been answered. */
+  pauseFor(speed) {
+    this._keepResume = true; this.setPlay(0); this._keepResume = false; this.stopResume(); if (!speed) return; let clear = 0;
+    this._resume = setInterval(() => {
+      if (this.busy) return;
+      if (document.querySelector('#game .modal,#game .cinematic,#game .chooser')) { clear = 0; return; }
+      if (this.panel || this.targeting || this.mapCommand) { this.stopResume(); return; } // the player has taken over
+      if (++clear < 3) return; this.stopResume();
+      if (this.st.victoryRecord && !this.st.victoryClaimed || this.st.campaignRetired || ['defeat', 'extinction'].includes(this.st.victoryStatus?.outcome)) return;
+      this.setPlay(speed);
+    }, 400);
+  }
+  stopResume() { clearInterval(this._resume); this._resume = null; }
   schedule() { clearTimeout(this.timer); if (this.st?.campaignRetired) { this.setPlay(0); return; } if (!this.playing) return; this.timer = setTimeout(async () => { if (!this.playing) return; if (!this.targeting && !document.querySelector('#game .modal')) { const pid = this.s.playerId; const manualBattle = Object.values(this.st?.activeEngagements || {}).some(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].some(id => this.st.armies?.[id]?.owner === pid && engagementControlOf(this.st,this.st.armies[id]) === 'command')); if (manualBattle) { this.setPlay(0); this.reviewThenEnd(); } else await this.endTurn(true); } this.schedule(); }, [0, 2500, 1000][this.playing]); }
   nearestManualEngagement() {
     const pid = this.s.playerId, cam = this.map?.cam || { x: 0, y: 0 };
@@ -489,11 +509,22 @@ export class GameUI {
       military: armies.some(a=>(a.morale??70)<25||armyHealthPct(a)<35||knownFoes.some(f=>f.territoryId===a.territoryId)) || !!this.nearestManualEngagement(),
       cities: cities.some(c=>c.siege&&c.siege.by!==pid)
     };
+    // say in words what each light means, and what to do about it
+    const some=(n,one,many)=>n+' '+(n===1?one:many),yNow=realmYield(st,pid),stab=nationStability(st,pid),besiegedHere=cities.filter(c=>c.siege&&c.siege.by!==pid),idleCities=cities.filter(c=>!(st.production[c.territoryId]?.queue?.length)).length,weak=armies.filter(a=>armyHealthPct(a)<70).length,cut=armies.filter(a=>!isArmyInSupply(st,a)).length,low=armies.filter(a=>(a.morale??70)<45).length;
+    const lacking=Object.entries(civ.shortages||{}).filter(([,v])=>v).map(([k])=>STRATEGIC.find(x=>x.id===k)?.name.toLowerCase()||k);
+    const reason={
+      realm:Object.values(st.territories).some(t=>t.owner===pid&&t.revolt)?'A province is in revolt':stab<40?'Stability is low: '+Math.round(stab):availableLaw?'A new law can be passed':availableDecision?'A decree can be given':'All calm',
+      economy:yNow.gold<yNow.upkeepGold?'You spend more gold than you earn':yNow.food<yNow.foodUse+yNow.upkeepFood?'You eat more food than you grow':lacking.length?'Short of '+lacking.slice(0,2).join(' and '):'Income covers the costs',
+      military:emergency.military?'A battle needs your orders':low?some(low,'army','armies')+' with low morale':weak?some(weak,'army has','armies have')+' heavy losses':cut?some(cut,'army is','armies are')+' cut off from supply':'Troops can be modernised',
+      cities:besiegedHere.length?besiegedHere[0].name+' is under siege':cities.some(c=>c.damage>0)?'A city needs repairs':idleCities?some(idleCities,'city builds','cities build')+' nothing':'Every city is busy',
+      research:'Choose what to study next',diplomacy:some(civ.offers?.length||0,'offer waits','offers wait')+' for an answer'
+    };
+    const quiet={realm:'All calm',economy:'Income covers the costs',military:'The army is ready',cities:'Every city is busy',research:'Research is under way',diplomacy:'No offers waiting'};
     const levels=statuses.map(([key,label,needs])=>[key,label,emergency[key]?2:needs?1:0]);
     const urgency=Math.max(0,...levels.map(x=>x[2])),button=this.$('hq-toggle'), labels=['Ready','Needs attention','Emergency'];
     this.hqUrgency=urgency; button.classList.toggle('attention',urgency===1);button.classList.toggle('emergency',urgency===2);
     button.setAttribute('aria-label','Notification HQ: '+labels[urgency]);button.title='Notification HQ: '+labels[urgency];
-    this.$('hq-list').dataset.era=civ.eraId;this.$('hq-list').innerHTML='<header class="phase102-hq-head"><img src="'+phase102Banner('notification',civ.eraId)+'" alt=""><b>Nation briefing</b><small>'+esc(labels[urgency])+'</small></header>'+levels.map(([key,label,level])=>'<button data-hq="'+key+'"><span class="hq-light'+(level===2?' emergency':level===1?' attention':'')+'" aria-label="'+labels[level]+'"></span>'+(key==='economy'?ECONOMY_MARK:'<img class="phase102-mini-emblem" src="'+phase102Emblem(key,civ.eraId)+'" alt="">')+label+'</button>').join('');
+    this.$('hq-list').dataset.era=civ.eraId;this.$('hq-list').innerHTML='<header class="phase102-hq-head"><img src="'+phase102Banner('notification',civ.eraId)+'" alt=""><b>Nation briefing</b><small>'+esc(labels[urgency])+'</small></header>'+levels.map(([key,label,level])=>'<button data-hq="'+key+'"><span class="hq-light'+(level===2?' emergency':level===1?' attention':'')+'" aria-label="'+labels[level]+'"></span>'+(key==='economy'?ECONOMY_MARK:'<img class="phase102-mini-emblem" src="'+phase102Emblem(key,civ.eraId)+'" alt="">')+'<span class="hq-why"><b>'+label+'</b><small>'+esc(level?reason[key]:quiet[key])+'</small></span></button>').join('');
   }
   turnReview() {
     const st = this.st, pid = this.s.playerId, crit = [], info = [];
@@ -517,7 +548,7 @@ export class GameUI {
     return { crit, info };
   }
   reviewThenEnd() {
-    if (this.busy) return;
+    if (this.busy) { this.playAgain = true; return; } // a tap while the turn is still being worked out is kept, not lost
     let r; try { r = this.turnReview(); } catch (e) { r = { crit: [], info: [] }; }
     if (!r.crit.length || (this.prefs.turnWarnings === false && !r.crit.some(x => x.kind === 'combat'))) return this.endTurn();
     const li = (x) => `<li>${esc(x.text)}</li>`;
@@ -546,6 +577,7 @@ export class GameUI {
     const newWar=Object.entries(this.st.diplomacy||{}).some(([k,v])=>k.split('|').includes(pid)&&v.status==='war'&&!warsBefore.has(k));
     if(auto&&newWar){this.setPlay(0);auto=false;}
     try { await this.afterTurn(r, auto); } catch (err) { console.error('Post-turn presentation failed', err); }
+    if (this.playAgain) { this.playAgain = false; if (!this.playing && !document.querySelector('#game .modal')) this.reviewThenEnd(); }
   }
   /** Everything shown after a turn resolves, one step at a time: turn report → new age → wonder → victory → battles → event. */
   async afterTurn(r, auto) {
@@ -572,7 +604,7 @@ export class GameUI {
       return !!report && this.canViewBattleReport(report);
     });
     const urgentNews=(this.st.newsLog||[]).some(n=>n.turn===this.st.turn&&(n.civIds||[]).includes(pid)&&URGENT_NEWS.test([n.kind,n.type,n.title,n.text].join(' ')));
-    if(auto&&(newAge||pendEv||doneW||pendBats.length||urgentNews||this.hqUrgency===2||this.player().offers?.length||this.st.victoryRecord||urgentAutomationRequests(this.st,pid).length)){this.setPlay(0);auto=false;}
+    if(auto&&(newAge||pendEv||doneW||pendBats.length||urgentNews||this.hqUrgency===2||this.player().offers?.length||this.st.victoryRecord||urgentAutomationRequests(this.st,pid).length)){if(this.hqUrgency===2)this.setPlay(0);else this.pauseFor(this.playing);auto=false;}
     // Trimmed, inaccessible, and auto-play reports are cleared so the notification queue stays bounded.
     const clearIds = auto ? allPending : allPending.filter(id => !pendBats.includes(id));
     if (clearIds.length) this.s.commitImmediate(d => { d.pendingBattleReports = (d.pendingBattleReports || []).filter(x => !clearIds.includes(x)); });
@@ -825,9 +857,11 @@ export class GameUI {
       this.showBanner(`${FLEET_STANCE[stance].toUpperCase()}: TAP A HIGHLIGHTED SEA OR PORT`, () => this.cancelTargeting());
       return;
     }
+    // Attack and Raid also offer land of nations we are at peace with: choosing it opens the declaration of war
+    const peaceful = new Set(), couldFight = new Map(), mayFight = o => { if (!couldFight.has(o)) couldFight.set(o, warOpen(this, o) === true); return couldFight.get(o); };
     // BFS reachable within 40 steps
     const prev = new Map([[a.territoryId, null]]); const q = [a.territoryId];
-    while (q.length && prev.size < 500) { const x = q.shift(); for (const n of neighbors(st, pid, x)) { if (prev.has(n) || !canEnter(st, pid, n)) continue; prev.set(n, x); const owner = st.territories[n].owner; if (!(owner && atWar(st, pid, owner))) q.push(n); } }
+    while (q.length && prev.size < 500) { const x = q.shift(); for (const n of neighbors(st, pid, x)) { if (prev.has(n)) continue; if (!canEnter(st, pid, n)) { if ((stance === 'attack' || stance === 'raid') && this.map.isVisible(n) && mayFight(st.territories[n].owner)) peaceful.add(n); continue; } prev.set(n, x); const owner = st.territories[n].owner; if (!(owner && atWar(st, pid, owner))) q.push(n); } }
     for (const id of prev.keys()) {
       if (id === a.territoryId && stance !== 'defend') continue;
       const owner = st.territories[id].owner;
@@ -837,11 +871,12 @@ export class GameUI {
       else if (stance === 'defend') { if (!enemy) valid.add(id); }
       else valid.add(id);
     }
-    if (!valid.size) { this.toast(stance === 'attack' || stance === 'raid' ? 'No enemy within reach. Declare war in Diplomacy first.' : 'Nowhere to go.', true); return; }
-    this.targeting = { armyId, stance, fate, valid };
+    const atWarHere = valid.size > 0; if (!atWarHere) for (const n of peaceful) valid.add(n);
+    if (!valid.size) { this.toast(stance === 'attack' || stance === 'raid' ? 'No foreign land within reach that you could attack. March closer first.' : 'Nowhere to go.', true); return; }
+    this.targeting = { armyId, stance, fate, valid, declares: !atWarHere && peaceful.size > 0 };
     this.map.highlight = valid; this.map.dimOthers = false; this.map.dirty = true;
     this.closeSheet(true);
-    this.showBanner(`${STANCE[stance].toUpperCase()}: TAP A HIGHLIGHTED TERRITORY`, () => this.cancelTargeting());
+    this.showBanner(this.targeting.declares ? 'YOU ARE AT PEACE: TAP A LAND TO DECLARE WAR ON ITS OWNER' : `${STANCE[stance].toUpperCase()}: TAP A HIGHLIGHTED TERRITORY`, () => this.cancelTargeting());
   }
   /** Bombard from the map: guns, warships, aircraft and missiles share one way of aiming. The range is laid over the map
    *  see-through, enemy land in it is red; the first tap shows what a strike would do, FIRE (or a second tap) sends it. */
@@ -914,6 +949,7 @@ export class GameUI {
     const t = this.targeting; this.cancelTargeting();
     if (t.guard) { this.giveGroupMission(t.guard, 'guard', tid); return; }
     if (t.front) { setObjective(this, t.front, tid); return; }
+    { const foe = this.st.territories[tid]?.owner; if (t.declares && foe && !atWar(this.st, this.s.playerId, foe)) { openWarDeclaration(this, foe, () => { this.targeting = { ...t, declares: false }; this.issueMove(tid); }); return; } }
     // an army told to march on its own leaves its front first
     const left = leaveFront(this, t.armyId, false);
     const path = t.fleet ? findFleetPath(this.st, this.s.playerId, this.st.armies[t.armyId].territoryId, tid) : findPath(this.st, this.s.playerId, this.st.armies[t.armyId].territoryId, tid, t.stance);
@@ -946,7 +982,7 @@ export class GameUI {
     const draw=this.map.draw.bind(this.map);
     this.map.draw=(...args)=>{const out=draw(...args);this.positionMapCommand();return out;};
   }
-  mapCommandIcon(action) {
+  mapCommandIcon(action) { // only the officer and governor slots of the bar still use the emblems of the age; the action buttons never do
     if(action.startsWith?.('fly:'))action=action.slice(4);
     return emblem(action,this.player().eraId).replace('class="em em-art"','class="em em-art mc-art"');
   }
@@ -966,8 +1002,8 @@ export class GameUI {
     this.mcOverlay.hidden=false;this.mcOverlay.dataset.era=civ.eraId;
     const war=Object.keys(st.civilizations).some(id=>id!==pid&&atWar(st,pid,id));
     const air=army&&isAirGroup(army),fleet=army&&isFleet(army);
-    let actions=army?(air?[['rebase','Rebase',!Object.values(st.cities||{}).some(c=>c.territoryId!==army.territoryId&&canRebaseAirGroup(st,army,c.territoryId))],...missionsFor(st,pid,isDroneGroup(army)?'drones':'air',army.units).map(m=>['fly:'+m.id,({superiority:isDroneGroup(army)?'Guard the skies':'Win the sky',guard:'Guard a place',cas:'Support troops',bombing:'Bomb cities',scout:'Scout'})[m.id]]),...(wingsOf(st,pid,{kind:'army',id:army.id}).length?[['airstrike','Air strike',!strikeReach(st,pid,{kind:'air',id:army.id}).ok]]:[]),['manage','Manage']]:fleet?[['move','Sail'],['blockade','Blockade',!war],...(knows(st,pid,BOMBARD_TECH)&&armyArtilleryPower(army)>0?[['bombard','Bombard',!barrageTargets(st,army).ok]]:[]),...(dronesOf(st,pid).length&&carriesDrones(army)?[['drones','Drones']]:[]),...(wingsOf(st,pid,{kind:'army',id:army.id}).length?[['airstrike','Air strike',!strikeReach(st,pid,{kind:'air',id:army.id}).ok]]:[]),...(army.order?[['hold','Hold position']]:[]),['manage','Manage']]:[['move','Move'],['attack','Attack',!war],['defend','Defend'],['raid','Raid',!war],...(frontPowers(st,pid).any?[['front',frontPowers(st,pid).fronts?'Front':'Trenches']]:[]),...(knows(st,pid,BOMBARD_TECH)&&armyArtilleryPower(army)>0?[['bombard','Bombard',!barrageTargets(st,army).ok]]:[]),...(dronesOf(st,pid).length&&carriesDrones(army)?[['drones','Drones']]:[]),['manage','Manage']]):[['build','Build',city.ruins],['recruit','Recruit',city.ruins||!!city.siege],...(nextCityLevel(st,ctx.id)?[['expand','Expand',this.probe({type:'upgrade_city',territoryId:ctx.id})!==true]]:[]),...(wingsOf(st,pid,{kind:'city',id:ctx.id}).length?[['airstrike','Air strike',!strikeReach(st,pid,{kind:'air',id:ctx.id,city:true}).ok]]:[]),...(st.territories[ctx.id]?.fieldWorks?.missile_site&&missilesOf(st,pid).length?[['missile','Missiles']]:[]),['govern','Govern'],['manage','Manage']];
-    this.mcArch.innerHTML=actions.map(([key,label,disabled],i)=>'<button data-mc="'+key+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" '+(disabled?'disabled':'')+'>'+this.mapCommandIcon(key)+'<small>'+esc(label)+'</small></button>').join('');
+    let actions=army?(air?[['rebase','Rebase',!Object.values(st.cities||{}).some(c=>c.territoryId!==army.territoryId&&canRebaseAirGroup(st,army,c.territoryId))],...missionsFor(st,pid,isDroneGroup(army)?'drones':'air',army.units).map(m=>['fly:'+m.id,({superiority:isDroneGroup(army)?'Guard the skies':'Win the sky',guard:'Guard a place',cas:'Support troops',bombing:'Bomb cities',scout:'Scout'})[m.id]]),...(wingsOf(st,pid,{kind:'army',id:army.id}).length?[['airstrike','Air strike',!strikeReach(st,pid,{kind:'air',id:army.id}).ok]]:[]),['manage','Manage']]:fleet?[['move','Sail'],['blockade','Blockade'],...(knows(st,pid,BOMBARD_TECH)&&armyArtilleryPower(army)>0?[['bombard','Bombard',!barrageTargets(st,army).ok]]:[]),...(dronesOf(st,pid).length&&carriesDrones(army)?[['drones','Drones']]:[]),...(wingsOf(st,pid,{kind:'army',id:army.id}).length?[['airstrike','Air strike',!strikeReach(st,pid,{kind:'air',id:army.id}).ok]]:[]),...(army.order?[['hold','Hold position']]:[]),['manage','Manage']]:[['move','Move'],['attack','Attack'],['defend','Defend'],['raid','Raid'],...(frontPowers(st,pid).any?[['front',frontPowers(st,pid).fronts?'Front':'Trenches']]:[]),...(knows(st,pid,BOMBARD_TECH)&&armyArtilleryPower(army)>0?[['bombard','Bombard',!barrageTargets(st,army).ok]]:[]),...(dronesOf(st,pid).length&&carriesDrones(army)?[['drones','Drones']]:[]),['manage','Manage']]):[['build','Build',city.ruins],['recruit','Recruit',city.ruins||!!city.siege],...(nextCityLevel(st,ctx.id)?[['expand','Expand',this.probe({type:'upgrade_city',territoryId:ctx.id})!==true]]:[]),...(wingsOf(st,pid,{kind:'city',id:ctx.id}).length?[['airstrike','Air strike',!strikeReach(st,pid,{kind:'air',id:ctx.id,city:true}).ok]]:[]),...(st.territories[ctx.id]?.fieldWorks?.missile_site&&missilesOf(st,pid).length?[['missile','Missiles']]:[]),['govern','Govern'],['manage','Manage']];
+    this.mcArch.innerHTML=actions.map(([key,label,disabled])=>mapActionButton(key,label,disabled,esc,disabled&&!war&&['blockade','bombard','airstrike'].includes(key)?'Declare war first':'')).join('');
     const roman=n=>{let v=n,out='';for(const [k,l] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(v>=k){out+=l;v-=k;}return out;};
     const slot=(image,label,action,id,rank='')=>'<button class="mc-slot" data-mc="'+action+'" data-id="'+esc(id||'')+'" title="'+esc(label)+'" aria-label="'+esc(label)+'"><img class="mc-image" src="'+esc(image)+'" alt=""><span class="mc-caption">'+esc(label)+'</span>'+rank+'</button>';
     const empty='<span class="mc-slot mc-empty" aria-hidden="true"></span>';
@@ -1009,9 +1045,9 @@ export class GameUI {
     const x=originX+(p.x-m.ox-originX)*k+host.left-root.left,y=originY+v*Math.cos(angle)*k+host.top-root.top;
     const hud=this.root.querySelector('.hud-top')?.getBoundingClientRect(),top=Math.max(0,(hud?.bottom||root.top)-root.top),bottom=this.mcBar.getBoundingClientRect().top-root.top;
     if(x<0||x>root.width||y<top||y>bottom){this.mcArch.hidden=true;return;}
-    this.mcArch.hidden=false;const buttons=[...this.mcArch.children],many=buttons.length>5,radius=many?Math.min(136,Math.max(96,root.width*.32)):Math.min(111,Math.max(74,root.width*.25)),tall=many?Math.min(radius*.92,Math.max(80,bottom-top-54)):radius*.72,cx=Math.min(root.width-radius-25,Math.max(radius+25,x)),flip=y-top<tall&&bottom-y>tall,cy=flip?Math.min(bottom-tall-28,y+10):Math.max(top+tall+23,Math.min(bottom-28,y-10));
+    this.mcArch.hidden=false;const buttons=[...this.mcArch.children],many=buttons.length>4,radius=many?Math.min(150,Math.max(112,root.width*.36)):Math.min(111,Math.max(74,root.width*.25)),tall=many?Math.min(radius*.92,Math.max(80,bottom-top-(buttons.length>5?92:70))):radius*.72,cx=Math.min(root.width-radius-25,Math.max(radius+25,x)),flip=y-top<tall&&bottom-y>tall,cy=flip?Math.min(bottom-tall-28,y+10):Math.max(top+tall+(buttons.length>5?43:23),Math.min(bottom-46,y-10));
     this.mcArch.style.left=cx+'px';this.mcArch.style.top=cy+'px';
-    buttons.forEach((b,i)=>{const half=many?1.5:1.14,a=buttons.length===1?0:-half+2*half*i/(buttons.length-1);b.style.left=Math.sin(a)*radius+'px';b.style.top=(flip?1:-1)*Math.cos(a)*tall+'px';});
+    buttons.forEach((b,i)=>{const half=many?1.5:1.14,a=buttons.length===1?0:-half+2*half*i/(buttons.length-1);b.style.left=Math.sin(a)*radius+'px';b.style.top=(flip?1:-1)*Math.cos(a)*tall+'px';b.classList.toggle('ma-up',buttons.length>5&&!flip&&i>0&&i<buttons.length-1);});
   }
   mapCommandAction(action,id){
     const ctx=this.mapCommand;if(!ctx)return;
@@ -1042,6 +1078,7 @@ export class GameUI {
       this.clearMapCommand();this.chooserList('Rebase air group',bases.map(c=>[c.territoryId,c.name]),tid=>this.order({type:'army_move',armyId:a.id,targetId:tid,stance:'move'}),true);return;
     }
     if(action.startsWith('fly:')){this.giveGroupMission(a.id,action.slice(4));return;}
+    if(action==='blockade'&&!Object.keys(this.st.civilizations).some(id=>id!==this.s.playerId&&atWar(this.st,this.s.playerId,id))){this.toast('You are at peace. Choose whom to fight first.');chooseWarTarget(this);return;}
     this.startTargeting(a.id,action==='blockade'?'attack':action,this.fate||'occupy');
   }
 
@@ -1182,7 +1219,7 @@ export class GameUI {
       ${city && t.owner ? `<dt>CITY</dt><dd>${esc(city.name)} · ${city.ruins ? 'ruins' : cityLevelInfo(city.level).name}${city.walls ? ` · walls ${city.walls}` : ''}${city.siege ? ' · <span class="why">BESIEGED</span>' : ''}</dd>` : ''}
       ${t.governorId ? `<dt>GOVERNOR</dt><dd>${esc(st.greatPeople[t.governorId]?.name)}</dd>` : ''}
       ${t.roads >= 2 ? '<dt>RAILWAY</dt><dd>Armies ride five territories a turn</dd>' : t.roads > 0 ? `<dt>ROAD</dt><dd>${knows(st, pid, 'engineering') ? 'Paved road' : 'Road'} · armies march faster</dd>` : ''}
-      ${t.blockadedBy ? `<dt>BLOCKADE</dt><dd><span class="why">${esc(st.civilizations[t.blockadedBy]?.displayName)} galleys lie offshore</span></dd>` : ''}</dl>`;
+      ${t.blockadedBy ? `<dt>BLOCKADE</dt><dd><span class="why">${esc(st.civilizations[t.blockadedBy]?.displayName)} ships lie offshore</span></dd>` : ''}</dl>`;
     if (city?.siege && t.owner) h += siegeBox(st, city, t);
     h += canalPanelHtml(st, pid, tid, this.optionCtx());
     if (mine) {
@@ -1214,7 +1251,7 @@ export class GameUI {
         h += `<div class="sec">ORBITAL OPERATIONS ${optionHelp('Orbital operations', 'Attacks on this land from space.', { steps: ['Be at war with the owner.', 'Pick a strike you can pay for.', 'It hits at once.'], tip: 'You need Orbital Mechanics. Some strikes also need ships in orbit.' })}</div>${opsHtml}`;
       }
       h += provinceSaleHtml(st, pid, tid, this.optionCtx());
-      h += `<div class="acts"><button class="act" data-a="nation" data-c="${owner.id}">${esc(owner.displayName.toUpperCase())}</button></div><p class="note">Relations: ${rel?.status === 'war' ? '<span class="pill war">WAR</span>' : rel?.status === 'alliance' ? '<span class="pill ally">ALLIED</span>' : 'peace'} · opinion ${Math.round(rel?.opinion ?? 0)}</p>`;
+      h += `<div class="acts"><button class="act" data-a="nation" data-c="${owner.id}">${esc(owner.displayName.toUpperCase())}</button>${warOpen(this, owner.id) === true ? warButton(owner.id) : ''}</div><p class="note">Relations: ${rel?.status === 'war' ? '<span class="pill war">WAR</span>' : rel?.status === 'alliance' ? '<span class="pill ally">ALLIED</span>' : 'peace'} · opinion ${Math.round(rel?.opinion ?? 0)}</p>`;
     }
     return [city && t.owner ? city.name : mt.name, h];
   }
@@ -1595,7 +1632,7 @@ export class GameUI {
         <h2>PEACE CONFERENCE</h2>
         <div class="yr">${esc(this.player().displayName)} &amp; ${esc(tCiv.displayName)}</div>
         <div class="peace-bar">
-          <span>${offering ? `THEY WANT ABOUT: <b>${Math.ceil(peaceBudget(st, targetId, pid) * 0.5)} pts</b>` : `WAR SCORE LEVERAGE: <b>${ev.budget} pts</b>`}</span>
+          <span>${offering ? `THEY WANT ABOUT: <b>${Math.ceil(peaceBudget(st, targetId, pid) * YIELD_SHARE)} pts</b>` : `WAR SCORE LEVERAGE: <b>${ev.budget} pts</b>`}</span>
           <span>${offering ? 'YOUR OFFER' : 'DEMANDS'}: <b>${ev.totalCost} pts</b></span>
           <span class="${ev.willAccept ? 'good' : 'bad'}"><b>${ev.willAccept ? 'WILL ACCEPT ✓' : offering ? 'NOT ENOUGH ✗' : ev.totalCost ? 'TOO DEMANDING ✗' : 'THEY REFUSE ✗'}</b></span>
         </div>
@@ -1607,7 +1644,7 @@ export class GameUI {
         </div>
         <div class="sec">${offering ? 'GIVE UP PROVINCES' : 'ANNEX PROVINCES'} (${lands.length} available)</div>
         <div class="peace-lands">
-          ${lands.slice(0, 20).map(l => `<label class="pc-row"><input type="checkbox" data-anx="${l.id}" ${deal.annex.includes(l.id) ? 'checked' : ''}><span><b>${esc(l.name)}</b>${l.isCapital ? ' ★ Capital' : l.border ? ' · Border' : ''} · Pop ${l.pop}k · <b>${l.cost} pts</b></span></label>`).join('') || `<p class="note">${offering ? 'You have no province to give up.' : 'No territories available to annex.'}</p>`}
+          ${lands.map(l => `<label class="pc-row"><input type="checkbox" data-anx="${l.id}" ${deal.annex.includes(l.id) ? 'checked' : ''}><span><b>${esc(l.name)}</b>${l.isCapital ? ' ★ Capital' : l.border ? ' · Border' : ''} · Pop ${l.pop}k · <b>${l.cost} pts</b></span></label>`).join('') || `<p class="note">${offering ? 'You have no province to give up.' : 'No territories available to annex.'}</p>`}
         </div>
         <div class="acts" style="justify-content:center;margin-top:10px">
           <button class="act" data-pact="cancel">CANCEL</button>
@@ -2605,8 +2642,7 @@ export class GameUI {
     const probe = (action, extra = {}) => validateOrder({ type: 'diplomacy', action, targetCivId: cid, civId: pid, orderId: 'probe', expectedTurn: st.turn, ...extra }, st, this.s.pending);
     const btn = (action, label, cls = '', extra = {}) => { const v = probe(action, extra); return `<button class="act ${cls}" data-a="order" data-o='${JSON.stringify({ type: 'diplomacy', action, targetCivId: cid, ...extra })}' ${v !== true ? `disabled title="${esc(v)}"` : ''}>${label}</button>`; };
     const view = diplomaticView(st, pid, cid), theirView = diplomaticView(st, cid, pid);
-    const warGoals = availableWarGoals(st, pid, cid);
-    const warGoalButtons = `<details class="tactic-group"><summary>${dipIcon('war')} DECLARE WAR</summary><div class="acts">${warGoals.map(goal => `${btn('declare_war', goal.name.toUpperCase() + ' ✶' + orderCost(st,{type:'diplomacy',action:'declare_war',civId:pid,targetCivId:cid,warGoal:goal.id}).influence, 'sm danger', { warGoal: goal.id, goalTarget: goal.territoryId || null })}${optionHelp(goal.name, goal.text)}`).join('')}</div></details>`;
+    const canWar = warOpen(this, cid), warGoalButtons = canWar === true ? warButton(cid) : `<button class="act danger" disabled>DECLARE WAR</button><p class="note">${esc(canWar)}.</p>`;
     const pend = this.pendingFor(o => o.type === 'diplomacy' && o.targetCivId === cid);
     const h = `<div class="nation-dossier phase104-dossier">${flagSvg(c, 'lg')}${st.greatPeople?.[c.leaderGpId]?`<img class="phase104-leader" src="${portraitArt(st.greatPeople[c.leaderGpId],c)}" alt="">`:''}<div class="nd-info"><b>${esc(c.displayName.toUpperCase())}</b><span>${esc(st.greatPeople?.[c.leaderGpId]?.name||'')} · ${ERA_BY_ID[c.eraId].name} · ${GOVERNMENT_BY_ID[c.government].name} · ${esc(CULTURE_BY_ID[c.cultureId]?.name ?? 'Independent')}</span><b class="${theirView.opinion>0?'p7-up':theirView.opinion<0?'p7-down':''}">${theirView.opinion>0?'+':''}${theirView.opinion} · ${r.status==='war'?'At war':r.status==='alliance'?'Allied':theirView.opinion>=35?'Friendly':theirView.opinion<=-20?'Hostile':'Neutral'}</b></div></div><div class="acts"><button class="act" data-a="back-dip">‹ NATIONS</button><button class="act" data-a="goto" data-t="${c.capitalId}">VIEW ON MAP</button></div>
       <dl class="kv"><dt>STATUS</dt><dd>${r.status === 'war' ? `<span class="pill war">${dipIcon('war')} AT WAR</span>` : r.status === 'alliance' ? `<span class="pill ally">${dipIcon('alliance')} ALLIED</span>` : `${dipIcon('peace')} Peace`}${r.truceUntil > st.turn ? ` · truce until turn ${r.truceUntil}` : ''}${r.trade ? ` · ${dipIcon('trade')} trade agreement` : ''}${r.mapExchange ? ` · ${dipIcon('maps')} maps exchanged (turn ${r.mapExchangeTurn ?? '?'})` : ''}${r.intelligenceSharing ? ` · ${dipIcon('intel')} intelligence sharing` : ''}${r.marriage ? ` · ${dipIcon('marriage')} royal marriage` : ''}${r.overlord === pid ? ' · <b>your vassal</b>' : r.overlord === cid ? ' · <b>your overlord</b>' : ''}</dd>${c.faith ? `<dt>FAITH</dt><dd>${esc(FAITH_BY_ID[c.faith].name)}${this.player().faith ? (c.faith === this.player().faith ? ' · shares your faith' : ' · another faith') : ''}</dd>` : ''}${c.ideology ? `<dt>IDEOLOGY</dt><dd>${esc(IDEOLOGY_BY_ID[c.ideology].name)}${c.nuclear ? ' · ☢ nuclear power' : ''}</dd>` : c.nuclear ? '<dt>DETERRENT</dt><dd>☢ nuclear power</dd>' : ''}<dt>YOUR VIEW OF THEM</dt><dd>${view.opinion}</dd><dt>THEIR VIEW OF YOU</dt><dd>${theirView.opinion}</dd>${theirView.reasons.length ? `<dt>THEIR REASONS</dt><dd>${theirView.reasons.map(reason => `${esc(reason.label)} ${reason.value > 0 ? '+' : ''}${reason.value}`).join(' · ')}</dd>` : ''}<dt>ERA</dt><dd>${ERA_BY_ID[c.eraId].name}</dd><dt>CULTURE</dt><dd>${esc(CULTURE_BY_ID[c.cultureId]?.name ?? '—')}</dd><dt>GOVERNMENT</dt><dd>${govIcon(c.government)} ${GOVERNMENT_BY_ID[c.government].name}</dd>${(() => { const uu = nationUniqueUnit(st, cid); return uu ? `<dt>UNIQUE UNIT</dt><dd><b>${esc(uu.name)}</b>${uu.replaces && UNIT_BY_ID[uu.replaces] ? ` (${esc(UNIT_BY_ID[uu.replaces].name)})` : ''} · ${esc(uuBonusText(uu))}</dd>` : ''; })()}<dt>TERRITORIES</dt><dd>${Object.values(st.territories).filter(t => t.owner === cid).length} · ${pplN(peopleOf(st, cid))} people</dd><dt>LEGACY</dt><dd>${fmt(c.score)}</dd></dl>
@@ -2678,6 +2714,7 @@ export class GameUI {
     if (a === 'recruit-branch') { this.recruitBranch = b.dataset.b; this.rerenderCity?.(); return; }
     if (a === 'recruit-scope') { this.recruitScope = b.dataset.s; this.rerenderCity?.(); return; }
     if (a === 'battle-report') { this.showBattleReport(b.dataset.id); return; }
+    if (a === 'declare-war') { if (b.dataset.c) openWarDeclaration(this, b.dataset.c, () => this.rerender()); else chooseWarTarget(this); return; }
     if (a === 'peace-conf') { this.openPeaceConference(b.dataset.c); return; }
     if (a === 'covert-op') {
       const cid = b.dataset.c, opId = b.dataset.op;
@@ -3850,7 +3887,7 @@ export class GameUI {
     const m=document.createElement('div');m.className='modal';
     const rows=slots.map((rec,i)=>'<div class="row"><div class="main"><b>SLOT '+(i+1)+'</b><span>'+esc(rec?.metadata?.nation||'Empty')+(rec?.metadata?' · turn '+(rec.metadata.turn??0):'')+'</span></div><button class="act" data-save="'+(i+1)+'">SAVE</button>'+(rec?'<button class="act" data-load="'+esc(rec.id)+'">LOAD</button>':'')+'</div>').join('');
     const other=records.map(rec=>'<div class="row"><div class="main"><b>'+esc(rec.metadata?.nation||rec.id)+'</b><span>'+esc(rec.id)+' · turn '+(rec.metadata?.turn??0)+'</span></div><button class="act" data-load="'+esc(rec.id)+'">LOAD</button></div>').join('');
-    m.innerHTML='<div class="card"><h2>SAVE / LOAD</h2><details class="save-slot-group"><summary class="sec">10 MANUAL SLOTS</summary>'+rows+'</details>'+(other?'<details class="save-slot-group" open><summary class="sec">AUTOSAVES</summary>'+other+'</details>':'')+'<div class="acts"><button class="act primary" data-x="close">CLOSE</button></div></div>';
+    m.innerHTML='<div class="card"><h2>SAVE / LOAD</h2><div class="acts"><button class="act primary" data-save="'+((slots.findIndex(x=>!x)+1)||1)+'">SAVE GAME NOW'+(slots.some(x=>!x)?'':' (SLOT 1)')+'</button></div><details class="save-slot-group" open><summary class="sec">10 MANUAL SLOTS</summary>'+rows+'</details>'+(other?'<details class="save-slot-group" open><summary class="sec">AUTOSAVES</summary>'+other+'</details>':'')+'<div class="acts"><button class="act primary" data-x="close">CLOSE</button></div></div>';
     m.addEventListener('click',async e=>{const sb=e.target.closest('[data-save]'),lb=e.target.closest('[data-load]');if(sb){const slot=Number(sb.dataset.save),existing=await this.saveRepository.getRecord('manual:'+slot);if(existing&&sb.dataset.confirm!=='1'){sb.dataset.confirm='1';sb.textContent='OVERWRITE?';return;}try{await this.saveRepository.saveManual(slot,this.s,{overwrite:!!existing});m.remove();this.toast('Saved to slot '+slot+'.');}catch(err){this.toast('Save failed: '+err.message,true);}return;}
     if(lb){if(lb.dataset.confirm!=='1'){lb.dataset.confirm='1';lb.textContent='CONFIRM LOAD';return;}const env=await this.saveRepository.getEnvelope(lb.dataset.load);if(!env||env.corrupt){this.toast('Cannot read save.',true);return;}if(this.onLoadSlot){m.remove();await this.onLoadSlot(lb.dataset.load);}return;}
     if(e.target.closest('[data-x]'))m.remove();});this.root.append(m);

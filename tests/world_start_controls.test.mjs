@@ -94,7 +94,7 @@ test('starting resources change opening stocks; difficulty preserves equal rules
  const standard=make({}),modest=make({startingResources:'Modest'}),rich=make({startingResources:'Abundant'}),sandbox=make({startingResources:'Sandbox'}),story=make({difficulty:'Story'}),grand=make({difficulty:'Grandmaster'});
  const gold=s=>s.resources['civ-player'].gold;
  assert.ok(gold(modest)<gold(standard)&&gold(standard)<gold(rich)&&gold(rich)<gold(sandbox));
- assert.equal(gold(story),gold(standard));
+ assert.ok(gold(story)>gold(standard)&&gold(story)<gold(rich),'Story really helps the player');assert.equal(gold(grand),gold(standard));
  const aiGold=s=>s.resources[Object.keys(s.civilizations).find(id=>id!=='civ-player')].gold;
  assert.equal(aiGold(grand),aiGold(standard));
  const c=standard.civilizations['civ-player'];assert.equal(c.displayName,'Nova Rome');assert.equal(c.flagDescription,'Golden eagle');

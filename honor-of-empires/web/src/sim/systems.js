@@ -27,8 +27,8 @@ import { dutyActor, formationPolicy, formationLed, officeRunsCities } from './du
 import { authorizeAutomationOrder, automationCategory } from './automation_approval.js';
 import { purchaseStrategic } from './resource_market.js';
 import { advanceGovernance } from './governance.js';
-import { openCourt, advanceCourts } from './succession.js';
-import { tickReparations, executePeaceDeal } from './peace.js';
+import { openCourt, seatFirst, advanceCourts } from './succession.js';
+import { tickReparations, executePeaceDeal, settlementFor } from './peace.js';
 import { offerExpiresTurn, isOfferExpired } from './diplomacy_offers.js';
 /**
  * Turn systems plugged into the approved GameCore pipeline (baseline §3, steps 4–11, 13).
@@ -37,7 +37,7 @@ import { offerExpiresTurn, isOfferExpired } from './diplomacy_offers.js';
 import { difficultyOf, AIR, ORG, IDEOLOGY, RAIL, FRONT, COLONY, ASSIMILATION, TACTICS, TACTIC_RULES, FEUDAL, GOVERNMENT_BY_ID, LAW_BY_ID, BALANCE, BUILDING_BY_ID, completedBuildingList, UNIT_BY_ID, TECH_BY_ID, TECHS, ERA_BY_ID, ERAS, CITY_LEVELS, GOVERNMENTS, ROAD, TRADE, SIEGE } from '../data/rules.js';
 import { CULTURE_BY_ID, GREAT_PERSON_TRAITS, TRAIT_BY_ID } from '../data/cultures.js';
 import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
-import { nationalFoodCap, resolveStrategicEconomy } from './resource_flow.js';
+import { nationalFoodCap, storedFood, resolveStrategicEconomy } from './resource_flow.js';
 import { medianResearchEra, researchPointsPerTurn } from './research_pace.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '../data/faiths.js';
 import { MAP, terr, createCity, pushNews, makeCiv, eraStartConfig } from './world.js';
@@ -74,7 +74,7 @@ import { storyOrders, alliesWait, siegeHaste } from './isles_rules.js';
 import { ISLES_TRUCE } from '../data/isles_campaign.js';
 import { eraCalendarStep } from './calendar.js';
 import { advanceConfiguredDisasters, casualtiesToPopulation } from './statecraft.js';
-import { manpowerFactorForCiv } from './effects.js';
+import { manpowerFactorForCiv, peopleOf } from './effects.js';
 import { roman } from '../data/future.js';
 import { isVisibleToCiv, mapSnapshot } from './intelligence.js';
 import { armyPower, legacyScoreForCiv, withLegacyCache } from './legacy_score.js';
@@ -856,10 +856,10 @@ function economyAndUpkeep(s) {
     st.influence = Math.min(influenceCap(s, id), st.influence + ry.influence * y);
     const pop = ry.pop;
     // manpower pool: the share of the nation's real people that can be called up (see expansion_11.js)
-    st.manpower = Math.max(0, Math.min(ry.manpowerPop * BALANCE.manpowerCapShare * manpowerFactorForCiv(s, id) * Math.max(0, 1 + (civMods(s, id).manpowerPct || 0) / 100), (st.manpower || 0) + ry.manpower * y));
+    st.manpower = Math.max(0, Math.min(manpowerCap(s, id, ry), (st.manpower || 0) + ry.manpower * y));
     // granaries cap stored food; starvation and bankruptcy have consequences
     const foodCap = nationalFoodCap(s, id, pop);
-    st.food = Math.min(st.food, foodCap);
+    st.food = storedFood(st.food, foodCap);
     const vassalOf = overlordOf(s, id);
     if (vassalOf && s.civilizations[vassalOf]?.alive && s.resources[vassalOf]) {
       const tribute = Math.max(0, Math.min(st.gold, (ry.gold - ry.upkeepGold) * y * FEUDAL.tribute));
@@ -903,6 +903,8 @@ export function storeCap(s, civId) {
   const ei = ERA_BY_ID[s.civilizations?.[civId]?.eraId]?.index ?? 0;
   return (BALANCE.storeCapBase + BALANCE.storeCapPerTerritory * territories.length) * (1 + 0.3 * ei) + storehouseBonus;
 }
+/** The most men a nation can hold ready: in a dated world never more than one in eight of the people who really live there. */
+export function manpowerCap(s, id, ry = realmYield(s, id)) { return Math.min(s.realEconomy ? Math.max(1, peopleOf(s, id) * 0.12) : Infinity, ry.manpowerPop * BALANCE.manpowerCapShare * manpowerFactorForCiv(s, id) * Math.max(0, 1 + (civMods(s, id).manpowerPct || 0) / 100)); }
 export function influenceCap(s, civId) { const ei = ERA_BY_ID[s.civilizations?.[civId]?.eraId]?.index ?? 0; return 200 + 15 * ownedBy(s, civId).length + 30 * ei; }
 function desertion(s, civId, share) {
   const thin=(units,hp,xp)=>{for(const u of Object.keys(units||{})){units[u]=Math.floor(units[u]*(1-share));if(!units[u]){delete units[u];if(hp)delete hp[u];if(xp)delete xp[u];}}};
@@ -1121,7 +1123,7 @@ export function governorChoose(s, t) {
 function keepsReserve(s, civId, cost) {
   const civ = s.civilizations[civId]; const st = s.resources[civId]; const reserve = civ.isPlayer ? ([.75,.60,.45,.35,.2,.1][civ.automationPolicy?.spending??3]??.35) : .25;
   // Build 1.1: an AI nation at war keeps materials and gold back for its armies before it builds
-  const war = !civ.isPlayer && Object.entries(s.diplomacy).some(([k, r]) => r.status === 'war' && k.split('|').includes(civId));
+  const war = !civ.isPlayer && !(civ.arms?.own >= 0.1) && nationAtWar(s, civId);
   const floor = !civ.isPlayer && civ.arms?.own >= 0.1 ? { stone: 500, gold: 200 } : war ? { stone: 150, gold: 200 } : {}; // great powers keep materials for their forces in peace too
   return Object.entries(cost).every(([k, v]) => (st[k] - v) >= 0 && (st[k] - v) >= st[k] * reserve - 1 && (st[k] - v) >= (floor[k] || 0));
 }
@@ -1896,7 +1898,9 @@ function siegeRates(s, t, city, besiegers, planId = city.siege?.plan) {
   const plan = SIEGE.plans[planId] && knows(s, besiegers[0].owner, SIEGE.planTech) ? SIEGE.plans[planId] : null;
   const pace = clamp(years(s, t.owner) / paceMult(s) / 2, SIEGE.minTurnWork, 2), general = gpOf(s, besiegers[0]);
   const works = siegeWorkEffects(city.siege?.by === besiegers[0].owner ? city.siege : null); // bought siege works
-  const engines = Object.entries(merge(besiegers)).reduce((n, [u, k]) => n + (UNIT_BY_ID[u]?.siege ? k : 0), 0);
+  // a heavy gun does more than a light one: every piece counts by its siege value, measured against the walls in front of it
+  const rating = SIEGE.engineRating[clamp(Math.round(city.walls || 0), 0, SIEGE.engineRating.length - 1)];
+  const engines = Math.round(Object.entries(merge(besiegers)).reduce((n, [u, k]) => n + (UNIT_BY_ID[u]?.siege ? k * clamp(UNIT_BY_ID[u].siege / rating, ...SIEGE.engineWeight) : 0), 0) * 10) / 10;
   const tanks = Object.entries(merge(besiegers)).reduce((n, [u, k]) => n + (UNIT_BY_ID[u]?.role === 'armor' && !UNIT_BY_ID[u].siege ? k : 0), 0) * WALL_AGE.tankAsEngine; // a tank's gun is a siege gun
   const gTrait = general ? (GREAT_PERSON_TRAITS.find(x => x.id === general.trait)?.general?.siege || 0) : 0;
   // later guns make short work of old walls
@@ -2431,19 +2435,14 @@ function resolveOffer(s, o) {
   }
   if ((offer.kind === 'alliance' || offer.kind === 'protection') && rel.status === 'peace') { rel.status = 'alliance'; mutualOpinion(s, o.civId, offer.fromCivId, 'agreement', 15); news(s)({ kind: 'diplomacy', text: `${civ.displayName} ${offer.kind === 'protection' ? 'take the ' + s.civilizations[offer.fromCivId].displayName + ' under protection' : 'ally with ' + s.civilizations[offer.fromCivId].displayName}.`, civIds: [o.civId, offer.fromCivId], importance: 2, public: true }); }
 }
-/** Between AI nations a clear winner keeps some of what it fought for: the loser cedes border provinces
- *  (never its capital) in proportion to the war score, so borders move and empires can form. */
+/** Between AI nations a clear winner takes at the peace table what its war score pays for, and nothing else limits it
+ *  (CEO, 27 Dec 2026), so borders move and empires can form. */
 function cedeBorderLands(s, a, b) {
   const rel = s.diplomacy[pairKey(a, b)]; if (!rel || rel.status !== 'war') return;
   const sa = rel.warScore?.[a] || 0, sb = rel.warScore?.[b] || 0;
   const [win, lose] = sa >= sb ? [a, b] : [b, a];
-  const lead = Math.abs(sa - sb); if (lead < 8 || s.civilizations[lose]?.isPlayer || s.civilizations[win]?.isPlayer) return;
-  const loserCap = s.civilizations[lose]?.capitalId;
-  const wg = warGoalOf(rel); const goalT = wg?.by === win ? wg.target : null;
-  const border = Object.values(s.territories).filter(t => t.owner === lose && t.id !== loserCap && (t.id === goalT || terr(t.id).adj.some(n => s.territories[n]?.owner === win)))
-    .sort((x, y) => (y.id === goalT) - (x.id === goalT) || (s.claims?.[win]?.[y.id] ? 1 : 0) - (s.claims?.[win]?.[x.id] ? 1 : 0) || y.pop - x.pop || x.id.localeCompare(y.id));
-  const n = Math.min(3, Math.floor(lead / 8), Math.max(0, ownedBy(s, lose).length - 1));
-  for (const t of border.slice(0, n)) capture(s, t, win, 'occupy', null);
+  if (Math.abs(sa - sb) < 4 || s.civilizations[lose]?.isPlayer || s.civilizations[win]?.isPlayer) return;
+  for (const tid of settlementFor(s, win, lose, terr).annex || []) if (s.territories[tid]?.owner === lose) capture(s, s.territories[tid], win, 'occupy', null);
 }
 export function makePeace(s, a, b) {
   const rel = relation(s, a, b);
@@ -2489,7 +2488,7 @@ export function aiAcceptsPeace(s,civId,otherId){
 
 function diplomacyUpdates(s) {
   tickReparations(s);
-  advanceGovernance(s, news(s), { open: openCourt }); if (s.playerCivilizationId) advanceCourts(s, s.playerCivilizationId, news(s));
+  advanceGovernance(s, news(s), { open: openCourt, seat: seatFirst }); if (s.playerCivilizationId) advanceCourts(s, s.playerCivilizationId, news(s));
   advanceReligion(s);
   runCouncilAutomation(s, news(s), { diplomacy: o => resolveDiplomacy(s,o), covertOp: o => executeCovertOp(s,o.civId,o.targetCivId,o.opId,news(s),true), storeCap, sees: isVisibleToCiv, spawnGreatPerson: (id, serial) => spawnGreatPerson(s, id, null, true, serial), muster: musterOrders });
   const y = years(s);
@@ -2597,12 +2596,23 @@ function recordHistoryFrame(s) {
 }
 
 /* ---------- 13. turn report ---------- */
+/** Routine reports of one kind (spies, trade, faith) share a line instead of filling the screen; the Gazette keeps them all. */
+const ROUTINE = { intelligence: 'reports from your spies', trade: 'trade reports', faith: 'reports on faith', navy: 'reports from the fleet', city: 'reports from your cities', politics: 'reports from court' };
+function gatherReports(list) {
+  const count = {}; for (const n of list) if (ROUTINE[n.kind] && n.importance < 3) count[n.kind] = (count[n.kind] || 0) + 1;
+  const said = new Set(), out = [];
+  for (const n of list.slice().sort((a, b) => b.importance - a.importance)) {
+    if (!(count[n.kind] > 1) || n.importance >= 3) { out.push(n.text); continue; }
+    if (!said.has(n.kind)) { said.add(n.kind); out.push(`${n.text} (and ${count[n.kind] - 1} more ${ROUTINE[n.kind]}, in the Gazette)`); }
+  }
+  return out;
+}
 function createTurnReport(s) {
   const items = (s.newsLog || []).filter(n => n.turn === s.turn);
   const player = s.playerCivilizationId;
   return {
     turn: s.turn, year: yearLabel(s.calendar), eraId: s.calendar.eraId,
-    headlines: items.filter(n => n.importance >= 2 && (n.civIds || []).includes(player)).map(n => n.text),
+    headlines: gatherReports(items.filter(n => n.importance >= 2 && (n.civIds || []).includes(player))),
     worldHeadlines: items.filter(n => n.importance >= 1 && !(n.civIds || []).includes(player)).slice(0, 12).map(n => n.text),
     rejected: REJECTED.filter(x => x.civId === player),
   };

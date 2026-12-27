@@ -58,12 +58,19 @@ function warringNations(state) {
   for (const key in all) if (all[key].status === 'war') { const i = key.indexOf('|'); set.add(key.slice(0, i)); set.add(key.slice(i + 1)); }
   return set;
 }
+/** How many of this nation's relations pass the test. Looks each partner up by name: a world of 150 nations has 11,000 pairs,
+ *  and walking all of them for one nation was the slowest step of a modern turn. */
+export function relationsOf(state, civId, test, first = false) {
+  const all = state.diplomacy || {}, ids = state.civilizations || {}; let n = 0;
+  if (Object.keys(ids).length < 12) { for (const k in all) if ((k.startsWith(civId + '|') || k.endsWith('|' + civId)) && test(all[k])) { n++; if (first) break; } return n; }
+  for (const o in ids) { if (o === civId) continue; const r = all[civId < o ? civId + '|' + o : o + '|' + civId]; if (r && test(r)) { n++; if (first) break; } }
+  return n;
+}
 export function nationAtWar(state, civId) {
   if (_modsScope?.state === state) return (_modsScope.wars ??= warringNations(state)).has(civId);
   if (Object.isFrozen(state)) { let wars = _warsFrozen.get(state); if (!wars) _warsFrozen.set(state, wars = warringNations(state)); return wars.has(civId); }
   const all = state.diplomacy || {};
-  for (const key in all) if (all[key].status === 'war' && (key.startsWith(civId + '|') || key.endsWith('|' + civId))) return true;
-  return false;
+  return relationsOf(state, civId, r => r.status === 'war', true) > 0;
 }
 /** Known-tech lookups through a Set kept beside each `known` array (rebuilt when the array grows). */
 const _knownSets = new WeakMap();
@@ -426,7 +433,7 @@ function computeRealmYield(state, civId) {
   const _weGold = _civ?.warExhaustion || 0;
   if (_weGold >= 25) tot.gold *= Math.max(0.75, 1 - Math.floor(_weGold / 10) / 100);
   const wonderCount = Object.values(state.wonders?.built || {}).filter(w => w.owner === civId).length;
-  const partnerCount = Object.entries(state.diplomacy || {}).filter(([k, r]) => k.split('|').includes(civId) && (r.trade || r.status === 'alliance')).length;
+  const partnerCount = relationsOf(state, civId, r => r.trade || r.status === 'alliance');
   const stabBonus = (_civ?.stability ?? 70) >= 80 ? 0.5 : 0;
   const baseInf = BALANCE.influenceBasePerYear + eraIdx * 0.4 + wonderCount * 0.6 + Math.min(2.5, partnerCount * 0.25) + stabBonus + (cm.influence || 0);
   tot.influence = (tot.influence + baseInf) * (1 + (cm.influencePct || 0) / 100);

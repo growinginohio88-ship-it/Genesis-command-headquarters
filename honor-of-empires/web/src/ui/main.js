@@ -4,7 +4,7 @@ import { traitSeal } from './phase101_art.js';
 import { SANDBOX_TRAITS } from '../data/sandbox_traits.js';
 /** Entry point: Muse's main menu wired to the real campaign, the settlement sequence, saves and settings. */
 import { terr, eraStartConfig, historicalStartYear } from '../sim/world.js';
-import { PRESENT_DAY } from '../data/real_powers.js';
+import { startWord, FOUNDING_GOLD } from '../sim/founding.js';
 import { startingTechOptions, validateStartingTechs } from '../sim/starting_research.js';
 import { PEOPLES, ERAS, TECH_BY_ID } from '../data/rules.js';
 import { ROSTER } from '../data/roster.js';
@@ -130,7 +130,7 @@ const ERA_NOTE = {
   medieval: 'Begin around 1200: Byzantium, England, France, Song China and the first Mongol khan.',
   renaissance: 'Begin around 1600: Spain, the Ottomans, the Mughals and Ming China at their full extent.',
   industrial: 'Begin in 1871: a new German Empire, Victorian Britain and the reunited United States.',
-  modern: 'Begin in 2000: every country of the modern world, with its own borders and weight.',
+  modern: 'Begin in 2026: today’s economies, armies, fleets and missile forces, as close to the real numbers as the game allows.',
   future: 'Begin in 2050: the great blocs of a new age divide the whole Earth.'
 };
 const SANDBOX_NOTE = 'A sandbox world: nations of this era start at a similar size instead of holding their real borders.';
@@ -139,9 +139,7 @@ function showEraNote() {
   $('era-choice-label').innerHTML = '<b>' + esc(era.name.toUpperCase()) + '</b> <span>' + esc(eraLabel(era.id)) + '</span>';
   if ($('era-art').dataset.era !== era.id) { $('era-art').dataset.era = era.id; $('era-art').src = eraBannerArt(era.id); }
   document.querySelectorAll('#era-tiles button').forEach((b, i) => { b.setAttribute('aria-pressed', String(ERAS[i].id === era.id)); b.querySelector('small').textContent = eraLabel(ERAS[i].id); });
-  const both = era.id === PRESENT_DAY.era && realBorders(), today = both && setup.startYear === PRESENT_DAY.year;
-  $('era-years').hidden = !both; for (const b of $('era-years').children) b.setAttribute('aria-pressed', String((Number(b.dataset.year) === PRESENT_DAY.year) === today));
-  $('era-note').textContent = today ? 'Begin in 2026: today’s economies, armies, fleets and missile forces, as close to the real numbers as the game allows.' : era.id !== 'ancient' && setup.placement !== 'Realistic' ? SANDBOX_NOTE : ERA_NOTE[era.id] || '';
+  $('era-note').textContent = era.id !== 'ancient' && setup.placement !== 'Realistic' ? SANDBOX_NOTE : ERA_NOTE[era.id] || '';
 }
 /* The slider holds the choice; the pictures are what people press. */
 const pickBySlider = (tiles, slider) => $(tiles).addEventListener('click', e => {
@@ -150,7 +148,6 @@ const pickBySlider = (tiles, slider) => $(tiles).addEventListener('click', e => 
 });
 $('era-tiles').innerHTML = ERAS.map((e, i) => `<button type="button" data-value="${i}" aria-pressed="${!i}"><img src="${eraBannerArt(e.id)}" alt="" loading="lazy"><span>${esc(e.name.replace(/ (Era|Age)\b.*$/i, ''))}</span><small></small></button>`).join('');
 pickBySlider('era-tiles', 'era-slider');
-$('era-years').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setup.startYear = Number(b.dataset.year) === PRESENT_DAY.year ? PRESENT_DAY.year : null; setup.customStartingTechs = null; renderStartingResearch(); showEraNote(); refreshSteps(); });
 $('era-slider').addEventListener('input', () => {
   const era = ERAS[Number($('era-slider').value)] || ERAS[0];
   if(setup.startEra===era.id)return;
@@ -170,10 +167,10 @@ $('era-slider').addEventListener('input', () => {
   chime(700);
 });
 const DIFF_NOTE = {
-  Story: 'More cautious rivals, slower to escalate wars and coordinate against a leader.',
-  Classic: 'Balanced strategic behavior. All difficulties use the same resource, combat and research rules.',
-  Legendary: 'Bolder rivals invest more of their earned resources in armies and respond sooner to threats.',
-  Grandmaster: 'Highly assertive rivals prioritize readiness and coordinate earlier against strong contenders. No free resources or strength bonuses.',
+  Story: 'You start with 25% more in store and earn 15% more. Rivals keep smaller armies and leave you in peace for 30 turns. Goals are lower.',
+  Classic: 'The same rules for everybody. Rivals leave you in peace for the first 20 turns.',
+  Legendary: 'Bolder rivals keep larger armies, fight 3% better and attack after 12 turns. They get no free resources.',
+  Grandmaster: 'Highly assertive rivals prioritize readiness and coordinate earlier against strong contenders. They fight 6% better and attack after 8 turns, but get no free resources.',
 };
 $('difficulty-tiles').innerHTML = Object.keys(DIFF_NOTE).map((v, i) => `<button type="button" data-value="${i}" aria-pressed="${v === setup.difficulty}"><i class="level-pips" aria-hidden="true">${'<i></i>'.repeat(i + 1)}</i><span>${v}</span></button>`).join('');
 pickBySlider('difficulty-tiles', 'difficulty-slider');
@@ -395,6 +392,13 @@ function beginSettlement() {
       settleMap.highlight=new Set(pv.eligible);settleMap.dimOthers=false;
       const score=id=>terr(id).fertility*terr(id).pop*(terr(id).coastal?1.15:1);
       const ranked=pv.eligible.slice().sort((a,b)=>score(b)-score(a));
+      // the recommended capital is the one that opens best, measured by the game's own economy
+      try{
+        const [{Session},{capitalIncome,startScore}]=await Promise.all([import('../sim/session.js'),import('../sim/founding.js')]);
+        const first=ranked[0],base=Session.newGame({settings:pv.world.deferredStart?{...settings,homelandId:first}:settings,people,playerName:'Preview',homelandId:first,seed:pv.seed,world:pv.world.deferredStart?undefined:pv.world}).state,pid=base.playerCivilizationId;
+        pv.incomeOf=id=>(pv.incomes??=new Map()).get(id)??(pv.incomes.set(id,capitalIncome(base,pid,id)),pv.incomes.get(id));
+        const tried=ranked.slice(0,14).sort((a,b)=>startScore(pv.incomeOf(b))-startScore(pv.incomeOf(a)));ranked.splice(0,tried.length,...tried);
+      }catch(error){console.warn('Capital preview unavailable',error);}
       pv.best=ranked[0];pv.good=new Set(ranked.slice(0,Math.min(3,ranked.length)));settleMap.good=pv.good;
       const realmName=$('nation-name').value.trim()||setup.selectedNationName||defaultName(people);
       const count=pv.world.startingCount||pv.world.playerTerritories?.length||1;
@@ -428,6 +432,11 @@ function onSettleTap(tid,cands,pv,settings){
   const count=pv.world.startingCount||pv.world.playerTerritories?.length||1;
   const label=pv.best===tid?'RECOMMENDED CAPITAL':'SELECTED CAPITAL';
   card.innerHTML='<div class="opening-confirm-info"><span class="opening-kicker">'+label+'</span><h3>'+esc(t.name)+'</h3><p>'+esc(t.terrain[0].toUpperCase()+t.terrain.slice(1))+(t.coastal?' · Coastal':'')+' · Fertility '+esc(t.fertility)+'</p><span class="opening-confirm-hint">'+(count>1?'Tap a highlighted territory to choose your capital.':'Drag or pinch to inspect the map.')+'</span></div><button class="act primary" id="opening-start">'+(count>1?'CONFIRM REALM':'SETTLE HERE')+'</button>';
+  if(pv.incomeOf){
+    const y=pv.incomeOf(tid),sign=n=>(n>=0?'+':'−')+Math.abs(n).toFixed(1),[word,why]=startWord(y),box=document.createElement('p');
+    box.className='settle-income';box.dataset.start=word.toLowerCase();box.innerHTML='<b>'+esc(word)+' start</b> <span>'+sign(Math.max(y.gold,FOUNDING_GOLD))+' gold</span> <span>'+sign(y.food)+' food a turn</span><small>'+esc(why)+'</small>';
+    card.querySelector('.opening-confirm-info h3').after(box);
+  }
   card.querySelector('button').onclick=async()=>{if(startingCampaign)return;startingCampaign=true;const btn=card.querySelector('button');btn.disabled=true;btn.textContent='PREPARING…';try{await startGame(pv,settings,tid);}catch(error){if(btn.isConnected){btn.disabled=false;btn.textContent='TRY AGAIN';}toast('Could not start campaign: '+error.message);}finally{startingCampaign=false;}};
   $('game').append(card);
 }

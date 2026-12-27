@@ -53,6 +53,13 @@ export const LAND_PLANS = {
   home: { name: 'Come home', text: 'Marches back to our cities to rest and refit.' },
 };
 /** Ground armies that can take an order from the table: not on a front, not in a battle and not storming a city. */
+/** Says in numbers what an attack lacks: our strength against the weakest place on their border. */
+function weakReason(s, pid, sit, ready, ratio) {
+  const ours = Math.round(ready.reduce((n, a) => n + unitsStrength(s, pid, a.units, { attacking: true, siege: true }), 0)), weakest = sit.enemyLine.slice().sort((x, y) => sit.estimate.get(x) - sit.estimate.get(y))[0];
+  if (!weakest) return 'Not strong enough yet. Send more armies or be bolder.';
+  const need = Math.ceil(sit.estimate.get(weakest) * ratio), place = s.cities[weakest]?.name || terr(weakest)?.name;
+  return `Not strong enough yet: ${place}, their weakest border land, needs strength ${need} and these armies bring ${ours}. Walls and terrain count, not only men. Send more armies, add siege engines or be bolder.`;
+}
 export function tableArmies(s, pid) { const busy = engagedIn(s); return Object.values(s.armies).filter(a => a.owner === pid && ground(a) && !frontOf(s, a.id) && !busy.has(a.id) && s.cities[a.territoryId]?.siege?.by !== pid).sort((a, b) => a.id.localeCompare(b.id)); }
 /**
  * Orders for one plan. opts: { foe, plan, share (0..1 of the armies, nearest first), bold (0..4), armyIds }.
@@ -97,7 +104,7 @@ export function landOrders(s, pid, { foe, plan = 'guard', share = 1, bold = 2, a
     else if (p.gather.has(a.id)) { if (p.gather.get(a.id) !== a.territoryId) orders.push(move(a, p.gather.get(a.id), 'defend')); }
     else post(a);
   }
-  return { orders, armies: picked.length, attacks: hit.size, gather: p.gather.size, best: p.best, tired, reason: orders.length ? '' : hit.size ? 'The attack is already ordered.' : tired === picked.length ? 'Your armies must rest first.' : 'Not strong enough yet. Send more armies or be bolder.' };
+  return { orders, armies: picked.length, attacks: hit.size, gather: p.gather.size, best: p.best, tired, reason: orders.length ? '' : hit.size ? 'The attack is already ordered.' : tired === picked.length ? 'Your armies must rest first.' : weakReason(s, pid, sit, ready, front.ratio) };
 }
 
 /* ---------- the fleets ---------- */

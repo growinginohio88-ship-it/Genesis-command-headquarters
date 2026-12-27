@@ -101,3 +101,7 @@ export function resolveStrategicEconomy(state, addNews = () => {}) {
   }
   return transfers;
 }
+
+/** Food beyond the granaries is not lost at once: a quarter of what does not fit spoils each turn. */
+export const SPOILAGE = 0.25;
+export const storedFood = (food, cap) => food > cap ? cap + (food - cap) * (1 - SPOILAGE) : food;

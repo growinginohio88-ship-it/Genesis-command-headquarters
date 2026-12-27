@@ -167,7 +167,7 @@ export const TECHS = [
   { id: 'combined_arms', name: 'Combined Arms', era: 'modern', branch: 'military', cost: 1000, requires: ['electronics', 'total_war'], text: 'Mechanised Infantry, Main Battle Tanks.' },
   { id: 'guided_missiles', name: 'Guided Missiles', era: 'modern', branch: 'military', cost: 1040, requires: ['radar', 'jet_engines'], text: 'Missile Cruisers.' },
   { id: 'nuclear_fission', name: 'Nuclear Fission', era: 'modern', branch: 'infrastructure', cost: 1100, requires: ['computers'], text: 'NUCLEAR DETERRENCE; Nuclear Plant.' },
-  { id: 'space_flight', name: 'Space Flight', era: 'modern', branch: 'infrastructure', cost: 1800, requires: ['guided_missiles', 'computers'], breakthrough: true, advancesTo: 'future', text: 'BREAKTHROUGH: enter the Future Era.' },
+  { id: 'space_flight', name: 'Interplanetary Flight', era: 'modern', branch: 'infrastructure', cost: 1800, requires: ['guided_missiles', 'computers'], breakthrough: true, advancesTo: 'future', text: 'BREAKTHROUGH: ships that leave Earth orbit to stay. Enter the Future Era.' },
   // Future Era — Near Future (doomsday technologies carry `doomsday`; their counters carry `counter`)
   { id: 'orbital_mechanics', name: 'Orbital Mechanics', era: 'future', branch: 'infrastructure', cost: 930, requires: ['space_flight'], text: 'SPACE PROGRAMME: Launch Complex; Low Orbit Station.' },
   { id: 'fusion_power', name: 'Fusion Power', era: 'future', branch: 'economic', cost: 960, requires: ['space_flight'], text: 'Fusion Reactor.' },
@@ -312,11 +312,11 @@ for (const b of BUILDINGS) {
 }
 export const BUILDING_BY_ID = Object.fromEntries(BUILDINGS.map(b => [b.id, b]));
 /** Shared building-chain rules for queues, completed construction and historical presets. */
+const _ancestors = new Map(); // every form a building grew out of; the chains never change
 export function buildingSupersedes(descendant, ancestor) {
-  let id=BUILDING_BY_ID[descendant]?.replaces;
-  const seen=new Set([descendant]);
-  while(id&&!seen.has(id)){if(id===ancestor)return true;seen.add(id);id=BUILDING_BY_ID[id]?.replaces;}
-  return false;
+  let line=_ancestors.get(descendant);
+  if(!line){line=new Set();let id=BUILDING_BY_ID[descendant]?.replaces;while(id&&id!==descendant&&!line.has(id)){line.add(id);id=BUILDING_BY_ID[id]?.replaces;}_ancestors.set(descendant,line);}
+  return line.has(ancestor);
 }
 export function completedBuildingList(buildings, id) {
   const list=[...new Set(buildings||[])];
@@ -558,7 +558,7 @@ export const PEOPLES = {
  * Opening resources, research and economic yield remain equal across levels.
  */
 export const DIFFICULTY = {
-  Story:       { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 0.8,  grace: 30, aggression: -0.12, rivalry: 0.4 },
+  Story:       { aiBonusPct: 0, playerBonusPct: 25, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 15, aiArmy: 0.8,  grace: 30, aggression: -0.12, rivalry: 0.4 },
   Classic:     { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1,    grace: 20, aggression: 0,     rivalry: 1 },
   Legendary:   { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1.03, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1.25, grace: 12, aggression: 0.06,  rivalry: 1.3 },
   Grandmaster: { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1.06, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1.45, grace: 8,  aggression: 0.12,  rivalry: 1.6 },
@@ -649,7 +649,9 @@ export const BALANCE = {
 export const ROAD = { cost: { wood: 30, stone: 30, gold: 20 }, years: 15, stepCost: 0.5, pavedStepCost: 0.34, gold: 0.15, integration: 0.5 };
 export const TRADE = { baseRoutes: 2, perMarkets: 2, harborBonus: 1, networksBonus: 1, maxLandSteps: 30, maxSeaSteps: 40,
   base: 0.3, popSqrt: 0.08, perStep: 0.04, maxStepBonus: 15, seaMult: 1.25, roadBonus: 0.3, networksMult: 1.5 };
-export const SIEGE = { wallBonusPct: 40, wallDamageBase: 6, wallDamagePerEngine: 5, minTurnWork: 1, wallRepairPerTurn: 12,
+export const SIEGE = { wallBonusPct: 40, wallDamageBase: 12, wallDamagePerEngine: 8,
+  // The siege value a gun or engine needs to count as one full engine against each wall level (its own age's standard piece).
+  engineRating: [3, 3, 4, 5, 7, 10, 16, 20, 28], engineWeight: [0.35, 2.5], minTurnWork: 1, wallRepairPerTurn: 12,
   foodStoreBase: 30, foodStorePerLevel: 15, granaryStore: 30, refillPerTurn: 10, seaSupplyMult: 0.4, blockadeMult: 1.5, stormPenalty: 0.75,
   // R10: disease and short rations in a besieging camp (share of men per siege turn at two years per turn);
   // tripled out of supply, cut by medical support, and avoided by ending the siege sooner.
