@@ -19,7 +19,7 @@ internal object PurchaseSignatureVerifier {
             originalJson = purchase.originalJson,
             signature = purchase.signature,
             expectedProductId = PremiumManager.PRODUCT_ID,
-            purchaseProducts = purchase.productsList,
+            purchaseProducts = purchase.productsList.map { it.productId },
         )
 
     fun isValidCached(originalJson: String, signature: String, expectedProductId: String): Boolean =
