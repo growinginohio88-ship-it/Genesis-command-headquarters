@@ -108,7 +108,7 @@ export const PAGE_HELP = Object.freeze({
     'A good general is often worth more than another unit.'),
   'army:orders': page('Army Orders', 'Tell this army what to do.',
     ['Choose what you want: march, attack, defend, raid or retreat.', 'Tap the target on the map.', 'End the turn. Marches and battles can take several turns.'],
-    'You can attack only a nation you are at war with. Your own order always comes before that of an official.'),
+    'ATTACK and RAID also work in peace: the game first asks you to declare war. Your own order always comes before that of an official.'),
   'army:fleet:orders': page('Fleet Orders', 'Tell this fleet what to do.',
     ['SAIL moves it to a sea or a port.', 'BLOCKADE closes an enemy port and fights the ships there.', 'To move an army across, keep a fleet with free room on the route.'],
     'Transports and assault ships carry the most. Warships keep the way open.'),

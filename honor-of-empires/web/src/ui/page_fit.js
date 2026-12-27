@@ -102,7 +102,7 @@ export class PageFit {
       if (prev && !named && groups.length === 1 && prev.titles.length === 1 && prev.titles[0] === 'SUMMARY' && prev.leaves === 1) { prev.el.remove(); groups.pop(); p.blocks = [...prev.blocks, ...p.blocks]; }
       const g = make(p.blocks); groups.push(Object.assign(g, { titles: [p.title], blocks: p.blocks, leaves: this.leaves(g.flow) })); g.el.style.display = 'none';
     }
-    for (const g of groups) { g.el.style.display = ''; g.el.hidden = true; const names = g.titles.filter(t => t && (t !== 'SUMMARY' || g.titles.length === 1)); g.title = names.slice(0, 2).join(' · ') + (names.length > 2 ? ' +' : ''); g.full = names.join(' · '); }
+    for (const g of groups) { g.el.style.display = ''; g.el.hidden = true; const names = g.titles.filter(t => t && (t !== 'SUMMARY' || g.titles.length === 1)); g.title = names.slice(0, 2).join(' · ').length > 24 ? names[0] + (names.length > 1 ? ' +' : '') : names.slice(0, 2).join(' · ') + (names.length > 2 ? ' +' : ''); g.full = names.join(' · '); }
     // a heading that only repeats the pressed button above it is not shown twice
     if (groups.length > 1) for (const g of groups) { const first = g.flow.querySelector(HEAD); if (first && !first.querySelector('button') && g.titles.length === 1 && partName(headText(first)).toUpperCase() === g.title.toUpperCase() && !/\d/.test(headText(first))) first.classList.add('echo'); }
     this.groups = groups; this.bar();

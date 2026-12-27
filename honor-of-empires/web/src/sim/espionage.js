@@ -215,6 +215,8 @@ export function covertOpEligibility(state, civId, targetId, opId) {
   return r === true ? true : `${r}.`;
 }
 
+/** When a mission fails its agents are caught at least this often. The odds shown to the player include it. */
+export const FAILED_CAUGHT = 0.55;
 /** Chance an operation succeeds and chance its agents are caught: network depth helps, the target's
  *  counter-intelligence hinders, a Spymaster or the council helps (spyBonus). */
 export function covertOdds(state, civId, targetId, opId) {
@@ -226,6 +228,9 @@ export function covertOdds(state, civId, targetId, opId) {
     detect: op.detectRisk <= 0 ? 0 : Math.max(0.03, op.detectRisk - bonus * 0.5 - net * NETWORK.detectCutPerLevel + ci * NETWORK.counterDetect),
   };
 }
+
+/** The chance of being caught in all, success or not: what the player is told. */
+export const caughtChance = ({ success, detect }) => detect <= 0 ? 0 : success * detect + (1 - success) * Math.max(detect, FAILED_CAUGHT);
 
 export function covertOpCost(state, civId, opId) {
   const op = COVERT_OP_BY_ID[opId];
@@ -276,7 +281,7 @@ export function executeCovertOp(state, civId, targetId, opId, newsFn, costAlread
   const roll2 = ((((seed * 1664525 + 1013904223) >>> 0) % 1000) / 1000);
 
   const success = roll1 < successChance;
-  const detected = detectChance > 0 && (roll2 < detectChance || (!success && roll2 < 0.55));
+  const detected = detectChance > 0 && (roll2 < detectChance || (!success && roll2 < FAILED_CAUGHT));
 
   let summary = '';
   if (success) {

@@ -1,0 +1,71 @@
+/* Final polish (CEO, 27 Dec 2026): thumb-sized turn controls, readable labels, and dialogs whose buttons never cover the text.
+   Loaded last. Portrait phone, landscape phone and tablet each have their own block. */
+
+/* ---- every screen ---- */
+html body #game.imperial-prototype .hud-top .time .tbtn{position:relative}
+html body #game.imperial-prototype .hud-top .time .tbtn::after{content:"";position:absolute;inset:-6px -1px}
+html body #game .phase7-res-open{position:relative}
+html body #game .phase7-res-open::after{content:"";position:absolute;inset:-7px -5px}
+html body #game .phase6-pencil{min-width:32px;min-height:32px}
+#game .fit-strip>.phase102-law-categories{padding-right:44px!important}
+/* goods keep their size and stand together instead of drifting apart on a tall page */
+#game :is(.ec-tiles,.mk-goods){align-content:start;grid-auto-rows:minmax(0,76px)!important}
+#game :is(.ec-tile,.mk-goods .ec-tile){max-height:none}
+/* the closing buttons of a dialog stand on a solid ground of their own */
+html body #game .modal .card>.acts:last-child{background:inherit;margin-inline:-6px;padding:8px 6px;box-shadow:0 -6px 8px -6px #0005}
+/* the flag and the rank are two buttons: each answers its own tap */
+html body #game.imperial-prototype .hud-top .hud-flag-btn{justify-self:start;width:auto}
+html body #game.imperial-prototype .hud-top .hud-standing{position:relative;z-index:2}
+html body #game .fact :is(dd,b,span),html body #game .sheet dl.kv dd{white-space:normal;overflow-wrap:anywhere}
+html body #game.imperial-prototype .sheet.page #sheet-b .ov-id>.act{max-width:none!important;white-space:normal!important;overflow:visible!important;height:auto!important}
+#game .phase104-armory :is(summary,summary b,summary small){font-family:"HOE Serif",Georgia,serif!important;letter-spacing:0!important}
+#game .phase104-armory summary b{font-size:16px}#game .phase104-armory summary small{font-size:13px;display:block}
+html body #game .cp-arms button{min-width:0;overflow:hidden}
+
+/* ---- phone held upright ---- */
+@media (orientation:portrait) and (max-width:700px){
+ html body #game.imperial-prototype .hud-top .time{gap:2px}
+ html body #game.imperial-prototype .hud-top .time .tbtn{width:31px;min-width:31px;height:34px;min-height:34px}
+ html body #game.imperial-prototype .hud-top :is(.hud-flag-btn,.hud-standing){height:32px}
+ html body #game.imperial-prototype .hud-top .date>span{font-size:9.5px!important;letter-spacing:0!important;max-width:39vw!important}
+ html body #game.imperial-prototype .hud-top #res .phase7-res-open{min-width:18px}
+ html body #game.imperial-prototype .hud-nav .nav .nl{font-size:9.5px!important;letter-spacing:-.25px!important}
+ html body #game.imperial-prototype .sheet.page #sheet-tabs button span{font-size:10px!important}
+ html body #game .fit-strip>.nt-bar.nt-bar{flex-wrap:wrap!important}html body #game .fit-strip>.nt-bar.nt-bar input{flex:1 1 100%!important;min-height:38px}
+ /* who you are: name on one line, age and people below, the government underneath */
+ html body #game.imperial-prototype .sheet.page #sheet-b .ov-id{flex-wrap:wrap;gap:4px 10px}
+ html body #game.imperial-prototype .sheet.page #sheet-b .ov-id>div{display:block;flex:1 1 60%}
+ html body #game.imperial-prototype .sheet.page #sheet-b .ov-id h2{white-space:normal}
+ html body #game.imperial-prototype .sheet.page #sheet-b .ov-id>.act{flex:1 1 100%;min-height:36px}
+ #game .cp-arms button{font-size:10px!important;padding-inline:2px!important}
+}
+@media (orientation:portrait) and (max-width:372px){
+ html body #game.imperial-prototype .hud-top .time .tbtn{width:28px;min-width:28px}
+ html body #game.imperial-prototype .hud-nav .nav .nl{font-size:9px!important;letter-spacing:-.4px!important}
+}
+
+/* ---- phone held sideways ---- */
+@media (orientation:landscape) and (max-height:600px){
+ html body #game.imperial-prototype .hud-top .time .tbtn{width:36px;min-width:36px}
+ /* an open page keeps the date and what each store gains or loses */
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top .date{display:block!important;order:0;flex:none;padding:0}
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top .date>span{display:none}
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top .date>b{font-size:13px}
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .phase7-res-chip small{display:inline!important;font-size:9.5px!important;margin-left:1px}
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .phase7-res-chip{gap:3px;padding:0 3px!important}
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .phase7-res-chip :is(b,small){letter-spacing:0!important}
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .phase7-res-chip b{font-size:11.5px!important}
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .phase101-res-mark :is(img,svg){width:15px!important;height:15px!important}
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .phase7-res-chip small .full,html body #game.imperial-prototype:has(.sheet.open.page) .hud-top .hud-flag-btn{padding:0}
+ /* dialogs: a low title leaves room for the content */
+ html body #game .modal .card>h2:first-child{padding-block:5px!important;margin-bottom:6px!important;font-size:20px!important}
+ html body #game .modal .card>.acts:last-child{padding-block:4px}
+ html body #game .modal .phase7-timelapse canvas,html body #game .modal canvas.tl-map{max-height:44dvh;width:auto;margin-inline:auto;display:block}
+ /* the technology tree gets the room, not the line above it */
+ #game .rs-status{display:flex!important;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:4px 10px!important;min-height:0!important}
+ #game .rs-status .act{margin-left:auto;min-height:30px!important}
+ /* an age on the era map: its name and picture across the whole page, its systems in pairs below */
+ #game .sheet[data-page="era-map"] :is(.tier,.age-banner,.phase102-era-goal),#game #sheet-b:has(>.age-banner)>:is(.tier,.age-banner,.phase102-era-goal){grid-column:1/-1!important;column-span:all}
+ html body #game .fit-flow .imperial-roster-columns,html #game.imperial-prototype .fit-flow .imperial-roster-columns{grid-template-columns:1fr!important}
+ html body #game .sheet.page .sheet-h h3{font-size:21px!important}
+}

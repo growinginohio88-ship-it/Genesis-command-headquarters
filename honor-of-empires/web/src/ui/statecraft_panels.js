@@ -39,7 +39,7 @@ import { claimsOf, canForgeClaim, forgeCost, claimKindName } from '../sim/claims
 import { availableWarGoals, goalName, goalHeld, warGoalOf } from '../sim/war_goals.js';
 import { WAR_GOALS, CLAIMS, DIPLOMACY_COUNTERS } from '../data/diplomacy.js';
 import { pairKey } from '../sim/util.js';
-import { COVERT_OPS, covertOpReady, covertOdds, covertOpCost, networkLevel, networksOf, networkSlots, networkGrowth, tradecraft, counterIntel } from '../sim/espionage.js';
+import { COVERT_OPS, covertOpReady, covertOdds, caughtChance, covertOpCost, networkLevel, networksOf, networkSlots, networkGrowth, tradecraft, counterIntel } from '../sim/espionage.js';
 import { NETWORK, ESPIONAGE_COUNTERS } from '../data/espionage.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -258,7 +258,7 @@ export function religionPanelHtml(state, civId) {
     }
   }
   const kind = institutionKindFor(civ.faith);
-  h += `<div class="sec">${esc(INSTITUTIONS[kind].name.toUpperCase())}S ${optionHelp(INSTITUTIONS[kind].name, REL_ACTIONS.found_institution.text, 'Cost: 20 influence, 120 gold, 40 stone.')}</div>`;
+  h += `<div class="sec">${esc(INSTITUTIONS[kind].name.replace(/([^aeiou])y$/i, '$1ie').toUpperCase())}S ${optionHelp(INSTITUTIONS[kind].name, REL_ACTIONS.found_institution.text, 'Cost: 20 influence, 120 gold, 40 stone.')}</div>`;
   const cand = mine.filter(t => !t.faithInstitution && state.cities[t.id]).sort((a, b) => (b.pop || 0) - (a.pop || 0)).slice(0, 4);
   h += `<div class="acts">${cand.map(t => act('found_institution', `FOUND IN ${esc(name(t.id).toUpperCase())}`, t.id)).join('')}${act('pilgrimage', 'PILGRIMAGE · 60g', '', REL_ACTIONS.pilgrimage.text)}</div>`;
   return h;
@@ -344,7 +344,7 @@ export function espionagePanelHtml(state, civId, targetId) {
   h += COVERT_OPS.map(op => {
     const ok = covertOpReady(state, civId, targetId, op.id);
     const c = covertOpCost(state, civId, op.id); const od = covertOdds(state, civId, targetId, op.id);
-    return `<div class="row${ok === true ? '' : ' locked'}"><div class="main"><b>${op.icon || ''} ${esc(op.name.toUpperCase())}</b><span>${esc(op.text)}</span><span class="cost">${c.gold}g · ✶${c.influence} · ${pct(od.success)} success · ${od.detect ? `${pct(od.detect)} caught` : 'cannot be caught'}${op.network && !/network/i.test(String(ok)) ? ` · needs network ${op.network}` : ''}${ok === true ? '' : ` · ${esc(ok)}`}</span></div>${ok === true ? `<button class="act" data-a="covert-op" data-c="${esc(targetId)}" data-op="${esc(op.id)}">RUN</button>` : ''}</div>`;
+    return `<div class="row${ok === true ? '' : ' locked'}"><div class="main"><b>${op.icon || ''} ${esc(op.name.toUpperCase())}</b><span>${esc(op.text)}</span><span class="cost">${c.gold}g · ✶${c.influence} · ${pct(od.success)} success · ${od.detect ? `${pct(caughtChance(od))} caught` : 'cannot be caught'}${op.network && !/network/i.test(String(ok)) ? ` · needs network ${op.network}` : ''}${ok === true ? '' : ` · ${esc(ok)}`}</span></div>${ok === true ? `<button class="act" data-a="covert-op" data-c="${esc(targetId)}" data-op="${esc(op.id)}">RUN</button>` : ''}</div>`;
   }).join('');
   h += `<div class="sec">COUNTERINTELLIGENCE ${optionHelp('Counterintelligence', 'Other nations spy on you too. This is how you stop them.', { helps: ESPIONAGE_COUNTERS.foreign_spies })}</div>`;
   return h;

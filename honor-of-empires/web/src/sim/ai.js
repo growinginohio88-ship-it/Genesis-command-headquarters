@@ -804,7 +804,8 @@ export function planAI(s, expectedTurn) {
     const myArmies = myArmiesNow.filter(a => !frontOf(s, a.id));
     const recentlyAtWar = Object.entries(s.diplomacy).some(([k, r]) => k.split('|').includes(id) && (r.status === 'war' || (r.truceUntil || -1) > expectedTurn - 6));
     // empires are built by one war after another: a conqueror waits for no truce but the one it signed itself
-    const freeHand = eraI < 6 && civ.ai.aggression >= 0.72 && (civ.warExhaustion || 0) < 25 && (!enemies.length || (enemies.length < 2 && threat < P(id) * 0.2));
+    const fraying = eraI >= 6 ? Math.min(1, Math.max(0, expectedTurn - 10) / 80) : 1; // the order of 2026 holds at first and frays with the years: this is the age in which the campaign is decided
+    const freeHand = (eraI < 6 || expectedTurn > 40) && civ.ai.aggression >= 0.72 && (civ.warExhaustion || 0) < 25 && (!enemies.length || (enemies.length < 2 && threat < P(id) * 0.2));
     const temper = civ.ai.aggression + D.aggression + (goal === 'domination' ? 0.12 : 0);
     const warPressure = temper * warMult;
     const warlike = civ.ai.aggression >= 0.72 || goal === 'domination' || civ.aiArchetype === 'militaristic';
@@ -822,7 +823,7 @@ export function planAI(s, expectedTurn) {
       const stopThresh = warlike ? -5 : -20;
       if ((frRel.opinion || 0) <= stopThresh) emit({ type: 'diplomacy', action: 'declare_war', targetCivId: frontRunner });
       else if ((frRel.denouncedTurn == null || expectedTurn - frRel.denouncedTurn >= 10) && (frRel.opinion || 0) < 25) emit({ type: 'diplomacy', action: 'denounce', targetCivId: frontRunner });
-    } else if (!foodStress && !financialStress && (!enemies.length && !recentlyAtWar || freeHand) && expectedTurn > 4 && warPressure > (hunger.length ? 0.40 : 0.48) && jitter('war') < (eraI >= 6 ? 0.06 : 0.25)) { // open war between states is rare in the Modern era
+    } else if (!foodStress && !financialStress && (!enemies.length && !recentlyAtWar || freeHand) && expectedTurn > 4 && warPressure > (hunger.length ? 0.40 : 0.48) && jitter('war') < (eraI >= 6 ? 0.06 + 0.16 * fraying : 0.25)) { // open war between states is rare when a modern campaign opens
       const coveted = (o) => mine.some(t => terr(t.id).adj.some(n => ownerOfT(n) === o && prize(n)));
       const warOpLimit = warlike ? 0 : Math.max(-35, Math.min(-10, -25 + (warMult - 1) * 20));
       // Hidden armies are assumed from the size of the nation, so wars are not begun on an empty horizon.

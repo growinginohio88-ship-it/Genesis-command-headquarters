@@ -76,7 +76,7 @@ export const HORDE_SHARE = 0.07;
 export const FIELD_ARMY = {
   bronze: [[['hoplites', 'bronze_axemen', 'spearmen'], 0.45], [['composite_archers', 'archers'], 0.33], [['chariots'], 0.14], [['swordsmen', 'warriors'], 0.08]],
   iron: [[['legionaries', 'swordsmen'], 0.5], [['composite_archers', 'archers'], 0.24], [['cavalry', 'horse_archers'], 0.2], [['catapult'], 0.06]],
-  medieval: [[['men_at_arms'], 0.34], [['pikemen', 'legionaries'], 0.18], [['crossbowmen', 'longbowmen', 'composite_archers'], 0.24], [['knights', 'cavalry'], 0.18], [['trebuchet', 'catapult'], 0.06]],
+  medieval: [[['men_at_arms'], 0.34], [['pikemen', 'men_at_arms', 'spearmen'], 0.18], [['crossbowmen', 'longbowmen', 'composite_archers'], 0.24], [['knights', 'cavalry'], 0.18], [['trebuchet', 'catapult'], 0.06]],
   renaissance: [[['musketeers', 'crossbowmen'], 0.42], [['pike_and_shot', 'pikemen'], 0.24], [['cuirassiers', 'knights'], 0.18], [['field_artillery', 'cannon'], 0.16]],
 };
 export const HORDE_ARMY = {

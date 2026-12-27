@@ -15,8 +15,8 @@ export const NETWORK = {
   revealAt: 60,            // a network this deep keeps the target's lands in view
   successPerLevel: 0.004,  // +40% success at a full network
   detectCutPerLevel: 0.002,// −20% detection at a full network
-  counterSuccess: 0.01,    // each point of the target's counter-intelligence: −1% success…
-  counterDetect: 0.015,    // …and +1.5% detection
+  counterSuccess: 0.03,    // each point of the target's counter-intelligence: −3% success…
+  counterDetect: 0.025,    // …and +2.5% detection
   caughtLoss: 0.25,        // a detected operation costs this share of the network
   reconGain: 10,           // establishing a network again deepens it
   defaultBurn: 10,         // what an operation spends of the network, unless it says otherwise
