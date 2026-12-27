@@ -92,7 +92,7 @@ species for a photo.
 - `NetworkMonitor` requires validated internet before ad initialization, loading or display. A
   loaded ad is discarded when connectivity is lost. No ads are requested or shown offline.
 - Lite banners are anchored at the bottom of eligible pages. They are hidden during live camera use,
-  identification processing, warning/critical safety results, plant safety/detail pages and the focused
+  identification processing, any safety notice, plant safety/detail pages and the focused
   Premium offer. Premium users never receive banners.
 - Only successful `Identified` and `GroupLevel` outcomes count toward the every-other-identification
   rule, and only when online and consent permits ads. The interstitial appears after results, when
