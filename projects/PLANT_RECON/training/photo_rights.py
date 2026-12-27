@@ -2,14 +2,14 @@
 """Photo-rights gate for anything meant to ship.
 
 Every photo used to fit or tune a model must
-  * come from the iNaturalist Licensed Observation Images dataset on AWS (the base manifest or the focused roster),
+  * come from the iNaturalist Licensed Observation Images dataset on AWS (the base manifest, the focused roster or the second roster and its garden photos),
     never from the iNaturalist website or API;
   * carry a CC0 or CC BY license in both its photo row and its attribution row, and the two must agree;
   * name its photographer, who must appear in the credits file bundled with the app.
 
 `check` stops the run otherwise and returns a record (counts and list hashes) that is stored with the model.
 
-    python photo_rights.py --manifest DIR --focus DIR --credits PHOTO_CONTRIBUTORS.txt [--write]
+    python photo_rights.py --manifest DIR --focus DIR --roster2 DIR --roster3 DIR --credits PHOTO_CONTRIBUTORS.txt [--write]
 """
 import argparse
 import csv
@@ -18,7 +18,8 @@ import json
 import os
 
 ALLOWED = {"cc0": "CC0", "cc-by": "CC-BY"}
-SOURCES = {"base": ("images.csv", "attribution.csv"), "focus": ("focus_images.csv", "focus_attribution.csv")}
+SOURCES = {"base": ("images.csv", "attribution.csv"), "focus": ("focus_images.csv", "focus_attribution.csv"),
+           "roster2": ("images.csv", "attribution.csv"), "roster3": ("images.csv", "attribution.csv")}
 BY_TITLE = "# Photographers whose CC BY 4.0 photos were used"
 CC0_TITLE = "# Photographers whose CC0 photos were used"
 
@@ -87,9 +88,11 @@ def main():
     ap = argparse.ArgumentParser()
     for k in ("manifest", "focus", "credits"):
         ap.add_argument("--" + k, required=True)
+    for k in ("roster2", "roster3"):
+        ap.add_argument("--" + k)
     ap.add_argument("--write", action="store_true", help="rebuild the bundled credits file")
     a = ap.parse_args()
-    folders = {"base": a.manifest, "focus": a.focus}
+    folders = {k: v for k, v in {"base": a.manifest, "focus": a.focus, "roster2": a.roster2, "roster3": a.roster3}.items() if v}
     if a.write:
         _, by, everyone = collect(folders)
         with open(a.credits, "w", encoding="utf-8", newline="\n") as f:

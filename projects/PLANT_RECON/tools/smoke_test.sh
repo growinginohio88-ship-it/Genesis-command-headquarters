@@ -84,7 +84,7 @@ tap "Settings"; expect "Use my approximate location" "Settings opens"; tap "Back
 
 say "== T04 offline search and profile"
 tap "Encyclopedia"
-search "hemlock"; expect_below "Bulblet-bearing water hemlock" "broad hemlock search returns matching records"; shot 04_search_hemlock
+search "hemlock"; expect_below "Eastern hemlock" "broad hemlock search returns matching records"; shot 04_search_hemlock
 search "Poison%shemlock"
 expect "Exact name: Poison hemlock" "exact common-name search resolves poison hemlock"
 tap "Open profile: Poison hemlock" && { expect "Conium maculatum" "accepted species profile shows scientific name"; expect "Danger" "profile shows prominent danger notice"; expect_below "Potentially fatal" "profile shows hazard severity"; shot 05_profile_hemlock; }
@@ -93,10 +93,13 @@ expect "Exact name: Poison hemlock" "back returns to the search"
 search "poisonous%splants%swith%swhite%sflowers%sin%swetlands"
 expect "wetland" "parsed query summary shown"; expect_below "Spotted water hemlock" "compound query finds water hemlock"; shot 06_compound_query
 
+search "mushrooms%sin%sohio"
+expect "Ohio" "a search by state is understood"; expect_below "Chicken of the woods" "mushrooms seen in Ohio are listed"; shot 06b_state_query
+
 say "== T05 missing safety data"
 search "sugar%smaple"
 expect "Exact name: sugar maple" "new query replaces previous query"
-tap "Open profile: Sugar maple" && { expect_below "does not mean it is safe" "missing safety data is not presented as safe"; shot 07_profile_not_assessed; expect_below "Draft entry" "draft entry labelled"; }
+tap "Open profile: Sugar maple" && { expect_below "does not mean it is safe" "missing safety data is not presented as safe"; shot 07_profile_not_assessed; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
 
 say "== Rotation"

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Stage the trained 336 px recognizer and its matching catalog into the app's debug assets (CI working copy only).
 
-    package_everyday.py --embedder embedder.tflite --head everyday_head.bin --classes classes.csv --assets app/src/debug/assets --version V
+    package_everyday.py --embedder embedder.tflite --head everyday_head.bin --classes classes.csv --facts DIR --assets app/src/debug/assets \\
+                        --version V --data-version V [--report F]
 
-Writes assets/everyday (network, head, labels, checksums) and extends assets/db with the covered species and the sourced
-hazard records.  Nothing here marks the model as approved: `research_only` stays true and the release build has no loader.
+Writes assets/everyday (network, head, labels, checksums) and grows assets/db with data/extend_catalog.py, which also writes the
+labels, so every species the photo ID can name has its own page.  Nothing here marks the model as approved: `research_only`
+stays true, and a release build carries it only when the owner's testing switch is used.
 """
 import argparse
 import csv
@@ -13,10 +15,12 @@ import json
 import os
 import shutil
 import sqlite3
-import tempfile
+import struct
+import subprocess
+import sys
 from pathlib import Path
 
-import joint_catalog
+EXTEND = Path(__file__).resolve().parents[1] / "data/extend_catalog.py"
 
 
 def sha(path):
@@ -25,34 +29,26 @@ def sha(path):
 
 def main():
     ap = argparse.ArgumentParser()
-    for k in ("embedder", "head", "classes", "assets", "version"):
+    for k in ("embedder", "head", "classes", "facts", "assets", "version", "data-version"):
         ap.add_argument("--" + k, required=True)
-    a = ap.parse_args(); out = Path(a.assets, "everyday"); shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True)
-    classes = list(csv.DictReader(open(a.classes, encoding="utf-8"))); assert [int(c["class_index"]) for c in classes] == list(range(len(classes)))
-    db = Path(a.assets, "db", "plant_recon_content.db"); props = Path(a.assets, "db", "db.properties")
-    with tempfile.TemporaryDirectory() as tmp:
-        plain = Path(tmp, "labels.txt"); plain.write_text("#\n" + "".join(f"{c['class_index']}\t{c['name']}\ttaxon:x\n" for c in classes))
-        rows, stats = joint_catalog.integrate(db, classes, plain, Path(tmp, "report.json"))
-    con = sqlite3.connect(db); species = {t for t, in con.execute("SELECT taxon_id FROM taxon WHERE rank='species'")}
-    # Homonyms: when two catalog entries share a name, use the one that already carries a safety record or an unambiguous family.
-    targets = [r.split("\t") for r in rows]
-    for t, c in zip(targets, classes):
-        if t[2] == "unsupported":
-            same = con.execute("SELECT s.taxon_id, f.scientific_name FROM taxon s LEFT JOIN taxon g ON g.taxon_id=s.parent_id LEFT JOIN taxon f ON f.taxon_id=g.parent_id "
-                               "WHERE s.scientific_name=? AND s.rank='species' ORDER BY s.taxon_id", (c["name"],)).fetchall()
-            pick = [i for i, f in same if f == c["family"]] or [i for i, _ in same]
-            t[2] = "taxon:" + pick[0]
-    ids = [t[2][6:] for t in targets]; assert set(ids) <= species and len(ids) == len(classes), "a species has no page"
-    con.executemany("UPDATE taxon SET coverage='recognition_supported' WHERE taxon_id=?", [(i,) for i in ids])
-    version = con.execute("SELECT value FROM meta WHERE key='data_version'").fetchone()[0]; con.commit(); con.execute("VACUUM"); con.close()
-    lines = props.read_text().splitlines(); keep = [l for l in lines if not l.startswith(("db.sha256", "db.dataVersion"))]
-    props.write_text("\n".join(keep + [f"db.dataVersion={version}", f"db.sha256={sha(db)}"]) + "\n")
-    n = len(classes); (out / "labels.txt").write_text(f"#plant-recon-labelmap format=1 version={a.version}\n" + "".join("\t".join(t) + "\n" for t in targets) + f"{n}\tother plant or fungus\tunsupported\n{n + 1}\tnot a plant\tnonplant:other\n")
+    ap.add_argument("--report"); a = ap.parse_args(); out = Path(a.assets, "everyday"); shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True)
+    db, props, labels = Path(a.assets, "db", "plant_recon_content.db"), Path(a.assets, "db", "db.properties"), out / "labels.txt"
+    n = sum(1 for _ in csv.DictReader(open(a.classes, encoding="utf-8"))); magic, count = struct.unpack("<8si", open(a.head, "rb").read(12))
+    if magic != b"PREV0002" or count != n:
+        raise SystemExit(f"the head knows {count} species, the list has {n}")
+    subprocess.run([sys.executable, "-u", EXTEND, "--db", db, "--facts", a.facts, "--classes", a.classes, "--labels", labels, "--version", a.data_version, *(["--report", a.report] if a.report else [])], check=True)
+    text = labels.read_text(encoding="utf-8").split("\n", 1); labels.write_text(f"#plant-recon-labelmap format=1 version={a.version}\n" + text[1], encoding="utf-8")
+    con = sqlite3.connect(db); pages = {t for t, in con.execute("SELECT taxon_id FROM taxon WHERE rank='species'")}; con.close()
+    targets = [line.split("\t")[2] for line in text[1].splitlines()]
+    if len(targets) != n + 2 or not {t[6:] for t in targets[:n]} <= pages:
+        raise SystemExit("a species has no page")
+    lines = [l for l in props.read_text().splitlines() if not l.startswith(("db.sha256", "db.dataVersion"))]
+    props.write_text("\n".join(lines + [f"db.dataVersion={a.data_version}", f"db.sha256={sha(db)}"]) + "\n")
     shutil.copy(a.embedder, out / "embedder.tflite"); shutil.copy(a.head, out / "everyday_head.bin")
     names = {"embedder": "embedder.tflite", "head": "everyday_head.bin", "labels": "labels.txt"}
-    json.dump({"version": a.version, "input": 336, "research_only": True, "shipping_allowed": False, "files": {k: {"name": v, "sha256": sha(out / v)} for k, v in names.items()}},
-              open(out / "everyday.json", "w"), indent=1)
-    print({"species": n, "shared_names": len(stats["ambiguous"]), "new_species": stats["new_species"], "database": version, "bytes": sum(os.path.getsize(out / v) for v in names.values())})
+    with open(out / "everyday.json", "w") as f:
+        json.dump({"version": a.version, "input": 336, "research_only": True, "shipping_allowed": False, "files": {k: {"name": v, "sha256": sha(out / v)} for k, v in names.items()}}, f, indent=1)
+    print({"species": n, "database": a.data_version, "bytes": sum(os.path.getsize(out / v) for v in names.values())})
 
 
 if __name__ == "__main__":

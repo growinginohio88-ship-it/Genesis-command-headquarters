@@ -62,7 +62,7 @@ class Photos:
         n = roster.n; self.role = np.array([k for _, k in rows]); rows = [r for r, _ in rows]
         # 0..n-1 a species, n something else, n+1 not a plant, n+2+g known only to genus g
         self.y = np.array([n + 1 if k == "nonplant" else n + 2 + roster.genus_index[r["taxon_id"]] if k == "garden_genus" and r["taxon_id"] in roster.genus_index else roster.index.get(r["taxon_id"], n) for r, k in zip(rows, self.role)], np.int64)
-        self.species = np.array([r["taxon_id"] for r in rows]); self.split = np.array([r["split"] for r in rows])
+        self.photo = [r["photo_id"] for r in rows]; self.species = np.array([r["taxon_id"] for r in rows]); self.split = np.array([r["split"] for r in rows])
         self.observer = np.array([r["observer_id"] for r in rows]); self.half = np.array([ea.half_of(o) for o in self.observer])
         self.cells = np.array([ea.cell_of(r) for r in rows]); self.months = np.array([ea.month_of(r) for r in rows])
         print(f"{len(rows):,} of {len(want):,} photos joined", {s: int((self.split == s).sum()) for s in np.unique(self.split)}, flush=True)
