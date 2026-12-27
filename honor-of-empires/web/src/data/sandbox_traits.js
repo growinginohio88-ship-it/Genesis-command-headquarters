@@ -5,7 +5,7 @@
 /* `short` and `gain` label the small emblem on the new campaign page; `text` says everything the trait gives. */
 export const SANDBOX_TRAITS = [
   { id: 'tacticians',    name: 'Master Tacticians',   icon: '⚔', effects: { attackPct: 12 },                  short: 'Tacticians', gain: '+12% attack', text: '+12% army attack in all battles.' },
-  { id: 'iron_will',     name: 'Iron Discipline',     icon: '⛨', effects: { defensePct: 12, stability: 5 },   short: 'Discipline', gain: '+12% defence', text: '+12% army defense, +5 stability.' },
+  { id: 'iron_will',     name: 'Iron Discipline',     icon: '⛨', effects: { defensePct: 12, stability: 5 },   short: 'Discipline', gain: '+12% defense', text: '+12% army defense, +5 stability.' },
   { id: 'builders',      name: 'Master Builders',     icon: '🏛', effects: { buildSpeed: 25 },                 short: 'Builders', gain: '+25% build', text: '+25% city & wonder build speed.' },
   { id: 'merchants',     name: 'Merchant Princes',    icon: '💰', effects: { goldPct: 20, tradePct: 25 },      short: 'Merchants', gain: '+20% gold', text: '+20% gold, +25% trade income.' },
   { id: 'scholars',      name: 'Scholarly Tradition', icon: '📜', effects: { researchPct: 20 },                short: 'Scholars', gain: '+20% research', text: '+20% research speed.' },

@@ -9,6 +9,10 @@ A short record, so that nobody has to guess later. Newest first.
 | 2026-12-27 | Every nation in every dated start opens roughly as it really was: people, economy, army, fleet, allies and rivals. |
 | 2026-12-27 | War must be easy to declare, and the major options easy to see and find. |
 | 2026-12-27 | The action buttons on the map for armies, fleets and cities all match, and are the same in every era. |
+| 2026-12-27 | The + button on the map opens a short management list in the manner of Hearts of Iron: what is idle, what is being done, one tap to each. |
+| 2026-12-27 | Text: gains are green and losses red; names and titles are bold and dark, descriptions smaller and quieter. |
+| 2026-12-27 | Buildings and wonders are shown by their picture alone, never by an emblem, in the same lines as recruitment. |
+| 2026-12-27 | Battles are named in the spirit of Rome: Total War, from the odds, the price and the damage done. Few are legendary, and the size a legend needs grows with the ages. |
 | 2026-12-27 | The opening of AD 2000 is removed. The Modern Age opens in 2026. Campaigns saved in 2000 can still be played. |
 | 2026-12-24 | The interface revamp is merged and becomes the Final Alpha. `main` is the one source from now on (this replaces the decision of 2026-12-23 to keep the Alpha master apart). |
 | 2026-12-24 | Rank badges: troops wear one to five silver chevrons, then one to five gold; commanders the same in stars. The old drawn plates are gone. |

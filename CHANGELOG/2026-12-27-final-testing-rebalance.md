@@ -31,3 +31,24 @@ Branch `hoe/final-testing-rebalance`, from `main` 0c585274 (tested game build 40
 
 ## Not checked
 - No APK was built and nothing was run on a phone. No campaign was played by hand from start to victory.
+
+
+## Second pass, same day: polish, battles, map
+
+**Battles.** `sim/battle_reports.js` names a battle from three things: the odds before the first blow, what the victory cost, and what it did to the enemy. New: easy victory, valiant defeat. Easy wins bring no influence. A battle is legendary only if it was one of the great ones of its age (6,000 men in the Ancient Age, 200,000 in the Modern) and its result was out of the ordinary. Losses in a storm follow the odds instead of a fixed share. The report shows the odds and explains the rank.
+
+**Troops.** Every land unit was compared, for its price, with every other of its age. Gaps in the counter table are closed (guns against foot, tanks against horse and archers, gunships), and 17 over- or underpriced units are corrected. Destroyers no longer beat capital ships for their price. Rival nations now count the townspeople before they storm a town.
+
+**Map.** One sign for each battle, over the city and clear of its flag. Monuments and clash pictures appear only close in, one to a place. Notes over a place no longer print on top of each other. Town names keep clear of the battle sign.
+
+**Buildings.** The emblems are gone. Buildings, queue and wonders show the picture, in the same lines as recruitment. A city lists only wonders it could still build.
+
+**Management list.** The + button lists wars, research, armies, navy, air force, drones, cities and training, idle ones first.
+
+**Text.** Bold dark names, quieter descriptions, green gains and red losses, one American spelling. New handbook topics: how to win, which troops beat which, great and pyrrhic victories.
+
+**Screens.** The guide card no longer covers dialogs and their buttons. Dialog buttons stay in sight. The technology tree gets the room it needs in landscape. Equal offers from many nations share one line of the turn report. The flag and the rank are separate buttons. The ending screens were played through in both orientations.
+
+**World.** Wars in the Modern and Future ages become likelier with time. Established nations begin with a ruler. The chance of a caught spy is shown as it is.
+
+**Known limits.** Portraits belong to six broad art groups, so a ruler's looks do not always suit the nation. The world of 4500 BC grows into large empires only slowly.

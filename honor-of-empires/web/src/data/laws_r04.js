@@ -63,7 +63,7 @@ export const LAWS_R04 = [
   { id: 'professional_army', name: 'Professional Army', category: 'military', group: 'service', requires: 'professional_soldiers', effects: { attackPct: 8, defensePct: 4, manpowerPct: -10, upkeepPct: 5 }, text: 'Long-service soldiers: +8% attack, +4% defense; −10% manpower, +5% upkeep.' },
   { id: 'volunteer_army', name: 'All-Volunteer Force', category: 'military', group: 'service', requires: 'democracy', effects: { stability: 4, attackPct: 6, manpowerPct: -15 }, text: '+4 stability, +6% attack; −15% manpower.' },
   { id: 'military_academies', name: 'Military Academies', category: 'military', requires: 'military_drill', effects: { attackPct: 5, defensePct: 5, gpTalent: 0.2, goldPct: -4 }, text: '+5% attack and defense, more officer candidates; −4% gold.' },
-  { id: 'fortress_doctrine', name: 'Fortress Doctrine', category: 'military', requires: 'fortification', effects: { defensePct: 12, attackPct: -5 }, text: '+12% defence; −5% attack.' },
+  { id: 'fortress_doctrine', name: 'Fortress Doctrine', category: 'military', requires: 'fortification', effects: { defensePct: 12, attackPct: -5 }, text: '+12% defense; −5% attack.' },
   { id: 'naval_act', name: 'Naval Supremacy Act', category: 'military', requires: 'naval_gunnery', effects: { navalPct: 15, goldPct: -5 }, text: '+15% naval strength; −5% gold.' },
   { id: 'air_doctrine', name: 'Air Power Doctrine', category: 'military', requires: 'aviation', effects: { airPct: 15, goldPct: -5 }, text: '+15% air strength; −5% gold.' },
   { id: 'siege_corps', name: 'Royal Siege Corps', category: 'military', requires: 'siege_craft', effects: { siegePct: 15, woodPct: -6 }, text: '+15% siege strength; −6% wood.' },

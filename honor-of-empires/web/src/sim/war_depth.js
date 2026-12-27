@@ -29,7 +29,7 @@ export const BATTLE_PLANS = {
   hold_line: {
     id: 'hold_line', name: 'Hold the Line', icon: '🛡', requires: 'chivalry',
     atkPct: -10, defPct: 20, siegePct: -10, casMult: 0.80,
-    desc: '+20% defence, −20% casualties, −10% attack.',
+    desc: '+20% defense, −20% casualties, −10% attack.',
   },
   shock_assault: {
     id: 'shock_assault', name: 'Shock Assault', icon: '💥', requires: 'total_war',

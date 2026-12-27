@@ -248,6 +248,8 @@ function canTakeGround(s, id, enemyId, mine, armiesByOwner, armiesByTerr) {
 function seenDefence(s, observerId, t, armiesByTerr = null) {
   const city = s.cities[t.id], seen = isVisibleToCiv(s, observerId, t.id);
   let d = unitsStrength(s, t.owner, seen ? (city?.garrison || {}) : city ? guessGarrison(s, t.id) : {}, { attacking: false, terrainId: t.id, walls: effectiveWalls(city, { era: ERA_BY_ID[s.civilizations[observerId]?.eraId]?.index ?? 0 }) });
+  // The townspeople fight too, as they do when the storm comes (stormForces in systems.js). Forgetting them sent army after army to be thrown back.
+  if (city && !city.ruins) d = (d + unitsStrength(s, t.owner, { militia: Math.max(1, Math.round((t.pop || 1) / 6)) }, { attacking: false }) * 0.5 + 1 + (city.level || 1)) * 1.1;
   if (seen) {
     const here = armiesByTerr ? (armiesByTerr.get(t.id) || []) : Object.values(s.armies).filter(x => x.territoryId === t.id);
     for (const x of here) if (x.owner === t.owner && !isFleet(x) && !isAirGroup(x)) d += unitsStrength(s, x.owner, x.units, { attacking: false, terrainId: t.id, army:x });

@@ -243,7 +243,7 @@ export function resolveCourt(s, civId, id, say = null) {
   return { ok: true, summary: line, done: true };
 }
 /** Facts about a choice as short signed lines: { text, good }. */
-const EFFECT_NAMES = { stability: 'stability', attackPct: '% attack', defensePct: '% defence', manpowerPct: '% manpower', buildSpeed: '% build speed', researchPct: '% research', goldPct: '% gold', tradePct: '% trade', influence: ' influence', foodPct: '% food' };
+const EFFECT_NAMES = { stability: 'stability', attackPct: '% attack', defensePct: '% defense', manpowerPct: '% manpower', buildSpeed: '% build speed', researchPct: '% research', goldPct: '% gold', tradePct: '% trade', influence: ' influence', foodPct: '% food' };
 export function choiceFacts(w, meter) {
   const sign = n => (n > 0 ? '+' : '−') + Math.abs(n), out = [];
   if (w.odds) out.push({ text: `${sign(w.odds)} support`, good: w.odds > 0 }); if (w.chance) out.push({ text: `${w.chance}% chance`, good: true });
