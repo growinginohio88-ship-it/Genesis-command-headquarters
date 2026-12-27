@@ -34,7 +34,7 @@ def main():
     ap.add_argument("--report"); a = ap.parse_args(); out = Path(a.assets, "everyday"); shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True)
     db, props, labels = Path(a.assets, "db", "plant_recon_content.db"), Path(a.assets, "db", "db.properties"), out / "labels.txt"
     n = sum(1 for _ in csv.DictReader(open(a.classes, encoding="utf-8"))); magic, count = struct.unpack("<8si", open(a.head, "rb").read(12))
-    if magic != b"PREV0002" or count != n:
+    if magic != b"PREV0003" or count != n:
         raise SystemExit(f"the head knows {count} species, the list has {n}")
     subprocess.run([sys.executable, "-u", EXTEND, "--db", db, "--facts", a.facts, "--classes", a.classes, "--labels", labels, "--version", a.data_version, *(["--report", a.report] if a.report else [])], check=True)
     text = labels.read_text(encoding="utf-8").split("\n", 1); labels.write_text(f"#plant-recon-labelmap format=1 version={a.version}\n" + text[1], encoding="utf-8")
