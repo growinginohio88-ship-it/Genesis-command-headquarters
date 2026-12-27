@@ -50,6 +50,6 @@ test('new fictional portraits match authored presentation and persist across ren
  }
  const historical={name:'Renamed',portraitName:'Marie Curie',portraitEra:'industrial',historical:true};
  const replacement=forgedPortraitFor(historical,{}); 
- assert.match(replacement.src,/great_people\/gp_industrial_plains_f\d+\.webp$/);
+ assert.match(replacement.src,/great_people\/gp_industrial_[a-z]+_f\d+\.webp$/);
  assert.equal(replacement.named,false);
 });

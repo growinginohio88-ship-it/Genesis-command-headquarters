@@ -1,5 +1,9 @@
 // Painted Great People library. All slots use the eight exact game eras.
 import { presentationForName } from './person_identity.js';
+import { peopleOf, legendPeople } from './nation_names.js';
+import { looksOf, lookOf, dressSuits } from './portrait_looks.js';
+import { TERRITORIES } from './active_map.js';
+let places=null;const countryOf=id=>(places??=new Map(TERRITORIES.map(t=>[t.id,t.country]))).get(id);
 import { legendFor, legendById } from './legend_catalog.js';
 import { normalizeFigureName } from './great_people.js';
 // Replacement roster names are not aliases for already recruited historical people.
@@ -21,11 +25,13 @@ export function portraitGroup(gp,civ) {
   const people=String(civ?.people||'').toLowerCase().replace(/ people$/,'').trim();
   return CULTURE_GROUP[culture]|| (GROUPS.includes(people)?people:null);
 }
+/** Named paintings that do not show the person they are named after; a fitting one takes their place. */
+const MISCAST=new Set(['legend_future_plains_premier_chen']);
 const byId = new Map(), pools = new Map(), named = new Map();
 for(const row of PORTRAIT_MANIFEST){
   if(!row.id||!row.file||!PORTRAIT_ERAS.includes(row.era)||!GROUPS.includes(row.culture))continue;
   if(row.named){
-    if(row.artEligible!==true)continue;
+    if(row.artEligible!==true||MISCAST.has(row.id))continue;
     named.set(row.id,row);
   }else{
     const key=row.era+'|'+row.culture+'|'+row.presentation;
@@ -36,6 +42,27 @@ for(const row of PORTRAIT_MANIFEST){
 }
 for(const pool of pools.values())pool.sort((a,b)=>a.id.localeCompare(b.id));
 function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.charCodeAt(0),16777619);}return h>>>0;}
+/** The people a person belongs to: fixed at birth, so nobody changes face when a border or a capital moves. */
+export function folkOf(gp,civ){
+ if(gp?.historical){const row=savedLegend(gp),people=row&&legendPeople(row.nation,row.cultureId);if(people)return people;}
+ if(gp?.folk)return gp.folk;
+ const culture=String(gp?.cultureId||civ?.cultureId||'').toLowerCase();
+ return civ?.capitalId?peopleOf(civ,countryOf(civ.capitalId),culture,hash(gp?.portraitSeed??gp?.id??'')):culture;
+}
+/** The paintings that suit a person: the right look first, dressed for the right climate. A small choice borrows from the age next door. */
+const suited=new Map();
+function castFor(folk,era,group,presentation){
+ const key=[folk,era,group,presentation].join('|');if(suited.has(key))return suited.get(key);
+ const looks=looksOf(folk);let out=null;
+ if(looks){
+  const from=(e,extra)=>GROUPS.filter(g=>dressSuits(folk,g)).flatMap(g=>pools.get(e+'|'+g+'|'+presentation)||[]).filter(r=>(looks+extra).includes(lookOf(r.id)||'?'));
+  out=from(era,looks==='K'?'':'X');
+  const i=PORTRAIT_ERAS.indexOf(era);
+  for(const e of [PORTRAIT_ERAS[i+1],PORTRAIT_ERAS[i-1],PORTRAIT_ERAS[i+2],PORTRAIT_ERAS[i-2]])if(out.length<3&&e&&(PORTRAIT_ERAS.indexOf(e)>4)===(i>4))out=out.concat(from(e,''));
+  if(!out.length)out=null;
+ }
+ suited.set(key,out);return out;
+}
 function identity(gp,civ) {
  const culture=gp?.cultureId||civ?.cultureId||'';
  const name=gp?.portraitName??gp?.name??'';
@@ -48,7 +75,7 @@ function identity(gp,civ) {
  const presentation=legend?.presentation||gp?.portraitPresentation||presentationForName(culture,name)||(hash(gp?.id||gp?.serial||name)%5===0?'female':'male');
  const group=legend?.artGroup||portraitGroup(gp,civ);
  const safe=PORTRAIT_ERAS.includes(era)?era:'ancient';
- return {group,era:safe,presentation,exact,pool:exact?[exact]:(pools.get(safe+'|'+group+'|'+presentation)||[])};
+ return {group,era:safe,presentation,exact,pool:exact?[exact]:(castFor(folkOf(gp,civ),safe,group,presentation)||pools.get(safe+'|'+group+'|'+presentation)||[])};
 }
 export function choosePortrait(gp,civ,living=[],visible=[]) {
   const {pool}=identity(gp,civ);
@@ -66,6 +93,7 @@ export function assignPortrait(gp,civ,living=[],visible=[]){
   gp.portraitEra ||= info.era;
   gp.portraitPresentation ||= info.presentation;
   gp.portraitCultureGroup ||= info.group;
+  gp.folk ||= folkOf(gp,civ);
   const id=choosePortrait(gp,civ,living,visible);
   if(id)gp.portraitId=id;
   return id;

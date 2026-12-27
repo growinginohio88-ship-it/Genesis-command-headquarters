@@ -41,12 +41,12 @@ export const presentationForName=(cultureId,name)=>{
 const mix=n=>{n=(n>>>0)^((n>>>0)>>>16);n=Math.imul(n,0x7feb352d);n^=n>>>15;n=Math.imul(n,0x846ca68b);return (n^(n>>>16))>>>0;};
 /** `nation`: {civ, country} of the capital; a real nation of a later-era start has names of its own. */
 export function generatedPersonIdentity(cultureId,seed,presentation=null,nation=null){
- const own=nation&&nationNamesFor(nation.civ,nation.country,cultureId);
+ const own=nation&&nationNamesFor(nation.civ,nation.country,cultureId,mix(seed^0x51ab7e3d)),folk=own?.people;
  if(own?.culture)cultureId=own.culture;
  if(own?.pool){
   const P=own.pool,chosen=presentation==='female'||presentation==='male'?presentation:mix(seed^0x7ac34119)%100<20?'female':'male';
   const given=P[chosen][mix(seed^0xa2c79b3d)%P[chosen].length],fams=own.old&&P.old||P.family,family=fams[mix(seed^0x294ac9f1)%fams.length];
-  return {name:P.order==='fg'?family+' '+given:given+' '+family,portraitPresentation:chosen};
+  return {name:P.order==='fg'?family+' '+given:given+' '+family,portraitPresentation:chosen,...(folk?{folk}:{})};
  }
  const id=CULTURE_NAMES[cultureId]?cultureId:'oceanian',names=CULTURE_NAMES[id],f=FEMININE[id]||[];
  const female=f.filter(n=>names.given.includes(n)),male=names.given.filter(n=>!female.includes(n));
@@ -56,5 +56,5 @@ export function generatedPersonIdentity(cultureId,seed,presentation=null,nation=
  const fam=names.family.filter(n=>actual==='male'?!/^(daughter of|ni )|dottir$/i.test(n):!/^(son of|mac |ap )|sson$/i.test(n));
  let family=fam[mix(seed^0x294ac9f1)%fam.length];
  if(id==='italic'&&actual==='female')family=family.replace(/us$/,'a');
- return {name:names.order==='fg'?family+' '+given:given+' '+family,portraitPresentation:actual};
+ return {name:names.order==='fg'?family+' '+given:given+' '+family,portraitPresentation:actual,...(folk?{folk}:{})};
 }

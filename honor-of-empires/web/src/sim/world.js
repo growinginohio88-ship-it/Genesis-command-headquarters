@@ -400,7 +400,7 @@ function applyHistoricalIdentity(c, n, era) {
     const color = rgbHexToHsl(n.color); if (color) c.color = color;
     c.government = nationGovernment(n, era); c.proceduralRealm = true;
   }
-  c.displayName = n.name; c.historicalRealmId = n.id;
+  c.displayName = n.name; c.homeName = n.name; c.historicalRealmId = n.id;
 }
 /**
  * The world as it stood. The chosen nation always receives its full historical land; a nation from another century
@@ -690,6 +690,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   player.capitalId = homelandId;
   player.eraId = start.era.id;
   state.civilizations[player.id] = player;
+  for (const c of [player, ...Object.values(civs)]) if (c.historicalRealmId) c.homeEra = start.era.id;
   for (const c of Object.values(civs)) { const copy = structuredClone(c); copy.eraId = start.era.id; const rosterNation = copy.nationId ? ROSTER.find(n => n.id === copy.nationId) : ROSTER.find(n => n.era === start.era.id && n.name === copy.displayName); if (rosterNation && !copy.proceduralRealm) { const shown = copy.displayName; applyRosterIdentity(copy, rosterNation, start.era.id); copy.displayName = shown; const own = generated.realms?.get(c.id); if (own?.government) copy.government = nationGovernment(own, start.era.id); } state.civilizations[c.id] = copy; }
   owners.set(homelandId, player.id);
   // Build 2.4 (Bug #2): Grant later-era players up to 8 adjacent starting provinces so they begin as a peer state

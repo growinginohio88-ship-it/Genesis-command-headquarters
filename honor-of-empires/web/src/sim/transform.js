@@ -1,3 +1,4 @@
+import { unionPeoples } from '../data/nation_names.js';
 import { culturalUniqueFor, nationalEquipmentFor, NATIONAL_EQUIPMENT } from '../data/cultural_uniques.js';
 /** Nation Transformations: availability and application. */
 import { TRANSFORMATIONS, TRANSFORMATION_BY_ID, AI_EMPIRE, resolveUniqueUnit } from '../data/transformations.js';
@@ -102,6 +103,7 @@ export function applyTransformation(state, civId, nodeId) {
     state.resources[civId].influence -= n.cost.influence;
     // A custom name the player typed is kept as a prefix-free rename only if they never renamed; simplest rule: take the new form's name.
     civ.displayName = n.name;
+    const joined = unionPeoples(n.name); if (joined) civ.unionOf = joined; // both peoples serve a state that was joined by decision
     civ.nodeId = n.id; // display identity tracks the actual evolved nation, not its founding roster
     if (!civ.customBanner && n.flag) civ.flagDescription = n.flag;
     if (!civ.customBanner && n.color) civ.color = hexToHsl(n.color); // roster colours (master bundle map_color_hex)
