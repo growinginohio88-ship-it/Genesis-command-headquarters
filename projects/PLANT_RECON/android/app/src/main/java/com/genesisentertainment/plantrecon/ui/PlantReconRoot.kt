@@ -106,7 +106,7 @@ fun PlantReconRoot(container: AppContainer) {
         val showBanner = adsReady && online && !premium && BuildConfig.BANNER_AD_UNIT_ID.isNotBlank() &&
             when (route) {
                 Routes.IDENTIFY -> identifyBannerAllowed
-                Routes.ENCYCLOPEDIA, Routes.JOURNAL, Routes.SETTINGS, Routes.CREDITS -> true
+                Routes.ENCYCLOPEDIA, Routes.SETTINGS, Routes.CREDITS -> true
                 // Keep banners off live camera, plant-safety/detail pages and the focused Premium offer.
                 else -> false
             }
