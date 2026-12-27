@@ -179,7 +179,7 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
     p.rival = worst; if (worst.over <= 1) continue;
     if (p.won) { p.won = false; p.contested = true; }
     p.pct = Math.min(p.pct, p.contested ? 97 : 95);
-    p.detail += ` · ${worst.name} stands in your way: ${worst.pct}% of your ${worst.word}, ${worst.limit}% allowed`;
+    p.detail += ` · In your way: ${worst.name}, with ${worst.pct >= 150 ? `${(worst.pct / 100).toFixed(1)} times` : `${worst.pct}% of`} your ${worst.word}. No free rival may have more than ${worst.limit}%`;
   }
 
   const achieved = paths.find(p => p.won) || null;

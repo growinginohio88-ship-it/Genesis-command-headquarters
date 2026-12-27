@@ -56,6 +56,7 @@ test('each side has its own opinion, made of reasons that add up; old relations 
   assert.equal(s.diplomacy['c|d'].views.d.gifts, OPINION.giftCap);
   // a year of trade and a shared faith builds both sides exactly like the old single number did
   const t = world(); t.diplomacy['c|d'] = { status: 'peace', opinion: 0, trade: true, since: 1 };
+  for (const r of Object.values(t.resources)) r.influence = 100; // equal weight in the world: no respect on either side
   const ctx = opinionContext(t); let old = 0;
   for (let i = 0; i < 10; i++) { opinionYear(t, t.diplomacy['c|d'], 'c', 'd', 5, ctx); old = old * Math.pow(0.98, 5) + (0.6 + 0.3) * 5; }
   assert.ok(Math.abs(opinionOf(t, 'c', 'd') - old) < 0.01 && Math.abs(t.diplomacy['c|d'].opinion - old) < 0.01, `same dynamics (${opinionOf(t, 'c', 'd')} vs ${old})`);

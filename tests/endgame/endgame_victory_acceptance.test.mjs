@@ -197,7 +197,7 @@ test('all five victory paths evaluate their defining conditions', () => {
   const diplomatic = victoryState();
   diplomatic.turn = 11;
   for (const c of Object.values(diplomatic.civilizations)) c.eraId = 'modern'; // Build 1.1: the world must reach the Modern era
-  diplomatic.resources.player.influence = 500;
+  diplomatic.resources.player.influence = 5000; // CEO, 27 Dec 2026: 500 was far too little
   diplomatic.diplomacy['player|rival'] = { status: 'alliance' };
   assert.equal(evaluateVictoryProgress(diplomatic, 'player').paths.find(p => p.id === 'diplomatic').won, true);
 
@@ -210,10 +210,11 @@ test('all five victory paths evaluate their defining conditions', () => {
 test('player is prioritized in simultaneous victory checks and victory is recorded once', () => {
   const state = victoryState();
   state.turn = 6;
-  state.space.player.colonies = ['moon', 'mars', 'asteroids'].map(body => ({ body, arriveTurn: 1 }));
-  state.space.player.done = ['orbital_ring'];
-  state.space.rival.colonies = ['moon', 'mars', 'asteroids'].map(body => ({ body, arriveTurn: 1 }));
-  state.space.rival.done = ['orbital_ring'];
+  // two nations level on a path stand in each other's way (victory is absolute), so nobody wins the race for space...
+  for (const id of ['player', 'rival']) { state.space[id].colonies = ['moon', 'mars', 'asteroids'].map(body => ({ body, arriveTurn: 1 })); state.space[id].done = ['orbital_ring']; }
+  assert.notEqual(findVictor(state)?.pathId, 'exodus');
+  // ...but both survive the end of the world, and then the player comes first
+  state.doomsday.extinct = true;
   const victor = findVictor(state);
   assert.equal(victor.civId, 'player');
   const first = applyVictoryCheck(state);
@@ -225,15 +226,15 @@ test('victory thresholds use exact shares and influence, not rounded display val
   const state = victoryState();
   state.turn = 20;
   for (const c of Object.values(state.civilizations)) c.eraId = 'modern'; // the endgame is open
-  state.territories = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`t${i}`, { id: `t${i}`, owner: i < 79 ? 'player' : 'rival', pop: 10 }]));
+  state.territories = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`t${i}`, { id: `t${i}`, owner: i < 79 ? 'player' : `small${i % 6}`, pop: 10 }]));
   const path = id => evaluateVictoryProgress(state, 'player').paths.find(p => p.id === id);
   assert.equal(path('domination').won, false, '39.5% is below the 40% threshold');
   assert.ok(path('domination').pct < 100);
   state.territories.t79.owner = 'player';
   assert.equal(path('domination').won, true);
-  state.resources.player.influence = 499.5;
+  state.resources.player.influence = 4999.5;
   state.diplomacy['player|rival'] = { status: 'alliance' };
-  assert.equal(path('diplomatic').won, false, '499.5 influence is below 500');
-  state.resources.player.influence = 500;
+  assert.equal(path('diplomatic').won, false, '4,999.5 influence is below 5,000');
+  state.resources.player.influence = 5000;
   assert.equal(path('diplomatic').won, true);
 });

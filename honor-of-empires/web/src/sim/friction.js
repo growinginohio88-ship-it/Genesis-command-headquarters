@@ -11,7 +11,7 @@ import { pairKey, hashString, civPace } from './util.js';
 import { addOpinion, mutualOpinion, opinionOf } from './opinion.js';
 import { addClaim } from './claims.js';
 import { temperOf } from './temperament.js';
-import { realmYield } from './effects.js';
+import { realmYield, unitsStrength, availableUnits, isFleet, isAirGroup } from './effects.js';
 
 var API; // var without a value: it may be filled before this line is reached // declareWar and marry live in systems.js, which imports this module
 export const registerFriction = api => { API = api; };
@@ -29,6 +29,12 @@ function neighborsOf(s, civId, byOwner) {
   const near = new Set(), sea = new Set();
   for (const t of byOwner.get(civId) || []) { for (const n of terr(t.id)?.adj || []) { const o = s.territories[n]?.owner; if (o && o !== civId) near.add(o); } for (const n of terr(t.id)?.sea || []) { const o = s.territories[n]?.owner; if (o && o !== civId) sea.add(o); } }
   return { near, sea };
+}
+/** The nations next to us, or, where the land around is empty, the first ones a few days' march away. */
+function nearestNations(s, civId, byOwner) {
+  const seen = new Set((byOwner.get(civId) || []).map(t => t.id)); let edge = [...seen];
+  for (let step = 0; step < 4 && edge.length; step++) { const found = new Set(), next = []; for (const id of edge) for (const n of terr(id)?.adj || []) { if (seen.has(n)) continue; seen.add(n); const o = s.territories[n]?.owner; if (o && o !== civId) found.add(o); else next.push(n); } const live = [...found].filter(o => s.civilizations[o]?.alive && !s.civilizations[o].isTribe); if (live.length) return live; edge = next; }
+  return [];
 }
 /** With whom this quarrel can happen: a living neighbour at peace with us, and preferably one we already dislike. */
 function partnerFor(s, civId, ev, hood) {
@@ -52,7 +58,8 @@ export function frictionLock(s, civId, choice, targetId) {
 export function frictionNote(s, civId, choice) {
   const f = choice?.friction; let n = choice?.note || ''; if (!f) return n;
   for (const [k, word] of [['income', 'gold'], ['take', 'gold']]) if (f[k]) n = n.replace(/([+−]?)(?:\d*[½]?|\d+)\s?turns? of income/, (_, sign) => `${sign}${quarrelGold(s, civId, f[k])} ${word}`);
-  return n;
+  // the card lists these as coloured facts of their own
+  return n.replace(/(^|, |\. )?[+−]\d+(%| stability| influence| Legacy)[^,.]*/g, (all, lead) => / Legacy/.test(all) ? all : lead === '. ' ? '.' : '').replace(/^[,. ]+|[, ]+$/g, '').replace(/\.\.+/g, '.').replace(/^./, x => x.toUpperCase());
 }
 const borderLand = (s, civId, other) => { const all = []; for (const t of Object.values(s.territories)) if (t.owner === other && terr(t.id).adj.some(n => s.territories[n]?.owner === civId)) all.push(t.id); const cap = s.civilizations[other]?.capitalId; return all.filter(x => x !== cap).sort((a, b) => (s.territories[b].pop || 0) - (s.territories[a].pop || 0) || a.localeCompare(b))[0] || all[0] || null; };
 
@@ -68,10 +75,19 @@ export function applyFriction(s, civId, targetId, ev, choice, say) {
   if (f.wronged) addOpinion(s, civId, targetId, 'insult', -f.wronged);
   if (f.claim) { const tid = borderLand(s, civId, targetId); if (tid) { addClaim(s, civId, tid, 'forged', 50); if (me.isPlayer) tell(`You now hold a claim on ${s.cities[tid]?.name || terr(tid).name}.`, 1); } }
   if (f.renown) me.renown = (me.renown || 0) + f.renown;
+  if (f.levy) levy(s, civId, targetId, say);
   if (f.wed) API?.marry?.(s, civId, targetId);
   if (f.war) { API?.declareWar?.(s, civId, targetId, say); return; }
   if (f.demand) { answer(s, targetId, civId, ev, say); return; }
   if (f.provoke && willFight(s, targetId, civId, f.provoke)) API?.declareWar?.(s, targetId, civId, say);
+}
+/** Volunteers join the strongest army until it can win a fair fight against this neighbour. */
+function levy(s, civId, targetId, say) {
+  const mine = Object.values(s.armies).filter(a => a.owner === civId && !isFleet(a) && !isAirGroup(a)), str = a => unitsStrength(s, civId, a.units, { attacking: true });
+  const a = mine.sort((x, y) => str(y) - str(x))[0]; if (!a) return;
+  const foot = availableUnits(s, civId).filter(u => !u.naval && !u.air && !u.levy && !u.siege && ['inf', 'spear'].includes(u.role)).sort((x, y) => (y.attack + y.defense) - (x.attack + x.defense))[0]; if (!foot) return;
+  const need = knownPower(s, targetId, civId) * 1.9; let n = 0; while (n < 10 && (n < 2 || str(a) < need)) { a.units[foot.id] = (a.units[foot.id] || 0) + 1; n++; }
+  a.morale = 100; say?.({ kind: 'recruited', text: `${n} regiments of volunteers join ${a.name}.`, civIds: [civId], importance: 2 });
 }
 /** Would they go to war over it? Their temper, their chances, and whether they can afford a war at all. */
 function willFight(s, id, foe, base) {
@@ -115,16 +131,21 @@ export function choose(s, id, other, ev) {
 
 /** Once a turn: some nations quarrel. */
 export function advanceFriction(s, say) {
-  const mode = s.settings?.eventsMode || 'Standard'; if (mode === 'Off') return;
+  const mode = s.settings?.eventsMode || 'Standard'; if (mode === 'Off' || !s.territories || !s.civilizations || !s.resources) return;
   const F = book(s), pid = s.playerCivilizationId, byOwner = new Map();
   for (const t of Object.values(s.territories)) if (t.owner) { if (!byOwner.has(t.owner)) byOwner.set(t.owner, []); byOwner.get(t.owner).push(t); }
+  // The player's story opens with a choice: the weakest neighbour has burned a village.
+  if (F.opening == null && s.turn <= 6 && s.civilizations[pid]?.alive && !s.histEvents?.pending?.[pid]) {
+    const ev = FRICTION_EVENTS.find(e => e.opening && e.eras.includes(s.civilizations[pid].eraId)), other = ev && nearestNations(s, pid, byOwner).filter(o => { const r = relOf(s, pid, o); return s.civilizations[o]?.alive && !s.civilizations[o].isTribe && (!r || r.status === 'peace') && !r?.overlord; }).sort((a, b) => knownPower(s, a, pid) - knownPower(s, b, pid) || a.localeCompare(b))[0];
+    if (other) { F.opening = s.turn; F.last[pid] = s.turn; relOf(s, pid, other) || mutualOpinion(s, pid, other, 'quarrel', -1); API?.present?.(s, pid, ev.id, other); say?.({ kind: 'event', text: `${ev.title}: ${ev.subtitle}.`, civIds: [pid], importance: 2 }); }
+  }
   for (const civ of Object.values(s.civilizations)) {
     if (!civ.alive || civ.isTribe || !byOwner.has(civ.id)) continue;
     const player = civ.id === pid, era = ERA_BY_ID[civ.eraId]?.index ?? 0; if (player && (s.turn < 5 || s.histEvents?.pending?.[pid])) continue;
     const every = EVERY[era] * (mode === 'Rich' ? .7 : 1) * (player ? .8 : 1.6), since = s.turn - (F.last[civ.id] ?? 0);
     if (since < every * .5 || roll(s, 'when', civ.id) > 1 / (every * .6)) continue;
     const hood = neighborsOf(s, civ.id, byOwner), used = F.used[civ.id] || {};
-    const pool = FRICTION_EVENTS.filter(e => !e.reply && e.eras.includes(civ.eraId) && s.turn - (used[e.id] ?? -999) > REST).map(e => [e, partnerFor(s, civ.id, e, hood)]).filter(x => x[1]);
+    const pool = FRICTION_EVENTS.filter(e => !e.reply && !e.opening && e.eras.includes(civ.eraId) && s.turn - (used[e.id] ?? -999) > REST).map(e => [e, partnerFor(s, civ.id, e, hood)]).filter(x => x[1]);
     if (!pool.length) continue;
     let at = roll(s, 'which', civ.id) * pool.reduce((n, [e]) => n + (e.weight || 1), 0), pick = pool.at(-1); for (const x of pool) { at -= x[0].weight || 1; if (at < 0) { pick = x; break; } }
     const [ev, other] = pick; F.last[civ.id] = s.turn; (F.used[civ.id] ??= {})[ev.id] = s.turn;

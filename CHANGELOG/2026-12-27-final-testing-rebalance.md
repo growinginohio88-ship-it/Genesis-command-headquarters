@@ -51,4 +51,45 @@ Branch `hoe/final-testing-rebalance`, from `main` 0c585274 (tested game build 40
 
 **World.** Wars in the Modern and Future ages become likelier with time. Established nations begin with a ruler. The chance of a caught spy is shown as it is.
 
-**Known limits.** Portraits belong to six broad art groups, so a ruler's looks do not always suit the nation. The world of 4500 BC grows into large empires only slowly.
+**Known limits.** The world of 4500 BC grows into large empires only slowly.
+
+
+## Third pass, same day: leaders, wars, victory, phone play
+
+**Turns.** The computer nations plan their moves in the background while the player plays (`sim/thinking.js`, `sim/ai_worker.js`), and autosaves are packed there too. Tap to result with the United States of 2026, in Chrome on the test machine: 3.1 to 4.1 s before, about 1.8 s after. Not measured on a phone.
+
+**First minutes.** An ancient start opens with a border quarrel and a choice (march, demand payment, rebuild). War leads to a first battle by about turn 3. The founding lessons wait until then.
+
+**Three things need you.** One card at the bottom of the map: what needs a decision, a button for each, ASK COUNCIL for the everyday work, END TURN (`ui/needs.js`, `sim/council_help.js`).
+
+**Battles.** Three-second battle scenes with sound and vibration, tap to skip, both can be switched off. The report shows night fighting, river crossings and commanders who fell.
+
+**Leaders.** About 100 traits earned by what people do: Night Fighter, Bridge Defender, City Taker, Peacemaker and so on, in three grades, some of them flaws. They change real figures. Every rank adds to a commander's skills and his troops' strength (`data/deed_traits.js`, `sim/deeds.js`).
+
+**Temperaments.** Every leader is cautious, steady, opportunist, bold, warmonger, proud or schemer. It decides wars, sieges, plunder, peace and nuclear weapons. Lower difficulties make more mistakes instead of getting less (`sim/temperament.js`).
+
+**Computer armies.** Field armies fill their ranks from the garrison; before, 17 to 41 regiments sat at home while an army of 2 fought. Rich nations are rich by their own size, so small treasuries are spent too. On Classic a third nation does not declare war while two already fight the player.
+
+**Barter.** Mining opens the purchase of wood and stone for gold (before: Industrialization). Early gold now builds towns.
+
+**Unit pictures.** The army page shows soldiers from the helmet down, in both orientations.
+
+**Quarrels.** 25 events that offer or force a war, most of them in the early ages (`data/friction_events.js`).
+
+**Commands.** Posture, battle plan, tactic and plunder on one page, each with its effect. Every tactic has a counter.
+
+**Plunder.** Raids and sacks take the gold from the victim's treasury. The player chooses treasury, share or soldiers.
+
+**Victory.** Absolute: no rival may stand near the winner. World Hegemony needs 5,000 influence, and influence has no ceiling. In the Future era the race gets faster and harder every turn. A victory offers an ending; the campaign can go on, and a rival's victory does not stop the player from winning later.
+
+**Technology.** Every technology has an effect or unlocks something, none needs a later one. Missiles cost 1,200 to 28,000 gold.
+
+**Portraits.** Chosen by people, not by terrain. A people without a painted face in an age borrows its own from the next age.
+
+**Fixed on the way.** Air-defense batteries were drawn without their pictures.
+
+**Checks.** Full suite, with tests of the old rules rewritten and `tests/final_polish_deeds_friction.test.mjs` added. Computer-run campaigns in six ages. An automatic test player as France in 1200 grew from 8 lands to between 9 and 13 in 60 turns on Classic and Story (two seeds). Saves of the original build load and play on. 58 pages in both orientations without a script error. `npm run build:web` and `npm run verify`.
+
+**Art still needed.** The 25 quarrels borrow existing paintings. East Asian portraits are few: 3 to 6 men and 1 or 2 women in each age after the first.
+
+**Not checked.** No APK was built and nothing was run on a phone.

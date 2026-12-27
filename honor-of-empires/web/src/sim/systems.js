@@ -7,7 +7,7 @@ import { applyVictoryCheck, victoryRace } from './victory.js';
 import { townsOnCapture, townsOnRaid, governTowns } from './towns.js';
 import { advanceReligion, runReligiousAction, religiousUnity, ensureReligionState, religionPressure, updateFaithHeads, aiReligionR07 } from './religion.js';
 import { missionOf, skyFactor, guardFactor, separateArms } from './air_command.js';
-import { buyMaterials, MATERIALS, AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultipliers, setAirMission, setIndustrialDoctrine, preferredLandDoctrine, landDoctrineScore } from './warfare_24.js';
+import { buyMaterials, materialsCost, MATERIALS, AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultipliers, setAirMission, setIndustrialDoctrine, preferredLandDoctrine, landDoctrineScore } from './warfare_24.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost, staffAiCommands, staffFrontCommands, releaseFrontCommander, frontCommandMultiplier, frontPlanMultiplier } from './command_structure.js';
 import { GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply, refreshArmySupply } from './war_depth.js';
@@ -752,11 +752,11 @@ function spawnGreatPerson(s, civId, r, sought = false, serial = null) {
   if (!c.isPlayer || c.gpAutomation) autoAssignGreatPerson(s, gp);
   return gp;
 }
-function retireGreatPerson(s, gp) {
+function retireGreatPerson(s, gp, fell = false) {
   gp.alive = false;
   recordLegacy(s, gp);
   releaseFromPost(s, gp); // clears governor, general, ruler's adviser and council seat alike
-  if (s.civilizations[gp.civId]?.isPlayer) news(s)({ kind: 'greatperson', text: `${gp.name} has passed into history.`, civIds: [gp.civId], importance: 1 });
+  if (s.civilizations[gp.civId]?.isPlayer && !fell) news(s)({ kind: 'greatperson', text: `${gp.name} has passed into history.`, civIds: [gp.civId], importance: 1 });
 }
 /** Place one person in the best open post (kept for existing callers; R02 autoAppoint fills every vacancy). */
 export function autoAssignGreatPerson(s, gp) {
@@ -1531,6 +1531,7 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
     durationYears: Math.max(0, Number(engagement.elapsedYears || 0)),
   });
   battleDeeds(s, { attackers: att, defenders: def, attackerWins, naval: engagement.naval, tid: engagement.territoryId, report, attUnits: engagement.openUnits?.a || attUnits, defUnits: engagement.openUnits?.d || defUnits, attackerTactics: seenTactics('attackerTactics'), defenderTactics: seenTactics('defenderTactics'), circumstance: engagement.circumstance || null, rounds: engagement.rounds || 1, decidedBy: engagement.decidedBy }, news(s));
+  if (report) { report.fallen = [...fallenCommanders(s, att, { won: attackerWins, share: attLost / Math.max(1, engagement.deployedAttacker), tid: engagement.territoryId }), ...fallenCommanders(s, def, { won: !attackerWins, share: defLost / Math.max(1, engagement.deployedDefender), tid: engagement.territoryId })]; report.openUnits = engagement.openUnits || { a: attUnits, d: defUnits }; }
   const winner = attackerWins ? s.civilizations[aCiv] : s.civilizations[dCiv];
   const loser = attackerWins ? s.civilizations[dCiv] : s.civilizations[aCiv];
   const big = winner?.isPlayer || loser?.isPlayer;
@@ -1958,6 +1959,20 @@ function stormForces(s, t, city, besiegers, standing) {
   const aS = armyGroupStrength(s, att, besiegers, { attacking: true, siege: true, vs: garrison, vsCivId: t.owner, openCity: overrun || !city.walls }) * (standing && !opened ? 1 - (1 - SIEGE.stormPenalty) * (1 - works.storm) : 1) * sky.attacker * orbit.attacker * combatReadinessMultiplier(s, besiegers);
   return { levy, aS, gS, need: (city.walls || 0) > 0 && !overrun ? (standing ? 1 : 0.9) : 1.1 };
 }
+/** Commanders share the danger of their soldiers. Whose army is destroyed may die with it; a hard victory can cost a commander too. */
+function fallenCommanders(s, armies, { won, share, tid }) {
+  const out = [], seen = new Set();
+  for (const a of armies) for (const id of [a.generalId, ...(a.juniorIds || [])]) {
+    const gp = id && s.greatPeople?.[id]; if (!gp?.alive || seen.has(id)) continue; seen.add(id);
+    const p = (won ? share > .35 ? .05 : .01 : share >= .85 ? .4 : share >= .5 ? .2 : share >= .3 ? .07 : .02) * (id === a.generalId ? 1 : .6);
+    if (hashString(`fallen:${s.rngSeed ?? s.meta?.seed ?? 0}:${s.turn}:${tid}:${id}`) % 10000 / 10000 >= p) continue;
+    const civ = s.civilizations[gp.civId]; retireGreatPerson(s, gp, true); gp.fellAt = tid;
+    if (civ) civ.renown = (civ.renown || 0) + 4 * Math.max(1, gp.commanderRank || 1); // a commander who dies at the head of his men is remembered
+    out.push({ name: gp.name, civId: gp.civId, rank: gp.commanderRank || 1 });
+    news(s)({ kind: 'greatperson', text: `${gp.name}, commander of ${civ?.displayName || 'the army'}, falls ${won ? 'in the hour of victory' : 'with his soldiers'} at ${placeName(s, tid)}.`, civIds: [gp.civId], territoryId: tid, importance: civ?.isPlayer ? 3 : 0 });
+  }
+  return out;
+}
 /** A stormed city teaches its besiegers as a battle does: troops and commanders both. */
 function stormXp(s, besiegers, won) { for (const a of besiegers) { if (!s.armies[a.id]) continue; grantArmyExperience(a, won, 1, won ? .5 : .2); if (a.generalId) grantCommanderExperience(s, a, won, .7); } }
 const STORM_ROLL = [0.85, 1.15], STORM_LOSS = { won: { walls: 0.22, open: 0.14 }, lost: { walls: 0.35, open: 0.25 } };
@@ -2019,6 +2034,7 @@ export function siegeTurn(s, t, city, besiegers, r) {
       const defStats = breakdownCasualties({ deployed: defDep, remaining: 0, isWinner: false, encircled: true, decisive: true });
       const stormReport = recordBattleReport(s, { territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: true, attStats, defStats, ratio: dRoll / Math.max(1, aRoll), odds: aS / Math.max(0.01, gS * need), attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: walled ? 'Breach Assault' : 'City Storming', encircled: true, ...siegeDuration });
       stormXp(s, besiegers, true); siegeDeeds(s, { besiegers, tid: t.id, how: 'stormed', report: stormReport }, say);
+      if (stormReport) { stormReport.openUnits = { a: { ...au }, d: { ...city.garrison, ...levy } }; stormReport.fallen = fallenCommanders(s, besiegers, { won: true, share: aLoss, tid: t.id }); }
       casualtiesToPopulation(s, att, attStats.killed);
       casualtiesToPopulation(s, t.owner, defStats.killed);
       city.garrison = {}; capture(s, t, att, besiegers[0].order.fate, r); return;
@@ -2029,8 +2045,9 @@ export function siegeTurn(s, t, city, besiegers, r) {
     const attRem = countArmiesMen(besiegers), defRem = countUnitsMen(city.garrison) + Math.round(countUnitsMen(levy) * 0.85);
     const attStats = breakdownCasualties({ deployed: attDep, remaining: attRem, isWinner: false, medSavePct: supportOf(au).casualtyPct });
     const defStats = breakdownCasualties({ deployed: defDep, remaining: defRem, isWinner: true });
-    recordBattleReport(s, { territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: false, attStats, defStats, ratio: aRoll / Math.max(1, dRoll), odds: aS / Math.max(0.01, gS * need), attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: 'Repelled Assault', ...siegeDuration });
+    const failReport = recordBattleReport(s, { territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: false, attStats, defStats, ratio: aRoll / Math.max(1, dRoll), odds: aS / Math.max(0.01, gS * need), attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: 'Repelled Assault', ...siegeDuration });
     stormXp(s, besiegers, false); siegeDeeds(s, { besiegers, tid: t.id, how: 'thrown_back' }, say);
+    if (failReport) { failReport.openUnits = { a: { ...au }, d: { ...city.garrison, ...levy } }; failReport.fallen = fallenCommanders(s, besiegers, { won: false, share: loss, tid: t.id }); }
     casualtiesToPopulation(s, att, attStats.killed);
     casualtiesToPopulation(s, t.owner, defStats.killed);
     say({ kind: 'siege', text: `${walled ? 'The storming of' : 'The assault on'} ${city.name} is thrown back.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 2 : 0 });
@@ -2738,7 +2755,12 @@ function advanceAiEvolution(s) {
     // a full treasury buys the materials its forces and works are waiting for
     if (known.includes(MATERIALS.requires) && civ.arms) {
       const room = Math.min(storeCap(s, id), 3000) - (st.stone || 0), income = incomes.get(id);
-      if (room > 200 && income != null && st.gold > income * 12) buyMaterials(s, id, 'stone', Math.max(1, Math.min(10, Math.floor(room / MATERIALS.lot), Math.floor((st.gold - income * 10) / 1500))), room);
+      if (room > 200 && income != null && st.gold > income * 12) buyMaterials(s, id, 'stone', 5 * Math.max(1, Math.min(10, Math.floor(room / (MATERIALS.lot * 5)), Math.floor((st.gold - income * 10) / 1500))), room);
+    }
+    // a small realm with gold and no timber or stone buys what its towns are waiting for, a third of the purse at most
+    if (known.includes(MATERIALS.requires) && !civ.isTribe && (st.gold || 0) > 250) {
+      const k = (st.wood || 0) < (st.stone || 0) ? 'wood' : 'stone', room = storeCap(s, id) - (st[k] || 0);
+      if ((st[k] || 0) < 160) for (const lots of [8, 4, 2, 1]) if (lots * MATERIALS.lot <= room && materialsCost(s, id, k, lots) <= st.gold * .33) { buyMaterials(s, id, k, lots, room); break; }
     }
     if (known.includes('currency') && civ.shortages && (st.gold || 0) > 260) {
       for (const resId of Object.keys(civ.shortages)) {

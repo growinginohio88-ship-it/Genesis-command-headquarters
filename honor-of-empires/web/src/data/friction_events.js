@@ -9,6 +9,7 @@
  *   provoke   chance that they declare war (before their nerve and strength are weighed)
  *   demand    they must answer (REPLY below)                      income   gold in turns of our own income (minus: we pay)
  *   take      gold in turns of our income, taken from them        claim    a claim on their border province
+ *   levy      volunteers join our strongest army, enough to win a fair fight
  *   wed       a royal marriage                                    renown   Legacy kept for good
  *   `mood` tells a computer ruler what kind of answer it is: war, firm, peace, greedy, sly.
  */
@@ -18,17 +19,24 @@ const e = (id, eras, need, title, subtitle, text, choices, extra = {}) => ({ id:
 const mod = (turns, effects) => ({ mod: { turns, effects } });
 
 export const FRICTION_EVENTS = [
+  // ---- the first quarrel of a young nation: always offered to the player at the very start (sim/friction.js)
+  e('smoke', ['ancient', 'bronze', 'iron'], 'near', 'Smoke on the Border', 'They Came in the Night',
+    'A village of yours burned last night, and the tracks lead to {partner}. The survivors stand in your hall with soot on their faces. Every young man in the valley has already picked up a spear. What do you tell them?', [
+      c('We march at dawn', 'War with a just cause. Volunteers join your army, +20% attack for 10 turns', 'war', { war: true, wronged: 25, levy: true, renown: 10 }, mod(10, { attackPct: 20 })),
+      c('They will pay for this', 'They must answer', 'firm', { demand: true, wronged: 20 }),
+      c('We rebuild', '+6 stability, +10% food for 12 turns', 'peace', { opinion: 4 }, { instant: { stability: 6 }, ...mod(12, { foodPct: 10 }) }),
+    ], { opening: true }),
   // ---- the early ages
   e('stolen_bride', ['ancient', 'bronze', 'iron'], 'near', 'The Stolen Bride', 'A Thousand Ships',
     'A prince of {partner} ate at your table for nine days. On the tenth he was gone, and so was the queen. Some say he carried her off. Some say she packed her own chest. Every chief who swore to protect the marriage is waiting for your word.', [
-      c('Launch the ships', 'War. +12% attack for 15 turns, +20 Legacy', 'war', { war: true, wronged: 30, renown: 20 }, mod(15, { attackPct: 12 })),
+      c('Launch the ships', 'War, +20 Legacy, +12% attack for 15 turns', 'war', { war: true, wronged: 30, renown: 20 }, mod(15, { attackPct: 12 })),
       c('Demand her return', 'They must answer', 'firm', { demand: true, wronged: 15, opinion: -5 }),
-      c('Let her go', '−6 stability, but the ships stay home', 'peace', { opinion: 4 }, { instant: { stability: -6 } }),
+      c('Let her go', 'The ships stay home. −6 stability', 'peace', { opinion: 4 }, { instant: { stability: -6 } }),
     ], { weight: 2 }),
   e('runaway_queen', [...EARLY, 'renaissance'], 'near', 'The Queen at Your Gate', 'She Asks for Shelter',
     'Before dawn a woman in a torn cloak asks for the hearth-right of your house. She is the wife of the ruler of {partner}, and she will not go back. Their riders are half a day behind her.', [
       c('Give her shelter', '+15 influence. {partner} may go to war over it', 'firm', { opinion: -25, insult: 25, provoke: .45, renown: 10 }, { instant: { influence: 15 } }),
-      c('Send her back', 'They owe you a favor. −4 stability', 'peace', { opinion: 18 }, { instant: { stability: -4 } }),
+      c('Send her back', 'They owe you a favor, −4 stability', 'peace', { opinion: 18 }, { instant: { stability: -4 } }),
       c('Name a price', '+1 turn of income. They will remember', 'greedy', { income: 1, opinion: -14, insult: 10, provoke: .15 }),
     ], { weight: 2 }),
   e('cattle_raid', ['ancient', 'bronze', 'iron'], 'near', 'The Night of the Cattle', 'Herds Driven Over the Border',
@@ -41,7 +49,7 @@ export const FRICTION_EVENTS = [
     'Farmers swear that the border stones by {partner} stood three hills further out in their fathers’ time. The stones do look freshly dug.', [
       c('Put them back, with spears', 'You gain a claim on their border land. They may fight', 'firm', { claim: true, opinion: -15, insult: 10, provoke: .25 }),
       c('Walk the border together', '+10 influence, better relations', 'peace', { opinion: 12 }, { instant: { influence: 10 } }),
-      c('Pay old men to remember more', '−15 influence for a claim, quietly', 'sly', { claim: true, opinion: -4 }, { instant: { influence: -15 }, requires: { minInfluence: 15 } }),
+      c('Pay old men to remember more', 'A claim on their border land, made quietly. −15 influence', 'sly', { claim: true, opinion: -4 }, { instant: { influence: -15 }, requires: { minInfluence: 15 } }),
     ]),
   e('river_dam', EARLY, 'near', 'The River Runs Low', 'They Have Built a Dam',
     'The river that waters your fields has shrunk to a stream. Upstream, {partner} has built a dam of logs and clay. Harvest is two months away.', [
@@ -169,6 +177,6 @@ export const FRICTION_EVENTS = [
     ], { repeats: true, reply: true }),
 ];
 /** The painting each quarrel is shown with. */
-const ART = {'stolen_bride': 'evt_sea_peoples', 'runaway_queen': 'evt_wandering_storyteller', 'cattle_raid': 'tree_h2_lost_herd_start', 'border_stones': 'tree_border_envoys', 'river_dam': 'tree_h_river_start', 'golden_idol': 'evt_ancient_sacred_grove', 'murdered_envoy': 'tree_kadesh_envoy', 'exiled_prince': 'tree_successor_council', 'hunting_accident': 'tree_horse_riders', 'wedding_blood': 'evt_medieval_fair', 'two_sworn_towns': 'tree_h2_charter_town_start', 'pirate_haven': 'tree_h_galleon_start', 'killed_preacher': 'chain_faith_dispute', 'empty_throne': 'tree_successor_regent', 'window': 'tree_print_debate', 'rival_flags': 'tree_navigator_rival', 'telegram': 'evt_industrial_telegraph', 'shots_parade': 'tree_greatwar_sarajevo', 'wire': 'tree_modern_rivalry', 'spy_plane': 'tree_ww2_cuba', 'cut_cable': 'tree_h_cable_start', 'blind_satellite': 'tree_silent_relay_watch', 'helium_convoy': 'tree_belt_charter_routes', 'answer': 'tree_border_envoys'};
+const ART = {'smoke': 'tree_horse_raiders', 'stolen_bride': 'evt_sea_peoples', 'runaway_queen': 'evt_wandering_storyteller', 'cattle_raid': 'tree_h2_lost_herd_start', 'border_stones': 'tree_border_envoys', 'river_dam': 'tree_h_river_start', 'golden_idol': 'evt_ancient_sacred_grove', 'murdered_envoy': 'tree_kadesh_envoy', 'exiled_prince': 'tree_successor_council', 'hunting_accident': 'tree_horse_riders', 'wedding_blood': 'evt_medieval_fair', 'two_sworn_towns': 'tree_h2_charter_town_start', 'pirate_haven': 'tree_h_galleon_start', 'killed_preacher': 'chain_faith_dispute', 'empty_throne': 'tree_successor_regent', 'window': 'tree_print_debate', 'rival_flags': 'tree_navigator_rival', 'telegram': 'evt_industrial_telegraph', 'shots_parade': 'tree_greatwar_sarajevo', 'wire': 'tree_modern_rivalry', 'spy_plane': 'tree_ww2_cuba', 'cut_cable': 'tree_h_cable_start', 'blind_satellite': 'tree_silent_relay_watch', 'helium_convoy': 'tree_belt_charter_routes', 'answer': 'tree_border_envoys'};
 for (const x of FRICTION_EVENTS) x.art = ART[x.id.slice(3)];
 export const FRICTION_ANSWER = 'fr_answer';

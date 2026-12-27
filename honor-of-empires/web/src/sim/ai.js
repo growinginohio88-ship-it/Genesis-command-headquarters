@@ -22,7 +22,7 @@ import { unitManpower, menOf, realmYield } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
 import { ZONES, zonesOf, pointOf, canalLinks, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetLiftPersonnel, armyLiftPersonnel, usedLiftPersonnel, transportFleetForVoyage, navalZoneBlocker, activeNavalFleet, isEscortFleet, isLiftFleet } from './sea.js';
 import { COLONY } from '../data/rules.js';
-import { pairKey, hashString } from './util.js';
+import { pairKey, hashString, civPace } from './util.js';
 import { aiEmpireReady } from './transform.js';
 import { DOOM_TRACKS, SPACE_BODIES, MEGAPROJECTS } from '../data/future.js';
 import { WONDERS } from '../data/wonders.js';
@@ -506,7 +506,9 @@ export function planAI(s, expectedTurn) {
     const T = civ.isTribe ? temperOf(s, '') : temperOf(s, id); // how this leader goes about it (sim/temperament.js)
     const wit = selectedDifficulty.wit ?? 1; // lower difficulties miss chances; they do not cheat
     const eraI = ERA_BY_ID[civ.eraId]?.index ?? 0;
-    const rich = !civ.isTribe && (st.gold || 0) > 1200 * (1 + eraI);
+    // Rich is what a nation of this size calls rich: six turns of its own income, or the flat sum of a great realm.
+    const purse = civ.isTribe ? Infinity : Math.min(1200 * (1 + eraI), Math.max(200, 6 * realmYield(s, id).gold * civPace(s, id)));
+    const rich = !civ.isTribe && (st.gold || 0) > purse;
     // Validator and cost reservations only inspect this nation's own pending orders.
     // Keep the global list for diplomacy coordination and final execution ordering.
     const ownOrders=orders.filter(o=>o.civId===id);
@@ -516,6 +518,8 @@ export function planAI(s, expectedTurn) {
         if (expectedTurn <= DIFFICULTY.Story.grace || jitter('story-war:'+target) >= 0.55) return false;
         if (Object.values(s.civilizations).some(other=>other.alive && other.id!==id && other.id!==target && atWar(s,other.id,target)) || orders.some(q=>q.civId!==id&&q.type==='diplomacy'&&q.action==='declare_war'&&q.targetCivId===target)) return false;
       }
+      // On Classic a third nation waits its turn; the two higher levels show no such manners.
+      if (selectedDifficulty === DIFFICULTY.Classic && o.type === 'diplomacy' && o.action === 'declare_war' && s.civilizations[o.targetCivId]?.isPlayer && Object.values(s.civilizations).filter(x => x.alive && x.id !== o.targetCivId && atWar(s, x.id, o.targetCivId)).length + orders.filter(q => q.type === 'diplomacy' && q.action === 'declare_war' && q.targetCivId === o.targetCivId).length >= 2) return false;
       if(o.type==='diplomacy'&&o.action==='declare_war'){
         // A planned offensive requires supplies, domestic capacity and a usable field force.
         // Existing wars, defending allies and peace offers remain unaffected.
@@ -686,7 +690,7 @@ export function planAI(s, expectedTurn) {
     const books = (civ.arms?.own || 0) >= 0.1 ? realmYield(s, id) : { gold: 0, upkeepGold: 0 }, defence = books.upkeepGold - (books.developmentGold || 0) - (books.programmeGold || 0);
     const standing = (civ.arms?.own || 0) >= 0.1 && !foodStress && !financialStress && defence < books.gold * (0.12 + 0.1 * (civ.ai.aggression || 0));
     const threat = enemies.reduce((n, e) => n + KP(e, id), 0);
-    const desired = (pop * 0.12 * (0.6 + civ.ai.aggression) * D.aiArmy * T.army + threat * 0.6) * warMult * (1 + Math.min(1.8, 0.6 * (st.gold || 0) / (1200 * (1 + eraI)))) * (goal === 'domination' ? 1.2 : 1);
+    const desired = (pop * 0.12 * (0.6 + civ.ai.aggression) * D.aiArmy * T.army + threat * 0.6) * warMult * (1 + Math.min(1.8, 0.6 * (st.gold || 0) / purse)) * (goal === 'domination' ? 1.2 : 1);
     // Build 1.1: armies also follow manpower, so late-era nations field corps and fronts, not a handful of divisions
     // Naval and air personnel cannot satisfy the land force readiness target.
     const menNow = (armiesByOwner.get(id) || []).filter(a=>!isFleet(a)&&!isAirGroup(a)).reduce((n, a) => n + menOf(a.units), 0);
@@ -729,11 +733,13 @@ export function planAI(s, expectedTurn) {
     const aiDeepWater = canSailDeep(s, id);
     const armyCap = maxArmyUnits(s, id).cap;
     const supCap = maxSupportUnits(s, id);
-    const maxArmies = Math.max(1, Math.ceil(mine.length / 4)) + (rich ? 1 : 0);
+    const groundIn = t => Object.entries(s.cities[t.id]?.garrison || {}).reduce((n, [u, c]) => n + (u === 'militia' || UNIT_BY_ID[u]?.naval || UNIT_BY_ID[u]?.air || isSupportUnit(u) ? 0 : c), 0);
+    // Barracks full of idle regiments become another army instead of sitting out the war.
+    const barracks = mine.reduce((n, t) => n + groundIn(t), 0);
+    const maxArmies = Math.max(1, Math.ceil(mine.length / 4)) + (rich ? 1 : 0) + (enemies.length ? Math.min(3, Math.floor(barracks / (armyCap * 2))) : 0);
     // With Total War known, a nation at war also sends the reserves of its great garrisons to the front, up to three
     // more armies, and keeps a home guard of two in five. Before, a capital could sit on forty units while five fought.
     const mobilised = enemies.length > 0 && knows(s, id, 'total_war') && !civ.isTribe;
-    const groundIn = t => Object.entries(s.cities[t.id]?.garrison || {}).reduce((n, [u, c]) => n + (u === 'militia' || UNIT_BY_ID[u]?.naval || UNIT_BY_ID[u]?.air || isSupportUnit(u) ? 0 : c), 0);
     for (const t of mine) {
       const g = s.cities[t.id]?.garrison || {};
       const field = {};
@@ -750,6 +756,14 @@ export function planAI(s, expectedTurn) {
       if (combatUnitCount(field) < 2) continue;
       const here = myArmiesNow.find(a => a.territoryId === t.id);
       if ((!here || reserve) && myArmiesNow.length < maxArmies + (reserve ? 3 : 0)) { if (emit({ type: 'form_army', territoryId: t.id, units: field })) break; }
+    }
+    // Armies at home fill their ranks from the garrison, and leave a guard: larger in peace, smaller for a leader who gambles.
+    for (const a of myArmiesNow) {
+      const c = s.cities[a.territoryId]; if (a.order || a.levyUntil || civ.isTribe || !c || c.ruins || c.siege || s.territories[a.territoryId]?.owner !== id) continue;
+      let room = armyCap - combatUnitCount(a.units), spare = groundIn({ id: a.territoryId }); if (room < 1 || spare < 2) continue;
+      spare = Math.floor(spare * Math.max(.3, Math.min(.75, (enemies.length ? .65 : .4) / Math.max(.7, T.attack))) * wit);
+      const pool = Object.entries(c.garrison).filter(([u, n]) => n > 0 && u !== 'militia' && UNIT_BY_ID[u] && !UNIT_BY_ID[u].naval && !UNIT_BY_ID[u].air && !UNIT_BY_ID[u].levy && !isSupportUnit(u)).sort((x, y) => UNIT_BY_ID[y[0]].attack - UNIT_BY_ID[x[0]].attack || x[0].localeCompare(y[0]));
+      for (const [u, n] of pool) { const take = Math.min(n, room, spare, 20); if (take < 1) break; if (emit({ type: 'reinforce_army', armyId: a.id, unitId: u, count: take })) { room -= take; spare -= take; } }
     }
     // armies sharing a territory join up when combined combat & support stay within tech caps
     const seenAt = new Map();

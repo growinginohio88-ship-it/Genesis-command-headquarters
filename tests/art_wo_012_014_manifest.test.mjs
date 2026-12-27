@@ -12,7 +12,7 @@ const sizes = ['small', 'medium', 'large'];
 
 test('all 55 historical and chain event IDs resolve to valid local WebP artwork', () => {
   // The event trees and the canals came with ART-WO-031 (see tests/art_wo_031.test.mjs).
-  const ids = Object.keys(EVENT_BY_ID).filter(id => !EVENT_BY_ID[id].tree && !EVENT_BY_ID[id].canal);
+  const ids = Object.keys(EVENT_BY_ID).filter(id => !EVENT_BY_ID[id].tree && !EVENT_BY_ID[id].canal && !EVENT_BY_ID[id].friction);
   assert.equal(ids.length, 55);
   assert.equal(ids.filter(id => id.startsWith('chain_')).length, 11);
   const chainHashes = new Set();

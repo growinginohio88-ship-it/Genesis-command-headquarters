@@ -115,7 +115,7 @@ export const DEED_TRAITS = [
   t('recruiter', 'Recruiter', P, 'gov_raised', [3, 8, 15], 'regiments raised', { land: { manpowerPct: 6 }, attrs: { military: 2 } }),
   t('patron_scholar', 'Patron of Scholars', P, 'gov_schools', [1, 2, 3], 'schools opened', { land: { research: 0.3 }, attrs: { education: 4 } }),
   t('harvest_master', 'Harvest Master', P, 'gov_farms', [1, 2, 3], 'farms and granaries built', { land: { foodPct: 6 } }),
-  t('corrupt', 'Taker of Bribes', P, 'gov_idle', [10, 20, 35], 'turns with nothing built', { land: { goldPct: -4 }, flaw: true }),
+  t('corrupt', 'Taker of Bribes', P, 'gov_idle', [40, 80, 140], 'turns with nothing built', { land: { goldPct: -4 }, flaw: true }),
 
   // ---- councillors
   t('war_planner', 'War Planner', C, 'council_battles', [3, 8, 16], 'national victories while in office', { nation: { attackPct: 2, defensePct: 2 }, attrs: { military: 3 } }),

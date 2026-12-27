@@ -68,7 +68,7 @@ export const paceOf = (eraId) => Math.sqrt(10 * yearsPerTurn(eraId));
  * the calendar follows the player's era without artificial date snapping. World Pace scales every nation's clock together. */
 export const WORLD_PACES = {
   Quick: { mult: 1.6, label: 'QUICK', note: 'Roughly 50–100 turns per era. A full campaign in an evening or two.' },
-  Standard: { mult: 1, label: 'STANDARD', note: 'Roughly 100–150 turns per era.' },
+  Standard: { mult: 1, label: 'STANDARD', note: 'Roughly 70–100 turns for each of the first ages, 100–150 later.' },
   Slow: { mult: 0.45, label: 'SLOW', note: 'Roughly 250 turns per era. Long, deliberate campaigns.' },
 };
 export function paceSetting(s) {

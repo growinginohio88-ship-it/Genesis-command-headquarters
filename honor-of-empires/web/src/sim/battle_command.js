@@ -67,7 +67,7 @@ export function chooseBattleCommand(state, army, { phaseId, defending = false, e
   const phase = BATTLE_PHASES[phaseStage(phaseId)] || BATTLE_PHASES.engagement;
   const units = army.units || {};
   // On lower difficulties a computer general sometimes misses what the enemy did last round.
-  const slip = !state.civilizations?.[army.owner]?.isPlayer && hashString(`read:${army.id}:${state.turn}`) % 100 / 100 >= (difficultyOf(state).wit ?? 1);
+  const slip = !state.civilizations?.[army.owner]?.isPlayer && hashString(`read:${army.id}:${state.turn}`) % 100 / 100 >= Math.min(1, (difficultyOf(state).wit ?? 1) + .2);
   const read = state.greatPeople?.[army.generalId]?.alive && !slip ? enemyTactics.filter(Boolean) : [];
   let tactic = null, best = -Infinity;
   for (const [id] of tacticsFor(state, army)) {

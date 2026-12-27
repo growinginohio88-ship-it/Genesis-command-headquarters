@@ -66,7 +66,7 @@ export function deskFor(st, pid, id, pending = []) {
   const material = MATERIALS.price[id] != null, strategic = !!STRATEGIC_BY_ID[id], si = strategic ? strategicIncome(st, pid) : null;
   const buys = strategic || (material && knows(st, pid, MATERIALS.requires));
   return {
-    modes: buys ? ['buy', 'sell'] : ['sell'], step: mode => mode === 'buy' && material ? MATERIALS.lot : 1, max: mode => mode === 'buy' && material ? MATERIALS.lot * 20 : 50,
+    modes: !knows(st, pid, 'currency') ? ['buy'] : buys ? ['buy', 'sell'] : ['sell'], step: mode => mode === 'buy' && material ? MATERIALS.lot : 1, max: mode => mode === 'buy' && material ? MATERIALS.lot * MATERIALS.maxLots : 50,
     quote(mode, qty) {
       if (mode === 'sell') { const q = quoteResourceSale(st, pid, id, qty, pending, si); return { ...q, gold: qty * marketSalePrice(id) }; }
       if (strategic) { const q = quoteStrategicPurchase(st, pid, id, qty, pending, si); return { ...q, gold: strategicPurchaseCost(st, pid, id, qty) }; }
@@ -88,8 +88,8 @@ function marketState(ui, stores) {
   return m;
 }
 function marketHtml(ui) {
-  const st = ui.st, pid = ui.s.playerId; if (!knows(st, pid, 'currency')) return '<div class="mk-shut"><b>THE MARKET IS NOT OPEN YET</b><p>Trade begins with the technology Currency.</p><button class="act primary" data-a="ui-go" data-panel="research">OPEN TECHNOLOGY</button></div>';
-  const stores = storesOf(st, pid), m = marketState(ui, stores), x = stores.find(s => s.id === m.id), desk = deskFor(st, pid, x.id, ui.s.pending);
+  const st = ui.st, pid = ui.s.playerId; const coin = knows(st, pid, 'currency'); if (!coin && !knows(st, pid, MATERIALS.requires)) return '<div class="mk-shut"><b>THE MARKET IS NOT OPEN YET</b><p>Barter for wood and stone begins with Mining, full trade with Currency.</p><button class="act primary" data-a="ui-go" data-panel="research">OPEN TECHNOLOGY</button></div>';
+  const stores = storesOf(st, pid).filter(s => coin || MATERIALS.price[s.id] != null), m = marketState(ui, stores), x = stores.find(s => s.id === m.id), desk = deskFor(st, pid, x.id, ui.s.pending);
   if (!desk.modes.includes(m.mode)) { m.mode = desk.modes[0]; m.qty = null; }
   const step = desk.step(m.mode), max = desk.max(m.mode); if (m.qty == null) m.qty = Math.max(step, Math.min(mostAllowed(desk, m.mode), m.mode === 'buy' && !x.strategic ? 500 : 10)); m.qty = Math.max(step, Math.min(max, Math.round(m.qty / step) * step));
   return `<div class="mk"><div class="mk-goods" role="group" aria-label="Goods">${stores.map(s => `<button class="ec-tile${s.short ? ' short' : ''}" data-a="market-pick" data-res="${s.id}" aria-pressed="${s.id === m.id}">${icon(s.id)}<span class="mk-name">${esc(nameOf(s.id))}</span><b>${fmt(s.have)}</b><small>${signed(s.net)}</small></button>`).join('')}</div>

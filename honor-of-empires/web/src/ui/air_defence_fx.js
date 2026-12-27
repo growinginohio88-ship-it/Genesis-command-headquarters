@@ -29,7 +29,7 @@ export function poseOf(kind, a) {
 export function drawSiteBase(ctx, { x, y, k, tier, kind }) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   ctx.fillStyle = 'rgba(16,12,8,.38)'; ctx.beginPath(); ctx.ellipse(1.5, 2.4, 11, 4.8, 0, 0, TAU); ctx.fill();
-  const art = weaponArt(`defense/${artOf({ kind, tier })}_base`); if (art) { ctx.drawImage(art, -SIZE / 2, -SIZE / 2 + .5, SIZE, SIZE); ctx.restore(); return; }
+  const art = weaponArt(`defence/${artOf({ kind, tier })}_base`); if (art) { ctx.drawImage(art, -SIZE / 2, -SIZE / 2 + .5, SIZE, SIZE); ctx.restore(); return; }
   if (kind === 'orbit' || tier === 2) {           // concrete pad with a lit rim
     ctx.fillStyle = '#4b565f'; ctx.beginPath(); ctx.ellipse(0, 1, 9.5, 4.4, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#79868f'; ctx.beginPath(); ctx.ellipse(0, 0, 9.5, 4.4, 0, 0, TAU); ctx.fill();
@@ -52,7 +52,7 @@ export function aimOf(site, target, t) {
   return a > 0 ? (a < Math.PI / 2 ? -.12 : -Math.PI + .12) : Math.max(-Math.PI + .12, Math.min(-.12, a));   // barrels never point into the ground
 }
 function weapon(ctx, site, a, recoil) {
-  const { k, tier, kind } = site, name = artOf(site), art = weaponArt(`defense/${name}_gun`);
+  const { k, tier, kind } = site, name = artOf(site), art = weaponArt(`defence/${name}_gun`);
   if (art) {
     const q = ART[name], { flip, tilt } = poseOf(name, a), s = SIZE * .92 / 160;
     ctx.save(); ctx.translate(site.x, site.y - 1.5 * k); ctx.scale(flip ? -k : k, k); ctx.rotate(tilt); ctx.translate(-Math.cos(q.at) * recoil * 1.4, -Math.sin(q.at) * recoil * 1.4);
@@ -83,7 +83,7 @@ function burst(ctx, x, y, r, u) {                  // the black puff of a flak s
 function fire(ctx, site, target, a, t) {
   const { k, tier, kind } = site, period = kind === 'orbit' ? ORBIT_PERIOD : PERIOD[tier];
   const c = t / period + site.phase, u = frac(c), shot = Math.floor(c), jit = n => frac(Math.sin((shot * 13.7 + n * 7.1 + site.phase * 50)) * 4375.5) - .5;
-  const art = weaponArt(`defense/${artOf(site)}_gun`), len = (art ? ART[artOf(site)].muzzle : kind === 'orbit' ? 20 : 13) * k, mx = site.x + Math.cos(a) * len, my = site.y - 2 * k + Math.sin(a) * len;
+  const art = weaponArt(`defence/${artOf(site)}_gun`), len = (art ? ART[artOf(site)].muzzle : kind === 'orbit' ? 20 : 13) * k, mx = site.x + Math.cos(a) * len, my = site.y - 2 * k + Math.sin(a) * len;
   ctx.save(); ctx.lineCap = 'round';
   let recoil = 0;
   if (kind === 'orbit') {

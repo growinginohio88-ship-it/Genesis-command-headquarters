@@ -221,7 +221,7 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
       const q=quoteStrategicPurchase(state,pid,id,5,[],si); if (!q.ok||!spare({gold:q.cost},who)||q.cost>res.gold*0.25) continue;
       if (buyStrategicResource(state,pid,id,5).ok) noteDeed(state,pid,who.seatId,`Bought 5 ${id} for ${q.cost} gold`);
     }
-    if ((res.stone||0)<200&&ctx.storeCap) { const lots=2,price=materialsCost(state,pid,'stone',lots); if (price<=res.gold*0.1&&spare({gold:price},who)&&buyMaterials(state,pid,'stone',lots,ctx.storeCap(state,pid)-(res.stone||0)).ok) noteDeed(state,pid,who.seatId,`Bought ${lots*MATERIALS.lot} stone for ${price} gold`); }
+    if ((res.stone||0)<200&&ctx.storeCap) { const lots=10,price=materialsCost(state,pid,'stone',lots); if (price<=res.gold*0.1&&spare({gold:price},who)&&buyMaterials(state,pid,'stone',lots,ctx.storeCap(state,pid)-(res.stone||0)).ok) noteDeed(state,pid,who.seatId,`Bought ${lots*MATERIALS.lot} stone for ${price} gold`); }
   }
   if ((who=duty('selling'))&&ctx.storeCap) {
     const room=ctx.storeCap(state,pid);

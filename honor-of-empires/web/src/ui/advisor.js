@@ -43,10 +43,17 @@ export const MILESTONE_LESSONS=[
 export const BRIEFING={id:'briefing',title:'The state of the nation',panel:'realm',tab:'overview',orders:[],look:true,message:(st,pid)=>openingBriefing(st,pid,strategicNet(st,pid))};
 const strategicNet=(st,pid)=>{const si=strategicIncome(st,pid);return Object.fromEntries(STRATEGIC.filter(r=>si.revealed.includes(r.id)).map(r=>[r.name.toLowerCase(),(si.income[r.id]||0)-(si.burn[r.id]||0)]));};
 /** An old nation has its state, its faith and its ruler already: the counsel is to know them, not to found them. */
+/** A young nation starts with a story, not with a form: a wrong, a choice, a battle, a city. The rest of the state can wait a few turns. */
+const atWarNow=(st,pid)=>Object.entries(st.diplomacy||{}).some(([k,r])=>r.status==='war'&&k.split('|').includes(pid));
+export const OPENING_LESSONS=[
+ {id:'first_day',title:'Your first day',panel:null,message:'You rule a valley, a city and a handful of spears. End the turn. Something is about to happen at the border.',orders:[],check:st=>st.friction?.opening!=null,skip:st=>st.friction?.opening!=null||st.turn>6},
+ {id:'first_march',title:'Lead them to the fight',panel:'military',message:'Tap your army, then ATTACK, then the enemy city on the map.',orders:['army_move'],skip:(st,pid)=>!atWarNow(st,pid)},
+ {id:'first_city',title:'Take their city',panel:null,message:'End the turn and let them fight. If the city still stands, attack again.',orders:[],gain:1,since:4,skip:(st,pid)=>!atWarNow(st,pid)}
+];
 const LATER_LESSONS=[BRIEFING,
  {id:'government',title:'Know your government',panel:'realm',tab:'gov',look:true,message:'This is how we are ruled, and who rules. A change is possible, but it costs influence and unsettles the country for a while.',orders:['set_government']},
  ...FOUNDING_LESSONS.filter(l=>!['government','faith'].includes(l.id))];
-export const lessonsFor=st=>(st?.startEra??st?.settings?.startEra??'ancient')==='ancient'?FOUNDING_LESSONS:LATER_LESSONS;
+export const lessonsFor=st=>(st?.startEra??st?.settings?.startEra??'ancient')==='ancient'?[...OPENING_LESSONS,...FOUNDING_LESSONS]:LATER_LESSONS;
 export function normalizeAdvisor(v,lessons=FOUNDING_LESSONS){
  const x=v&&typeof v==='object'?v:{};
  return {step:Number.isInteger(x.step)?Math.max(0,Math.min(lessons.length,x.step)):0,
@@ -106,6 +113,7 @@ export class NationalAdvisor {
   if(this.level==='off')return;
   if(reset)this.progress={...this.progress,step:0,finished:false};
   if(this.progress.finished||this.progress.step>=this.lessons.length){this.progress.step=0;this.progress.finished=false;}
+  while(this.lessons[this.progress.step]?.skip?.(this.ui.st,this.ui.s.playerId))this.progress.step++;
   this.persist();this.kind='founding';this.lesson=this.lessons[this.progress.step];this.done=false;this.began={turn:this.ui.st.turn,lands:this.lands()};this.navigate();
  }
  navigate(){
@@ -124,7 +132,7 @@ export class NationalAdvisor {
  finishStep(){
   if(this.kind==='milestone'){this.close();return;}
   if(this.kind!=='founding')return;
-  this.progress.step++;if(this.progress.step>=this.lessons.length){this.progress.finished=true;this.persist();this.close();return;}
+  this.progress.step++;while(this.lessons[this.progress.step]?.skip?.(this.ui.st,this.ui.s.playerId))this.progress.step++;if(this.progress.step>=this.lessons.length){this.progress.finished=true;this.persist();this.close();return;}
   this.persist();this.lesson=this.lessons[this.progress.step];this.done=false;this.began={turn:this.ui.st.turn,lands:this.lands()};this.navigate();
  }
  skipAll(){if(this.kind==='founding'){this.progress.finished=true;this.persist();}this.close();}

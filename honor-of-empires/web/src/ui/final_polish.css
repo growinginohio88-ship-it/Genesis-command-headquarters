@@ -179,3 +179,55 @@ html body #game.imperial-prototype .sheet.page #sheet-b details.auto>summary{col
 #game.turning .hud-top::after{opacity:1;animation:hoe-turning 1s linear infinite}
 @keyframes hoe-turning{from{transform:translateX(-100%)}to{transform:translateX(434%)}}
 @media (prefers-reduced-motion:reduce){#game.turning .hud-top::after{animation:none;width:100%}}
+
+/* ---- what needs you: one glance, one thumb ---- */
+#game .needs{position:absolute;right:8px;left:8px;bottom:calc(66px + env(safe-area-inset-bottom,0px));max-width:430px;margin:0 auto;z-index:24;background:linear-gradient(180deg,rgba(28,21,13,.95),rgba(16,12,8,.97));border:1px solid #8a6a32;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.5);color:#f2e6c8;overflow:hidden}
+#game .needs:empty,#game:has(.battle-moment) .needs,#game:has(#sheet.open) .needs,#game:has(>.modal,.modal) .needs,#game:has(.hoe-advisor) .needs,#game.targeting .needs,#game.quick-open .needs,#game:has(.mc-overlay:not([hidden])) .needs,#game:has(.siege-mode) .needs{display:none}
+#game .needs-title{display:flex;gap:8px;align-items:center;width:100%;min-height:34px;padding:4px 12px;background:none;border:0;color:#f3d489;font-size:13px;text-align:left}
+#game .needs-title b{font-weight:800;letter-spacing:.01em}#game .needs-title small{color:#c9b88f}#game .needs-title.grave b{color:#ff9d7e}
+#game .needs-title:not([disabled])::after{content:'▾';margin-left:auto;color:#c9a45a}#game .needs-title[aria-expanded="true"]::after{content:'▴'}
+#game .needs-row{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 12px;background:none;border:0;border-top:1px solid rgba(200,160,90,.2);color:#f2e6c8;text-align:left;font-size:13.5px;line-height:1.25;border-left:3px solid #7d8a52}
+#game .needs-row span{flex:1}#game .needs-row b{flex:none;font-size:11.5px;letter-spacing:.04em;color:#201607;background:linear-gradient(180deg,#ecd08a,#b98a3e);border-radius:7px;padding:8px 10px}
+#game .needs-row.l3{border-left-color:#d8492f}#game .needs-row.l2{border-left-color:#e0a63a}
+#game .needs footer{display:flex;gap:8px;padding:7px 8px 8px;border-top:1px solid rgba(200,160,90,.25)}#game .needs footer .act{flex:1;min-height:46px;margin:0;font-size:12.5px}#game .needs footer .needs-end{flex:1.15;font-size:15px;font-weight:800}
+@media (orientation:landscape) and (max-height:560px){#game .needs{left:auto;right:58px;bottom:8px;width:320px;margin:0}#game .needs-row{min-height:40px;font-size:12.5px}#game .needs footer .act{min-height:40px}}
+
+/* ---- battle moments ---- */
+.battle-moment{position:absolute;inset:0;z-index:70;background:rgba(8,6,4,.88);display:flex;flex-direction:column;justify-content:center;opacity:0;transition:opacity .16s;cursor:pointer}
+.battle-moment.go{opacity:1}.battle-moment.out{opacity:0}
+.bm-field{position:relative;height:min(46vh,380px);background-size:cover;background-position:center;overflow:hidden;border-block:2px solid #b98a3e}
+.battle-moment[data-time="night"] .bm-field::after{content:'';position:absolute;inset:0;background:rgba(10,18,52,.55)}.battle-moment[data-time="fog"] .bm-field::after{content:'';position:absolute;inset:0;background:rgba(225,228,226,.42)}
+.bm-line{position:absolute;bottom:14%;width:52%;height:58%;transition:transform .5s cubic-bezier(.5,0,.9,.5)}
+.bm-line.mine{left:-6%;transform:translateX(-90%)}.bm-line.theirs{right:-6%;transform:translateX(90%)}
+.battle-moment.go .bm-line{transform:translateX(0)}.battle-moment.go.meet .mine{transform:translateX(16%)}.battle-moment.go.meet .theirs{transform:translateX(-16%)}
+.bm-line i{position:absolute;width:96px;height:96px;background-size:400% 100%;bottom:calc(var(--r)*17%);left:calc(var(--i)*13%);animation:bm-march .5s steps(4) infinite;animation-delay:calc(var(--i)*-70ms);filter:drop-shadow(0 6px 3px rgba(0,0,0,.45))}
+.bm-line.theirs i{left:auto;right:calc(var(--i)*13%);scale:-1 1}
+@keyframes bm-march{from{background-position:0 0}to{background-position:133.333% 0}}
+.battle-moment[data-won="true"].done .theirs,.battle-moment[data-won="false"].done .mine{transition:transform 1s,opacity 1s;opacity:.1}
+.battle-moment[data-won="true"].done .theirs{transform:translateX(70%)!important}.battle-moment[data-won="false"].done .mine{transform:translateX(-70%)!important}
+.bm-fx{position:absolute;left:50%;bottom:8%;width:230px;height:230px;margin-left:-115px;background-size:300% 200%;opacity:0}
+.battle-moment.meet .bm-fx{animation:bm-burst .55s steps(1) 2}.battle-moment.meet .bm-fx.b{animation-delay:.14s;margin-left:-60px}
+@keyframes bm-burst{0%{opacity:1;background-position:0 0}16%{opacity:1;background-position:50% 0}33%{opacity:1;background-position:100% 0}50%{opacity:1;background-position:0 100%}66%{opacity:.9;background-position:50% 100%}83%{opacity:.6;background-position:100% 100%}100%{opacity:0}}
+.bm-words{text-align:center;padding:16px 14px;min-height:104px;color:#f2e6c8}.bm-words small{display:block;color:#c9b88f;font-size:13px}.bm-words strong{display:block;font-family:var(--display-font,Georgia,serif);font-size:clamp(26px,8.2vw,46px);line-height:1.08;color:#ffe2a0;text-shadow:0 2px 0 #3a2408,0 6px 22px rgba(0,0,0,.8);letter-spacing:.01em}.bm-words span{display:block;margin-top:5px;font-size:14px}
+.bm-words.hit strong{animation:bm-slam .26s cubic-bezier(.2,1.4,.4,1)}@keyframes bm-slam{from{transform:scale(1.9);opacity:0}to{transform:scale(1);opacity:1}}
+.battle-moment[data-beat="fall"] strong{color:#ff9d7e}.battle-moment[data-beat="loss"] strong{color:#ff8a70}.battle-moment[data-beat="win"] strong{color:#bfe68a}
+.battle-moment>em{align-self:center;font-style:normal;font-size:12px;color:#a8977a}
+@media (max-height:480px){.bm-field{height:52vh}.bm-words{padding:6px 14px;min-height:78px}}
+
+/* ---- what people are known for ---- */
+#game .deed-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}#game .deed-chips span{font-size:11.5px;line-height:1.2;padding:2px 7px;border-radius:9px;background:rgba(122,96,42,.24);border:1px solid #a98442;color:inherit}
+#game .deed-chips .g2{border-color:#a9aeb6}#game .deed-chips .g3{border-color:#e2b444;font-weight:700}#game .deed-chips .flaw{border-color:#b4472f;color:#b4472f}#game .deed-chips em{font-style:normal;font-size:11.5px;opacity:.8;align-self:center}
+#game .deed-list{display:grid;gap:5px;margin:6px 0}#game .deed{position:relative;padding:5px 9px;border-left:3px solid #a98442;background:rgba(122,96,42,.12);border-radius:0 7px 7px 0}#game .deed b{display:block;font-size:13.5px}#game .deed span{display:block;font-size:12.5px;color:#2e7d32;font-weight:600}#game .deed small{font-size:11.5px;opacity:.8}
+#game .deed.flaw{border-left-color:#b4472f}#game .deed.flaw span{color:#b4472f}#game .deed.next{opacity:.82;border-left-style:dashed}#game .deed.next i{display:block;height:4px;border-radius:2px;margin-top:4px;background:linear-gradient(90deg,#c99a3f var(--p),rgba(0,0,0,.2) var(--p))}
+/* ---- how an army fights ---- */
+#game .conduct-h>b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#b98a3e;color:#1d1406;font-size:12px;margin-right:4px}
+#game .conducts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 9px}#game .conducts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+#game .conduct{display:flex;flex-direction:column;gap:2px;min-height:50px;padding:6px 9px;text-align:left;border:1px solid rgba(140,106,50,.55);border-radius:9px;background:rgba(255,250,235,.5);color:#2b1f10}
+#game .conduct b{font-size:13.5px}#game .conduct span{display:flex;flex-wrap:wrap;gap:0 8px;font-size:11.8px;line-height:1.3}#game .conduct i{font-style:normal;color:#5d4c33}#game .conduct i.up{color:#256b2c;font-weight:600}#game .conduct i.down{color:#a8301b;font-weight:600}#game .conduct em{font-style:normal;color:#6b5a42}
+#game .conduct.on{border:2px solid #b98a3e;background:#fff3cf;box-shadow:0 0 0 1px #b98a3e inset}#game .conduct[disabled]{opacity:.55}
+@media (orientation:landscape){#game .conducts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.battle-ground{margin:6px 0;font-size:.86em;line-height:1.35;text-align:center}.battle-ground b{font-weight:700}.battle-ground b.up{color:#7fd08a}.battle-ground b.down{color:#f08a7a}
+/* Unit pictures on the army page show the soldier from the top of the helmet down. */
+html #game.imperial-prototype .sheet .roster-unit>img{height:80px;object-fit:cover;object-position:center 3%}
+html #game.imperial-prototype .sheet .imperial-support-grid .roster-unit>img{height:62px}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-unit img,#game .roster-reserve>img{object-position:center 3%}

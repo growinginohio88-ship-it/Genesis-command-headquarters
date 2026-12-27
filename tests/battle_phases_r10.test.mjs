@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { MAP, terr } from '../honor-of-empires/web/src/sim/world.js';
 import { Session, previewWorld } from '../honor-of-empires/web/src/sim/session.js';
 import { createSystems, tacticMult, marchOrder } from '../honor-of-empires/web/src/sim/systems.js';
-import { TACTICS } from '../honor-of-empires/web/src/data/rules.js';
+import { TACTICS, tacticBeats } from '../honor-of-empires/web/src/data/rules.js';
 import {
   BATTLE_PHASES, BATTLE_TEMPO, battleTempo, engagementPhaseForRound, phaseRoleFactor, battleDurationLabel,
   phaseCycle, battleRound, domainPhase, phaseStage, combatPhases, assessEngagement,
@@ -78,7 +78,7 @@ test('R10: generals command delegated armies and the player can command, delegat
   };
   const knights = { id: 'k', owner: 'c', units: { knights: 10 }, generalId: 'g' };
   const read = chooseBattleCommand(state, knights, { phaseId: 'main_engagement', enemyTactics: ['hold'], tacticMult });
-  assert.equal(TACTICS[read.tactic].beats, 'hold', 'a general answers the tactic the enemy used last round');
+  assert.ok(tacticBeats(read.tactic, 'hold'), 'a general answers the tactic the enemy used last round');
   const drilled = chooseBattleCommand(state, { ...knights, generalId: null }, { phaseId: 'main_engagement', enemyTactics: ['hold'], tacticMult });
   assert.equal(drilled.tactic, 'charge', 'without a general, an army picks by its own troops');
   assert.equal(chooseBattleCommand(state, knights, { phaseId: 'maneuver', tacticMult }).plan, 'flank_encircle');

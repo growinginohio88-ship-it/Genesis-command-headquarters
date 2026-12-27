@@ -4,6 +4,15 @@ A short record, so that nobody has to guess later. Newest first.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-27 | Every victory is absolute: no free rival may come close on that field. World Hegemony takes 5,000 influence, not 500. A victory offers an ending; the campaign may go on, and a player who plays on after a rival's win can still win. |
+| 2026-12-27 | The late ages are a race for supremacy: once the Future has begun, the Doomsday Clock is pushed harder every turn, so the campaign is decided one way or another. |
+| 2026-12-27 | Influence has no ceiling and counts abroad. Legacy counts what a nation did and built, not how many soldiers it keeps. |
+| 2026-12-27 | Leaders differ: most careful, some bold, a few who love war, win or lose. Lower difficulties are slower to see a chance; they do not cheat. |
+| 2026-12-27 | Raids and sacks take the enemy's own gold. The player gives it to the treasury, the soldiers or both. Missiles are very expensive. |
+| 2026-12-27 | Generals, rulers, governors and councillors earn names by their deeds, as in Rome: Total War, with plenty of them. Rank makes troops and commanders stronger. Commanders can fall. |
+| 2026-12-27 | Quarrels between nations with a choice, most often in the early ages. A new nation opens with one. |
+| 2026-12-27 | The phone comes first: rivals think while the player plays, a turn opens with three things that need him, and the turn ends with the thumb. |
+| 2026-12-27 | Peoples and portraits never mix unless a decision merged them. |
 | 2026-12-27 | Nothing is capped that does not need it. A peace deal is limited by the war score alone: what you gain you gain. |
 | 2026-12-27 | No campaign is won before the end of history. The paths open when a nation and most of the world are Modern (or the nation is in the Future). Before that only near-total conquest wins. |
 | 2026-12-27 | Every nation in every dated start opens roughly as it really was: people, economy, army, fleet, allies and rivals. |
