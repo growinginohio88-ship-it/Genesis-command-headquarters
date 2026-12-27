@@ -118,7 +118,7 @@ class PlantReconUiNavigationTest {
         compose.onNodeWithText("Privacy").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Unlock Journal + remove ads").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Privacy policy").performScrollTo().performClick()
-        compose.onNode(hasText("Google Mobile Ads may process technical and advertising information", substring = true)).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("Google Mobile Ads may process limited technical and advertising information", substring = true)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("PLANT RECON").assertIsDisplayed()
     }
