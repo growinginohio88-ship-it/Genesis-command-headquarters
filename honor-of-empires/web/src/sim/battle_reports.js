@@ -134,7 +134,7 @@ export const VICTORY_INFLUENCE = { heroic: 10, decisive: 5, great: 3, clear: 1, 
 function formatYear(cal) {
   if (!cal) return '';
   const y = Math.round(cal.year ?? 0);
-  return y < 0 ? `${Math.abs(y)} BC` : `${y} AD`;
+  return cal.yearEra === 'BC' || y < 0 ? `${Math.abs(y)} BC` : `AD ${y}`; // the calendar keeps 4429 BC as { year: 4429, yearEra: 'BC' }
 }
 
 /**

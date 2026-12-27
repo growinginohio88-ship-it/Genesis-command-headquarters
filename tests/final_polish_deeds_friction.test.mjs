@@ -69,3 +69,9 @@ test('the council can take the everyday work, and never starts a war', () => {
   const S = start('medieval'), id = S.state.playerCivilizationId, wars = JSON.stringify(Object.entries(S.state.diplomacy).filter(([, r]) => r.status === 'war').map(x => x[0])); let r; S.commitImmediate(d => (r = councilHandles(d, id)));
   assert.ok(r.done.length); assert.ok(S.state.research[id].current); assert.equal(JSON.stringify(Object.entries(S.state.diplomacy).filter(([, x]) => x.status === 'war').map(x => x[0])), wars);
 });
+
+test('a battle fought before Christ is dated BC in its report', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../honor-of-empires/web/src/sim/battle_reports.js', import.meta.url), 'utf8');
+  const year = new Function(src.match(/function formatYear\(cal\) \{[\s\S]*?\n\}/)[0] + 'return formatYear')();
+  assert.equal(year({ year: 4429, yearEra: 'BC' }), '4429 BC'); assert.equal(year({ year: 1200, yearEra: 'AD' }), 'AD 1200');
+});

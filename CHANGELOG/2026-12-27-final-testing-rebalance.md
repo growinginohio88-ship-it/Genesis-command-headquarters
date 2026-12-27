@@ -86,7 +86,7 @@ Branch `hoe/final-testing-rebalance`, from `main` 0c585274 (tested game build 40
 
 **Portraits.** Chosen by people, not by terrain. A people without a painted face in an age borrows its own from the next age.
 
-**Fixed on the way.** Air-defense batteries were drawn without their pictures.
+**Fixed on the way.** Air-defense batteries were drawn without their pictures. Reports of battles before Christ were dated AD.
 
 **Checks.** Full suite, with tests of the old rules rewritten and `tests/final_polish_deeds_friction.test.mjs` added. Computer-run campaigns in six ages. An automatic test player as France in 1200 grew from 8 lands to between 9 and 13 in 60 turns on Classic and Story (two seeds). Saves of the original build load and play on. 58 pages in both orientations without a script error. `npm run build:web` and `npm run verify`.
 
