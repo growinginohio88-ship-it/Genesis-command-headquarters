@@ -20,6 +20,6 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         val container = (application as PlantReconApplication).container
         container.premium.connectAndRefresh()
-        container.ads.prepare(this)
+        if (!container.welcomeOfferPending.value) container.ads.prepare(this)
     }
 }
