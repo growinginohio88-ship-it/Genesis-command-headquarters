@@ -89,7 +89,7 @@ html body #game.imperial-prototype .phase7-map-military .qp-row[data-tone=idle]:
 #game .qp-row s{grid-column:1/-1;height:3px;background:#ffffff22;text-decoration:none;border-radius:2px;overflow:hidden}#game .qp-row q{display:block;height:100%;background:#57ab63;quotes:none}
 #game .qp-rows p{margin:0;padding:9px 13px;font-size:12.5px;color:#aab6c4}
 html body #game.imperial-prototype .phase7-map-military .qp-add{display:block;width:100%;min-height:36px;padding:10px 13px;font:700 12px/1.2 system-ui,sans-serif;color:#f6dfa0;letter-spacing:.05em}
-@media (orientation:landscape) and (max-height:600px){html body #game.imperial-prototype .phase7-map-military{width:264px;top:-40px;max-height:calc(100dvh - var(--hud-b,60px) - var(--nav-t,34px) - 12px)}}
+@media (orientation:landscape) and (max-height:600px){html body #game.imperial-prototype .phase7-map-military{width:264px;top:-4px;max-height:calc(100dvh - var(--hud-b,60px) - var(--nav-t,34px) - 12px)}}
 #game.quick-open .map-command-host{visibility:visible}
 
 /* ---- text (CEO, 27 Dec 2026): a name or title is bold and dark, what describes it is smaller and quieter,
@@ -106,7 +106,7 @@ html body #game.imperial-prototype .sheet.page #sheet-b .row .main>span.cost{col
 html body #game.imperial-prototype .sheet.page #sheet-b .sec{font-weight:700!important;color:#17110a!important}
 /* dark panels keep light titles */
 html body #game.imperial-prototype .sheet.page #sheet-b :is(.phase102-hero,.gc-card,.gh-head,.city-banner,.cp,.rs-status,.dossier,.nation-hero) :is(b,h2,h3){color:#ffeec2!important}
-html body #game.imperial-prototype .modal .card:is(.dark,:has([data-auto-domain])) .row .main>b{color:#ffeec2!important}
+html body #game.imperial-prototype .modal.phase102-full-modal .card .row .main>b{color:#ffeec2!important}
 /* gains and losses win over every rule above */
 html body #game.imperial-prototype .sheet.page #sheet-b :is(b.sg-up,.p7-up,.p7-up b){color:#17702f!important;font-weight:700!important}
 html body #game.imperial-prototype .sheet.page #sheet-b :is(b.sg-dn,.p7-down,.p7-down b){color:#b02414!important;font-weight:700!important}
@@ -144,4 +144,30 @@ html body #game.imperial-prototype .sheet.page #sheet-b .wonder-line.locked>img{
 html body #game.imperial-prototype .sheet #sheet-b .city-banner .cb-left>:is(svg,img,.flag){display:none}
 @media (orientation:portrait) and (max-width:700px){html body #game .banner{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;text-align:left;font-size:12px;letter-spacing:.03em;line-height:1.25}html body #game .banner .act{margin:0;min-height:36px;flex:none}}
 #game .bb-why{margin-top:4px;font-size:14px}#game .bb-odds{margin-top:2px;font-size:13px}
-html body #game.imperial-prototype .modal .battle-modal :is(.bb-why,.bb-odds){color:#4c3d2a!important;text-shadow:none!important}
+/* the result of a battle: bright letters on a dark plate, whatever the age */
+html body #game.imperial-prototype .modal .battle-modal .battle-banner{background:linear-gradient(#24303f,#141c28)!important}
+html body #game.imperial-prototype .modal .battle-modal .battle-banner :is(.bb-why,.bb-meta,.bb-odds,.bb-odds b){color:#f0e6d0!important;text-shadow:none!important}
+html body #game.imperial-prototype .modal .battle-modal .battle-banner .bb-rank{font-size:21px}
+html body #game.imperial-prototype .modal .battle-modal .battle-banner .bb-mon{color:#f7d560!important;font-size:12.5px;letter-spacing:.02em}
+/* a dialog comes first: the guide waits until it is closed */
+#game:has(>.modal) .hoe-advisor{display:none}
+/* the button row of a dialog stands on the very edge, so no line of text shows below it */
+html body #game .modal .card>.acts:last-child{bottom:-16px!important;margin-bottom:-16px;padding-bottom:14px}
+html body #game .modal .card>.acts:last-child::after{content:"";position:absolute;inset:100% 0 auto;height:18px;background:inherit}
+#game:has(.sheet.open) .hoe-advisor[data-kind=milestone]{display:none}
+html body #game .modal .card>.acts:last-child{position:sticky;z-index:4}
+html body #game .modal .modal-banner{flex:none;min-height:96px}
+#game .modal-banner:has(>.bb-rank){display:grid;place-content:center;text-align:center;height:84px;min-height:0}
+#game .sy-link{max-height:66px}
+/* gains and losses on the light dialogs need the dark green and red */
+html body #game .modal:not(.court,.cinematic-modal,.phase102-full-modal) .card:not(.hoe-event-modal,.hoe-combat-deck) b.sg-up{color:#17702f!important}
+html body #game .modal:not(.court,.cinematic-modal,.phase102-full-modal) .card:not(.hoe-event-modal,.hoe-combat-deck) b.sg-dn{color:#b02414!important}
+html body #game.imperial-prototype .sheet.page #sheet-b details.auto>summary{color:#6b4a12!important}
+@media (orientation:landscape) and (max-height:600px){
+ /* research: one line of status, one line of key, the tree gets everything else */
+ #game .rs-status .rs-now{flex:0 1 auto!important}#game .rs-status .rs-meta{flex:0 1 auto!important}
+ #game .rs-status+.sec+.tkey,#game .sec+.tkey{margin-top:-20px!important;margin-left:auto;justify-content:flex-end;width:max-content;position:relative;z-index:1;background:inherit}
+ #game .phase7-tree-wrap,#game .phase6-tree-scroll{height:calc(100dvh - 240px)!important;min-height:120px}
+ /* names of nations keep their full length */
+ html body #game #sheet-b .fit-flow:has(>.nt){columns:auto 280px!important}
+}

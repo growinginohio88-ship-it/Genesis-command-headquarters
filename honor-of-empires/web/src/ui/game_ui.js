@@ -2089,7 +2089,7 @@ export class GameUI {
     let h = '';
     if (tab === 'overview') {
       const node = currentNode(st, pid);
-      h = realmOverviewHtml(this, { esc, fmt, change, pplN, portraitArt, flagSvg, lead: st.greatPeople?.[civ.leaderGpId], heritage: civ.people + (node ? ' → ' + TRANSFORMATION_BY_ID[node]?.name : '') });
+      h = realmOverviewHtml(this, { esc, fmt, change, pplN, portraitArt, flagSvg, lead: st.greatPeople?.[civ.leaderGpId], heritage: (st.settings?.startEra && st.settings.startEra !== 'ancient' ? CULTURE_BY_ID[civ.cultureId]?.name : '') + (st.settings?.startEra && st.settings.startEra !== 'ancient' && CULTURE_BY_ID[civ.cultureId] ? ' culture' : civ.people) + (node ? ' → ' + TRANSFORMATION_BY_ID[node]?.name : '') });
     } else if (tab === 'council') h = this.vCouncil();
     else if (tab === 'stability') h = stabilityPanelHtml(st, pid, { probe: o => this.probe(o) });
     else if (tab === 'wonders') h = this.vWonders();
@@ -2186,10 +2186,10 @@ export class GameUI {
       <p class="note"><b>${esc(rival?.displayName ?? 'A rival')}</b> has won by <b>${esc(rec.pathName)}</b>. ${esc(this.player().displayName)} did not prevail.</p>
       <p class="note">Legacy score: <b>${this.player().score}</b>. You may keep playing this world as a sandbox.</p>`;
     this.modal('A RIVAL HAS WON', yearLabel(st.calendar), html, [
+      ['MAIN MENU', () => this.onExitToMenu()],
+      ['RETIRE & RECORD LEGACY', () => this.retireCampaign()],
       ['WATCH TIMELAPSE', () => this.openTimelapseModal()],
       ['PLAY ON', () => { if (storyFor(st)) showWrittenHistory(this); }],
-      ['RETIRE & RECORD LEGACY', () => this.retireCampaign()],
-      ['MAIN MENU', () => this.onExitToMenu()],
     ]);
   }
   showVictoryFinale(vp) {
@@ -2207,12 +2207,12 @@ export class GameUI {
       </div>
       <dl class="kv">
         <dt>EMPIRE</dt><dd>${vp.owned} provinces · ${vp.builtWonders} World Wonders · Legacy ${vp.legacy}</dd>
-        <dt>HISTORY</dt><dd>${st.turn} turns · ${(st.historicBattles || []).length} Legendary Battle Monuments</dd>
+        <dt>HISTORY</dt><dd>${st.turn} ${st.turn === 1 ? 'turn' : 'turns'} · ${(st.historicBattles || []).length} legendary ${(st.historicBattles || []).length === 1 ? 'battle' : 'battles'}</dd>
       </dl>`;
     this.modal('VICTORY ACHIEVED', esc(civ.displayName), html, [
-      ['🎬 WATCH TIMELAPSE', () => this.openTimelapseModal()],
-      ['CONTINUE SANDBOX', null],
       ['RETIRE & RECORD LEGACY', () => this.retireCampaign()],
+      ['WATCH TIMELAPSE', () => this.openTimelapseModal()],
+      ['PLAY ON', null],
     ]);
   }
     vSpace() {
@@ -2370,7 +2370,7 @@ export class GameUI {
     const AGE = ['Ancient', 'Bronze Age', 'Iron Age', 'Medieval', 'Renaissance', 'Industrial', 'Modern', 'Future'];
     const steps = st.nationTransformations?.[pid]?.history || [];
     const chain = [steps[0]?.from, ...steps.map(x => TRANSFORMATION_BY_ID[x.id]?.name || 'Empire')].filter(Boolean);
-    let h = `<div class="path-now"><div class="path-flag">${flagSvg(civ, 'lg')}</div><div><small>${esc(civ.people)} · ${AGE[at.tier]}</small><b>${esc(civ.displayName)}</b><span>${chain.length > 1 ? chain.map(esc).join(' → ') : 'Your nation has not changed its form yet.'}</span></div></div>`;
+    let h = `<div class="path-now"><div class="path-flag">${flagSvg(civ, 'lg')}</div><div><small>${esc(st.settings?.startEra && st.settings.startEra !== 'ancient' ? CULTURE_BY_ID[civ.cultureId]?.name ?? civ.people : civ.people)} · ${AGE[at.tier]}</small><b>${esc(civ.displayName)}</b><span>${chain.length > 1 ? chain.map(esc).join(' → ') : 'Your nation has not changed its form yet.'}</span></div></div>`;
     if (A) h += `<p class="note">Most of your land lies in ${esc(A.people)} country. After 15 turns there (${A.turns} so far) you can adopt their ways under Laws.</p>`;
     if (ad.length) h += `<p class="note">Adopted ways: ${esc(ad.join(', '))}.</p>`;
     const next = opts.filter(o => o.isNext), tiers = [...new Set(next.map(o => o.node.tier))].sort((a, b) => a - b);
@@ -2623,7 +2623,7 @@ export class GameUI {
     const count = Object.fromEntries(Object.entries(kinds).map(([k, [, f]]) => [k, civs.filter(f).length])), pick = count[this.nationKind] ? this.nationKind : count.near ? 'near' : 'all', q = (this.nationQuery || '').toLowerCase();
     const shown = civs.filter(c => q ? c.displayName.toLowerCase().includes(q) : kinds[pick][1](c));
     const strip = `<div class="nt-bar" data-strip>${Object.entries(kinds).map(([k, [l]]) => `<button class="mini ${pick === k && !q ? 'on' : ''}" data-a="nation-kind" data-kind="${k}" aria-pressed="${pick === k && !q}" ${count[k] ? '' : 'disabled'}>${l} <em>${count[k]}</em></button>`).join('')}<input type="search" id="nation-find" placeholder="Find a nation" aria-label="Find a nation" value="${esc(this.nationQuery || '')}" autocomplete="off" enterkeyhint="search"></div>`;
-    const tile = c => { const r = rel(c), op = Math.round(r.opinion ?? 0), state = r.status === 'war' ? 'war' : r.status === 'alliance' ? 'ally' : ''; return `<button class="nt" data-a="nation" data-c="${c.id}" data-state="${state}" aria-label="Diplomacy with ${esc(c.displayName)}">${flagSvg(c, 'sm')}<span><b>${esc(c.displayName)}</b><small>${Object.values(st.territories).filter(t => t.owner === c.id).length} lands · ${c.isTribe ? 'Tribe' : esc(ERA_BY_ID[c.eraId].name)}${r.trade ? ' · trade' : ''}</small></span><em class="${op > 0 ? 'p7-up' : op < 0 ? 'p7-down' : ''}">${state === 'war' ? 'WAR' : state === 'ally' ? 'ALLY' : (op > 0 ? '+' : '') + op}</em></button>`; };
+    const tile = c => { const r = rel(c), op = Math.round(r.opinion ?? 0), state = r.status === 'war' ? 'war' : r.status === 'alliance' ? 'ally' : ''; return `<button class="nt" data-a="nation" data-c="${c.id}" data-state="${state}" aria-label="Diplomacy with ${esc(c.displayName)}">${flagSvg(c, 'sm')}<span><b>${esc(c.displayName)}</b><small>${(n => n + (n === 1 ? ' land' : ' lands'))(Object.values(st.territories).filter(t => t.owner === c.id).length)} · ${c.isTribe ? 'Tribe' : esc(ERA_BY_ID[c.eraId].name)}${r.trade ? ' · trade' : ''}</small></span><em class="${op > 0 ? 'p7-up' : op < 0 ? 'p7-down' : ''}">${state === 'war' ? 'WAR' : state === 'ally' ? 'ALLY' : (op > 0 ? '+' : '') + op}</em></button>`; };
     return ['Diplomacy', civs.length ? strip + (shown.map(tile).join('') || '<p class="note">No nation of that name.</p>') : '<p class="note">No known nations yet.</p>'];
   }
   /** Nobody is asking: say what may come, and who would listen if you asked first. */
@@ -3759,8 +3759,8 @@ export class GameUI {
       let body = '';
       if (tab === 'resources') {
         body = `<dl class="kv">
-          <dt>🌾 FOOD</dt><dd>${change(netFood)} per turn · Stock <b>${fmt(res.food)} / ${fmt(nationalFoodCap(st,pid,y.pop))}</b> · +${fmt(y.food * pace)} farms − ${fmt((y.foodUse + y.upkeepFood) * pace)} eaten</dd>
-          <dt>🪙 GOLD</dt><dd>${change(netGold)} per turn · Treasury <b>${fmt(res.gold)}</b> · +${fmt((y.gold - y.trade) * pace)} taxes + ${fmt(y.trade * pace)} trade − ${fmt((y.upkeepGold - (y.programmeGold || 0) - (y.developmentGold || 0)) * pace)} upkeep${y.developmentGold ? ` − ${fmt(y.developmentGold * pace)} development` : ''}${y.programmeGold ? ` − ${fmt(y.programmeGold * pace)} programs` : ''}</dd>
+          <dt>🌾 FOOD</dt><dd>${change(netFood)} per turn · Stock <b>${fmt(res.food)} / ${fmt(nationalFoodCap(st,pid,y.pop))}</b> · +${fmt(y.food * pace)} farms · −${fmt((y.foodUse + y.upkeepFood) * pace)} eaten</dd>
+          <dt>🪙 GOLD</dt><dd>${change(netGold)} per turn · Treasury <b>${fmt(res.gold)}</b> · +${fmt((y.gold - y.trade) * pace)} taxes · +${fmt(y.trade * pace)} trade · −${fmt((y.upkeepGold - (y.programmeGold || 0) - (y.developmentGold || 0)) * pace)} spent${y.developmentGold ? ` − ${fmt(y.developmentGold * pace)} development` : ''}${y.programmeGold ? ` − ${fmt(y.programmeGold * pace)} programs` : ''}</dd>
           <dt>🪵 WOOD</dt><dd>${change(y.wood * pace)} per turn · Stock <b>${fmt(res.wood)} / ${fmt(storeCap(st,pid))}</b></dd>
           <dt>🪨 STONE</dt><dd>${change(y.stone * pace)} per turn · Stock <b>${fmt(res.stone)} / ${fmt(storeCap(st,pid))}</b></dd>
           <dt>👥 MANPOWER</dt><dd>${change(y.manpower * pace, fmt(Math.abs(y.manpower * pace)) + 'k')} per turn · Pool <b>${fmt(res.manpower)}k</b></dd>

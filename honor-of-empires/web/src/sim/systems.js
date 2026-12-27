@@ -2406,12 +2406,28 @@ function marry(s, a, b) {
   const rel = relation(s, a, b); rel.marriage = true; mutualOpinion(s, a, b, 'wedding', FEUDAL.marriageOpinion);
   news(s)({ kind: 'diplomacy', text: `A royal wedding joins the houses of ${s.civilizations[a].displayName} and ${s.civilizations[b].displayName}.`, civIds: [a, b], importance: (s.civilizations[a].isPlayer || s.civilizations[b].isPlayer) ? 2 : 0, public: true });
 }
+const OFFER_SAYS = { peace: 'sues for peace', peace_deal: 'offers a negotiated peace', trade: 'proposes a trade agreement', protection: 'asks for your protection', vassal: 'demands that you become its vassal', marriage: 'proposes a royal marriage', map_exchange: 'offers to exchange maps', intelligence: 'offers to share military intelligence', arms_reduction: 'proposes a nuclear arms-reduction treaty', disarmament: 'proposes bilateral nuclear disarmament', withdraw_disarmament: 'proposes to leave nuclear disarmament', alliance: 'proposes an alliance' };
+/** Envoys with the same message share one line of the turn report. */
+export function groupOffers(lines) {
+  const out = [], seen = new Map();
+  for (const line of lines) {
+    const says = Object.values(OFFER_SAYS).find(v => line.endsWith(` ${v}. See Diplomacy.`));
+    if (!says) { out.push(line); continue; }
+    if (!seen.has(says)) { seen.set(says, []); out.push(says); }
+    seen.get(says).push(line.slice(0, -` ${says}. See Diplomacy.`.length));
+  }
+  return out.map(x => { const who = seen.get(x); if (!who) return x; const [verb, ...rest] = x.split(' ');
+    if (who.length === 1) return `${who[0]} ${x}. See Diplomacy.`;
+    const names = who.length <= 3 ? who.slice(0, -1).join(', ') + ' and ' + who.at(-1) : `${who.slice(0, 2).join(', ')} and ${who.length - 2} others`;
+    return `${names} ${verb.replace(/s$/, '')} ${rest.join(' ').replace('its vassal', 'their vassal')}. See Diplomacy.`; });
+}
 function pushOffer(s, toCivId, offer) {
   const c = s.civilizations[toCivId];
   const id = `offer-${s.turn}-${offer.fromCivId}-${offer.kind}`;
   if (c.offers.some(x => x.id === id)) return;
   c.offers.push({ id, ...offer, expiresTurn: offerExpiresTurn(s.turn) });
-  news(s)({ kind: 'offer', text: `${s.civilizations[offer.fromCivId].displayName} ${offer.kind === 'peace' ? 'sue for peace' : offer.kind === 'peace_deal' ? 'offer a negotiated peace settlement' : offer.kind === 'trade' ? 'propose a trade agreement' : offer.kind === 'protection' ? 'ask for your protection' : offer.kind === 'vassal' ? 'demand that you become their vassal' : offer.kind === 'marriage' ? 'propose a royal marriage' : offer.kind === 'org' ? `invite you to join the ${s.organisations?.[offer.orgId]?.name ?? 'organisation'}` : offer.kind === 'map_exchange' ? 'offer to exchange maps' : offer.kind === 'intelligence' ? 'offer to share military intelligence' : offer.kind === 'arms_reduction' ? 'propose a nuclear arms-reduction treaty' : offer.kind === 'disarmament' ? 'propose bilateral nuclear disarmament' : offer.kind === 'withdraw_disarmament' ? 'propose withdrawal from nuclear disarmament' : 'propose an alliance'}. See Diplomacy.`, civIds: [toCivId, offer.fromCivId], importance: 3 });
+  const says = offer.kind === 'org' ? `invites you to join ${s.organisations?.[offer.orgId]?.name ?? 'its league'}` : OFFER_SAYS[offer.kind] || 'proposes an alliance';
+  news(s)({ kind: 'offer', text: `${s.civilizations[offer.fromCivId].displayName} ${says}. See Diplomacy.`, civIds: [toCivId, offer.fromCivId], importance: 3 });
 }
 function resolveOffer(s, o) {
   const civ = s.civilizations[o.civId];
@@ -2616,7 +2632,7 @@ function createTurnReport(s) {
   const player = s.playerCivilizationId;
   return {
     turn: s.turn, year: yearLabel(s.calendar), eraId: s.calendar.eraId,
-    headlines: gatherReports(items.filter(n => n.importance >= 2 && (n.civIds || []).includes(player))),
+    headlines: groupOffers(gatherReports(items.filter(n => n.importance >= 2 && (n.civIds || []).includes(player)))),
     worldHeadlines: items.filter(n => n.importance >= 1 && !(n.civIds || []).includes(player)).slice(0, 12).map(n => n.text),
     rejected: REJECTED.filter(x => x.civId === player),
   };
