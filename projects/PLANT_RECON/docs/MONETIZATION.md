@@ -36,13 +36,14 @@ The choice is shown once and Premium remains accessible from the Journal tab, th
 
 The app uses Google's official test App ID and test banner/interstitial units in debug builds. Release builds also use Google's test ad units by default. Set `-PplantReconProductionAds=true` only for a production release after all testing is complete. Do not test by clicking live ads.
 
-The exact publisher declaration supplied by the owner must be published in the developer website's root-level `app-ads.txt` file:
+The developer website is `https://www.genesis-entertainment.com/`. The exact publisher declaration supplied by the owner must be served as plain text at the website root:
 
 ```text
+https://www.genesis-entertainment.com/app-ads.txt
 google.com, pub-7877504044311288, DIRECT, f08c47fec0942fa0
 ```
 
-The file must be served from the root of the developer website whose URL is listed in the Google Play developer contact details. A copy inside the app or repository alone does not complete AdMob verification.
+A copy inside the app or repository alone does not complete AdMob verification. Website files are staged in draft PR #241; this URL is not live until that site is deployed and independently checked.
 
 ## SDK and privacy
 
@@ -51,7 +52,8 @@ The file must be served from the root of the developer website whose URL is list
 - Google Play Billing Library 9.2.1.
 - NetworkMonitor requires Android's validated-internet capability before ad initialization, loading or display.
 - GMA Next-Gen's automatic coarse-location collection is explicitly disabled with `RequestConfiguration.setCoarseLocationCollectionEnabled(false)`. Plant Recon does not attach plant photos, scan results, searches, journal entries or GPS coordinates to ad requests. Google may still process technical/ad identifiers, IP address (and approximate location inferred from it), ad interactions and diagnostics for ad delivery, measurement and fraud prevention.
-- Public privacy-policy URL, UMP messages and Play Console Data safety/ads declarations must be completed before release.
+- Plant Recon's intended public privacy-policy URL is `https://www.genesis-entertainment.com/plant-recon-privacy.html`. It is staged in draft PR #241 and is not live until deployment is verified.
+- UMP messages and Play Console Data safety/ads declarations must be completed before release.
 
 ## Purchase verification
 
@@ -63,10 +65,10 @@ This client-side signature check is not a substitute for a secure server. Before
 
 1. Create and activate the one-time in-app product `plant_recon_premium` at US $1.99.
 2. Add license testers and verify purchase, acknowledgement, restore, pending purchase, refund and revocation behavior through an internal testing track.
-3. Add the public privacy-policy URL.
+3. After website deployment is verified, add `https://www.genesis-entertainment.com/plant-recon-privacy.html` as the public privacy-policy URL.
 4. Configure UMP consent messages and the privacy-options entry point in AdMob.
 5. Complete the app's advertising and Data safety declarations.
-6. Confirm the developer website serves the exact `app-ads.txt` publisher declaration above.
+6. Confirm `https://www.genesis-entertainment.com/app-ads.txt` serves the exact publisher declaration above.
 
 ## Build and release controls
 
