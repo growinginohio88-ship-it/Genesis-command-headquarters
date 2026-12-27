@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+installer/
+*.spec
+agent_studio_state.json*
+*.log
+.env
