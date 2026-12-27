@@ -16,6 +16,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -91,7 +92,6 @@ fun PlantReconRoot(container: AppContainer) {
     val online by container.network.isOnline.collectAsState()
     val adsReady by container.ads.adsReady.collectAsState()
     val welcomePending by container.welcomeOfferPending.collectAsState()
-    val ownershipChecked by container.premium.ownershipCheckComplete.collectAsState()
     val premiumPrice by container.premium.price.collectAsState()
     val identifyBannerAllowed by container.session.bannerAllowed.collectAsState()
     PlantReconTheme(mode) {
@@ -106,7 +106,10 @@ fun PlantReconRoot(container: AppContainer) {
                 // Keep banners off live camera, plant-safety/detail pages and the focused Premium offer.
                 else -> false
             }
-        val showWelcome = welcomePending && !premium && (ownershipChecked || !online)
+        val showWelcome = welcomePending && !premium
+        LaunchedEffect(premium) {
+            if (premium) container.markWelcomeOfferSeen()
+        }
         // The labels must fit side by side: let them grow with the system text size, but only until they would clip.
         val labelSize = 13.sp * (minOf(LocalDensity.current.fontScale, if (LocalConfiguration.current.screenWidthDp < 360) 1f else 1.15f) / LocalDensity.current.fontScale)
         Scaffold(
