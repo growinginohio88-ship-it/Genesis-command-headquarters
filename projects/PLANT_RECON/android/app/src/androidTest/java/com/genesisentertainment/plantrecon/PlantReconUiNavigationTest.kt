@@ -42,6 +42,10 @@ class PlantReconUiNavigationTest {
     private fun tab(label: String) = compose.onNode(hasText(label) and hasAnyAncestor(hasTestTag("main-bottom-navigation")))
     private fun dismissWelcomeIfShown() {
         val continueLite = hasText("Continue with Lite") and hasClickAction()
+        compose.waitUntil(10_000L) {
+            compose.onAllNodes(continueLite).fetchSemanticsNodes().isNotEmpty() ||
+                compose.onAllNodes(hasTestTag("main-bottom-navigation")).fetchSemanticsNodes().isNotEmpty()
+        }
         if (compose.onAllNodes(continueLite).fetchSemanticsNodes().isNotEmpty()) {
             compose.onNode(continueLite).performClick()
         }
