@@ -1,0 +1,76 @@
+# Plant Recon Lite and Premium monetization
+
+## Product experience
+
+### Lite — free
+- Plant identification, the North American catalog, safety information and offline operation remain available.
+- Users can identify plants at will; advertising does not impose a scan limit.
+- A small anchored adaptive banner appears at the bottom of eligible pages when online and consent permits ads.
+- Banners are hidden during live camera scanning, image processing, plant safety warnings, plant detail/safety pages, and the focused Premium offer.
+- One interstitial may appear after every second successful online identification, only after the result is visible and the user chooses New scan.
+- Only Identified and GroupLevel outcomes count. Failed, inconclusive, unsupported and unavailable results do not count.
+- Ads require validated internet and UMP consent. Going offline removes the banner and loaded interstitial, resets the pair counter and never queues missed ads for later.
+- If an interstitial is not ready at the natural transition, skip it. Never hold the user on a result screen.
+
+### Premium — US $1.99 one-time purchase
+- Google Play product ID: `plant_recon_premium`.
+- Non-consumable, permanent purchase; no subscription.
+- Unlocks the personal Journal, including saved identifications, photos and notes.
+- Removes both banner and interstitial advertisements.
+- Identification, safety information and offline use remain free.
+- The app displays the price returned by Google Play when available; the $1.99 fallback is display-only and Google Play controls the actual price.
+- Users can restore a previous purchase. A verified entitlement is cached for offline use.
+
+### First launch
+A single dismissible welcome dialog offers two clear choices:
+- Explore Premium to remove ads and unlock the Journal.
+- Continue with Lite to identify plants at will with bottom banners and occasional interstitials.
+
+The choice is shown once and Premium remains accessible from the Journal tab, the Settings screen and the result's Journal action.
+
+## AdMob production configuration
+
+- AdMob App ID: `ca-app-pub-7877504044311288~7843603362`
+- Banner unit, `ReconBanner`: `ca-app-pub-7877504044311288/8586315720`
+- Interstitial unit, `ReconInterstitial`: `ca-app-pub-7877504044311288/9308728275`
+
+The app uses Google's official test App ID and test banner/interstitial units in debug builds. Release builds also use Google's test ad units by default. Set `-PplantReconProductionAds=true` only for a production release after all testing is complete. Do not test by clicking live ads.
+
+The exact publisher declaration supplied by the owner must be published in the developer website's root-level `app-ads.txt` file:
+
+```text
+google.com, pub-7877504044311288, DIRECT, f08c47fec0942fa0
+```
+
+The file must be served from the root of the developer website whose URL is listed in the Google Play developer contact details. A copy inside the app or repository alone does not complete AdMob verification.
+
+## SDK and privacy
+
+- Google Mobile Ads Next-Gen SDK 1.7.0.
+- Google User Messaging Platform 4.0.0. Consent is refreshed before the ad SDK is initialized. Settings exposes the privacy-options form when UMP requires one.
+- Google Play Billing Library 9.2.1.
+- NetworkMonitor requires Android's validated-internet capability before ad initialization, loading or display.
+- Plant Recon does not attach plant photos, scan results, searches, journal entries or GPS coordinates to ad requests. Google may process technical/ad identifiers, IP address, approximate location (including IP-derived location), ad interactions and diagnostics for ad delivery, measurement and fraud prevention.
+- Public privacy-policy URL, UMP messages and Play Console Data safety/ads declarations must be completed before release.
+
+## Purchase verification
+
+The app verifies the Play purchase signature on-device with the Play Console RSA public license key before granting or acknowledging the entitlement. Configure the key at build time with `-PplantReconPlayLicenseKey=...`; never commit private signing keys or passwords. The purchase button stays disabled until the product is available and signature verification is configured.
+
+This client-side signature check is not a substitute for a secure server. Before scaling sales, add server-side purchase-token verification and Real-time Developer Notifications.
+
+## Remaining Play Console setup
+
+1. Create and activate the one-time in-app product `plant_recon_premium` at US $1.99.
+2. Add license testers and verify purchase, acknowledgement, restore, pending purchase, refund and revocation behavior through an internal testing track.
+3. Add the public privacy-policy URL.
+4. Configure UMP consent messages and the privacy-options entry point in AdMob.
+5. Complete the app's advertising and Data safety declarations.
+6. Confirm the developer website serves the exact `app-ads.txt` publisher declaration above.
+
+## Build and release controls
+
+- This monetization work is based on Claude's Plant Recon 0.3.0 source candidate at commit `242c54aaf8635d4f4e3bfc9d810f19662596afe8`.
+- The implementation branch increments the Android version to 0.3.1 (version code 4).
+- No merge, signing or publishing is performed by this change.
+- Run unit tests, lint, offline smoke tests, permission audits and device-size checks before review. Preserve the 100 MB download ceiling; the SDK size impact must be measured from the exact candidate AAB.
