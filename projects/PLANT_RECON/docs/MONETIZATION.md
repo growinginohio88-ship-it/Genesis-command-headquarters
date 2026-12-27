@@ -72,5 +72,8 @@ This client-side signature check is not a substitute for a secure server. Before
 
 - This monetization work is based on Claude's Plant Recon 0.3.0 source candidate at commit `242c54aaf8635d4f4e3bfc9d810f19662596afe8`.
 - The implementation branch increments the Android version to 0.3.1 (version code 4).
+- Claude's signed 0.3.0 baseline in the official Drive records a 103,329,882-byte AAB and a 111,698,147-byte test-phone APK. This is the pre-monetization baseline; the 100 MB raw APK target was already exceeded.
+- The normal PR CI size report omits private `-PplayTestAssets` model/photo assets. It is useful for measuring SDK/code overhead only and is not a full-app size pass.
+- The 0.3.1 SDK size delta against the same full private assets is still unmeasured. Do not modify or re-compress Claude's recognition model/data as part of monetization work.
 - No merge, signing or publishing is performed by this change.
-- Run unit tests, lint, offline smoke tests, permission audits and device-size checks before review. Preserve the 100 MB download ceiling; the SDK size impact must be measured from the exact candidate AAB.
+- Final full-app size verification remains a release gate; any optimization that changes recognition assets or quality must be separately approved.
