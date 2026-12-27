@@ -21,10 +21,10 @@ Location
 Location is off unless you turn it on in Settings. The app then uses your approximate location during a scan to rank plants that grow near you. Plant Recon processes those coordinates on your device and does not add them to ad requests. Google Mobile Ads may independently process approximate location inferred from network information as described above.
 
 Accounts and contact
-No Plant Recon account is required. For questions about this policy, use the contact details on the Plant Recon Google Play listing.
+No Plant Recon account is required. For questions about this policy, email Growinginohio88@gmail.com.
 
 Children
-Plant Recon does not require an account or ask users to provide personal information. Google Mobile Ads may process technical and advertising information as described in the Online advertising section. The app's advertising treatment and consent settings must match its declared target audience in Google Play and AdMob.
+Plant Recon does not require a user account. Its age rating and audience information are shown in its Google Play listing. Google Mobile Ads may process the technical and advertising information described above, subject to Google's policies.
 
 Questions and changes
 Contact us with the support email on Plant Recon's Google Play page. If this policy changes, we will update this page and the date.
