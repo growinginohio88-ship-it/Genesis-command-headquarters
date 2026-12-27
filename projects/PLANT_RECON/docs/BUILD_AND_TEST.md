@@ -1,7 +1,7 @@
 # Build and test — Plant Recon GF-001
 
 ## Local prerequisites
-JDK 17, Android SDK platform 36 and corresponding build tools, Python 3.12+, and access to the pinned Maven/Google dependencies on the first build. No Android network permission or online dependency at runtime. On Linux/macOS use the checked-in Gradle wrapper; on Windows use gradlew.bat. Run from a clean checkout of this branch.
+JDK 17, Android SDK platform 36 and corresponding build tools, Python 3.12+, and access to the pinned Maven/Google dependencies on the first build. Runtime network permission is limited to optional ads and Google Play Billing; plant identification, catalog search and safety information remain offline. On Linux/macOS use the checked-in Gradle wrapper; on Windows use gradlew.bat. Run from a clean checkout of this branch.
 
 ```sh
 cd projects/PLANT_RECON
@@ -21,7 +21,19 @@ Start an API 34 x86_64 emulator, then from the project root:
 ```sh
 bash tools/smoke_test.sh android/app/build/outputs/apk/debug/app-debug.apk /tmp/plant-recon-smoke
 ```
-Smoke covers offline first launch, navigation, search, toxicity warnings, denied camera permission, rotation, dark mode, crash log and cold launch/memory observations. It does not validate real image recognition, camera hardware or physical-device performance. Inspect the screenshots and logs. CI audits merged APK permissions and computes device download size with bundletool; any absent or invalid size estimate fails the gate. Use decimal MB (75,000,000 target; 100,000,000 ceiling). The empty-model prototype size cannot establish final release size.
+Smoke covers the first-launch Lite/Premium choice, navigation, the Premium Journal gate, search, toxicity warnings, denied camera permission, rotation, dark mode, crash log and cold launch/memory observations. It checks that no banner or interstitial appears in airplane mode and that offline identifications do not queue an ad. It does not validate real image recognition, camera hardware or physical-device performance. Inspect the screenshots and logs. CI audits merged APK permissions and computes device download size with bundletool; any absent or invalid size estimate fails the gate. Use decimal MB (75,000,000 target; 100,000,000 ceiling). The full ads, consent and billing SDKs are included in that size gate.
+
+## Monetization validation
+
+- Debug builds use Google's official demo AdMob App ID, banner unit and interstitial unit.
+- Release builds also use Google's test ad units by default. Set `-PplantReconProductionAds=true` only for the final production build; it selects the owner's AdMob banner and interstitial units. Never click live production ads during testing.
+- Production AdMob App ID: `ca-app-pub-7877504044311288~7843603362`.
+- Production banner unit (ReconBanner): `ca-app-pub-7877504044311288/8586315720`.
+- Production interstitial unit (ReconInterstitial): `ca-app-pub-7877504044311288/9308728275`.
+- Set `-PplantReconPlayLicenseKey=...` to the Play Console RSA public license key. The purchase button stays disabled until the key is configured and the one-time product is available.
+- Create `plant_recon_premium` at US $1.99 and add license testers before testing purchase, acknowledgement, restore, pending purchase and refund/revocation.
+- Verify that Lite banners appear only on eligible pages, never during live camera use, processing or safety warnings. Verify the interstitial is offered only after every second successful online identification when the user leaves the result.
+- Verify that offline identifications never request or display ads and do not queue ads for later. Verify Premium removes both ad formats and unlocks the Journal.
 
 ## Competitive benchmark (GF1-T12)
 Freeze both installed app versions and device models. Use an independently identified, rights-cleared, observation-disjoint holdout with common/rare North American taxa, other priority regions, different organs, poor photos, dangerous lookalikes, mushrooms and non-plant inputs. Do not use training or calibration examples. Use the same photographs, offline state and start screen for both apps; blind reviewers to app identity where feasible. Record failed, abstained and crashed attempts as well as successes. Count taps and time from equivalent starting conditions through the first result; keep no-answer outcomes in the denominator. Use canonical taxon IDs or a frozen synonym mapping; use reserved truth IDs for non-plant/unsupported examples. Score only actual species answers as such. Record per-case metadata, top-k rankings, hazard warning behavior and raw evidence separately. Repeat usability with representative independent participants; report confidence intervals clustered by observation and participant.
