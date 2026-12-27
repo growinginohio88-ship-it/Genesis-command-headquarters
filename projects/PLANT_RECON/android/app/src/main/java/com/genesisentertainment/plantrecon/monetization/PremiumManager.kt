@@ -25,7 +25,17 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
     private val app = context.applicationContext
     private val preferences = app.getSharedPreferences("plant_recon_premium", Context.MODE_PRIVATE)
 
-    private val _isPremium = MutableStateFlow(preferences.getBoolean(KEY_PREMIUM, false))
+    // Never trust a locally stored Premium boolean by itself. Re-verify the Play-signed
+    // purchase payload on every launch so the offline entitlement cache cannot be toggled
+    // simply by editing SharedPreferences.
+    private val _isPremium = MutableStateFlow(
+        preferences.getBoolean(KEY_PREMIUM, false) &&
+            PurchaseSignatureVerifier.isValidCached(
+                originalJson = preferences.getString(KEY_PURCHASE_JSON, "").orEmpty(),
+                signature = preferences.getString(KEY_PURCHASE_SIGNATURE, "").orEmpty(),
+                expectedProductId = PRODUCT_ID,
+            ),
+    )
     val isPremium = _isPremium.asStateFlow()
 
     private val _price = MutableStateFlow<String?>(null)
@@ -217,7 +227,7 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
                     _message.value = "A Premium purchase was found but could not be verified. Check the Play license key before unlocking."
                 } else {
                     val owned = productPurchases
-                    setPremium(owned.isNotEmpty())
+                    setPremium(owned.isNotEmpty(), owned.firstOrNull())
                     _ownershipCheckComplete.value = true
                     owned.filterNot { it.isAcknowledged }.forEach(::acknowledge)
                     if (showResult) {
@@ -246,7 +256,7 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
                     _message.value = "Google Play returned a purchase that could not be verified. Premium was not unlocked."
                     return
                 }
-                setPremium(true)
+                setPremium(true, purchase)
                 _message.value = "Premium unlocked. Your Journal is ready."
                 if (!purchase.isAcknowledged) acknowledge(purchase)
             }
@@ -267,13 +277,24 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
         }
     }
 
-    private fun setPremium(enabled: Boolean) {
-        preferences.edit().putBoolean(KEY_PREMIUM, enabled).apply()
+    private fun setPremium(enabled: Boolean, purchase: Purchase? = null) {
+        if (enabled && purchase == null) return
+        val editor = preferences.edit().putBoolean(KEY_PREMIUM, enabled)
+        if (enabled && purchase != null) {
+            editor.putString(KEY_PURCHASE_JSON, purchase.originalJson)
+                .putString(KEY_PURCHASE_SIGNATURE, purchase.signature)
+        } else {
+            editor.remove(KEY_PURCHASE_JSON)
+                .remove(KEY_PURCHASE_SIGNATURE)
+        }
+        editor.apply()
         _isPremium.value = enabled
     }
 
     companion object {
         const val PRODUCT_ID = "plant_recon_premium"
         private const val KEY_PREMIUM = "premium_owned"
+        private const val KEY_PURCHASE_JSON = "verified_purchase_json"
+        private const val KEY_PURCHASE_SIGNATURE = "verified_purchase_signature"
     }
 }
