@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="Genesis Entertainment — mobile apps, games, and video, including Plant Recon. Read our privacy policies and app information." />
+<link rel="icon" href="data:," />
+<title>Genesis Entertainment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#faf7ef; --bg-2:#f1ebdb; --surface:#ffffff; --surface-2:#f7f3e8;
+    --ink:#1c2430; --ink-2:#414c57; --muted:#6d7681;
+    --gold:#a37c2c; --gold-bright:#c39a3f; --gold-soft:#efe3c2;
+    --green:#23402c; --green-2:#2f5a3c;
+    --night:#131f33; --night-2:#1b2c47;
+    --line:#e0d9c4; --line-strong:#c9bc9c;
+    --hero-ink:#f5efdd;
+    --shadow:0 16px 38px rgba(19,31,51,.14);
+    --radius:14px;
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0d1320; --bg-2:#111a2b; --surface:#162032; --surface-2:#1b2942;
+      --ink:#ede7d6; --ink-2:#c6cdbc; --muted:#97a0ab;
+      --gold:#d3ab55; --gold-bright:#e3c276; --gold-soft:#2c2716;
+      --green:#8fbc9c; --green-2:#a8cdb1;
+      --line:#27334d; --line-strong:#3a4a6b;
+      --shadow:0 16px 38px rgba(0,0,0,.5);
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="light"]{
+    --bg:#faf7ef; --bg-2:#f1ebdb; --surface:#ffffff; --surface-2:#f7f3e8;
+    --ink:#1c2430; --ink-2:#414c57; --muted:#6d7681;
+    --gold:#a37c2c; --gold-bright:#c39a3f; --gold-soft:#efe3c2;
+    --green:#23402c; --green-2:#2f5a3c;
+    --line:#e0d9c4; --line-strong:#c9bc9c; --shadow:0 16px 38px rgba(19,31,51,.14);
+    color-scheme:light;
+  }
+  :root[data-theme="dark"]{
+    --bg:#0d1320; --bg-2:#111a2b; --surface:#162032; --surface-2:#1b2942;
+    --ink:#ede7d6; --ink-2:#c6cdbc; --muted:#97a0ab;
+    --gold:#d3ab55; --gold-bright:#e3c276; --gold-soft:#2c2716;
+    --green:#8fbc9c; --green-2:#a8cdb1;
+    --line:#27334d; --line-strong:#3a4a6b; --shadow:0 16px 38px rgba(0,0,0,.5);
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  img{max-width:100%;display:block}
+  a{color:var(--gold)}
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2rem}
+  :focus-visible{outline:3px solid var(--gold-bright);outline-offset:2px;border-radius:4px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  h1,h2,h3{font-family:"Marcellus",Georgia,serif;font-weight:400;line-height:1.15;margin:0}
+  .kicker{font-size:.78rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:0 0 10px}
+  .lede{color:var(--ink-2);font-size:1.08rem}
+  [hidden]{display:none !important}
+
+  /* ---------- Header ---------- */
+  .site-head{position:sticky;top:0;z-index:50;background:var(--night);color:#f5efdd;
+    border-bottom:2px solid var(--gold-bright)}
+  .site-head .wrap{display:flex;align-items:center;gap:16px;min-height:64px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
+  .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:#f5efdd;margin-right:auto}
+  .brand-mark{width:38px;height:38px;flex:none}
+  .brand-name{font-family:"Marcellus",Georgia,serif;font-size:1.22rem;letter-spacing:.04em;line-height:1.05}
+  .brand-sub{display:block;font-family:"Figtree",sans-serif;font-size:.66rem;font-weight:700;letter-spacing:.3em;color:var(--gold-bright)}
+  .site-nav{display:flex;gap:2px;flex-wrap:wrap}
+  .site-nav a{color:#d9d2ba;text-decoration:none;font-weight:600;font-size:.95rem;
+    padding:9px 12px;border-radius:8px;min-height:40px;display:inline-flex;align-items:center}
+  .site-nav a:hover{background:rgba(245,239,221,.1);color:#fff}
+  .site-nav a.active{color:var(--gold-bright);box-shadow:inset 0 -2px 0 var(--gold-bright)}
+  .theme-switch{display:flex;border:1px solid rgba(245,239,221,.4);border-radius:999px;overflow:hidden}
+  .theme-switch button{border:0;background:transparent;color:#bdb69e;font:inherit;font-size:.8rem;font-weight:700;
+    padding:7px 13px;cursor:pointer;min-height:36px}
+  .theme-switch button[aria-pressed="true"]{background:var(--gold-bright);color:#191407}
+
+  /* ---------- Pages ---------- */
+  .page{padding:0 0 64px;animation:page-in .25s ease}
+  @keyframes page-in{from{opacity:0}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.page{animation:none}}
+  .page-head{padding:44px 0 6px;max-width:720px}
+  .page-head h1,.page-head h2{font-size:clamp(1.9rem,4.5vw,2.6rem)}
+  .page-head p{color:var(--ink-2);margin:12px 0 0}
+
+  /* ---------- Home hero: the collage ---------- */
+  .hero{color:var(--hero-ink);background:var(--night)}
+  .hero img.bg{width:100%;aspect-ratio:21/9;object-fit:cover;object-position:center}
+  .hero .wrap{padding-top:30px;padding-bottom:40px}
+  .hero .kicker{color:#e3c276}
+  .hero h1{font-size:clamp(2.2rem,6vw,3.6rem);max-width:16ch;text-wrap:balance}
+  .hero .tagline{font-family:"Source Serif 4",Georgia,serif;font-style:italic;
+    font-size:clamp(1.15rem,2.6vw,1.45rem);color:#e3c276;margin:14px 0 0}
+  .hero p.sub{font-size:clamp(1rem,2.2vw,1.15rem);max-width:58ch;color:#e9e2cd;margin:12px 0 0}
+  .hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+  .btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;font-size:1rem;
+    padding:12px 22px;border-radius:10px;min-height:48px;border:1px solid transparent;cursor:pointer;font-family:inherit}
+  .btn-gold{background:var(--gold-bright);color:#1d1605}
+  .btn-gold:hover{background:#d9b264}
+  .btn-ghost{background:rgba(13,19,32,.4);color:#f5efdd;border-color:rgba(245,239,221,.55)}
+  .btn-ghost:hover{border-color:#f5efdd}
+  .btn-dark{background:var(--green);color:#f5efdd}
+  :root[data-theme="dark"] .btn-dark{background:var(--gold);color:#191407}
+  @media (prefers-color-scheme:dark){.btn-dark{background:var(--gold);color:#191407}}
+  :root[data-theme="light"] .btn-dark{background:var(--green);color:#f5efdd}
+
+  /* Home: three doors */
+  .doors{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}
+  .door{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;text-decoration:none;color:var(--ink);display:flex;flex-direction:column}
+  .door img{aspect-ratio:3/2;object-fit:cover;width:100%}
+  .door div{padding:16px 18px 18px}
+  .door h3{font-size:1.3rem}
+  .door p{margin:6px 0 0;color:var(--ink-2);font-size:.95rem}
+  .door .go{margin-top:10px;font-weight:700;color:var(--gold);font-size:.95rem}
+
+  /* ---------- Project rows (Apps / Games / Channel) ---------- */
+  .project{display:grid;grid-template-columns:1.05fr 1fr;gap:34px;align-items:center;
+    padding:30px 0 38px;border-top:1px solid var(--line)}
+  .project:first-of-type{border-top:0}
+  .project.flip .p-media{order:2}
+  .p-media{position:relative}
+  .p-media img{border-radius:var(--radius);box-shadow:var(--shadow);aspect-ratio:3/2;object-fit:cover;width:100%}
+  .status{position:absolute;top:14px;left:14px;background:rgba(13,19,32,.85);color:#f0e8d2;
+    font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    padding:7px 12px;border-radius:999px;border:1px solid rgba(227,194,118,.5)}
+  .p-body h3{font-size:clamp(1.55rem,3vw,2.05rem)}
+  .p-body .tagline{font-family:"Source Serif 4",Georgia,serif;font-style:italic;font-size:1.12rem;color:var(--gold);margin:6px 0 0}
+  .p-body p{color:var(--ink-2);margin:14px 0 0}
+  .feat-list{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:9px}
+  .feat-list li{padding-left:24px;position:relative;color:var(--ink-2);font-size:.98rem}
+  .feat-list li::before{content:"";position:absolute;left:2px;top:.52em;width:9px;height:9px;
+    background:var(--gold-bright);transform:rotate(45deg)}
+  .feat-list li strong{color:var(--ink)}
+  .p-links{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap}
+  .p-links a{font-weight:700;text-decoration:none;padding:10px 4px;min-height:40px;display:inline-flex;align-items:center}
+  .p-links a:hover{text-decoration:underline}
+
+  /* Channel page: single image under the intro */
+  .channel-art{margin-top:28px}
+  .channel-art img{border-radius:var(--radius);box-shadow:var(--shadow);width:100%}
+
+  /* About */
+  .about-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:34px;align-items:start;margin-top:8px}
+  .about-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+  .about-card h3{font-size:1.3rem;margin-bottom:8px}
+  .about-card p{color:var(--ink-2);margin:0 0 12px;font-size:.98rem}
+  .about-card p:last-child{margin-bottom:0}
+
+  /* Privacy policy */
+  .policy-doc{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:clamp(24px,5vw,52px);max-width:860px;margin-top:26px}
+  .policy-doc h2.doc-title{font-size:clamp(1.6rem,3.6vw,2.1rem);color:var(--ink);
+    border-bottom:2px solid var(--gold);padding-bottom:12px}
+  .policy-doc .meta{color:var(--muted);font-size:.9rem;margin:14px 0 20px;line-height:1.7}
+  .policy-doc .meta a{font-weight:700}
+  .policy-doc h3{font-family:"Figtree",sans-serif;font-weight:700;font-size:1.13rem;margin:30px 0 8px;color:var(--ink)}
+  .policy-doc p{font-family:"Source Serif 4",Georgia,serif;font-size:1.02rem;color:var(--ink-2);margin:0 0 12px}
+  .policy-doc p strong{color:var(--ink)}
+  .copy-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+  .copy-btn{background:var(--surface-2);border:1px solid var(--line-strong);color:var(--ink);
+    font:inherit;font-size:.86rem;font-weight:700;border-radius:8px;padding:8px 14px;cursor:pointer;min-height:38px}
+  .copy-btn:hover{border-color:var(--gold)}
+  .copy-msg{font-size:.86rem;color:var(--green-2);font-weight:600}
+
+  /* Footer */
+  footer{background:var(--night);color:#d9d2ba}
+  footer .wrap{padding-top:38px;padding-bottom:30px;display:flex;gap:14px 44px;flex-wrap:wrap;align-items:flex-start}
+  footer h3{color:#f5efdd;font-size:1.1rem;margin-bottom:8px}
+  footer p,footer a{font-size:.93rem;color:#bdb69e}
+  footer p{margin:0;max-width:44ch}
+  footer nav{display:flex;gap:4px 18px;flex-wrap:wrap}
+  footer nav a{text-decoration:none;padding:6px 0;min-height:34px;display:inline-flex;align-items:center}
+  footer a:hover{color:#e3c276;text-decoration:underline}
+  .foot-base{border-top:1px solid rgba(245,239,221,.16)}
+  .foot-base .wrap{padding-top:16px;padding-bottom:20px;font-size:.85rem;color:#97917a}
+
+  @media (max-width:860px){
+    .doors{grid-template-columns:1fr}
+    .project{grid-template-columns:1fr;gap:20px}
+    .project.flip .p-media{order:0}
+    .about-grid{grid-template-columns:1fr}
+    .site-head .wrap{gap:6px 10px;min-height:56px}
+    .brand-mark{width:30px;height:30px}
+    .brand-name{font-size:1.05rem}
+    .brand-sub{font-size:.58rem}
+    .site-nav a{padding:7px 7px;font-size:.88rem;min-height:38px}
+    .theme-switch button{padding:6px 11px;min-height:34px;font-size:.76rem}
+    .hero img.bg{aspect-ratio:4/3}
+    .hero .wrap{padding-top:24px;padding-bottom:32px}
+    .page-head{padding-top:34px}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="#home" aria-label="Genesis Entertainment — home">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="7" width="34" height="34" rx="4" transform="rotate(45 24 24)" fill="none" stroke="#c39a3f" stroke-width="2.5"/><circle cx="24" cy="24" r="6.5" fill="#c39a3f"/><path d="M24 4v9M24 35v9M4 24h9M35 24h9" stroke="#c39a3f" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <span class="brand-name">Genesis<span class="brand-sub">ENTERTAINMENT</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="#home" data-nav="home">Home</a>
+      <a href="#apps" data-nav="apps">Apps</a>
+      <a href="#games" data-nav="games">Games</a>
+      <a href="#channel" data-nav="channel">Channel</a>
+      <a href="#about" data-nav="about">About</a>
+      <a href="#privacy" data-nav="privacy">Privacy</a>
+    </nav>
+    <div class="theme-switch" role="group" aria-label="Preview theme">
+      <button type="button" id="btn-light" aria-pressed="false">Light</button>
+      <button type="button" id="btn-dark" aria-pressed="false">Dark</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- PAGE: HOME -->
+  <section class="page" id="page-home" data-page="home">
+    <div class="hero">
+      <img class="bg" src="assets/hero.webp" alt="Collage of everything Genesis works on: an open Bible and oil lamp, hands tending a cannabis plant in the garden, an ancient river-valley empire with marching armies, and an inscribed stone and lost book under a swirling light in a night sky" />
+      <div class="wrap">
+        <p class="kicker">Genesis Entertainment</p>
+        <h1>Built from the beginning.</h1>
+        <p class="tagline">Deep faith. Strange tales. Homegrown green.</p>
+        <p class="sub">An offline Bible app, a harvest checker for growers, and a grand strategy game that starts in 4500 BC.</p>
+        <div class="hero-cta">
+          <a class="btn btn-gold" href="#channel">Watch the channel</a>
+          <a class="btn btn-ghost" href="#apps">See the apps</a>
+        </div>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="doors">
+        <a class="door" href="#apps">
+          <img src="assets/bible.webp" alt="Painted illustration of an open Bible in golden light beside an oil lamp and olive branches" />
+          <div>
+            <h3>Apps</h3>
+            <p>Ask the Bible and Harvest Ready — simple tools that work offline.</p>
+            <p class="go">Go to Apps →</p>
+          </div>
+        </a>
+        <a class="door" href="#games">
+          <img src="assets/empire.webp" alt="Painted illustration of an ancient river-valley empire — walled city, farmland territories, and marching armies" />
+          <div>
+            <h3>Games</h3>
+            <p>Honor of Empires — grand strategy for phones, starting in 4500 BC.</p>
+            <p class="go">Go to Games →</p>
+          </div>
+        </a>
+        <a class="door" href="#channel">
+          <img src="assets/channel.webp" alt="Painted illustration of an inscribed stone, scrolls, and a lost book beneath a strange light swirling over an old battlefield" />
+          <div>
+            <h3>Channel</h3>
+            <p>Genesis Cultivator on YouTube — faith, mysteries, and homegrown green.</p>
+            <p class="go">Go to Channel →</p>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE: APPS -->
+  <section class="page" id="page-apps" data-page="apps" hidden>
+    <div class="wrap">
+      <div class="page-head">
+        <p class="kicker">Apps</p>
+        <h2>Simple tools that work offline</h2>
+        <p>Everything stays on your device — no accounts, no tracking. See the <a href="#privacy">Privacy page</a>.</p>
+      </div>
+
+      <article class="project">
+        <div class="p-media">
+          <img src="assets/bible.webp" alt="Painted illustration of an open Bible in golden light beside an oil lamp and olive branches" />
+          <span class="status">Preparing for Google Play</span>
+        </div>
+        <div class="p-body">
+          <h3>Ask the Bible</h3>
+          <p class="tagline">“What did HE say?”</p>
+          <p>Ask a question in plain words and find what was actually said. The complete KJV — all 31,102 verses — plus Strong’s numbers, maps, and a Who’s Who of scripture, all on your device. No connection needed.</p>
+          <ul class="feat-list">
+            <li><strong>Ask</strong> — plain-word question search, including 152 indexed sayings.</li>
+            <li><strong>Explore</strong> — maps, Who’s Who, and the full KJV reader.</li>
+            <li><strong>Translate</strong> — Hebrew and Greek, word by word, with Strong’s.</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="project flip">
+        <div class="p-media">
+          <img src="assets/harvest-ready.webp" alt="Painted illustration of hands closely checking a leaf in a sunlit garden row" />
+          <span class="status">In development</span>
+        </div>
+        <div class="p-body">
+          <h3>Harvest Ready</h3>
+          <p class="tagline">Know when it’s time.</p>
+          <p>Snap a photo, answer a few quick checks, and get a plain verdict on whether your plant is ready. Keep a journal of every check — all of it stays on your phone.</p>
+          <ul class="feat-list">
+            <li><strong>Photo check</strong> — a photo can’t read trichomes, so the verdict caps at “Check trichomes now” until a loupe check confirms.</li>
+            <li><strong>Journal</strong> — your checks and notes, on your device only.</li>
+          </ul>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- PAGE: GAMES -->
+  <section class="page" id="page-games" data-page="games" hidden>
+    <div class="wrap">
+      <div class="page-head">
+        <p class="kicker">Games</p>
+        <h2>Our flagship, in production</h2>
+      </div>
+
+      <article class="project">
+        <div class="p-media">
+          <img src="assets/empire.webp" alt="Painted illustration of an ancient river-valley empire — walled city, farmland territories, and marching armies" />
+          <span class="status">In production</span>
+        </div>
+        <div class="p-body">
+          <h3>Honor of Empires</h3>
+          <p class="tagline">A grand strategy game for phones, starting at the dawn of civilization.</p>
+          <p>The Ancient Era opens in 4500 BC. Your laws and decisions steer how your nation evolves — and when it transforms, it keeps its land, people, armies, and progress. Bronze Working opens the Bronze Age.</p>
+          <ul class="feat-list">
+            <li><strong>Branching evolution</strong> — your rulings decide what your nation becomes.</li>
+            <li><strong>Your names</strong> — nations, cities, armies, and Great People, all editable.</li>
+            <li><strong>Real continuity</strong> — transform without losing what you’ve built.</li>
+          </ul>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- PAGE: CHANNEL -->
+  <section class="page" id="page-channel" data-page="channel" hidden>
+    <div class="wrap">
+      <div class="page-head">
+        <p class="kicker">Channel · YouTube</p>
+        <h2>Genesis Cultivator</h2>
+        <p><strong>@TheGenesisCultivator</strong> — <em>Deep faith. Strange tales. Homegrown green.</em></p>
+        <p>Videos on cannabis and cultivation, faith and scripture, strange mysteries, buried history, and the current events the headlines skip.</p>
+        <div class="p-links">
+          <a class="btn btn-gold" href="https://www.youtube.com/@TheGenesisCultivator">Watch on YouTube</a>
+        </div>
+      </div>
+
+      <div class="channel-art">
+        <img src="assets/channel.webp" alt="Painted illustration of an inscribed stone, scrolls, and a lost book beneath a strange light swirling over an old battlefield" />
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE: ABOUT -->
+  <section class="page" id="page-about" data-page="about" hidden>
+    <div class="wrap">
+      <div class="page-head">
+        <p class="kicker">About</p>
+        <h2>A small studio with a long agenda</h2>
+      </div>
+      <div class="about-grid">
+        <div>
+          <p class="lede">Genesis Entertainment makes apps, games, and videos — a few focused apps and a steady run of videos, growing alongside the bigger projects: Honor of Empires and Ask the Bible.</p>
+          <p style="color:var(--ink-2)">Everything we ship works offline where it should and keeps your data on your device. The <a href="#privacy">Privacy page</a> says exactly what that means, in plain language.</p>
+          <div class="p-links">
+            <a class="btn btn-dark" href="mailto:Growinginohio88@gmail.com">Get in touch</a>
+            <a href="#privacy" style="align-self:center">Our privacy policy →</a>
+          </div>
+        </div>
+        <div class="about-card">
+          <h3>Studio</h3>
+          <p><strong>Founder &amp; CEO</strong> — Mark</p>
+          <p><strong>Makes</strong> — Mobile apps · Grand strategy games · Long-form video</p>
+          <p><strong>Home of</strong> — Ask the Bible, Harvest Ready, Honor of Empires, and the Genesis Cultivator channel</p>
+          <p><strong>Contact</strong> — <a href="mailto:Growinginohio88@gmail.com">Growinginohio88@gmail.com</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE: PRIVACY -->
+  <section class="page" id="page-privacy" data-page="privacy" hidden>
+    <div class="wrap">
+      <div class="page-head">
+        <p class="kicker">Legal</p>
+        <h2>Privacy and data practices</h2>
+        <p>This is the Genesis Entertainment privacy policy for our apps and games. Product-specific notes explain how each product handles information. Plant Recon has a dedicated privacy policy with its full advertising, location, camera, purchase, and on-device data details.</p>
+      </div>
+
+      <div class="policy-doc">
+        <h2 class="doc-title">Privacy Policy — Genesis Entertainment</h2>
+        <p class="meta">Last updated: 27 December 2026<br />
+        Developer: Genesis Entertainment<br />
+        Contact: <strong><a href="mailto:Growinginohio88@gmail.com">Growinginohio88@gmail.com</a></strong></p>
+        <div class="copy-row">
+          <button type="button" class="copy-btn" id="copy-email">Copy contact email</button>
+          <span class="copy-msg" id="copy-msg" role="status" aria-live="polite"></span>
+        </div>
+
+        <p style="margin-top:20px">This policy covers all apps, games, and other products made by Genesis Entertainment. It explains what our products do and do not collect. Product-specific notes are listed below.</p>
+
+        <h3>What our products store on your device</h3>
+        <p>Many product features work on your device. Examples include the Bible text and search index in Ask the Bible; photos and journal entries in Harvest Ready; campaign saves in our games; and plant photos, identification inputs and results, searches, catalog data, and Journal entries in Plant Recon. Product-specific notes explain when a device permission is used locally and when a third-party service may process information.</p>
+
+        <h3>Information Genesis Entertainment receives</h3>
+        <p>Our products do not require a Genesis Entertainment account. Genesis Entertainment does not receive plant photos, scan results, searches, Journal entries, scan coordinates, or game activity through its own app servers. Some apps use camera or location permissions to process information locally on your device. Third-party services, including Google Mobile Ads, may process technical, advertising, interaction, or diagnostic information as described below and in each product’s notes.</p>
+
+        <h3>Advertising (Google Mobile Ads)</h3>
+        <p>Apps that show ads use Google Mobile Ads. Depending on the app and your choices, Google may process technical and advertising information such as your IP address (which can suggest your general location), Android advertising ID, app set ID and other device or account identifiers; app activity such as launches and taps; ad interactions such as ad views; and diagnostics such as crash and performance information. Google uses this information for advertising, measurement, analytics, and fraud prevention. Google says data is encrypted while being sent. This processing is handled by Google under its own <a href="https://policies.google.com/privacy">Privacy Policy</a>. Apps do not request ads while offline.</p>
+
+        <h3>Product notes</h3>
+        <p><strong>Ask the Bible</strong> — an offline-first King James Bible question-search app. The Bible text, search index, Strong’s lexicon, and maps are stored on your device. It may show Google Mobile Ads as described above.</p>
+        <p><strong>Harvest Ready</strong> — a plant harvest readiness checker. Photos you take and journal entries you create are stored on your device.</p>
+        <p><strong>Honor of Empires</strong> — a grand strategy game for phones. Campaign and save data are stored on your device.</p>
+        <p><strong>Plant Recon</strong> — an offline-first plant identifier and safety guide. Plant photos, identification inputs and results, searches, catalog data, and Journal entries are processed or stored on your device. If you enable approximate location in Settings, Plant Recon uses it locally to rank nearby plants; the coordinates are not sent to Genesis Entertainment or attached to ad requests. Camera and gallery access are used only when you choose to scan. The Lite version may show Google Mobile Ads when online and when consent allows. Plant Recon disables the ad SDK’s optional collection of Android’s coarse-location permission. A one-time $1.99 Google Play purchase unlocks the Journal and removes ads. Google Play handles the payment; Plant Recon does not receive card details. <a href="/plant-recon-privacy.html">Read the Plant Recon privacy policy</a>.</p>
+        <p>Product-specific privacy details may be updated as features change. The dedicated policy for each app takes precedence for that app’s specific data practices.</p>
+
+        <h3>Children and audience settings</h3>
+        <p>Each app’s age rating and audience information are shown in its Google Play listing. Advertising and consent settings are configured for the audience declared for that app. We do not knowingly collect children’s personal information through Genesis-operated accounts or app servers. Third-party advertising providers apply their own policies to information they process.</p>
+
+        <h3>Data security and retention</h3>
+        <p>Product data described as local remains on your device and is removed when you uninstall the app or clear its data. Genesis Entertainment does not operate a server that stores Plant Recon photos, scan results, searches, Journal entries, or scan coordinates. Google retains information it processes for advertising under Google’s policies.</p>
+
+        <h3>Changes to this policy</h3>
+        <p>If this policy changes, the updated version will be posted here and the “Last updated” date above will change. Continued use of a product after a change means you accept the updated policy.</p>
+
+        <h3>Contact</h3>
+        <p>Questions about this policy can be sent to the contact email above.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <h3>Genesis Entertainment</h3>
+      <p>Deep faith. Strange tales. Homegrown green.<br />
+      Contact: <a href="mailto:Growinginohio88@gmail.com" style="display:inline;padding:0;min-height:0">Growinginohio88@gmail.com</a></p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="#home">Home</a>
+      <a href="#apps">Apps</a>
+      <a href="#games">Games</a>
+      <a href="#channel">Channel</a>
+      <a href="#about">About</a>
+      <a href="#privacy">Privacy Policy</a>
+    </nav>
+  </div>
+  <div class="foot-base">
+    <div class="wrap">
+      <span>© 2026 Genesis Entertainment · Privacy Policy last updated 27 December 2026</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // ---- Simple multi-page routing: one page visible at a time ----
+  var PAGES = ['home','apps','games','channel','about','privacy'];
+  var TITLES = {
+    home: 'Genesis Entertainment',
+    apps: 'Apps — Genesis Entertainment',
+    games: 'Games — Genesis Entertainment',
+    channel: 'Genesis Cultivator — Genesis Entertainment',
+    about: 'About — Genesis Entertainment',
+    privacy: 'Privacy Policy — Genesis Entertainment'
+  };
+  function currentPage(){
+    var h = (window.location.hash || '').replace('#','').replace('/','');
+    return PAGES.indexOf(h) >= 0 ? h : 'home';
+  }
+  function showPage(){
+    var p = currentPage();
+    PAGES.forEach(function(id){
+      var el = document.getElementById('page-' + id);
+      if (el) el.hidden = (id !== p);
+    });
+    document.querySelectorAll('.site-nav a[data-nav]').forEach(function(a){
+      var on = a.getAttribute('data-nav') === p;
+      a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+    });
+    document.title = TITLES[p];
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange', showPage);
+  showPage();
+
+  // ---- Theme preview switch (in-memory only, for the mockup) ----
+  var root = document.documentElement;
+  var btnL = document.getElementById('btn-light');
+  var btnD = document.getElementById('btn-dark');
+  function sync(){
+    var t = root.getAttribute('data-theme');
+    btnL.setAttribute('aria-pressed', t === 'light' ? 'true' : 'false');
+    btnD.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
+  }
+  btnL.addEventListener('click', function(){ root.setAttribute('data-theme','light'); sync(); });
+  btnD.addEventListener('click', function(){ root.setAttribute('data-theme','dark'); sync(); });
+  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    root.setAttribute('data-theme','dark');
+  } else {
+    root.setAttribute('data-theme','light');
+  }
+  sync();
+
+  // ---- Copy contact email ----
+  var copyBtn = document.getElementById('copy-email');
+  var copyMsg = document.getElementById('copy-msg');
+  copyBtn.addEventListener('click', function(){
+    var email = 'Growinginohio88@gmail.com';
+    function done(ok){ copyMsg.textContent = ok ? 'Copied — ' + email : email; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(email).then(function(){ done(true); }, function(){ done(false); });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = email; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(e) { ok = false; }
+      document.body.removeChild(ta);
+      done(ok);
+    }
+  });
+})();
+</script>
+</body>
+</html>
