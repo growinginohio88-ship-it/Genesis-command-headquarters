@@ -191,4 +191,7 @@ dependencies {
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(platform(libs.compose.bom))
     debugImplementation(libs.compose.ui.test.manifest)
+    // The private debug-only GF-003 lab uses Activity Result APIs; satisfy AndroidX lint without
+    // adding Fragment to the production release APK.
+    debugImplementation(libs.androidx.fragment)
 }
