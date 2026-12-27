@@ -22,11 +22,19 @@ val playTestAssets: File? = providers.gradleProperty("playTestAssets").orNull?.l
 
 // Google demo IDs are deliberately the defaults. Supply the publisher's IDs through Gradle
 // properties before production: -PplantReconAdMobAppId=... and -PplantReconInterstitialAdUnitId=...
+// Production IDs supplied for Plant Recon. Debug builds always use Google's test IDs.
 val adMobAppId = providers.gradleProperty("plantReconAdMobAppId")
-    .orElse("ca-app-pub-3940256099942544~3347511713")
+    .orElse("ca-app-pub-7877504044311288~7843603362")
+    .get()
+val releaseBannerAdUnitId = providers.gradleProperty("plantReconBannerAdUnitId")
+    .orElse("ca-app-pub-7877504044311288/8586315720")
     .get()
 val releaseInterstitialAdUnitId = providers.gradleProperty("plantReconInterstitialAdUnitId")
-    .orElse("")
+    .orElse("ca-app-pub-7877504044311288/9308728275")
+    .get()
+val debugAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
+val debugBannerAdUnitId = providers.gradleProperty("plantReconDebugBannerAdUnitId")
+    .orElse("ca-app-pub-3940256099942544/9214589741")
     .get()
 val debugInterstitialAdUnitId = providers.gradleProperty("plantReconDebugInterstitialAdUnitId")
     .orElse("ca-app-pub-3940256099942544/1033173712")
@@ -52,7 +60,8 @@ android {
         manifestPlaceholders["admobAppId"] = adMobAppId
         buildConfigField("boolean", "PHOTO_ID_TEST", "false")
         buildConfigField("String", "ADMOB_APP_ID", "\"$adMobAppId\"")
-        buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"\"")
+        buildConfigField("String", "BANNER_AD_UNIT_ID", "\"\"")
+        buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\" \"")
         buildConfigField("String", "PLAY_LICENSE_KEY", "\"$playLicenseKey\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // LiteRT ships native code; limit to ABIs we test. Play splits per ABI from the AAB.
@@ -61,9 +70,15 @@ android {
 
     buildTypes {
         debug {
+            manifestPlaceholders["admobAppId"] = debugAdMobAppId
+            buildConfigField("String", "ADMOB_APP_ID", "\"$debugAdMobAppId\"")
+            buildConfigField("String", "BANNER_AD_UNIT_ID", "\"$debugBannerAdUnitId\"")
             buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$debugInterstitialAdUnitId\"")
         }
         release {
+            manifestPlaceholders["admobAppId"] = adMobAppId
+            buildConfigField("String", "ADMOB_APP_ID", "\"$adMobAppId\"")
+            buildConfigField("String", "BANNER_AD_UNIT_ID", "\"$releaseBannerAdUnitId\"")
             buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$releaseInterstitialAdUnitId\"")
             // Unsigned in CI; signing is configured outside Git (see docs/BUILD_AND_TEST.md).
             if (playTestAssets != null) {
