@@ -63,7 +63,7 @@ class AdsManager(
     init {
         mainScope.launch {
             network.isOnline.collect { online ->
-                if (!online) {
+                if (!online || !network.hasValidatedInternetNow()) {
                     resetAdSequence()
                     clearLoadedAd()
                 } else {
@@ -102,6 +102,7 @@ class AdsManager(
         lastActivity = WeakReference(activity)
         if (activity.isFinishing || activity.isDestroyed) return
         if (premium.isPremium.value || !premium.ownershipCheckComplete.value || !network.isOnline.value ||
+            !network.hasValidatedInternetNow() ||
             BuildConfig.ADMOB_APP_ID.isBlank() || BuildConfig.INTERSTITIAL_AD_UNIT_ID.isBlank()
         ) return
         if (consentReady) {
@@ -138,7 +139,7 @@ class AdsManager(
     }
 
     fun showPrivacyOptions(activity: Activity) {
-        if (!network.isOnline.value || activity.isFinishing || activity.isDestroyed) return
+        if (!network.isOnline.value || !network.hasValidatedInternetNow() || activity.isFinishing || activity.isDestroyed) return
         UserMessagingPlatform.showPrivacyOptionsForm(activity) {
             updatePrivacyOptionsRequirement()
             consentReady = consentInformation.canRequestAds()
@@ -152,7 +153,7 @@ class AdsManager(
     /** Called once for each successful plant result in the current plant session. */
     fun recordSuccessfulIdentification(): Boolean {
         val showOnNextTransition = frequency.onSuccessfulIdentification(
-            isOnline = network.isOnline.value,
+            isOnline = network.isOnline.value && network.hasValidatedInternetNow(),
             isPremium = premium.isPremium.value,
             canRequestAds = canRequestAdsNow() && premium.ownershipCheckComplete.value,
         )
@@ -175,7 +176,7 @@ class AdsManager(
     fun showInterstitial(activity: Activity, onFinished: () -> Unit): Boolean {
         if (!_pendingInterstitial.value) return false
         if (premium.isPremium.value || !premium.ownershipCheckComplete.value || !network.isOnline.value ||
-            !canRequestAdsNow() || activity.isFinishing || activity.isDestroyed
+            !network.hasValidatedInternetNow() || !canRequestAdsNow() || activity.isFinishing || activity.isDestroyed
         ) {
             discardPendingInterstitial()
             return false
@@ -216,7 +217,7 @@ class AdsManager(
 
     private fun initializeAds() {
         if (sdkInitialized || sdkInitializing || premium.isPremium.value || !premium.ownershipCheckComplete.value ||
-            !network.isOnline.value || !canRequestAdsNow()
+            !network.isOnline.value || !network.hasValidatedInternetNow() || !canRequestAdsNow()
         ) return
         sdkInitializing = true
         ioScope.launch {
@@ -239,7 +240,7 @@ class AdsManager(
 
     private fun loadInterstitial() {
         if (!sdkInitialized || premium.isPremium.value || !premium.ownershipCheckComplete.value || !network.isOnline.value ||
-            !canRequestAdsNow() || BuildConfig.INTERSTITIAL_AD_UNIT_ID.isBlank() ||
+            !network.hasValidatedInternetNow() || !canRequestAdsNow() || BuildConfig.INTERSTITIAL_AD_UNIT_ID.isBlank() ||
             adLoading || interstitialAd != null
         ) return
 
@@ -251,7 +252,7 @@ class AdsManager(
                 override fun onAdLoaded(ad: InterstitialAd) {
                     mainHandler.post {
                         if (generation == loadGeneration) {
-                            if (network.isOnline.value && !premium.isPremium.value &&
+                            if (network.isOnline.value && network.hasValidatedInternetNow() && !premium.isPremium.value &&
                                 premium.ownershipCheckComplete.value && canRequestAdsNow()
                             ) {
                                 interstitialAd = ad

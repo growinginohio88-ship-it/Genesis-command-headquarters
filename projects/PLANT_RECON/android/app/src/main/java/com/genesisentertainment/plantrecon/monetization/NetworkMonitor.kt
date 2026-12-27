@@ -37,6 +37,8 @@ class NetworkMonitor(context: Context) {
         _isOnline.value = hasValidatedInternet()
     }
 
+    fun hasValidatedInternetNow(): Boolean = hasValidatedInternet()
+
     private fun hasValidatedInternet(): Boolean {
         val active = connectivity.activeNetwork ?: return false
         val capabilities = connectivity.getNetworkCapabilities(active) ?: return false
