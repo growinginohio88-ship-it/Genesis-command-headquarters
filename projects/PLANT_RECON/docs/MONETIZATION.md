@@ -6,7 +6,7 @@
 - Plant identification, the North American catalog, safety information and offline operation remain available.
 - Users can identify plants at will; advertising does not impose a scan limit.
 - A small anchored adaptive banner appears at the bottom of eligible pages when online and consent permits ads.
-- Banners are hidden during live camera scanning, image processing, plant safety warnings, plant detail/safety pages, and the focused Premium offer.
+- Banners are hidden during live camera scanning, image processing, any safety notice, plant detail/safety pages, and the focused Premium offer.
 - One interstitial may appear after every second successful online identification, only after the result is visible and the user chooses New scan.
 - Only Identified and GroupLevel outcomes count. Failed, inconclusive, unsupported and unavailable results do not count.
 - Ads require validated internet and UMP consent. Going offline removes the banner and loaded interstitial, resets the pair counter and never queues missed ads for later.
