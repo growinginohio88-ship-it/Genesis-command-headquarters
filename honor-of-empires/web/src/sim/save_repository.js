@@ -3,7 +3,7 @@
  * Existing compressed Session payloads remain byte-for-byte compatible; metadata and
  * rotation policy live in the repository wrapper, not CampaignState or the save envelope.
  */
-import { Session, encodeSession, SAVE_PREFIX } from './session.js';
+import { Session, encodeSession, envelopeOf, SAVE_PREFIX } from './session.js';
 import { decodeStoredSave } from './save_codec.js';
 
 const DB_NAME = 'hoe-save-store';
@@ -352,7 +352,7 @@ export class SaveRepository {
     await transactionDone(tx);
     return records;
   }
-  async stage(id, kind, payloadText, env) {
+  async stage(id, kind, payloadText, env, { readBack = false } = {}) {
     const digest = await checksum(payloadText);
     const stageId = 'stage:' + Date.now().toString(36) + ':' + Math.random().toString(36).slice(2);
     const candidate = { ...makeRecord(id, kind, payloadText, env, digest), stageId, targetId: id };
@@ -366,7 +366,7 @@ export class SaveRepository {
     if (!verified || verified.payloadText !== payloadText || verified.checksum !== await checksum(verified.payloadText)) {
       throw new Error('Staged save verification failed');
     }
-    validatePayload(verified.payloadText);
+    if (!readBack) validatePayload(verified.payloadText); // otherwise the worker has read it back already, and the checksum matches
     return { ...verified, id, targetId: id, stageId };
   }
   async commitCandidate(candidate, { overwrite = false, preserveCreatedAt = true, preserveExisting = false } = {}) {
@@ -426,8 +426,10 @@ export class SaveRepository {
     return record;
   }
   async saveAutosave(session) {
-    const { env, text } = encodeSession(session);
-    const candidate = await this.stage('autosave:pending', 'autosave-candidate', text, env);
+    // The worker packs the save and reads it back while the player goes on (sim/thinking.js); without one the page does it.
+    const quiet = session.thinking && !session.thinking.dead ? envelopeOf(session) : null, packed = quiet ? await session.thinking.pack(quiet) : null;
+    const { env, text } = packed ? { env: quiet, text: packed } : encodeSession(session);
+    const candidate = await this.stage('autosave:pending', 'autosave-candidate', text, env, { readBack: !!packed });
     const digest = candidate.checksum;
     const tx = this.db.transaction(['saves', 'meta', 'staging'], 'readwrite');
     const meta = tx.objectStore('meta');

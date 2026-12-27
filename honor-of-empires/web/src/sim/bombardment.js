@@ -40,11 +40,11 @@ const enemyLand = (s, civId, tid) => atWar(s, civId, s.territories?.[tid]?.owner
 /** Weakest first. radius: map units (a neighbouring territory is about 20 away); share: of the troops there; aim: chance
  *  to strike what it was aimed at (one that goes wide does a quarter of the harm; a nuclear warhead need not be exact). */
 export const MISSILES = [
-  { id: 'rocket', name: 'Long-Range Rocket', requires: 'total_war', radius: 45, cost: { gold: 400 }, share: 0.1, structure: 14, aim: 0.6, speed: 'ballistic', text: 'The first rockets: short range, poor aim, a shock to morale.' },
-  { id: 'tactical', name: 'Tactical Missile', requires: 'guided_missiles', radius: 70, cost: { gold: 900 }, share: 0.17, structure: 18, aim: 0.8, speed: 'ballistic', text: 'A short-range guided missile against troops near the front.' },
-  { id: 'cruise', name: 'Cruise Missile', requires: 'smart_munitions', radius: 150, cost: { gold: 1800 }, share: 0.16, structure: 28, aim: 0.95, precise: true, speed: 'cruise', text: 'Flies low and strikes exactly: knocks out one field work. Easier to shoot down than a ballistic missile.' },
-  { id: 'medium', name: 'Medium-Range Ballistic Missile', requires: 'satellite_recon', radius: 280, cost: { gold: 4000 }, share: 0.22, structure: 32, aim: 0.85, speed: 'ballistic', nuclear: true, text: 'Reaches across a continent. Can carry a nuclear warhead.' },
-  { id: 'icbm', name: 'Intercontinental Missile (ICBM)', requires: 'satellite_recon_3', radius: Infinity, cost: { gold: 9000 }, share: 0.26, structure: 35, aim: 0.9, speed: 'space', nuclear: true, text: 'Reaches any land on Earth. Can carry a nuclear warhead.' },
+  { id: 'rocket', name: 'Long-Range Rocket', requires: 'total_war', radius: 45, cost: { gold: 1200 }, share: 0.1, structure: 14, aim: 0.6, speed: 'ballistic', text: 'The first rockets: short range, poor aim, a shock to morale.' },
+  { id: 'tactical', name: 'Tactical Missile', requires: 'guided_missiles', radius: 70, cost: { gold: 2600 }, share: 0.17, structure: 18, aim: 0.8, speed: 'ballistic', text: 'A short-range guided missile against troops near the front.' },
+  { id: 'cruise', name: 'Cruise Missile', requires: 'smart_munitions', radius: 150, cost: { gold: 5000 }, share: 0.16, structure: 28, aim: 0.95, precise: true, speed: 'cruise', text: 'Flies low and strikes exactly: knocks out one field work. Easier to shoot down than a ballistic missile.' },
+  { id: 'medium', name: 'Medium-Range Ballistic Missile', requires: 'satellite_recon', radius: 280, cost: { gold: 12000 }, share: 0.22, structure: 32, aim: 0.85, speed: 'ballistic', nuclear: true, text: 'Reaches across a continent. Can carry a nuclear warhead.' },
+  { id: 'icbm', name: 'Intercontinental Missile (ICBM)', requires: 'satellite_recon_3', radius: Infinity, cost: { gold: 28000 }, share: 0.26, structure: 35, aim: 0.9, speed: 'space', nuclear: true, text: 'Reaches any land on Earth. Can carry a nuclear warhead.' },
 ];
 export const MISSILE_BY_ID = Object.fromEntries(MISSILES.map(m => [m.id, m]));
 export const missilesOf = (s, civId) => MISSILES.filter(m => knows(s, civId, m.requires));

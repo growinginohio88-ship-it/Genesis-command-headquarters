@@ -12,13 +12,15 @@ import { INDUSTRIAL_DOCTRINES, isDroneUnit, isArmorUnit, isArtilleryOrAirUnit } 
 import { juniorCommandersBonusPct, commandCoordinationPenalty, menPerUnit } from './command_structure.js';
 import { BATTLE_PLANS, GOLD_SKILLS, hasShoreBombardment } from './war_depth.js';
 import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
-import { SANDBOX_TRAIT_BY_ID } from '../data/sandbox_traits.js';
+import { SANDBOX_TRAIT_BY_ID, OP_STANCES } from '../data/sandbox_traits.js';
 /** Modifiers, yields and strengths. Pure functions over CampaignState; shared by the
  *  simulation and the UI so the numbers the player sees are the numbers that apply. */
 import { LANDMARK_BY_TID, LANDMARK_TYPES } from '../data/landmarks.js';
 import { difficultyOf, BUILDING_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, PEOPLES, BALANCE, UNIT_BY_ID, CITY_LEVELS, TECH_BY_ID, DECISION_BY_ID, ROAD, TRADE, SIEGE, COLONY, RAIL } from '../data/rules.js';
 import { TRAIT_BY_ID } from '../data/cultures.js';
 import { scaledTraitEffects } from './great_people.js';
+import { ownership, stillMemo, isStill, ties } from './still.js';
+import { deedNationEffects, deedLandEffects } from './deeds.js';
 import { POP_SCALE, MOBILISABLE } from '../data/expansion_11.js';
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr } from './world.js';
@@ -67,6 +69,7 @@ export function relationsOf(state, civId, test, first = false) {
   return n;
 }
 export function nationAtWar(state, civId) {
+  const t = ties(state); if (t) return t.war.has(civId);
   if (_modsScope?.state === state) return (_modsScope.wars ??= warringNations(state)).has(civId);
   if (Object.isFrozen(state)) { let wars = _warsFrozen.get(state); if (!wars) _warsFrozen.set(state, wars = warringNations(state)); return wars.has(civId); }
   const all = state.diplomacy || {};
@@ -198,6 +201,8 @@ export function foodStoreCap(city) {
 const _modsFrozen = new WeakMap();
 let _modsScope = null;
 export function withModsCache(state, fn) { const prev = _modsScope; _modsScope = { state, map: new Map() }; try { return fn(); } finally { _modsScope = prev; } }
+/** Read-only work on a changing state: share the modifiers already worked out, or keep them for the length of `fn`. */
+export const sharingMods = (state, fn) => _modsScope?.state === state ? fn() : withModsCache(state, fn);
 export function invalidateMods(civId) { _modsScope?.map.delete(civId); }
 /** Nation-wide modifiers: government, laws, people, leader. */
 export function civMods(state, civId) {
@@ -249,6 +254,7 @@ function computeCivMods(state, civId) {
     const gp = state.greatPeople[civ.leaderGpId];
     if (gp?.alive !== false && gp) add(m, scaledTraitEffects(gp, 'leader'));
   }
+  add(m, deedNationEffects(state, civId)); // what the ruler and the council are known for
   if (knows(state, civId, 'philosophy')) m.researchPct = (m.researchPct || 0) + 15;
   if (knows(state, civId, 'mining')) { m.stonePct = (m.stonePct || 0) + 25; m.goldPct = (m.goldPct || 0) + 10; }
   return m;
@@ -261,7 +267,7 @@ export function territoryMods(state, tid) {
   const t = state.territories[tid];
   const short = t?.owner ? state.civilizations[t.owner]?.shortages : null;
   if (city && !city.ruins) for (const b of city.buildings) { const d = BUILDING_BY_ID[b]; if (short && d?.fuel && Object.keys(d.fuel).some(k => short[k])) continue; add(m, d?.effects); } // a factory without coal stands idle
-  if (t?.governorId) { const gp = state.greatPeople[t.governorId]; if (gp) add(m, scaledTraitEffects(gp, 'governor')); }
+  if (t?.governorId) { const gp = state.greatPeople[t.governorId]; if (gp) { add(m, scaledTraitEffects(gp, 'governor')); const known = deedLandEffects(gp); if (known) add(m, known); } }
   if (t?.faithInstitution) add(m, INSTITUTIONS[t.faithInstitution.kind]?.effects); // R07: monastery, madrasa, vihara…
   const lm = t?.owner && LANDMARK_BY_TID.get(tid); if (lm) add(m, LANDMARK_TYPES[lm.type].effects);   // a natural landmark (0.35)
   if (t?.owner && state.towns?.[tid]) add(m, territoryTownEffects(state, tid).mods); // satellite towns (5 Dec 2026)
@@ -379,30 +385,23 @@ export function territoryYield(state, tid) {
 
 /** Per-YEAR realm totals including army upkeep and trade. */
 const _yieldFrozen = new WeakMap();
-// Frozen snapshots cannot change owners or city/army membership. Build one
-// ownership index per snapshot rather than scanning the world for every nation.
-const _ownershipFrozen = new WeakMap();
-function ownershipOfFrozen(state){
-  if(!Object.isFrozen(state))return null;
-  let index=_ownershipFrozen.get(state);
-  if(index)return index;
-  index={land:new Map(),cities:new Map(),armies:new Map()};
-  const add=(map,id,item)=>{if(!id)return;if(!map.has(id))map.set(id,[]);map.get(id).push(item);};
-  for(const t of Object.values(state.territories||{}))add(index.land,t.owner,t);
-  for(const c of Object.values(state.cities||{}))add(index.cities,state.territories?.[c.territoryId]?.owner,c);
-  for(const a of Object.values(state.armies||{}))add(index.armies,a.owner,a);
-  _ownershipFrozen.set(state,index);
-  return index;
-}
+const ownershipOfFrozen=ownership; // one index for a world that does not change (sim/still.js)
 const ownedLand=(state,id)=>{const index=ownershipOfFrozen(state);return index?(index.land.get(id)||[]):Object.values(state.territories).filter(t=>t.owner===id);};
 const ownedCities=(state,id)=>{const index=ownershipOfFrozen(state);return index?(index.cities.get(id)||[]):Object.values(state.cities).filter(c=>state.territories[c.territoryId]?.owner===id);};
 const ownedArmies=(state,id)=>{const index=ownershipOfFrozen(state);return index?(index.armies.get(id)||[]):Object.values(state.armies).filter(a=>a.owner===id);};
 /** Per-YEAR realm totals; cached for frozen states (UI snapshots, the AI's planning view). */
 export function realmYield(state, civId) {
-  if (!Object.isFrozen(state)) return computeRealmYield(state, civId);
+  // Reading a nation's books changes nothing, so its modifiers are worked out once for all of its lands.
+  if (!Object.isFrozen(state) && isStill(state)) return stillMemo(state, 'yield:' + civId, () => sharingMods(state, () => computeRealmYield(state, civId)));
+  if (!Object.isFrozen(state)) return _modsScope?.state === state ? computeRealmYield(state, civId) : withModsCache(state, () => computeRealmYield(state, civId));
   let map = _yieldFrozen.get(state); if (!map) { map = new Map(); _yieldFrozen.set(state, map); }
   let y = map.get(civId); if (!y) { y = Object.freeze(computeRealmYield(state, civId)); map.set(civId, y); }
   return y;
+}
+/** % more influence from Legacy above the world's average. */
+export function legacyInfluence(state, civId) {
+  const avg = state.legacyAverage || 0, own = state.civilizations?.[civId]?.score || 0;
+  return avg > 0 && own > avg ? Math.round(Math.min(60, 20 * Math.log2(own / avg))) : 0;
 }
 function computeRealmYield(state, civId) {
   const tot = { food: 0, foodUse: 0, wood: 0, stone: 0, gold: 0, research: 0, influence: 0, manpower: 0, upkeepGold: 0, upkeepFood: 0, trade: 0, pop: 0, manpowerPop: 0 };
@@ -433,10 +432,12 @@ function computeRealmYield(state, civId) {
   const _weGold = _civ?.warExhaustion || 0;
   if (_weGold >= 25) tot.gold *= Math.max(0.75, 1 - Math.floor(_weGold / 10) / 100);
   const wonderCount = Object.values(state.wonders?.built || {}).filter(w => w.owner === civId).length;
-  const partnerCount = relationsOf(state, civId, r => r.trade || r.status === 'alliance');
+  const bonds = ties(state), partnerCount = bonds ? bonds.partner.get(civId) || 0 : relationsOf(state, civId, r => r.trade || r.status === 'alliance');
   const stabBonus = (_civ?.stability ?? 70) >= 80 ? 0.5 : 0;
   const baseInf = BALANCE.influenceBasePerYear + eraIdx * 0.4 + wonderCount * 0.6 + Math.min(2.5, partnerCount * 0.25) + stabBonus + (cm.influence || 0);
-  tot.influence = (tot.influence + baseInf) * (1 + (cm.influencePct || 0) / 100);
+  // Legacy speaks for a nation: twice the average fame of the world brings a fifth more influence, up to three fifths.
+  tot.fame = legacyInfluence(state, civId);
+  tot.influence = (tot.influence + baseInf) * (1 + ((cm.influencePct || 0) + tot.fame) / 100);
   // trade routes (Bronze Age): value is fixed when routes are traced each turn
   for (const r of Object.values(state.trade?.routes || {})) {
     if (r.cut || (r.a !== civId && r.b !== civId)) continue;
@@ -749,10 +750,10 @@ function sideStrength(state, civId, units, { attacking, terrainId = null, walls 
     if (siege) pct += gs.siegePct || 0;
   }
   if (army && !naval && !air && army.opStance) {
-    const btId = battleTerrain || terrainId || army.territoryId;
-    const bt = btId ? terr(btId)?.terrain : null;
-    if (army.opStance === 'ambush' && (bt === 'woodland' || bt === 'mountains')) pct += 25;
-    if (army.opStance === 'forced_march' && !attacking) pct -= 15;
+    const btId = battleTerrain || terrainId || army.territoryId, bt = btId ? terr(btId)?.terrain : null, st = OP_STANCES[army.opStance];
+    if (st && !siege) pct += attacking ? st.attackPct || 0 : st.defensePct || 0;
+    if (st?.roughPct && ['woodland', 'mountains', 'jungle'].includes(bt) && !siege) pct += st.roughPct;
+    if (army.opStance === 'night_attack' && attacking && !siege) pct += armyAvgRankOf(army) >= 2 ? 10 : -5; // only drilled troops keep together in the dark
   }
   if (army && (army.ionStunnedUntil || 0) > (state.turn || 0)) pct -= 25;
   if (civ?.eraId === 'future' && !naval && !air) {
@@ -765,6 +766,7 @@ function sideStrength(state, civId, units, { attacking, terrainId = null, walls 
   return s * Math.max(0.15,1 + pct / 100) * battlePlanStrengthMultiplier(state, army, units, { attacking, siege, naval, air });
 }
 
+const armyAvgRankOf = army => { let n = 0, x = 0; for (const [u, k] of Object.entries(army?.units || {})) if (k > 0) { n += k; x += k * (army.xp?.[u] || 0); } return n ? x / n : 0; };
 export const unitCount = (units) => Object.values(units || {}).reduce((a, b) => a + b, 0);
 export const isSupportUnit = (u) => UNIT_BY_ID[u]?.role === 'support';
 export const combatUnitCount = (units) => Object.entries(units || {}).reduce((a, [u, n]) => a + (isSupportUnit(u) ? 0 : (n || 0)), 0);
@@ -784,7 +786,7 @@ export const armySpeed = (state, army) => {
   if (civ?.industrialDoctrine === 'blitzkrieg' && INDUSTRIAL_DOCTRINES.blitzkrieg.requires.every(id=>knows(state,army.owner,id))) {
     if (Object.entries(army.units || {}).some(([u, n]) => n > 0 && isArmorUnit(UNIT_BY_ID[u], u))) docSpeed = 1;
   }
-  const _sp = (sp); return Math.max(1, _sp + docSpeed + (army?.opStance === 'forced_march' ? 1 : army?.opStance === 'ambush' ? -1 : 0));
+  const _sp = (sp); return Math.max(1, _sp + docSpeed + (OP_STANCES[army?.opStance]?.speed || 0));
 };
 
 export function cityLevelInfo(level) { return CITY_LEVELS.find(c => c.level === level) ?? CITY_LEVELS[0]; }

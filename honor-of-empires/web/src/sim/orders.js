@@ -18,6 +18,7 @@ import { TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, se
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecraft.js';
+import { withStillWorld } from './still.js';
 import { unitManpower, menOf, manpowerFactorForCiv, realmYield, nationStability } from './effects.js';
 import { tacticEligibility } from './tactics.js';
 import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, holyOrderLockReason, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
@@ -103,7 +104,7 @@ export function nationInitiative(state, civId) {
 /** The full CEO-SEQ-001 order for a turn's orders, with initiative measured once, before any resolves. */
 export function sequenceOrders(state, orders, initiativeOf = nationInitiative) {
   const initiative = new Map();
-  for (const o of orders) if (!initiative.has(o.civId)) initiative.set(o.civId, Number(initiativeOf(state, o.civId)) || 0);
+  withStillWorld(state, () => { for (const o of orders) if (!initiative.has(o.civId)) initiative.set(o.civId, Number(initiativeOf(state, o.civId)) || 0); }); // nothing changes while it is measured
   return orders.slice().sort((a, b) => (PHASE[a.type] - PHASE[b.type]) || (hostileRank(a) - hostileRank(b))
     || (initiative.get(b.civId) - initiative.get(a.civId)) || fixedOrder(a, b));
 }

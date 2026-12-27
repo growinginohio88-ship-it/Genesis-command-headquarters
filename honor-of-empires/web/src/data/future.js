@@ -36,8 +36,9 @@ export const DOOM = {
   researchJump: 4,       // a doomsday technology discovered for the first time
   spreadJump: 0.5,       // …and each nation that copies it
   strikeClock: { fusion_warheads: 10, orbital_bombardment: 6, atomic: 7 },
-  atomic: { cost: { gold: 10000, influence: 40, uranium: 6 }, mult: 0.75, armyLoss: 0.55 },
+  atomic: { cost: { gold: 25000, influence: 40, uranium: 6 }, mult: 0.75, armyLoss: 0.55 },
   afterCatastrophe: -8,
+  racePerTurn: 0.02,     // …and once the Future has begun, each turn adds this much for good (27 Dec 2026)
   victoryMax: 1.2,       // Build 1.1: a nation marching toward victory raises world tension (from 60% progress, up to this a turn at 100%)  // the world steps back from the brink, for a while
   chanceBase: 0.006,     // per track per turn, times √(unprotected holders) × (0.25 + (clock/50)²)
   warnAt: [50, 75, 90],

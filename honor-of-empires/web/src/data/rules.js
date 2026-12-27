@@ -558,10 +558,10 @@ export const PEOPLES = {
  * Opening resources, research and economic yield remain equal across levels.
  */
 export const DIFFICULTY = {
-  Story:       { aiBonusPct: 0, playerBonusPct: 25, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 15, aiArmy: 0.8,  grace: 30, aggression: -0.12, rivalry: 0.4 },
-  Classic:     { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1,    grace: 20, aggression: 0,     rivalry: 1 },
-  Legendary:   { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1.03, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1.25, grace: 12, aggression: 0.06,  rivalry: 1.3 },
-  Grandmaster: { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1.06, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1.45, grace: 8,  aggression: 0.12,  rivalry: 1.6 },
+  Story:       { aiBonusPct: 0, playerBonusPct: 25, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 15, aiArmy: 0.8,  grace: 30, aggression: -0.12, rivalry: 0.4, wit: 0.5 },
+  Classic:     { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1,    grace: 20, aggression: 0,     rivalry: 1, wit: 0.8 },
+  Legendary:   { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1.03, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1.25, grace: 12, aggression: 0.06,  rivalry: 1.3, wit: 1 },
+  Grandmaster: { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1.06, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1.45, grace: 8,  aggression: 0.12,  rivalry: 1.6, wit: 1 },
 };
 export const difficultyOf = (state) => DIFFICULTY[state?.meta?.settings?.difficulty ?? state?.settings?.difficulty] ?? DIFFICULTY.Classic;
 
@@ -577,17 +577,18 @@ export const settleCost = (ownedCount, capacity = 0) => {
 };
 export const ASSIMILATION = { share: 0.5, turns: 15 };
 export const TACTICS = {
-  charge: { name: 'Charge', beats: 'skirmish', text: 'Ride them down. Beats Skirmish; broken by Hold the Line. Stronger with cavalry.' },
-  hold: { name: 'Hold the Line', beats: 'charge', text: 'Shields locked. Beats Charge; outflanked by Flank. Stronger when defending.' },
-  flank: { name: 'Flank', beats: 'hold', text: 'Strike the sides. Beats Hold the Line; picked apart by Skirmish.' },
-  skirmish: { name: 'Skirmish', beats: 'flank', text: 'Missiles at range. Beats Flank; ridden down by Charge. Stronger with archers.' },
-  loose_formation: { name: 'Loose Formation', era: 'ancient', group: 'Defense', defPct: 12, beats: 'skirmish', text: 'Spread out under missile fire. Counters Skirmish and adds 12% defending strength.' },
+  charge: { name: 'Charge', beats: ['skirmish', 'volley_fire', 'loose_formation'], text: 'Ride them down. Beats Skirmish and Volley Fire; broken by Hold the Line and spears. Stronger with cavalry.' },
+  hold: { name: 'Hold the Line', beats: ['charge', 'feigned_retreat'], text: 'Shields locked. Beats Charge and Feigned Retreat; outflanked by Flank. 10% stronger when defending.' },
+  flank: { name: 'Flank', beats: ['hold', 'shield_wall', 'grand_battery', 'rail_barrage', 'defense_in_depth'], text: 'Strike the sides. Beats Hold the Line, Shield Wall and gun lines; picked apart by Skirmish.' },
+  skirmish: { name: 'Skirmish', beats: ['flank', 'spear_wall'], text: 'Missiles at range. Beats Flank and Spear Wall; ridden down by Charge. Stronger with archers.' },
+  loose_formation: { name: 'Loose Formation', era: 'ancient', lastEra: 'future', group: 'Defense', defPct: 12, beats: ['skirmish', 'engine_volley', 'grand_battery', 'precision_fires'], text: 'Spread out under fire. Beats Skirmish, Engine Volley, Grand Battery and Precision Fires. 12% stronger in defense; ridden down by Charge.' },
   spear_wall: { name: 'Spear Wall', era: 'bronze', group: 'Defense', defPct: 16, beats: 'charge', text: 'Form a spear wall. Counters Charge and adds 16% defending strength.' },
   shield_wall: { name: 'Shield Wall', era: 'iron', group: 'Defense', defPct: 16, beats: 'skirmish', text: 'Overlap shields. Counters Skirmish and adds 16% defending strength.' },
   feigned_retreat: { name: 'Feigned Retreat', era: 'medieval', requires: 'chivalry', group: 'Maneuver', atkPct: 8, beats: 'charge', text: 'Draw a charge out of formation. Adds 8% attacking strength.' },
-  volley_fire: { name: 'Volley Fire', era: 'renaissance', requires: 'gunpowder', group: 'Assault', rangedPct: 26, beats: 'hold', text: 'Concentrate fire to break Hold the Line. Adds up to 26% strength according to the share of ranged troops.' },
+  volley_fire: { name: 'Volley Fire', era: 'renaissance', requires: 'gunpowder', lastEra: 'industrial', group: 'Assault', rangedPct: 26, beats: 'hold', text: 'Concentrate fire to break Hold the Line. Adds up to 26% strength according to the share of ranged troops.' },
   trench_defense: { name: 'Trench Defense', era: 'industrial', lastEra: 'future', requires: 'trench_warfare', group: 'Defense', defPct: 10, beats: 'charge', text: 'Requires an existing friendly trench line and a defending army. Adds 10% defending strength; counters Charge.' },
-  armored_breakthrough: { name: 'Armored Breakthrough', era: 'modern', requires: 'combined_arms', group: 'Assault', armorPct: 28, beats: 'hold', text: 'Concentrate armor to break Hold the Line. Adds up to 28% strength according to the share of armored troops.' },
+  armored_breakthrough: { name: 'Armored Breakthrough', era: 'modern', requires: 'combined_arms', group: 'Assault', armorPct: 28, beats: ['hold', 'trench_defense'], text: 'Tanks break one point of the line. Beats Hold the Line and Trench Defense; stopped by Defense in Depth. Up to 28% stronger with tanks.' },
+  defense_in_depth: { name: 'Defense in Depth', era: 'modern', requires: 'combined_arms', group: 'Defense', defPct: 14, beats: ['armored_breakthrough', 'creeping_barrage'], text: 'Several thin lines wear the attack down. 14% stronger in defense. Beats Armored Breakthrough and Creeping Barrage; outmaneuvered by Flank.' },
   // Assault tactics for an army with siege weapons (22 Dec 2026): the attacker's answer to a strong line. Each opens
   // with its own technology. `enginePct` is reached when a quarter of the army is siege weapons or artillery;
   // `breach` is the share of the enemy's defence bonus (technology, ground and works) they then break;
@@ -598,7 +599,7 @@ export const TACTICS = {
   creeping_barrage: { name: 'Creeping Barrage', era: 'industrial', requires: 'rifled_artillery', group: 'Assault', enginePct: 16, beats: 'trench_defense', text: 'Shellfire moves forward just ahead of the infantry. Adds up to 16% attacking strength with artillery. Counters Trench Defense.' },
   precision_fires: { name: 'Precision Fires', era: 'modern', requires: 'precision_munitions', group: 'Assault', enginePct: 16, beats: 'hold', text: 'Guided shells and rockets take out strongpoints first. Adds up to 16% attacking strength with artillery. Counters Hold the Line.' },
   rail_barrage: { name: 'Rail Barrage', era: 'future', requires: 'railguns', group: 'Assault', enginePct: 16, beats: 'dispersed_cells', text: 'Kinetic fire saturates the whole front. Adds up to 16% attacking strength with artillery. Counters Dispersed Cells.' },
-  dispersed_cells: { name: 'Dispersed Cells', era: 'future', group: 'Maneuver', defPct: 14, beats: 'armored_breakthrough', text: 'Disperse forces against concentrated assaults. Adds 14% defending strength and counters Armored Breakthrough.' },
+  dispersed_cells: { name: 'Dispersed Cells', era: 'future', group: 'Maneuver', defPct: 14, beats: ['armored_breakthrough', 'precision_fires'], text: 'Forces spread out against concentrated attacks. 14% stronger in defense. Beats Armored Breakthrough and Precision Fires; hunted down by Rail Barrage.' },
   boarding: { name: 'Boarding Action', naval: true, through: 4, group: 'Assault', atkPct: 12, beats: 'escort_screen', text: 'Close to boarding range. Adds 12% strength and counters Escort Screen.' },
   escort_screen: { name: 'Escort Screen', naval: true, group: 'Defense', defPct: 14, beats: 'standoff_fire', text: 'Screen the fleet. Adds 14% strength and counters Stand-off Fire.' },
   standoff_fire: { name: 'Stand-off Fire', naval: true, from: 5, group: 'Assault', atkPct: 14, beats: 'boarding', text: 'Engage from long range. Adds 14% strength and counters Boarding Action.' },
@@ -607,6 +608,8 @@ export const TACTICS = {
   carrier_strike: { name: 'Carrier Strike', naval: true, from: 5, requires: 'carrier_groups', group: 'Assault', carrierPct: 30, beats: 'escort_screen', text: 'Air wings strike the enemy fleet beyond gun range. Adds up to 30% strength according to the share of carriers, and saturates an Escort Screen.' },
   missile_salvo: { name: 'Missile Salvo', naval: true, from: 6, requires: 'guided_missiles', group: 'Assault', standoffPct: 24, beats: 'asw_hunt', text: 'Cruisers launch massed missiles over the horizon. Adds up to 24% strength according to the share of cruisers and battleships, and counters a Hunter-Killer Screen.' },
 };
+/** Does tactic `a` counter tactic `b`? */
+export const tacticBeats = (a, b) => { const x = TACTICS[a]?.beats; return Array.isArray(x) ? x.includes(b) : x === b; };
 export const TACTIC_RULES = { win: 25, lose: -15, mountedCharge: 20, rangedSkirmish: 20, holdDefending: 10 };
 export const AIR = { superiorityMax: 25, bombDamage: 8, bombDevastation: 15, bomberLoss: 0.1, fighterLoss: 0.06, dogfightLuck: 0.3 };
 export const IDEOLOGY = { changeCost: 80, changeCooldown: 30, opinionSame: 0.4, opinionOther: -0.3 };

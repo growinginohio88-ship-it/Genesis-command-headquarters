@@ -15,6 +15,8 @@ import { navalRole } from './military_industry.js';
 import { modernizationEffects, platformClassOf } from './modernization.js';
 import { isVisibleToCiv } from './intelligence.js';
 import { GREAT_PERSON_TRAITS } from '../data/cultures.js';
+import { OP_STANCES } from '../data/sandbox_traits.js';
+import { deedMorale, deedRest } from './deeds.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
 const knownTechs = (state, civId) => new Set(state?.research?.[civId]?.known || []);
@@ -540,8 +542,9 @@ export function advanceCombatReadiness(state) {
         army.fatigue = Math.round(clamp(Number(army.fatigue ?? 0) + 2 * (1 - relief), 0, 100));
         army.morale = Math.round(clamp(Number(army.morale ?? 70) - 1, 0, 100));
       } else {
-        army.fatigue = Math.round(clamp(Number(army.fatigue ?? 0) - 8, 0, 100));
-        army.morale = Math.round(clamp(Number(army.morale ?? 70) + 2, 0, 100));
+        const st = OP_STANCES[army.opStance], twice = st?.recover || 1;
+        army.fatigue = Math.round(clamp(Number(army.fatigue ?? 0) - 8 * twice - deedRest(state, army) + (army.order ? st?.fatigue || 0 : 0) * 2, 0, 100));
+        army.morale = Math.round(clamp(Number(army.morale ?? 70) + 2 * twice + deedMorale(state, army), 0, 100));
       }
     }
     army.combatResolve = combatResolveForArmy(state, army);

@@ -876,7 +876,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   const held = {}; let inhabited = 0; for (const t of Object.values(state.territories)) if (t.owner) { inhabited++; held[t.owner] = (held[t.owner] || 0) + 1; }
   for (const [id, r] of legacyScores(state)) {
     const c = state.civilizations[id]; c.score = r.score;
-    if (start.era.id !== 'ancient') c.victoryStart = { land: Math.round((held[id] || 0) / Math.max(1, inhabited) * 1000) / 10, legacy: r.score };
+    if (start.era.id !== 'ancient') c.victoryStart = { land: Math.round((held[id] || 0) / Math.max(1, inhabited) * 1000) / 10, legacy: r.score, scale: 2 };
   }
   return state;
 }

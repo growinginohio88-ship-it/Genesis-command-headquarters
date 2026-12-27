@@ -1,3 +1,4 @@
+import { Thinking } from '../sim/thinking.js';
 import { campaignBattleView, renderCampaignBattle, mountBattleField } from './campaign_battle_view.js';
 import { quickSections, quickPanelHtml } from './quick_panel.js';
 import { blueRedReport } from '../lab/battle_lab_results.js';
@@ -103,6 +104,8 @@ import { uniqueUnitFor, nationUniqueUnit } from '../sim/transform.js';
 import { terr, MAP, pushNews } from '../sim/world.js';
 import { campaignHistoryOf } from '../sim/campaign_history.js';
 import { wallAgeNote, realmYield, territoryYield, capacity, knows, availableBuildings, projectedBuildings, availableUnits, requiresIndustrialProduction, hasIndustrialProduction, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, unitsStrength, cityLevelInfo, nationStability, popOf, canCrossSea, isFleet, isAirGroup, canRebaseAirGroup, menOf, menPerUnit, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements } from '../sim/effects.js';
+import { campaignOf } from '../data/active_map.js';
+import { legacyInfluence } from '../sim/effects.js';
 import { influenceCap, manpowerCap, storeCap, overlordOf, vassalsOf, leviesFor } from '../sim/systems.js';
 import { upgradeTarget, frontOf, colonyCluster as colonyClusterUI, validateOrder, findPath, findFleetPath, fleetTargetHostile, friendlyPort, atWar, allied, canEnter, neighbors, orderCost, committed, applyOrder } from '../sim/orders.js';
 import { isZone, pointOf, zonesOf, fleetNeighbors, fleetLiftPersonnel, usedLiftPersonnel, placeName } from '../sim/sea.js';
@@ -167,6 +170,9 @@ const STANCE = { move: 'Move', attack: 'Attack', defend: 'Defend', raid: 'Raid',
 const FLEET_STANCE = { move: 'Sail', attack: 'Blockade', retreat: 'Withdraw' };
 const WALL_NAME = ['', 'Palisade', 'Stone Walls', 'Fortress Walls', 'Castle', 'Star Fort', 'Fortified Line', 'Fortified Line', 'Shield Generator'];
 
+/** What the world is doing while a turn passes. */
+const TURN_STAGE = { resolveOrders: 'Orders are carried out', civilizationAndCityUpdates: 'Cities grow', militaryUpdates: 'Armies fight', diplomacyUpdates: 'Envoys travel' };
+
 export class GameUI {
   constructor(root, session, { storage, saveRepository, onExitToMenu, prefs, onLoadSlot }) {
     this.root = root; this.s = session; session.instant = true; // orders take effect when they are given (sim/instant_orders.js)
@@ -202,7 +208,7 @@ export class GameUI {
         ${SECTIONS.map(({ id: k, label: l }) => `<button class="nav" data-nav="${k}" aria-pressed="false"><span class="ic">${k === 'economy' ? ECONOMY_MARK : navIcon(k)}</span><span class="nl">${l}</span></button>`).join('')}
       </nav>
       <section class="sheet" id="sheet" aria-live="polite"><div class="grab" id="sheet-grab" role="button" aria-label="Drag to resize the panel" tabindex="0"><i></i></div><div class="sheet-h"><h3 id="sheet-title"></h3><div class="fit-chips" id="sheet-chips" role="group" aria-label="Parts of this page" hidden></div><div class="fit-pager" id="sheet-pager" hidden></div><button class="x help" id="sheet-help" aria-label="Help for this screen">?</button><button class="x" id="sheet-x" aria-label="Close">✕</button></div><div class="tabs" id="sheet-tabs"></div><div class="sheet-b" id="sheet-b"></div><label class="fit-foot" id="sheet-foot" hidden><input type="range" min="0" max="1" step="1" value="0" aria-label="Turn to a leaf"></label></section>
-      <div class="toasts" id="toasts"></div>`;
+      <div class="turn-stage" id="turn-stage" role="status" aria-live="off"></div><div class="toasts" id="toasts"></div>`;
     this.$ = (id) => root.querySelector('#' + id);
     this.recruitBranch = 'all'; this.recruitScope = 'current'; this.recruitQuery = ''; this.recruitQty = 1;
     this.map = new MapView(this.$('map-host'), { onTap: (tid, cands) => this.onMapTap(tid, cands), onBeforeTap:()=>this.dismissMapOverlays(), onArmyTap: (id, stack) => this.onArmyTap(id, stack), onBattleTap: (id) => this.onBattleTap(id), onShot: (...a) => this.onShot(...a), onZoomChange: (z) => this.syncZoomUi(z), isTargeting:()=>!!this.targeting, onCityOpen:tid=>{if(this.st.territories?.[tid]?.owner!==this.s.playerId||!this.st.cities?.[tid])return;this.onSheetClick({target:{closest:()=>({dataset:{a:'city',t:tid}})}});} });
@@ -210,6 +216,7 @@ export class GameUI {
     if (typeof window !== 'undefined') { window.__mapView = this.map; window.__ui = this; } // for the QA harness
     dressStyle(); this.facts = watchFacts(root, () => this.player()?.eraId || 'ancient'); this.glyphs = watchGlyphs(root, () => this.player()?.eraId || 'ancient');
     this.bind();
+    this.thinkAhead();
     this.fit = new PageFit(this);
     this.initMapCommand();
     // keep the map buttons clear of the HUD, which wraps to several rows in portrait
@@ -241,7 +248,13 @@ export class GameUI {
     const cap = this.player().capitalId; if (cap) this.map.flyTo(cap, 5);
     this.advisor=storyFor(this.st)?new IslesGuide(this):new NationalAdvisor(this);
   }
-  destroy() { this.stopResume(); this.advisor?.destroy(); this.fit?.destroy(); this._hudObserver?.disconnect(); window.removeEventListener('resize', this._placeHud); if (window.__ui === this) delete window.__ui; if (window.__mapView === this.map) delete window.__mapView; document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); stopShots(); this.map?.destroy(); this.root.innerHTML = ''; }
+  /** The other nations plan on another core while the player looks at his own (sim/thinking.js). Off on phones with very little memory. */
+  thinkAhead() {
+    const small = typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory <= 1;
+    const draw = stage => { const bar = this.$('turn-stage'); if (bar && this.busy) bar.textContent = TURN_STAGE[stage] || ''; return new Promise(res => typeof requestAnimationFrame === 'function' && !document.hidden ? requestAnimationFrame(() => setTimeout(res, 0)) : setTimeout(res, 0)); };
+    this.s.thinkAhead?.({ thinking: typeof Worker === 'undefined' || small ? null : new Thinking(campaignOf(this.st)), pause: stage => this.busy && TURN_STAGE[stage] ? draw(stage) : null });
+  }
+  destroy() { this.s.thinkAhead?.({}); this.stopResume(); this.advisor?.destroy(); this.fit?.destroy(); this._hudObserver?.disconnect(); window.removeEventListener('resize', this._placeHud); if (window.__ui === this) delete window.__ui; if (window.__mapView === this.map) delete window.__mapView; document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); stopShots(); this.map?.destroy(); this.root.innerHTML = ''; }
   /** Build 4.1: Android hardware Back button & Escape handler inside active campaign. */
   handleBack() {
     const modals = this.root.querySelectorAll('.modal');
@@ -565,7 +578,7 @@ export class GameUI {
   async endTurn(auto = false) {
     if (this.st?.campaignRetired) { this.setPlay(0); this.toast('This campaign has been retired.'); return; }
     if (this.busy) return; this.busy = true;
-    const btn = this.$('t-play'); btn.disabled = true; btn.setAttribute('aria-busy','true');
+    const btn = this.$('t-play'); btn.disabled = true; btn.setAttribute('aria-busy','true'); this.root.classList.add('turning'); this.$('turn-stage').textContent = 'Other nations move';
     let r = null;
     const pid=this.s.playerId, warsBefore=new Set(Object.entries(this.st.diplomacy||{}).filter(([k,v])=>k.split('|').includes(pid)&&v.status==='war').map(([k])=>k));
     try {
@@ -576,7 +589,7 @@ export class GameUI {
       console.error('End turn failed', err);
       this.toast('The turn could not be completed. Your last autosave is safe.', true);
     } finally {
-      btn.disabled = false; btn.setAttribute('aria-busy','false'); this.busy = false;
+      btn.disabled = false; btn.setAttribute('aria-busy','false'); this.busy = false; this.root.classList.remove('turning'); this.$('turn-stage').textContent = '';
     }
     if (!r?.advanced) return;
     this.siegeMode?.afterTurn();
@@ -590,10 +603,12 @@ export class GameUI {
     const era = this.player().eraId;
     const newAge = this.lastEra && era !== this.lastEra ? era : null;
     this.lastEra = era;
-    try {
-      await this.saveRepository.saveAutosave(this.s);
-      if (newAge) await this.saveRepository.saveMilestone(this.s, newAge);
-    } catch (e) { this.toast('Autosave failed — your previous saves are preserved. Check available device storage.', true); }
+    // The save is packed in the background: the player reads his report meanwhile. Saves follow one another, never overlap.
+    const save = async () => {
+      try { await this.saveRepository.saveAutosave(this.s); if (newAge) await this.saveRepository.saveMilestone(this.s, newAge); }
+      catch (e) { console.warn('Autosave failed', e); this.toast('Autosave failed — your previous saves are preserved. Check available device storage.', true); }
+    };
+    this.saving = this.s.thinking && !this.s.thinking.dead && !newAge ? Promise.resolve(this.saving).then(save) : null; if (!this.saving) await save();
     const rep = r.report || {};
     for (const x of rep.rejected || []) this.toast(`Order not carried out: ${x.reason}`, true);
     const heads = rep.headlines || [];
@@ -2101,7 +2116,7 @@ export class GameUI {
     else if (tab === 'path') h = this.vNationPath();
     else if (tab === 'laws') {
       const LD = st.lawsAndDecisions[pid]; const active = (LD.active || []).filter(d => d.until > st.turn);
-      const lawsHelp = `You pay for laws and decrees with influence. You have ${fmt(st.resources[pid].influence)} and can keep ${influenceCap(st, pid)}.`;
+      const lawsHelp = `You pay for laws and decrees with influence. You have ${fmt(st.resources[pid].influence)}. Influence you keep makes other nations respect you, and World Hegemony needs a great deal of it.`;
       h = '';
       if (active.length) h += `<div class="sec">IN EFFECT</div>` + active.filter(a => DECISIONS.some(d => d.id === a.id)).map(a => `<div class="row"><div class="main"><b>${esc(DECISIONS.find(d => d.id === a.id).name.toUpperCase())}</b><span>${esc(DECISIONS.find(d => d.id === a.id).text)} Ends turn ${a.until}.</span></div></div>`).join('');
       h = this.campaignPageHtml('laws','<div class="fit-mark" data-part="LAWS"></div><div class="laws-help" data-strip>'+optionHelp('Influence',lawsHelp,{tip:'A calm country, alliances, trade, World Wonders, good council members and won battles all bring more influence.'})+'</div>'+this.policyPanel('laws')+'<div class="fit-mark" data-part="DECREES"></div>'+h+this.policyPanel('decisions'));
@@ -3746,7 +3761,7 @@ export class GameUI {
     const [income,outgoing]=pair,net=income-outgoing,label=RESOURCE_LABELS[key]||strategic?.name||key;
     const queued=committed(st,pid,this.s.pending)[key]||0;
     const unit=key==='manpower'?'k':'';
-    const additional=key==='influence'?'<dt>CAPACITY</dt><dd>'+fmt(influenceCap(st,pid))+'</dd><dt>USES</dt><dd>Laws, decrees and diplomacy</dd>':key==='manpower'?'<dt>USES</dt><dd>New soldiers and replacing losses</dd>':'';
+    const additional=key==='influence'?'<dt>FROM LEGACY</dt><dd>+'+legacyInfluence(st,pid)+'%</dd><dt>SPEND IT ON</dt><dd>Laws, decrees and diplomacy</dd><dt>KEEP IT FOR</dt><dd>Respect abroad, fewer attacks, World Hegemony</dd>':key==='manpower'?'<dt>USES</dt><dd>New soldiers and replacing losses</dd>':'';
     this.modal(label.toUpperCase(),'','<dl class="kv"><dt>STOCK</dt><dd>'+fmt(res[key]||0)+unit+'</dd><dt>INCOME PER TURN</dt><dd>'+change(income,fmt(income)+unit,false)+'</dd><dt>UPKEEP PER TURN</dt><dd>'+change(-outgoing,fmt(outgoing)+unit,false)+'</dd><dt>NET PER TURN</dt><dd>'+change(net,fmt(Math.abs(net))+unit)+'</dd><dt>QUEUED ORDERS</dt><dd>'+change(-queued,fmt(queued)+unit,false)+'</dd><dt>UNCOMMITTED STOCK</dt><dd>'+fmt((res[key]||0)-queued)+unit+'</dd>'+additional+'</dl>',[['CLOSE',null],...(SYSTEM_NODES.some(x=>x.id===key)?[['WHAT AFFECTS IT',()=>{this.systemNode=key;this.openPanel('systems');}]]:[]),...(!['gold','manpower','influence'].includes(key)?[['MARKET',()=>{(this.market||={mode:'buy'}).id=key;this.market.qty=null;this.tab.economy='market';this.openPanel('economy');}]]:[['LEDGER',()=>this.openLedgerModal('resources')]])]);
   }
   openLedgerModal(startTab = 'resources') {

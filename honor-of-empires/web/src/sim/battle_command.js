@@ -9,7 +9,8 @@
  * - what breaking off a battle costs.
  * The rules are the same in every control mode; only who chooses differs.
  */
-import { TACTICS, UNIT_BY_ID } from '../data/rules.js';
+import { TACTICS, UNIT_BY_ID, difficultyOf } from '../data/rules.js';
+import { hashString } from './util.js';
 import { breachShare, tacticsFor, tacticEligibility } from './tactics.js';
 import { isFleet, unitCount } from './effects.js';
 import { BATTLE_PHASES, MORALE_BREAK, commanderSkill, phaseRoleFactor, phaseStage, delegatedBattlePlan } from './combat_operations.js';
@@ -65,7 +66,9 @@ export function setEngagementControl(state, civId, key, mode) {
 export function chooseBattleCommand(state, army, { phaseId, defending = false, enemyTactics = [], pressure = 100, tacticMult }) {
   const phase = BATTLE_PHASES[phaseStage(phaseId)] || BATTLE_PHASES.engagement;
   const units = army.units || {};
-  const read = state.greatPeople?.[army.generalId]?.alive ? enemyTactics.filter(Boolean) : [];
+  // On lower difficulties a computer general sometimes misses what the enemy did last round.
+  const slip = !state.civilizations?.[army.owner]?.isPlayer && hashString(`read:${army.id}:${state.turn}`) % 100 / 100 >= (difficultyOf(state).wit ?? 1);
+  const read = state.greatPeople?.[army.generalId]?.alive && !slip ? enemyTactics.filter(Boolean) : [];
   let tactic = null, best = -Infinity;
   for (const [id] of tacticsFor(state, army)) {
     if (tacticEligibility(state, army, id,{defending}) !== true) continue;

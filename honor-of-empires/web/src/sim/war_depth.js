@@ -8,6 +8,7 @@ import { militaryBranch } from '../data/military_ranks.js';
  *  5. 1-Tap Army Battle Plans (Standard, Flank & Encircle, Hold the Line, Shock Assault)
  */
 import { terr } from './world.js';
+import { withStillWorld, stillMemo, ties } from './still.js';
 import { zonesOf, isZone, navalSupplyPath, activeNavalFleet } from './sea.js';
 import { UNIT_BY_ID, PEOPLES } from '../data/rules.js';
 import { civMods } from './effects.js';
@@ -62,8 +63,7 @@ function calculateArmySupply(state,army) {
   const relations=new Map();
   const relation=id=>{if(id===cid)return 'own';let r=relations.get(id);if(r===undefined){r=state.diplomacy?.[cid<id?cid+'|'+id:id+'|'+cid]?.status??null;relations.set(id,r);}return r;};
   const friendly=id=>['own','alliance'].includes(relation(state.territories?.[id]?.owner));
-  const hostile=new Set();
-  for(const a of Object.values(state.armies||{}))if(a.owner!==cid&&relation(a.owner)==='war'&&Object.entries(a.units||{}).some(([u,n])=>n>0&&!UNIT_BY_ID[u]?.naval&&!UNIT_BY_ID[u]?.air))hostile.add(a.territoryId);
+  const hostile=stillMemo(state,'hostile:'+cid,()=>{const hostile=new Set(),known=ties(state);if(known&&!known.war.has(cid))return hostile;for(const a of Object.values(state.armies||{}))if(a.owner!==cid&&relation(a.owner)==='war'&&Object.entries(a.units||{}).some(([u,n])=>n>0&&!UNIT_BY_ID[u]?.naval&&!UNIT_BY_ID[u]?.air))hostile.add(a.territoryId);return hostile;});
   const blocked=id=>hostile.has(id)||(state.territories?.[id]?.orbitalBlockadeUntil||0)>(state.turn||0);
   const source=id=>{
     if(!friendly(id)||blocked(id))return false;
@@ -190,9 +190,7 @@ export function archiveFallenHero(state, gp, yearStr = '') {
 /** Update War Exhaustion (0–100) for all living nations each turn + mark low-supply armies. */
 export function updateWarDepthTurn(state) {
   // 1. Update army supply flags
-  for (const a of Object.values(state.armies || {})) {
-    refreshArmySupply(state,a);
-  }
+  withStillWorld(state, () => { for (const a of Object.values(state.armies || {})) refreshArmySupply(state,a); });
   // 2. Update War Exhaustion (0..100)
   for (const civ of Object.values(state.civilizations || {})) {
     if (!civ.alive || civ.isTribe) continue;

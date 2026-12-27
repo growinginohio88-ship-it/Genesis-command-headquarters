@@ -212,10 +212,16 @@ export class Session {
     if (!r || r.ok !== false) { this.updateIntelligence(); this.emit('immediate', r); }
     return r;
   }
+  /** Let the other nations think while the player plays (sim/thinking.js), and let the page draw between the stages. */
+  thinkAhead({ thinking = null, pause = null } = {}) {
+    this.thinking?.stop?.(); this.thinking = thinking;
+    this.core.setTurnHelpers({ pause, plan: thinking ? state => thinking.orders(state) : null });
+    if (thinking && !this.state.campaignRetired) thinking.begin(this.state);
+  }
   async endTurn() {
     if (this.state.campaignRetired) { const r = { advanced: false, reason: 'Campaign has been retired.' }; this.emit('error', r); return r; }
     const r = await this.core.advanceTurn();
-    if (r.advanced) { this.updateIntelligence(); this.emit('turn', r); }
+    if (r.advanced) { this.thinking?.begin(this.state); this.updateIntelligence(); this.emit('turn', r); }
     else this.emit('error', r);
     return r;
   }
@@ -230,8 +236,10 @@ export function saveLabel(session) {
   return { nation: p.displayName, turn: st.turn, year: st.calendar, territories: Object.values(st.territories).filter(t => t.owner === p.id).length, build: GAME_BUILD };
 }
 /** Serialise a campaign to the stored (compressed) text. */
+/** What a save holds, not yet packed. */
+export function envelopeOf(session) { const env = session.envelope(); env.label = saveLabel(session); env.build = GAME_BUILD; return env; }
 export function encodeSession(session) {
-  const env = session.envelope(); env.label = saveLabel(session); env.build = GAME_BUILD;
+  const env = envelopeOf(session);
   return { env, text: compressSave(JSON.stringify(env)) };
 }
 /** Save a campaign without ever deleting the previous valid copy to make room. */

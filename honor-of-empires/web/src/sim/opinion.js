@@ -137,7 +137,14 @@ export function opinionContext(state) {
     enemies.get(a).add(b); enemies.get(b).add(a);
   }
   const blocs = Object.values(state.organisations || {}).filter(g => g.kind === 'trade');
-  return { enemies, blocs, claims: claimTally(state) };
+  return { enemies, blocs, claims: claimTally(state), weight: influenceWeights(state) };
+}
+/** How much more a nation is listened to than the average one: 0 for most, 1 at twice the usual influence, up to 3. */
+export function influenceWeights(state) {
+  const rows = Object.values(state.civilizations || {}).filter(c => c.alive && !c.isTribe).map(c => [c.id, Math.max(0, state.resources?.[c.id]?.influence || 0)]);
+  const avg = rows.length ? rows.reduce((n, r) => n + r[1], 0) / rows.length : 0, out = new Map();
+  for (const [id, n] of rows) out.set(id, Math.max(0, Math.min(3, Math.log2((n + 60) / (avg + 60)))));
+  return out;
 }
 export function standingFor(state, rel, x, y, ctx = opinionContext(state)) {
   const out = new Map();
@@ -149,6 +156,7 @@ export function standingFor(state, rel, x, y, ctx = opinionContext(state)) {
   if (cx?.ideology && cy?.ideology) out.set(cx.ideology === cy.ideology ? 'ideology_same' : 'ideology_other', cx.ideology === cy.ideology ? IDEOLOGY.opinionSame : IDEOLOGY.opinionOther);
   if (cx?.faith && cy?.faith) out.set(cx.faith === cy.faith ? 'faith_same' : 'faith_other', cx.faith === cy.faith ? FAITH_RULES.opinionSame : FAITH_RULES.opinionOther);
   if (rel.status !== 'war') { const ex = ctx.enemies.get(x), ey = ctx.enemies.get(y); if (ex && ey) for (const e of ex) if (ey.has(e)) { out.set('common_enemy', STANDING.common_enemy.perYear); break; } }
+  const heard = rel.status === 'war' ? 0 : ctx.weight?.get(y) || 0; if (heard >= .25) out.set('respect', STANDING.respect.perYear * heard);
   const mine = ctx.claims.get(`${x}>${y}`) || 0, theirs = ctx.claims.get(`${y}>${x}`) || 0;
   if (mine) out.set('holds_claim', Math.max(STANDING.holds_claim.capPerYear, mine * STANDING.holds_claim.perYear));
   if (theirs) out.set('claims_ours', Math.max(STANDING.claims_ours.capPerYear, theirs * STANDING.claims_ours.perYear));

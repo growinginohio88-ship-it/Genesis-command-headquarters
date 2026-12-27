@@ -28,6 +28,7 @@ export const STANDING = {
   ideology_other: { label: 'Rival ideology', past: 'Old ideological rivalry' },
   faith_same:     { label: 'Same faith', past: 'Once shared a faith' },
   faith_other:    { label: 'Another faith', past: 'Old religious rivalry' },
+  respect:        { label: 'Your influence in the world', past: 'Once respected us', perYear: 0.12 },
   common_enemy:   { label: 'Common enemy', past: 'Fought a common enemy', perYear: 0.4 },
   holds_claim:    { label: 'Holds land we claim', past: 'Once held land we claimed', perYear: -0.25, capPerYear: -0.75 }, // per claim
   claims_ours:    { label: 'Claims our land', past: 'Once claimed our land', perYear: -0.15, capPerYear: -0.45 },       // per claim
@@ -85,10 +86,12 @@ export const MEMORIES = {
   goal_achieved: 'Won the war against us',
   charter: 'Founded by charter',
   discord: 'Rumors and forged letters',
+  insult: 'An insult to our honor',
+  quarrel: 'A quarrel between our rulers',
 };
 
 /** Memories that count as a grievance: a nation holding one against another may declare a war of Retaliation. */
-export const GRIEVANCES = ['denounced', 'war_declared', 'unprovoked', 'alliance_broken', 'spies', 'captives_executed', 'wmd', 'cyber', 'orbital', 'holy_war', 'claims_forged', 'excommunication'];
+export const GRIEVANCES = ['denounced', 'war_declared', 'unprovoked', 'alliance_broken', 'spies', 'captives_executed', 'wmd', 'cyber', 'orbital', 'holy_war', 'claims_forged', 'excommunication', 'insult'];
 export const GRIEVANCE_MIN = -5; // a grievance still remembered at −5 or worse
 
 /** Claims. A claim lets a nation go to war with a just cause, costs less at the peace table and integrates faster. */

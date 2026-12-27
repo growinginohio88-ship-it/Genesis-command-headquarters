@@ -70,6 +70,8 @@ export function clockDrift(s) {
   const armsReductionFall = Math.min(3, armsReductionCount) * 0.5;
   // Build 1.1: a nation marching toward victory raises world tension
   const marching = withModsCache(s, () => withLegacyCache(s, () => victoryClockPressure(s, DOOM.victoryMax))); parts.victory = marching; rise += marching;
+  // The race for supremacy: once a nation has entered the Future, every turn makes the world a little more dangerous. It will be decided.
+  parts.race = D.raceSince != null ? Math.max(0, (s.turn || 0) - D.raceSince) * DOOM.racePerTurn : 0; rise += parts.race;
   const fall = DOOM.decay + D.clock * DOOM.decayPct + DOOM.counterMax * Math.sqrt(counters / nations) + (assembly ? DOOM.assemblyFall : 0) + armsReductionFall;
   return { rise, fall, net: rise - fall, parts };
 }
@@ -541,6 +543,7 @@ export function futureUpdates(s, r, news, { destroyCiv, spawnArmy }) {
   }
   ongoingCatastrophes(s, r, news, D);
   // the clock
+  if (D.raceSince == null && alive(s).some(c => !c.isTribe && c.eraId === 'future')) { D.raceSince = s.turn; if (s.turn > 1) news({ kind: 'doom', text: 'The race for supremacy has begun. From now on the Doomsday Clock is pushed a little harder every turn: somebody will win, or everybody will lose.', civIds: alive(s).map(c => c.id), importance: 3 }); }
   const drift = clockDrift(s);
   const before = D.clock;
   D.clock = clamp(D.clock + drift.net, 0, DOOM.midnight);

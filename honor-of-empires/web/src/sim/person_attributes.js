@@ -1,5 +1,6 @@
 /** Four universal, save-compatible abilities. Scores are deterministic for existing and newly generated people.
  *  Career tiers and experience improve abilities; education accelerates progression. */
+import { deedAttributes } from './deeds.js';
 const PROFILES={
  administrator:[76,35,55,40],agrarian:[68,30,48,47],builder:[65,45,68,35],merchant:[77,30,52,35],
  tactician:[43,82,54,38],defender:[43,78,45,43],scholar:[48,30,86,48],zealot:[43,54,42,85],
@@ -15,7 +16,8 @@ export function personAttributes(gp){
  const base=PROFILES[gp.trait]||[50,50,50,50],id=String(gp.historical?(gp.legendId??gp.portraitName??gp.name):(gp.portraitSeed??gp.id??gp.serial??gp.name??gp.trait??'person'));
  const tier=Math.max(1,Math.min(5,Number(gp.tier)||1)),xp=Math.max(0,Number(gp.careerXp)||0);
  const growth=(tier-1)*3+Math.min(8,Math.floor(xp/100));
- return Object.fromEntries(ATTRIBUTE_KEYS.map((k,i)=>[k,clamp(base[i]+(hash(id+'|'+k)%17-8)+growth)]));
+ const known=deedAttributes(gp);
+ return Object.fromEntries(ATTRIBUTE_KEYS.map((k,i)=>[k,clamp(base[i]+(hash(id+'|'+k)%17-8)+growth+known[k])]));
 }
 export function attributeFactor(gp,key){return 0.55+personAttributes(gp)[key]*0.009;}
 export function seatAttribute(seat){

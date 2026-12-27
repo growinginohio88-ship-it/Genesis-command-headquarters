@@ -1,3 +1,4 @@
+import { ownership, isStill } from './still.js';
 import { SANDBOX_TRAIT_BY_ID } from '../data/sandbox_traits.js';
 import { corruptionEffects } from './corruption.js';
 import { learnTech, canLearn } from './tech.js';
@@ -111,7 +112,7 @@ export const COVERT_OP_BY_ID = Object.fromEntries(COVERT_OPS.map(o => [o.id, o])
 /** Compute espionage bonus from living Spymaster Great People or Intelligence Council seat. */
 export function spyBonus(state, civId) {
   let bonus = 0;
-  for (const gp of Object.values(state.greatPeople || {})) {
+  for (const gp of ownership(state)?.people.get(civId) || (isStill(state) ? [] : Object.values(state.greatPeople || {}))) {
     if (gp.civId === civId && gp.alive && gp.trait === 'spymaster') bonus += 0.14;
   }
   const council = state.councils?.[civId] || {};
