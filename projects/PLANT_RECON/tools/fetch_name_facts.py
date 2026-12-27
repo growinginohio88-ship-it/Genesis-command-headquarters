@@ -6,7 +6,7 @@
   names.csv       for each plant seen in the US, Canada or Mexico that the catalog lacks: its WCVP status and accepted name
   native.csv      where each accepted species is native, by continent (WCVP)
   synonyms.csv    two-word synonyms of accepted species (WCVP) and of USDA PLANTS
-  usda.csv        USDA PLANTS common names
+  usda.csv        USDA PLANTS common names, genera included
   common.csv      English names from Wikidata (CC0) for plants and fungi people meet that still have none
 """
 import argparse
@@ -40,7 +40,8 @@ def main():
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     seen = list(csv.DictReader(gzip.open(a.sightings, "rt", encoding="utf-8"))); con = sqlite3.connect(a.db)
     have = {n: c for n, c in con.execute("SELECT scientific_name, primary_common_name FROM taxon WHERE rank='species'")}
-    ask = {r["name"] for r in seen if r["kingdom"] == "plantae" and r["name"] not in have}
+    drafts = {n for n, in con.execute("SELECT scientific_name FROM taxon WHERE rank='species' AND kingdom='plantae' AND review_status='draft_unsourced'")}
+    ask = {r["name"] for r in seen if r["kingdom"] == "plantae" and r["name"] not in have} | drafts
 
     info, target, by_name = {}, {}, collections.defaultdict(list)
     for r in table(a.wcvp, "wcvp_names.csv"):
@@ -96,7 +97,7 @@ def main():
         full = r["Scientific Name with Author"].replace("\u00d7", "× ").replace("  ", " ")
         if re.search(r"\b(var|ssp|subsp|f)\.\s", full):
             continue
-        m = re.match(r"([A-Z][a-z-]+ (?:× )?[a-z-]+)", full)
+        m = re.match(r"([A-Z][a-z-]+ (?:× )?[a-z-]+)", full) or re.match(r"([A-Z][a-z-]+) [A-Z(]", full)
         if m and r["Synonym Symbol"]:
             usda_syn.append((m[1], r["Symbol"]))
         elif m:
@@ -111,7 +112,11 @@ def main():
     write("synonyms.csv", "synonym accepted", sorted(pairs.items())); write("usda.csv", "name common", sorted(usda.items()))
 
     # English names, most often met first.
-    need = [r["name"] for r in sorted(seen, key=lambda r: -int(r["wild"]) - int(r["planted"])) if not have.get(r["name"]) and r["name"] not in usda]
+    genera = collections.Counter()
+    for r in seen:
+        genera[r["genus"]] += int(r["wild"]) + int(r["planted"])
+    need = [g for g, _ in genera.most_common() if g and g not in usda] + [r["name"] for r in sorted(seen, key=lambda r: -int(r["wild"]) - int(r["planted"])) if not have.get(r["name"]) and r["name"] not in usda]
+    need = list(dict.fromkeys(need))
     print(len(need), "names to look up in Wikidata", flush=True); got = collections.defaultdict(lambda: (set(), set(), set())); wd.QUERY = wd.QUERY.replace("SELECT ", "SELECT DISTINCT ")
     for i in range(0, len(need), 120):
         for b in wd.ask(need[i:i + 120]):
