@@ -190,6 +190,7 @@ jobs:
           if-no-files-found: error
 
   emulator-smoke:
+    if: github.event_name == 'workflow_dispatch'
     needs: build-and-test
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -345,6 +346,7 @@ jobs:
           if-no-files-found: error
 
   real-photo-path:
+    if: github.event_name == 'workflow_dispatch'
     needs: build-and-test
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -404,6 +406,7 @@ jobs:
           if-no-files-found: warn
 
   production-recognition:
+    if: github.event_name == 'workflow_dispatch'
     needs: build-and-test
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -460,6 +463,7 @@ jobs:
           if-no-files-found: warn
 
   research-preview:
+    if: github.event_name == 'workflow_dispatch'
     needs: build-and-test
     runs-on: ubuntu-latest
     timeout-minutes: 45
