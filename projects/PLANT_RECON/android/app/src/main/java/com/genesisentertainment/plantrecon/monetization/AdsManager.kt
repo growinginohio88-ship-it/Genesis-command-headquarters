@@ -47,6 +47,10 @@ class AdsManager(
     private val _privacyOptionsRequired = MutableStateFlow(false)
     val privacyOptionsRequired = _privacyOptionsRequired.asStateFlow()
 
+    /** True only after consent, validated connectivity, ownership and SDK initialization pass. */
+    private val _adsReady = MutableStateFlow(false)
+    val adsReady = _adsReady.asStateFlow()
+
     private val _pendingInterstitial = MutableStateFlow(false)
     val pendingInterstitial = _pendingInterstitial.asStateFlow()
 
@@ -64,6 +68,7 @@ class AdsManager(
         mainScope.launch {
             network.isOnline.collect { online ->
                 if (!online || !network.hasValidatedInternetNow()) {
+                    _adsReady.value = false
                     resetAdSequence()
                     clearLoadedAd()
                 } else {
@@ -72,9 +77,8 @@ class AdsManager(
                     if (activity != null && premium.ownershipCheckComplete.value && !premium.isPremium.value) {
                         prepare(activity)
                     }
-                    if (sdkInitialized && premium.ownershipCheckComplete.value &&
-                        canRequestAdsNow() && !premium.isPremium.value
-                    ) {
+                    if (sdkInitialized && canServeAdsNow()) {
+                        _adsReady.value = true
                         loadInterstitial()
                     }
                 }
@@ -83,16 +87,21 @@ class AdsManager(
         mainScope.launch {
             premium.isPremium.collect { isPremium ->
                 if (isPremium) {
+                    _adsReady.value = false
                     resetAdSequence()
                     clearLoadedAd()
-                } else if (network.isOnline.value && premium.ownershipCheckComplete.value && sdkInitialized && canRequestAdsNow()) {
+                } else if (sdkInitialized && canServeAdsNow()) {
+                    _adsReady.value = true
                     loadInterstitial()
                 }
             }
         }
         mainScope.launch {
             premium.ownershipCheckComplete.collect { checked ->
-                if (checked) lastActivity?.get()?.let(::prepare) else discardPendingInterstitial()
+                if (checked) lastActivity?.get()?.let(::prepare) else {
+                    _adsReady.value = false
+                    discardPendingInterstitial()
+                }
             }
         }
     }
@@ -103,7 +112,8 @@ class AdsManager(
         if (activity.isFinishing || activity.isDestroyed) return
         if (premium.isPremium.value || !premium.ownershipCheckComplete.value || !network.isOnline.value ||
             !network.hasValidatedInternetNow() ||
-            BuildConfig.ADMOB_APP_ID.isBlank() || BuildConfig.INTERSTITIAL_AD_UNIT_ID.isBlank()
+            BuildConfig.ADMOB_APP_ID.isBlank() ||
+            (BuildConfig.BANNER_AD_UNIT_ID.isBlank() && BuildConfig.INTERSTITIAL_AD_UNIT_ID.isBlank())
         ) return
         if (consentReady) {
             initializeAds()
@@ -122,7 +132,7 @@ class AdsManager(
                     consentRequestInFlight = false
                     updatePrivacyOptionsRequirement()
                     consentReady = consentInformation.canRequestAds()
-                    if (consentReady) initializeAds()
+                    if (consentReady) initializeAds() else _adsReady.value = false
                 }
             },
             {
@@ -133,6 +143,8 @@ class AdsManager(
                 if (consentReady) {
                     consentRequestAttempted = true
                     initializeAds()
+                } else {
+                    _adsReady.value = false
                 }
             },
         )
@@ -144,6 +156,7 @@ class AdsManager(
             updatePrivacyOptionsRequirement()
             consentReady = consentInformation.canRequestAds()
             if (consentReady) initializeAds() else {
+                _adsReady.value = false
                 discardPendingInterstitial()
                 clearLoadedAd()
             }
@@ -216,9 +229,17 @@ class AdsManager(
     }
 
     private fun initializeAds() {
-        if (sdkInitialized || sdkInitializing || premium.isPremium.value || !premium.ownershipCheckComplete.value ||
-            !network.isOnline.value || !network.hasValidatedInternetNow() || !canRequestAdsNow()
-        ) return
+        if (!canServeAdsNow()) {
+            _adsReady.value = false
+            return
+        }
+        if (sdkInitialized) {
+            _adsReady.value = true
+            loadInterstitial()
+            return
+        }
+        if (sdkInitializing) return
+
         sdkInitializing = true
         ioScope.launch {
             try {
@@ -229,11 +250,15 @@ class AdsManager(
                     mainHandler.post {
                         sdkInitializing = false
                         sdkInitialized = true
-                        loadInterstitial()
+                        _adsReady.value = canServeAdsNow()
+                        if (_adsReady.value) loadInterstitial()
                     }
                 }
             } catch (_: Exception) {
-                mainHandler.post { sdkInitializing = false }
+                mainHandler.post {
+                    sdkInitializing = false
+                    _adsReady.value = false
+                }
             }
         }
     }
@@ -276,6 +301,15 @@ class AdsManager(
 
     private fun canRequestAdsNow(): Boolean =
         consentReady && consentInformation.canRequestAds()
+
+    private fun canServeAdsNow(): Boolean =
+        !premium.isPremium.value &&
+            premium.ownershipCheckComplete.value &&
+            network.isOnline.value &&
+            network.hasValidatedInternetNow() &&
+            canRequestAdsNow() &&
+            BuildConfig.ADMOB_APP_ID.isNotBlank() &&
+            (BuildConfig.BANNER_AD_UNIT_ID.isNotBlank() || BuildConfig.INTERSTITIAL_AD_UNIT_ID.isNotBlank())
 
     private fun updatePrivacyOptionsRequirement() {
         _privacyOptionsRequired.value =
