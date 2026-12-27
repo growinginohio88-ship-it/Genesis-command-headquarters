@@ -1,0 +1,171 @@
+name: Plant Recon packaged build
+# Puts the finished photo ID, the bigger catalog and the plant photos into the app, checks the real app against the measured
+# model, and builds the release bundle for Google Play testing. Nothing is signed for Google Play, uploaded or published.
+on:
+  push:
+    branches: [claude/project-thread-ktgvpf]
+    paths: ['projects/PLANT_RECON/training/runs/package.txt']  # starts only when its inputs are ready and this note is added
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-package
+  cancel-in-progress: true
+env:
+  T: projects/PLANT_RECON/training
+  A: projects/PLANT_RECON/android/app/src
+  R: projects/PLANT_RECON/data/safety/na_hazards.json
+  ROSTER_RUN: '52054102762'
+  GARDEN_RUN: '52056358868'
+  FIRST_RUN: '51734059036'
+  FACTS_RUN: '52056524027'
+  TRAIN_RUN: 'TRAIN'
+  HEAD: 'HEADNAME'
+  PHONE_RUN: '51754341409'
+  VERSION: everyday-20261227
+  DATA_VERSION: 2026.12.27-na4
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          python3 -I projects/PLANT_RECON/tools/test_release_model_policy.py
+          pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet numpy pillow "ai-edge-litert==2.1.6"
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-training-manifest', path: manifest, run-id: '50721460481', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-pr027-focus-manifest', path: focus, run-id: '${{ env.FIRST_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-roster2', path: roster2, run-id: '${{ env.ROSTER_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-roster3', path: roster3, run-id: '${{ env.GARDEN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-name-facts', path: facts, run-id: '${{ env.FACTS_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-roster2-head-${{ env.HEAD }}', path: candidate, run-id: '${{ env.TRAIN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-pr027-embedder', path: embedder, run-id: '${{ env.PHONE_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - run: |
+          M="$(dirname "$(find manifest -name images.csv | head -1)")"
+          python -u $T/export_everyday.py head --candidate candidate --roster roster3 --registry $R --out everyday_head.bin
+          python -u $T/photo_cases.py --manifest "$M" --focus focus --roster2 roster2 --roster roster3 --candidate candidate --registry $R --embedder embedder/embedder.tflite --out $A/androidTest/assets/everyday-cases
+          python -u $T/package_everyday.py --embedder embedder/embedder.tflite --head everyday_head.bin --classes roster3/classes.csv --facts facts --assets $A/debug/assets --version $VERSION --data-version $DATA_VERSION --report catalog_report.json
+          python -u $T/pack_photos.py --photos projects/PLANT_RECON/data/plant_photos.csv --labels $A/debug/assets/everyday/labels.txt --out $A/debug/assets/photos
+          rm -rf $A/debug/assets/research-genesis
+          python projects/PLANT_RECON/data/compact_catalog.py $A/debug/assets/db
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-app-assets, path: 'projects/PLANT_RECON/android/app/src/debug/assets', retention-days: 90}
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-catalog-report, path: catalog_report.json, retention-days: 90}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+      - run: test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager "platforms;android-36"
+      - working-directory: projects/PLANT_RECON/android
+        run: ./gradlew --no-daemon -PplayTestAssets="$PWD/app/src/debug/assets" :engine:test :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:bundleRelease
+      - name: Turn the bundle into an installable app, as Google Play does
+        run: |
+          AAB=projects/PLANT_RECON/android/app/build/outputs/bundle/release/app-release.aab
+          if unzip -Z1 $AAB | grep -q "assets/research"; then echo "Experimental assets in the bundle"; exit 1; fi
+          for f in everyday/embedder.tflite everyday/everyday_head.bin photos/plants.pack; do unzip -Z1 $AAB | grep -qx "base/assets/$f"; done
+          curl --fail --silent --show-error --location --retry 3 -o /tmp/bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          keytool -genkeypair -keystore /tmp/test.keystore -storepass android -keypass android -alias test -dname "CN=Emulator test only" -keyalg RSA -validity 30
+          sign="--ks=/tmp/test.keystore --ks-pass=pass:android --ks-key-alias=test"
+          java -jar /tmp/bundletool.jar build-apks --bundle=$AAB --output=/tmp/play.apks $sign
+          echo '{"supportedAbis":["arm64-v8a"],"supportedLocales":["en-US"],"screenDensity":420,"sdkVersion":34}' > /tmp/phone.json
+          size=$(java -jar /tmp/bundletool.jar get-size total --apks=/tmp/play.apks --device-spec=/tmp/phone.json | tail -1); echo "Google Play download, smallest and largest: $size bytes"
+          java -jar /tmp/bundletool.jar build-apks --bundle=$AAB --output=/tmp/one.apks --mode=universal $sign
+          mkdir -p /tmp/app/photos /tmp/bundle; cp $AAB /tmp/bundle/PlantRecon-unsigned.aab; sha256sum /tmp/bundle/*; unzip -q /tmp/one.apks universal.apk -d /tmp/app
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2" dump permissions /tmp/app/universal.apk | tee /tmp/permissions
+          if grep -E "INTERNET|NETWORK|STORAGE|READ_MEDIA|FINE_LOCATION|BACKGROUND" /tmp/permissions; then echo "Unexpected permission"; exit 1; fi
+          cp $A/androidTest/assets/everyday-cases/smoke.tsv /tmp/app/photos/photos.tsv; cat /tmp/app/photos/photos.tsv; test "$(wc -l < /tmp/app/photos/photos.tsv)" = 4
+          for f in $(cut -f1 /tmp/app/photos/photos.tsv); do cp $A/androidTest/assets/everyday-cases/$f /tmp/app/photos/; done
+          test "${size#*,}" -lt 100000000
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-release-bundle, path: /tmp/bundle, retention-days: 90}
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-play-test-app, path: /tmp/app, retention-days: 5}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-debug-apps
+          path: |
+            projects/PLANT_RECON/android/app/build/outputs/apk/debug/*.apk
+            projects/PLANT_RECON/android/app/build/outputs/apk/androidTest/debug/*.apk
+          retention-days: 90
+  phone:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [24, 34]
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-debug-apps, path: apk}
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          disable-animations: true
+          script: |
+            find apk -name '*.apk' -print0 | xargs -0 -n1 adb install -r -t -g
+            adb shell am instrument -w -e class com.genesisentertainment.plantrecon.recognition.EverydayPhotoTest com.genesisentertainment.plantrecon.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
+            adb logcat -d -s EverydayPhoto PlantRecon
+            grep -q '^OK (2 tests)' result.txt
+  play-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 35]
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-play-test-app, path: /tmp/app}
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 4096M
+          disable-animations: true
+          # swiftshader_indirect dies at a random point while the app draws, on every emulator and Android version tried.
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
+          script: bash projects/PLANT_RECON/tools/smoke_test.sh /tmp/app/universal.apk smoke /tmp/app/photos
+      - name: Last words of a lost emulator
+        if: failure()
+        run: |
+          tail -5 smoke/logcat.txt || true
+          lscpu | grep -E 'Model name|Virtualization|Hypervisor'; free -m; sudo dmesg | tail -25
+          find /tmp/android-runner -type f | head
+      - name: Print the photo screens
+        if: always()
+        run: |
+          pip install --quiet pillow
+          python3 - <<'PY'
+          import base64, glob, io
+          from PIL import Image
+          for p in sorted(glob.glob("smoke/photo_*.png")) + glob.glob("smoke/01_identify_camera_denied.png"):
+              m = Image.open(p).convert("RGB"); m.thumbnail((400, 900)); b = io.BytesIO(); m.save(b, "JPEG", quality=70)
+              print("SCREEN", p, base64.b64encode(b.getvalue()).decode())
+          PY
