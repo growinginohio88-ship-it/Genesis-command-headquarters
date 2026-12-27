@@ -244,7 +244,12 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
         val safetyWarning = hasSafetyWarning()
         if (safetyWarning) container.ads.discardPendingInterstitial()
         val activity = context.findActivity()
-        if (!safetyWarning && activity != null && container.ads.showInterstitial(activity, ::resetSession)) return
+        if (activity == null) {
+            container.ads.discardPendingInterstitial()
+            resetSession()
+            return
+        }
+        if (!safetyWarning && container.ads.showInterstitial(activity, ::resetSession)) return
         resetSession()
     }
     BackHandler(enabled = photos.isNotEmpty() && !busy) { if (adding) adding = false else startOver() }
