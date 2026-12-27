@@ -152,6 +152,12 @@ jobs:
           python3 -I tools/size_report.py --apk android/app/build/outputs/apk/debug/app-debug.apk \
             --release-apk android/app/build/outputs/apk/release/app-release-unsigned.apk \
             --aab $AAB --apks-total-csv /tmp/sizes.csv --out size_report.md
+          cat >> size_report.md <<'SCOPE'
+          
+          ## Scope warning — not the full release size
+          
+          This CI build does not pass the private `-PplayTestAssets` bundle. It excludes the private photo-identification model and full plant-photo assets. The reported AAB/device sizes are code-and-catalog-only measurements, not the complete Plant Recon 0.3.1 release size. Do not treat this report's size PASS as final release-size acceptance.
+          SCOPE
           cat size_report.md >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
