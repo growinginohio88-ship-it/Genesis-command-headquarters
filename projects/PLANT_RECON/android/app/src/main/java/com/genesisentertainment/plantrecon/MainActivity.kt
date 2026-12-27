@@ -15,4 +15,11 @@ class MainActivity : ComponentActivity() {
         val container = (application as PlantReconApplication).container
         setContent { PlantReconRoot(container) }
     }
+
+    override fun onResume() {
+        super.onResume()
+        val container = (application as PlantReconApplication).container
+        container.premium.connectAndRefresh()
+        container.ads.prepare(this)
+    }
 }
