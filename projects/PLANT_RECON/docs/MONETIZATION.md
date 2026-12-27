@@ -34,7 +34,7 @@ The choice is shown once and Premium remains accessible from the Journal tab, th
 - Banner unit, `ReconBanner`: `ca-app-pub-7877504044311288/8586315720`
 - Interstitial unit, `ReconInterstitial`: `ca-app-pub-7877504044311288/9308728275`
 
-The app uses Google's official test App ID and test banner/interstitial units in debug builds. Release builds also use Google's test ad units by default. Set `-PplantReconProductionAds=true` only for a production release after all testing is complete. Do not test by clicking live ads.
+Debug builds use Google's official demo App ID and test banner/interstitial units. Release builds—including the Google Play closed-testing build—use the owner's production App ID and ReconBanner/ReconInterstitial units by default. Set `-PplantReconProductionAds=false` only when an isolated test release is deliberately required. Register developer devices as AdMob test devices before inspecting production-unit ads; never click live ads.
 
 The developer website is `https://www.genesis-entertainment.com/`. The exact publisher declaration supplied by the owner must be served as plain text at the website root:
 
