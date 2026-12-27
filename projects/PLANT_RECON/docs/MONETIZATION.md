@@ -50,7 +50,7 @@ The file must be served from the root of the developer website whose URL is list
 - Google User Messaging Platform 4.0.0. Consent is refreshed before the ad SDK is initialized. Settings exposes the privacy-options form when UMP requires one.
 - Google Play Billing Library 9.2.1.
 - NetworkMonitor requires Android's validated-internet capability before ad initialization, loading or display.
-- Plant Recon does not attach plant photos, scan results, searches, journal entries or GPS coordinates to ad requests. Google may process technical/ad identifiers, IP address, approximate location (including IP-derived location), ad interactions and diagnostics for ad delivery, measurement and fraud prevention.
+- GMA Next-Gen's automatic coarse-location collection is explicitly disabled with `RequestConfiguration.setCoarseLocationCollectionEnabled(false)`. Plant Recon does not attach plant photos, scan results, searches, journal entries or GPS coordinates to ad requests. Google may still process technical/ad identifiers, IP address (and approximate location inferred from it), ad interactions and diagnostics for ad delivery, measurement and fraud prevention.
 - Public privacy-policy URL, UMP messages and Play Console Data safety/ads declarations must be completed before release.
 
 ## Purchase verification
