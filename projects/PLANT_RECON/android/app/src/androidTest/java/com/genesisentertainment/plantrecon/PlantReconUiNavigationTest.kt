@@ -118,7 +118,10 @@ class PlantReconUiNavigationTest {
         compose.onNodeWithText("Privacy").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Unlock Journal + remove ads").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Privacy policy").performScrollTo().performClick()
-        compose.onNode(hasText("Google Mobile Ads may process technical and advertising information", substring = true)).performScrollTo().assertIsDisplayed()
+        // The settings screen remains composed underneath the policy screen; select the topmost
+        // matching disclosure so Compose does not fail on the two identical text nodes.
+        compose.onAllNodes(hasText("Google Mobile Ads may process technical and advertising information", substring = true))
+            .onLast().performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("PLANT RECON").assertIsDisplayed()
     }
