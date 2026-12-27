@@ -104,7 +104,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onCredits: () ->
                 }
             }
             SectionCard("Privacy", icon = Icons.Filled.Lock) {
-                Muted("Lite identification remains available at will. When online, Lite shows a small adaptive banner at the bottom of eligible pages and may show an interstitial after every second successful identification when you start another scan. Ads never cover live scanning or safety warnings. Google may process ad/device identifiers, IP address and approximate location. Plant Recon does not attach plant photos, results, searches, journal entries or GPS coordinates to ad requests.")
+                Muted("Lite identification remains available at will. When online, Lite shows a small adaptive banner at the bottom of eligible pages and may show an interstitial after every second successful identification when you start another scan. Ads never cover live scanning or any safety notice. Google may process ad/device identifiers, IP address and approximate location. Plant Recon does not attach plant photos, results, searches, journal entries or GPS coordinates to ad requests.")
             }
             val policy = remember { context.assets.open("legal/PRIVACY.txt").bufferedReader().use { it.readText().trim() } }
             ExpandablePanel("Privacy policy", "Plant data, ads and purchases") {
