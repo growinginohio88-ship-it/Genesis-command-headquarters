@@ -41,6 +41,8 @@ class IdentifySession {
     val organ = MutableStateFlow(Organ.WHOLE)
     val location = MutableStateFlow<com.genesisentertainment.botanical.recognition.GeoPoint?>(null)
     val completedScanId = MutableStateFlow(0L)
+    /** A banner may appear on a safe result only; never over the live camera or safety warnings. */
+    val bannerAllowed = MutableStateFlow(false)
     var monetizationCountedForCurrentSession = false
 }
 
