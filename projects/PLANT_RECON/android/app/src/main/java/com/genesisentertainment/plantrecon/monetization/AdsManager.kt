@@ -224,7 +224,7 @@ class AdsManager(
         val generation = ++loadGeneration
         InterstitialAd.load(
             AdRequest.Builder(BuildConfig.INTERSTITIAL_AD_UNIT_ID).build(),
-            object : AdLoadCallback<InterstitialAd>() {
+            object : AdLoadCallback<InterstitialAd> {
                 override fun onAdLoaded(ad: InterstitialAd) {
                     mainHandler.post {
                         if (generation == loadGeneration && network.isOnline.value &&

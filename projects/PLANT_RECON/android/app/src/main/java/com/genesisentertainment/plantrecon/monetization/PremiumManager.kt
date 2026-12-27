@@ -129,9 +129,15 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
                 return@queryProductDetails
             }
 
+            val offerToken = offer.offerToken
+            if (offerToken.isNullOrBlank()) {
+                _isBusy.value = false
+                _message.value = "Google Play could not load the purchase offer. Please try again later."
+                return@queryProductDetails
+            }
             val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
                 .setProductDetails(details)
-                .setOfferToken(offer.offerToken)
+                .setOfferToken(offerToken)
                 .build()
             val flowParams = BillingFlowParams.newBuilder()
                 .setProductDetailsParamsList(listOf(productParams))
