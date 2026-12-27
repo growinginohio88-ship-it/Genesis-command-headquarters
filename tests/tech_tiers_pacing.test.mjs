@@ -151,7 +151,7 @@ test('doctrines distinguish the first choice and avoid double-counting operation
   assert.equal(researchDoctrineEffects([a], {role_spear:12}).role_spear,0);
   assert.equal(researchDoctrineEffects([a], {role_spear:3}).role_spear,5);
 });
-test('infrastructure recognises upgrades and same-turn construction, conquest and ruin', () => {
+test('infrastructure recognizes upgrades and same-turn construction, conquest and ruin', () => {
   const upgrade = BUILDINGS.find(b => b.replaces);
   assert.ok(upgrade);
   const s = { turn:1,cities:{x:{territoryId:'x',buildings:[]}},territories:{x:{owner:'a'}} };

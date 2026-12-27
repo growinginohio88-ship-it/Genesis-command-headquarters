@@ -165,7 +165,7 @@ test('WO031: save/load preserves refit ownership and legacy saves default to no 
  near(modernizationEffects(restored.session.state,id).armor.atkPct,8);
 });
 
-test('WO031: stealth counters air defence and naval flak is applied exclusively at sea',()=>{
+test('WO031: stealth counters air defense and naval flak is applied exclusively at sea',()=>{
  near(airDefenseAdjustedPower(100,0,70,0,false),100);
  near(airDefenseAdjustedPower(100,0,70,0,true),100/1.7);
  near(airDefenseAdjustedPower(100,60,0,35,false),100/1.39);

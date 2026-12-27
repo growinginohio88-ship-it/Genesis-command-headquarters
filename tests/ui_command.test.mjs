@@ -28,7 +28,7 @@ test('six sections; every page has a guide and no page belongs to two sections',
   for (const key of all) { const [panel, tab] = key.split(':'); assert.ok(pageHelpFor(panel, { [panel]: tab }), 'no guide for ' + key); }
   assert.ok(pageHelpFor('systems'));
 });
-test('addresses from before the reorganisation lead to the new pages', () => {
+test('addresses from before the reorganization lead to the new pages', () => {
   assert.deepEqual(routePage('realm', 'doomsday'), ['diplomacy', 'doomsday']); assert.deepEqual(routePage('realm', 'space'), ['realm', 'colonies']);
   assert.deepEqual(routePage('realm', 'ideology'), ['realm', 'faith']); assert.deepEqual(routePage('realm', 'decisions'), ['realm', 'laws']);
   assert.deepEqual(routePage('military', 'air'), ['military', 'air']); assert.ok(fillsWindow('economy', 'market')); assert.ok(!fillsWindow('economy', 'taxes'));

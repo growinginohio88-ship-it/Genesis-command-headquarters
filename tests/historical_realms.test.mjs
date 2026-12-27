@@ -98,7 +98,7 @@ test('an established nation knows the borders of its world but not the armies', 
   const modern = start('modern', 'nat_modern_191').session, bronze = start('bronze', 'nat_bronze_046').session;
   assert.equal(intel(modern).explored.length, TERRITORIES.length);
   assert.ok(intel(modern).visible.length < 330, `${intel(modern).visible.length}: its own land, the seas around it and what its allies see`);
-  assert.ok(intel(bronze).explored.length > 60 && intel(bronze).explored.length < 500, 'Egypt knew its neighbours, not the Americas');
+  assert.ok(intel(bronze).explored.length > 60 && intel(bronze).explored.length < 500, 'Egypt knew its neighbors, not the Americas');
 });
 
 test('every nation of a historical start shows its real number of people, without gaining or losing strength', async () => {

@@ -51,7 +51,7 @@ test('R10: research sets the phases, era tempo sets their length, and phases run
   assert.equal(assessEngagement({ pressure: 100, attackerMorale: 20, defenderMorale: 25 }), 'stalemate', 'when both sides are spent and neither has the edge, the attack stalls');
 });
 
-test('R10: each phase favours different troops, suited plans, the general and supply', () => {
+test('R10: each phase favors different troops, suited plans, the general and supply', () => {
   assert.ok(phaseRoleFactor({ archers: 10 }, 'opening') > phaseRoleFactor({ horsemen: 10 }, 'opening'));
   assert.ok(phaseRoleFactor({ horsemen: 10 }, 'maneuver') > phaseRoleFactor({ archers: 10 }, 'maneuver'));
   assert.ok(phaseRoleFactor({ swordsmen: 10 }, 'main_engagement') > 1);

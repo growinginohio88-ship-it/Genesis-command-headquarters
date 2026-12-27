@@ -81,7 +81,7 @@ export const TRANSFORMATIONS = [
   N('roman_republic', 'Roman Republic', 2, 'Plains People', ['latins'], null, T2({ government: 'republic' }), { manpowerPct: 15, integration: 3 }, 'SPQR. Requires Republic.'),
   N('roman_empire', 'Roman Empire', 3, 'Plains People', ['roman_republic'], null, T3({ government: 'despotic_empire', minTerritories: 20 }), { manpowerPct: 15, integration: 3, stability: 5 }, 'The Republic becomes an Empire. Requires Autocratic Empire and 20 territories.'),
   N('scythians', 'Scythians', 1, 'Plains People', ['root'], null, T1, { mountedCostPct: -20, attackPct: 5 }, 'Horse archers of the steppe.'),
-  N('sarmatians', 'Sarmatians', 2, 'Plains People', ['scythians'], null, T2({ techs: ['iron_working', 'cavalry_tactics'] }), { attackPct: 15, mountedCostPct: -10 }, 'Armoured lancers. Requires Cavalry Tactics.'),
+  N('sarmatians', 'Sarmatians', 2, 'Plains People', ['scythians'], null, T2({ techs: ['iron_working', 'cavalry_tactics'] }), { attackPct: 15, mountedCostPct: -10 }, 'Armored lancers. Requires Cavalry Tactics.'),
   N('plains_chiefdom', 'Plains Chiefdom', 1, 'Plains People', ['root'], null, T1, { foodPct: 10, manpowerPct: 10 }, 'Fallback: chiefs of the open grassland.'),
   N('horse_lords', 'Horse Lords', 2, 'Plains People', ['plains_chiefdom', 'scythians'], null, T2({ government: 'tribal_horde' }), { attackPct: 15, mountedCostPct: -15 }, 'Requires Tribal Horde government.'),
   N('plains_kingdom', 'Plains Kingdom', 2, 'Plains People', ['plains_chiefdom', 'vedic', 'latins', 'egyptians', 'shang', 'sumerians'], null, T2({ government: 'monarchy' }), { foodPct: 15, stability: 5 }, 'Requires Monarchy.'),

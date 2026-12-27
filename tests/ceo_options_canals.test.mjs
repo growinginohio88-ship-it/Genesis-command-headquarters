@@ -109,7 +109,7 @@ test('every way to spend gold opens with a real technology', () => {
   for (const g of GREAT_PROJECTS) { assert.ok(TECH_BY_ID[g.requires], g.requires); assert.ok(DECISIONS.some(d => d.id === g.id), g.id); assert.ok(g.cost.gold >= 800); }
 });
 
-test('programmes cost a share of income, overtime finishes a work and a company needs no manpower', async () => {
+test('programs cost a share of income, overtime finishes a work and a company needs no manpower', async () => {
   const S = start('renaissance', /France/), me = S.state.playerCivilizationId;
   const before = realmYield(S.state, me);
   assert.ok(S.order({ type: 'set_programme', programmeId: 'court', level: 2 }).accepted);
@@ -133,7 +133,7 @@ test('the price of overtime follows the work that is left', () => {
   assert.ok(full > half && half > 0); st.production[tid].queue = []; assert.equal(overtimePrice(st, tid), null);
 });
 
-test('land is sold only by a willing neighbour and never a capital', () => {
+test('land is sold only by a willing neighbor and never a capital', () => {
   const S = start('renaissance', /France/), st = S.state, me = st.playerCivilizationId;
   const border = Object.values(st.territories).filter(t => t.owner && t.owner !== me && terr(t.id).adj.some(n => st.territories[n]?.owner === me));
   assert.ok(border.length); for (const t of border) { assert.ok(landPrice(st, me, t.id) > 0); if (st.civilizations[t.owner].capitalId === t.id) assert.notEqual(canBuyLand(st, me, t.id), true); }

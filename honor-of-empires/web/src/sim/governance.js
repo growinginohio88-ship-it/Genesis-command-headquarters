@@ -49,7 +49,7 @@ export const LEADER_TRAITS = [
   { id: 'builder',     name: 'The Builder',     effects: { buildSpeed: 20, goldPct: 8 },          text: '+20% build speed, +8% gold' },
   { id: 'scholar',     name: 'The Wise',        effects: { researchPct: 15, influence: 0.2 },     text: '+15% research, +0.2 influence/yr' },
   { id: 'merchant',    name: 'The Magnificent', effects: { goldPct: 15, tradePct: 20 },           text: '+15% gold, +20% trade' },
-  { id: 'defender',    name: 'The Iron-Willed', effects: { defensePct: 12, stability: 4, warExhaustionPct: -15 }, text: '+12% defence, +4 stability, war exhaustion builds 15% slower' },
+  { id: 'defender',    name: 'The Iron-Willed', effects: { defensePct: 12, stability: 4, warExhaustionPct: -15 }, text: '+12% defense, +4 stability, war exhaustion builds 15% slower' },
   { id: 'reformer',    name: 'The Reformer',    effects: { researchPct: 10, buildSpeed: 15 },     text: '+10% research, +15% build speed' },
   { id: 'diplomat',    name: 'The Peacemaker',  effects: { influence: 0.6, tradePct: 15 },        text: '+0.6 influence/yr, +15% trade' },
 ];
@@ -496,7 +496,7 @@ function runAction(state, civ, g, res, action, payload) {
     res.influence -= 10;
     g.fiveYearPlan = plan;
     g.fiveYearUntil = (state.turn || 0) + 5;
-    const names = { industry: 'Heavy Industry Quota (+30% Stone & Build Speed)', harvest: 'Collectivised Harvest (+25% Food)', mobilisation: 'Red Mobilisation (+30% Manpower)' };
+    const names = { industry: 'Heavy Industry Quota (+30% Stone & Build Speed)', harvest: 'Collectivised Harvest (+25% Food)', mobilisation: 'Red Mobilization (+30% Manpower)' };
     return { ok: true, summary: `Five-Year Plan launched: ${names[g.fiveYearPlan] || g.fiveYearPlan} for 5 turns.` };
   }
   return { ok: false, reason: 'Unknown governance action.' };

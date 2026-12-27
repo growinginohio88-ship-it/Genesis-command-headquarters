@@ -52,7 +52,7 @@ test('road renderer differentiates stone, asphalt, and railway surfaces', () => 
   assert.equal(seen.some(x => x.color === '#e8c832'), false, 'stone road should not use asphalt markings');
   seen.length = 0;
   drawRoadPaths(ctx, path, 2, 1, 'paved');
-  assert.ok(seen.some(x => x.color === '#e8c832'), 'Industrial+ asphalt should have yellow centre markings');
+  assert.ok(seen.some(x => x.color === '#e8c832'), 'Industrial+ asphalt should have yellow center markings');
   seen.length = 0;
   drawRoadPaths(ctx, path, 3, 1);
   assert.ok(seen.some(x => x.color === '#6b6258'), 'railway should remain a distinct track surface');

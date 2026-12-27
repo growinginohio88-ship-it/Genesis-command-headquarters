@@ -72,7 +72,7 @@ export function frontControls(ui, v, attr) {
   const goal = o.objectiveId ? placeOf(st, o.objectiveId) : 'none';
   const tool = (action, label, value) => `<button class="front-tool" ${attr(action)}><b>${label}</b><span>${esc(value)}</span></button>`;
   return (stances.length ? `<div class="front-stances" role="group" aria-label="Orders">${stances.map(s => `<button class="front-stance ${s} ${v.stance === s ? 'on' : ''}" aria-pressed="${v.stance === s}" title="${esc(STANCE_HELP[s])}" ${attr('stance:' + s)}><svg viewBox="0 0 28 14" aria-hidden="true"><path d="${STANCE_MARK[s]}"/></svg>${STANCE_LABEL[s]}</button>`).join('')}</div>` : '')
-    + `<div class="front-tools">${pw.objective ? tool('objective', 'OBJECTIVE', goal) : ''}${tool('armies', 'ARMIES', String(v.armies.length))}${worksKnown(st, v.owner).length ? tool('defences', 'DEFENCES', worksText(st, o.line)) : ''}${v.isNew || v.trenchLine ? '' : tool('officer', 'OFFICER', frontCommander(st, st.fronts[v.id])?.name || 'vacant')}${v.closing ? tool('undo', 'KEEP', 'undo') : tool('disband', v.isNew ? 'CANCEL' : 'DISBAND', v.isNew ? 'undo' : v.trenchLine ? 'line' : 'group')}</div>`;
+    + `<div class="front-tools">${pw.objective ? tool('objective', 'OBJECTIVE', goal) : ''}${tool('armies', 'ARMIES', String(v.armies.length))}${worksKnown(st, v.owner).length ? tool('defences', 'DEFENSES', worksText(st, o.line)) : ''}${v.isNew || v.trenchLine ? '' : tool('officer', 'OFFICER', frontCommander(st, st.fronts[v.id])?.name || 'vacant')}${v.closing ? tool('undo', 'KEEP', 'undo') : tool('disband', v.isNew ? 'CANCEL' : 'DISBAND', v.isNew ? 'undo' : v.trenchLine ? 'line' : 'group')}</div>`;
 }
 const worksKnown = (st, pid) => FRONT_WORKS.filter(id => knows(st, pid, FIELD_WORK_BY_ID[id].requires));
 export function frontTitle(ui, v) {
@@ -89,7 +89,7 @@ function frontGauges(ui, v) {
   const gauge = (name, value, pct, title, extra = '') => `<span class="front-gauge ${pct >= 60 ? 'good' : pct >= 35 ? 'mid' : 'low'}" title="${esc(title)}"><small>${name}</small><i style="--v:${Math.max(0, Math.min(100, pct))}%"></i><b>${value}</b>${extra}</span>`;
   const step = o.staffChange ? `<em class="${o.staffChange > 0 ? 'p7-up' : 'p7-down'}">${o.staffChange > 0 ? '▲' : '▼'}</em>` : '';
   return `<div class="front-gauges"><span class="front-balance" title="Our attack strength against everything known to defend their side of the border"><b class="us">${num(o.us)}</b><i style="--us:${share}%"></i><b class="them">${num(o.them)}</b></span>`
-    + gauge('ORG', String(o.organisation), o.organisation, 'Organisation: the nerve and order of our armies. Tired armies recover before they attack.')
+    + gauge('ORG', String(o.organisation), o.organisation, 'Organization: the nerve and order of our armies. Tired armies recover before they attack.')
     + gauge('SUPPLY', o.supplied + '%', o.supplied, 'Armies in supply')
     + (plan ? gauge('PLAN', `+${o.staff}%`, o.staff / FRONT.plan.max * 100, v.objectiveId ? `Staff plan: +${o.staff}% strength in the attack. Grows ${FRONT.plan.perTurn}% a turn while the group waits (+${FRONT.plan.officer}% with an officer), up to ${FRONT.plan.max}%, and is spent as it attacks.` : 'Choose an OBJECTIVE and hold: the staff prepares the offensive.', step) : '')
     + '</div>';
@@ -110,7 +110,7 @@ export function frontsSection(ui) {
   const views = refreshFronts(ui), name = pw.fronts ? 'FRONTS & ARMY GROUPS' : 'TRENCH LINES';
   const cards = views.map(v => `<div class="front-card">${frontTitle(ui, v)}${frontControls(ui, v, a => `data-a="front-act" data-act="${a}" data-id="${esc(v.id)}"`)}<div class="front-tools"><button class="front-tool" data-a="front-act" data-act="show" data-id="${esc(v.id)}"><b>SHOW ON MAP</b><span>${plural(v.outlook.line.length, 'territory', 'territories')}</span></button>${v.isNew ? '' : `<button class="front-tool" data-a="rename" data-kind="front" data-id="${esc(v.id)}"><b>RENAME</b><span>✎</span></button>`}</div></div>`).join('');
   return { name, html: cards + `<div class="acts"><button class="act primary" data-a="new-front" ${views.length >= FRONT.maxFronts ? 'disabled' : ''}>${pw.fronts ? 'NEW FRONT' : 'NEW TRENCH LINE'}</button></div>`,
-    help: pw.fronts ? 'Pick an opponent: nearby armies form the front and hold the border. HOLD defends, FALL BACK gives ground. With Total War, choose an OBJECTIVE and ADVANCE; attacks start only where you are clearly stronger. Trenches and other defences stand only where you build them.' : 'Pick an opponent: nearby armies spread along that border and defend it. A trench line never attacks. Trenches stand only where you build them.' };
+    help: pw.fronts ? 'Pick an opponent: nearby armies form the front and hold the border. HOLD defends, FALL BACK gives ground. With Total War, choose an OBJECTIVE and ADVANCE; attacks start only where you are clearly stronger. Trenches and other defenses stand only where you build them.' : 'Pick an opponent: nearby armies spread along that border and defend it. A trench line never attacks. Trenches stand only where you build them.' };
 }
 
 /* ---------- commands ---------- */
@@ -141,7 +141,7 @@ export function startFront(ui, armyId = null) {
   for (const c of Object.values(st.civilizations)) if (c.alive && c.id !== pid && atWar(st, pid, c.id)) foes.set(c.id, 0);
   for (const id of foes.keys()) foes.set(id, sharedBorder(st, pid, id).line.length);
   const war = id => atWar(st, pid, id), list = [...foes].filter(([id, n]) => n || pw.fronts && war(id)).sort((a, b) => Number(war(b[0])) - Number(war(a[0])) || b[1] - a[1]);
-  if (!list.length) { ui.toast('No neighbour to face.', true); return; }
+  if (!list.length) { ui.toast('No neighbor to face.', true); return; }
   const make = (enemy) => {
     const cands = frontCandidates(st, pid, enemy, taken), near = cands.filter(c => c.steps <= FRONT.gatherRadius || c.army.id === armyId);
     const pick = (near.length ? near : cands.filter(c => Number.isFinite(c.steps)).slice(0, 1)).map(c => c.army.id);
@@ -198,12 +198,12 @@ export function openFrontDefences(ui, v) {
   const c = document.createElement('div'); c.className = 'chooser centered-chooser front-works';
   const draw = () => {
     const st = ui.st, line = frontOutlook(st, v, ui.frontViews).line;
-    c.innerHTML = `<div class="hdr">${esc(v.name)} · defences on ${plural(line.length, 'border territory', 'border territories')}</div><div class="chooser-options">${worksKnown(st, v.owner).map(id => {
+    c.innerHTML = `<div class="hdr">${esc(v.name)} · defenses on ${plural(line.length, 'border territory', 'border territories')}</div><div class="chooser-options">${worksKnown(st, v.owner).map(id => {
       const w = { ...FIELD_WORK_BY_ID[id], ...fieldWorkTier(st, v.owner, id) }, q = quoteFrontWorks(st, v.owner, line, id), max = w.maxLevel || 1;
       const pct = w.defPctPerLevel ? w.defPctPerLevel * Math.min(max, (q.level || 0) + 1) : w.defPct;
       const cost = q.cost ? Object.entries(q.cost).map(([k, n]) => `${n} ${k}`).join(' · ') : '';
       const state = q.done ? 'Complete along the whole front.' : q.ok ? `${q.tids.length < q.todo.length ? `The treasury reaches ${q.tids.length} of ${q.todo.length}. ` : ''}${cost}` : q.reason;
-      return `<div class="front-work"><div><b>${esc(w.name)}${max > 1 ? ` · level ${q.done ? max : (q.level || 0) + 1} of ${max}` : ''}</b><span>+${pct}% defence${w.airDefPct ? ` · +${w.airDefPct}% against aircraft` : ''}</span><span class="cost">${esc(state)}</span></div><button class="act ${q.ok ? 'primary' : ''}" data-work="${id}" ${q.ok ? '' : 'disabled'}>BUILD</button></div>`;
+      return `<div class="front-work"><div><b>${esc(w.name)}${max > 1 ? ` · level ${q.done ? max : (q.level || 0) + 1} of ${max}` : ''}</b><span>+${pct}% defense${w.airDefPct ? ` · +${w.airDefPct}% against aircraft` : ''}</span><span class="cost">${esc(state)}</span></div><button class="act ${q.ok ? 'primary' : ''}" data-work="${id}" ${q.ok ? '' : 'disabled'}>BUILD</button></div>`;
     }).join('')}</div><button data-do="close">Close</button>`;
   };
   draw();

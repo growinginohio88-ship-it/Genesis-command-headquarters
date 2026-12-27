@@ -62,7 +62,7 @@ export function chooseWarTarget(ui) {
   const known = new Set(Object.values(st.territories).map(t => ui.map?.knownTerritory?.(t.id)?.owner).filter(o => o && o !== pid && !atWar(st, pid, o) && st.civilizations[o]?.alive));
   const ids = [...new Set([...near, ...known])].filter(id => warOpen(ui, id) === true);
   if (!ids.length) { ui.toast('No nation you know can be attacked now: they are allies, or a truce still holds.', true); return; }
-  ui.chooserList('Declare war on', ids.map(id => [id, `${st.civilizations[id].displayName}${near.includes(id) ? ' · neighbour' : ''}`]), id => openWarDeclaration(ui, id), true, 'Search nations');
+  ui.chooserList('Declare war on', ids.map(id => [id, `${st.civilizations[id].displayName}${near.includes(id) ? ' · neighbor' : ''}`]), id => openWarDeclaration(ui, id), true, 'Search nations');
 }
 /** The button itself, the same wherever it stands. */
 export const warButton = (foe, label = 'DECLARE WAR') => `<button type="button" class="act danger declare-war" data-a="declare-war" data-c="${esc(foe || '')}"><span class="ma-inline">${mapActionIcon('war')}</span>${esc(label)}</button>`;

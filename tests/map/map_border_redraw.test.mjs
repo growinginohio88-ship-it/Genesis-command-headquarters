@@ -38,7 +38,7 @@ test('cities on the redrawn borders are in their own country', () => {
   for (const [name, lat, lon, country] of cases) assert.equal(at(lat, lon)?.country, country, `${name} should be in ${country}`);
 });
 
-test('small leftover lands belong to the neighbour that makes sense', () => {
+test('small leftover lands belong to the neighbor that makes sense', () => {
   // CEO, 22 December 2026: "the new spots should be merged and re-established into their closest territory that makes sense"
   const home = (lat, lon) => at(lat, lon)?.id, same = (name, a, b) => { assert.ok(home(...a) && home(...b), name); assert.equal(home(...a), home(...b), name); };
   same('Rwanda and Burundi', [-1.95, 30.05], [-3.4, 29.9]); same('Bissau and Dakar', [11.9, -15.4], [14.75, -17.1]); same('Gambia and Dakar', [13.4, -15.6], [14.75, -17.1]);
@@ -58,7 +58,7 @@ test('every city and landmark stands on its own land, and every town on or besid
   for (const id of NEW_STATES) assert.ok(inside(id, BY.get(id).lx, BY.get(id).ly) && MAP.byId.get(id).adj.length > 0 && TOWN_SITES[id].length >= 3);
   for (const name of ['Iguazu Falls', 'Victoria Falls']) { const l = LANDMARKS.find(m => m.name === name); assert.ok(l && inside(l.tid, l.x, l.y), name); }
   assert.equal(Object.values(TOWN_SITES).flat().length, TOWN_SITE_COUNT);
-  for (const [id, L] of Object.entries(TOWN_SITES)) for (const s of L) assert.ok(BY.get(id).adj.includes(s.r) || !BY.get(id).adj.length || s.r === null, `${s.n} in ${id} leads to ${s.r}, which is not a neighbour`);
+  for (const [id, L] of Object.entries(TOWN_SITES)) for (const s of L) assert.ok(BY.get(id).adj.includes(s.r) || !BY.get(id).adj.length || s.r === null, `${s.n} in ${id} leads to ${s.r}, which is not a neighbor`);
 });
 
 test('a save from the 807-territory map opens with the seven states, the same people and the corrected names', async () => {

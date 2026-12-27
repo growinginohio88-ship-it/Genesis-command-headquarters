@@ -7,7 +7,7 @@ import { ISLES_LANDMARKS } from './isles_campaign.js';
 export const LANDMARK_TYPES = {
   volcano_active:        { name: 'Active Volcano',    effects: { foodPct: 15, research: 0.3 },            text: 'Volcanic soil and a mountain to study: +15% food, +0.3 research/yr.' },
   desert_oasis:          { name: 'Desert Oasis',      effects: { foodPct: 30, gold: 0.5 },                text: 'Springs in the sand and a caravan stop: +30% food, +0.5 gold/yr.' },
-  waterfall_canyon:      { name: 'Falls & Canyon',    effects: { gold: 0.6, stability: 4 },               text: 'A wonder that draws travellers and pride: +0.6 gold/yr, +4 stability.' },
+  waterfall_canyon:      { name: 'Falls & Canyon',    effects: { gold: 0.6, stability: 4 },               text: 'A wonder that draws travelers and pride: +0.6 gold/yr, +4 stability.' },
   coral_reef_atoll:      { name: 'Coral Reef',        effects: { foodPct: 15, gold: 0.6 },                text: 'Rich fishing grounds and pearl beds: +15% food, +0.6 gold/yr.' },
   ancient_ruins:         { name: 'Ancient Ruins',     effects: { research: 0.4, influence: 0.4 },         text: 'Stones of a forgotten people: +0.4 research/yr, +0.4 influence/yr.' },
   sacred_mountain_peak:  { name: 'Sacred Mountain',   effects: { influence: 0.6, stability: 6 },          text: 'A holy peak and its pilgrims: +0.6 influence/yr, +6 stability.' },

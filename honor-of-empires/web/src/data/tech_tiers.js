@@ -137,9 +137,9 @@ export const DOCTRINE_GROUPS = [
     D('doctrine_professional_army', 'Professional Army', { attackPct: 5, defensePct: 5 }),
     D('doctrine_skirmishers', 'Light Infantry & Skirmishers', { role_ranged: 8, role_lightcav: 5 }) ] },
   { id: 'great_war', name: 'The Great War', era: 'industrial', branch: 'military', requires: ['machine_guns'], options: [
-    D('doctrine_defence_in_depth', 'Defence in Depth', { defensePct: 10 }),
+    D('doctrine_defence_in_depth', 'Defense in Depth', { defensePct: 10 }),
     D('doctrine_combined_offensive', 'Combined Arms Offensive', { attackPct: 6, role_art: 6 }),
-    D('doctrine_total_mobilisation', 'Total Mobilisation', { manpowerPct: 12, warExhaustionPct: -10 }) ] },
+    D('doctrine_total_mobilisation', 'Total Mobilization', { manpowerPct: 12, warExhaustionPct: -10 }) ] },
   { id: 'second_world_war', name: 'The Second World War', era: 'industrial', branch: 'military', requires: ['mechanized_warfare'], options: [
     D('doctrine_blitzkrieg', 'Blitzkrieg', { role_armor: 10, attackPct: 4 }),
     D('doctrine_deep_battle', 'Deep Battle', { manpowerPct: 10, role_art: 6 }),

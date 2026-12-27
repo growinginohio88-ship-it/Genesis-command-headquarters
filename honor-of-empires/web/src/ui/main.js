@@ -108,7 +108,7 @@ function refreshWorldNote(){
  const real=setup.placement==='Realistic';
  for(const id of ['density-seg','nation-size-seg'])$(id).closest('.setup-block').hidden=real; // the map itself decides who is where, and how large
  $('placement-note').textContent=PLACEMENT_NOTE[setup.placement];
- $('world-load-note').textContent=real?'Borders follow the 814 territories of the map. Land without an organised state stays open to settle.':[
+ $('world-load-note').textContent=real?'Borders follow the 814 territories of the map. Land without an organized state stays open to settle.':[
  setup.nationSize==='Single'?'Single-territory worlds create many AI nations; additional local identities are procedural. '+(setup.aiDensity!=='Low'?'High AI count may be slow on phones.':''):''
  ].filter(Boolean).join(' ');
  showAdvancedNow();
@@ -568,7 +568,7 @@ async function renderSlots() {
       const env = await repository.getEnvelope(b.dataset.export);
       const name = (env?.label?.nation || 'campaign').replace(/[^a-z0-9]+/gi, '_');
       const result = await exportTextFile(text, `HonorOfEmpires_${name}_turn${env?.label?.turn ?? ''}.hoe`);
-      $('load-note').textContent = result ? 'Export requested. Choose a location to save the file.' : 'Export cancelled.';
+      $('load-note').textContent = result ? 'Export requested. Choose a location to save the file.' : 'Export canceled.';
     } catch (error) { $('load-note').textContent = `Could not export: ${error.message}`; }
   }));
   $('import-save').addEventListener('click', () => $('import-file').click());

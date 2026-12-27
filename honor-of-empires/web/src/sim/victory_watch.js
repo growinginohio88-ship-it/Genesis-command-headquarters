@@ -9,7 +9,7 @@ export const VICTORY_MARKS = [50, 75, 90];
 const HALT = 40;
 /** How each victory path can be stopped, with the game's existing tools. */
 export const HOW_TO_STOP = {
-  domination: 'Ally against them (alliances and defence pacts), retake lost land in war, or Fund Insurgents in their conquests.',
+  domination: 'Ally against them (alliances and defense pacts), retake lost land in war, or Fund Insurgents in their conquests.',
   exodus: 'Take their Launch Complex city in war (no new launches), Sabotage or Cyber Strike them to delay their Megaproject and research.',
   cultural: 'Capture their wonder cities in war (a wonder changes hands with its city), and Sabotage their production.',
   diplomatic: 'Break their bloc: Denounce them, win their partners over with your own alliances, or Fund Insurgents in their vassals.',

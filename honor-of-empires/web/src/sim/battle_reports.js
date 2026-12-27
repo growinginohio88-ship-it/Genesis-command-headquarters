@@ -6,31 +6,25 @@ import { UNIT_BY_ID } from '../data/rules.js';
 import { addStabilityModifier } from './administration.js';
 import { addOpinion } from './opinion.js';
 
-const ERA_LEGENDARY_MEN = {
-  ancient: 2000,
-  bronze: 2500,
-  iron: 3500,
-  medieval: 4500,
-  renaissance: 7500,
-  industrial: 25000,
-  modern: 30000,
-  future: 20000,
-};
+/** How many soldiers of both sides together make a battle one of the great ones of its age. */
+export const GREAT_BATTLE_MEN = { ancient: 6000, bronze: 12000, iron: 30000, medieval: 18000, renaissance: 40000, industrial: 150000, modern: 200000, future: 160000 };
 
 export const VICTORY_RANKS = {
-  heroic:  { label: 'Heroic Victory',  short: 'HEROIC',   color: '#f7d560', legendary: true },
-  decisive:{ label: 'Decisive Victory',short: 'DECISIVE', color: '#7ee787', legendary: false },
-  great:   { label: 'Great Victory',   short: 'GREAT',    color: '#58c98a', legendary: false },
-  clear:   { label: 'Clear Victory',   short: 'CLEAR',    color: '#79c0ff', legendary: false },
-  close:   { label: 'Close Victory',   short: 'CLOSE',    color: '#e3b341', legendary: false },
-  pyrrhic: { label: 'Pyrrhic Victory', short: 'PYRRHIC',  color: '#f0883e', legendary: false },
+  heroic:  { label: 'Heroic Victory',  short: 'HEROIC',   color: '#f7d560', text: 'Won against heavy odds.' },
+  decisive:{ label: 'Decisive Victory',short: 'DECISIVE', color: '#7ee787', text: 'The enemy army is destroyed in a fair fight, at a small price.' },
+  great:   { label: 'Great Victory',   short: 'GREAT',    color: '#58c98a', text: 'The enemy lost far more than we did.' },
+  clear:   { label: 'Clear Victory',   short: 'CLEAR',    color: '#79c0ff', text: 'The field is ours, and the price was fair.' },
+  easy:    { label: 'Easy Victory',    short: 'EASY',     color: '#a9bccb', text: 'The outcome was never in doubt.' },
+  close:   { label: 'Close Victory',   short: 'CLOSE',    color: '#e3b341', text: 'It could have gone either way.' },
+  pyrrhic: { label: 'Pyrrhic Victory', short: 'PYRRHIC',  color: '#f0883e', text: 'Another victory like this and we are undone.' },
 };
 
 export const DEFEAT_RANKS = {
-  close_defeat:        { label: 'Close Defeat',        short: 'CLOSE DEFEAT',  color: '#d29922' },
-  clear_defeat:        { label: 'Clear Defeat',        short: 'DEFEAT',        color: '#f85149' },
-  crushing_defeat:     { label: 'Crushing Defeat',     short: 'CRUSHING LOSS', color: '#da3633' },
-  catastrophic_defeat: { label: 'Catastrophic Defeat', short: 'ROUTED',        color: '#b62324' },
+  valiant_defeat:      { label: 'Valiant Defeat',      short: 'VALIANT',       color: '#c9a65c', text: 'Beaten by a far stronger enemy, who paid dearly for it.' },
+  close_defeat:        { label: 'Close Defeat',        short: 'CLOSE DEFEAT',  color: '#d29922', text: 'It could have gone either way.' },
+  clear_defeat:        { label: 'Clear Defeat',        short: 'DEFEAT',        color: '#f85149', text: 'The field is lost, but the army lives.' },
+  crushing_defeat:     { label: 'Crushing Defeat',     short: 'CRUSHING LOSS', color: '#da3633', text: 'Half the army or more is gone.' },
+  catastrophic_defeat: { label: 'Catastrophic Defeat', short: 'ROUTED',        color: '#b62324', text: 'The army is destroyed.' },
 };
 
 export function menPerUnitEst(unitId) {
@@ -87,51 +81,55 @@ export function breakdownCasualties({ deployed, remaining, isWinner, medSavePct 
   return { deployed, remaining, lost, killed, wounded, captured, recovered };
 }
 
-/** Classify victory & defeat ranks in classic Rome: Total War style. */
-export function classifyBattle({ winStats, loseStats, ratio, eraId, encircled = false }) {
-  const wDep = Math.max(1, winStats.deployed);
-  const lDep = Math.max(1, loseStats.deployed);
-  const wLossPct = winStats.lost / wDep;
-  const lLossPct = loseStats.lost / lDep;
-  const killRatio = loseStats.lost / Math.max(1, winStats.lost);
-  const outnumbered = lDep / wDep;
-  const totalMen = wDep + lDep;
-  const legFloor = ERA_LEGENDARY_MEN[eraId] || 3000;
+/**
+ * The name of a victory and of a defeat (CEO, 27 Dec 2026: in the spirit of Rome: Total War, and not every win a legend).
+ * Three things decide it: the odds before the first blow, what the victory cost, and what it did to the enemy.
+ *   odds     winner's strength : loser's strength at the start, with quality, ground, walls and commanders counted. Below 1 the winner was the weaker.
+ *   cost     the share of the winner's soldiers lost.
+ *   price    enemy soldiers lost for each of our own.
+ * A battle becomes LEGENDARY, with a monument on the map, only when it was one of the great battles of its age and its
+ * result was out of the ordinary. The sizes grow with the ages (GREAT_BATTLE_MEN).
+ */
+export function classifyBattle({ winStats, loseStats, ratio, odds = null, eraId, siege = false }) {
+  const wDep = Math.max(1, winStats.deployed), lDep = Math.max(1, loseStats.deployed);
+  const cost = winStats.lost / wDep, ruin = loseStats.lost / lDep, price = loseStats.lost / Math.max(1, winStats.lost);
+  const outnumbered = lDep / wDep, totalMen = wDep + lDep, great = GREAT_BATTLE_MEN[eraId] || 20000;
+  const had = Math.max(0.05, odds ?? 1 / Math.max(0.05, ratio ?? 0.7));
 
-  let winRank = 'clear';
-  if ((outnumbered >= 1.35 && wLossPct <= 0.42) || (killRatio >= 3.2 && wLossPct <= 0.20 && totalMen >= legFloor * 0.75)) {
-    winRank = 'heroic';
-  } else if (wLossPct > 0.52 || (winStats.lost > loseStats.lost * 1.15 && wLossPct > 0.28)) {
-    winRank = 'pyrrhic';
-  } else if (wLossPct <= 0.16 && lLossPct >= 0.35) {
-    winRank = 'decisive';
-  } else if (wLossPct <= 0.28 && lLossPct >= 0.28) {
-    winRank = 'great';
-  } else if (wLossPct >= 0.38 || ratio >= 0.76) {
-    winRank = 'close';
-  } else {
-    winRank = 'clear';
-  }
+  let winRank;
+  if (cost >= 0.5 || (cost >= 0.3 && price < 0.8)) winRank = 'pyrrhic';
+  else if ((had <= 0.7 || (had <= 0.85 && outnumbered >= 1.8)) && cost <= 0.42 && price >= 1.25) winRank = 'heroic';
+  else if (had >= 4 && cost <= 0.25) winRank = 'easy';
+  else if (cost >= 0.36 || price < 1.25) winRank = 'close';
+  else if (had <= 2 && ruin >= 0.6 && cost <= 0.2 && price >= 3) winRank = 'decisive';
+  else if (ruin >= 0.4 && cost <= 0.28 && price >= 2) winRank = 'great';
+  else winRank = 'clear';
 
-  let loseRank = 'clear_defeat';
-  if (lLossPct >= 0.72 || encircled) loseRank = 'catastrophic_defeat';
-  else if (lLossPct >= 0.48 || winRank === 'heroic' || winRank === 'decisive') loseRank = 'crushing_defeat';
-  else if (lLossPct <= 0.28 && wLossPct >= 0.28) loseRank = 'close_defeat';
+  let loseRank;
+  if (had >= 1.8 && price <= 1 && cost >= 0.1) loseRank = 'valiant_defeat';
+  else if (ruin >= 0.75) loseRank = 'catastrophic_defeat';
+  else if (ruin >= 0.5) loseRank = 'crushing_defeat';
+  else if (winRank === 'close' || winRank === 'pyrrhic') loseRank = 'close_defeat';
+  else loseRank = 'clear_defeat';
 
-  const isLegendary =
-    winRank === 'heroic' ||
-    ((winRank === 'decisive' || winRank === 'great') && totalMen >= legFloor) ||
-    (totalMen >= legFloor * 1.8 && (winRank === 'close' || winRank === 'pyrrhic'));
+  // a last stand in a tiny village is no legend: both sides must have brought a real army
+  const smaller = Math.min(wDep, lDep), armies = smaller >= great * 0.12;
+  const isLegendary = armies && (
+    (winRank === 'heroic' && totalMen >= great * 0.6) ||
+    (winRank === 'decisive' && totalMen >= great) ||
+    ((winRank === 'pyrrhic' || loseRank === 'valiant_defeat') && totalMen >= great * 1.4) ||
+    (['close', 'great'].includes(winRank) && totalMen >= great * 2.5));
 
   let highlight = '';
-  if (outnumbered >= 1.35) highlight = `Outnumbered ${outnumbered.toFixed(1)}:1`;
-  else if (encircled) highlight = 'Enemy Encircled';
-  else if (killRatio >= 3.0) highlight = `${killRatio.toFixed(1)}:1 Casualty Ratio`;
-  else if (winRank === 'pyrrhic') highlight = 'Costly Hard-Won Field';
-  else if (winRank === 'decisive') highlight = 'Shattering Rout';
-
+  if (winRank === 'heroic') highlight = outnumbered >= 1.25 ? `Outnumbered ${outnumbered.toFixed(1)} to 1` : `Against odds of ${(1 / had).toFixed(1)} to 1`;
+  else if (winRank === 'pyrrhic') highlight = `${Math.round(cost * 100)}% of the winning army lost`;
+  else if (winRank === 'decisive' || price >= 4) highlight = `${price >= 20 ? 'More than 20' : price.toFixed(1)} enemies lost for each of ours`;
+  else if (loseRank === 'valiant_defeat') highlight = 'The weaker side sold itself dearly';
   return { winRank, loseRank, isLegendary, highlight };
 }
+
+/** Influence a victory brings. Beating somebody far weaker impresses nobody. */
+export const VICTORY_INFLUENCE = { heroic: 10, decisive: 5, great: 3, clear: 1, close: 1, easy: 0, pyrrhic: 0 };
 
 function formatYear(cal) {
   if (!cal) return '';
@@ -154,6 +152,7 @@ export function recordBattleReport(state, {
   attStats,
   defStats,
   ratio,
+  odds = null, // attacker's strength : defender's strength at the start
   attGeneral = null,
   defGeneral = null,
   tacticText = '',
@@ -182,9 +181,9 @@ export function recordBattleReport(state, {
     state.resources[loserId].manpower = Number(((state.resources[loserId].manpower || 0) + loseStats.recovered / 1000).toFixed(3));
   }
 
-  const cls = classifyBattle({ winStats, loseStats, ratio, eraId, encircled });
+  const cls = classifyBattle({ winStats, loseStats, ratio, odds: odds == null ? null : attackerWins ? odds : 1 / Math.max(0.01, odds), eraId, siege });
   // Build 2.1: Award Influence for notable battlefield victories
-  const battleInfGain = cls.winRank === 'heroic' ? 10 : (cls.winRank === 'decisive' || cls.winRank === 'great') ? 4 : 1;
+  const battleInfGain = VICTORY_INFLUENCE[cls.winRank] ?? 1;
   if (state.resources?.[winnerId]) state.resources[winnerId].influence = (state.resources[winnerId].influence || 0) + battleInfGain;
 
   const prefix = naval ? 'Sea Battle off' : siege ? 'Storming of' : 'Battle of';
@@ -224,6 +223,7 @@ export function recordBattleReport(state, {
     loseRankLabel: DEFEAT_RANKS[cls.loseRank]?.label || 'Defeat',
     isLegendary: cls.isLegendary,
     highlight: cls.highlight,
+    odds: odds == null ? null : Number(odds.toFixed(2)),
     tacticText: tacticText || '',
     captives: loseStats.captured || 0,
     captiveFate: null, // 'ransom' | 'release' | 'conscript' | 'execute'
@@ -307,9 +307,9 @@ export function resolveCaptiveDisposition(state, civId, battleId, action) {
     if (res) res.influence = (res.influence || 0) + inf;
     if (enemyRes) enemyRes.manpower = Number(((enemyRes.manpower || 0) + (caps * 0.7) / 1000).toFixed(3));
     if (dip) addOpinion(state, rep.loserId, civId, 'captives_released', 12);
-    if (civ) { civ.stability = Math.min(100, (civ.stability ?? 70) + 2); addStabilityModifier(state, civ.id, { id: 'captives_released', label: 'Captives released with honour', amount: 2, turns: 5 }); }
+    if (civ) { civ.stability = Math.min(100, (civ.stability ?? 70) + 2); addStabilityModifier(state, civ.id, { id: 'captives_released', label: 'Captives released with honor', amount: 2, turns: 5 }); }
     rep.captiveFate = `Released (+${inf} Influence)`;
-    summary = `Released ${caps.toLocaleString()} captives with honour (+${inf} Influence, +12 Opinion).`;
+    summary = `Released ${caps.toLocaleString()} captives with honor (+${inf} Influence, +12 Opinion).`;
   } else if (action === 'conscript') {
     const mp = Number(((caps * 0.6) / 1000).toFixed(3));
     if (res) res.manpower = Number(((res.manpower || 0) + mp).toFixed(3));

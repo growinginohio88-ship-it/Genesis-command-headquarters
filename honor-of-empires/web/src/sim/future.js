@@ -653,10 +653,10 @@ function ongoingCatastrophes(s, r, news, D) {
     const add = [];
     for (const tid of D.tide.tids) for (const n of terr(tid).adj) {
       const nt = s.territories[n]; if (nt.wasteUntil > turn || (nt.owner && knows(s, nt.owner, 'nanite_immune_lattice'))) continue;
-      if (r.chance(DOOM.tide.spread)) { waste(s, n); add.push(n); if (nt.owner && s.civilizations[nt.owner].isPlayer) news({ kind: 'doom', text: `The Grey Tide consumes ${terr(n).name}.`, civIds: [nt.owner], territoryId: n, importance: 2 }); break; }
+      if (r.chance(DOOM.tide.spread)) { waste(s, n); add.push(n); if (nt.owner && s.civilizations[nt.owner].isPlayer) news({ kind: 'doom', text: `The Gray Tide consumes ${terr(n).name}.`, civIds: [nt.owner], territoryId: n, importance: 2 }); break; }
     }
     D.tide.tids = [...new Set([...D.tide.tids, ...add])].sort();
-  } else if (D.tide) { news({ kind: 'doom', text: 'The nanite swarm burns itself out. The grey lands will slowly heal.', civIds: alive(s).map(c => c.id), importance: 1 }); D.tide = null; }
+  } else if (D.tide) { news({ kind: 'doom', text: 'The nanite swarm burns itself out. The gray lands will slowly heal.', civIds: alive(s).map(c => c.id), importance: 1 }); D.tide = null; }
   if (D.climateUntil > turn) for (const t of Object.values(s.territories)) if (t.owner && terr(t.id).coastal && !knows(s, t.owner, 'climate_restoration')) t.pop = Math.max(0.3, t.pop * (1 - DOOM.climate.coastLoss));
 }
 function uprising(s, origin, r, news, { spawnArmy }) {

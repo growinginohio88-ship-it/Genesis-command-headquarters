@@ -34,12 +34,12 @@ export const EVENT_TREES = [
     {
       id: 'tree_horse_herds', chainOnly: true,
       title: 'The First Herds', subtitle: 'What Will Horses Be For?',
-      text: 'Your herds have grown. Elders want horse-drawn ploughs and carts; the young warriors want something faster to ride into battle.',
+      text: 'Your herds have grown. Elders want horse-drawn plows and carts; the young warriors want something faster to ride into battle.',
       history: 'Early farmers used horses for meat and haulage long before the war chariot appeared around 2000 BC.',
       whatIf: 'What if the horse had stayed a farm animal?',
       choices: [
         { label: 'Breed for War Chariots', note: '+15% attack for 20 turns', historical: true, mod: { turns: 20, effects: { attackPct: 15 } }, setFlags: ['chariots'] },
-        { label: 'Breed for Plough and Cart', note: '+15% food and +10% trade for 20 turns', mod: { turns: 20, effects: { foodPct: 15, tradePct: 10 } }, setFlags: ['horse_farmers'] },
+        { label: 'Breed for Plow and Cart', note: '+15% food and +10% trade for 20 turns', mod: { turns: 20, effects: { foodPct: 15, tradePct: 10 } }, setFlags: ['horse_farmers'] },
       ],
     },
     {
@@ -57,7 +57,7 @@ export const EVENT_TREES = [
     {
       id: 'tree_horse_kingdom', chainOnly: true,
       title: 'A Kingdom of Two Peoples', subtitle: 'Farmers and Riders',
-      text: 'Your grandchildren ride as well as they plough. The riders ask whether they may keep their tents or must live in towns.',
+      text: 'Your grandchildren ride as well as they plow. The riders ask whether they may keep their tents or must live in towns.',
       history: 'Many later empires, such as the Hittites and Persians, grew from mixing steppe and farming peoples.',
       whatIf: 'What if the farmers and the riders had become one nation from the start?',
       choices: [
@@ -340,7 +340,7 @@ export const EVENT_TREES = [
     {
       id: 'tree_greatwar_august', chainOnly: true,
       title: 'The Guns of August', subtitle: 'Home by Christmas',
-      text: 'Mobilisation timetables have taken over. Your generals want to attack at once; your engineers want to dig in.',
+      text: 'Mobilization timetables have taken over. Your generals want to attack at once; your engineers want to dig in.',
       history: 'Everyone expected a short war. It turned into four years of trench warfare.',
       whatIf: 'What if one side had chosen to defend instead of attack?',
       choices: [
@@ -351,7 +351,7 @@ export const EVENT_TREES = [
     {
       id: 'tree_greatwar_trenches', chainOnly: true,
       title: 'The Trenches Hold', subtitle: 'Breaking the Deadlock',
-      text: 'Millions are dug in from the sea to the mountains. Your inventors offer two ways through the wire: armoured land-ships, or poison clouds.',
+      text: 'Millions are dug in from the sea to the mountains. Your inventors offer two ways through the wire: armored land-ships, or poison clouds.',
       history: 'Gas was first used at scale in 1915 and tanks in 1916. Neither broke the deadlock on its own.',
       whatIf: 'What if one side had held back from gas?',
       choices: [
@@ -665,7 +665,7 @@ export const EVENT_TREES = [
     },
   ]),
 
-  ...tree('tree_border_treaty', 'A Treaty Between Neighbours', 'bronze', [
+  ...tree('tree_border_treaty', 'A Treaty Between Neighbors', 'bronze', [
     {
       id: 'tree_border_envoys', minTurn: 12, weight: 2, aiLocal: true, reqTech: 'currency', condition: 'treaty_partner',
       title: 'Envoys at the Gate', subtitle: 'A Chance for Peace',

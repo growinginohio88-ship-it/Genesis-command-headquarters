@@ -26,5 +26,5 @@ export function wo026BattleScene(rep,prefs,reduced) {
 // Only structured completed/accepted space news is eligible; old saves remain safe.
 export function wo026SpaceScene(event,prefs,reduced){
  if(event?.kind!=='space'||!event.cinematic)return '';
- return wo026Scene(event.cinematic,prefs,reduced,'Space programme');
+ return wo026Scene(event.cinematic,prefs,reduced,'Space program');
 }

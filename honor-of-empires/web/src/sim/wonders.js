@@ -58,7 +58,7 @@ export function validateWonderOrder(state, civId, territoryId, wonderId, pending
   if (w.requires && !state.research[civId]?.known?.includes(w.requires)) return `Requires ${TECH_BY_ID[w.requires]?.name ?? w.requires}`;
   const geo = terr(territoryId);
   if (w.coastal && !geo?.coastal) return 'Must be built in a coastal city';
-  if (w.terrains && (!geo || !w.terrains.includes(geo.terrain))) return `Requires ${w.terrains.join(' or ')} terrain`;
+  if (w.terrains && (!geo || !w.terrains.includes(geo.terrain))) return `Needs a city on ${w.terrains.join(" or ")} land`;
   if (w.building && !(c.buildings || []).includes(w.building)) return `Requires a ${BUILDING_BY_ID[w.building]?.name ?? w.building} in this city`;
   const r = state.resources[civId] || {};
   if ((r.gold || 0) < (w.cost.gold || 0)) return `Need ${w.cost.gold} gold`;

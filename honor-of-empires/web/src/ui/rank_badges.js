@@ -41,7 +41,7 @@ export function weaponArmorBadgesSvg(weaponTier = 0, armorTier = 0) {
   }
   if (at > 0) {
     const p = TIER_PAL[at];
-    out += `<svg class="rank-svg eq-shield" width="16" height="16" viewBox="0 0 16 16" title="${p.name} Armour (+${at * 5}% Defence)" aria-label="${p.name} Armour"><rect x="0.5" y="0.5" width="15" height="15" rx="2.5" fill="#181c24" stroke="${p.fill}" stroke-width="0.9"/><path d="M8 2.4 L12.6 4.1 V8.2 C12.6 10.9 10.6 12.8 8 13.8 C5.4 12.8 3.4 10.9 3.4 8.2 V4.1 Z" fill="${p.fill}" stroke="${p.stroke}" stroke-width="0.8"/><path d="M8 3.5 L11.3 4.8 V8.1 C11.3 10.1 9.8 11.6 8 12.5 Z" fill="${p.hi}" opacity="0.45"/></svg>`;
+    out += `<svg class="rank-svg eq-shield" width="16" height="16" viewBox="0 0 16 16" title="${p.name} Armor (+${at * 5}% Defense)" aria-label="${p.name} Armour"><rect x="0.5" y="0.5" width="15" height="15" rx="2.5" fill="#181c24" stroke="${p.fill}" stroke-width="0.9"/><path d="M8 2.4 L12.6 4.1 V8.2 C12.6 10.9 10.6 12.8 8 13.8 C5.4 12.8 3.4 10.9 3.4 8.2 V4.1 Z" fill="${p.fill}" stroke="${p.stroke}" stroke-width="0.8"/><path d="M8 3.5 L11.3 4.8 V8.1 C11.3 10.1 9.8 11.6 8 12.5 Z" fill="${p.hi}" opacity="0.45"/></svg>`;
   }
   return out;
 }

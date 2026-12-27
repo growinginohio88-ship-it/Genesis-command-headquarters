@@ -99,7 +99,7 @@ test('war goals: a just cause is lighter at home and abroad, holding the claim s
   const u = structuredClone(s);
   declareWar(u, 'c', 'd', () => {}, { id: 'conquest' });
   assert.equal(u.diplomacy['c|d'].warGoal.id, 'conquest');
-  assert.ok(opinionOf(u, 'e', 'c') <= -10, 'neighbours think less of an aggressor without a cause');
+  assert.ok(opinionOf(u, 'e', 'c') <= -10, 'neighbors think less of an aggressor without a cause');
   assert.ok((u.civilizations.c.stabilityMods || []).some(m => m.amount < 0), 'a fading stability hit at home');
   // the same war pressing a claim: no stability hit, a lighter look abroad, and it weighs half on stability
   declareWar(s, 'c', 'd', () => {}); // no goal given: the best just cause is picked

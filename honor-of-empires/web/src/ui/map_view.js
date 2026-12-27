@@ -398,8 +398,8 @@ export class MapView {
       if (n.turn !== st.turn || !n.territoryId || !(n.civIds || []).includes(pid)) continue;
       const text = n.kind === 'built' ? '✓ ' + (n.text.match(/^(.+?) completed/)?.[1] ?? (/railway/.test(n.text) ? 'Railway' : /road/.test(n.text) ? 'Road' : 'Built'))
         : n.kind === 'recruited' ? '+ ' + (n.text.match(/^(.+?) ready/)?.[1] ?? 'Troops')
-        : n.kind === 'settle' ? '✦ New city' : n.kind === 'upgrade' ? '▲ City grows' : n.kind === 'conquest' ? '⚑ Control changed' : n.kind === 'air' ? 'Air engagement' : null;
-      if (text) this.fxQueue.push({ tid: n.territoryId, text: text.slice(0, 32), color: n.kind === 'recruited' ? '#bfe3ff' : '#f6e3a1', development: ['built','settle','upgrade'].includes(n.kind), eventKind: n.kind === 'conquest' ? 'capture' : n.kind === 'air' ? 'air' : null });
+        : n.kind === 'settle' ? '✦ New city' : n.kind === 'upgrade' ? '▲ City grows' : n.kind === 'conquest' ? '⚑ City changes hands' : null;
+      if (text || n.kind === 'air') this.fxQueue.push({ tid: n.territoryId, text: (text || '').slice(0, 32), color: n.kind === 'recruited' ? '#bfe3ff' : '#f6e3a1', development: ['built','settle','upgrade'].includes(n.kind), eventKind: n.kind === 'conquest' ? 'capture' : n.kind === 'air' ? 'air' : null });
     }
   }
   /** New bombardments in the state (state.bombardFire) become scenes on the effects layer. A loaded game replays none. */
@@ -409,7 +409,7 @@ export class MapView {
     const fresh = list.filter(q => !known.has(key(q)) && (q.owner === state.playerCivilizationId || q.enemyId === state.playerCivilizationId || q.kind === 'nuclear' || (this.isVisible(q.target) && this.isVisible(q.from))));
     this.shotsSeen = new Set(list.map(key)); this.fxShots ??= [];
     const moving = this.fxOn(), age = q => ERA_INDEX[state.civilizations[q.owner]?.eraId] ?? 0, mine = q => q.owner === state.playerCivilizationId || q.enemyId === state.playerCivilizationId;
-    const says = q => q.down ? '✕ Shot down' : q.wide ? 'Missed the mark' : q.kind === 'nuclear' ? '☢ Nuclear strike' : q.share >= .02 ? `−${Math.round(q.share * 100)}% troops${q.structure >= 5 ? ` · defences −${Math.round(q.structure)}` : ''}` : q.structure >= 2 ? `Defences −${Math.round(q.structure)}` : '✹ Bombarded';
+    const says = q => q.down ? '✕ Shot down' : q.wide ? 'Missed the mark' : q.kind === 'nuclear' ? '☢ Nuclear strike' : q.share >= .02 ? `−${Math.round(q.share * 100)}% troops${q.structure >= 5 ? ` · defenses −${Math.round(q.structure)}` : ''}` : q.structure >= 2 ? `Defenses −${Math.round(q.structure)}` : '✹ Bombarded';
     if (fresh.length) { warmShots(); warmWeapons(); }
     const begin = (q, i) => { const wait = moving ? .15 + i * .45 : 0; this.fxQueue.push({ tid: q.target, text: says(q), color: q.down || q.wide ? '#dfe7ea' : '#fff3df', at: performance.now() / 1000 + (moving ? wait + impactAt(q.kind) + .75 : 0), up: 58 }); this.onShot?.({ ...q, age: age(q), mine: mine(q), order: i }, wait, impactAt(q.kind), moving); return wait; };
     if (!moving) { fresh.slice(0, MAX_SHOTS).forEach(begin); this.invalidateFx(); return; }
@@ -1120,16 +1120,15 @@ export class MapView {
       if (n.kind !== 'battle' || n.turn !== st.turn || !n.territoryId || seen.has(n.territoryId)) continue;
       const tid = n.territoryId; seen.add(tid);
       if (!visIds.has(tid) || !this.isVisible(tid)) continue;
+      if (this.cam.z < CITY_MODEL_ZOOM || this.ownBattleAt(tid)) continue;   // far out it is only clutter; our own battle has its own sign
       const g = GEO.byId.get(tid); if (!g) continue;
       const o = st.territories[tid]?.owner, img = battleSprite(o ? st.civilizations[o] : null, tid); if (!img) continue;
       const w = Math.min(g.inner * s * 0.7, 24 * spriteZoomFactor(this.cam.z)), h = w * img.height / img.width;
-      const p = this.toScreenFlat(g.lx, g.ly), x = p.x, y = p.y + Math.min(g.inner * s * 0.35, w * 0.8);
+      const p = this.toScreenFlat(g.lx, g.ly), mark = this.cityMarkerLayout?.get(tid), x = p.x, y = mark?.mode === 'sprite' ? mark.bounds.bottom + 20 + h / 2 : p.y + Math.min(g.inner * s * 0.35, w * 0.8);
       drawFooting(ctx, img, x - w / 2, y - h / 2, w, h); drawDepthSprite(ctx, img, x - w / 2, y - h / 2, w, h);
       this.hit(x, y, w * 0.45, { kind: 'battle', tid, img });
       this.fxBattles.push({ tid, x, y: y - h * 0.1, era: (o && st.civilizations[o]?.eraId) || this.era() });
       if ((st.cities[tid]?.buildings || []).includes('shield_generator')) this.fxShields.push({ x, y: y - h * 0.3 });
-      ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.fillStyle = '#ff6b5b';
-      drawSwords(ctx, x, y - h / 2 - 8, 15, ctx.fillStyle, 'rgba(12,8,4,.8)');
     }
     // air wings based in cities
     for (const g of vis) {
@@ -1241,7 +1240,7 @@ export class MapView {
   flushLabels(ctx) {
     const queue = this.labelQueue || []; this.labelQueue = []; if (!queue.length) return;
     queue.sort((p, q) => q.prio - p.prio || (p.text < q.text ? -1 : p.text > q.text ? 1 : 0) || p.x - q.x);
-    const taken = this.badges.map(b => ({ l: b.x - b.r * 0.8, r: b.x + b.r * 0.8, t: b.y - b.r * 0.8, b: b.y + b.r * 0.8, army: true }));
+    const taken = this.badges.map(b => ({ l: b.x - b.r * 0.8, r: b.x + b.r * 0.8, t: b.y - b.r * 0.8, b: b.y + b.r * 0.8, army: true })).concat((this.activeBattleMarkers || []).map(b => ({ l: b.x - 16, r: b.x + 16, t: b.y - 16, b: b.y + 17 })));
     // the small flags over far-off cities: a nation's name keeps clear of them where it can, and wins where it cannot
     const flags = this.fxFlags.filter(f => f.dot).map(f => ({ f, l: f.x - 1, r: f.x + f.w + 1, t: f.y - f.w * 2 / 3 - f.pole - 1, b: f.y + 3 })), named = [], hits = (p, k) => p.l < k.r && p.r > k.l && p.t < k.b && p.b > k.t;
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.62)';
@@ -1921,6 +1920,12 @@ export class MapView {
     }
     ctx.restore();
   }
+  /** Is one of the player's own battles still being fought here? */
+  ownBattleAt(tid) {
+    const st = this.state, pid = st?.playerCivilizationId; if (!pid) return false;
+    if (this.ownBattles?.state !== st) this.ownBattles = { state: st, at: new Set(Object.values(st.activeEngagements || {}).filter(e => e.attackerId === pid || e.defenderId === pid).map(e => e.territoryId)) };
+    return this.ownBattles.at.has(tid);
+  }
   /** Live campaign engagements are distinct from historic monuments. Only the player's own battles are shown. */
   drawActiveBattles(ctx) {
     this.activeBattleMarkers = [];
@@ -1940,7 +1945,9 @@ export class MapView {
       if (p.x < -40 || p.y < -40 || p.x > this.CW + 40 || p.y > this.CH + 40) continue;
       const sorted = battles.sort((a,b) => String(a.key).localeCompare(String(b.key)));
       for (let i = 0; i < sorted.length; i++) {
-        const e = sorted[i], x = p.x + (i - (sorted.length - 1) / 2) * 30, y = p.y - 33;
+        // over the roofs of the city, clear of its flag; the city, its name and the armies beside it stay in sight
+        const mark = this.cityMarkerLayout?.get(tid), focus = this.cityFocus === tid && this.selected === tid ? 30 : 0, top = (mark?.mode === 'sprite' ? mark.bounds.top - 17 : p.y - 33) - focus;
+        const e = sorted[i], x = p.x + (i - (sorted.length - 1) / 2) * 30 - (mark?.mode === 'sprite' ? 5 : 0), y = top;
         const ownAtt = e.attackerId === pid, own = ownAtt ? e.attackerResolve : e.defenderResolve, enemy = ownAtt ? e.defenderResolve : e.attackerResolve;
         // the bubble answers "who is winning?": our share of the fight, from the strength and the nerve both sides have left
         const R0 = e.lastRound || {}, sOwn = (ownAtt ? R0.attackerStrength : R0.defenderStrength) || 1, sFoe = (ownAtt ? R0.defenderStrength : R0.attackerStrength) || 1;
@@ -1954,7 +1961,7 @@ export class MapView {
         this.activeBattleMarkers.push({x,y,r:15,battleId:e.key});
         const cue=e.visualCues||{}, round=e.lastRound||{};
         const priority=tid===this.selected?10:5;
-        if(this.cam.z>=LOD.ARMY_SPRITE_START){
+        if(this.cam.z>=CITY_MODEL_ZOOM){
           if(!e.naval && !this.fxBattles.some(b=>b.tid===tid) && (cue.ranged||cue.artillery||cue.energy)){
             this.fxBattles.push({tid,id:e.key,x:p.x,y:p.y,era:cue.energy?'future':cue.artillery?'industrial':'ancient',priority});
           }
@@ -1964,9 +1971,6 @@ export class MapView {
           if(cue.electronic)add('electronic');
           if(round.attackerAirPower>0)add('air',{direction:1,color:'#dbe8ed',unmanned:round.attackerUnmanned>0 && round.attackerUnmanned>=round.attackerAirPower*.5,strike:round.attackerAirMission==='cas' && round.attackerAirPower>=round.defenderAirPower});
           if(round.defenderAirPower>0)add('air',{direction:-1,color:'#d7b3a3',unmanned:round.defenderUnmanned>0 && round.defenderUnmanned>=round.defenderAirPower*.5,strike:round.defenderAirMission==='cas' && round.defenderAirPower>=round.attackerAirPower});
-          if(round.attackerAirPower>0||round.defenderAirPower>0){
-            ctx.font='700 9px system-ui';ctx.fillStyle='#e4f1fa';ctx.fillText('AIR',x,y+19);
-          }
         }
       }
     }
@@ -2000,16 +2004,15 @@ export class MapView {
     const st = this.state; this.battleMarkers = [];
     const list = st?.historicBattles;
     if (!list || !list.length) return;
-    const z = this.cam.z;
-    const seenTerr = new Map();
+    const z = this.cam.z; if (z < CITY_MODEL_ZOOM) return;
+    const seenTerr = new Set();
     ctx.save();
-    for (const b of list) {
-      if (!this.isExplored(b.territoryId)) continue;
+    for (const b of [...list].reverse()) {
+      if (seenTerr.has(b.territoryId) || !this.isExplored(b.territoryId) || this.ownBattleAt(b.territoryId)) continue;
       const g = pointOf(b.territoryId); if (!g) continue;
-      const idx = seenTerr.get(b.territoryId) || 0;
-      seenTerr.set(b.territoryId, idx + 1);
-      const p = this.toScreenFlat(g.x, g.y);
-      const x = p.x - 14 - idx * 14, y = p.y + 13;
+      seenTerr.add(b.territoryId);
+      const p = this.toScreenFlat(g.x, g.y), mark = this.cityMarkerLayout?.get(b.territoryId);
+      const x = mark?.mode === 'sprite' ? mark.bounds.left - 9 : p.x - 16, y = p.y + 16;
       if (x < -24 || x > this.CW + 24 || y < -24 || y > this.CH + 24) continue;
       const heroic = b.winRank === 'heroic';
       const r = heroic ? 9.5 : 8;
@@ -2030,7 +2033,7 @@ export class MapView {
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       drawSwords(ctx, x, y, heroic ? 14 : 12, '#2a1804', 'rgba(255,240,190,.35)');
       // Year sub-label when zoomed in
-      if (z >= 2.8 && b.year) {
+      if (z >= 11 && b.year) {
         ctx.font = '700 8px system-ui, sans-serif';
         ctx.fillStyle = '#f6e3a1';
         ctx.strokeStyle = 'rgba(0,0,0,.85)';

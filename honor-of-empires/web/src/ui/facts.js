@@ -32,11 +32,11 @@ export function watchFacts(root, eraOf) {
    have less of (upkeep, unrest, prices), fewer is the gain. */
 const LESS_IS_BETTER = /^\s*(?:\S+\s){0,2}?(?:upkeep|cost|costs|price|prices|unrest|corruption|inflation|attrition|casualt|losses|tension|loan|debt|resistance)/i;
 const SIGNED = /([+\u2212-]\s?\d[\d,.]*(?:%|k\b)?)/;
-const PLACES = '.phase102-law-card .main>span, .row .main>span, .row .main>small, p.note, .pick-row span';
+const PLACES = '.phase102-law-card .main>span, .row .main>span, .row .main>small, p.note, .pick-row span, .gc-meta, .gh-now small, .node .cost, .node b, .node p, .fact dd, .row>b, .modal li, .phase102-person small, .card small, .wt-card small, .path-now span, .ov-tile span';
 export function dressSigns(root) {
   if (root?.nodeType !== 1 || root.closest('.council,.cc,.tech-tree,.techpanel,.newspaper,[data-plain]')) return;
   for (const el of [...(root.matches?.(PLACES) ? [root] : []), ...root.querySelectorAll(PLACES)]) {
-    if (el.dataset.signs || el.closest('.council,.cc,.tech-tree,.techpanel,.newspaper,[data-plain]')) continue; el.dataset.signs = '1';
+    if (el.dataset.signs || el.closest('.sg-up,.sg-dn') || el.closest('.council,.cc,.tech-tree,.techpanel,.newspaper,[data-plain]')) continue; el.dataset.signs = '1';
     for (const node of [...el.childNodes]) {
       if (node.nodeType !== 3 || !SIGNED.test(node.data)) continue;
       const parts = node.data.split(new RegExp(SIGNED, 'g')), out = document.createDocumentFragment();

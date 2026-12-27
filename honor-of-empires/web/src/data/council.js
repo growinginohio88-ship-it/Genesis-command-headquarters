@@ -92,7 +92,7 @@ export const COUNCIL_SEATS = [
     id: 'navy',
     titles: { ancient: 'Shipmaster', medieval: 'Lord Admiral', modern: 'Chief of Naval Operations', future: 'Lord of the Oceans' },
     unlockEra: 'bronze', unlockTech: 'sailing',
-    area: 'Fleets, Harbours & Coasts',
+    area: 'Fleets, Harbors & Coasts',
     baseEffects: { navalPct: 6 },
     preferredTraits: ['admiral', 'merchant', 'tactician'],
     text: 'Commands the fleets under their admirals and keeps the ships up to date.'

@@ -24,7 +24,7 @@ export const BATTLE_PLANS = {
   flank_encircle: {
     id: 'flank_encircle', name: 'Flank & Encircle', icon: '↻', requires: 'chivalry',
     atkPct: 16, cavArmorBonus: 8, defPct: -5, siegePct: 0, casMult: 1.15,
-    desc: '+16% attack (up to +24% with Cavalry/Armor share), −5% defence, +15% casualties.',
+    desc: '+16% attack (up to +24% with Cavalry/Armor share), −5% defense, +15% casualties.',
   },
   hold_line: {
     id: 'hold_line', name: 'Hold the Line', icon: '🛡', requires: 'chivalry',

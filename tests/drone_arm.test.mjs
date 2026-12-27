@@ -32,7 +32,7 @@ test('soldiers, aircraft and drones never share a formation', () => {
   assert.equal(ask(s, { type: 'merge_armies', armyId: 'jets', intoArmyId: 'uav' }), A.ARM_RULE); assert.equal(ask(s, { type: 'merge_armies', armyId: 'jets', intoArmyId: 'men' }), A.ARM_RULE);
 });
 
-test('no unit is modernised into another arm', () => {
+test('no unit is modernized into another arm', () => {
   for (const u of UNITS) if (u.upgradesTo) assert.equal(A.armOfUnit(UNIT_BY_ID[u.upgradesTo]), A.armOfUnit(u), `${u.name} becomes ${UNIT_BY_ID[u.upgradesTo].name}`);
 });
 

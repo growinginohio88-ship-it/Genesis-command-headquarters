@@ -323,7 +323,7 @@ export function diplomacyPanelHtml(state, viewerId, otherId, { probe, compact = 
     h += `<div class="sec">DECLARE WAR · CHOOSE A GOAL ${optionHelp('Declaring war', 'The goal says what you want. A good reason costs you fewer friends.', { helps: DIPLOMACY_COUNTERS.conquest })}</div>`;
     for (const g of availableWarGoals(state, viewerId, otherId)) {
       const o = { type: 'diplomacy', action: 'declare_war', targetCivId: otherId, warGoal: g.id, ...(g.target ? { goalTarget: g.target } : {}) };
-      const costs = [g.aggression ? `neighbours −${g.aggression} opinion of you` : 'neighbours do not mind', g.victim ? `they −${-g.victim} more` : '', g.stability ? `${g.stability} stability for 6 turns (not for militarist governments)` : '', g.justified ? 'a good reason: the war costs you half the stability' : ''].filter(Boolean).join(' · ');
+      const costs = [g.aggression ? `neighbors −${g.aggression} opinion of you` : 'neighbors do not mind', g.victim ? `they −${-g.victim} more` : '', g.stability ? `${g.stability} stability for 6 turns (not for militarist governments)` : '', g.justified ? 'a good reason: the war costs you half the stability' : ''].filter(Boolean).join(' · ');
       const ok = g.ok === true;
       h += `<div class="row${ok ? '' : ' locked'}"><div class="main"><b>${esc(g.name.toUpperCase())}</b><span>${esc(g.text)}${g.why ? ` (${esc(g.why)})` : ''}</span><span class="cost">${esc(costs)}${ok ? '' : ` · ${esc(g.ok)}`}</span></div>${ok ? orderBtn(o, 'WAR ✶'+orderCost(state,{...o,civId:viewerId}).influence, probe) : ''}</div>`;
     }
@@ -340,7 +340,7 @@ export function espionagePanelHtml(state, civId, targetId) {
   const lvl = networkLevel(state, civId, targetId);
   const pct = (x) => `${Math.round(x * 100)}%`;
   let h = `<div class="sec">SPY NETWORK IN ${esc(them.displayName.toUpperCase())} · ${Math.round(lvl)} OF ${NETWORK.cap} ${optionHelp('Your spies here', 'A larger network opens bigger missions and is caught less often.', { steps: ['Set up a network. It grows every turn.', 'Run a mission when its chance is good.', 'Look at their lands once the network is deep enough.'], tip: `You can have ${networkSlots(state, civId)} networks at a time and use ${networksOf(state, civId).length}.` })}</div>`;
-  h += `<p class="note">${lvl ? `Grows by ${networkGrowth(state, civId, targetId)} a turn. Your skill: ${tradecraft(state, civId)}. Their defence: ${counterIntel(state, targetId)}.${lvl >= NETWORK.revealAt ? ' You can see their lands.' : ` At ${NETWORK.revealAt} you see their lands.`}` : 'You have no spies here yet.'}</p>`;
+  h += `<p class="note">${lvl ? `Grows by ${networkGrowth(state, civId, targetId)} a turn. Your skill: ${tradecraft(state, civId)}. Their defense: ${counterIntel(state, targetId)}.${lvl >= NETWORK.revealAt ? ' You can see their lands.' : ` At ${NETWORK.revealAt} you see their lands.`}` : 'You have no spies here yet.'}</p>`;
   h += COVERT_OPS.map(op => {
     const ok = covertOpReady(state, civId, targetId, op.id);
     const c = covertOpCost(state, civId, op.id); const od = covertOdds(state, civId, targetId, op.id);

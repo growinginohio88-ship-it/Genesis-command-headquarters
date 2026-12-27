@@ -47,8 +47,8 @@ export const MEMORIES = {
   peace: 'Made peace',
   alliance_broken: 'Broke our alliance',
   alliance_left: 'We left their alliance',
-  trade_cancelled: 'Cancelled our trade',
-  trade_ended: 'We cancelled their trade',
+  trade_cancelled: 'Canceled our trade',
+  trade_ended: 'We canceled their trade',
   intel_ended: 'Stopped sharing intelligence',
   declined: 'Turned down our proposal',
   gifts: 'Gifts',
@@ -84,7 +84,7 @@ export const MEMORIES = {
   claims_renounced: 'Renounced their claims',
   goal_achieved: 'Won the war against us',
   charter: 'Founded by charter',
-  discord: 'Rumours and forged letters',
+  discord: 'Rumors and forged letters',
 };
 
 /** Memories that count as a grievance: a nation holding one against another may declare a war of Retaliation. */
@@ -128,7 +128,7 @@ export const WAR_GOALS = {
   liberation: { id: 'liberation', name: 'Liberation', needs: 'They hold other nations as vassals', aggression: 3, victim: -5, justified: true, text: 'Free the nations they hold as vassals. Win the war and every one of them goes free and remembers who freed it.' },
   humiliate: { id: 'humiliate', name: 'Humiliate a rival', needs: 'Open hostility (opinion −25 or worse on either side)', aggression: 5, victim: -5, justified: false, text: 'Win the war and make them admit it. Humiliation costs half at the peace table.' },
   subjugate: { id: 'subjugate', name: 'Make them our vassal', needs: 'Feudalism, and a nation at most half your size', aggression: 8, victim: -10, stability: -2, justified: false, text: 'Bend them to your rule. Vassalage costs 40% less at the peace table.' },
-  conquest: { id: 'conquest', name: 'Conquest', needs: 'Nothing: always available', aggression: 10, victim: -15, stability: -4, justified: false, text: 'War for land without a cause. Neighbours and the victim resent it, and your people feel it for a while.' },
+  conquest: { id: 'conquest', name: 'Conquest', needs: 'Nothing: always available', aggression: 10, victim: -15, stability: -4, justified: false, text: 'War for land without a cause. Neighbors and the victim resent it, and your people feel it for a while.' },
   // goals set by other systems, never chosen at the declare-war screen
   holy_war: { id: 'holy_war', name: 'Holy war', internal: true, aggression: 2, victim: 0, justified: true, text: 'A war of faith, proclaimed through religion.' },
   independence: { id: 'independence', name: 'Independence', internal: true, aggression: 0, victim: 0, justified: true, noAllies: true, text: 'Breakaway provinces fight for their freedom. Peace means independence; their old rulers keep a claim on them.' },
@@ -144,8 +144,8 @@ export const PEACE_DISCOUNTS = { vassalize: { subjugate: 0.6 }, humiliate: { hum
 
 /** Every diplomatic penalty and its counters (shown in the panel; the design rule says there are always several). */
 export const DIPLOMACY_COUNTERS = {
-  conquest: ['Forge a claim first (4 turns), then press it', 'Wait for a grievance and retaliate', 'Choose a lesser goal: humiliate or vassalage', 'Militarist governments feel no unrest from it', 'It fades; gifts, trade and treaties win neighbours back'],
+  conquest: ['Forge a claim first (4 turns), then press it', 'Wait for a grievance and retaliate', 'Choose a lesser goal: humiliate or vassalage', 'Militarist governments feel no unrest from it', 'It fades; gifts, trade and treaties win neighbors back'],
   claims_against_you: ['Ask nothing: claims expire', 'Hand the province back in a peace or let it go', 'Trade, alliances and gifts outweigh it', 'The claimant may renounce its claims'],
   war_of_independence: ['Everything that ends a revolt stops a breakaway before it happens', 'Make peace: the rebels accept at once and you keep claims to retake the land later', 'Retake the provinces: the war is justified and costs little stability'],
-  low_opinion: ['Gifts (up to +15 at a time)', 'Trade agreements, alliances, royal marriages and a shared trade bloc build opinion every year', 'Renounce claims on them', 'Release captives with honour', 'Your council envoys improve relations each turn', 'Every grievance fades'],
+  low_opinion: ['Gifts (up to +15 at a time)', 'Trade agreements, alliances, royal marriages and a shared trade bloc build opinion every year', 'Renounce claims on them', 'Release captives with honor', 'Your council envoys improve relations each turn', 'Every grievance fades'],
 };

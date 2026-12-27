@@ -35,7 +35,7 @@ test('each age brings its own way of war, and an age never starts with the syste
   assert.equal(systemTech('industrial', 'Trench Warfare'), 'trench_warfare');
   assert.equal(systemTech('industrial', 'Fronts & Army Groups'), 'mechanized_warfare');
   assert.equal(systemTech('industrial', 'Total War'), 'total_war');
-  assert.equal(systemTech('future', 'Space Programme'), 'orbital_mechanics');
+  assert.equal(systemTech('future', 'Space Program'), 'orbital_mechanics');
   assert.ok(TECH_BY_ID.mechanized_warfare.requires.includes('trench_warfare'), 'fronts can only follow trenches');
   assert.ok(TECH_BY_ID.total_war.requires.includes('mechanized_warfare'), 'offensives can only follow fronts');
   const industrial = eraStartConfig('industrial');
@@ -121,7 +121,7 @@ test('the player sees queued front orders at once, and changing them never piles
   assert.equal(frontEditOrder(st, w, { stance: 'hold' }).order, null, 'back to what it was: no order needed');
 });
 
-test('the older defences: earthworks need Engineering, bombardment needs Gunpowder and guns', () => {
+test('the older defenses: earthworks need Engineering, bombardment needs Gunpowder and guns', () => {
   const { st, me, enemy, border, add } = campaign('industrial', 'German Empire', 'French');
   const home = border.line[0], target = terr(home).adj.find(id => st.territories[id].owner === enemy);
   const known = st.research[me].known;

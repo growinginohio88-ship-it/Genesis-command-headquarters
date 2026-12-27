@@ -29,7 +29,7 @@ test('the Modern Age can open in 2026, and the United States has about its real 
   assert.equal(f.carriers, 11); near(f.aircraft, 2740, 0.1, 'aircraft'); near(f.tanks, 2640, 0.1, 'tanks'); near(f.submarines, 64, 0.1, 'submarines'); near(f.warships, 114, 0.1, 'warships');
   assert.deepEqual([a.icbm, a.cruise + a.tactical, a.warheads], [680, 6000, 3700]); assert.equal(st.civilizations[me].nuclear, true);
 });
-test('its budget is in proportion: income in the trillions of dollars, defence a tenth to a quarter of it', () => {
+test('its budget is in proportion: income in the trillions of dollars, defense a tenth to a quarter of it', () => {
   const y = realmYield(st, me), share = y.upkeepGold / y.gold; assert.ok(share > 0.1 && share < 0.25, String(share)); near(inDollars(st, y.gold), 5200, 0.2, 'state revenue');
 });
 test('great powers are rivals in 2026 and small states are far behind, but no opening nation is broke', () => {
@@ -63,7 +63,7 @@ test('no great power opens short of fuel, and a nation without oil can run any a
   const lands = Object.values(s.territories).filter(t => t.owner === jp), gold = realmYield(s, jp).upkeepGold, before = strategicIncome(s, jp); assert.ok(before.income.oil < before.burn.oil);
   const n = Math.ceil((before.burn.oil - before.income.oil) / 8); assert.ok(n > 3 && n <= lands.length, String(n));
   for (const t of lands.slice(0, n)) s.cities[t.id].buildings.push('synthetic_oil_refinery');
-  invalidateMods?.(jp); const after = strategicIncome(s, jp); assert.ok(after.income.oil >= after.burn.oil, 'fuelled without any oil of its own'); assert.ok(after.burn.coal > (before.burn.coal || 0) + 2 * n, 'in exchange for coal'); assert.ok(realmYield(s, jp).upkeepGold >= gold + 5 * n, 'and gold');
+  invalidateMods?.(jp); const after = strategicIncome(s, jp); assert.ok(after.income.oil >= after.burn.oil, 'fueled without any oil of its own'); assert.ok(after.burn.coal > (before.burn.coal || 0) + 2 * n, 'in exchange for coal'); assert.ok(realmYield(s, jp).upkeepGold >= gold + 5 * n, 'and gold');
   s.civilizations[jp].shortages = { coal: true }; assert.ok(strategicIncome(s, jp).income.oil < after.income.oil, 'no coal, no fuel');
 });
 test('building materials can be bought by the shipload from the Industrial Age, dearer the more is bought', () => {

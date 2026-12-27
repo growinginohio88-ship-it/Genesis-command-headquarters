@@ -17,7 +17,7 @@ const U = id => UNIT_BY_ID[id];
 test('technology overmatch: older troops lose effectiveness against later ages, never the reverse', () => {
   assert.equal(overmatchMult(U('rifle_division'), overmatchProfile({ rifle_division: 10 })), 1, 'same age fights at full strength');
   assert.equal(overmatchMult(U('main_battle_tank'), overmatchProfile({ spearmen: 50 })), 1, 'newer troops are not penalised against older ones');
-  assert.ok(overmatchMult(U('spearmen'), overmatchProfile({ main_battle_tank: 2 })) < 0.1, 'spears against modern armour');
+  assert.ok(overmatchMult(U('spearmen'), overmatchProfile({ main_battle_tank: 2 })) < 0.1, 'spears against modern armor');
   assert.ok(overmatchMult(U('pikemen'), overmatchProfile({ armored_division: 2 })) < 0.35, 'pikes against the first tanks');
   assert.ok(overmatchMult(U('knights'), overmatchProfile({ musketeers: 5 })) >= 0.8, 'one age behind is a disadvantage, not a rout');
   const mixed = overmatchMult(U('spearmen'), overmatchProfile({ spearmen: 9, main_battle_tank: 1 }));
@@ -66,7 +66,7 @@ function battle({ att, def, terrain = null, era = 'modern' }) {
   assert.fail('the battle was not decided');
 }
 
-test('equal spending: tanks beat spearmen, and spears and pikes cannot break armour, even in the mountains', () => {
+test('equal spending: tanks beat spearmen, and spears and pikes cannot break armor, even in the mountains', () => {
   // 2 main battle tanks cost about as much as 28 spearmen; 9 armoured divisions about as much as 45 pikemen.
   assert.equal(battle({ att: { main_battle_tank: 6 }, def: { spearmen: 84 }, terrain: 'mountains' }).attackerWins, true);
   assert.equal(battle({ att: { spearmen: 84 }, def: { armored_division: 9 }, terrain: 'plains' }).attackerWins, false);

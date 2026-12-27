@@ -134,7 +134,7 @@ const WORLD_ERAS = Object.freeze({
     R('nat_bronze_035', 475, '475|503', 1, { pop: 0.4 }),
     M('Arzawa', 1515, '1515|1518|1519', 2), M('Wilusa (Troy)', 1514, '1514', 1), M('Alashiya', 62, '62', 1),
     M('Qatna', 1527, '1527', 1), M('Dilmun', 1394, '1394|1395', 1), M('Magan', 395, '395', 1), M('Punt', 663, '663', 1),
-    M('Oxus Civilisation', 907, '907|905', 2), M('Shu (Sanxingdui)', 191, '191', 2), M('Gojoseon', 335, '335', 1),
+    M('Oxus Civilization', 907, '907|905', 2), M('Shu (Sanxingdui)', 191, '191', 2), M('Gojoseon', 335, '335', 1),
     M('Nuragic Sardinia', 1458, '1458', 1), M('El Argar', 1244, '1244|1245', 1), M('Wessex Chiefdoms', 1477, '1477', 1),
     M('Thracians', 585, '585|583', 1), M('Terramare', 1453, '1453', 1), M('Srubnaya Clans', 461, '461|463|432', 1),
     M('Poverty Point', 1073, '1073', 1), M('Otomani', 637, '637', 1), M('Colchis', 415, '415', 1),

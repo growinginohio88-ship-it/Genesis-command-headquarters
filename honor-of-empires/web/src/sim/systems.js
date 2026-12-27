@@ -471,7 +471,7 @@ function battleAirDefence(s, tid, civId, enemyId) {
 function reportShotDown(s, gunsOf, civId, tid, lost) {
   if (!lost || !(s.civilizations[civId]?.isPlayer || s.civilizations[gunsOf]?.isPlayer)) return;
   const g = s.civilizations[gunsOf], c = s.civilizations[civId];
-  news(s)({ kind: 'air', text: `${placeName(s, tid)}: ${g?.isPlayer ? 'your' : (g?.displayName || gunsOf) + '’s'} anti-aircraft defences shoot down ${lost} ${c?.isPlayer ? 'of your' : (c?.displayName || civId)} aircraft.`, civIds: [gunsOf, civId], territoryId: tid, importance: 2 });
+  news(s)({ kind: 'air', text: `${placeName(s, tid)}: ${g?.isPlayer ? 'your' : (g?.displayName || gunsOf) + '’s'} anti-aircraft defenses shoot down ${lost} ${c?.isPlayer ? 'of your' : (c?.displayName || civId)} aircraft.`, civIds: [gunsOf, civId], territoryId: tid, importance: 2 });
 }
 /** What radar at a base is worth in a fighter battle against another base (AIR_DUEL). */
 export const radarEdge = base => 1 + ((base?.radar || 1) - 1) * AIR_DUEL.radarShare;
@@ -834,7 +834,7 @@ function suspendUnpaidProgrammes(s) {
     const civ = s.civilizations[id]; if (!civ.programmes) continue;
     const ry = realmYield(s, id); if ((s.resources[id].gold || 0) + (ry.gold - ry.upkeepGold) * pace(s, id) >= 0) continue;
     delete civ.programmes;
-    if (civ.isPlayer) news(s)({ kind: 'economy', text: 'The treasury can no longer carry its spending programmes: all of them are closed.', civIds: [id], importance: 3 });
+    if (civ.isPlayer) news(s)({ kind: 'economy', text: 'The treasury can no longer carry its spending programs: all of them are closed.', civIds: [id], importance: 3 });
   }
 }
 function economyAndUpkeep(s) {
@@ -1509,7 +1509,7 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
   const defGeneral = def[0] ? gpOf(s, def[0])?.name || null : null;
   const report = recordBattleReport(s, {
     territoryId: engagement.territoryId, placeName: name, naval: engagement.naval, siege: false,
-    attackerId: aCiv, defenderId: dCiv, attackerWins, attStats, defStats, ratio,
+    attackerId: aCiv, defenderId: dCiv, attackerWins, attStats, defStats, ratio, odds: engagement.openingOdds ?? null,
     attGeneral, defGeneral, tacticText: engagement.tacticText || "",
     encircled: attackerWins ? defEnc : attEnc,
     durationTurns: Math.max(1, engagement.rounds || 1),
@@ -1612,6 +1612,8 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au, vsCivId: aCiv, opposingArmies: att, defending: true, phase, breach: naval ? 0 : breachOf(s, att) }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (!naval && def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * sky.defender * orbit.defender * (naval ? navalCompositionModifier(du, au, UNIT_BY_ID) : 1) * dDomain * combatReadinessMultiplier(s, def);
   const attackerAhead = aS >= dS;
   const ratio = attackerAhead ? dS / Math.max(1, aS) : aS / Math.max(1, dS);
+  // The odds before the first blow, taken again when fresh forces join: they decide what a victory is worth.
+  if (engagement.oddsMen !== engagement.deployedAttacker + engagement.deployedDefender) { engagement.oddsMen = engagement.deployedAttacker + engagement.deployedDefender; engagement.openingOdds = Number((aS / Math.max(1, dS)).toFixed(3)); }
   // Per-turn losses are intentionally smaller than the old one-turn battle resolver; each phase scales them.
   const winLoss = (0.025 + 0.05 * ratio) * intensity, loseLoss = (0.08 + 0.09 * (1 - ratio)) * intensity;
   const aSup = supportOf(au), dSup = supportOf(du);
@@ -1939,13 +1941,15 @@ function stormForces(s, t, city, besiegers, standing) {
   return { levy, aS, gS, need: (city.walls || 0) > 0 && !overrun ? (standing ? 1 : 0.9) : 1.1 };
 }
 const STORM_ROLL = [0.85, 1.15], STORM_LOSS = { won: { walls: 0.22, open: 0.14 }, lost: { walls: 0.35, open: 0.25 } };
+/** What a storm costs the attackers: the share for an even fight, less against a handful of defenders and more against odds. */
+export const stormLoss = (won, on, odds) => clamp(STORM_LOSS[won ? 'won' : 'lost'][on] * clamp(0.3 + 0.8 / Math.max(0.2, odds), 0.35, 1.4), 0.03, 0.6);
 /** The chance that a storm takes the city this turn, and the share of the besiegers it costs either way. */
 export function stormOutlook(s, tid) {
   const t = s.territories?.[tid], city = s.cities?.[tid], by = city?.siege?.by;
   const besiegers = by ? Object.values(s.armies || {}).filter(a => a.owner === by && a.territoryId === tid && !isFleet(a) && !isAirGroup(a)) : [];
   if (!besiegers.length) return null;
   const standing = (city.walls || 0) > 0 && (city.wallHp ?? 100) > 0 && !wallsOverrun(city, merge(besiegers)), { aS, gS, need } = stormForces(s, t, city, besiegers, standing), on = standing ? 'walls' : 'open';
-  return { chance: clamp((STORM_ROLL[1] - gS * need / Math.max(0.01, aS)) / (STORM_ROLL[1] - STORM_ROLL[0]), 0, 1), standing, winLoss: STORM_LOSS.won[on], failLoss: STORM_LOSS.lost[on] };
+  return { chance: clamp((STORM_ROLL[1] - gS * need / Math.max(0.01, aS)) / (STORM_ROLL[1] - STORM_ROLL[0]), 0, 1), standing, winLoss: stormLoss(true, on, aS / Math.max(0.01, gS * need)), failLoss: stormLoss(false, on, aS / Math.max(0.01, gS * need)) };
 }
 /**
  * Taking a city.
@@ -1988,23 +1992,23 @@ export function siegeTurn(s, t, city, besiegers, r) {
     const aRoll = aS * r.range(...STORM_ROLL), dRoll = gS * need;
     const siegeDuration = { durationTurns: city.siege.turns, durationYears: Math.max(0, (city.siege.turns - 1) * yearsPerTurn(s.calendar?.eraId || 'ancient')) };
     if (aRoll > dRoll) {
-      const aLoss = STORM_LOSS.won[standing ? 'walls' : 'open'];
+      const aLoss = stormLoss(true, standing ? 'walls' : 'open', aS / Math.max(0.01, gS * need));
       for (const a of besiegers) { applyArmyCasualties(a, aLoss); applyCombatOutcome(s, a, { casualtyShare: aLoss, won: true }); }
       const attRem = countArmiesMen(besiegers);
       const attStats = breakdownCasualties({ deployed: attDep, remaining: attRem, isWinner: true, medSavePct: supportOf(au).casualtyPct, decisive: true });
       const defStats = breakdownCasualties({ deployed: defDep, remaining: 0, isWinner: false, encircled: true, decisive: true });
-      recordBattleReport(s, { territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: true, attStats, defStats, ratio: dRoll / Math.max(1, aRoll), attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: walled ? 'Breach Assault' : 'City Storming', encircled: true, ...siegeDuration });
+      recordBattleReport(s, { territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: true, attStats, defStats, ratio: dRoll / Math.max(1, aRoll), odds: aS / Math.max(0.01, gS * need), attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: walled ? 'Breach Assault' : 'City Storming', encircled: true, ...siegeDuration });
       casualtiesToPopulation(s, att, attStats.killed);
       casualtiesToPopulation(s, t.owner, defStats.killed);
       city.garrison = {}; capture(s, t, att, besiegers[0].order.fate, r); return;
     }
-    const loss = STORM_LOSS.lost[standing ? 'walls' : 'open'];
+    const loss = stormLoss(false, standing ? 'walls' : 'open', aS / Math.max(0.01, gS * need));
     for (const a of besiegers) { applyArmyCasualties(a, loss); applyCombatOutcome(s, a, { casualtyShare: loss, won: false }); if (a.order) a.order.assault = false; }
     casualties(city.garrison, 0.15);
     const attRem = countArmiesMen(besiegers), defRem = countUnitsMen(city.garrison) + Math.round(countUnitsMen(levy) * 0.85);
     const attStats = breakdownCasualties({ deployed: attDep, remaining: attRem, isWinner: false, medSavePct: supportOf(au).casualtyPct });
     const defStats = breakdownCasualties({ deployed: defDep, remaining: defRem, isWinner: true });
-    recordBattleReport(s, { territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: false, attStats, defStats, ratio: aRoll / Math.max(1, dRoll), attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: 'Repelled Assault', ...siegeDuration });
+    recordBattleReport(s, { territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: false, attStats, defStats, ratio: aRoll / Math.max(1, dRoll), odds: aS / Math.max(0.01, gS * need), attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: 'Repelled Assault', ...siegeDuration });
     casualtiesToPopulation(s, att, attStats.killed);
     casualtiesToPopulation(s, t.owner, defStats.killed);
     say({ kind: 'siege', text: `${walled ? 'The storming of' : 'The assault on'} ${city.name} is thrown back.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 2 : 0 });
@@ -2247,7 +2251,7 @@ export function declareWar(s, aggressorId, targetId, say = news(s), goal = null)
   // Defence Pacts: every member stands by an attacked member; the World Assembly condemns aggression
   for (const g of Object.values(s.organisations || {})) {
     if (!g.members.includes(them.id) || g.members.includes(me.id)) continue;
-    if (g.kind === 'defence') for (const m of g.members) { if (m === them.id || m === me.id) continue; const r3 = relation(s, m, me.id); if (r3.status !== 'war') { r3.status = 'war'; r3.trade = false; r3.intelligenceSharing = false; r3.since = s.turn; r3.warScore = {}; joinWarGoal(s, r3, me.id); say({ kind: 'diplomacy', text: `${s.civilizations[m].displayName} honour the ${g.name} and go to war with ${me.displayName}.`, civIds: [m, me.id], importance: (me.isPlayer || s.civilizations[m].isPlayer) ? 3 : 1, public: true }); } }
+    if (g.kind === 'defence') for (const m of g.members) { if (m === them.id || m === me.id) continue; const r3 = relation(s, m, me.id); if (r3.status !== 'war') { r3.status = 'war'; r3.trade = false; r3.intelligenceSharing = false; r3.since = s.turn; r3.warScore = {}; joinWarGoal(s, r3, me.id); say({ kind: 'diplomacy', text: `${s.civilizations[m].displayName} honor the ${g.name} and go to war with ${me.displayName}.`, civIds: [m, me.id], importance: (me.isPlayer || s.civilizations[m].isPlayer) ? 3 : 1, public: true }); } }
     if (g.kind === 'world') { s.resources[me.id].influence = Math.max(0, s.resources[me.id].influence - 30); for (const m of g.members) addOpinion(s, m, me.id, 'condemned', -10); say({ kind: 'diplomacy', text: `The ${g.name} condemns ${me.displayName}'s attack on ${them.displayName}.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : 1, public: true }); }
   }
   // vassals follow their overlord into war

@@ -72,7 +72,7 @@ export const GOVERNMENT_COUNCILS = {
     titles: { steward: 'Chief Magistrate', war: 'Captain of the City', treasury: 'Treasurer of the Commune', science: 'Master of the Schools', infrastructure: 'Overseer of Walls', diplomacy: 'Ambassador', logistics: 'Master of the Granaries', space: 'City Astronomer' },
     functionBonus: { treasury: { tradePct: 6 }, diplomacy: { tradePct: 4 } },
     seats: [
-      { id: 'harbor_master', title: 'Harbour Master', area: 'Port, shipping and customs', unlockEra: 'bronze', preferredTraits: ['admiral', 'merchant'], effects: { tradePct: 12, navalPct: 8 }, text: 'Runs the port: +12% trade, +8% naval strength.' },
+      { id: 'harbor_master', title: 'Harbor Master', area: 'Port, shipping and customs', unlockEra: 'bronze', preferredTraits: ['admiral', 'merchant'], effects: { tradePct: 12, navalPct: 8 }, text: 'Runs the port: +12% trade, +8% naval strength.' },
       { id: 'guild_warden', title: 'Warden of the Guilds', area: 'Crafts, markets and standards', unlockEra: 'bronze', preferredTraits: ['industrialist', 'merchant', 'builder'], effects: { goldPct: 8, buildSpeed: 8 }, text: 'Keeps guild standards: +8% gold, +8% build speed.' },
     ],
   },
@@ -124,7 +124,7 @@ export const GOVERNMENT_COUNCILS = {
   },
   constitutional_monarchy: {
     name: 'His Majesty\'s Government',
-    titles: { steward: 'Prime Minister', war: T('Secretary at War', 'Secretary at War', 'Secretary of State for War', 'Defence Secretary'), treasury: 'Chancellor of the Exchequer', science: 'President of the Royal Society', infrastructure: 'First Commissioner of Works', diplomacy: 'Foreign Secretary', logistics: 'Master-General of the Ordnance', space: 'Astronomer Royal' },
+    titles: { steward: 'Prime Minister', war: T('Secretary at War', 'Secretary at War', 'Secretary of State for War', 'Defense Secretary'), treasury: 'Chancellor of the Exchequer', science: 'President of the Royal Society', infrastructure: 'First Commissioner of Works', diplomacy: 'Foreign Secretary', logistics: 'Master-General of the Ordnance', space: 'Astronomer Royal' },
     functionBonus: { treasury: { goldPct: 5 }, science: { researchPct: 5 } },
     seats: [
       { id: 'speaker', title: 'Speaker of Parliament', area: 'Order in Parliament and passing laws', unlockEra: 'renaissance', preferredTraits: ['diplomat', 'philosopher', 'administrator'], effects: { stability: 4, lawSlots: 1 }, text: 'Steers bills through Parliament: +4 stability and room for one more law.' },
@@ -133,7 +133,7 @@ export const GOVERNMENT_COUNCILS = {
   },
   democratic_republic: {
     name: 'Cabinet',
-    titles: { steward: T('Prime Minister', 'Prime Minister', 'Prime Minister', 'First Minister'), war: 'Minister of Defence', treasury: 'Finance Minister', science: 'Science Minister', infrastructure: 'Minister of Infrastructure', diplomacy: 'Foreign Minister', logistics: 'Minister of Supply', space: 'Space Agency Administrator' },
+    titles: { steward: T('Prime Minister', 'Prime Minister', 'Prime Minister', 'First Minister'), war: 'Minister of Defense', treasury: 'Finance Minister', science: 'Science Minister', infrastructure: 'Minister of Infrastructure', diplomacy: 'Foreign Minister', logistics: 'Minister of Supply', space: 'Space Agency Administrator' },
     functionBonus: { science: { researchPct: 5 }, treasury: { tradePct: 5 } },
     seats: [
       { id: 'chief_justice', title: 'Chief Justice', area: 'The courts and the constitution', unlockEra: 'industrial', preferredTraits: ['philosopher', 'administrator', 'unifier'], effects: { stability: 6, integration: 1.5 }, text: 'An independent judiciary: +6 stability, minorities integrate faster.' },
@@ -143,7 +143,7 @@ export const GOVERNMENT_COUNCILS = {
   },
   vanguard_state: {
     name: 'Politburo',
-    titles: { steward: 'General Secretary', war: "People's Commissar for Defence", treasury: 'Chairman of State Planning', science: 'President of the Academy', infrastructure: 'Commissar of Heavy Industry', diplomacy: 'Commissar for Foreign Affairs', logistics: 'Commissar of Supply', space: 'Chief Designer' },
+    titles: { steward: 'General Secretary', war: "People's Commissar for Defense", treasury: 'Chairman of State Planning', science: 'President of the Academy', infrastructure: 'Commissar of Heavy Industry', diplomacy: 'Commissar for Foreign Affairs', logistics: 'Commissar of Supply', space: 'Chief Designer' },
     functionBonus: { infrastructure: { buildSpeed: 8 }, war: { manpowerPct: 6 } },
     seats: [
       { id: 'commissar', title: 'Chief Political Commissar', area: 'Party discipline in the army', unlockEra: 'industrial', preferredTraits: ['zealot', 'spymaster'], effects: { stability: 6, warExhaustionPct: -10 }, text: 'Party discipline: +6 stability, war exhaustion builds slower.' },
@@ -156,7 +156,7 @@ export const GOVERNMENT_COUNCILS = {
     functionBonus: { war: { attackPct: 5 }, logistics: { manpowerPct: 6 } },
     seats: [
       { id: 'military_police', title: 'Provost Marshal', area: 'Martial law', unlockEra: 'medieval', preferredTraits: ['defender', 'spymaster'], effects: { stability: 7 }, text: 'Enforces martial law: +7 stability.' },
-      { id: 'general_staff', title: 'Chief of the General Staff', area: 'War planning', unlockEra: 'industrial', preferredTraits: ['tactician', 'conqueror'], effects: { attackPct: 6, defensePct: 6 }, text: 'Plans every campaign: +6% attack and defence.' },
+      { id: 'general_staff', title: 'Chief of the General Staff', area: 'War planning', unlockEra: 'industrial', preferredTraits: ['tactician', 'conqueror'], effects: { attackPct: 6, defensePct: 6 }, text: 'Plans every campaign: +6% attack and defense.' },
     ],
   },
   corporate_directorate: {
@@ -174,12 +174,12 @@ export const GOVERNMENT_COUNCILS = {
     functionBonus: { space: { spacePct: 10 }, steward: { integration: 1 } },
     seats: [
       { id: 'planetary_governor', title: 'Planetary Governor-General', area: 'Colonies and distant provinces', unlockEra: 'future', preferredTraits: ['administrator', 'unifier'], effects: { adminCapacity: 8, colonialPct: 10 }, text: 'Governs the colonies: the Hegemony can hold far more land, +10% colonial goods.' },
-      { id: 'orbital_marshal', title: 'Orbital Marshal', area: 'Orbital defence', unlockEra: 'future', preferredTraits: ['defender', 'admiral'], effects: { defensePct: 8, spacePct: 10 }, text: 'Guards the orbitals: +8% defence, +10% space programmes.' },
+      { id: 'orbital_marshal', title: 'Orbital Marshal', area: 'Orbital defense', unlockEra: 'future', preferredTraits: ['defender', 'admiral'], effects: { defensePct: 8, spacePct: 10 }, text: 'Guards the orbitals: +8% defense, +10% space programs.' },
     ],
   },
   synth_collective: {
     name: 'Consensus Nexus',
-    titles: { steward: 'Prime Node', war: 'Defence Node', treasury: 'Resource Node', science: 'Discovery Node', infrastructure: 'Fabrication Node', diplomacy: 'Liaison Node', logistics: 'Distribution Node', space: 'Expansion Node' },
+    titles: { steward: 'Prime Node', war: 'Defense Node', treasury: 'Resource Node', science: 'Discovery Node', infrastructure: 'Fabrication Node', diplomacy: 'Liaison Node', logistics: 'Distribution Node', space: 'Expansion Node' },
     functionBonus: { science: { researchPct: 6 }, steward: { stability: 2 } },
     seats: [
       { id: 'ethics_node', title: 'Ethics Arbiter', area: 'Human consent and limits on the machines', unlockEra: 'future', preferredTraits: ['philosopher', 'cleric', 'diplomat'], effects: { stability: 6 }, text: 'Keeps the consensus humane: +6 stability.' },

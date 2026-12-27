@@ -30,7 +30,7 @@ export const GALACTIC_DOCTRINES = {
     effects: { defensePct: 10, influence: 0.5 },
     unitMatch: (u) => u.air || u.elite || /starfighter|commando|odst|stealth|scout/.test(u.id),
     unitBonusPct: 25,
-    text: 'Starfighters & Strike Commandos: +25% Starfighters, Stealth Wings & SpecOps, +10% defence.',
+    text: 'Starfighters & Strike Commandos: +25% Starfighters, Stealth Wings & SpecOps, +10% defense.',
   },
   grand_republic: {
     id: 'grand_republic',
@@ -40,7 +40,7 @@ export const GALACTIC_DOCTRINES = {
     effects: { buildSpeed: 20, manpowerPct: 15 },
     unitMatch: (u) => /powered_armour|exo|grav|hover_tank|mech|plasma_infantry/.test(u.id),
     unitBonusPct: 18,
-    text: 'Combined-Arms Exo-Corps: +18% Powered Armour & Hover Armour, +20% build speed, −25% Orbital Drop cost.',
+    text: 'Combined-Arms Exo-Corps: +18% Powered Armor & Hover Armor, +20% build speed, −25% Orbital Drop cost.',
   },
 };
 
@@ -52,7 +52,7 @@ export const GALACTIC_OPS = [
     cost: { gold: 180, influence: 12 },
     needsOrbit: false,
     blockedByShield: true,
-    text: 'Drop-pod an elite Orbital Trooper & Powered Armour strike force straight behind enemy lines.',
+    text: 'Drop-pod an elite Orbital Trooper & Powered Armor strike force straight behind enemy lines.',
   },
   {
     id: 'turbolaser_barrage',
@@ -70,7 +70,7 @@ export const GALACTIC_OPS = [
     cost: { gold: 150, influence: 12 },
     needsOrbit: false,
     blockedByShield: false,
-    text: 'Disables the target city’s Planetary Shield for 3 turns and ion-stuns enemy armour & walkers (−25% combat).',
+    text: 'Disables the target city’s Planetary Shield for 3 turns and ion-stuns enemy armor & walkers (−25% combat).',
   },
   {
     id: 'orbital_blockade',

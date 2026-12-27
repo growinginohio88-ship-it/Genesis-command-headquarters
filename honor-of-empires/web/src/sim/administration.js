@@ -485,7 +485,7 @@ export function aiAdminDecisionValue(state, civId, d) {
 
 /* ---------- Ways to counter (for the panel) ---------- */
 export const COUNTERS = {
-  admin: ['Research better administration, such as Writing, Civil Service, Bureaucracy or Telegraph', 'Pass laws such as Provincial Administration or Regional Capitals', 'Choose a more centralised government', 'Appoint governors and clergy', 'Grow cities to level 3', 'Build roads and railways', 'Release distant land as vassals or colonies'],
+  admin: ['Research better administration, such as Writing, Civil Service, Bureaucracy or Telegraph', 'Pass laws such as Provincial Administration or Regional Capitals', 'Choose a more centralized government', 'Appoint governors and clergy', 'Grow cities to level 3', 'Build roads and railways', 'Release distant land as vassals or colonies'],
   tax: ['Lower the tax rate', 'Research Tax Surveys, Accounting, Banking Houses or Economics', 'Enact Progressive Taxation', 'Appoint a Treasurer to the council'],
   unrest: ['Raise stability by any means', 'Proclaim Martial Law (halves the loss)'],
   rebels: ['Station troops or a garrison in the province', 'Appoint a governor there', 'Proclaim a General Amnesty', 'Proclaim Martial Law', 'Grant Regional Autonomy', 'Raise stability to 40 (every revolt ends)'],

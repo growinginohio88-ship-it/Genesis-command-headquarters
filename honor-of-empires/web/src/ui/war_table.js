@@ -35,15 +35,15 @@ export const WAR_AGES = {
   ancient: ['War Band', 'Numbers decide. Bring more spears than they have.'], bronze: ['The Host', 'Chariots and bronze. Choose how the line fights.'],
   iron: ['The Legions', 'Discipline beats numbers. Formations matter now.'], medieval: ['Banners and Sieges', 'Castles hold the land. Starve them out or break the walls.'],
   renaissance: ['Pike, Shot and Cannon', 'Guns speak first. Soften them, then advance.'], industrial: ['The General Staff', 'Railways, trenches and long guns. Attack costs dearly.'],
-  modern: ['Theatre Command', 'Fronts, air power, missiles and drones, all at once.'], future: ['Joint Orbital Command', 'The war is won above the clouds.'],
+  modern: ['Theater Command', 'Fronts, air power, missiles and drones, all at once.'], future: ['Joint Orbital Command', 'The war is won above the clouds.'],
 };
 const memory = ui => ui.warTable ??= { plan: 'guard', sea: 'blockade', share: 100, aim: 'armies', drones: 3, missiles: 1, front: 'hold' };
 
 /** What each order looks like: a tile with its emblem, never a line in a list. */
 const TILE = { march: 'attack', raid: 'raid', guard: 'defend', home: 'castle', blockade: 'blockade', hunt: 'swords', hold: 'hold', fallback: 'withdraw', advance: 'front', spearhead: 'spear', superiority: 'superiority', cas: 'cas', bombing: 'bombing', ahead: 'target', armies: 'helmet', cities: 'castle', works: 'hammer' };
-const SHORT = { march: 'March', raid: 'Raid', guard: 'Guard', blockade: 'Blockade', hunt: 'Hunt', superiority: 'Win the sky', cas: 'Support', bombing: 'Bomb', ahead: 'Ahead', armies: 'Armies', cities: 'Cities', works: 'Defences' };
+const SHORT = { march: 'March', raid: 'Raid', guard: 'Guard', blockade: 'Blockade', hunt: 'Hunt', superiority: 'Win the sky', cas: 'Support', bombing: 'Bomb', ahead: 'Ahead', armies: 'Armies', cities: 'Cities', works: 'Defenses' };
 const select = (key, label, options, value, extra = '') => {
-  if (['plan', 'sea', 'front', 'air', 'aim'].includes(key) && options.every(([id]) => TILE[id])) return `<div class="cp-tiles" role="group" aria-label="${esc(label)}" data-n="${options.length}">${options.map(([id, name, off]) => `<button data-a="war-pick" data-wt="${key}" data-v="${esc(id)}" aria-pressed="${id === value}" ${off ? 'disabled' : ''} title="${esc(name)}">${mark(TILE[id], globalThis.__ui?.player?.()?.eraId || 'iron')}<span>${esc(id === 'home' && key === 'sea' ? 'Harbour' : SHORT[id] || (id === 'home' ? 'Home' : name))}</span></button>`).join('')}</div>`;
+  if (['plan', 'sea', 'front', 'air', 'aim'].includes(key) && options.every(([id]) => TILE[id])) return `<div class="cp-tiles" role="group" aria-label="${esc(label)}" data-n="${options.length}">${options.map(([id, name, off]) => `<button data-a="war-pick" data-wt="${key}" data-v="${esc(id)}" aria-pressed="${id === value}" ${off ? 'disabled' : ''} title="${esc(name)}">${mark(TILE[id], globalThis.__ui?.player?.()?.eraId || 'iron')}<span>${esc(id === 'home' && key === 'sea' ? 'Harbor' : SHORT[id] || (id === 'home' ? 'Home' : name))}</span></button>`).join('')}</div>`;
   return `<label class="wt-f"><span>${esc(label)}</span><select data-wt="${key}" ${extra}>${options.map(([id, name, off]) => `<option value="${esc(id)}" ${id === value ? 'selected' : ''} ${off ? 'disabled' : ''}>${esc(name)}</option>`).join('')}</select></label>`;
 };
 const slider = (key, label, show, min, max, step, value) => `<label class="wt-f"><span>${esc(label)} <output>${esc(show)}</output></span><input type="range" data-wt="${key}" min="${min}" max="${max}" step="${step}" value="${value}"></label>`;
@@ -55,10 +55,10 @@ export const CARD_HELP = {
   siege: ['Every city you have surrounded.', { steps: ['Break the walls or starve the city.', 'Storm it once the walls are open.'], tip: 'Tap the name of a city to lead that siege yourself.' }],
   works: ['Trenches, bunkers and guns along your border with this nation.', { steps: ['Choose what to build.', 'Press BUILD to place it along the whole border.'], tip: 'For a single place, tap that land on the map.' }],
   guns: ['Cannon fire from your armies into nearby enemy land.', { steps: ['Choose what to aim at in the list above.', 'Fire once each turn, best just before an attack.'], tip: 'The first cannon reach only the land next door. Later guns shoot further.' }],
-  sea: ['Orders for all your warships.', { steps: ['Close their harbours, hunt their ships or sail home.', 'Shell the coast when your ships are close enough.'], tip: 'Ships that carry soldiers stay out of these orders.' }],
+  sea: ['Orders for all your warships.', { steps: ['Close their harbors, hunt their ships or sail home.', 'Shell the coast when your ships are close enough.'], tip: 'Ships that carry soldiers stay out of these orders.' }],
   air: ['What your aircraft do each turn, and bombing now.', { steps: ['Choose the task they fly every turn.', 'Press STRIKE to bomb what is within reach.'], tip: 'Enemy fighters and anti-aircraft guns shoot some of them down.' }],
   drones: ['Cheap machines your armies and fleets send out. They cost no lives.', { steps: ['Choose a type and how many to send.', 'Press SEND, then let your guns fire at the same place.'], tip: 'Your guns hit land that drones have reached 20% harder.' }],
-  missiles: ['Expensive weapons that strike far away.', { steps: ['Build a missile site.', 'Fill your store in peace.', 'Choose a type and launch.'], tip: 'Better types reach further, up to the ICBM. Enemy missile defences can shoot them down.' }],
+  missiles: ['Expensive weapons that strike far away.', { steps: ['Build a missile site.', 'Fill your store in peace.', 'Choose a type and launch.'], tip: 'Better types reach further, up to the ICBM. Enemy missile defenses can shoot them down.' }],
   orbit: ['Strikes from space on the enemy.', { steps: ['Choose a doctrine for the war in space.', 'Choose a strike and press STRIKE.'], tip: 'The more ships and stations you have in orbit, the more you can do.' }],
 };
 const card = (id, art, title, count, body, foot, acts) => `<section class="wt-card" data-arm="${id}"><header>${art}<b>${esc(title)}</b>${optionHelp(title, ...CARD_HELP[id])}<span>${esc(count)}</span></header>${body ? `<div class="wt-body">${body}</div>` : ''}<footer><p>${esc(foot)}</p><div>${acts}</div></footer></section>`;
@@ -100,7 +100,7 @@ function siegeCard(ui, x) {
 }
 function worksCard(ui, x) {
   const { st, pid, m, foe } = x, list = FRONT_WORKS.filter(id => knows(st, pid, FIELD_WORK_BY_ID[id].requires)), id = list.includes(m.work) ? m.work : list[0], line = foe ? sharedBorder(st, pid, foe).line : [], q = quoteFrontWorks(st, pid, line, id);
-  return card('works', arm('works', x), 'Border defences', some(line.length, 'territory', 'territories'), select('work', 'Build', list.map(w => [w, fieldWorkTier(st, pid, w)?.name || FIELD_WORK_BY_ID[w].name]), id), q.ok ? `${q.maxLevel > 1 ? `Level ${q.level + 1} of ${q.maxLevel} on` : 'On'} ${some(q.tids.length, 'territory', 'territories')}: ${priceText(q.cost)}` : q.reason, button('works', 'BUILD', q.ok, q.reason));
+  return card('works', arm('works', x), 'Border defenses', some(line.length, 'territory', 'territories'), select('work', 'Build', list.map(w => [w, fieldWorkTier(st, pid, w)?.name || FIELD_WORK_BY_ID[w].name]), id), q.ok ? `${q.maxLevel > 1 ? `Level ${q.level + 1} of ${q.maxLevel} on` : 'On'} ${some(q.tids.length, 'territory', 'territories')}: ${priceText(q.cost)}` : q.reason, button('works', 'BUILD', q.ok, q.reason));
 }
 function fireCard(ui, x, kind) {
   const { st, pid, m, foe, pending } = x, o = { foe, aim: m.aim };
@@ -128,7 +128,7 @@ function orbitCard(ui, x) {
 
 /** How the word to march is given in each age. */
 const WORD = { ancient: 'SOUND THE HORN', bronze: 'SEND THE HOST', iron: 'LEGIONS, MARCH', medieval: 'RAISE THE BANNERS', renaissance: 'BEAT THE DRUMS', industrial: 'WIRE THE ORDERS', modern: 'EXECUTE', future: 'COMMIT FORCES' };
-const ARM_NAME = { front: 'Front', land: 'Armies', siege: 'Sieges', guns: 'Guns', sea: 'Fleet', air: 'Air', drones: 'Drones', missiles: 'Missiles', orbit: 'Orbit', works: 'Defences', staff: 'Staff' };
+const ARM_NAME = { front: 'Front', land: 'Armies', siege: 'Sieges', guns: 'Guns', sea: 'Fleet', air: 'Air', drones: 'Drones', missiles: 'Missiles', orbit: 'Orbit', works: 'Defenses', staff: 'Staff' };
 const ARM_ART = { front: x => mark('front', x.era), land: x => mark('attack', x.era), siege: x => arm('siege', x), guns: x => arm('guns', x), sea: x => arm('navy', x), air: x => arm('air', x), drones: x => arm('drones', x), missiles: x => arm('missiles', x), orbit: x => arm('orbit', x), works: x => arm('works', x), staff: x => mark('medal', x.era) };
 function armsHere(x) { const a = x.arms; return [(a.trenchLine || a.fronts) && x.foe && 'front', 'land', a.siege && 'siege', a.guns && 'guns', a.sea && 'sea', a.air && 'air', a.drones && 'drones', a.missiles && 'missiles', a.orbit && 'orbit', a.works && x.foe && 'works', 'staff'].filter(Boolean); }
 function staffCard(ui, x) {
@@ -159,7 +159,7 @@ export function warTableHtml(ui) {
       <div class="cp-title"><b>${esc(title)}</b><i style="--us:${Math.round(f.us.men / total * 100)}%" aria-hidden="true"></i><small>${esc(line)}</small></div>
       <div class="cp-side them">${them ? `<div><b>${f.them.men ? big(f.them.men) : '?'}</b><span>${f.them.armies ? some(f.them.armies, 'army', 'armies') + ' seen' : 'none seen'}</span></div>${flagSvg(them, 'sm')}` : '<div><b>—</b><span>no rival</span></div>'}</div></header>
     <nav class="cp-arms" aria-label="Arms">${list.map(id => `<button data-a="war-arm" data-arm-pick="${id}" aria-pressed="${id === now}">${ARM_ART[id](x)}<span>${ARM_NAME[id]}</span></button>`).join('')}</nav>
-    <div class="cp-room"><canvas data-command-room aria-label="The theatre of war"></canvas>
+    <div class="cp-room"><canvas data-command-room aria-label="The theater of war"></canvas>
       ${foes.length ? `<label class="cp-foe"><span>${war ? 'WAR' : 'PEACE'}</span><select data-wt="foe" aria-label="Which nation">${foes.map(c => `<option value="${esc(c.id)}" ${c.id === foe ? 'selected' : ''}>${esc(st.civilizations[c.id].displayName)}${c.war ? ' · at war' : ''}</option>`).join('')}</select></label>` : ''}
       ${!war ? (foe && warOpen(ui, foe) === true ? warButton(foe) : warButton('', 'CHOOSE A WAR')) : ''}
       ${arms.guns && war ? button('fire-all', arms.air ? 'ALL ARMS: FIRE' : 'ALL GUNS: FIRE', true, '', 'danger cp-all') : ''}</div>

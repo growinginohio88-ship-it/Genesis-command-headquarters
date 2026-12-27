@@ -44,9 +44,9 @@ export const TOWN_FOCI = {
   military: { name: 'Military', icon: '⚔', text: 'A garrison town: recruits, drill grounds and forts.',
     perLevel: { manpowerPct: 5, recruitSpeed: 8 }, needs: { food: 0.2, gold: 0.06 },
     bonus: { 2: { name: 'Fort', effects: { unitStrength: 5 } }, 3: { name: 'Military academy', effects: { unitStrength: 5, startRank: 1 } } } },
-  naval: { name: 'Port', icon: '⚓', text: 'Fishing fleets, shipwrights and harbour trade. Coastal land only.', coastal: true,
+  naval: { name: 'Port', icon: '⚓', text: 'Fishing fleets, shipwrights and harbor trade. Coastal land only.', coastal: true,
     perLevel: { foodPct: 3, gold: 0.1 }, needs: { wood: 0.08 },
-    bonus: { 2: { name: 'Shipyard', effects: { recruitSpeed: 10 } }, 3: { name: 'Harbour trade', effects: { tradeRoutes: 1, goldPct: 4 } } } },
+    bonus: { 2: { name: 'Shipyard', effects: { recruitSpeed: 10 } }, 3: { name: 'Harbor trade', effects: { tradeRoutes: 1, goldPct: 4 } } } },
 };
 export const TOWN_FOCUS_IDS = Object.keys(TOWN_FOCI);
 

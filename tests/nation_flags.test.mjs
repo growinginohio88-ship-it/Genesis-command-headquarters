@@ -30,7 +30,7 @@ test('realms without a recorded flag get a banner of their culture, always the s
     assert.ok(/<image|<path|<polygon|<circle/.test(cloth(a)), r.name + ' shows more than a plain cloth');
   }
 });
-test('the map flies that flag over cities instead of a coloured pennant', () => {
+test('the map flies that flag over cities instead of a colored pennant', () => {
   const src = readFileSync(new URL('../honor-of-empires/web/src/ui/map_view.js', import.meta.url), 'utf8');
   assert.match(src, /drawCityFlag/); assert.doesNotMatch(src, /drawOwnershipFlag/);
   for (const m of src.matchAll(/fxFlags\.push\(\{([^\n]*)/g)) { assert.match(m[1], /flag:this\.nationFlag\(civ\)/); assert.doesNotMatch(m[1], /color:/); }

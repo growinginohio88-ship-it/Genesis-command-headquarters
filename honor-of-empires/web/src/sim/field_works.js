@@ -25,7 +25,7 @@ export const FIELD_WORKS = [
     cost: { gold: 25, wood: 20 },
     defPct: 12,
     sightBonus: 1,
-    text: '+12% territory defence and extends border sight +1 ring.',
+    text: '+12% territory defense and extends border sight +1 ring.',
   },
   {
     id: 'bridge_fort',
@@ -36,7 +36,7 @@ export const FIELD_WORKS = [
     cost: { gold: 45, stone: 30, wood: 15 },
     defPct: 20,
     riverPenalty: 25,
-    text: 'Funnels attackers into a brutal bridge fight (−25% attacker strength without Engineers; +20% defence).',
+    text: 'Funnels attackers into a brutal bridge fight (−25% attacker strength without Engineers; +20% defense).',
   },
   {
     id: 'earthworks',
@@ -46,7 +46,7 @@ export const FIELD_WORKS = [
     requires: 'engineering',
     cost: { gold: 35, wood: 20 },
     defPct: 15,
-    text: 'A dug ditch, an earth bank and stakes (+15% territory defence). Siege engines and engineers reduce it.',
+    text: 'A dug ditch, an earth bank and stakes (+15% territory defense). Siege engines and engineers reduce it.',
   },
   {
     id: 'star_redoubt',
@@ -56,7 +56,7 @@ export const FIELD_WORKS = [
     requires: 'bastion_forts',
     cost: { gold: 70, stone: 50 },
     defPct: 25,
-    text: 'Earthen-and-stone field bastion (+25% territory defence).',
+    text: 'Earthen-and-stone field bastion (+25% territory defense).',
   },
   {
     id: 'trenches',
@@ -67,7 +67,7 @@ export const FIELD_WORKS = [
     maxLevel: 3,
     cost: { gold: 80, stone: 40 },
     defPctPerLevel: 15, // Lv1 +15%, Lv2 +30%, Lv3 +45%
-    text: 'Digs visible zigzag trenches & pillboxes on the map (+15% defence per level, up to +45% at Lv.3).',
+    text: 'Digs visible zigzag trenches & pillboxes on the map (+15% defense per level, up to +45% at Lv.3).',
   },
   {
     id: 'aa_nest',
@@ -82,8 +82,8 @@ export const FIELD_WORKS = [
     // The same site is re-armed as its owner learns: guns, then missiles, then lasers.
     tiers: [
       { power: 60, airDefPct: 60 },
-      { requires: 'guided_missiles', power: 95, airDefPct: 80, name: 'Surface-to-Air Missile Site', text: 'Guided missiles: shoot down enemy aircraft here and over every neighbouring territory. Never fire at your own or allied aircraft.' },
-      { requires: 'laser_weapons', power: 140, airDefPct: 100, name: 'Laser Point-Defence Site', text: 'Laser batteries: burn enemy aircraft and drones out of the sky here and over every neighbouring territory. Never fire at your own or allied aircraft.' },
+      { requires: 'guided_missiles', power: 95, airDefPct: 80, name: 'Surface-to-Air Missile Site', text: 'Guided missiles: shoot down enemy aircraft here and over every neighboring territory. Never fire at your own or allied aircraft.' },
+      { requires: 'laser_weapons', power: 140, airDefPct: 100, name: 'Laser Point-Defense Site', text: 'Laser batteries: burn enemy aircraft and drones out of the sky here and over every neighboring territory. Never fire at your own or allied aircraft.' },
     ],
   },
   {
@@ -95,20 +95,20 @@ export const FIELD_WORKS = [
     cost: { gold: 220, stone: 90 },
     defPct: 40,
     airDefPct: 80,
-    text: 'Reinforced defence grid (+40% ground defence, +80% air defence).',
+    text: 'Reinforced defense grid (+40% ground defense, +80% air defense).',
   },
   {
     id: 'orbital_gun',
-    name: 'Orbital Defence Cannon',
+    name: 'Orbital Defense Cannon',
     icon: '⇑',
     minEra: 'future',
     requires: 'railguns',
     cost: { gold: 320, stone: 140 },
     defPct: 5,
-    text: 'A giant railgun aimed at the sky: hits enemy craft in orbit every turn, and halves an Orbital Plasma Barrage on this or a neighbouring territory. An Ion Cannon silences it for 3 turns.',
+    text: 'A giant railgun aimed at the sky: hits enemy craft in orbit every turn, and halves an Orbital Plasma Barrage on this or a neighboring territory. An Ion Cannon silences it for 3 turns.',
     tiers: [
       { power: 220 },
-      { requires: 'laser_weapons', power: 320, name: 'Orbital Defence Lance', text: 'A beam weapon aimed at the sky: hits enemy craft in orbit every turn, and halves an Orbital Plasma Barrage on this or a neighbouring territory. An Ion Cannon silences it for 3 turns.' },
+      { requires: 'laser_weapons', power: 320, name: 'Orbital Defense Lance', text: 'A beam weapon aimed at the sky: hits enemy craft in orbit every turn, and halves an Orbital Plasma Barrage on this or a neighboring territory. An Ion Cannon silences it for 3 turns.' },
     ],
   },
   {

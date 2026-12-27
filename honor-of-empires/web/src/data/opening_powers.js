@@ -15,7 +15,7 @@ const pairs = text => Object.fromEntries(text.trim().split(/\s*;\s*/).filter(Boo
 
 export const EARLY_POWERS = {
   '-1500': { era: 'bronze', share: 0.012,
-    wealth: pairs(`New Kingdom of Egypt 1.8; Babylon 1.6; Hittite Empire 1.3; Mitanni 1.2; Assyria 1.2; Minoan Crete 2; Mycenaean Greece 1.3; Phoenicia 2; Elam 1.2; Alashiya 1.8; Dilmun 1.8; Qatna 1.4; Wilusa (Troy) 1.4; Shang Dynasty 1.1; Oxus Civilisation 1.1;
+    wealth: pairs(`New Kingdom of Egypt 1.8; Babylon 1.6; Hittite Empire 1.3; Mitanni 1.2; Assyria 1.2; Minoan Crete 2; Mycenaean Greece 1.3; Phoenicia 2; Elam 1.2; Alashiya 1.8; Dilmun 1.8; Qatna 1.4; Wilusa (Troy) 1.4; Shang Dynasty 1.1; Oxus Civilization 1.1;
       Indus Valley 0.8; Vedic Kuru 0.7; Zhou Dynasty 0.8; Lapita Seafarers 0.5; Dorset Arctic Clans 0.4; Chukchi-Bering Sea Folk 0.4; Samoyedic Reindeer Clans 0.4; Finnic Forest-Tundra 0.4; Adena Mound-Builders 0.5; Poverty Point 0.5; Yayoi Japan 0.6; Srubnaya Clans 0.6; Karasuk Steppe Clans 0.6; Sintashta Charioteers 0.8`),
     army: pairs(`New Kingdom of Egypt 25; Hittite Empire 20; Shang Dynasty 13; Babylon 12; Mitanni 12; Assyria 8; Mycenaean Greece 8; Vedic Kuru 12; Elam 8; Indus Valley 4; Minoan Crete 2; Phoenicia 2; Zhou Dynasty 5; Arzawa 6; Kingdom of Kush 5; Sintashta Charioteers 5`),
     fleet: pairs(`New Kingdom of Egypt 6; Minoan Crete 9; Phoenicia 7; Mycenaean Greece 5; Alashiya 2; Hittite Empire 0; Mitanni 0; Babylon 1; Assyria 0; Shang Dynasty 0; Zhou Dynasty 0; Elam 1; Dilmun 2; Lapita Seafarers 2; Wilusa (Troy) 1; Indus Valley 1; Punt 1`) },

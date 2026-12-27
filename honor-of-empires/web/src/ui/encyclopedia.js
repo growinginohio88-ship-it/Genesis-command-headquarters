@@ -18,7 +18,7 @@ let entries = null;
 export function encyclopediaEntries() {
   if (entries) return entries; const out = [], seen = new Set();
   const add = (kind, name, when, ...text) => { const key = kind + '|' + name; if (!name || seen.has(key)) return; seen.add(key); out.push({ kind, name, when: when || '', text: text.filter(Boolean).join(' '), key: plain(name) }); };
-  for (const u of UNITS) if (!u.levy) { const t = TECH_BY_ID[u.requires]; add(ARM[armOfUnit(u)], u.name, era(u.era || t?.era), `Attack ${u.attack}, defence ${u.defense}.`, u.text, tech(u.requires), costOf(u.cost) && `Costs ${costOf(u.cost)}.`, UNIT_BY_ID[u.upgradesTo] && `Later becomes ${UNIT_BY_ID[u.upgradesTo].name}.`); }
+  for (const u of UNITS) if (!u.levy) { const t = TECH_BY_ID[u.requires]; add(ARM[armOfUnit(u)], u.name, era(u.era || t?.era), `Attack ${u.attack}, defense ${u.defense}.`, u.text, tech(u.requires), costOf(u.cost) && `Costs ${costOf(u.cost)}.`, UNIT_BY_ID[u.upgradesTo] && `Later becomes ${UNIT_BY_ID[u.upgradesTo].name}.`); }
   for (const b of BUILDINGS) add('Building', b.name, era(TECH_BY_ID[b.requires]?.era), b.text, tech(b.requires), costOf(b.cost) && `Costs ${costOf(b.cost)}.`);
   for (const t of TECHS) { const opens = [...UNITS, ...BUILDINGS].filter(x => x.requires === t.id).map(x => x.name); add('Technology', t.name, era(t.era), t.text, t.requires?.length ? `Follows ${t.requires.map(id => TECH_BY_ID[id]?.name).filter(Boolean).join(' and ')}.` : '', opens.length ? `Opens ${opens.slice(0, 6).join(', ')}.` : ''); }
   for (const g of GOVERNMENTS) add('Government', g.name, (g.eras || []).map(era).join(', '), g.text, tech(g.requires));

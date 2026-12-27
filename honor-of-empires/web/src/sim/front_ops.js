@@ -217,7 +217,7 @@ export function frontCandidates(state, civId, enemyId, taken = new Set()) {
 export function frontName(state, civId, index) {
   const n = index ?? Object.values(state.fronts || {}).filter(f => f.owner === civId).length;
   if (!knows(state, civId, FRONT.tech)) return `Trench Line ${['One', 'Two', 'Three', 'Four', 'Five', 'Six'][n] ?? n + 1}`;
-  return `Army Group ${['North', 'South', 'East', 'West', 'Centre', 'Reserve'][n] ?? n + 1}`;
+  return `Army Group ${['North', 'South', 'East', 'West', 'Center', 'Reserve'][n] ?? n + 1}`;
 }
 
 /** The player's fronts as they will stand at End Turn: queued orders are already counted in. */

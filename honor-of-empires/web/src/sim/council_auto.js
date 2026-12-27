@@ -39,7 +39,7 @@ export const COUNCIL_AUTO_DESC = {
   infrastructure: 'Uses spare gold to rebuild damaged land.',
   diplomacy:      'Sends spies to look at your enemies in war.',
   logistics:      'Fills up losses faster while an army stands on your own land.',
-  space:          'Runs your outposts and suggests launches and defences in space.',
+  space:          'Runs your outposts and suggests launches and defenses in space.',
 };
 
 // B975-25: the founding offices can execute routine duties before Code of Laws.
@@ -49,7 +49,7 @@ export const isCouncilAuto=(state,civId,seatId)=>!!holderOf(state,civId,seatId)&
 function deedText(state,o) {
   const place=state.cities?.[o.territoryId||o.targetId]?.name||state.armies?.[o.armyId]?.name||state.civilizations?.[o.targetCivId]?.displayName||'';
   const what={recruit:`Raised ${o.count} × ${UNIT_BY_ID[o.unitId]?.name} in`,form_army:'Sent an army into the field from',seek_great_person:'Called a new person into service',toggle_law:o.on?`Passed a law: ${LAW_BY_ID[o.lawId]?.name}`:`Repealed a law: ${LAW_BY_ID[o.lawId]?.name}`,set_tax:`Set the ${o.kind||'land'} tax to ${o.rate}%`,repay_loan:'Paid back the loan',rush_work:'Paid overtime in',rush_wonder:'Paid overtime on the wonder',integrate:'Joined to the realm:',rearm_army:'Rearmed',upgrade_units:`Upgraded ${UNIT_BY_ID[o.unitId]?.name||'troops'} of`,decision:DECISION_BY_ID[o.decisionId]?.name,covert_op:`${COVERT_OP_BY_ID[o.opId]?.name}:`,
-    set_programme:`${o.level?'Set':'Ended'} a programme: ${PROGRAMME_BY_ID[o.programmeId]?.name}`,build_missiles:`Built a series: ${MISSILE_BY_ID[o.kind]?.name||'Nuclear warheads'}`,diplomacy:{propose_trade:'Proposed trade to',propose_map_exchange:'Offered to exchange maps with',propose_intelligence_sharing:'Offered shared intelligence to'}[o.action]}[o.type]||o.type.replace(/_/g,' ');
+    set_programme:`${o.level?'Set':'Ended'} a program: ${PROGRAMME_BY_ID[o.programmeId]?.name}`,build_missiles:`Built a series: ${MISSILE_BY_ID[o.kind]?.name||'Nuclear warheads'}`,diplomacy:{propose_trade:'Proposed trade to',propose_map_exchange:'Offered to exchange maps with',propose_intelligence_sharing:'Offered shared intelligence to'}[o.action]}[o.type]||o.type.replace(/_/g,' ');
   return `${what} ${place}`.trim();
 }
 
