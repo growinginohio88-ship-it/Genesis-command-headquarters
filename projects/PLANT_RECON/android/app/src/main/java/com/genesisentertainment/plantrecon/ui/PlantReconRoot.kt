@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.TextUnit
@@ -46,6 +47,7 @@ import com.genesisentertainment.plantrecon.AppContainer
 import com.genesisentertainment.plantrecon.BuildConfig
 import com.genesisentertainment.plantrecon.R
 import com.genesisentertainment.plantrecon.monetization.PlantReconBanner
+import com.genesisentertainment.plantrecon.monetization.findActivity
 import com.genesisentertainment.plantrecon.ui.screens.CreditsScreen
 import com.genesisentertainment.plantrecon.ui.screens.EncyclopediaScreen
 import com.genesisentertainment.plantrecon.ui.screens.IdentifyScreen
@@ -94,6 +96,8 @@ fun PlantReconRoot(container: AppContainer) {
     val welcomePending by container.welcomeOfferPending.collectAsState()
     val premiumPrice by container.premium.price.collectAsState()
     val identifyBannerAllowed by container.session.bannerAllowed.collectAsState()
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
     PlantReconTheme(mode) {
         val nav = rememberNavController()
         val entry by nav.currentBackStackEntryAsState()
@@ -107,6 +111,12 @@ fun PlantReconRoot(container: AppContainer) {
                 else -> false
             }
         val showWelcome = welcomePending && !premium
+        // Wait until the first-launch choice is dismissed before UMP can open its consent form.
+        // This prevents two first-run dialogs from stacking over the camera permission flow.
+        LaunchedEffect(route, welcomePending, premium) {
+            val adEligibleRoute = route in setOf(Routes.IDENTIFY, Routes.ENCYCLOPEDIA, Routes.SETTINGS, Routes.CREDITS)
+            if (!welcomePending && !premium && adEligibleRoute) activity?.let(container.ads::prepare)
+        }
         LaunchedEffect(premium) {
             if (premium) container.markWelcomeOfferSeen()
         }
