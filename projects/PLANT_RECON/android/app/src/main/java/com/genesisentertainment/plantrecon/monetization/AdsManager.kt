@@ -250,12 +250,14 @@ class AdsManager(
             object : AdLoadCallback<InterstitialAd> {
                 override fun onAdLoaded(ad: InterstitialAd) {
                     mainHandler.post {
-                        if (generation == loadGeneration && network.isOnline.value &&
-                            !premium.isPremium.value && canRequestAdsNow()
-                        ) {
-                            interstitialAd = ad
+                        if (generation == loadGeneration) {
+                            if (network.isOnline.value && !premium.isPremium.value &&
+                                premium.ownershipCheckComplete.value && canRequestAdsNow()
+                            ) {
+                                interstitialAd = ad
+                            }
+                            adLoading = false
                         }
-                        adLoading = false
                     }
                 }
 
