@@ -23,6 +23,8 @@ bash tools/smoke_test.sh android/app/build/outputs/apk/debug/app-debug.apk /tmp/
 ```
 Smoke covers the first-launch Lite/Premium choice, navigation, the Premium Journal gate, search, toxicity warnings, denied camera permission, rotation, dark mode, crash log and cold launch/memory observations. It checks that no banner or interstitial appears in airplane mode and that offline identifications do not queue an ad. It does not validate real image recognition, camera hardware or physical-device performance. Inspect the screenshots and logs. CI audits merged APK permissions and computes device download size with bundletool; any absent or invalid size estimate fails the gate. Use decimal MB (75,000,000 target; 100,000,000 ceiling). The full ads, consent and billing SDKs are included in that size gate.
 
+**Private asset size limitation:** the standard PR CI build does not pass `-PplayTestAssets`, so its AAB and bundletool device estimate exclude the private photo-identification model and full plant-photo assets. That CI report is not the complete app's release-size acceptance. Claude's signed Plant Recon 0.3.0 baseline in the official Drive records a 103,329,882-byte AAB and a 111,698,147-byte test-phone APK. The 0.3.1 SDK size delta against the same full private assets remains unmeasured. Do not claim the 100 MB target passes from the catalog-only CI report.
+
 ## Monetization validation
 
 - Debug builds use Google's official demo AdMob App ID, banner unit and interstitial unit.
