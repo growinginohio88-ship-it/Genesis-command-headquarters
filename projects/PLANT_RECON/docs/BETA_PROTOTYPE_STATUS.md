@@ -48,16 +48,22 @@ The chosen 5,013-species candidate passed its one-time final test. It warned on 
 
 Photo ID now names 12,816 species and the offline catalog holds 77,221. In its one-time final test 98.5% of the names given to wild plants and 94.4% of those given to garden plants were right, and 1,696 of 1,703 seriously dangerous plants got a warning. See [PHOTO-ID-0.3.0-RESULTS.md](PHOTO-ID-0.3.0-RESULTS.md). It supersedes the result above. It is for Google Play testing and is not marked as approved.
 
-## Monetization boundary
+## Monetization boundary — revised CEO decision, 2026-12-27
 
-- Owner decision, 2026-12-25: a paid app at $1.99 with everything included. No ads, no premium mode and no in-app purchases.
-- The app needs no billing code: Google Play charges once at download. Google does not allow a free listing to become paid later.
+This supersedes the 2026-12-25 paid-app/no-ads decision.
+
+- Google Play listing: free Lite download with a permanent $1.99 Premium in-app purchase.
+- Lite: plant identification remains available at will. Small anchored adaptive banners appear at the bottom of eligible pages. An interstitial may appear after every second successful online identification, only when the user chooses New scan after seeing the result.
+- No ads during live camera scanning, identification processing or safety warnings. No ads without validated internet and required UMP consent. Offline identifications never queue ads for later.
+- Premium: one-time, non-consumable product `plant_recon_premium`; unlocks the personal Journal and removes both banner and interstitial ads. Restore purchases is supported.
+- A one-time first-launch welcome offers Explore Premium or Continue with Lite. Upgrade remains accessible from the Journal and Settings.
+- Implementation is under review in PR #240, based on the 0.3.0 candidate. It is not merged, signed or release-approved. Play Console product creation, RSA public license key, UMP messages, public privacy-policy URL and developer-site `app-ads.txt` hosting remain launch gates.
 
 ## Safety and privacy requirements
 
 - Research outputs remain comparisons, not confirmed plant identifications.
 - No result should be used to decide whether an unknown plant or mushroom is safe to eat, touch, or handle.
-- The app remains offline; no photo upload or runtime model download.
+- Plant information, identification, catalog search and safety checks operate offline. Network use is limited to consent-gated advertising and Google Play purchase/restore checks; plant photos are never uploaded and no runtime model download occurs.
 - Approximate location is optional, requested only after the user chooses it, coarse-grid only, never background-collected, and never stored or transmitted.
 - Imported photos are re-encoded into app-private storage without retaining original EXIF metadata.
 - Missing safety information means **not assessed**, never safe.
@@ -66,7 +72,7 @@ Photo ID now names 12,816 species and the offline catalog holds 77,221. In its o
 
 Latest completed real-photo instrumentation run: 50 SHA-locked held-out photos through the installed debug research app in airplane mode on an API 34 emulator. Result: 4 correct supported-taxon results, 0 wrong accepted results, 46 abstentions; 12 non-plant photos and 28 unsupported-species photos were never accepted. The poor-quality sample was rejected. Mean processing time was 450.84 ms per photo. This is a small engineering test, not an accuracy claim; coverage is low and the model remains research-only.
 
-Latest integrated CI run 50723049238: build-and-test PASS, Genesis research-preview PASS, and real-photo-path PASS. The emulator confirmed Home/Identify/Plant Doctor/Browse/Journal navigation, debug Journal unlock/relock, camera-denied handling, rotation, dark mode, airplane mode, no INTERNET permission, and no crash. Two smoke assertions were test issues: the hemlock results were below the first visible rows, and exact-name search displays “Exact name: sugar maple” rather than a parsed-query summary. The smoke script now checks a visible broad-search result, uses exact-name lookup for Poison hemlock, and expects the correct Sugar maple label. A fresh run is queued.
+Historical 0.3.0 CI run 50723049238 passed build-and-test, Genesis research-preview and real-photo-path checks. That version had no INTERNET permission. The 0.3.1 monetization candidate adds INTERNET and ACCESS_NETWORK_STATE only for optional ads and Play Billing; its offline-ad restrictions and new permissions are being checked separately in PR #240.
 
 ## Beta completion gates
 

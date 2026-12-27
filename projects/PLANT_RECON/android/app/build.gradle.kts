@@ -15,10 +15,32 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Google Play testing only (approved by the owner on 2026-12-26): -PplayTestAssets=DIR puts the finished photo ID and
-// plant photos (everyday/, photos/ and the matching db/) in the release build. They are kept out of this public
-// repository. Without the property a release build has no photo ID.
+// Google Play testing only: -PplayTestAssets=DIR puts the finished photo ID and plant photos
+// (everyday/, photos/ and the matching db/) in the release build. They remain outside this public repository.
 val playTestAssets: File? = providers.gradleProperty("playTestAssets").orNull?.let(::File)
+
+// Plant Recon production AdMob IDs supplied by the owner. Debug builds always use Google's demo
+// units. Release builds use the owner's real units by default because closed testing is the live
+// monetized rollout. Set -PplantReconProductionAds=false only for an explicitly isolated test release.
+// Register developer devices as AdMob test devices before inspecting live-unit ads; never click ads.
+val productionAdMobAppId = "ca-app-pub-7877504044311288~7843603362"
+val productionBannerAdUnitId = "ca-app-pub-7877504044311288/8586315720"
+val productionInterstitialAdUnitId = "ca-app-pub-7877504044311288/9308728275"
+val testAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
+val testBannerAdUnitId = "ca-app-pub-3940256099942544/9214589741"
+val testInterstitialAdUnitId = "ca-app-pub-3940256099942544/1033173712"
+val useProductionAds = providers.gradleProperty("plantReconProductionAds")
+    .orNull?.toBooleanStrictOrNull() ?: true
+val releaseAdMobAppId = if (useProductionAds) productionAdMobAppId else testAdMobAppId
+val releaseBannerAdUnitId = if (useProductionAds) productionBannerAdUnitId else testBannerAdUnitId
+val releaseInterstitialAdUnitId = if (useProductionAds) productionInterstitialAdUnitId else testInterstitialAdUnitId
+val playLicenseKey = providers.gradleProperty("plantReconPlayLicenseKey").orElse("").get()
+
+// GMA Next-Gen replaces the legacy Ads SDK; exclude legacy artifacts if a transitive dependency adds them.
+configurations.configureEach {
+    exclude(group = "com.google.android.gms", module = "play-services-ads")
+    exclude(group = "com.google.android.gms", module = "play-services-ads-lite")
+}
 
 android {
     namespace = "com.genesisentertainment.plantrecon"
@@ -28,8 +50,13 @@ android {
         applicationId = "com.genesisentertainment.plantrecon"
         minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.3.1"
+        manifestPlaceholders["admobAppId"] = testAdMobAppId
+        buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
+        buildConfigField("String", "BANNER_AD_UNIT_ID", "\"$testBannerAdUnitId\"")
+        buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$testInterstitialAdUnitId\"")
+        buildConfigField("String", "PLAY_LICENSE_KEY", "\"$playLicenseKey\"")
         buildConfigField("boolean", "PHOTO_ID_TEST", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // LiteRT ships native code; limit to ABIs we test. Play splits per ABI from the AAB.
@@ -37,7 +64,17 @@ android {
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["admobAppId"] = testAdMobAppId
+            buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
+            buildConfigField("String", "BANNER_AD_UNIT_ID", "\"$testBannerAdUnitId\"")
+            buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$testInterstitialAdUnitId\"")
+        }
         release {
+            manifestPlaceholders["admobAppId"] = releaseAdMobAppId
+            buildConfigField("String", "ADMOB_APP_ID", "\"$releaseAdMobAppId\"")
+            buildConfigField("String", "BANNER_AD_UNIT_ID", "\"$releaseBannerAdUnitId\"")
+            buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$releaseInterstitialAdUnitId\"")
             // Unsigned in CI; signing is configured outside Git (see docs/BUILD_AND_TEST.md).
             if (playTestAssets != null) {
                 versionNameSuffix = "-test"
@@ -146,6 +183,9 @@ dependencies {
     implementation(libs.camerax.view)
     implementation(libs.litert)
     implementation(libs.androidx.exifinterface)
+    implementation(libs.gma.nextgen)
+    implementation(libs.play.billing)
+    implementation(libs.ump)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation("androidx.test:runner:1.6.2")
@@ -153,4 +193,7 @@ dependencies {
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(platform(libs.compose.bom))
     debugImplementation(libs.compose.ui.test.manifest)
+    // The private debug-only GF-003 lab uses Activity Result APIs; satisfy AndroidX lint without
+    // adding Fragment to the production release APK.
+    debugImplementation(libs.androidx.fragment)
 }

@@ -1,0 +1,81 @@
+# Plant Recon Lite and Premium monetization
+
+## Product experience
+
+### Lite — free
+- Plant identification, the North American catalog, safety information and offline operation remain available.
+- Users can identify plants at will; advertising does not impose a scan limit.
+- A small anchored adaptive banner appears at the bottom of eligible pages when online and consent permits ads.
+- Banners are hidden during live camera scanning, image processing, any safety notice, plant detail/safety pages, and the focused Premium offer.
+- One interstitial may appear after every second successful online identification, only after the result is visible and the user chooses New scan.
+- Only Identified and GroupLevel outcomes count. Failed, inconclusive, unsupported and unavailable results do not count.
+- Ads require validated internet and UMP consent. Going offline removes the banner and loaded interstitial, resets the pair counter and never queues missed ads for later.
+- If an interstitial is not ready at the natural transition, skip it. Never hold the user on a result screen.
+
+### Premium — US $1.99 one-time purchase
+- Google Play product ID: `plant_recon_premium`.
+- Non-consumable, permanent purchase; no subscription.
+- Unlocks the personal Journal, including saved identifications, photos and notes.
+- Removes both banner and interstitial advertisements.
+- Identification, safety information and offline use remain free.
+- The app displays the price returned by Google Play when available; the $1.99 fallback is display-only and Google Play controls the actual price.
+- Users can restore a previous purchase. A verified entitlement is cached for offline use.
+
+### First launch
+A single dismissible welcome dialog offers two clear choices:
+- Explore Premium to remove ads and unlock the Journal.
+- Continue with Lite to identify plants at will with bottom banners and occasional interstitials.
+
+The choice is shown once and Premium remains accessible from the Journal tab, the Settings screen and the result's Journal action.
+
+## AdMob production configuration
+
+- AdMob App ID: `ca-app-pub-7877504044311288~7843603362`
+- Banner unit, `ReconBanner`: `ca-app-pub-7877504044311288/8586315720`
+- Interstitial unit, `ReconInterstitial`: `ca-app-pub-7877504044311288/9308728275`
+
+Debug builds use Google's official demo App ID and test banner/interstitial units. Release builds—including the Google Play closed-testing build—use the owner's production App ID and ReconBanner/ReconInterstitial units by default. Set `-PplantReconProductionAds=false` only when an isolated test release is deliberately required. Register developer devices as AdMob test devices before inspecting production-unit ads; never click live ads.
+
+The developer website is `https://www.genesis-entertainment.com/`. The exact publisher declaration supplied by the owner must be served as plain text at the website root:
+
+```text
+https://www.genesis-entertainment.com/app-ads.txt
+google.com, pub-7877504044311288, DIRECT, f08c47fec0942fa0
+```
+
+A copy inside the app or repository alone does not complete AdMob verification. Website files are staged in draft PR #241; this URL is not live until that site is deployed and independently checked.
+
+## SDK and privacy
+
+- Google Mobile Ads Next-Gen SDK 1.7.0.
+- Google User Messaging Platform 4.0.0. Consent is refreshed before the ad SDK is initialized. Settings exposes the privacy-options form when UMP requires one.
+- Google Play Billing Library 9.2.1.
+- NetworkMonitor requires Android's validated-internet capability before ad initialization, loading or display.
+- GMA Next-Gen's automatic coarse-location collection is explicitly disabled with `RequestConfiguration.setCoarseLocationCollectionEnabled(false)`. Plant Recon does not attach plant photos, scan results, searches, journal entries or GPS coordinates to ad requests. Google may still process technical/ad identifiers, IP address (and approximate location inferred from it), ad interactions and diagnostics for ad delivery, measurement and fraud prevention.
+- Plant Recon's intended public privacy-policy URL is `https://www.genesis-entertainment.com/plant-recon-privacy.html`. It is staged in draft PR #241 and is not live until deployment is verified.
+- UMP messages and Play Console Data safety/ads declarations must be completed before release.
+
+## Purchase verification
+
+The app verifies the Play purchase signature on-device with the Play Console RSA public license key before granting or acknowledging the entitlement. Configure the key at build time with `-PplantReconPlayLicenseKey=...`; never commit private signing keys or passwords. The purchase button stays disabled until the product is available and signature verification is configured.
+
+This client-side signature check is not a substitute for a secure server. Before scaling sales, add server-side purchase-token verification and Real-time Developer Notifications.
+
+## Remaining Play Console setup
+
+1. Create and activate the one-time in-app product `plant_recon_premium` at US $1.99.
+2. Add license testers and verify purchase, acknowledgement, restore, pending purchase, refund and revocation behavior through an internal testing track.
+3. After website deployment is verified, add `https://www.genesis-entertainment.com/plant-recon-privacy.html` as the public privacy-policy URL.
+4. Configure UMP consent messages and the privacy-options entry point in AdMob.
+5. Complete the app's advertising and Data safety declarations.
+6. Confirm `https://www.genesis-entertainment.com/app-ads.txt` serves the exact publisher declaration above.
+
+## Build and release controls
+
+- This monetization work is based on Claude's Plant Recon 0.3.0 source candidate at commit `242c54aaf8635d4f4e3bfc9d810f19662596afe8`.
+- The implementation branch increments the Android version to 0.3.1 (version code 4).
+- Claude's signed 0.3.0 baseline in the official Drive records a 103,329,882-byte AAB and a 111,698,147-byte test-phone APK. This is the pre-monetization baseline; the 100 MB raw APK target was already exceeded.
+- The normal PR CI size report omits private `-PplayTestAssets` model/photo assets. It is useful for measuring SDK/code overhead only and is not a full-app size pass.
+- The 0.3.1 SDK size delta against the same full private assets is still unmeasured. Do not modify or re-compress Claude's recognition model/data as part of monetization work.
+- No merge, signing or publishing is performed by this change.
+- Final full-app size verification remains a release gate; any optimization that changes recognition assets or quality must be separately approved.
