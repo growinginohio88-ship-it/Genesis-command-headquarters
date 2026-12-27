@@ -1,0 +1,1 @@
+Package 0.3.0: answers and warnings set again on half A with the 395-record danger list, then the app is built and tried.

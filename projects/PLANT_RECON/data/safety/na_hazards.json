@@ -1,5 +1,5 @@
 {
- "version": "2026.12.27-na3-draft",
+ "version": "2026.12.27-na4-draft",
  "notes": "North American hazard records for recognized taxa. Facts paraphrased from the cited sources; no text copied. Not expert reviewed. Severity is no stronger than the cited source supports. Genus records apply as a safety net to species without their own record. There is deliberately no 'safe' or 'edible' field. The 2026-12-25 additions are a draft: source-cited by engineering, awaiting qualified review. The 2026-12-27 additions follow the same rule and draft status.",
  "sources": [
   {
@@ -350,6 +350,139 @@
    "license": "Facts only, paraphrased with attribution",
    "usage": "facts paraphrased; no text copied",
    "accessed": "2026-12-27"
+  },
+  {
+   "id": "qld_poisons",
+   "title": "Plants and mushrooms: toxicity guide",
+   "publisher": "Queensland Poisons Information Centre",
+   "url": "https://www.poisonsinfo.health.qld.gov.au/plants-and-mushrooms",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "hawaii_poison_plants",
+   "title": "Poison Plant Brochure",
+   "publisher": "Hawaii Department of Agriculture",
+   "url": "https://dab.hawaii.gov/pi/files/2020/02/Poison-Plant-Brochure.pdf",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "hawaii_rubbervine",
+   "title": "Rubbervine",
+   "publisher": "Hawaii Invasive Species Council",
+   "url": "https://dlnr.hawaii.gov/hisc/info/rubbervine/",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "plant_pono_hura",
+   "title": "Hura crepitans",
+   "publisher": "Plant Pono, Hawaii",
+   "url": "https://plantpono.org/hpwra/hura-crepitans/",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "webmd_fools_parsley",
+   "title": "Fool's Parsley: uses, side effects and more",
+   "publisher": "WebMD",
+   "url": "https://www.webmd.com/vitamins/ai/ingredientmono-447/fools-parsley",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "csp_karwinskia",
+   "title": "Paralysis from Karwinskia fruit in Mexico (abstract)",
+   "publisher": "Cadernos de Saude Publica",
+   "url": "https://scielo.br/j/csp/a/tzNjvyZx3CrRpFbZdMXYKwD/abstract/?lang=en",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "fda_ackee",
+   "title": "Hypoglycin A and Ackee Fruit",
+   "publisher": "US FDA",
+   "url": "https://www.fda.gov/food/natural-toxins-food/hypoglycin-and-ackee-fruit",
+   "license": "US Government work (public domain)"
+  },
+  {
+   "id": "pmc_calotropis_eye",
+   "title": "Ocular toxicity by latex of Calotropis procera (Sodom apple)",
+   "publisher": "PubMed Central",
+   "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2683444/",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "qch_chalice_vine",
+   "title": "Poisonous plant: chalice vine (Solandra maxima)",
+   "publisher": "Children's Health Queensland",
+   "url": "https://www.childrens.health.qld.gov.au/poisonous-plant-chalice-vine-solandra-maxima/",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "nparks_hippobroma",
+   "title": "Hippobroma longiflora",
+   "publisher": "National Parks Board, Singapore",
+   "url": "https://www.nparks.gov.sg/florafaunaweb/flora/2/1/2188",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "pmc_epidemic_dropsy",
+   "title": "Epidemic dropsy (abstract)",
+   "publisher": "PubMed Central",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1741391",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "msu_e2777",
+   "title": "Mushroom poisoning bulletin E2777",
+   "publisher": "Michigan State University Extension",
+   "url": "https://sanweb.lib.msu.edu/DMC/extension_publications/e2777/E2777-2002.PDF",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "ncsu_toolbox",
+   "title": "North Carolina Extension Gardener Plant Toolbox (page for each plant)",
+   "publisher": "NC State Extension",
+   "url": "https://plants.ces.ncsu.edu/",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "cdc_mmwr_cassava",
+   "title": "Outbreak of Cyanide Poisoning Caused by Consumption of Cassava Flour",
+   "publisher": "CDC MMWR",
+   "url": "https://www.cdc.gov/mmwr/volumes/68/wr/mm6813a3.htm",
+   "license": "US Government work (public domain)"
+  },
+  {
+   "id": "ct_thermopsis",
+   "title": "Thermopsis poisoning: five cases (abstract)",
+   "publisher": "Clinical Toxicology",
+   "url": "https://informahealthcare.com/doi/abs/10.1080/15563658809167104",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "fda_aristolochic",
+   "title": "Import Alert 54-10: products with aristolochic acid",
+   "publisher": "US FDA",
+   "url": "https://www.accessdata.fda.gov/cms_ia/importalert_141.html",
+   "license": "US Government work (public domain)"
+  },
+  {
+   "id": "merck_vet_pa",
+   "title": "Pyrrolizidine Alkaloidosis in Animals",
+   "publisher": "Merck Veterinary Manual",
+   "url": "https://www.merckvetmanual.com/toxicology/pyrrolizidine-alkaloidosis/pyrrolizidine-alkaloidosis-in-animals",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "nps_alaska_plants",
+   "title": "Poisonous Plants in Alaska",
+   "publisher": "National Park Service",
+   "url": "https://www.nps.gov/anch/planyourvisit/poisonous-plants.htm",
+   "license": "US Government work (public domain)"
+  },
+  {
+   "id": "ifas_balsam_pear",
+   "title": "Momordica charantia (EP631)",
+   "publisher": "University of Florida IFAS",
+   "url": "https://ask.ifas.ufl.edu/publication/EP631",
+   "license": "Facts only, paraphrased with attribution"
   }
  ],
  "taxa": [
@@ -6642,6 +6775,18 @@
       "humans"
      ],
      "sources": "caes_dermatitis"
+    },
+    {
+     "summary": "Listed by the FDA among wild gingers of concern for aristolochic acid, which can cause lasting kidney damage and cancer. Not the same plant as kitchen ginger.",
+     "severity": "severe",
+     "parts": "roots, leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "fda_aristolochic"
     }
    ]
   },
@@ -6735,6 +6880,1125 @@
       "humans"
      ],
      "sources": "nama_syndromes,pmc_mycetism_review"
+    }
+   ]
+  },
+  {
+   "name": "Cerbera manghas",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Sea mango is rated extremely toxic. Eating any part, above all the unripe fruit, can cause vomiting and a slow heartbeat. The sap irritates skin and eyes.",
+     "severity": "severe",
+     "parts": "all parts, especially unripe fruit",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "qld_poisons"
+    }
+   ]
+  },
+  {
+   "name": "Hura crepitans",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "The sap of the sandbox tree can blister skin and cause temporary blindness if it gets in the eyes. The seeds hold a toxic oil.",
+     "severity": "severe",
+     "parts": "sap, seeds",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "plant_pono_hura"
+    }
+   ]
+  },
+  {
+   "name": "Aethusa cynapium",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Fool's parsley may cause serious, possibly life-threatening poisoning if eaten. It looks like young garden parsley.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "webmd_fools_parsley"
+    }
+   ]
+  },
+  {
+   "name": "Karwinskia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Eating the fruit can cause paralysis. Dozens of cases have been reported in Mexico.",
+     "severity": "severe",
+     "parts": "fruit",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "csp_karwinskia"
+    }
+   ]
+  },
+  {
+   "name": "Blighia sapida",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Unripe ackee fruit, and the rind and seeds even when ripe, contain hypoglycin A, which can cause vomiting, dangerously low blood sugar, coma and death. Cooking does not remove it.",
+     "severity": "potentially_fatal",
+     "parts": "unripe fruit, rind, seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "fda_ackee"
+    }
+   ]
+  },
+  {
+   "name": "Calotropis",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Eating it can cause vomiting and an irregular or slow pulse. The milky sap can injure the eyes and dim vision.",
+     "severity": "severe",
+     "parts": "all parts, milky sap",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "hawaii_poison_plants,pmc_calotropis_eye"
+    }
+   ]
+  },
+  {
+   "name": "Cryptostegia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Rubbervine contains substances that interfere with the heart. The milky sap can blister skin, and dust from the dried vine irritates the airways and eyes.",
+     "severity": "severe",
+     "parts": "all parts, milky sap",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "hawaii_rubbervine"
+    }
+   ]
+  },
+  {
+   "name": "Solandra maxima",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "All parts of chalice vine are thought to be toxic. Eating it can cause vomiting, wide pupils and delirium. The sap irritates eyes and skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "qch_chalice_vine,qld_poisons"
+    }
+   ]
+  },
+  {
+   "name": "Hippobroma longiflora",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "All parts are poisonous. The white sap burns the mouth and throat and can cause blindness if it gets in the eyes.",
+     "severity": "severe",
+     "parts": "all parts, white sap",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nparks_hippobroma"
+    }
+   ]
+  },
+  {
+   "name": "Argemone mexicana",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Oil from the seeds causes epidemic dropsy, with swelling, breathlessness and sometimes heart failure.",
+     "severity": "severe",
+     "parts": "seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "pmc_epidemic_dropsy"
+    }
+   ]
+  },
+  {
+   "name": "Vernicia fordii",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "All parts of the tung oil tree are toxic. Eating it causes severe stomach pain, vomiting, weakness and slowed breathing and may be fatal.",
+     "severity": "potentially_fatal",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "ncsu_toolbox"
+    }
+   ]
+  },
+  {
+   "name": "Aleurites moluccanus",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Raw candlenut seeds can cause mild to severe vomiting, cramps and diarrhea. The sap can cause an itchy rash.",
+     "severity": "moderate",
+     "parts": "raw seeds, sap",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "hawaii_poison_plants,qld_poisons"
+    }
+   ]
+  },
+  {
+   "name": "Stenanthium densum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Crowpoison can cause vomiting, muscle spasms, an irregular heartbeat and coma. Its onion-like bulbs may be fatal to people.",
+     "severity": "potentially_fatal",
+     "parts": "bulbs, leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "ncsu_toolbox"
+    }
+   ]
+  },
+  {
+   "name": "Hyacinthoides",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Garden bluebells contain substances that slow the heart. Eating any part can cause pain, vomiting and diarrhea and may be fatal.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "ncsu_toolbox"
+    }
+   ]
+  },
+  {
+   "name": "Andromeda polifolia",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Bog rosemary contains andromedotoxin, which can cause vomiting, a slow pulse, low blood pressure and convulsions.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "ncsu_toolbox"
+    }
+   ]
+  },
+  {
+   "name": "Thermopsis",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Children who ate a few seeds or flowers had vomiting and headache for several hours.",
+     "severity": "moderate",
+     "parts": "seeds, flowers",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "ct_thermopsis"
+    }
+   ]
+  },
+  {
+   "name": "Neogyromitra brunnea",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "A false morel listed with those whose toxin can cause vomiting, liver damage and death. Cooking does not make it safe.",
+     "severity": "severe",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "msu_e2777"
+    }
+   ]
+  },
+  {
+   "name": "Paragyromitra infula",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Long grouped with the Gyromitra false morels, a group that can carry gyromitrin, a serious mushroom toxin.",
+     "severity": "severe",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "statpearls_mushroom"
+    }
+   ]
+  },
+  {
+   "name": "Maublancomyces",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Long grouped with the Gyromitra false morels, a group that can carry gyromitrin, a serious mushroom toxin.",
+     "severity": "severe",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "statpearls_mushroom"
+    }
+   ]
+  },
+  {
+   "name": "Manihot esculenta",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Raw or poorly prepared cassava releases cyanide. An outbreak from cassava flour caused vomiting, fainting and deaths.",
+     "severity": "severe",
+     "parts": "raw roots, leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "cdc_mmwr_cassava"
+    }
+   ]
+  },
+  {
+   "name": "Phytolacca",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Pokeweeds are poisonous. Eating them can cause burning in the mouth, cramps, vomiting and diarrhea, and the sap can irritate skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "qld_poisons"
+    }
+   ]
+  },
+  {
+   "name": "Lantana strigocamara",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Garden lantanas of this group are poisonous, the unripe berries most of all. Eating them can cause vomiting, trouble breathing and liver failure, and deaths have been reported.",
+     "severity": "severe",
+     "parts": "unripe berries, leaves",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "qld_poisons"
+    }
+   ]
+  },
+  {
+   "name": "Lantana × hybrida",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Garden lantanas of this group are poisonous, the unripe berries most of all. Eating them can cause vomiting, trouble breathing and liver failure, and deaths have been reported.",
+     "severity": "severe",
+     "parts": "unripe berries, leaves",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "qld_poisons"
+    }
+   ]
+  },
+  {
+   "name": "Lantana",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Lantana's unripe fruits and leaves are poisonous.",
+     "severity": "moderate",
+     "parts": "unripe fruit, leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "purdue_poisonous"
+    }
+   ]
+  },
+  {
+   "name": "Asarum arifolium",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Listed by the FDA among wild gingers of concern for aristolochic acid, which can cause lasting kidney damage and cancer. Not the same plant as kitchen ginger.",
+     "severity": "severe",
+     "parts": "roots, leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "fda_aristolochic"
+    }
+   ]
+  },
+  {
+   "name": "Asarum caudatum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Listed by the FDA among wild gingers of concern for aristolochic acid, which can cause lasting kidney damage and cancer. Not the same plant as kitchen ginger.",
+     "severity": "severe",
+     "parts": "roots, leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "fda_aristolochic"
+    }
+   ]
+  },
+  {
+   "name": "Asarum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Several wild gingers are of concern for aristolochic acid, which can cause lasting kidney damage. Not the same plant as kitchen ginger.",
+     "severity": "moderate",
+     "parts": "roots, leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "fda_aristolochic"
+    }
+   ]
+  },
+  {
+   "name": "Heliotropium",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Plants of this group contain alkaloids that damage the liver of grazing animals.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_pa"
+    }
+   ]
+  },
+  {
+   "name": "Echium",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Plants of this group contain alkaloids that damage the liver of grazing animals.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_pa"
+    }
+   ]
+  },
+  {
+   "name": "Cynoglossum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Plants of this group contain alkaloids that damage the liver of grazing animals.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_pa"
+    }
+   ]
+  },
+  {
+   "name": "Jacobaea",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Plants of this group contain alkaloids that damage the liver of grazing animals.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_pa"
+    }
+   ]
+  },
+  {
+   "name": "Spigelia marilandica",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "All parts contain spigeline. Eating it can cause vomiting, dim vision, facial twitching and convulsions.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "ncsu_toolbox"
+    }
+   ]
+  },
+  {
+   "name": "Caltha palustris",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Marsh marigold should never be eaten raw. Large amounts can cause a burning throat, vomiting, bloody diarrhea and convulsions.",
+     "severity": "moderate",
+     "parts": "leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "ncsu_toolbox"
+    }
+   ]
+  },
+  {
+   "name": "Lysichiton",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Western skunk cabbage contains acids that irritate the mouth and digestive system.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nps_alaska_plants"
+    }
+   ]
+  },
+  {
+   "name": "Calla palustris",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "The whole plant irritates the mouth and throat and can cause severe swelling.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nps_alaska_plants"
+    }
+   ]
+  },
+  {
+   "name": "Oplopanax horridus",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Devil's club has painful spines, and its berries are believed to be toxic.",
+     "severity": "moderate",
+     "parts": "spines, berries",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nps_alaska_plants"
+    }
+   ]
+  },
+  {
+   "name": "Mangifera indica",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Mango is a relative of poison ivy. Contact with the plant or fruit peel can cause a blistering rash and swelling.",
+     "severity": "moderate",
+     "parts": "sap, peel, leaves",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "hawaii_poison_plants"
+    }
+   ]
+  },
+  {
+   "name": "Caesalpinia pulcherrima",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Eating the seeds may cause vomiting, diarrhea and labored breathing.",
+     "severity": "low",
+     "parts": "seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "ncsu_toolbox"
+    }
+   ]
+  },
+  {
+   "name": "Sapindus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Soapberry fruit contains saponins that cause nausea, vomiting and diarrhea.",
+     "severity": "moderate",
+     "parts": "fruit",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "ncsu_toolbox"
+    }
+   ]
+  },
+  {
+   "name": "Momordica charantia",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "The seeds and ripe orange fruit can make people very ill if swallowed.",
+     "severity": "moderate",
+     "parts": "seeds, ripe fruit",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "ifas_balsam_pear"
+    }
+   ]
+  },
+  {
+   "name": "Excoecaria agallocha",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Rated potentially toxic, and irritating to skin and eyes.",
+     "severity": "moderate",
+     "parts": "sap",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "qld_poisons"
+    }
+   ]
+  },
+  {
+   "name": "Lonicera japonica",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Rated potentially toxic if eaten, and irritating to skin.",
+     "severity": "low",
+     "parts": "berries",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "qld_poisons"
+    }
+   ]
+  },
+  {
+   "name": "Zamioculcas zamiifolia",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Rated potentially toxic if eaten, and irritating to skin and eyes.",
+     "severity": "low",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "qld_poisons"
+    }
+   ]
+  },
+  {
+   "name": "Scleroderma",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Earthballs are poisonous and are sometimes mistaken for puffballs.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "msu_e2777,qld_poisons"
+    }
+   ]
+  },
+  {
+   "name": "Entoloma",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "This group is listed as poisonous, with vomiting and diarrhea soon after eating.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "msu_e2777"
+    }
+   ]
+  },
+  {
+   "name": "Clitocybe",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Some of these pale mushrooms contain muscarine, which causes heavy sweating, drooling and tears.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "msu_e2777"
+    }
+   ]
+  },
+  {
+   "name": "Suillellus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Boletes with red pores that stain blue are listed as causing stomach poisoning.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "msu_e2777"
+    }
+   ]
+  },
+  {
+   "name": "Hypholoma fasciculare",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Listed as a poisonous mushroom.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "msu_e2777"
+    }
+   ]
+  },
+  {
+   "name": "Hebeloma crustuliniforme",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Listed as a poisonous mushroom.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "msu_e2777"
+    }
+   ]
+  },
+  {
+   "name": "Hebeloma sinapizans",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Listed as a poisonous mushroom.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "msu_e2777"
+    }
+   ]
+  },
+  {
+   "name": "Turbinellus floccosus",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Listed as a poisonous mushroom.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "msu_e2777"
+    }
+   ]
+  },
+  {
+   "name": "Tricholoma pardinum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Listed as a poisonous mushroom.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "msu_e2777"
+    }
+   ]
+  },
+  {
+   "name": "Tricholoma saponaceum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Listed as a poisonous mushroom.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "msu_e2777"
+    }
+   ]
+  },
+  {
+   "name": "Tricholoma vaccinum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Listed as a poisonous mushroom.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "msu_e2777"
+    }
+   ]
+  },
+  {
+   "name": "Russula emetica",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Listed as a poisonous mushroom.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "msu_e2777"
+    }
+   ]
+  },
+  {
+   "name": "Lactarius torminosus",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Listed as a poisonous mushroom.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "msu_e2777"
+    }
+   ]
+  },
+  {
+   "name": "Lactarius scrobiculatus",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Listed as a poisonous mushroom.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "msu_e2777"
+    }
+   ]
+  },
+  {
+   "name": "Ramaria formosa",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Listed as a poisonous mushroom.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "msu_e2777"
+    }
+   ]
+  },
+  {
+   "name": "Sarcosphaera coronaria",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Listed as a poisonous mushroom.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "msu_e2777"
+    }
+   ]
+  },
+  {
+   "name": "Agaricus xanthodermus",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Rated potentially toxic if eaten.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "qld_poisons"
+    }
+   ]
+  },
+  {
+   "name": "Agaricus placomyces",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Rated potentially toxic if eaten.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "qld_poisons"
     }
    ]
   }

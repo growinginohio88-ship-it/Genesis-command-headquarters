@@ -1,4 +1,5 @@
 name: Plant Recon packaged build
+# The answer and warning settings are chosen again on half A with the final danger list; the sealed photos are not used here.
 # Puts the finished photo ID, the bigger catalog and the plant photos into the app, checks the real app against the measured
 # model, and builds the release bundle for Google Play testing. Nothing is signed for Google Play, uploaded or published.
 on:
@@ -20,12 +21,56 @@ env:
   GARDEN_RUN: '52056358868'
   FIRST_RUN: '51734059036'
   FACTS_RUN: '52056524027'
-  FINAL_RUN: 'FINAL'
+  TRAIN_RUN: '52078942328'
+  HEAD: 'half'
   PHONE_RUN: '51754341409'
   VERSION: everyday-20261227
   DATA_VERSION: 2026.12.27-na4
 jobs:
+  tune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install --quiet numpy && pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python $T/test_train_roster2.py > log.txt 2>&1 || { tail -c 4000 log.txt; exit 1; }
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-training-manifest', path: manifest, run-id: '50721460481', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-pr027-focus-manifest', path: focus, run-id: '${{ env.FIRST_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plant-recon-pr027-e336-*', path: emb1, run-id: '${{ env.FIRST_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-roster2', path: roster2, run-id: '${{ env.ROSTER_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plant-recon-roster2-e336-*', path: emb2, run-id: '${{ env.ROSTER_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-roster3', path: roster3, run-id: '${{ env.GARDEN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plant-recon-roster3-e336-*', path: emb3, run-id: '${{ env.GARDEN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-roster2-head-${{ env.HEAD }}', path: candidate, run-id: '${{ env.TRAIN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - run: |
+          python -u $T/train_roster2.py tune --roster roster3 --more roster2 --registry $R --genera candidate/genera.csv --candidate candidate \
+            --manifest "$(dirname "$(find manifest -name images.csv | head -1)")" --focus focus --embeddings emb1 emb2 emb3 --out tuned
+          cp candidate/genera.csv tuned/
+      - name: The settings must hold on the half of the photos they were not chosen on
+        run: |
+          python3 - <<'PY'
+          import json
+          r = json.load(open("tuned/train.json"))
+          for k in ("half_b", "half_b_location_off"):
+              b = r[k]; print(k, {n: b[n] for n in ("warned_ishigh", "warned_iseveryday", "harmless_name_no_warning_ishigh")})
+              print(k, {n: (b[n]["named"], b[n]["named_right"], b[n]["harmless_also_warned"]) for n in ("wild", "garden")})
+              assert b["warned_ishigh"]["rate"] >= .99 and b["warned_iseveryday"]["rate"] >= .99 and b["wild"]["named_right"]["rate"] >= .97
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-photo-id, path: tuned, retention-days: 90, if-no-files-found: error}
   build:
+    needs: tune
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -48,7 +93,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {name: 'plant-recon-name-facts', path: facts, run-id: '${{ env.FACTS_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
       - uses: actions/download-artifact@v4
-        with: {name: 'plant-recon-photo-id', path: candidate, run-id: '${{ env.FINAL_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+        with: {name: 'plant-recon-photo-id', path: candidate}
       - uses: actions/download-artifact@v4
         with: {name: 'plant-recon-pr027-embedder', path: embedder, run-id: '${{ env.PHONE_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
       - run: |
