@@ -96,7 +96,7 @@ species for a photo.
   Premium offer. Premium users never receive banners.
 - Only successful `Identified` and `GroupLevel` outcomes count toward the every-other-identification
   rule, and only when online and consent permits ads. The interstitial appears after results, when
-  the user chooses to start another scan. Warning/critical safety results never trigger an ad.
+  the user chooses to start another scan. Any safety notice suppresses the interstitial.
 - A one-time first-launch choice presents Premium (Journal unlock and ad removal) or Lite (free,
   unlimited identification with ads). Premium remains accessible from the Journal and Settings.
 - Offline identifications do not increment the counter. A pending interstitial is held only for the
