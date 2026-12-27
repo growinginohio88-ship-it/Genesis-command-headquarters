@@ -47,6 +47,9 @@ class AdsManager(
     private val _privacyOptionsRequired = MutableStateFlow(false)
     val privacyOptionsRequired = _privacyOptionsRequired.asStateFlow()
 
+    private val _pendingInterstitial = MutableStateFlow(false)
+    val pendingInterstitial = _pendingInterstitial.asStateFlow()
+
     private var consentRequestAttempted = false
     private var consentRequestInFlight = false
     private var consentReady = false
@@ -139,7 +142,10 @@ class AdsManager(
         UserMessagingPlatform.showPrivacyOptionsForm(activity) {
             updatePrivacyOptionsRequirement()
             consentReady = consentInformation.canRequestAds()
-            if (consentReady) initializeAds() else clearLoadedAd()
+            if (consentReady) initializeAds() else {
+                discardPendingInterstitial()
+                clearLoadedAd()
+            }
         }
     }
 
@@ -150,6 +156,13 @@ class AdsManager(
             isPremium = premium.isPremium.value,
             canRequestAds = canRequestAdsNow() && premium.ownershipCheckComplete.value,
         )
+        if (showOnNextTransition) {
+            _pendingInterstitial.value = true
+        } else if (!network.isOnline.value || premium.isPremium.value ||
+            !premium.ownershipCheckComplete.value || !canRequestAdsNow()
+        ) {
+            discardPendingInterstitial()
+        }
         preferences.edit().putInt(KEY_ONLINE_COUNT, frequency.onlineSuccessesSinceLastAd).apply()
         return showOnNextTransition
     }
@@ -161,9 +174,20 @@ class AdsManager(
      */
     fun showInterstitial(activity: Activity, onFinished: () -> Unit): Boolean {
         if (premium.isPremium.value || !premium.ownershipCheckComplete.value || !network.isOnline.value || !canRequestAdsNow()) return false
-        if (activity.isFinishing || activity.isDestroyed) return false
-        val ready = interstitialAd ?: return false
+        if (!_pendingInterstitial.value) return false
+        if (premium.isPremium.value || !premium.ownershipCheckComplete.value || !network.isOnline.value ||
+            !canRequestAdsNow() || activity.isFinishing || activity.isDestroyed
+        ) {
+            discardPendingInterstitial()
+            return false
+        }
+        val ready = interstitialAd
+        if (ready == null) {
+            discardPendingInterstitial()
+            return false
+        }
 
+        discardPendingInterstitial()
         interstitialAd = null
         val completed = AtomicBoolean(false)
         val finish = {
@@ -257,8 +281,13 @@ class AdsManager(
                 ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
     }
 
+    fun discardPendingInterstitial() {
+        _pendingInterstitial.value = false
+    }
+
     private fun resetAdSequence() {
         frequency.reset()
+        discardPendingInterstitial()
         preferences.edit().putInt(KEY_ONLINE_COUNT, 0).apply()
     }
 

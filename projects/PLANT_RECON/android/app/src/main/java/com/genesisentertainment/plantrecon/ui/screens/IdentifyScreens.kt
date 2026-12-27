@@ -132,8 +132,6 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
     val completedScanId by container.session.completedScanId.collectAsState()
     val hazardReview by container.session.hazardReview.collectAsState()
     val isPremium by container.premium.isPremium.collectAsState()
-    val isOnline by container.network.isOnline.collectAsState()
-    var pendingInterstitial by remember { mutableStateOf(false) }
     val pendingAutoScan by container.session.pendingAutoScan.collectAsState()
     val organ by container.session.organ.collectAsState()
     var busy by remember { mutableStateOf(false) }
@@ -207,14 +205,13 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
     }
 
 
-    LaunchedEffect(completedScanId, report, isOnline, isPremium) {
-        if (!isOnline || isPremium) pendingInterstitial = false
+    LaunchedEffect(completedScanId, report, isPremium) {
         val current = report
         if (current != null && completedScanId > 0L && !container.session.monetizationCountedForCurrentSession) {
             val successful = current.outcome is RecognitionOutcome.Identified || current.outcome is RecognitionOutcome.GroupLevel
             if (successful) {
                 container.session.monetizationCountedForCurrentSession = true
-                pendingInterstitial = container.ads.recordSuccessfulIdentification()
+                container.ads.recordSuccessfulIdentification()
             }
         }
     }
@@ -244,10 +241,10 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
         return hazardReview.active || notices.any { it.level == NoticeLevel.CRITICAL || it.level == NoticeLevel.WARNING }
     }
     fun startOver() {
-        val showAd = pendingInterstitial && !hasSafetyWarning()
-        pendingInterstitial = false
+        val safetyWarning = hasSafetyWarning()
+        if (safetyWarning) container.ads.discardPendingInterstitial()
         val activity = context.findActivity()
-        if (showAd && activity != null && container.ads.showInterstitial(activity, ::resetSession)) return
+        if (!safetyWarning && activity != null && container.ads.showInterstitial(activity, ::resetSession)) return
         resetSession()
     }
     BackHandler(enabled = photos.isNotEmpty() && !busy) { if (adding) adding = false else startOver() }
