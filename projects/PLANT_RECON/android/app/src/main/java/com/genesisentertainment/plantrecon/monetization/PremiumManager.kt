@@ -13,6 +13,7 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import com.android.billingclient.api.PurchasesUpdatedListener
+import com.genesisentertainment.plantrecon.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -38,6 +39,9 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
 
     private val _message = MutableStateFlow<String?>(null)
     val message = _message.asStateFlow()
+
+    private val _ownershipCheckComplete = MutableStateFlow(false)
+    val ownershipCheckComplete = _ownershipCheckComplete.asStateFlow()
 
     private var connectionInProgress = false
 
@@ -93,6 +97,15 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
             _message.value = "Connect to Google Play to purchase Premium."
             return
         }
+        if (BuildConfig.PLAY_LICENSE_KEY.isBlank()) {
+            _message.value = "Purchase verification is not configured yet. Premium sales are disabled until it is ready."
+            return
+        }
+        if (!_ownershipCheckComplete.value) {
+            connectAndRefresh()
+            _message.value = "Checking your Google Play purchases. Try again in a moment."
+            return
+        }
         if (activity.isFinishing || activity.isDestroyed) return
         if (!billingClient.isReady) {
             connectAndRefresh()
@@ -137,6 +150,10 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
             _message.value = "Connect to Google Play to restore your purchase."
             return
         }
+        if (BuildConfig.PLAY_LICENSE_KEY.isBlank()) {
+            _message.value = "Purchase verification is not configured yet. Please contact support."
+            return
+        }
         if (!billingClient.isReady) {
             connectAndRefresh()
             _message.value = "Connecting to Google Play. Try again in a moment."
@@ -165,7 +182,7 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
                     .firstOrNull { it.productId == PRODUCT_ID }
                 val offer = details?.oneTimePurchaseOfferDetailsList.orEmpty().firstOrNull()
                 _price.value = offer?.formattedPrice
-                _productAvailable.value = details != null && offer != null
+                _productAvailable.value = details != null && offer != null && BuildConfig.PLAY_LICENSE_KEY.isNotBlank()
                 onResult(details)
             } else {
                 _price.value = null
@@ -184,19 +201,28 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
             .build()
         billingClient.queryPurchasesAsync(params) { result, purchases ->
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                val owned = purchases.filter {
+                val productPurchases = purchases.filter {
                     it.purchaseState == Purchase.PurchaseState.PURCHASED && hasPremiumProduct(it)
                 }
-                setPremium(owned.isNotEmpty())
-                owned.filterNot { it.isAcknowledged }.forEach(::acknowledge)
-                if (showResult) {
-                    _message.value = if (owned.isNotEmpty()) {
-                        "Premium restored. Your Journal is unlocked and ads are off."
-                    } else {
-                        "No Premium purchase was found for this Google Play account."
+                val unverified = productPurchases.any { !PurchaseSignatureVerifier.isValid(it) }
+                if (unverified) {
+                    // Keep any previously verified local entitlement, but do not grant a new one.
+                    _ownershipCheckComplete.value = false
+                    _message.value = "A Premium purchase was found but could not be verified. Check the Play license key before unlocking."
+                } else {
+                    val owned = productPurchases
+                    setPremium(owned.isNotEmpty())
+                    _ownershipCheckComplete.value = true
+                    owned.filterNot { it.isAcknowledged }.forEach(::acknowledge)
+                    if (showResult) {
+                        _message.value = if (owned.isNotEmpty()) {
+                            "Premium restored. Your Journal is unlocked and ads are off."
+                        } else {
+                            "No Premium purchase was found for this Google Play account."
+                        }
                     }
                 }
-            } else if (showResult) {
+            } else {
                 _message.value = "Google Play could not check purchases. Please try again."
             }
             if (showResult) _isBusy.value = false
@@ -206,13 +232,17 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
     private fun processPurchase(purchase: Purchase) {
         if (!hasPremiumProduct(purchase)) return
         when (purchase.purchaseState) {
+            Purchase.PurchaseState.PENDING -> {
+                _message.value = "Your purchase is pending. Premium unlocks after Google Play confirms it."
+            }
             Purchase.PurchaseState.PURCHASED -> {
+                if (!PurchaseSignatureVerifier.isValid(purchase)) {
+                    _message.value = "Google Play returned a purchase that could not be verified. Premium was not unlocked."
+                    return
+                }
                 setPremium(true)
                 _message.value = "Premium unlocked. Your Journal is ready."
                 if (!purchase.isAcknowledged) acknowledge(purchase)
-            }
-            Purchase.PurchaseState.PENDING -> {
-                _message.value = "Your purchase is pending. Premium unlocks after Google Play confirms it."
             }
         }
     }

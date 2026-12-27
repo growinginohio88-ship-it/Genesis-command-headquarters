@@ -99,8 +99,9 @@ species for a photo.
 - UMP consent is refreshed before GMA Next-Gen initializes. If consent does not permit ads, no ad
   request is made. A privacy-options entry point appears in Settings when UMP requires one.
 - The one-time Play Billing product `plant_recon_premium` unlocks the local Journal and removes all
-  ads. The verified entitlement is cached on-device so Premium remains usable offline; Play is
-  queried again when online to restore or refresh ownership.
+  ads. A purchase must pass Play's RSA signature check using the Play Console public license key
+  before it is granted or acknowledged. The verified entitlement is cached on-device so Premium
+  remains usable offline; Play is queried again when online to restore or refresh ownership.
 - Plant photos, scan results, searches, journal entries and approximate location are never sent to
   Genesis or ad partners. Google may process technical/ad identifiers and ad interaction data for
   advertising and fraud prevention, as described in the in-app privacy policy.

@@ -16,6 +16,7 @@ import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEv
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
+import java.lang.ref.WeakReference
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,7 @@ class AdsManager(
     private var adLoading = false
     private var loadGeneration = 0
     private var interstitialAd: InterstitialAd? = null
+    private var lastActivity: WeakReference<Activity>? = null
 
     init {
         mainScope.launch {
@@ -61,8 +63,17 @@ class AdsManager(
                 if (!online) {
                     resetAdSequence()
                     clearLoadedAd()
-                } else if (sdkInitialized && canRequestAdsNow() && !premium.isPremium.value) {
-                    loadInterstitial()
+                } else {
+                    premium.connectAndRefresh()
+                    val activity = lastActivity?.get()
+                    if (activity != null && premium.ownershipCheckComplete.value && !premium.isPremium.value) {
+                        prepare(activity)
+                    }
+                    if (sdkInitialized && premium.ownershipCheckComplete.value &&
+                        canRequestAdsNow() && !premium.isPremium.value
+                    ) {
+                        loadInterstitial()
+                    }
                 }
             }
         }
@@ -71,16 +82,25 @@ class AdsManager(
                 if (isPremium) {
                     resetAdSequence()
                     clearLoadedAd()
-                } else if (network.isOnline.value && sdkInitialized && canRequestAdsNow()) {
+                } else if (network.isOnline.value && premium.ownershipCheckComplete.value && sdkInitialized && canRequestAdsNow()) {
                     loadInterstitial()
                 }
+            }
+        }
+        mainScope.launch {
+            premium.ownershipCheckComplete.collect { checked ->
+                if (checked) lastActivity?.get()?.let(::prepare)
             }
         }
     }
 
     /** Called from the foreground Activity. UMP is refreshed once per app launch. */
     fun prepare(activity: Activity) {
-        if (premium.isPremium.value || !network.isOnline.value || BuildConfig.ADMOB_APP_ID.isBlank()) return
+        lastActivity = WeakReference(activity)
+        if (activity.isFinishing || activity.isDestroyed) return
+        if (premium.isPremium.value || !premium.ownershipCheckComplete.value || !network.isOnline.value ||
+            BuildConfig.ADMOB_APP_ID.isBlank() || BuildConfig.INTERSTITIAL_AD_UNIT_ID.isBlank()
+        ) return
         if (consentReady) {
             initializeAds()
             return
@@ -128,7 +148,7 @@ class AdsManager(
         val showOnNextTransition = frequency.onSuccessfulIdentification(
             isOnline = network.isOnline.value,
             isPremium = premium.isPremium.value,
-            canRequestAds = canRequestAdsNow(),
+            canRequestAds = canRequestAdsNow() && premium.ownershipCheckComplete.value,
         )
         preferences.edit().putInt(KEY_ONLINE_COUNT, frequency.onlineSuccessesSinceLastAd).apply()
         return showOnNextTransition
@@ -140,7 +160,7 @@ class AdsManager(
      * immediately. The caller must not persist a pending ad.
      */
     fun showInterstitial(activity: Activity, onFinished: () -> Unit): Boolean {
-        if (premium.isPremium.value || !network.isOnline.value || !canRequestAdsNow()) return false
+        if (premium.isPremium.value || !premium.ownershipCheckComplete.value || !network.isOnline.value || !canRequestAdsNow()) return false
         if (activity.isFinishing || activity.isDestroyed) return false
         val ready = interstitialAd ?: return false
 
@@ -172,7 +192,7 @@ class AdsManager(
     }
 
     private fun initializeAds() {
-        if (sdkInitialized || sdkInitializing || premium.isPremium.value ||
+        if (sdkInitialized || sdkInitializing || premium.isPremium.value || !premium.ownershipCheckComplete.value ||
             !network.isOnline.value || !canRequestAdsNow()
         ) return
         sdkInitializing = true
@@ -195,7 +215,7 @@ class AdsManager(
     }
 
     private fun loadInterstitial() {
-        if (!sdkInitialized || premium.isPremium.value || !network.isOnline.value ||
+        if (!sdkInitialized || premium.isPremium.value || !premium.ownershipCheckComplete.value || !network.isOnline.value ||
             !canRequestAdsNow() || BuildConfig.INTERSTITIAL_AD_UNIT_ID.isBlank() ||
             adLoading || interstitialAd != null
         ) return

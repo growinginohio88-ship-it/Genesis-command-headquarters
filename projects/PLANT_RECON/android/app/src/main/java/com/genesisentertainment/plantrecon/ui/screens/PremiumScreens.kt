@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.genesisentertainment.plantrecon.AppContainer
+import com.genesisentertainment.plantrecon.BuildConfig
 import com.genesisentertainment.plantrecon.monetization.findActivity
 import com.genesisentertainment.plantrecon.ui.BackTopBar
 import com.genesisentertainment.plantrecon.ui.Muted
@@ -53,6 +54,7 @@ private fun PremiumOfferContent(container: AppContainer, modifier: Modifier = Mo
     val premium by container.premium.isPremium.collectAsState()
     val price by container.premium.price.collectAsState()
     val productAvailable by container.premium.productAvailable.collectAsState()
+    val ownershipChecked by container.premium.ownershipCheckComplete.collectAsState()
     val busy by container.premium.isBusy.collectAsState()
     val message by container.premium.message.collectAsState()
     val online by container.network.isOnline.collectAsState()
@@ -103,16 +105,20 @@ private fun PremiumOfferContent(container: AppContainer, modifier: Modifier = Mo
                 text = "Unlock for " + (price ?: "$1.99"),
                 onClick = { activity?.let { container.premium.purchase(it) } },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = online && productAvailable && !busy && activity != null,
+                enabled = online && ownershipChecked && productAvailable && BuildConfig.PLAY_LICENSE_KEY.isNotBlank() && !busy && activity != null,
             )
             QuietButton(
                 text = if (busy) "Checking Google Play..." else "Restore purchase",
                 onClick = { container.premium.restorePurchases() },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = online && !busy,
+                enabled = online && !busy && BuildConfig.PLAY_LICENSE_KEY.isNotBlank(),
             )
-            if (!online) {
+            if (BuildConfig.PLAY_LICENSE_KEY.isBlank()) {
+                Muted("Purchase verification is not configured yet. Purchases are disabled until the Play Console license key is added.")
+            } else if (!online) {
                 Muted("Connect to Google Play to purchase or restore. Existing Premium access works offline.")
+            } else if (!ownershipChecked) {
+                Muted("Checking your Google Play purchases...")
             } else if (!productAvailable) {
                 Muted("The Google Play purchase item is not available yet. Try again later.")
             }

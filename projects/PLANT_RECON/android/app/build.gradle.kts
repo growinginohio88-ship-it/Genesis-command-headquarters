@@ -25,9 +25,19 @@ val playTestAssets: File? = providers.gradleProperty("playTestAssets").orNull?.l
 val adMobAppId = providers.gradleProperty("plantReconAdMobAppId")
     .orElse("ca-app-pub-3940256099942544~3347511713")
     .get()
-val interstitialAdUnitId = providers.gradleProperty("plantReconInterstitialAdUnitId")
+val releaseInterstitialAdUnitId = providers.gradleProperty("plantReconInterstitialAdUnitId")
+    .orElse("")
+    .get()
+val debugInterstitialAdUnitId = providers.gradleProperty("plantReconDebugInterstitialAdUnitId")
     .orElse("ca-app-pub-3940256099942544/1033173712")
     .get()
+val playLicenseKey = providers.gradleProperty("plantReconPlayLicenseKey").orElse("").get()
+
+// GMA Next-Gen replaces the legacy Ads SDK; exclude legacy artifacts if a transitive dependency adds them.
+configurations.configureEach {
+    exclude(group = "com.google.android.gms", module = "play-services-ads")
+    exclude(group = "com.google.android.gms", module = "play-services-ads-lite")
+}
 
 android {
     namespace = "com.genesisentertainment.plantrecon"
@@ -42,14 +52,19 @@ android {
         manifestPlaceholders["admobAppId"] = adMobAppId
         buildConfigField("boolean", "PHOTO_ID_TEST", "false")
         buildConfigField("String", "ADMOB_APP_ID", "\"$adMobAppId\"")
-        buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$interstitialAdUnitId\"")
+        buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"\"")
+        buildConfigField("String", "PLAY_LICENSE_KEY", "\"$playLicenseKey\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // LiteRT ships native code; limit to ABIs we test. Play splits per ABI from the AAB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$debugInterstitialAdUnitId\"")
+        }
         release {
+            buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$releaseInterstitialAdUnitId\"")
             // Unsigned in CI; signing is configured outside Git (see docs/BUILD_AND_TEST.md).
             if (playTestAssets != null) {
                 versionNameSuffix = "-test"

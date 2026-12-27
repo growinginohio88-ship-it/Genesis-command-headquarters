@@ -34,19 +34,20 @@
 
 ## Configuration still required before public release
 
-The checked-in defaults are Google's official demo App ID and interstitial test unit ID. They are for development/testing only and do not generate publisher revenue.
+Debug builds use Google's official demo App ID and interstitial test unit ID. Release builds default to an empty interstitial unit, so they do not request or show ads until a unit ID is supplied. The AdMob App ID defaults to Google's demo ID. These are development/testing defaults and do not generate publisher revenue.
 
-Set the publisher's real IDs in the release build environment:
+Set the publisher's real IDs and Play Console public license key in the release build environment:
 
 - plantReconAdMobAppId
 - plantReconInterstitialAdUnitId
+- plantReconPlayLicenseKey (the Play Console RSA public license key used for client-side signature verification)
 
 They can be passed as Gradle properties, for example:
 
-./gradlew :app:bundleRelease -PplantReconAdMobAppId=... -PplantReconInterstitialAdUnitId=...
+./gradlew :app:bundleRelease -PplantReconAdMobAppId=... -PplantReconInterstitialAdUnitId=... -PplantReconPlayLicenseKey=...
 
-Also create and activate the one-time Play Console product plant_recon_premium at US $1.99. Use a Play internal-testing track and license testers to verify purchase, acknowledgement, restore, pending purchase and refund/revocation behavior. Do not publish while the Google demo ad IDs are still configured or before the Play product exists.
+Also create and activate the one-time Play Console product plant_recon_premium at US $1.99. Use a Play internal-testing track and license testers to verify purchase, acknowledgement, restore, pending purchase and refund/revocation behavior. Do not publish while the Google demo App ID is still configured, before the release ad unit and RSA public license key are supplied, or before the Play product exists.
 
 Before release, publish a public privacy-policy URL, configure UMP messages and the privacy-options entry point in AdMob, and complete the Google Play Data safety and ads declarations for the Google SDKs. The in-app privacy policy has been updated, but the Play Console declarations and public URL still need to match it.
 
-This app has no purchase-verification backend. The client uses Google Play Billing ownership queries and purchase acknowledgement. If a server is added later, add server-side purchase-token verification and Real-time Developer Notifications before relying on server-managed entitlements.
+The app verifies the Play purchase signature on-device with the public RSA license key before granting or acknowledging the entitlement. This is a client-side check, not a substitute for a secure server. Before scaling sales, add server-side purchase-token verification and Real-time Developer Notifications.
