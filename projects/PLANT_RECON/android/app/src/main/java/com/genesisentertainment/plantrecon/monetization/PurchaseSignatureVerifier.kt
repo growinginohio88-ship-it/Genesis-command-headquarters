@@ -46,6 +46,9 @@ internal object PurchaseSignatureVerifier {
         return runCatching {
             val payload = JSONObject(originalJson)
             if (payload.optString("packageName") != BuildConfig.APPLICATION_ID) return false
+            // Google Play purchaseState 0 means PURCHASED; reject signed pending/cancelled
+            // payloads even if a local cache is manually edited.
+            if (payload.optInt("purchaseState", -1) != 0) return false
             if (payload.optString("purchaseToken").isBlank()) return false
 
             val signedProducts = mutableSetOf<String>()
