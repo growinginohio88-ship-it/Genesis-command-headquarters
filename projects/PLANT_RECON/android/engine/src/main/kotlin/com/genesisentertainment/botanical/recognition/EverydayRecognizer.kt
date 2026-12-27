@@ -6,6 +6,8 @@ import com.genesisentertainment.botanical.evidence.ImageQualityAnalyzer
 import com.genesisentertainment.botanical.evidence.RgbImage
 import com.genesisentertainment.botanical.taxonomy.LabelMap
 import com.genesisentertainment.botanical.taxonomy.LabelTarget
+import com.genesisentertainment.botanical.taxonomy.Rank
+import com.genesisentertainment.botanical.taxonomy.TaxonomyRepository
 
 /** Image network: one square photo in, a [EverydayHead.DIM]-number description out. */
 interface PhotoEmbedder : AutoCloseable {
@@ -15,8 +17,8 @@ interface PhotoEmbedder : AutoCloseable {
 }
 
 /**
- * The 336 px recognizer. It names a species only above the tuned threshold, otherwise it offers up to five
- * possibilities. Recon Guard's danger check runs on every photo the network can read, including photos
+ * The 336 px recognizer. It names a species only above the tuned threshold; when the species is unclear but the genus
+ * is not, it answers with the genus ("some kind of oak"); otherwise it offers up to five possibilities. Recon Guard's danger check runs on every photo the network can read, including photos
  * the organism gate rejects, and its result always reaches [GuardedRecognizer].
  */
 class EverydayRecognizer(
@@ -24,6 +26,8 @@ class EverydayRecognizer(
     private val head: EverydayHead,
     private val labels: LabelMap,
     override val modelInfo: ModelInfo,
+    /** Looks up the genus page. Without it there are no genus answers. */
+    private val taxonomy: TaxonomyRepository? = null,
     private val quality: ImageQualityAnalyzer = ImageQualityAnalyzer(),
     /** Current month (1 to 12), used offline to favour plants seen at this time of year. */
     private val month: () -> Int? = { null },
@@ -60,7 +64,8 @@ class EverydayRecognizer(
         } catch (_: Exception) {
             return report(RecognitionOutcome.Inconclusive(emptyList()), ScanGuardEvidence(null, null, null, SpecialistState.UNAVAILABLE))
         }
-        return report(decide(readings), guard(readings))
+        val outcome = decide(readings)
+        return report(outcome, guard(readings, outcome))
     }
 
     private fun candidate(i: Int, score: Float) = Candidate((labels.entries[i].target as LabelTarget.TaxonLabel).taxonId, score)
@@ -83,18 +88,37 @@ class EverydayRecognizer(
             return RecognitionOutcome.Identified(candidate(top, p[top]), MatchStrength.CLOSE_MATCH,
                 ranked.drop(1).filter { p[it] >= ALTERNATIVE_MIN }.take(3).map { candidate(it, p[it]) })
         }
+        val byGenus = HashMap<Int, Float>()
+        for (i in 0 until n) byGenus.merge(head.genusOf(i), p[i], Float::plus)
+        val (genus, share) = byGenus.maxByOrNull { it.value }!!
+        val members = (0 until n).filter { head.genusOf(it) == genus }.sortedByDescending { p[it] }
+        if (share >= head.genusMin && p[n] < head.genusUnknownMax && p[n + 1] < head.nonPlantMax &&
+            kinds.all { it == head.kindOf(members.first()) } && firm.all { head.genusOf(it) == genus }) {
+            val group = taxonomy?.ancestorAt(candidate(members.first(), 0f).taxonId, Rank.GENUS)
+            if (group != null) return RecognitionOutcome.GroupLevel(group, members.filter { p[it] >= POSSIBILITY_MIN }.take(4).map { candidate(it, p[it]) })
+        }
         if (p[n + 1] >= p[top] || kinds.all { it == OrganismKind.UNKNOWN } && p[top] < POSSIBILITY_MIN) return RecognitionOutcome.Inconclusive(emptyList())
         return RecognitionOutcome.Inconclusive(ranked.filter { p[it] >= POSSIBILITY_MIN }.map { candidate(it, p[it]) })
     }
 
-    /** One photo above the danger threshold is enough; another photo can never cancel it. */
-    private fun guard(readings: List<EverydayHead.Reading>): ScanGuardEvidence {
+    /**
+     * One photo above the danger threshold is enough; another photo can never cancel it. A lower-level alarm warns beside
+     * the name; a strong one keeps a harmless name back. The name of a dangerous plant is itself the warning.
+     */
+    private fun guard(readings: List<EverydayHead.Reading>, outcome: RecognitionOutcome): ScanGuardEvidence {
+        val named = when (outcome) {
+            is RecognitionOutcome.Identified -> outcome.primary.taxonId
+            is RecognitionOutcome.GroupLevel -> outcome.contributors.firstOrNull()?.taxonId
+            else -> null
+        }
+        val hold = readings.any { head.dangerScore(it) >= head.holdAt } &&
+            (0 until head.speciesCount).none { head.isSevere(it) && candidate(it, 0f).taxonId == named }
         val alarming = readings.filter { head.dangerScore(it) >= head.warnAt }
         val suspects = alarming.flatMap { r ->
             (0 until head.speciesCount).filter { head.isSevere(it) && maxOf(r.located[it], r.plain[it]) >= SUSPECT_MIN }
                 .map { candidate(it, maxOf(r.located[it], r.plain[it])) }
         }.groupBy { it.taxonId }.values.map { same -> same.maxBy { it.rawScore } }.sortedByDescending { it.rawScore }.take(3)
-        return ScanGuardEvidence(null, null, GuardEvidence.fromDangerCheck(suspects, alarming.isNotEmpty()), SpecialistState.EVALUATED)
+        return ScanGuardEvidence(null, null, GuardEvidence.fromDangerCheck(suspects, alarming.isNotEmpty(), hold), SpecialistState.EVALUATED)
     }
 
     companion object {

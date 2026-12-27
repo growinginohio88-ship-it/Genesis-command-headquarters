@@ -36,20 +36,25 @@ internal class ByteMatrix(val rows: Int, val cols: Int, private val scale: Float
 private fun ByteBuffer.floats(n: Int) = FloatArray(n) { float }
 
 /**
- * Everything the app decides after the image network, for one photo: species scores, place and month
- * prior, organism gate and the Recon Guard warning mass. A line-by-line port of training/everyday_336.py;
+ * Everything the app decides after the image network, for one photo: species scores, the place, month and
+ * abundance prior, organism gate and the Recon Guard warning mass. A line-by-line port of training/train_roster2.py;
  * training/export_everyday.py writes the file and the parity fixture the tests check against.
  */
 class EverydayHead private constructor(
     val speciesCount: Int,
     private val temperature: Float,
-    private val placeK: Float,
     private val placeWeight: Float,
     private val monthWeight: Float,
-    val unknownMax: Float,
+    private val commonWeight: Float,
     val nonPlantMax: Float,
     val speciesMin: Float,
+    val unknownMax: Float,
+    val genusMin: Float,
+    val genusUnknownMax: Float,
+    /** Danger score from which a warning is shown. */
     val warnAt: Float,
+    /** Danger score from which a harmless name is kept back as well. Never below [warnAt]. */
+    val holdAt: Float,
     private val gateMinimum: Float,
     private val gateMargin: Float,
     private val mean: FloatArray,
@@ -61,15 +66,18 @@ class EverydayHead private constructor(
     private val b: ByteMatrix,
     private val c: ByteMatrix,
     private val total: IntArray,
+    private val common: FloatArray,
+    private val genus: IntArray,
     private val season: Array<FloatArray>,
     private val cells: Map<Int, IntArray>,
     private val severe: BooleanArray,
     private val kingdom: ByteArray,
 ) {
-    /** [located] ranks species; [plain] ignores place and month, so location can never talk the app out of a warning. */
+    /** [located] ranks species; [plain] ignores place, month and abundance, so location can never talk the app out of a warning. */
     class Reading(val located: FloatArray, val plain: FloatArray, val kind: OrganismKind)
 
     fun isSevere(species: Int) = severe[species]
+    fun genusOf(species: Int) = genus[species]
     fun kindOf(species: Int) = if (kingdom[species].toInt() == 0) OrganismKind.PLANT else OrganismKind.FUNGUS_OR_LICHEN
 
     fun read(embedding: FloatArray, location: GeoPoint?, month: Int?): Reading {
@@ -85,8 +93,7 @@ class EverydayHead private constructor(
         val near = location?.let(::placeScores)
         val time = month?.let { season[it - 1] }
         val plain = posterior { 0f }
-        val located = if (near == null && time == null) plain else
-            posterior { (near?.get(it) ?: 0f) * placeWeight + (time?.get(it) ?: 0f) * monthWeight }
+        val located = posterior { (near?.get(it) ?: 0f) * placeWeight + (time?.get(it) ?: 0f) * monthWeight + common[it] * commonWeight }
         return Reading(located, plain, gate(embedding))
     }
 
@@ -133,7 +140,7 @@ class EverydayHead private constructor(
         val wide = near(cell, 4)
         val average = (wide.sumOf { it.toDouble() } / speciesCount).toFloat()
         return FloatArray(speciesCount) {
-            ln((local[it] + placeK * (wide[it] + .02f) / (average + .02f) * .05f) / (total[it] + 1) + 1e-5f)
+            ln((local[it] + .05f * (wide[it] + .02f) / (average + .02f)) / (total[it] + 1) + 1e-5f)
         }
     }
 
@@ -142,7 +149,7 @@ class EverydayHead private constructor(
         private const val CELL = 2.0
         private const val ROWS = 90
         private const val COLS = 180
-        private val MAGIC = "PREV0001".toByteArray(Charsets.US_ASCII)
+        private val MAGIC = "PREV0002".toByteArray(Charsets.US_ASCII)
 
         /** Exact GELU, x * Phi(x), with the Numerical Recipes erfc (relative error below 1.2e-7). */
         internal fun gelu(x: Float): Float {
@@ -158,8 +165,8 @@ class EverydayHead private constructor(
             require(ByteArray(8).also { f.get(it) }.contentEquals(MAGIC)) { "model head: bad header" }
             val n = f.int
             require(n in 1..20_000 && f.int == DIM) { "model head: bad size" }
-            val s = f.floats(10)
-            require(s.all { it.isFinite() } && s[0] > 0) { "model head: bad settings" }
+            val s = f.floats(13)
+            require(s.all { it.isFinite() } && s[0] > 0 && s[10] >= s[9]) { "model head: bad settings" }
             val mean = f.floats(DIM)
             val std = f.floats(DIM)
             val gateW = f.floats(DIM * 4)
@@ -170,6 +177,9 @@ class EverydayHead private constructor(
             val c = ByteMatrix.read(f)
             require(linear.rows == n + 2 && linear.cols == DIM && a.cols == DIM && b.cols == a.rows && c.cols == b.rows && c.rows == n + 2) { "model head: shapes" }
             val total = IntArray(n) { f.int }
+            val common = f.floats(n)
+            require(common.all { it.isFinite() }) { "model head: abundance" }
+            val genus = IntArray(n) { f.short.toInt() and 0xFFFF }
             val raw = Array(12) { FloatArray(n) { (f.short.toInt() and 0xFFFF).toFloat() } }
             // Each month counts itself plus half of its neighbours; compared with the species' average month.
             val smooth = Array(12) { m -> FloatArray(n) { raw[m][it] + .5f * (raw[(m + 11) % 12][it] + raw[(m + 1) % 12][it]) } }
@@ -187,8 +197,8 @@ class EverydayHead private constructor(
             val severe = BooleanArray(n) { f.get().toInt() == 1 }
             val kingdom = ByteArray(n).also { f.get(it) }
             require(!f.hasRemaining()) { "model head: trailing bytes" }
-            return EverydayHead(n, s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8], s[9], mean, std, gateW, gateB,
-                linear, a, b, c, total, season, cells, severe, kingdom)
+            return EverydayHead(n, s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8], s[9], s[10], s[11], s[12], mean, std, gateW, gateB,
+                linear, a, b, c, total, common, genus, season, cells, severe, kingdom)
         }
     }
 }

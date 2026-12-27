@@ -3,7 +3,12 @@ package com.genesisentertainment.botanical.recognition
 import com.genesisentertainment.botanical.evidence.EvidenceBundle
 import com.genesisentertainment.botanical.evidence.EvidenceImage
 import com.genesisentertainment.botanical.evidence.RgbImage
+import com.genesisentertainment.botanical.taxonomy.InMemoryTaxonomy
+import com.genesisentertainment.botanical.taxonomy.Kingdom
 import com.genesisentertainment.botanical.taxonomy.LabelMap
+import com.genesisentertainment.botanical.taxonomy.Rank
+import com.genesisentertainment.botanical.taxonomy.Taxon
+import com.genesisentertainment.botanical.taxonomy.TaxonId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -68,11 +73,15 @@ class EverydayRecognizerTest {
         (0 until 24).joinToString("") { "$it\tSpecies $it\ttaxon:s$it\n" } + "24\tunsupported\tunsupported\n25\tnonplant\tnonplant:other\n")
     private val info = ModelInfo("t", "1", "t", "test", false, locationPrior = true)
 
+    /** Species 0 to 23 sit in the genera the synthetic model was written with. */
+    private val taxonomy = InMemoryTaxonomy((0 until 24).map { head.genusOf(it) }.distinct().map { Taxon(TaxonId("genus$it"), "Genus $it", Rank.GENUS, Kingdom.PLANTAE, null, null) } +
+        (0 until 24).map { Taxon(TaxonId("s$it"), "Species $it", Rank.SPECIES, Kingdom.PLANTAE, TaxonId("genus${head.genusOf(it)}"), null) })
+
     /** Photos carry their description in the first pixel, so each test picks what the network "sees". */
-    private fun recognizer(seen: List<FloatArray>) = EverydayRecognizer(object : PhotoEmbedder {
+    private fun recognizer(seen: List<FloatArray>, pages: InMemoryTaxonomy? = null) = EverydayRecognizer(object : PhotoEmbedder {
         override val runtimeName = "test"
         override fun embed(image: RgbImage) = seen[image.argb[0] and 0xFF]
-    }, head, labels, info, month = { 6 })
+    }, head, labels, info, pages, month = { 6 })
 
     private fun photo(k: Int): EvidenceImage {
         val random = java.util.Random(k.toLong())
@@ -105,6 +114,27 @@ class EverydayRecognizerTest {
         assertTrue(list.possibilities.size in 1..5)
         val fungus = find { r, t -> r.located[t] >= head.speciesMin && r.kind != OrganismKind.UNKNOWN && r.kind != OrganismKind.NON_TARGET && r.kind != head.kindOf(t) }
         assertTrue(recognizer(listOf(fungus)).quickScan(photo(0)).outcome is RecognitionOutcome.Inconclusive)
+    }
+
+    private fun genusShare(r: EverydayHead.Reading, genus: Int) = (0 until 24).filter { head.genusOf(it) == genus }.map { r.located[it] }.sum()
+
+    @Test fun answersWithTheGenusWhenOnlyTheSpeciesIsUnclear() {
+        val oak = find { r, t -> !sure(r, t) && genusShare(r, head.genusOf(t)) >= head.genusMin + .01f && r.kind == head.kindOf(t) &&
+            r.located[24] < head.genusUnknownMax && r.located[25] < head.nonPlantMax && r.located[t] < head.speciesMin }
+        val r = head.read(oak, null, 6)
+        val top = (0 until 24).maxByOrNull { r.located[it] }!!
+        val answer = recognizer(listOf(oak), taxonomy).quickScan(photo(0)).outcome as RecognitionOutcome.GroupLevel
+        assertEquals("genus${head.genusOf(top)}", answer.group.id.value)
+        assertEquals("s$top", answer.contributors.first().taxonId.value)
+        assertTrue(answer.contributors.all { head.genusOf(it.taxonId.value.drop(1).toInt()) == head.genusOf(top) })
+        assertTrue(recognizer(listOf(oak)).quickScan(photo(0)).outcome is RecognitionOutcome.Inconclusive)
+    }
+
+    @Test fun onlyAStrongAlarmHoldsAHarmlessName() {
+        fun hold(x: FloatArray) = recognizer(listOf(x)).quickScan(photo(0)).guardEvidence!!.sharedHazard!!.let { it.aggregateHazardAlert to it.hold }
+        assertEquals(true to false, hold(find { r, t -> sure(r, t) && !head.isSevere(t) && head.dangerScore(r) >= head.warnAt && head.dangerScore(r) < head.holdAt }))
+        assertEquals(true to true, hold(find { r, t -> sure(r, t) && !head.isSevere(t) && head.dangerScore(r) >= head.holdAt }))
+        assertEquals(true to false, hold(find { r, t -> sure(r, t) && head.isSevere(t) && head.dangerScore(r) >= head.holdAt }))
     }
 
     @Test fun dangerCheckRunsOnRejectedPhotosAndSecondPhotosNeverCancelIt() {

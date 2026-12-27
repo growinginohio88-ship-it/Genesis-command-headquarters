@@ -205,6 +205,9 @@ class SafetyAdvisor(private val taxonomy: TaxonomyRepository, private val safety
         return out
     }
 
+    /** Warnings for a seriously dangerous species that was not named; empty for anything milder. */
+    internal fun forCandidate(c: Candidate) = candidateDanger(c)
+
     private fun candidateDanger(c: Candidate): List<SafetyNotice> {
         val name = taxonomy.taxon(c.taxonId)?.displayName ?: c.taxonId.value
         val own = safety.safetyFor(c.taxonId)?.takeIf { it.status == HazardStatus.DOCUMENTED_HAZARDS }

@@ -183,14 +183,31 @@ def select(a):
     json.dump(stats, open(os.path.join(a.out, "stats.json"), "w"), indent=1); print(json.dumps(stats, indent=1))
 
 
+def genera(cache, out):
+    """taxon_id,genus_id for every plant and fungus species, so a genus answer can be checked for any photo."""
+    import gzip
+    rank, parent = {}, {}
+    with gzip.open(os.path.join(cache, "taxa.csv.gz"), "rt", encoding="utf-8") as f:
+        for row in csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
+            if row[3] == "genus":
+                rank[row[0]] = True
+            elif row[3] == "species":
+                parent[row[0]] = row[1].split("/")
+    with open(out, "w", newline="") as f:
+        w = csv.writer(f)
+        for s, up in parent.items():
+            if im.PLANTAE in up or im.FUNGI in up:
+                w.writerow([s, next((x for x in reversed(up) if x in rank), "")])
+
+
 def im_csv(path):
     with open(path, newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("mode", choices=["filter", "select"]); ap.add_argument("--cache", required=True); ap.add_argument("--db", default=""); ap.add_argument("--memory", default="11GB")
+    ap = argparse.ArgumentParser(); ap.add_argument("mode", choices=["filter", "select", "genera"]); ap.add_argument("--cache", required=True); ap.add_argument("--db", default=""); ap.add_argument("--memory", default="11GB")
     for k in ("manifest", "focus", "sealed", "registry", "out"):
         ap.add_argument("--" + k)
     a = ap.parse_args()
-    filter_tables(a.cache) if a.mode == "filter" else select(a)
+    filter_tables(a.cache) if a.mode == "filter" else genera(a.cache, a.out) if a.mode == "genera" else select(a)

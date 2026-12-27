@@ -56,7 +56,7 @@ object EverydayModel {
                 runtime = embedder.runtimeName, synthetic = false, researchOnly = spec.getBoolean("research_only"), locationPrior = true,
             )
             GuardedRecognizer(
-                EverydayRecognizer(embedder, head, labels, info, month = { Calendar.getInstance().get(Calendar.MONTH) + 1 }),
+                EverydayRecognizer(embedder, head, labels, info, data, month = { Calendar.getInstance().get(Calendar.MONTH) + 1 }),
                 ReconGuard(data, data),
             )
         } catch (e: Exception) {
