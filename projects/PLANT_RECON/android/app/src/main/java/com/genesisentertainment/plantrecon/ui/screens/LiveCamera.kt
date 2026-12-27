@@ -48,7 +48,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,6 +88,9 @@ import com.genesisentertainment.plantrecon.ui.icon
 import com.genesisentertainment.plantrecon.ui.theme.Brand
 import kotlinx.coroutines.launch
 
+/** Android's question comes up by itself once per app start. After a refusal, coming back from a result must not ask again. */
+private var askedForCamera = false
+
 /** Asks for the camera the first time it is needed. Without it, photos from the gallery still work. */
 @Composable
 internal fun LiveCamera(
@@ -101,10 +103,9 @@ internal fun LiveCamera(
 ) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
-    var asked by rememberSaveable { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     LaunchedEffect(Unit) {
-        if (!granted && !asked) { asked = true; ask.launch(Manifest.permission.CAMERA) }
+        if (!granted && !askedForCamera) { askedForCamera = true; ask.launch(Manifest.permission.CAMERA) }
     }
     // The permission can also be changed in the phone's settings while the app is in the background.
     LifecycleResumeEffect(Unit) {

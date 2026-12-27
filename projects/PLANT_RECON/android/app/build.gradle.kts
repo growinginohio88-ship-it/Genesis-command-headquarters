@@ -1,5 +1,7 @@
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
@@ -13,6 +15,11 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Google Play testing only (approved by the owner on 2026-12-26): -PplayTestAssets=DIR puts the finished photo ID and
+// plant photos (everyday/, photos/ and the matching db/) in the release build. They are kept out of this public
+// repository. Without the property a release build has no photo ID.
+val playTestAssets: File? = providers.gradleProperty("playTestAssets").orNull?.let(::File)
+
 android {
     namespace = "com.genesisentertainment.plantrecon"
     compileSdk = 36
@@ -21,8 +28,9 @@ android {
         applicationId = "com.genesisentertainment.plantrecon"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0-gf001"
+        versionCode = 2
+        versionName = "0.2.0"
+        buildConfigField("boolean", "PHOTO_ID_TEST", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // LiteRT ships native code; limit to ABIs we test. Play splits per ABI from the AAB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
@@ -31,6 +39,10 @@ android {
     buildTypes {
         release {
             // Unsigned in CI; signing is configured outside Git (see docs/BUILD_AND_TEST.md).
+            if (playTestAssets != null) {
+                versionNameSuffix = "-test"
+                buildConfigField("boolean", "PHOTO_ID_TEST", "true")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -80,6 +92,9 @@ abstract class PrepareReleaseCatalogAssets : DefaultTask() {
     @get:OutputDirectory
     abstract val outputDirectory: DirectoryProperty
 
+    @get:Input
+    abstract val withPhotoId: Property<Boolean>
+
     @TaskAction
     fun prepare() {
         val input = catalogDirectory.get().asFile
@@ -92,11 +107,18 @@ abstract class PrepareReleaseCatalogAssets : DefaultTask() {
         for (name in listOf("plant_recon_content.db", "db.properties")) {
             input.resolve(name).copyTo(dest.resolve(name))
         }
+        if (withPhotoId.get()) for (name in listOf("everyday/everyday.json", "photos/plants.pack")) {
+            val folder = input.resolveSibling(name).parentFile
+            check(folder.resolve(name.substringAfter('/')).isFile) { "$name missing" }
+            folder.copyRecursively(out.resolve(folder.name))
+        }
     }
 }
 
 val prepareReleaseCatalogAssets by tasks.registering(PrepareReleaseCatalogAssets::class) {
-    catalogDirectory.set(layout.projectDirectory.dir("src/debug/assets/db"))
+    val folder = playTestAssets
+    if (folder == null) catalogDirectory.set(layout.projectDirectory.dir("src/debug/assets/db")) else catalogDirectory.set(folder.resolve("db"))
+    withPhotoId.set(folder != null)
     outputDirectory.set(layout.buildDirectory.dir("generated/release-assets"))
 }
 androidComponents {

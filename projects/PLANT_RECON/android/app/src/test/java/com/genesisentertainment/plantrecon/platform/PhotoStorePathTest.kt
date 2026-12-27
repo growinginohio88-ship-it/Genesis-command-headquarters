@@ -18,6 +18,16 @@ class PhotoStorePathTest {
         assertEquals("photos", accepted.parentFile!!.name)
     }
 
+    @Test fun clearsOnlyOldPhotosTheJournalDoesNotUse() {
+        val photos = temporary.newFolder("photos")
+        fun photo(name: String, time: Long) = java.io.File(photos, name).apply { writeText("x"); setLastModified(time) }
+        val saved = photo("saved.jpg", 1_000_000)
+        val left = photo("left.jpg", 1_000_000)
+        val current = photo("current.jpg", 9_000_000)
+        assertEquals(1, deleteUnsavedPhotos(photos, setOf("photos/saved.jpg"), 5_000_000))
+        assertEquals(listOf(true, false, true), listOf(saved, left, current).map { it.exists() })
+    }
+
     @Test fun rejectsTraversalNestedPathsAndOtherFiles() {
         val files = temporary.root
         assertNull(resolveOwnedPhotoFile(files, "photos/../db/plant_recon_content.db"))

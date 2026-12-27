@@ -262,7 +262,7 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
             { PrimaryButton("New scan", ::startOver, it, icon(R.drawable.ic_camera), !busy) },
         )
         if (modelInfo?.researchOnly == true) {
-            Muted("Research preview: covers a limited set of species and can be wrong. Do not eat or handle a plant or mushroom based on its result.")
+            Muted("Photo ID is still being tested and can be wrong. Never eat or handle a plant or mushroom because of its result.")
         }
     }
 }
@@ -337,11 +337,11 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
 
     val notices = report.guardNotices ?: container.safetyAdvisor?.forOutcome(report.outcome).orEmpty()
     Panel {
-        if (report.model?.researchOnly == true) StatusTag("Unvalidated research comparison", warning = true)
+        if (report.model?.researchOnly == true) StatusTag("Test version, not yet reviewed by an expert", warning = true)
         when (val o = report.outcome) {
             is RecognitionOutcome.ModelUnavailable -> {
                 Title("Photo ID isn't available")
-                Text("This prototype build has no validated recognition model, so it will not guess. You can still browse the field guide.")
+                Text("This version can't identify photos. You can still look plants up in the Encyclopedia.")
             }
             is RecognitionOutcome.Identified -> {
                 val t = remember(o.primary.taxonId) { data?.taxon(o.primary.taxonId) }

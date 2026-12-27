@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Emulator smoke test (GF1-T02, T06, T07 evidence). Runs with network disabled and the camera
-# permission denied. Usage: tools/smoke_test.sh path/to/app-debug.apk OUTDIR
+# permission denied. Usage: tools/smoke_test.sh path/to/app-debug.apk OUTDIR [PHOTOS]
+# PHOTOS holds photos with known answers and photos.tsv (file, scientific name, 1 if it must be warned about). They go
+# through the phone's own photo picker, so this also tests photo ID in a release build.
 set -uo pipefail
-APK="$1"; OUT="$2"; PKG=com.genesisentertainment.plantrecon
+APK="$1"; OUT="$2"; PHOTOS="${3:-}"; PKG=com.genesisentertainment.plantrecon
 HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$OUT"
 LOG="$OUT/smoke_log.txt"; : > "$LOG"
@@ -27,16 +29,23 @@ device() { [ "$(timeout 20 adb get-state 2>/dev/null | tr -d '\r')" = device ] |
 has() { device; dump && python3 -I "$HERE/ui.py" has "$OUT/ui.xml" "$1"; }
 tap() { device; dump || { fail "UI dump failed"; return 1; }; local xy; xy=$(python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "$1") || { fail "tap: '$1' not found"; return 1; }; adb shell input tap $xy; sleep 2; }
 alive() { adb shell pidof "$PKG" >/dev/null; }
-expect() { if has "$1"; then pass "$2"; else fail "$2 (missing '$1')"; fi; }
+expect() { if has "$1"; then pass "$2"; else fail "$2 (missing '$1')"; python3 -I "$HERE/ui.py" list "$OUT/ui.xml" | cut -c1-400; fi; }
 
 tap_any() { local l; for l in "$@"; do if has "$l"; then tap "$l"; return; fi; done; fail "none of these found: $*"; }
 # Like expect, but scrolls down to look for it.
-expect_below() { local i; for i in 1 2 3 4 5 6 7 8; do if has "$1"; then pass "$2"; return; fi; adb shell input swipe 540 1600 540 900 300; sleep 1; done; fail "$2 (missing '$1')"; }
+expect_below() { local i; for i in $(seq 12); do if has "$1"; then pass "$2"; return; fi; adb shell input swipe 540 1600 540 900 300; sleep 1; done; fail "$2 (missing '$1')"; }
 # A new search from the top of the Encyclopedia, through the visible field.
 search() {
   local i; for i in 1 2 3 4 5 6 7 8; do if has "Clear search" || has "Search plants"; then break; fi; adb shell input swipe 540 900 540 1900 200; sleep 1; done
   if has "Clear search"; then tap "Clear search"; fi
-  tap "Search plants" && { adb shell input text "$1"; adb shell input keyevent KEYCODE_ENTER; sleep 3; }
+  tap "Search plants" || return
+  adb shell input text "$1"; sleep 1
+  # A slow emulated phone can lose injected key presses. Type the words once more, and say so in the log.
+  if ! has "${1//%s/ }"; then
+    say "NOTE typed '${1//%s/ }' but the screen shows: $(python3 -I "$HERE/ui.py" list "$OUT/ui.xml" | cut -c1-200)"
+    tap "Clear search"; tap "Search plants"; adb shell input text "$1"; sleep 1
+  fi
+  adb shell input keyevent KEYCODE_ENTER; sleep 3
 }
 
 adb install -r "$APK" >>"$LOG" 2>&1 || { fail "install"; exit 1; }
@@ -45,15 +54,21 @@ adb shell cmd connectivity airplane-mode enable >>"$LOG" 2>&1 || adb shell setti
 adb shell svc wifi disable; adb shell svc data disable
 say "airplane_mode_on=$(adb shell settings get global airplane_mode_on | tr -d '\r')"
 adb shell pm revoke "$PKG" android.permission.CAMERA >/dev/null 2>&1 || true
-# Typing uses key events. The on-screen keyboard is not under test, and drawing it in software has taken the emulator down.
-for k in $(adb shell ime list -s | tr -d '\r'); do adb shell ime disable "$k" >>"$LOG" 2>&1; done
+# Typing uses key events. The on-screen keyboard is not under test, and drawing it in software takes the emulator down.
+# "ime disable" is not enough: Android turns its default keyboard back on. So switch off the keyboard apps themselves.
+for _ in $(seq 10); do KEYBOARDS=$(adb shell ime list -a -s | tr -d '\r' | cut -d/ -f1 | sort -u); [ -n "$KEYBOARDS" ] && break; sleep 2; done
+for k in $KEYBOARDS; do adb shell pm disable-user --user 0 "$k" >>"$LOG" 2>&1; done
+sleep 2; say "on-screen keyboards still on: $(adb shell ime list -s | tr -d '\r' | tr '\n' ' ')"
 adb logcat -c
+(adb logcat > "$OUT/logcat.txt" 2>/dev/null &)  # Kept outside the emulator, so it survives if the emulator dies.
 
 say "== T02 cold launch offline"
 adb shell am start -W -n "$PKG/.MainActivity" | tee -a "$LOG"
 sleep 3
 alive && pass "process alive after launch" || fail "process died on launch"
 # The camera is the opening screen, so Android asks for camera permission at once. Refuse it.
+# The first start on a busy test machine can take longer than Android waits for it.
+for _ in $(seq 20); do if has "PLANT RECON" || has "to take"; then sleep 2; if has "to take"; then break; fi; fi; sleep 3; done
 tap_any "Don’t allow" "Don't allow"
 alive && pass "alive after permission denial" || fail "crash after permission denial"
 expect "PLANT RECON" "opens on Identify"
@@ -99,6 +114,26 @@ say "== T07 network isolation"
 device; adb shell dumpsys package "$PKG" > "$OUT/package.txt"
 if ! grep -q "$PKG" "$OUT/package.txt"; then fail "package details unavailable"
 elif grep -q "android.permission.INTERNET" "$OUT/package.txt"; then fail "INTERNET permission present"; else pass "no INTERNET permission requested or granted"; fi
+
+if [ -n "$PHOTOS" ]; then
+  say "== Photo ID through the gallery"
+  tap "Identify"
+  while IFS=$'\t' read -r -u 3 file name danger; do
+    adb shell rm -f "/sdcard/Pictures/*"
+    adb push "$PHOTOS/$file" "/sdcard/Pictures/$file" >/dev/null
+    adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null; sleep 3
+    tap "Choose from gallery"; sleep 4
+    tap "Photo taken" || { python3 -I "$HERE/ui.py" list "$OUT/ui.xml"; adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
+    for _ in $(seq 20); do sleep 2; if has "Save to Journal" || has "Closest match" || has "Possible hazard" || has "Result"; then break; fi; done
+    shot "photo_${file%.*}"
+    if [ "$danger" = 1 ]; then
+      if has "Possible hazard" || has "Danger:"; then pass "warns about $name"; else fail "no warning for $name"; fi
+    elif has "Possible hazard"; then fail "false alarm for $name"; else pass "no false alarm for $name"; fi
+    expect_below "$name" "names $name"
+    python3 -I "$HERE/ui.py" list "$OUT/ui.xml" | tee -a "$LOG"
+    adb shell input keyevent KEYCODE_BACK; sleep 2
+  done 3< "$PHOTOS/photos.tsv"
+fi
 
 say "== Measurements"
 adb shell am force-stop "$PKG"; sleep 1

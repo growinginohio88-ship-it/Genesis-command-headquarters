@@ -39,6 +39,10 @@ internal fun resolveOwnedPhotoFile(filesDir: File, relative: String): File? {
     }
 }
 
+/** Deletes scan photos left behind when the app was closed mid-scan: everything written before [before] that no journal entry uses. */
+internal fun deleteUnsavedPhotos(photosDir: File, saved: Set<String>, before: Long): Int =
+    photosDir.listFiles().orEmpty().count { it.isFile && it.lastModified() < before && "photos/${it.name}" !in saved && it.delete() }
+
 /**
  * App-owned photo handling. Every image is decoded and re-encoded as a new JPEG, which writes no
  * EXIF block, so GPS/camera metadata from gallery originals is never kept. Files stay in app-private
@@ -99,6 +103,8 @@ class PhotoStore(private val context: Context) {
         val sample = calculateInSampleSize(bounds.outWidth, bounds.outHeight, maxSide)
         return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
     }
+
+    fun deleteUnsaved(saved: Set<String>, before: Long) = deleteUnsavedPhotos(dir, saved, before)
 
     fun delete(relative: String) {
         photoFile(relative)?.delete()
