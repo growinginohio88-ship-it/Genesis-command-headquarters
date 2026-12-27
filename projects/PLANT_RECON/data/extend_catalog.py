@@ -172,10 +172,10 @@ def finish(con, cat, facts, sightings, seen, native):
     # A genus or family is a name, not a claim; once its species are sourced it is no draft either.
     con.execute("UPDATE taxon SET review_status='source_cited_unreviewed' WHERE rank<>'species' AND review_status='draft_unsourced'")
 
-    # Other names people may type.
+    # Other names people may type. Old names of plants nobody has recorded would add 25 MB on the phone and help no one.
     species = {n: t for (n, r, k), t in cat.at.items() if r == "species" and k == "plantae"}
     for r in rows(facts / "synonyms.csv"):
-        if r["accepted"] in species and r["synonym"] not in species:
+        if species.get(r["accepted"]) in seen and r["synonym"] not in species:
             cat.name(species[r["accepted"]], r["synonym"], "synonym")
     usda = {r["name"]: r["common"] for r in rows(facts / "usda.csv")}; wiki = {r["name"]: r["common_name"] for r in rows(facts / "common.csv")}; ours = open_names.load()
     also = collections.defaultdict(list)
