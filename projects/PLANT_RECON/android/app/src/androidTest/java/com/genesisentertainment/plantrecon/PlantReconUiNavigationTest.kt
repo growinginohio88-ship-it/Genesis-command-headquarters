@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -118,10 +119,11 @@ class PlantReconUiNavigationTest {
         compose.onNodeWithText("Privacy").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Unlock Journal + remove ads").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Privacy policy").performScrollTo().performClick()
-        // The settings screen remains composed underneath the policy screen; select the topmost
-        // matching disclosure so Compose does not fail on the two identical text nodes.
-        compose.onAllNodes(hasText("Google Mobile Ads may process technical and advertising information", substring = true))
-            .onLast().performScrollTo().assertIsDisplayed()
+        // The settings page can remain in the semantics tree underneath the policy screen.
+        // Match the visible policy node rather than using an unsupported collection helper.
+        compose.onNode(
+            hasText("Google Mobile Ads may process technical and advertising information", substring = true) and isDisplayed()
+        ).performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("PLANT RECON").assertIsDisplayed()
     }
