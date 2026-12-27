@@ -53,6 +53,15 @@ A check of the danger list against every plant photo ID knows found poisonous pl
 | Harmless wild plants also cautioned | 12.6% | 16.9% |
 | Harmless garden plants also cautioned | 21.7% | 25.0% |
 
+## The packaged app
+
+Build run 52127362684 at `983bd778`. Google Play download: 96.1 MB. Unsigned bundle SHA-256 `ff8d17134568119b9f927eb821da94ec96805a7beddbb9dd73e86364fa327a25`; test copy for a phone `4b368b4397260d63afff92ed775c72b34be550cb28f599538618ef602ab92429` (signed with a throwaway test key).
+
+- The release bundle, installed the way Google Play does it, passed the whole walk-through in airplane mode on emulated Android 14 and 15. It named shrubby cinquefoil and spotted coralroot without a false alarm, and named mountain laurel and desert rose with the red danger warning.
+- On emulated Android 7 and 14, 60 check photos (30 dangerous) gave the same warning as the measured model every time and all 30 dangerous plants were warned about. A photo took about 0.7 seconds on the emulators.
+- The first walk-through showed mountain laurel named without the red warning, because it only had a mild group record. It and six other common poisonous plants now have their own serious record, and every one of the 468 seriously dangerous species was checked to turn red in the app.
+- Not yet tried on a real phone.
+
 ## Limits
 
 - About half of photos get a short list or a plant group instead of one name. That is deliberate: the app names a plant only when it is sure enough.
