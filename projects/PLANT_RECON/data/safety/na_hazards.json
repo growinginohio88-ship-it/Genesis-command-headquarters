@@ -631,8 +631,8 @@
    "rank": "species",
    "hazards": [
     {
-     "summary": "Cow parsnip sap may cause skin burns after sun exposure.",
-     "severity": "moderate",
+     "summary": "Cow parsnip sap on skin followed by sunlight can cause anything from a rash to blistering burns. Do not touch it.",
+     "severity": "severe",
      "parts": "sap",
      "routes": [
       "skin_contact_sunlight"
@@ -640,7 +640,7 @@
      "affected": [
       "humans"
      ],
-     "sources": "nysdec_hogweed_poster"
+     "sources": "nps_alaska_plants,nysdec_hogweed_poster"
     }
    ],
    "lookalikes": [
@@ -722,16 +722,17 @@
    "rank": "species",
    "hazards": [
     {
-     "summary": "Pokeweed, including its purple berries, is toxic if eaten.",
-     "severity": "moderate",
-     "parts": "all parts, berries",
+     "summary": "All parts of pokeweed are poisonous, the green berries and roots most of all. Eating it can cause intense vomiting and diarrhea, and deaths have been reported. It is especially dangerous to children.",
+     "severity": "potentially_fatal",
+     "parts": "all parts, especially green berries and roots",
      "routes": [
-      "ingestion"
+      "ingestion",
+      "skin_contact"
      ],
      "affected": [
       "humans"
      ],
-     "sources": "il_ext_poisonous,il_dnr_toxic_plants"
+     "sources": "qld_poisons,il_ext_poisonous"
     }
    ]
   },
@@ -758,16 +759,17 @@
    "rank": "species",
    "hazards": [
     {
-     "summary": "Wild nightshades are listed as toxic wild plants. Do not eat the berries or leaves.",
-     "severity": "moderate",
-     "parts": "berries, leaves",
+     "summary": "Bittersweet nightshade is highly toxic and may be fatal if eaten. It can cause vomiting, drowsiness, a slow heartbeat and trouble breathing.",
+     "severity": "potentially_fatal",
+     "parts": "all parts",
      "routes": [
       "ingestion"
      ],
      "affected": [
-      "humans"
+      "humans",
+      "livestock"
      ],
-     "sources": "il_dnr_toxic_plants"
+     "sources": "ncsu_toolbox"
     }
    ]
   },
@@ -966,16 +968,17 @@
    "rank": "species",
    "hazards": [
     {
-     "summary": "Mayapple is listed by poison centers as a poisonous plant. Do not eat any part.",
-     "severity": "moderate",
-     "parts": "all parts",
+     "summary": "Mayapple is highly poisonous. Leaves, roots, seeds and unripe fruit can cause vomiting, diarrhea and, rarely, coma. The sap can badly irritate skin and eyes.",
+     "severity": "severe",
+     "parts": "leaves, roots, seeds, unripe fruit",
      "routes": [
-      "ingestion"
+      "ingestion",
+      "skin_contact"
      ],
      "affected": [
       "humans"
      ],
-     "sources": "poison_org_plants,upstate_poison_plants"
+     "sources": "ncsu_toolbox,poison_org_plants"
     }
    ]
   },
@@ -984,16 +987,17 @@
    "rank": "species",
    "hazards": [
     {
-     "summary": "Lantana's unripe fruits and leaves are poisonous.",
-     "severity": "moderate",
-     "parts": "unripe fruit, leaves",
+     "summary": "Lantana is poisonous, the unripe berries most of all. Eating it can cause vomiting, trouble breathing and liver failure, and deaths have been reported.",
+     "severity": "severe",
+     "parts": "unripe berries, leaves",
      "routes": [
-      "ingestion"
+      "ingestion",
+      "skin_contact"
      ],
      "affected": [
       "humans"
      ],
-     "sources": "purdue_poisonous,poison_org_plants"
+     "sources": "qld_poisons,purdue_poisonous,poison_org_plants"
     }
    ]
   },
@@ -7999,6 +8003,43 @@
       "humans"
      ],
      "sources": "qld_poisons"
+    }
+   ]
+  },
+  {
+   "name": "Kalmia latifolia",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Mountain laurel is highly poisonous. Eating any part can cause drooling, vomiting, weakness and heart failure, and honey made from it can poison people.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "ncsu_toolbox,montana_landscape_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Solanum americanum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "American black nightshade is highly toxic and may be fatal if eaten, the leaves and berries most of all. It can cause vomiting, convulsions and trouble breathing.",
+     "severity": "potentially_fatal",
+     "parts": "all parts, especially leaves and berries",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "ncsu_toolbox"
     }
    ]
   }

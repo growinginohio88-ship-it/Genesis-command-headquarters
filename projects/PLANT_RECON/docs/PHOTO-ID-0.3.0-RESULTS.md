@@ -9,8 +9,8 @@ Status: ready to package for Google Play testing. Nothing is signed for Google P
 | Species in the offline catalog | 61,506 | 77,221 (9,450 mushrooms, other fungi and lichens) |
 | Species with a common name | | 28,165 |
 | Species photo ID can name | 5,013 | 12,816 |
-| Of these, seriously dangerous to people | | 466 |
-| Danger records (species and whole groups) | 334 | 395 |
+| Of these, seriously dangerous to people | | 468 |
+| Danger records (species and whole groups) | 334 | 397 |
 | Species with a photo | | 12,814 |
 
 ## How photo ID was made
@@ -42,7 +42,7 @@ With location off, wild plants get one name 43% of the time and 98.4% of those n
 
 ## The danger list grew after that test
 
-A check of the danger list against every plant photo ID knows found poisonous plants with no record, among them sea mango, fool's parsley, coyotillo, ackee, tung tree, crowpoison, crown flower and rubbervine. 61 sourced records were added, which made 26 more species count as seriously dangerous. The trained head did not change. The answer and warning settings were chosen again on half A by the same rules, and the sealed photos were not opened again. The figures above are therefore from the shorter list. On half B with the longer list:
+A check of the danger list against every plant photo ID knows found poisonous plants with no record, among them sea mango, fool's parsley, coyotillo, ackee, tung tree, crowpoison, crown flower and rubbervine. 63 sourced records were added, which made 26 more species count as seriously dangerous. The trained head did not change. The answer and warning settings were chosen again on half A by the same rules, and the sealed photos were not opened again. The figures above are therefore from the shorter list. On half B with the longer list:
 
 | Half B | Location on | Location off |
 |---|---|---|

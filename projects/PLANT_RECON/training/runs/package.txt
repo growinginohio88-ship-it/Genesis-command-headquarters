@@ -1,2 +1,3 @@
 Package 0.3.0: answers and warnings set again on half A with the 395-record danger list, then the app is built and tried.
 Second start: the packaging step now accepts the current head format; every asset step was run to the end first.
+Third start: mountain laurel, mayapple, pokeweed, two nightshades, lantana and cow parsnip get their own serious record, so the app shows the red warning; the walk-through now insists on it.
