@@ -235,14 +235,6 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
             current != null && photos.isNotEmpty() && !busy && !adding && !hasSafetyWarning
     }
 
-    LaunchedEffect(pendingAutoScan, busy, photos.lastOrNull()?.file) {
-        val mode = pendingAutoScan
-        if (mode != null && !busy && photos.isNotEmpty()) {
-            container.session.pendingAutoScan.value = null
-            scan(mode)
-        }
-    }
-
     fun openGallery() = pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     fun resetSession() {
         container.session.photos.value.forEach { container.photos.delete(it.file) }
