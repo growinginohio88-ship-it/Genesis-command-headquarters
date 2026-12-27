@@ -10,6 +10,7 @@ import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
 import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import com.google.android.libraries.ads.mobile.sdk.common.RequestConfiguration
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAd
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEventCallback
@@ -243,9 +244,16 @@ class AdsManager(
         sdkInitializing = true
         ioScope.launch {
             try {
+                // Plant Recon uses approximate location locally for plant relevance, but
+                // does not allow the ad SDK to read or include that permission in ad requests.
+                val requestConfiguration = RequestConfiguration.Builder()
+                    .setCoarseLocationCollectionEnabled(false)
+                    .build()
                 MobileAds.initialize(
                     app,
-                    InitializationConfig.Builder(BuildConfig.ADMOB_APP_ID).build(),
+                    InitializationConfig.Builder(BuildConfig.ADMOB_APP_ID)
+                        .setRequestConfiguration(requestConfiguration)
+                        .build(),
                 ) {
                     mainHandler.post {
                         sdkInitializing = false
