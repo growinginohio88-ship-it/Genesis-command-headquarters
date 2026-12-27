@@ -1,135 +1,6742 @@
 {
-  "version": "2026.12.25-na2-draft",
-  "notes": "North American hazard records for recognized taxa. Facts paraphrased from the cited sources; no text copied. Not expert reviewed. Severity is no stronger than the cited source supports. Genus records apply as a safety net to species without their own record. There is deliberately no 'safe' or 'edible' field. The 2026-12-25 additions are a draft: source-cited by engineering, awaiting qualified review.",
-  "sources": [
-    {"id": "niosh_2010_118", "title": "Fast Facts: Protecting Yourself from Poisonous Plants (DHHS/NIOSH 2010-118)", "publisher": "CDC / NIOSH", "url": "https://www.cdc.gov/niosh/docs/2010-118", "license": "US Government work (public domain)"},
-    {"id": "usda_ars_conium", "title": "Poison Hemlock (Conium maculatum)", "publisher": "USDA ARS Poisonous Plant Research Lab", "url": "https://www.ars.usda.gov/pacific-west-area/logan-ut/poisonous-plant-research/docs/poison-hemlock-conium-maculatum/", "license": "US Government work (public domain)"},
-    {"id": "usda_ars_syndromes", "title": "Poisonous Plants By Toxic Syndrome", "publisher": "USDA ARS Poisonous Plant Research Lab", "url": "https://www.ars.usda.gov/pacific-west-area/logan-ut/poisonous-plant-research/docs/poisonous-plants-by-toxic-syndrome/", "license": "US Government work (public domain)"},
-    {"id": "usda_ars_veratrum", "title": "False Hellebore (Veratrum californicum)", "publisher": "USDA ARS Poisonous Plant Research Lab", "url": "https://www.ars.usda.gov/pacific-west-area/logan-ut/poisonous-plant-research/docs/false-hellebore-veratrum-californicum/", "license": "US Government work (public domain)"},
-    {"id": "usda_ars_livestock", "title": "Protecting Our Livestock From Poisonous Plants", "publisher": "USDA ARS", "url": "https://ars.usda.gov/oc/utm/protecting-our-livestock-from-poisonous-plants", "license": "US Government work (public domain)"},
-    {"id": "mdc_water_hemlock", "title": "Common Water Hemlock", "publisher": "Missouri Department of Conservation", "url": "https://mdc.mo.gov/discover-nature/field-guide/common-water-hemlock", "license": "State agency page; facts only, paraphrased with attribution"},
-    {"id": "cdc_mmwr_2017_amanita", "title": "Amanita phalloides Mushroom Poisonings - Northern California, December 2016", "publisher": "CDC MMWR", "url": "https://www.cdc.gov/mmwr/volumes/66/wr/mm6621a1.htm", "license": "US Government work (public domain)"},
-    {"id": "nama_syndromes", "title": "Mushroom Poisoning Syndromes", "publisher": "North American Mycological Association", "url": "https://namyco.org/interests/toxicology/mushroom-poisoning-syndromes/", "license": "Facts only, paraphrased with attribution"},
-    {"id": "pmc_mycetism_review", "title": "Mushroom poisoning classification by organ system (review, Table 1)", "publisher": "PubMed Central", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4057534", "license": "Open-access article; facts only, paraphrased with attribution"},
-    {"id": "statpearls_mushroom", "title": "Mushroom Toxicity (StatPearls)", "publisher": "NCBI Bookshelf", "url": "https://www.ncbi.nlm.nih.gov/books/NBK537111/", "license": "Facts only, paraphrased with attribution"},
-    {"id": "nysdec_parsnip_hogweed", "title": "Dealing with Wild Parsnip and Giant Hogweed", "publisher": "New York State Department of Environmental Conservation", "url": "https://extapps.dec.ny.gov/docs/administration_pdf/0608hogweed.pdf", "license": "State agency document; facts only, paraphrased with attribution"},
-    {"id": "nysdec_hogweed_poster", "title": "Beware of Giant Hogweed (plants often mistaken for giant hogweed)", "publisher": "New York State Department of Environmental Conservation", "url": "https://extapps.dec.ny.gov/docs/lands_forests_pdf/ghposter.pdf", "license": "State agency document; facts only, paraphrased with attribution"},
-    {"id": "cornell_weeds_health", "title": "Weeds and Human Health", "publisher": "Cornell University CALS", "url": "https://turfweeds.cals.cornell.edu/node/1559", "license": "Facts only, paraphrased with attribution"},
-    {"id": "durham_harmful_plants", "title": "Harmful Plants (giant hogweed, wild parsnip)", "publisher": "Durham Region Health Department, Ontario", "url": "https://www.durham.ca/HarmfulPlants", "license": "Government page; facts only, paraphrased with attribution"},
-    {"id": "il_dnr_toxic_plants", "title": "Toxic plants poster", "publisher": "Illinois Department of Natural Resources", "url": "https://dnr.illinois.gov/content/dam/soi/en/web/dnr/publications/documents/00000653.pdf", "license": "State agency document; facts only, paraphrased with attribution"},
-    {"id": "il_ext_poisonous", "title": "Knowing poisonous plants can save a life", "publisher": "University of Illinois Extension", "url": "https://extension.illinois.edu/blogs/know-how-know-more/2022-07-05-knowing-poisonous-plants-can-save-life", "license": "Facts only, paraphrased with attribution"},
-    {"id": "harrison_health_plants", "title": "Poisonous Plants", "publisher": "Harrison County (Indiana) Health Department", "url": "https://www.in.gov/localhealth/harrisoncounty/environmental-health/poisonous-plants", "license": "Government page; facts only, paraphrased with attribution"},
-    {"id": "poison_org_plants", "title": "Poisonous and Non-Poisonous Plants: An Illustrated List", "publisher": "National Capital Poison Center", "url": "https://poison.org/articles/plant", "license": "Facts only, paraphrased with attribution"},
-    {"id": "purdue_poisonous", "title": "Some Plants Are Poisonous", "publisher": "Purdue Consumer Horticulture", "url": "https://www.purdue.edu/hla/sites/yardandgarden/some-plants-are-poisonous/", "license": "Facts only, paraphrased with attribution"},
-    {"id": "upstate_poison_plants", "title": "Poisonous Plants brochure", "publisher": "Upstate New York Poison Center", "url": "https://www.upstate.edu/poison/pdf/poisonous-plants-brochure.pdf", "license": "Facts only, paraphrased with attribution"},
-    {"id": "montana_landscape_toxic", "title": "Poisonous Plants in the Home Landscape (MontGuide MT199902AG)", "publisher": "Montana State University Extension", "url": "https://www.montana.edu/extension/powderriver/documents/landscaping/MT199902AG.pdf", "license": "Facts only, paraphrased with attribution"},
-    {"id": "rhs_harmful", "title": "Potentially harmful garden plants", "publisher": "Royal Horticultural Society", "url": "https://www.rhs.org.uk/prevention-protection/potentially-harmful-garden-plants", "license": "Facts only, paraphrased with attribution", "accessed": "2026-12-25"},
-    {"id": "rhs_oenanthe", "title": "Oenanthe crocata", "publisher": "Royal Horticultural Society", "url": "https://www.rhs.org.uk/plants/11723/wd/details", "license": "Facts only, paraphrased with attribution", "accessed": "2026-12-25"},
-    {"id": "woodland_trust_poisonous", "title": "UK poisonous plants", "publisher": "Woodland Trust", "url": "https://www.woodlandtrust.org.uk/blog/2019/02/uk-poisonous-plants", "license": "Facts only, paraphrased with attribution", "accessed": "2026-12-25"},
-    {"id": "merck_moderate", "title": "Moderately Poisonous Plants (table)", "publisher": "Merck Manual Professional Edition", "url": "https://www.merckmanuals.com/professional/multimedia/table/moderately-poisonous-plants", "license": "Facts only, paraphrased with attribution", "accessed": "2026-12-25"},
-    {"id": "merck_plant", "title": "Plant Poisoning", "publisher": "Merck Manual Professional Edition", "url": "https://www.merckmanuals.com/professional/injuries-poisoning/poisoning/plant-poisoning", "license": "Facts only, paraphrased with attribution", "accessed": "2026-12-25"},
-    {"id": "ifas_manchineel", "title": "Hippomane mancinella, Manchineel (FR370)", "publisher": "University of Florida IFAS Extension", "url": "https://ask.ifas.ufl.edu/publication/FR370", "license": "Facts only, paraphrased with attribution", "accessed": "2026-12-25"},
-    {"id": "ifas_poisonwood", "title": "Poison ivy, poison oak, poison sumac and poisonwood (EP220)", "publisher": "University of Florida IFAS Extension", "url": "https://ask.ifas.ufl.edu/publication/EP220", "license": "Facts only, paraphrased with attribution", "accessed": "2026-12-25"},
-    {"id": "nps_henbane", "title": "Exotic Species: Black Henbane", "publisher": "US National Park Service", "url": "https://www.nps.gov/articles/black-henbane.htm", "license": "US Government work (public domain)", "accessed": "2026-12-25"},
-    {"id": "uw_baneberry", "title": "Baneberry, Actaea spp.", "publisher": "University of Wisconsin Horticulture Extension", "url": "https://hort.extension.wisc.edu/articles/baneberry-actaea-spp/", "license": "Facts only, paraphrased with attribution", "accessed": "2026-12-25"},
-    {"id": "mdc_moonseed", "title": "Common Moonseed", "publisher": "Missouri Department of Conservation", "url": "https://mdc.mo.gov/discover-nature/field-guide/common-moonseed", "license": "Facts only, paraphrased with attribution", "accessed": "2026-12-25"},
-    {"id": "cdc_mmwr_elderberry", "title": "Poisoning from Elderberry Juice - California", "publisher": "CDC MMWR", "url": "https://www.cdc.gov/mmwr/preview/mmwrhtml/00000311.htm", "license": "US Government work (public domain)", "accessed": "2026-12-25"},
-    {"id": "wa_nwcb_myrtle_spurge", "title": "Myrtle Spurge", "publisher": "Washington State Noxious Weed Control Board", "url": "https://www.nwcb.wa.gov/weeds/myrtle-spurge", "license": "Facts only, paraphrased with attribution", "accessed": "2026-12-25"},
-    {"id": "isu_woodland_poisonous", "title": "Poisonous Plants Commonly Found in Woodlands", "publisher": "Iowa State University Extension", "url": "https://naturalresources.extension.iastate.edu/encyclopedia/poisonous-plants-commonly-found-woodlands", "license": "Facts only, paraphrased with attribution", "accessed": "2026-12-25"},
-    {"id": "jmt_nicotiana_glauca", "title": "Nicotiana glauca poisoning: two-case report and review", "publisher": "Journal of Medical Toxicology", "url": "https://link.springer.com/content/pdf/10.1007/s13181-010-0102-x.pdf", "license": "Facts only, paraphrased with attribution", "accessed": "2026-12-25"}
-  ],
-  "taxa": [
-    {"name": "Toxicodendron", "rank": "genus", "hazards": [{"summary": "Poison ivy, poison oak and poison sumac carry urushiol oil, which causes an itchy, blistering rash after direct or indirect contact.", "severity": "moderate", "parts": "all parts", "routes": ["skin_contact"], "affected": ["humans"], "sources": "niosh_2010_118"}, {"summary": "Smoke from burning these plants can severely irritate the lungs. Never burn them.", "severity": "severe", "parts": "smoke", "routes": ["smoke_inhalation"], "affected": ["humans"], "sources": "niosh_2010_118"}]},
-    {"name": "Toxicodendron radicans", "rank": "species", "same_as_genus": true},
-    {"name": "Toxicodendron rydbergii", "rank": "species", "same_as_genus": true},
-    {"name": "Toxicodendron diversilobum", "rank": "species", "same_as_genus": true},
-    {"name": "Toxicodendron pubescens", "rank": "species", "same_as_genus": true},
-    {"name": "Toxicodendron vernix", "rank": "species", "same_as_genus": true},
-    {"name": "Conium", "rank": "genus", "hazards": [{"summary": "Poison hemlock is poisonous in every part; small amounts can kill people and livestock.", "severity": "potentially_fatal", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "usda_ars_conium"}]},
-    {"name": "Cicuta", "rank": "genus", "hazards": [{"summary": "Water hemlocks are among the most toxic plants in North America; eating any part, especially the root, can be rapidly fatal.", "severity": "potentially_fatal", "parts": "all parts, especially roots", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "mdc_water_hemlock,usda_ars_syndromes"}]},
-    {"name": "Cicuta douglasii", "rank": "species", "same_as_genus": true},
-    {"name": "Cicuta bulbifera", "rank": "species", "same_as_genus": true},
-    {"name": "Heracleum", "rank": "genus", "hazards": [{"summary": "Sap of some species, notably giant hogweed, reacts with sunlight to cause burns and blisters that can scar.", "severity": "severe", "parts": "sap", "routes": ["skin_contact_sunlight"], "affected": ["humans"], "sources": "nysdec_parsnip_hogweed,cornell_weeds_health"}]},
-    {"name": "Heracleum mantegazzianum", "rank": "species", "hazards": [{"summary": "Giant hogweed sap plus sunlight and moisture causes severe burns, sometimes like third-degree burns, with possible permanent scarring. Do not touch it.", "severity": "severe", "parts": "sap", "routes": ["skin_contact_sunlight", "eye_contact"], "affected": ["humans"], "sources": "nysdec_parsnip_hogweed,cornell_weeds_health"}]},
-    {"name": "Heracleum maximum", "rank": "species", "hazards": [{"summary": "Cow parsnip sap may cause skin burns after sun exposure.", "severity": "moderate", "parts": "sap", "routes": ["skin_contact_sunlight"], "affected": ["humans"], "sources": "nysdec_hogweed_poster"}], "lookalikes": [{"name": "Giant hogweed (Heracleum mantegazzianum)", "taxon_name": "Heracleum mantegazzianum", "risk": "dangerous", "distinguishing": "Giant hogweed is far larger (often 2 m or more) with deeply jagged leaves; its sap causes severe burns.", "sources": "nysdec_hogweed_poster"}]},
-    {"name": "Pastinaca sativa", "rank": "species", "hazards": [{"summary": "Wild parsnip sap plus sunlight causes burns and blisters within a day or two; skin can stay sun-sensitive for a long time.", "severity": "severe", "parts": "sap", "routes": ["skin_contact_sunlight"], "affected": ["humans"], "sources": "nysdec_parsnip_hogweed,cornell_weeds_health"}], "lookalikes": [{"name": "Wild carrot (Queen Anne's lace)", "taxon_name": "Daucus carota", "risk": "confusable", "distinguishing": "Wild parsnip has yellow flowers; wild carrot has white flowers.", "sources": "durham_harmful_plants"}]},
-    {"name": "Angelica", "rank": "genus", "hazards": [{"summary": "Angelica sap may cause skin burns after sun exposure.", "severity": "moderate", "parts": "sap", "routes": ["skin_contact_sunlight"], "affected": ["humans"], "sources": "nysdec_hogweed_poster"}]},
-    {"name": "Datura", "rank": "genus", "hazards": [{"summary": "Jimsonweed and its relatives are toxic in all parts if eaten.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "il_ext_poisonous,il_dnr_toxic_plants"}]},
-    {"name": "Phytolacca americana", "rank": "species", "hazards": [{"summary": "Pokeweed, including its purple berries, is toxic if eaten.", "severity": "moderate", "parts": "all parts, berries", "routes": ["ingestion"], "affected": ["humans"], "sources": "il_ext_poisonous,il_dnr_toxic_plants"}]},
-    {"name": "Atropa belladonna", "rank": "species", "hazards": [{"summary": "Deadly nightshade is listed by poison centers as poisonous. Do not eat any part, especially the berries.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "poison_org_plants"}]},
-    {"name": "Solanum dulcamara", "rank": "species", "hazards": [{"summary": "Wild nightshades are listed as toxic wild plants. Do not eat the berries or leaves.", "severity": "moderate", "parts": "berries, leaves", "routes": ["ingestion"], "affected": ["humans"], "sources": "il_dnr_toxic_plants"}]},
-    {"name": "Digitalis", "rank": "genus", "hazards": [{"summary": "Foxglove is toxic in all parts; eating it affects the heart and can be fatal.", "severity": "potentially_fatal", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "harrison_health_plants,purdue_poisonous"}]},
-    {"name": "Nerium oleander", "rank": "species", "hazards": [{"summary": "Oleander is highly poisonous; it affects the heart and digestive system.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "harrison_health_plants"}]},
-    {"name": "Ricinus communis", "rank": "species", "hazards": [{"summary": "Castor bean seeds contain ricin; eating a single seed can be fatal. Handling stems or leaves can irritate skin.", "severity": "potentially_fatal", "parts": "seeds", "routes": ["ingestion", "skin_contact"], "affected": ["humans"], "sources": "harrison_health_plants,poison_org_plants"}]},
-    {"name": "Aconitum", "rank": "genus", "hazards": [{"summary": "Monkshood is poisonous in all parts.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "purdue_poisonous"}]},
-    {"name": "Delphinium", "rank": "genus", "hazards": [{"summary": "Larkspurs are poisonous in all parts and cause heavy cattle losses on western ranges.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "purdue_poisonous,usda_ars_syndromes"}]},
-    {"name": "Veratrum", "rank": "genus", "hazards": [{"summary": "False hellebores are poisonous from emergence until frost; the roots are many times more toxic than the leaves.", "severity": "severe", "parts": "all parts, especially roots", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "usda_ars_veratrum"}]},
-    {"name": "Toxicoscordion", "rank": "genus", "hazards": [{"summary": "Death camas is reported toxic to all livestock and to people.", "severity": "severe", "parts": "all parts, bulbs", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "usda_ars_livestock,usda_ars_syndromes"}]},
-    {"name": "Zigadenus", "rank": "genus", "hazards": [{"summary": "Death camas is reported toxic to all livestock and to people.", "severity": "severe", "parts": "all parts, bulbs", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "usda_ars_livestock,usda_ars_syndromes"}]},
-    {"name": "Taxus", "rank": "genus", "hazards": [{"summary": "Yews contain taxine and are toxic to people and animals.", "severity": "severe", "parts": "needles, seeds", "routes": ["ingestion"], "affected": ["humans", "dogs", "cats", "horses", "livestock"], "sources": "il_ext_poisonous,il_dnr_toxic_plants"}]},
-    {"name": "Convallaria majalis", "rank": "species", "hazards": [{"summary": "Lily-of-the-valley is poisonous in all parts and contains a toxin that affects the heart.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "il_ext_poisonous,purdue_poisonous"}]},
-    {"name": "Podophyllum peltatum", "rank": "species", "hazards": [{"summary": "Mayapple is listed by poison centers as a poisonous plant. Do not eat any part.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "poison_org_plants,upstate_poison_plants"}]},
-    {"name": "Lantana camara", "rank": "species", "hazards": [{"summary": "Lantana's unripe fruits and leaves are poisonous.", "severity": "moderate", "parts": "unripe fruit, leaves", "routes": ["ingestion"], "affected": ["humans"], "sources": "purdue_poisonous,poison_org_plants"}]},
-    {"name": "Gelsemium sempervirens", "rank": "species", "hazards": [{"summary": "Carolina jessamine is listed by a poison center as a poisonous plant. Do not eat any part.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "upstate_poison_plants"}]},
-    {"name": "Kalmia", "rank": "genus", "hazards": [{"summary": "Laurels (Kalmia) are listed among landscape plants with known toxicity.", "severity": "moderate", "parts": "leaves", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "montana_landscape_toxic"}]},
-    {"name": "Amanita", "rank": "genus", "hazards": [{"summary": "Several Amanita species (death caps, destroying angels) contain amatoxins that cause delayed liver failure and can kill. There is no antidote; cooking does not destroy the toxins.", "severity": "potentially_fatal", "parts": "entire mushroom", "routes": ["ingestion"], "affected": ["humans", "dogs"], "sources": "nama_syndromes,pmc_mycetism_review,cdc_mmwr_2017_amanita"}]},
-    {"name": "Galerina", "rank": "genus", "hazards": [{"summary": "Some Galerina species contain the same deadly amatoxins as death caps.", "severity": "potentially_fatal", "parts": "entire mushroom", "routes": ["ingestion"], "affected": ["humans"], "sources": "pmc_mycetism_review,nama_syndromes"}]},
-    {"name": "Lepiota", "rank": "genus", "hazards": [{"summary": "Some small Lepiota species contain deadly amatoxins.", "severity": "potentially_fatal", "parts": "entire mushroom", "routes": ["ingestion"], "affected": ["humans"], "sources": "pmc_mycetism_review"}]},
-    {"name": "Gyromitra", "rank": "genus", "hazards": [{"summary": "False morels contain gyromitrin, a recognised mushroom toxin.", "severity": "severe", "parts": "entire mushroom", "routes": ["ingestion"], "affected": ["humans"], "sources": "statpearls_mushroom"}]},
-    {"name": "Chlorophyllum molybdites", "rank": "species", "hazards": [{"summary": "The green-spored parasol is one of the most frequently reported causes of mushroom poisoning in North America, with severe vomiting and diarrhea.", "severity": "moderate", "parts": "entire mushroom", "routes": ["ingestion"], "affected": ["humans", "dogs"], "sources": "pmc_mycetism_review,nama_syndromes"}]},
-    {"name": "Omphalotus", "rank": "genus", "hazards": [{"summary": "Jack-o'-lantern mushrooms cause gastrointestinal poisoning (vomiting, cramps, diarrhea).", "severity": "moderate", "parts": "entire mushroom", "routes": ["ingestion"], "affected": ["humans"], "sources": "pmc_mycetism_review"}]},
-    {"name": "Hippomane mancinella", "rank": "species", "hazards": [{"summary": "Manchineel is extremely poisonous in every part. Its milky sap blisters skin and eating any of it can be lethal. Do not touch it or shelter under it.", "severity": "potentially_fatal", "parts": "all parts", "routes": ["ingestion", "skin_contact"], "affected": ["humans"], "sources": "ifas_manchineel"}, {"summary": "Smoke from burning manchineel has caused severe eye inflammation and temporary blindness.", "severity": "severe", "parts": "smoke", "routes": ["smoke_inhalation", "eye_contact"], "affected": ["humans"], "sources": "ifas_manchineel"}]},
-    {"name": "Metopium", "rank": "genus", "hazards": [{"summary": "Poisonwood carries urushiol, the same oil as poison ivy. Any part, and rain dripping from the leaves, can cause a severe rash.", "severity": "moderate", "parts": "all parts", "routes": ["skin_contact"], "affected": ["humans"], "sources": "ifas_poisonwood"}, {"summary": "Smoke from burning poisonwood carries irritating oil that can be inhaled. Never burn it.", "severity": "severe", "parts": "smoke", "routes": ["smoke_inhalation"], "affected": ["humans"], "sources": "ifas_poisonwood"}]},
-    {"name": "Hyoscyamus", "rank": "genus", "hazards": [{"summary": "All parts of henbane contain tropane alkaloids that are toxic to people and animals if eaten.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "nps_henbane,rhs_harmful"}]},
-    {"name": "Abrus precatorius", "rank": "species", "hazards": [{"summary": "Rosary pea seeds contain abrin. Swallowed seeds with a broken coat can cause severe gut illness and organ failure.", "severity": "potentially_fatal", "parts": "seeds", "routes": ["ingestion"], "affected": ["humans"], "sources": "merck_plant,poison_org_plants"}]},
-    {"name": "Actaea", "rank": "genus", "hazards": [{"summary": "The whole baneberry plant is toxic, the berries and roots most of all. Eating enough berries can stop the heart.", "severity": "severe", "parts": "all parts, especially berries and roots", "routes": ["ingestion"], "affected": ["humans"], "sources": "uw_baneberry"}]},
-    {"name": "Ageratina altissima", "rank": "species", "hazards": [{"summary": "White snakeroot is often fatal to livestock, and people have been poisoned by milk from animals that ate it.", "severity": "severe", "parts": "above-ground parts", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "isu_woodland_poisonous"}]},
-    {"name": "Menispermum canadense", "rank": "species", "hazards": [{"summary": "All parts of moonseed are toxic if eaten. Its fruit is easily confused with wild grapes.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "mdc_moonseed"}]},
-    {"name": "Nicotiana glauca", "rank": "species", "hazards": [{"summary": "People have died after eating tree tobacco leaves mistaken for spinach or other wild greens.", "severity": "potentially_fatal", "parts": "leaves", "routes": ["ingestion"], "affected": ["humans"], "sources": "jmt_nicotiana_glauca"}]},
-    {"name": "Nicotiana", "rank": "genus", "hazards": [{"summary": "Tobacco plants are poisonous if eaten.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "jmt_nicotiana_glauca,rhs_harmful"}]},
-    {"name": "Oenanthe crocata", "rank": "species", "hazards": [{"summary": "Hemlock water-dropwort is extremely poisonous if eaten.", "severity": "potentially_fatal", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans", "dogs"], "sources": "rhs_oenanthe,rhs_harmful"}]},
-    {"name": "Colchicum", "rank": "genus", "hazards": [{"summary": "Autumn crocus contains colchicine, which can cause delayed gut illness, bone marrow damage and failure of several organs.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "merck_moderate,rhs_harmful"}]},
-    {"name": "Gloriosa superba", "rank": "species", "hazards": [{"summary": "Glory lily contains colchicine, which can cause delayed gut illness, bone marrow damage and failure of several organs.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "merck_moderate,rhs_harmful"}]},
-    {"name": "Brugmansia", "rank": "genus", "hazards": [{"summary": "Angel's trumpet is toxic if eaten and can irritate the skin. Keep it away from the eyes.", "severity": "severe", "parts": "all parts", "routes": ["ingestion", "skin_contact", "eye_contact"], "affected": ["humans"], "sources": "rhs_harmful"}]},
-    {"name": "Arum", "rank": "genus", "hazards": [{"summary": "Lords-and-ladies is toxic if eaten, the berries most of all. It can irritate the skin and swell the throat.", "severity": "moderate", "parts": "all parts, especially berries", "routes": ["ingestion", "skin_contact", "eye_contact"], "affected": ["humans"], "sources": "woodland_trust_poisonous,rhs_harmful"}]},
-    {"name": "Daphne", "rank": "genus", "hazards": [{"summary": "Daphne is toxic if eaten and irritates the skin.", "severity": "severe", "parts": "all parts", "routes": ["ingestion", "skin_contact"], "affected": ["humans"], "sources": "rhs_harmful"}]},
-    {"name": "Aristolochia", "rank": "genus", "hazards": [{"summary": "Birthworts and pipevines can damage the kidneys if swallowed.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "merck_moderate,rhs_harmful"}]},
-    {"name": "Anticlea", "rank": "genus", "hazards": [{"summary": "Mountain death camas is toxic if eaten.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "rhs_harmful,usda_ars_syndromes"}]},
-    {"name": "Euphorbia", "rank": "genus", "hazards": [{"summary": "The milky sap of spurges irritates skin and eyes, and the plants are harmful if eaten.", "severity": "moderate", "parts": "sap", "routes": ["skin_contact", "eye_contact", "ingestion"], "affected": ["humans"], "sources": "rhs_harmful"}]},
-    {"name": "Euphorbia myrsinites", "rank": "species", "hazards": [{"summary": "Myrtle spurge sap blisters skin and can cause blindness if it gets in the eyes. Eating it causes vomiting and diarrhea.", "severity": "severe", "parts": "sap", "routes": ["skin_contact", "eye_contact", "ingestion"], "affected": ["humans"], "sources": "wa_nwcb_myrtle_spurge"}]},
-    {"name": "Dictamnus albus", "rank": "species", "hazards": [{"summary": "Burning bush sap on skin reacts with sunlight and can injure the skin.", "severity": "moderate", "parts": "sap", "routes": ["skin_contact_sunlight"], "affected": ["humans"], "sources": "rhs_harmful"}]},
-    {"name": "Ruta", "rank": "genus", "hazards": [{"summary": "Rue on skin reacts with sunlight and can injure the skin.", "severity": "moderate", "parts": "sap", "routes": ["skin_contact_sunlight"], "affected": ["humans"], "sources": "rhs_harmful"}]},
-    {"name": "Robinia pseudoacacia", "rank": "species", "hazards": [{"summary": "All parts of black locust are listed as poisonous to people and livestock, the inner bark most of all.", "severity": "severe", "parts": "all parts, especially inner bark", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "isu_woodland_poisonous"}]},
-    {"name": "Aesculus", "rank": "genus", "hazards": [{"summary": "Buckeye and horse chestnut seeds, sprouts and young shoots are poisonous if eaten. They look like chestnuts but are not the same plant.", "severity": "moderate", "parts": "seeds, sprouts and young shoots", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "isu_woodland_poisonous"}]},
-    {"name": "Gymnocladus dioicus", "rank": "species", "hazards": [{"summary": "Leaves and fruit of Kentucky coffeetree are listed as poisonous to people and livestock.", "severity": "severe", "parts": "leaves and fruit", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "isu_woodland_poisonous"}]},
-    {"name": "Rhododendron", "rank": "genus", "hazards": [{"summary": "All parts of azaleas and rhododendrons are poisonous if eaten and can slow the heart and cause seizures.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "il_dnr_toxic_plants"}]},
-    {"name": "Ilex", "rank": "genus", "hazards": [{"summary": "Holly berries can cause vomiting and diarrhea if eaten.", "severity": "moderate", "parts": "berries and leaves", "routes": ["ingestion"], "affected": ["humans"], "sources": "il_dnr_toxic_plants,merck_moderate"}]},
-    {"name": "Ipomoea", "rank": "genus", "hazards": [{"summary": "Morning glory seeds are poisonous if eaten. Some species in this group are grown as food, including sweet potato.", "severity": "moderate", "parts": "seeds", "routes": ["ingestion"], "affected": ["humans"], "sources": "il_dnr_toxic_plants"}]},
-    {"name": "Solanum", "rank": "genus", "hazards": [{"summary": "Many nightshades are poisonous, and unripe berries and leaves can cause vomiting, confusion and other illness. The group also includes food crops.", "severity": "moderate", "parts": "leaves and unripe berries", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "il_dnr_toxic_plants,merck_moderate"}]},
-    {"name": "Arisaema", "rank": "genus", "hazards": [{"summary": "Jack-in-the-pulpit causes burning in the mouth and throat if eaten.", "severity": "moderate", "parts": "all parts, especially corms", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "isu_woodland_poisonous,poison_org_plants"}]},
-    {"name": "Sambucus", "rank": "genus", "hazards": [{"summary": "Leaves, stems, bark, buds and roots of elderberry are poisonous. People have become ill from juice pressed with the leaves and stems.", "severity": "moderate", "parts": "leaves, stems, bark, buds and roots", "routes": ["ingestion"], "affected": ["humans"], "sources": "cdc_mmwr_elderberry"}]},
-    {"name": "Prunus", "rank": "genus", "hazards": [{"summary": "Pits, leaves and twigs of cherries, plums and their relatives can release cyanide. Wilted leaves are especially dangerous to livestock.", "severity": "moderate", "parts": "pits, leaves and twigs", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "merck_moderate,isu_woodland_poisonous"}]},
-    {"name": "Dieffenbachia", "rank": "genus", "hazards": [{"summary": "Dumbcane causes burning in the mouth and throat if chewed.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "il_dnr_toxic_plants,merck_moderate"}]},
-    {"name": "Narcissus", "rank": "genus", "hazards": [{"summary": "Daffodils are harmful if eaten and can irritate the skin.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion", "skin_contact"], "affected": ["humans"], "sources": "rhs_harmful,poison_org_plants"}]},
-    {"name": "Hedera", "rank": "genus", "hazards": [{"summary": "Ivy is harmful if eaten and can cause a skin rash in some people.", "severity": "low", "parts": "all parts", "routes": ["ingestion", "skin_contact"], "affected": ["humans"], "sources": "rhs_harmful"}]},
-    {"name": "Helleborus", "rank": "genus", "hazards": [{"summary": "Hellebores are harmful if eaten and can irritate the skin.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion", "skin_contact"], "affected": ["humans"], "sources": "rhs_harmful"}]},
-    {"name": "Chelidonium majus", "rank": "species", "hazards": [{"summary": "Greater celandine is harmful if eaten and irritates skin and eyes.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion", "skin_contact", "eye_contact"], "affected": ["humans"], "sources": "rhs_harmful"}]},
-    {"name": "Bryonia", "rank": "genus", "hazards": [{"summary": "Bryony is harmful if eaten.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "rhs_harmful"}]},
-    {"name": "Lupinus", "rank": "genus", "hazards": [{"summary": "Lupins are harmful if eaten and several wild species poison livestock.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "rhs_harmful,usda_ars_syndromes"}]},
-    {"name": "Ornithogalum", "rank": "genus", "hazards": [{"summary": "Star-of-Bethlehem is harmful if eaten.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "rhs_harmful"}]},
-    {"name": "Cycas", "rank": "genus", "hazards": [{"summary": "Sago palms are harmful if eaten and can irritate the skin.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion", "skin_contact"], "affected": ["humans"], "sources": "rhs_harmful"}]},
-    {"name": "Viscum album", "rank": "species", "hazards": [{"summary": "European mistletoe can cause stomach illness if eaten.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "poison_org_plants,merck_moderate"}]},
-    {"name": "Mentha pulegium", "rank": "species", "hazards": [{"summary": "Pennyroyal can damage the liver if swallowed.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "merck_moderate,poison_org_plants"}]},
-    {"name": "Urtica", "rank": "genus", "hazards": [{"summary": "Nettle hairs cause stinging and burning on contact.", "severity": "low", "parts": "leaves and stems", "routes": ["skin_contact"], "affected": ["humans"], "sources": "merck_moderate"}]},
-    {"name": "Apocynum cannabinum", "rank": "species", "hazards": [{"summary": "Hemp dogbane contains heart-active glycosides and is a recognized livestock poison.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion"], "affected": ["livestock"], "sources": "usda_ars_syndromes"}]},
-    {"name": "Triglochin", "rank": "genus", "hazards": [{"summary": "Arrowgrasses can release cyanide and are a recognized livestock poison.", "severity": "moderate", "parts": "leaves", "routes": ["ingestion"], "affected": ["livestock"], "sources": "usda_ars_syndromes"}]},
-    {"name": "Astragalus", "rank": "genus", "hazards": [{"summary": "Some milkvetches (locoweeds) poison livestock.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion"], "affected": ["livestock"], "sources": "usda_ars_syndromes"}]},
-    {"name": "Oxytropis", "rank": "genus", "hazards": [{"summary": "Some locoweeds in this group poison livestock.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion"], "affected": ["livestock"], "sources": "usda_ars_syndromes"}]},
-    {"name": "Jacobaea vulgaris", "rank": "species", "hazards": [{"summary": "Tansy ragwort contains alkaloids that damage the liver of livestock.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion"], "affected": ["livestock"], "sources": "usda_ars_syndromes"}]},
-    {"name": "Halogeton glomeratus", "rank": "species", "hazards": [{"summary": "Halogeton contains oxalates and is a recognized livestock poison.", "severity": "moderate", "parts": "leaves and stems", "routes": ["ingestion"], "affected": ["livestock"], "sources": "usda_ars_syndromes"}]},
-    {"name": "Hypericum perforatum", "rank": "species", "hazards": [{"summary": "St. John's wort makes livestock that eat it sensitive to sunlight.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion"], "affected": ["livestock"], "sources": "usda_ars_syndromes"}]},
-    {"name": "Pteridium aquilinum", "rank": "species", "hazards": [{"summary": "Bracken fern is poisonous to horses, cattle and sheep.", "severity": "moderate", "parts": "all parts, especially leaves", "routes": ["ingestion"], "affected": ["livestock"], "sources": "isu_woodland_poisonous,usda_ars_syndromes"}]},
-    {"name": "Equisetum", "rank": "genus", "hazards": [{"summary": "Horsetails are poisonous to livestock.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion"], "affected": ["livestock"], "sources": "isu_woodland_poisonous"}]},
-    {"name": "Dicentra", "rank": "genus", "hazards": [{"summary": "Dutchman's breeches and squirrel corn are poisonous to cattle and horses.", "severity": "moderate", "parts": "all parts, especially tubers", "routes": ["ingestion"], "affected": ["livestock"], "sources": "isu_woodland_poisonous"}]}
-  ]
+ "version": "2026.12.27-na3-draft",
+ "notes": "North American hazard records for recognized taxa. Facts paraphrased from the cited sources; no text copied. Not expert reviewed. Severity is no stronger than the cited source supports. Genus records apply as a safety net to species without their own record. There is deliberately no 'safe' or 'edible' field. The 2026-12-25 additions are a draft: source-cited by engineering, awaiting qualified review. The 2026-12-27 additions follow the same rule and draft status.",
+ "sources": [
+  {
+   "id": "niosh_2010_118",
+   "title": "Fast Facts: Protecting Yourself from Poisonous Plants (DHHS/NIOSH 2010-118)",
+   "publisher": "CDC / NIOSH",
+   "url": "https://www.cdc.gov/niosh/docs/2010-118",
+   "license": "US Government work (public domain)"
+  },
+  {
+   "id": "usda_ars_conium",
+   "title": "Poison Hemlock (Conium maculatum)",
+   "publisher": "USDA ARS Poisonous Plant Research Lab",
+   "url": "https://www.ars.usda.gov/pacific-west-area/logan-ut/poisonous-plant-research/docs/poison-hemlock-conium-maculatum/",
+   "license": "US Government work (public domain)"
+  },
+  {
+   "id": "usda_ars_syndromes",
+   "title": "Poisonous Plants By Toxic Syndrome",
+   "publisher": "USDA ARS Poisonous Plant Research Lab",
+   "url": "https://www.ars.usda.gov/pacific-west-area/logan-ut/poisonous-plant-research/docs/poisonous-plants-by-toxic-syndrome/",
+   "license": "US Government work (public domain)"
+  },
+  {
+   "id": "usda_ars_veratrum",
+   "title": "False Hellebore (Veratrum californicum)",
+   "publisher": "USDA ARS Poisonous Plant Research Lab",
+   "url": "https://www.ars.usda.gov/pacific-west-area/logan-ut/poisonous-plant-research/docs/false-hellebore-veratrum-californicum/",
+   "license": "US Government work (public domain)"
+  },
+  {
+   "id": "usda_ars_livestock",
+   "title": "Protecting Our Livestock From Poisonous Plants",
+   "publisher": "USDA ARS",
+   "url": "https://ars.usda.gov/oc/utm/protecting-our-livestock-from-poisonous-plants",
+   "license": "US Government work (public domain)"
+  },
+  {
+   "id": "mdc_water_hemlock",
+   "title": "Common Water Hemlock",
+   "publisher": "Missouri Department of Conservation",
+   "url": "https://mdc.mo.gov/discover-nature/field-guide/common-water-hemlock",
+   "license": "State agency page; facts only, paraphrased with attribution"
+  },
+  {
+   "id": "cdc_mmwr_2017_amanita",
+   "title": "Amanita phalloides Mushroom Poisonings - Northern California, December 2016",
+   "publisher": "CDC MMWR",
+   "url": "https://www.cdc.gov/mmwr/volumes/66/wr/mm6621a1.htm",
+   "license": "US Government work (public domain)"
+  },
+  {
+   "id": "nama_syndromes",
+   "title": "Mushroom Poisoning Syndromes",
+   "publisher": "North American Mycological Association",
+   "url": "https://namyco.org/interests/toxicology/mushroom-poisoning-syndromes/",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "pmc_mycetism_review",
+   "title": "Mushroom poisoning classification by organ system (review, Table 1)",
+   "publisher": "PubMed Central",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4057534",
+   "license": "Open-access article; facts only, paraphrased with attribution"
+  },
+  {
+   "id": "statpearls_mushroom",
+   "title": "Mushroom Toxicity (StatPearls)",
+   "publisher": "NCBI Bookshelf",
+   "url": "https://www.ncbi.nlm.nih.gov/books/NBK537111/",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "nysdec_parsnip_hogweed",
+   "title": "Dealing with Wild Parsnip and Giant Hogweed",
+   "publisher": "New York State Department of Environmental Conservation",
+   "url": "https://extapps.dec.ny.gov/docs/administration_pdf/0608hogweed.pdf",
+   "license": "State agency document; facts only, paraphrased with attribution"
+  },
+  {
+   "id": "nysdec_hogweed_poster",
+   "title": "Beware of Giant Hogweed (plants often mistaken for giant hogweed)",
+   "publisher": "New York State Department of Environmental Conservation",
+   "url": "https://extapps.dec.ny.gov/docs/lands_forests_pdf/ghposter.pdf",
+   "license": "State agency document; facts only, paraphrased with attribution"
+  },
+  {
+   "id": "cornell_weeds_health",
+   "title": "Weeds and Human Health",
+   "publisher": "Cornell University CALS",
+   "url": "https://turfweeds.cals.cornell.edu/node/1559",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "durham_harmful_plants",
+   "title": "Harmful Plants (giant hogweed, wild parsnip)",
+   "publisher": "Durham Region Health Department, Ontario",
+   "url": "https://www.durham.ca/HarmfulPlants",
+   "license": "Government page; facts only, paraphrased with attribution"
+  },
+  {
+   "id": "il_dnr_toxic_plants",
+   "title": "Toxic plants poster",
+   "publisher": "Illinois Department of Natural Resources",
+   "url": "https://dnr.illinois.gov/content/dam/soi/en/web/dnr/publications/documents/00000653.pdf",
+   "license": "State agency document; facts only, paraphrased with attribution"
+  },
+  {
+   "id": "il_ext_poisonous",
+   "title": "Knowing poisonous plants can save a life",
+   "publisher": "University of Illinois Extension",
+   "url": "https://extension.illinois.edu/blogs/know-how-know-more/2022-07-05-knowing-poisonous-plants-can-save-life",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "harrison_health_plants",
+   "title": "Poisonous Plants",
+   "publisher": "Harrison County (Indiana) Health Department",
+   "url": "https://www.in.gov/localhealth/harrisoncounty/environmental-health/poisonous-plants",
+   "license": "Government page; facts only, paraphrased with attribution"
+  },
+  {
+   "id": "poison_org_plants",
+   "title": "Poisonous and Non-Poisonous Plants: An Illustrated List",
+   "publisher": "National Capital Poison Center",
+   "url": "https://poison.org/articles/plant",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "purdue_poisonous",
+   "title": "Some Plants Are Poisonous",
+   "publisher": "Purdue Consumer Horticulture",
+   "url": "https://www.purdue.edu/hla/sites/yardandgarden/some-plants-are-poisonous/",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "upstate_poison_plants",
+   "title": "Poisonous Plants brochure",
+   "publisher": "Upstate New York Poison Center",
+   "url": "https://www.upstate.edu/poison/pdf/poisonous-plants-brochure.pdf",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "montana_landscape_toxic",
+   "title": "Poisonous Plants in the Home Landscape (MontGuide MT199902AG)",
+   "publisher": "Montana State University Extension",
+   "url": "https://www.montana.edu/extension/powderriver/documents/landscaping/MT199902AG.pdf",
+   "license": "Facts only, paraphrased with attribution"
+  },
+  {
+   "id": "rhs_harmful",
+   "title": "Potentially harmful garden plants",
+   "publisher": "Royal Horticultural Society",
+   "url": "https://www.rhs.org.uk/prevention-protection/potentially-harmful-garden-plants",
+   "license": "Facts only, paraphrased with attribution",
+   "accessed": "2026-12-25"
+  },
+  {
+   "id": "rhs_oenanthe",
+   "title": "Oenanthe crocata",
+   "publisher": "Royal Horticultural Society",
+   "url": "https://www.rhs.org.uk/plants/11723/wd/details",
+   "license": "Facts only, paraphrased with attribution",
+   "accessed": "2026-12-25"
+  },
+  {
+   "id": "woodland_trust_poisonous",
+   "title": "UK poisonous plants",
+   "publisher": "Woodland Trust",
+   "url": "https://www.woodlandtrust.org.uk/blog/2019/02/uk-poisonous-plants",
+   "license": "Facts only, paraphrased with attribution",
+   "accessed": "2026-12-25"
+  },
+  {
+   "id": "merck_moderate",
+   "title": "Moderately Poisonous Plants (table)",
+   "publisher": "Merck Manual Professional Edition",
+   "url": "https://www.merckmanuals.com/professional/multimedia/table/moderately-poisonous-plants",
+   "license": "Facts only, paraphrased with attribution",
+   "accessed": "2026-12-25"
+  },
+  {
+   "id": "merck_plant",
+   "title": "Plant Poisoning",
+   "publisher": "Merck Manual Professional Edition",
+   "url": "https://www.merckmanuals.com/professional/injuries-poisoning/poisoning/plant-poisoning",
+   "license": "Facts only, paraphrased with attribution",
+   "accessed": "2026-12-25"
+  },
+  {
+   "id": "ifas_manchineel",
+   "title": "Hippomane mancinella, Manchineel (FR370)",
+   "publisher": "University of Florida IFAS Extension",
+   "url": "https://ask.ifas.ufl.edu/publication/FR370",
+   "license": "Facts only, paraphrased with attribution",
+   "accessed": "2026-12-25"
+  },
+  {
+   "id": "ifas_poisonwood",
+   "title": "Poison ivy, poison oak, poison sumac and poisonwood (EP220)",
+   "publisher": "University of Florida IFAS Extension",
+   "url": "https://ask.ifas.ufl.edu/publication/EP220",
+   "license": "Facts only, paraphrased with attribution",
+   "accessed": "2026-12-25"
+  },
+  {
+   "id": "nps_henbane",
+   "title": "Exotic Species: Black Henbane",
+   "publisher": "US National Park Service",
+   "url": "https://www.nps.gov/articles/black-henbane.htm",
+   "license": "US Government work (public domain)",
+   "accessed": "2026-12-25"
+  },
+  {
+   "id": "uw_baneberry",
+   "title": "Baneberry, Actaea spp.",
+   "publisher": "University of Wisconsin Horticulture Extension",
+   "url": "https://hort.extension.wisc.edu/articles/baneberry-actaea-spp/",
+   "license": "Facts only, paraphrased with attribution",
+   "accessed": "2026-12-25"
+  },
+  {
+   "id": "mdc_moonseed",
+   "title": "Common Moonseed",
+   "publisher": "Missouri Department of Conservation",
+   "url": "https://mdc.mo.gov/discover-nature/field-guide/common-moonseed",
+   "license": "Facts only, paraphrased with attribution",
+   "accessed": "2026-12-25"
+  },
+  {
+   "id": "cdc_mmwr_elderberry",
+   "title": "Poisoning from Elderberry Juice - California",
+   "publisher": "CDC MMWR",
+   "url": "https://www.cdc.gov/mmwr/preview/mmwrhtml/00000311.htm",
+   "license": "US Government work (public domain)",
+   "accessed": "2026-12-25"
+  },
+  {
+   "id": "wa_nwcb_myrtle_spurge",
+   "title": "Myrtle Spurge",
+   "publisher": "Washington State Noxious Weed Control Board",
+   "url": "https://www.nwcb.wa.gov/weeds/myrtle-spurge",
+   "license": "Facts only, paraphrased with attribution",
+   "accessed": "2026-12-25"
+  },
+  {
+   "id": "isu_woodland_poisonous",
+   "title": "Poisonous Plants Commonly Found in Woodlands",
+   "publisher": "Iowa State University Extension",
+   "url": "https://naturalresources.extension.iastate.edu/encyclopedia/poisonous-plants-commonly-found-woodlands",
+   "license": "Facts only, paraphrased with attribution",
+   "accessed": "2026-12-25"
+  },
+  {
+   "id": "jmt_nicotiana_glauca",
+   "title": "Nicotiana glauca poisoning: two-case report and review",
+   "publisher": "Journal of Medical Toxicology",
+   "url": "https://link.springer.com/content/pdf/10.1007/s13181-010-0102-x.pdf",
+   "license": "Facts only, paraphrased with attribution",
+   "accessed": "2026-12-25"
+  },
+  {
+   "id": "uc_anr_garden",
+   "title": "Safe and Poisonous Garden Plants: Toxic Plants",
+   "publisher": "University of California Agriculture and Natural Resources",
+   "url": "https://ccfruitandnuts.ucanr.edu/sites/default/files/2022-02/363609.pdf",
+   "license": "Facts only, paraphrased with attribution",
+   "usage": "facts paraphrased; no text copied",
+   "accessed": "2026-12-27"
+  },
+  {
+   "id": "uc_anr_8560",
+   "title": "Poisonous Plants (Publication 8560)",
+   "publisher": "University of California Agriculture and Natural Resources",
+   "url": "https://class.ucanr.edu/sites/default/files/2020-08/331780.pdf",
+   "license": "Facts only, paraphrased with attribution",
+   "usage": "facts paraphrased; no text copied",
+   "accessed": "2026-12-27"
+  },
+  {
+   "id": "merck_vet_range",
+   "title": "Poisonous Range Plants of Temperate North America (table)",
+   "publisher": "Merck Veterinary Manual",
+   "url": "https://www.merckvetmanual.com/multimedia/table/poisonous-range-plants-of-temperate-north-america",
+   "license": "Facts only, paraphrased with attribution",
+   "usage": "facts paraphrased; no text copied",
+   "accessed": "2026-12-27"
+  },
+  {
+   "id": "merck_vet_house",
+   "title": "Poisonous Houseplants and Ornamentals (table)",
+   "publisher": "Merck Veterinary Manual",
+   "url": "https://www.merckvetmanual.com/multimedia/table/poisonous-houseplants-and-ornamentals",
+   "license": "Facts only, paraphrased with attribution",
+   "usage": "facts paraphrased; no text copied",
+   "accessed": "2026-12-27"
+  },
+  {
+   "id": "aspca_dogs",
+   "title": "Plants Toxic to Dogs",
+   "publisher": "ASPCA Animal Poison Control",
+   "url": "https://www.aspca.org/pet-care/animal-poison-control/dogs-plant-list",
+   "license": "Facts only, paraphrased with attribution",
+   "usage": "facts paraphrased; no text copied",
+   "accessed": "2026-12-27"
+  },
+  {
+   "id": "aspca_cats",
+   "title": "Plants Toxic to Cats",
+   "publisher": "ASPCA Animal Poison Control",
+   "url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list",
+   "license": "Facts only, paraphrased with attribution",
+   "usage": "facts paraphrased; no text copied",
+   "accessed": "2026-12-27"
+  },
+  {
+   "id": "uidaho_toxic",
+   "title": "Toxic Plant Database (horses)",
+   "publisher": "University of Idaho",
+   "url": "https://webpages.uidaho.edu/range/toxicplants_horses/Toxic%20Plant%20Database.html",
+   "license": "Facts only, paraphrased with attribution",
+   "usage": "facts paraphrased; no text copied",
+   "accessed": "2026-12-27"
+  },
+  {
+   "id": "caes_dermatitis",
+   "title": "Plants Reported to Cause Dermatitis",
+   "publisher": "Connecticut Agricultural Experiment Station",
+   "url": "https://portal.ct.gov/CAES/Fact-Sheets/Plant-Pathology/Plants-Reported-to-Cause-Dermatitis",
+   "license": "Facts only, paraphrased with attribution",
+   "usage": "facts paraphrased; no text copied",
+   "accessed": "2026-12-27"
+  },
+  {
+   "id": "fda_lilies",
+   "title": "Lovely Lilies and Curious Cats: A Dangerous Combination",
+   "publisher": "U.S. Food and Drug Administration",
+   "url": "https://www.fda.gov/animalveterinary/resourcesforyou/animalhealthliteracy/ucm206751.htm",
+   "license": "Facts only, paraphrased with attribution",
+   "usage": "facts paraphrased; no text copied",
+   "accessed": "2026-12-27"
+  },
+  {
+   "id": "usda_ars_other",
+   "title": "Other Toxic Plants (Bulletin 415)",
+   "publisher": "USDA Agricultural Research Service",
+   "url": "https://www.ars.usda.gov/Services/docs.htm?docid=9958",
+   "license": "Facts only, paraphrased with attribution",
+   "usage": "facts paraphrased; no text copied",
+   "accessed": "2026-12-27"
+  }
+ ],
+ "taxa": [
+  {
+   "name": "Toxicodendron",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Poison ivy, poison oak and poison sumac carry urushiol oil, which causes an itchy, blistering rash after direct or indirect contact.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "niosh_2010_118"
+    },
+    {
+     "summary": "Smoke from burning these plants can severely irritate the lungs. Never burn them.",
+     "severity": "severe",
+     "parts": "smoke",
+     "routes": [
+      "smoke_inhalation"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "niosh_2010_118"
+    }
+   ]
+  },
+  {
+   "name": "Toxicodendron radicans",
+   "rank": "species",
+   "same_as_genus": true
+  },
+  {
+   "name": "Toxicodendron rydbergii",
+   "rank": "species",
+   "same_as_genus": true
+  },
+  {
+   "name": "Toxicodendron diversilobum",
+   "rank": "species",
+   "same_as_genus": true
+  },
+  {
+   "name": "Toxicodendron pubescens",
+   "rank": "species",
+   "same_as_genus": true
+  },
+  {
+   "name": "Toxicodendron vernix",
+   "rank": "species",
+   "same_as_genus": true
+  },
+  {
+   "name": "Conium",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Poison hemlock is poisonous in every part; small amounts can kill people and livestock.",
+     "severity": "potentially_fatal",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "usda_ars_conium"
+    }
+   ]
+  },
+  {
+   "name": "Cicuta",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Water hemlocks are among the most toxic plants in North America; eating any part, especially the root, can be rapidly fatal.",
+     "severity": "potentially_fatal",
+     "parts": "all parts, especially roots",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "mdc_water_hemlock,usda_ars_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Cicuta douglasii",
+   "rank": "species",
+   "same_as_genus": true
+  },
+  {
+   "name": "Cicuta bulbifera",
+   "rank": "species",
+   "same_as_genus": true
+  },
+  {
+   "name": "Heracleum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Sap of some species, notably giant hogweed, reacts with sunlight to cause burns and blisters that can scar.",
+     "severity": "severe",
+     "parts": "sap",
+     "routes": [
+      "skin_contact_sunlight"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nysdec_parsnip_hogweed,cornell_weeds_health"
+    }
+   ]
+  },
+  {
+   "name": "Heracleum mantegazzianum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Giant hogweed sap plus sunlight and moisture causes severe burns, sometimes like third-degree burns, with possible permanent scarring. Do not touch it.",
+     "severity": "severe",
+     "parts": "sap",
+     "routes": [
+      "skin_contact_sunlight",
+      "eye_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nysdec_parsnip_hogweed,cornell_weeds_health"
+    }
+   ]
+  },
+  {
+   "name": "Heracleum maximum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Cow parsnip sap may cause skin burns after sun exposure.",
+     "severity": "moderate",
+     "parts": "sap",
+     "routes": [
+      "skin_contact_sunlight"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nysdec_hogweed_poster"
+    }
+   ],
+   "lookalikes": [
+    {
+     "name": "Giant hogweed (Heracleum mantegazzianum)",
+     "taxon_name": "Heracleum mantegazzianum",
+     "risk": "dangerous",
+     "distinguishing": "Giant hogweed is far larger (often 2 m or more) with deeply jagged leaves; its sap causes severe burns.",
+     "sources": "nysdec_hogweed_poster"
+    }
+   ]
+  },
+  {
+   "name": "Pastinaca sativa",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Wild parsnip sap plus sunlight causes burns and blisters within a day or two; skin can stay sun-sensitive for a long time.",
+     "severity": "severe",
+     "parts": "sap",
+     "routes": [
+      "skin_contact_sunlight"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nysdec_parsnip_hogweed,cornell_weeds_health"
+    }
+   ],
+   "lookalikes": [
+    {
+     "name": "Wild carrot (Queen Anne's lace)",
+     "taxon_name": "Daucus carota",
+     "risk": "confusable",
+     "distinguishing": "Wild parsnip has yellow flowers; wild carrot has white flowers.",
+     "sources": "durham_harmful_plants"
+    }
+   ]
+  },
+  {
+   "name": "Angelica",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Angelica sap may cause skin burns after sun exposure.",
+     "severity": "moderate",
+     "parts": "sap",
+     "routes": [
+      "skin_contact_sunlight"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nysdec_hogweed_poster"
+    }
+   ]
+  },
+  {
+   "name": "Datura",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Jimsonweed and its relatives are toxic in all parts if eaten.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "il_ext_poisonous,il_dnr_toxic_plants"
+    }
+   ]
+  },
+  {
+   "name": "Phytolacca americana",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Pokeweed, including its purple berries, is toxic if eaten.",
+     "severity": "moderate",
+     "parts": "all parts, berries",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "il_ext_poisonous,il_dnr_toxic_plants"
+    }
+   ]
+  },
+  {
+   "name": "Atropa belladonna",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Deadly nightshade is listed by poison centers as poisonous. Do not eat any part, especially the berries.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "poison_org_plants"
+    }
+   ]
+  },
+  {
+   "name": "Solanum dulcamara",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Wild nightshades are listed as toxic wild plants. Do not eat the berries or leaves.",
+     "severity": "moderate",
+     "parts": "berries, leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "il_dnr_toxic_plants"
+    }
+   ]
+  },
+  {
+   "name": "Digitalis",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Foxglove is toxic in all parts; eating it affects the heart and can be fatal.",
+     "severity": "potentially_fatal",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "harrison_health_plants,purdue_poisonous"
+    }
+   ]
+  },
+  {
+   "name": "Nerium oleander",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Oleander is highly poisonous; it affects the heart and digestive system.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "harrison_health_plants"
+    }
+   ]
+  },
+  {
+   "name": "Ricinus communis",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Castor bean seeds contain ricin; eating a single seed can be fatal. Handling stems or leaves can irritate skin.",
+     "severity": "potentially_fatal",
+     "parts": "seeds",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "harrison_health_plants,poison_org_plants"
+    }
+   ]
+  },
+  {
+   "name": "Aconitum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Monkshood is poisonous in all parts.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "purdue_poisonous"
+    }
+   ]
+  },
+  {
+   "name": "Delphinium",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Larkspurs are poisonous in all parts and cause heavy cattle losses on western ranges.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "purdue_poisonous,usda_ars_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Veratrum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "False hellebores are poisonous from emergence until frost; the roots are many times more toxic than the leaves.",
+     "severity": "severe",
+     "parts": "all parts, especially roots",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "usda_ars_veratrum"
+    }
+   ]
+  },
+  {
+   "name": "Toxicoscordion",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Death camas is reported toxic to all livestock and to people.",
+     "severity": "severe",
+     "parts": "all parts, bulbs",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "usda_ars_livestock,usda_ars_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Zigadenus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Death camas is reported toxic to all livestock and to people.",
+     "severity": "severe",
+     "parts": "all parts, bulbs",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "usda_ars_livestock,usda_ars_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Taxus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Yews contain taxine and are toxic to people and animals.",
+     "severity": "severe",
+     "parts": "needles, seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses",
+      "livestock"
+     ],
+     "sources": "il_ext_poisonous,il_dnr_toxic_plants"
+    }
+   ]
+  },
+  {
+   "name": "Convallaria majalis",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Lily-of-the-valley is poisonous in all parts and contains a toxin that affects the heart.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "il_ext_poisonous,purdue_poisonous"
+    }
+   ]
+  },
+  {
+   "name": "Podophyllum peltatum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Mayapple is listed by poison centers as a poisonous plant. Do not eat any part.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "poison_org_plants,upstate_poison_plants"
+    }
+   ]
+  },
+  {
+   "name": "Lantana camara",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Lantana's unripe fruits and leaves are poisonous.",
+     "severity": "moderate",
+     "parts": "unripe fruit, leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "purdue_poisonous,poison_org_plants"
+    }
+   ]
+  },
+  {
+   "name": "Gelsemium sempervirens",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "All parts contain strong alkaloids that can stop breathing.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Kalmia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Laurels (Kalmia) are listed among landscape plants with known toxicity.",
+     "severity": "moderate",
+     "parts": "leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "montana_landscape_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Amanita",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Several Amanita species (death caps, destroying angels) contain amatoxins that cause delayed liver failure and can kill. There is no antidote; cooking does not destroy the toxins.",
+     "severity": "potentially_fatal",
+     "parts": "entire mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs"
+     ],
+     "sources": "nama_syndromes,pmc_mycetism_review,cdc_mmwr_2017_amanita"
+    }
+   ]
+  },
+  {
+   "name": "Galerina",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Some Galerina species contain the same deadly amatoxins as death caps.",
+     "severity": "potentially_fatal",
+     "parts": "entire mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "pmc_mycetism_review,nama_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Lepiota",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Some small Lepiota species contain deadly amatoxins.",
+     "severity": "potentially_fatal",
+     "parts": "entire mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "pmc_mycetism_review"
+    }
+   ]
+  },
+  {
+   "name": "Gyromitra",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "False morels contain gyromitrin, a recognised mushroom toxin.",
+     "severity": "severe",
+     "parts": "entire mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "statpearls_mushroom"
+    }
+   ]
+  },
+  {
+   "name": "Chlorophyllum molybdites",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "The green-spored parasol is one of the most frequently reported causes of mushroom poisoning in North America, with severe vomiting and diarrhea.",
+     "severity": "moderate",
+     "parts": "entire mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs"
+     ],
+     "sources": "pmc_mycetism_review,nama_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Omphalotus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Jack-o'-lantern mushrooms cause gastrointestinal poisoning (vomiting, cramps, diarrhea).",
+     "severity": "moderate",
+     "parts": "entire mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "pmc_mycetism_review"
+    }
+   ]
+  },
+  {
+   "name": "Hippomane mancinella",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Manchineel is extremely poisonous in every part. Its milky sap blisters skin and eating any of it can be lethal. Do not touch it or shelter under it.",
+     "severity": "potentially_fatal",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "ifas_manchineel"
+    },
+    {
+     "summary": "Smoke from burning manchineel has caused severe eye inflammation and temporary blindness.",
+     "severity": "severe",
+     "parts": "smoke",
+     "routes": [
+      "smoke_inhalation",
+      "eye_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "ifas_manchineel"
+    }
+   ]
+  },
+  {
+   "name": "Metopium",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Poisonwood carries urushiol, the same oil as poison ivy. Any part, and rain dripping from the leaves, can cause a severe rash.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "ifas_poisonwood"
+    },
+    {
+     "summary": "Smoke from burning poisonwood carries irritating oil that can be inhaled. Never burn it.",
+     "severity": "severe",
+     "parts": "smoke",
+     "routes": [
+      "smoke_inhalation"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "ifas_poisonwood"
+    }
+   ]
+  },
+  {
+   "name": "Hyoscyamus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "All parts of henbane contain tropane alkaloids that are toxic to people and animals if eaten.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "nps_henbane,rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Abrus precatorius",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Rosary pea seeds contain abrin. Swallowed seeds with a broken coat can cause severe gut illness and organ failure.",
+     "severity": "potentially_fatal",
+     "parts": "seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "merck_plant,poison_org_plants"
+    }
+   ]
+  },
+  {
+   "name": "Actaea",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "The whole baneberry plant is toxic, the berries and roots most of all. Eating enough berries can stop the heart.",
+     "severity": "severe",
+     "parts": "all parts, especially berries and roots",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uw_baneberry"
+    }
+   ]
+  },
+  {
+   "name": "Ageratina altissima",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "White snakeroot is often fatal to livestock, and people have been poisoned by milk from animals that ate it.",
+     "severity": "severe",
+     "parts": "above-ground parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "isu_woodland_poisonous"
+    }
+   ]
+  },
+  {
+   "name": "Menispermum canadense",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "All parts of moonseed are toxic if eaten. Its fruit is easily confused with wild grapes.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "mdc_moonseed"
+    }
+   ]
+  },
+  {
+   "name": "Nicotiana glauca",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "People have died after eating tree tobacco leaves mistaken for spinach or other wild greens.",
+     "severity": "potentially_fatal",
+     "parts": "leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "jmt_nicotiana_glauca"
+    }
+   ]
+  },
+  {
+   "name": "Nicotiana",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Tobacco plants are poisonous if eaten.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "jmt_nicotiana_glauca,rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Oenanthe crocata",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Hemlock water-dropwort is extremely poisonous if eaten.",
+     "severity": "potentially_fatal",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs"
+     ],
+     "sources": "rhs_oenanthe,rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Colchicum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Autumn crocus contains colchicine, which can cause delayed gut illness, bone marrow damage and failure of several organs.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "merck_moderate,rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Gloriosa superba",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Glory lily contains colchicine, which can cause delayed gut illness, bone marrow damage and failure of several organs.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "merck_moderate,rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Brugmansia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Angel's trumpet is toxic if eaten and can irritate the skin. Keep it away from the eyes.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact",
+      "eye_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Arum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Lords-and-ladies is toxic if eaten, the berries most of all. It can irritate the skin and swell the throat.",
+     "severity": "moderate",
+     "parts": "all parts, especially berries",
+     "routes": [
+      "ingestion",
+      "skin_contact",
+      "eye_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "woodland_trust_poisonous,rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Daphne",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Daphne is toxic if eaten and irritates the skin.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Aristolochia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Birthworts and pipevines can damage the kidneys if swallowed.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "merck_moderate,rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Anticlea",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Mountain death camas is toxic if eaten.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "rhs_harmful,usda_ars_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Euphorbia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "The milky sap of spurges irritates skin and eyes, and the plants are harmful if eaten.",
+     "severity": "moderate",
+     "parts": "sap",
+     "routes": [
+      "skin_contact",
+      "eye_contact",
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Euphorbia myrsinites",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Myrtle spurge sap blisters skin and can cause blindness if it gets in the eyes. Eating it causes vomiting and diarrhea.",
+     "severity": "severe",
+     "parts": "sap",
+     "routes": [
+      "skin_contact",
+      "eye_contact",
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "wa_nwcb_myrtle_spurge"
+    }
+   ]
+  },
+  {
+   "name": "Dictamnus albus",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Burning bush sap on skin reacts with sunlight and can injure the skin.",
+     "severity": "moderate",
+     "parts": "sap",
+     "routes": [
+      "skin_contact_sunlight"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Ruta",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Rue on skin reacts with sunlight and can injure the skin.",
+     "severity": "moderate",
+     "parts": "sap",
+     "routes": [
+      "skin_contact_sunlight"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Robinia pseudoacacia",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "All parts of black locust are listed as poisonous to people and livestock, the inner bark most of all.",
+     "severity": "severe",
+     "parts": "all parts, especially inner bark",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "isu_woodland_poisonous"
+    }
+   ]
+  },
+  {
+   "name": "Aesculus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Buckeye and horse chestnut seeds, sprouts and young shoots are poisonous if eaten. They look like chestnuts but are not the same plant.",
+     "severity": "moderate",
+     "parts": "seeds, sprouts and young shoots",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "isu_woodland_poisonous"
+    }
+   ]
+  },
+  {
+   "name": "Gymnocladus dioicus",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Leaves and fruit of Kentucky coffeetree are listed as poisonous to people and livestock.",
+     "severity": "severe",
+     "parts": "leaves and fruit",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "isu_woodland_poisonous"
+    }
+   ]
+  },
+  {
+   "name": "Rhododendron",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "All parts of azaleas and rhododendrons are poisonous if eaten and can slow the heart and cause seizures.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "il_dnr_toxic_plants"
+    }
+   ]
+  },
+  {
+   "name": "Ilex",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Holly berries can cause vomiting and diarrhea if eaten.",
+     "severity": "moderate",
+     "parts": "berries and leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "il_dnr_toxic_plants,merck_moderate"
+    }
+   ]
+  },
+  {
+   "name": "Ipomoea",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Morning glory seeds are poisonous if eaten. Some species in this group are grown as food, including sweet potato.",
+     "severity": "moderate",
+     "parts": "seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "il_dnr_toxic_plants"
+    }
+   ]
+  },
+  {
+   "name": "Solanum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Many nightshades are poisonous, and unripe berries and leaves can cause vomiting, confusion and other illness. The group also includes food crops.",
+     "severity": "moderate",
+     "parts": "leaves and unripe berries",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "il_dnr_toxic_plants,merck_moderate"
+    }
+   ]
+  },
+  {
+   "name": "Arisaema",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Jack-in-the-pulpit causes burning in the mouth and throat if eaten.",
+     "severity": "moderate",
+     "parts": "all parts, especially corms",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "isu_woodland_poisonous,poison_org_plants"
+    }
+   ]
+  },
+  {
+   "name": "Sambucus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Leaves, stems, bark, buds and roots of elderberry are poisonous. People have become ill from juice pressed with the leaves and stems.",
+     "severity": "moderate",
+     "parts": "leaves, stems, bark, buds and roots",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "cdc_mmwr_elderberry"
+    }
+   ]
+  },
+  {
+   "name": "Prunus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Pits, leaves and twigs of cherries, plums and their relatives can release cyanide. Wilted leaves are especially dangerous to livestock.",
+     "severity": "moderate",
+     "parts": "pits, leaves and twigs",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "merck_moderate,isu_woodland_poisonous"
+    }
+   ]
+  },
+  {
+   "name": "Dieffenbachia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Dumbcane causes burning in the mouth and throat if chewed.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "il_dnr_toxic_plants,merck_moderate"
+    }
+   ]
+  },
+  {
+   "name": "Narcissus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Daffodils are harmful if eaten and can irritate the skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "rhs_harmful,poison_org_plants"
+    }
+   ]
+  },
+  {
+   "name": "Hedera",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Ivy is harmful if eaten and can cause a skin rash in some people.",
+     "severity": "low",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Helleborus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Hellebores are harmful if eaten and can irritate the skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Chelidonium majus",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Greater celandine is harmful if eaten and irritates skin and eyes.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact",
+      "eye_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Bryonia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Bryony is harmful if eaten.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Lupinus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Lupins are harmful if eaten and several wild species poison livestock.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "rhs_harmful,usda_ars_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Ornithogalum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Star-of-Bethlehem is harmful if eaten.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Cycas",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Sago palms are harmful if eaten and can irritate the skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "rhs_harmful"
+    }
+   ]
+  },
+  {
+   "name": "Viscum album",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "European mistletoe can cause stomach illness if eaten.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "poison_org_plants,merck_moderate"
+    }
+   ]
+  },
+  {
+   "name": "Mentha pulegium",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Pennyroyal can damage the liver if swallowed.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "merck_moderate,poison_org_plants"
+    }
+   ]
+  },
+  {
+   "name": "Urtica",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Nettle hairs cause stinging and burning on contact.",
+     "severity": "low",
+     "parts": "leaves and stems",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "merck_moderate"
+    }
+   ]
+  },
+  {
+   "name": "Apocynum cannabinum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Hemp dogbane contains heart-active glycosides and is a recognized livestock poison.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "usda_ars_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Triglochin",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Arrowgrasses can release cyanide and are a recognized livestock poison.",
+     "severity": "moderate",
+     "parts": "leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "usda_ars_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Astragalus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Some milkvetches (locoweeds) poison livestock.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "usda_ars_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Oxytropis",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Some locoweeds in this group poison livestock.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "usda_ars_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Jacobaea vulgaris",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Tansy ragwort contains alkaloids that damage the liver of livestock.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "usda_ars_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Halogeton glomeratus",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Halogeton contains oxalates and is a recognized livestock poison.",
+     "severity": "moderate",
+     "parts": "leaves and stems",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "usda_ars_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Hypericum perforatum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "St. John's wort makes livestock that eat it sensitive to sunlight.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "usda_ars_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Pteridium aquilinum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Bracken fern is poisonous to horses, cattle and sheep.",
+     "severity": "moderate",
+     "parts": "all parts, especially leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "isu_woodland_poisonous,usda_ars_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Equisetum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Horsetails are poisonous to livestock.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "isu_woodland_poisonous"
+    }
+   ]
+  },
+  {
+   "name": "Dicentra",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Dutchman's breeches and squirrel corn are poisonous to cattle and horses.",
+     "severity": "moderate",
+     "parts": "all parts, especially tubers",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "isu_woodland_poisonous"
+    }
+   ]
+  },
+  {
+   "name": "Acokanthera",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains heart poisons. Listed as very toxic; eating it may cause serious illness or death.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Cestrum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Listed as a plant that may cause serious illness if eaten. Also poisons dogs, horses and cattle.",
+     "severity": "severe",
+     "parts": "all parts, especially berries",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "horses",
+      "livestock"
+     ],
+     "sources": "uc_anr_garden,merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Cascabela",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Yellow oleander contains heart poisons. Eating any part, especially the seeds, can be dangerous.",
+     "severity": "severe",
+     "parts": "all parts, especially seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses",
+      "livestock"
+     ],
+     "sources": "uc_anr_8560,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Thevetia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains heart poisons. Eating any part, especially the seeds, can be dangerous.",
+     "severity": "severe",
+     "parts": "all parts, especially seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses",
+      "livestock"
+     ],
+     "sources": "uc_anr_8560,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Laburnum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains cytisine, which can cause severe nervous system effects and stop breathing.",
+     "severity": "severe",
+     "parts": "all parts, especially seeds and pods",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Erythrina",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "The seeds are listed as able to cause serious illness if eaten.",
+     "severity": "severe",
+     "parts": "seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Melia azedarach",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "The fruit can cause serious illness, affecting the stomach and nervous system.",
+     "severity": "severe",
+     "parts": "fruit",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "livestock"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Pieris",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains grayanotoxins. Eating it may cause serious illness.",
+     "severity": "severe",
+     "parts": "leaves, flowers",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses",
+      "livestock"
+     ],
+     "sources": "uc_anr_garden,uidaho_toxic,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Calluna vulgaris",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Listed by UC as toxic if eaten.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Fritillaria meleagris",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "The bulbs are listed as able to cause serious illness if eaten.",
+     "severity": "severe",
+     "parts": "bulbs",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Scilla",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Listed as able to cause serious illness if eaten.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Gloriosa",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains colchicine-type poisons. Eating any part, especially the tuber, may be fatal.",
+     "severity": "severe",
+     "parts": "all parts, especially tubers",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Vinca",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Listed as able to cause serious illness if eaten.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Catharanthus roseus",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Madagascar periwinkle contains strong alkaloids that affect the stomach and bone marrow.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "merck_vet_house,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Heliotropium arborescens",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Contains alkaloids that can damage the liver.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses",
+      "livestock"
+     ],
+     "sources": "uc_anr_garden,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Echium vulgare",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Contains liver-damaging alkaloids. The bristly hairs can also cause a rash.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Lobelia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Listed as able to cause serious illness if eaten. Contact can irritate skin.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Pittosporum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Listed by UC as toxic if eaten.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Melianthus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Listed as able to cause serious illness if eaten.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Physalis",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Leaves and unripe fruit are listed as toxic if eaten.",
+     "severity": "moderate",
+     "parts": "leaves and unripe fruit",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Solanum pseudocapsicum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Jerusalem cherry berries can affect the heart, stomach and nervous system. Children may mistake them for tomatoes.",
+     "severity": "severe",
+     "parts": "berries and leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,merck_vet_house"
+    }
+   ]
+  },
+  {
+   "name": "Solanum carolinense",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Horsenettle contains solanine-type poisons that can cause severe stomach and nervous system effects.",
+     "severity": "moderate",
+     "parts": "all parts, especially berries",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses",
+      "livestock"
+     ],
+     "sources": "uc_anr_8560,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Conocybe",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Some of these small brown mushrooms contain the same liver poisons as the death cap.",
+     "severity": "severe",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Pholiotina",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Includes small brown mushrooms with the same deadly liver poisons as the death cap.",
+     "severity": "potentially_fatal",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Cortinarius",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Some webcaps destroy the kidneys. Symptoms can take days or weeks to appear.",
+     "severity": "potentially_fatal",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes,statpearls_mushroom"
+    }
+   ]
+  },
+  {
+   "name": "Inocybe",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Fiber caps contain muscarine, which can cause severe sweating, slow heartbeat and trouble breathing.",
+     "severity": "severe",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs"
+     ],
+     "sources": "nama_syndromes,pmc_mycetism_review"
+    }
+   ]
+  },
+  {
+   "name": "Pseudosperma",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Formerly grouped with the fiber caps (Inocybe), which contain muscarine and can cause severe poisoning.",
+     "severity": "severe",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs"
+     ],
+     "sources": "nama_syndromes,pmc_mycetism_review"
+    }
+   ]
+  },
+  {
+   "name": "Inosperma",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Formerly grouped with the fiber caps (Inocybe), which contain muscarine and can cause severe poisoning.",
+     "severity": "severe",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs"
+     ],
+     "sources": "nama_syndromes,pmc_mycetism_review"
+    }
+   ]
+  },
+  {
+   "name": "Clitocybe rivulosa",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Contains muscarine, which can cause severe sweating, slow heartbeat and trouble breathing. Often grows in lawns.",
+     "severity": "severe",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs"
+     ],
+     "sources": "nama_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Paxillus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Repeated meals can trigger a sudden, dangerous breakdown of red blood cells.",
+     "severity": "severe",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes,pmc_mycetism_review"
+    }
+   ]
+  },
+  {
+   "name": "Tricholoma equestre",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Has been linked to severe muscle breakdown.",
+     "severity": "severe",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes,pmc_mycetism_review"
+    }
+   ]
+  },
+  {
+   "name": "Tricholoma muscarium",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Contains ibotenic acid, which affects the brain.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Russula subnigricans",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Causes severe muscle breakdown.",
+     "severity": "potentially_fatal",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes,pmc_mycetism_review"
+    }
+   ]
+  },
+  {
+   "name": "Pleurocybella porrigens",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Angel wings have been linked to fatal brain damage, mostly in people with kidney disease.",
+     "severity": "severe",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes,pmc_mycetism_review"
+    }
+   ]
+  },
+  {
+   "name": "Hapalopilus rutilans",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Can cause kidney problems and brain effects.",
+     "severity": "severe",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes,pmc_mycetism_review"
+    }
+   ]
+  },
+  {
+   "name": "Coprinopsis atramentaria",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Causes flushing, racing heart and nausea when alcohol is taken, even days later.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Psilocybe",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Causes hallucinations. Severe reactions have occurred in small children.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs"
+     ],
+     "sources": "nama_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Panaeolus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Some species cause hallucinations. Common in lawns where children and pets may reach them.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs"
+     ],
+     "sources": "nama_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Gymnopilus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Some species cause hallucinations.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Ampulloclitocybe clavipes",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Can cause illness when alcohol is taken around the same time.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Pholiota squarrosa",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Causes stomach upset in some people, especially with alcohol.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Suillus americanus",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Handling it can cause an itchy rash in sensitive people.",
+     "severity": "low",
+     "parts": "whole mushroom",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Helvella",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Relatives of the false morels. Some may contain gyromitrin, which damages the liver and nervous system.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Verpa",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Listed among possible sources of gyromitrin-type poisoning. Often mistaken for true morels.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes"
+    }
+   ]
+  },
+  {
+   "name": "Morchella",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Raw or undercooked morels cause stomach upset, and toxic false morels can look similar.",
+     "severity": "moderate",
+     "parts": "raw or undercooked mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes,pmc_mycetism_review"
+    }
+   ]
+  },
+  {
+   "name": "Asclepias",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains heart-active poisons. Eating it can be serious, and the milky sap irritates skin and eyes.",
+     "severity": "moderate",
+     "parts": "all parts, milky sap",
+     "routes": [
+      "ingestion",
+      "skin_contact",
+      "eye_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses",
+      "livestock"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Apocynum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Dogbanes contain heart-active poisons harmful to people and animals.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range,uidaho_toxic,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Adenium obesum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Desert rose contains heart poisons that cause vomiting and irregular heartbeat.",
+     "severity": "severe",
+     "parts": "all parts, sap",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "merck_vet_house,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Kalanchoe",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains heart-active poisons that can harm pets.",
+     "severity": "moderate",
+     "parts": "all parts, especially flowers",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs",
+      "cats",
+      "livestock"
+     ],
+     "sources": "merck_vet_house,aspca_dogs,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Adonis",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains heart-active poisons.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses",
+      "livestock"
+     ],
+     "sources": "uc_anr_8560,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Phoradendron",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "American mistletoe can cause vomiting and may affect the heart if eaten.",
+     "severity": "moderate",
+     "parts": "berries, leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses",
+      "livestock"
+     ],
+     "sources": "uc_anr_8560,merck_vet_house,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Zamia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Coontie and other cycads can cause severe liver damage. Very dangerous to dogs.",
+     "severity": "severe",
+     "parts": "all parts, especially seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "merck_vet_house,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Baptisia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Wild indigos contain alkaloids that cause severe diarrhea and tremors in animals.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Dermatophyllum secundiflorum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Mescalbean contains cytisine-type alkaloids that affect the nervous system.",
+     "severity": "moderate",
+     "parts": "seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Crotalaria",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Rattleboxes contain alkaloids that damage the liver, sometimes long after eating.",
+     "severity": "severe",
+     "parts": "all parts, especially seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range,uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Senecio",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Many groundsels and ragworts contain alkaloids that damage the liver.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range,uc_anr_garden,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Packera",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Formerly grouped with the ragworts (Senecio), which contain liver-damaging alkaloids.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Cynoglossum officinale",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Houndstongue contains alkaloids that damage the liver.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Symphytum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Comfrey contains alkaloids linked to liver damage. Do not take it internally.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses"
+     ],
+     "sources": "uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Hackelia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains liver-damaging alkaloids.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses"
+     ],
+     "sources": "uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Amsinckia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains liver-damaging alkaloids. The bristles can irritate skin.",
+     "severity": "moderate",
+     "parts": "all parts, bristly hairs",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "horses",
+      "livestock"
+     ],
+     "sources": "uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Sesbania",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Seeds and leaves can cause severe stomach illness; well known for poisoning livestock.",
+     "severity": "moderate",
+     "parts": "all parts, especially seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range,uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Senna",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Sicklepod and coffee senna damage muscles in livestock.",
+     "severity": "moderate",
+     "parts": "seeds, leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Amianthium muscitoxicum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Fly poison contains alkaloids that can stop breathing in animals.",
+     "severity": "severe",
+     "parts": "all parts, especially bulbs",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Peganum harmala",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Contains alkaloids that affect the nervous system.",
+     "severity": "moderate",
+     "parts": "all parts, especially seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Zephyranthes",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Rain lily bulbs cause vomiting, diarrhea and, in animals, seizures.",
+     "severity": "moderate",
+     "parts": "bulbs",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range,uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Hydrangea",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains compounds that can release cyanide. Eating it can make people and pets ill; contact can irritate skin.",
+     "severity": "moderate",
+     "parts": "leaves, buds, flowers",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Wisteria",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Seeds and pods cause severe stomach pain, vomiting and diarrhea.",
+     "severity": "moderate",
+     "parts": "seeds, pods, bark",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Hyacinthus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Bulbs cause vomiting and diarrhea if eaten. Handling them can irritate skin.",
+     "severity": "moderate",
+     "parts": "bulbs",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,merck_vet_house"
+    }
+   ]
+  },
+  {
+   "name": "Tulipa",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Bulbs cause stomach upset if eaten, especially in pets. Handling them can irritate skin.",
+     "severity": "moderate",
+     "parts": "bulbs",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Iris",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Rhizomes cause stomach upset if eaten. Contact can irritate skin.",
+     "severity": "moderate",
+     "parts": "rhizomes and bulbs",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Lilium",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "True lilies can cause fatal kidney failure in cats. Any part, even pollen, is an emergency.",
+     "severity": "severe",
+     "parts": "all parts, including pollen",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "cats"
+     ],
+     "sources": "fda_lilies,merck_vet_house,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Hemerocallis",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Daylilies can cause fatal kidney failure in cats. Treat any exposure as an emergency.",
+     "severity": "severe",
+     "parts": "all parts, including pollen",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "cats"
+     ],
+     "sources": "fda_lilies,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Amaryllis",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Bulbs cause vomiting if eaten and can affect the nervous system. Contact can irritate skin.",
+     "severity": "moderate",
+     "parts": "bulbs",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Hippeastrum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Amaryllis bulbs can cause vomiting and diarrhea if eaten.",
+     "severity": "moderate",
+     "parts": "bulbs",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Crinum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Bulbs can cause vomiting and diarrhea if eaten.",
+     "severity": "moderate",
+     "parts": "bulbs",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Clivia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "All parts, especially the roots, can cause vomiting and diarrhea if eaten.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Nerine",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Bulbs can cause vomiting and diarrhea if eaten.",
+     "severity": "moderate",
+     "parts": "bulbs",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Lycoris",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Bulbs can cause vomiting and diarrhea if eaten.",
+     "severity": "moderate",
+     "parts": "bulbs",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Hymenocallis",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Bulbs can cause vomiting and diarrhea if eaten.",
+     "severity": "moderate",
+     "parts": "bulbs",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Haemanthus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Bulbs can cause vomiting and diarrhea if eaten.",
+     "severity": "moderate",
+     "parts": "bulbs",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Leucojum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Bulbs can cause vomiting and diarrhea if eaten.",
+     "severity": "moderate",
+     "parts": "bulbs",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Galanthus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Bulbs can cause vomiting and diarrhea if eaten.",
+     "severity": "moderate",
+     "parts": "bulbs",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Agapanthus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "All parts can cause vomiting and diarrhea if eaten.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Alstroemeria",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Can cause mild stomach illness if eaten, and a rash in people who handle it often.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Cyclamen",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Tubers cause vomiting and diarrhea; large amounts are dangerous to pets.",
+     "severity": "moderate",
+     "parts": "tubers",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,merck_vet_house"
+    }
+   ]
+  },
+  {
+   "name": "Begonia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Some begonias contain oxalates that irritate the mouth and stomach. Toxic to pets.",
+     "severity": "moderate",
+     "parts": "tubers and stems",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Gladiolus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Corms cause stomach upset if eaten. Toxic to pets.",
+     "severity": "moderate",
+     "parts": "corms",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Dianthus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Can cause mild stomach upset and skin irritation.",
+     "severity": "low",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Chrysanthemum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Handling can cause a rash. Eating it upsets the stomach, especially in pets.",
+     "severity": "moderate",
+     "parts": "leaves, flowers",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Leucanthemum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Can irritate skin and cause mild stomach upset.",
+     "severity": "low",
+     "parts": "leaves, flowers",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Clematis",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "The sap irritates skin and mouth. Eating it causes stomach upset.",
+     "severity": "moderate",
+     "parts": "all parts, sap",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Ranunculus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Fresh buttercup sap can blister skin and burn the mouth and stomach.",
+     "severity": "moderate",
+     "parts": "all parts when fresh",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses",
+      "livestock"
+     ],
+     "sources": "uc_anr_garden,uidaho_toxic,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Anemone",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Fresh sap irritates skin and burns the mouth and stomach.",
+     "severity": "moderate",
+     "parts": "all parts when fresh",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Anemonastrum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Fresh sap irritates skin and burns the mouth and stomach.",
+     "severity": "moderate",
+     "parts": "all parts when fresh",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Pulsatilla",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Fresh sap irritates skin and burns the mouth and stomach.",
+     "severity": "moderate",
+     "parts": "all parts when fresh",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Aquilegia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Seeds and roots can cause mild illness if eaten.",
+     "severity": "moderate",
+     "parts": "seeds and roots",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Consolida",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Annual larkspurs contain the same kind of alkaloids as Delphinium. Eating them can be serious.",
+     "severity": "severe",
+     "parts": "all parts, especially seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses",
+      "livestock"
+     ],
+     "sources": "uc_anr_garden,caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Berberis",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Can cause mild stomach upset; spines can injure skin.",
+     "severity": "low",
+     "parts": "roots, spines",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Buxus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Leaves cause vomiting and diarrhea. Sap can irritate skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Celastrus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Bittersweet fruit causes vomiting and diarrhea.",
+     "severity": "moderate",
+     "parts": "fruit, all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Euonymus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Fruit causes vomiting and diarrhea and can be serious in large amounts.",
+     "severity": "moderate",
+     "parts": "fruit, all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Ligustrum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Privet berries cause vomiting and diarrhea. Can be serious for children and animals.",
+     "severity": "moderate",
+     "parts": "berries, leaves",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses",
+      "livestock"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Nandina domestica",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Can release cyanide. Dangerous to pets, livestock and birds.",
+     "severity": "moderate",
+     "parts": "berries, all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs",
+      "cats",
+      "livestock"
+     ],
+     "sources": "merck_vet_range,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Photinia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Leaves can release cyanide and poison grazing animals.",
+     "severity": "moderate",
+     "parts": "leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Heteromeles arbutifolia",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Toyon leaves and raw berries can release cyanide.",
+     "severity": "moderate",
+     "parts": "leaves, raw berries",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Eriobotrya japonica",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Loquat seeds and leaves can release cyanide. The ripe flesh is not the concern.",
+     "severity": "moderate",
+     "parts": "seeds, leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Malus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Apple and crabapple seeds and leaves can release cyanide if crushed and eaten in quantity.",
+     "severity": "low",
+     "parts": "seeds, leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Pyrus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Pear seeds can release cyanide if crushed and eaten in quantity.",
+     "severity": "low",
+     "parts": "seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Cotoneaster",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Berries can cause stomach upset if eaten.",
+     "severity": "moderate",
+     "parts": "berries, leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Pyracantha",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Thorn wounds can become painful and inflamed. Berries can cause mild stomach upset.",
+     "severity": "low",
+     "parts": "thorns, berries",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Symphoricarpos",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Snowberries cause vomiting and diarrhea if eaten.",
+     "severity": "moderate",
+     "parts": "berries",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Rhamnus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Berries and bark cause cramps and diarrhea.",
+     "severity": "moderate",
+     "parts": "berries, bark",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Frangula",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Buckthorn berries and bark cause cramps and diarrhea.",
+     "severity": "moderate",
+     "parts": "berries, bark",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Cytisus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Broom contains alkaloids that can cause illness if eaten.",
+     "severity": "moderate",
+     "parts": "seeds, all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Juniperus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Can irritate skin and cause mild stomach upset.",
+     "severity": "low",
+     "parts": "leaves, berries",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden,caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Thuja",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Foliage oil contains thujone and is toxic if eaten. Can irritate skin.",
+     "severity": "moderate",
+     "parts": "leaves",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Ailanthus altissima",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Tree-of-heaven can cause a rash and is mildly toxic if eaten.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Schinus terebinthifolia",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Brazilian peppertree is related to poison ivy. Sap can cause a rash and berries upset the stomach.",
+     "severity": "moderate",
+     "parts": "sap, berries",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Schinus molle",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Can irritate skin.",
+     "severity": "low",
+     "parts": "sap",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Maclura pomifera",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Milky sap can cause a skin rash.",
+     "severity": "low",
+     "parts": "milky sap",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_8560,caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Ficus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Milky sap irritates skin, sometimes worse in sunlight, and upsets the stomach.",
+     "severity": "moderate",
+     "parts": "milky sap",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,merck_vet_house"
+    }
+   ]
+  },
+  {
+   "name": "Euphorbia pulcherrima",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Poinsettia sap can irritate skin and mouth. It is much milder than most spurges.",
+     "severity": "low",
+     "parts": "milky sap",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_8560,merck_vet_house"
+    }
+   ]
+  },
+  {
+   "name": "Euphorbia marginata",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Snow-on-the-mountain sap can blister skin and injure eyes.",
+     "severity": "moderate",
+     "parts": "milky sap",
+     "routes": [
+      "ingestion",
+      "skin_contact",
+      "eye_contact"
+     ],
+     "affected": [
+      "humans",
+      "horses"
+     ],
+     "sources": "uc_anr_8560,caes_dermatitis,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Codiaeum variegatum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Croton sap can cause a rash; eating it upsets the stomach.",
+     "severity": "moderate",
+     "parts": "sap, all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Acalypha",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Can irritate skin and stomach.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Jatropha",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Seeds cause severe vomiting and diarrhea. Sap irritates skin.",
+     "severity": "severe",
+     "parts": "seeds, sap",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Triadica sebifera",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Chinese tallow sap can irritate skin.",
+     "severity": "low",
+     "parts": "milky sap",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Cnidoscolus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Bull nettles have hairs that give a painful sting.",
+     "severity": "moderate",
+     "parts": "stinging hairs",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Laportea canadensis",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Wood nettle hairs sting on contact.",
+     "severity": "low",
+     "parts": "stinging hairs",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Mentzelia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Barbed hairs can irritate skin.",
+     "severity": "low",
+     "parts": "barbed hairs",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Phacelia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Touching some phacelias causes a blistering rash like poison ivy.",
+     "severity": "low",
+     "parts": "glandular hairs",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden,caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Primula",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Some primroses cause a skin rash.",
+     "severity": "low",
+     "parts": "leaves, stems",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Cypripedium",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Lady's slipper hairs can cause a skin rash.",
+     "severity": "low",
+     "parts": "leaves, stems",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Ammi majus",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Sap on skin followed by sunlight can cause burns and blisters.",
+     "severity": "moderate",
+     "parts": "all parts, sap",
+     "routes": [
+      "skin_contact",
+      "skin_contact_sunlight"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses",
+      "livestock"
+     ],
+     "sources": "uc_anr_garden,uidaho_toxic,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Daucus carota",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Queen Anne's lace sap can cause a rash, worse in sunlight. Deadly poison hemlock looks similar.",
+     "severity": "low",
+     "parts": "leaves, sap",
+     "routes": [
+      "skin_contact",
+      "skin_contact_sunlight"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Dirca palustris",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Handling the bark can cause a skin rash.",
+     "severity": "low",
+     "parts": "bark",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Ginkgo biloba",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "The fallen fruit can cause a rash like poison ivy.",
+     "severity": "low",
+     "parts": "fruit pulp",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Campsis radicans",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Trumpet vine can cause a skin rash.",
+     "severity": "low",
+     "parts": "leaves, flowers",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Parthenocissus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Virginia creeper berries contain oxalates and can make people ill. Sap causes a rash in some people.",
+     "severity": "moderate",
+     "parts": "berries, sap",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Juglans",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Can irritate skin. Black walnut shavings cause painful hoof disease in horses.",
+     "severity": "low",
+     "parts": "leaves, hulls, wood shavings",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Acer rubrum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Wilted red maple leaves can kill horses.",
+     "severity": "moderate",
+     "parts": "wilted leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses"
+     ],
+     "sources": "merck_vet_range,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Quercus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Acorns and young leaves can poison grazing animals and upset the stomach.",
+     "severity": "low",
+     "parts": "acorns, young leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range,uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Pinus ponderosa",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Needles can cause pregnant cattle to lose calves.",
+     "severity": "moderate",
+     "parts": "needles",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "merck_vet_range,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Papaver",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains alkaloids that can cause illness if eaten.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Sanguinaria canadensis",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Bloodroot's red sap is toxic if eaten and can damage skin.",
+     "severity": "moderate",
+     "parts": "all parts, red sap",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "horses"
+     ],
+     "sources": "caes_dermatitis,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Caulophyllum thalictroides",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Blue cohosh can irritate skin.",
+     "severity": "low",
+     "parts": "all parts",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Symplocarpus foetidus",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Contains needle-like oxalate crystals. Chewing it causes intense burning and swelling of the mouth and throat; the sap can irritate skin.",
+     "severity": "moderate",
+     "parts": "leaves, roots",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uidaho_toxic,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Alocasia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains needle-like oxalate crystals. Chewing it causes intense burning and swelling of the mouth and throat; the sap can irritate skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Colocasia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains needle-like oxalate crystals. Chewing it causes intense burning and swelling of the mouth and throat; the sap can irritate skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Xanthosoma",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains needle-like oxalate crystals. Chewing it causes intense burning and swelling of the mouth and throat; the sap can irritate skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Caladium",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains needle-like oxalate crystals. Chewing it causes intense burning and swelling of the mouth and throat; the sap can irritate skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Philodendron",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains needle-like oxalate crystals. Chewing it causes intense burning and swelling of the mouth and throat; the sap can irritate skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Monstera",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains needle-like oxalate crystals. Chewing it causes intense burning and swelling of the mouth and throat; the sap can irritate skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Epipremnum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains needle-like oxalate crystals. Chewing it causes intense burning and swelling of the mouth and throat; the sap can irritate skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Syngonium",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains needle-like oxalate crystals. Chewing it causes intense burning and swelling of the mouth and throat; the sap can irritate skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Spathiphyllum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains needle-like oxalate crystals. Chewing it causes intense burning and swelling of the mouth and throat; the sap can irritate skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Zantedeschia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains needle-like oxalate crystals. Chewing it causes intense burning and swelling of the mouth and throat; the sap can irritate skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Aglaonema",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains needle-like oxalate crystals. Chewing it causes intense burning and swelling of the mouth and throat; the sap can irritate skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Anthurium",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains needle-like oxalate crystals. Chewing it causes intense burning and swelling of the mouth and throat; the sap can irritate skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Thaumatophyllum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Formerly grouped with Philodendron. Contains needle-like oxalate crystals. Chewing it causes intense burning and swelling of the mouth and throat; the sap can irritate skin.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Heptapleurum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Umbrella tree contains oxalates that irritate the mouth and skin.",
+     "severity": "moderate",
+     "parts": "leaves, sap",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,merck_vet_house"
+    }
+   ]
+  },
+  {
+   "name": "Schefflera",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Umbrella tree contains oxalates that irritate the mouth and skin.",
+     "severity": "moderate",
+     "parts": "leaves, sap",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,merck_vet_house"
+    }
+   ]
+  },
+  {
+   "name": "Caryota",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Fishtail palm fruit contains oxalate crystals that burn skin and mouth.",
+     "severity": "moderate",
+     "parts": "fruit, sap",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Dracaena",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Snake plants and dracaenas cause vomiting and diarrhea, especially in pets.",
+     "severity": "moderate",
+     "parts": "leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,merck_vet_house,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Aloe",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "The yellow latex under the skin causes severe diarrhea, especially in pets.",
+     "severity": "moderate",
+     "parts": "leaf latex",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs",
+      "cats"
+     ],
+     "sources": "merck_vet_house,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Chlorophytum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Can cause vomiting and drooling in cats.",
+     "severity": "low",
+     "parts": "leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "cats"
+     ],
+     "sources": "merck_vet_house"
+    }
+   ]
+  },
+  {
+   "name": "Crassula ovata",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Jade plant causes vomiting in pets and can irritate skin.",
+     "severity": "low",
+     "parts": "leaves",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Hosta",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Hostas cause vomiting and diarrhea in pets.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "aspca_dogs,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Paeonia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Peonies cause vomiting and diarrhea in pets.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "aspca_dogs,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Dahlia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Dahlias can cause mild stomach upset and skin irritation in pets.",
+     "severity": "low",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "aspca_dogs,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Pelargonium",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Garden geraniums can make pets ill.",
+     "severity": "low",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "aspca_dogs,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Gardenia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Can cause mild vomiting in pets.",
+     "severity": "low",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "aspca_dogs,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Portulaca oleracea",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Purslane contains oxalates and is listed as toxic to pets.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "aspca_dogs,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Coleus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Some coleus are listed as toxic to pets.",
+     "severity": "low",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs",
+      "cats"
+     ],
+     "sources": "aspca_dogs,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Strelitzia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Bird of paradise is listed as toxic to pets.",
+     "severity": "low",
+     "parts": "seeds, fruit",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs",
+      "cats"
+     ],
+     "sources": "aspca_dogs,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Yucca",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Listed as toxic to pets.",
+     "severity": "low",
+     "parts": "leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "aspca_dogs,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Tradescantia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Sap can cause an itchy rash in people and pets.",
+     "severity": "low",
+     "parts": "leaves, sap",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Citrus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Peel and leaves contain oils that are toxic to pets.",
+     "severity": "low",
+     "parts": "peel, leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "aspca_dogs,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Aralia spinosa",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Can irritate skin. Listed as toxic to pets.",
+     "severity": "moderate",
+     "parts": "berries, bark, spines",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "caes_dermatitis,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Polyscias",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Can irritate skin and upset the stomach.",
+     "severity": "moderate",
+     "parts": "leaves, sap",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Leucothoe",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Listed as toxic to pets and horses; related to the rhododendrons.",
+     "severity": "moderate",
+     "parts": "leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs",
+      "cats",
+      "horses",
+      "livestock"
+     ],
+     "sources": "aspca_dogs,aspca_cats"
+    }
+   ]
+  },
+  {
+   "name": "Lyonia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Listed as toxic to pets, horses and grazing animals.",
+     "severity": "moderate",
+     "parts": "leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs",
+      "cats",
+      "horses",
+      "livestock"
+     ],
+     "sources": "aspca_dogs,aspca_cats,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Podocarpus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Causes vomiting and diarrhea if eaten.",
+     "severity": "moderate",
+     "parts": "berries, leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Brunfelsia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Can cause tremors, seizures and coma in dogs.",
+     "severity": "severe",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs",
+      "cats"
+     ],
+     "sources": "merck_vet_house,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Allamanda",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Causes diarrhea and stomach irritation.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "livestock"
+     ],
+     "sources": "merck_vet_house,merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Plumbago",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Can irritate skin.",
+     "severity": "low",
+     "parts": "leaves, sap",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Plumeria",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Milky sap can irritate skin.",
+     "severity": "low",
+     "parts": "milky sap",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Duranta erecta",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Berries are listed as toxic if eaten.",
+     "severity": "moderate",
+     "parts": "berries",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Mirabilis jalapa",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Seeds and roots cause stomach upset. Can irritate skin.",
+     "severity": "moderate",
+     "parts": "roots, seeds",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Lathyrus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Seeds can harm the nervous system if eaten in quantity.",
+     "severity": "moderate",
+     "parts": "seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Nigella",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Seeds are listed as mildly toxic.",
+     "severity": "low",
+     "parts": "seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden"
+    }
+   ]
+  },
+  {
+   "name": "Glechoma hederacea",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Mildly toxic if eaten; can poison horses that eat a lot.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Lysimachia arvensis",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Scarlet pimpernel is toxic if eaten and can cause a rash.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uidaho_toxic,caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Artemisia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Can cause a rash. Contains oils that are toxic in quantity.",
+     "severity": "low",
+     "parts": "leaves",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Tanacetum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Tansy can cause a rash, and its oil is toxic if swallowed.",
+     "severity": "low",
+     "parts": "leaves, flowers",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Achillea",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Can cause a rash and mild stomach upset.",
+     "severity": "low",
+     "parts": "leaves, flowers",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Eucalyptus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "The oil is toxic if swallowed and can irritate skin.",
+     "severity": "moderate",
+     "parts": "leaves, oil",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Allium",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Onions, garlic and chives damage red blood cells in pets and livestock.",
+     "severity": "low",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs",
+      "cats",
+      "horses",
+      "livestock"
+     ],
+     "sources": "uc_anr_garden,merck_vet_range,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Solanum lycopersicum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Leaves, stems and green fruit are toxic. Ripe tomatoes are not the concern.",
+     "severity": "low",
+     "parts": "leaves, stems, green fruit",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Solanum tuberosum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Green or sprouted potatoes and all above-ground parts are toxic.",
+     "severity": "moderate",
+     "parts": "green parts, sprouts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses",
+      "livestock"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Rheum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Rhubarb leaves contain oxalates that can harm the kidneys.",
+     "severity": "moderate",
+     "parts": "leaf blades",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Rumex",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Docks and sorrels contain oxalates that can harm grazing animals and irritate skin.",
+     "severity": "low",
+     "parts": "leaves",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses",
+      "livestock"
+     ],
+     "sources": "uc_anr_8560,merck_vet_range,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Oxalis",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains oxalates that can harm grazing animals and pets in quantity.",
+     "severity": "low",
+     "parts": "leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses",
+      "livestock"
+     ],
+     "sources": "uc_anr_8560,merck_vet_range,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Cannabis sativa",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Dangerous to pets, causing loss of balance, slow or fast heartbeat and collapse.",
+     "severity": "moderate",
+     "parts": "leaves, buds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "merck_vet_house,aspca_dogs,caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Humulus lupulus",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Hops can cause a skin rash. Listed as toxic to dogs.",
+     "severity": "moderate",
+     "parts": "flower cones",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs"
+     ],
+     "sources": "caes_dermatitis,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Persea americana",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Avocado leaves and pits can poison horses, livestock and birds.",
+     "severity": "low",
+     "parts": "leaves, bark, pit",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_house,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Macadamia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Macadamia nuts are toxic to dogs.",
+     "severity": "low",
+     "parts": "nuts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs"
+     ],
+     "sources": "aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Xanthium",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Cocklebur seedlings and burs damage the liver and can kill animals.",
+     "severity": "moderate",
+     "parts": "seedlings, burs",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "dogs",
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range,usda_ars_other"
+    }
+   ]
+  },
+  {
+   "name": "Perilla frutescens",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Causes severe lung damage in cattle and horses.",
+     "severity": "moderate",
+     "parts": "all parts, especially flowers",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Hypochaeris radicata",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Linked to a gait disorder (stringhalt) in horses.",
+     "severity": "low",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses"
+     ],
+     "sources": "merck_vet_range,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Centaurea solstitialis",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Yellow star-thistle causes fatal chewing disease in horses.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses"
+     ],
+     "sources": "merck_vet_range,usda_ars_other"
+    }
+   ]
+  },
+  {
+   "name": "Rhaponticum repens",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Russian knapweed causes fatal chewing disease in horses.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses"
+     ],
+     "sources": "merck_vet_range,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Helenium",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Sneezeweeds cause vomiting and weakness in animals.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range,uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Hymenoxys",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Rubberweeds poison sheep and other livestock.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Baileya",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Desert marigold can poison sheep.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "usda_ars_other,uc_anr_8560"
+    }
+   ]
+  },
+  {
+   "name": "Tetradymia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Horsebrush poisons sheep and makes them sensitive to sunlight.",
+     "severity": "moderate",
+     "parts": "leaves, buds",
+     "routes": [
+      "ingestion",
+      "skin_contact_sunlight"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Gutierrezia",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Snakeweeds cause cattle and other livestock to lose calves.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Isocoma",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Contains the toxin behind milk sickness, which can pass to people through milk.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Sarcobatus vermiculatus",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Greasewood contains oxalates that damage the kidneys of sheep and cattle.",
+     "severity": "moderate",
+     "parts": "leaves",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "merck_vet_range,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Bassia scoparia",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Can cause sun sensitivity and brain disease in livestock.",
+     "severity": "low",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Descurainia pinnata",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Can cause blindness and tongue paralysis in cattle.",
+     "severity": "low",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "merck_vet_range,usda_ars_other"
+    }
+   ]
+  },
+  {
+   "name": "Drymaria pachyphylla",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Causes sudden deaths in cattle.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "merck_vet_range,usda_ars_other"
+    }
+   ]
+  },
+  {
+   "name": "Psilostrophe",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Paperflowers poison sheep.",
+     "severity": "moderate",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Nolina",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Buds and flowers damage the liver of livestock.",
+     "severity": "moderate",
+     "parts": "flowers, buds",
+     "routes": [
+      "ingestion",
+      "skin_contact_sunlight"
+     ],
+     "affected": [
+      "livestock"
+     ],
+     "sources": "merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Agave",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Sap can blister skin. Sharp tips can cause deep wounds.",
+     "severity": "moderate",
+     "parts": "sap, leaves",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "livestock"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,merck_vet_range"
+    }
+   ]
+  },
+  {
+   "name": "Sorghum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Can release cyanide and poison grazing animals.",
+     "severity": "low",
+     "parts": "leaves, especially wilted",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Trifolium hybridum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Alsike clover can cause liver disease and sun sensitivity in horses.",
+     "severity": "low",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact_sunlight"
+     ],
+     "affected": [
+      "horses"
+     ],
+     "sources": "uidaho_toxic,caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Fagopyrum esculentum",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Can cause sun sensitivity in animals and a skin rash.",
+     "severity": "low",
+     "parts": "all parts",
+     "routes": [
+      "ingestion",
+      "skin_contact",
+      "skin_contact_sunlight"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "uidaho_toxic,caes_dermatitis,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Agrostemma githago",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Corn cockle seeds contain saponins that can cause severe illness.",
+     "severity": "severe",
+     "parts": "seeds, all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses",
+      "livestock"
+     ],
+     "sources": "merck_vet_range,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Saponaria officinalis",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Soapwort irritates the stomach.",
+     "severity": "low",
+     "parts": "all parts",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "horses"
+     ],
+     "sources": "uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Linum",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Can release small amounts of cyanide. Raw plants have poisoned livestock.",
+     "severity": "low",
+     "parts": "all parts, seeds",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans",
+      "horses"
+     ],
+     "sources": "uc_anr_8560,uidaho_toxic"
+    }
+   ]
+  },
+  {
+   "name": "Asparagus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Berries cause stomach upset. Handling can cause a rash.",
+     "severity": "low",
+     "parts": "berries, young stems",
+     "routes": [
+      "ingestion",
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats"
+     ],
+     "sources": "uc_anr_garden,uc_anr_8560,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Sedum acre",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Sap can irritate skin.",
+     "severity": "low",
+     "parts": "sap",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Leonurus cardiaca",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Can cause a skin rash, sometimes worse in sunlight.",
+     "severity": "low",
+     "parts": "leaves",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Ptelea trifoliata",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Contact, especially followed by sun, can cause a rash.",
+     "severity": "low",
+     "parts": "leaves, fruit",
+     "routes": [
+      "skin_contact",
+      "skin_contact_sunlight"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Asarum canadense",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Wild ginger can cause a skin rash.",
+     "severity": "low",
+     "parts": "leaves, roots",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Asimina triloba",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Pawpaw can cause a skin rash in some people.",
+     "severity": "low",
+     "parts": "all parts",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Catalpa",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Can cause a skin rash.",
+     "severity": "low",
+     "parts": "flowers, leaves",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Encelia californica",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Can cause a skin rash.",
+     "severity": "low",
+     "parts": "leaves",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "caes_dermatitis"
+    }
+   ]
+  },
+  {
+   "name": "Anthemis cotula",
+   "rank": "species",
+   "hazards": [
+    {
+     "summary": "Stinking chamomile can blister skin.",
+     "severity": "low",
+     "parts": "leaves, flowers",
+     "routes": [
+      "skin_contact"
+     ],
+     "affected": [
+      "humans",
+      "dogs",
+      "cats",
+      "horses"
+     ],
+     "sources": "caes_dermatitis,aspca_dogs"
+    }
+   ]
+  },
+  {
+   "name": "Rubroboletus",
+   "rank": "genus",
+   "hazards": [
+    {
+     "summary": "Red-pored boletes cause severe stomach illness.",
+     "severity": "moderate",
+     "parts": "whole mushroom",
+     "routes": [
+      "ingestion"
+     ],
+     "affected": [
+      "humans"
+     ],
+     "sources": "nama_syndromes,pmc_mycetism_review"
+    }
+   ]
+  }
+ ]
 }
