@@ -30,6 +30,7 @@ val testBannerAdUnitId = "ca-app-pub-3940256099942544/9214589741"
 val testInterstitialAdUnitId = "ca-app-pub-3940256099942544/1033173712"
 val useProductionAds = providers.gradleProperty("plantReconProductionAds")
     .orNull?.toBooleanStrictOrNull() ?: false
+val releaseAdMobAppId = if (useProductionAds) productionAdMobAppId else testAdMobAppId
 val releaseBannerAdUnitId = if (useProductionAds) productionBannerAdUnitId else testBannerAdUnitId
 val releaseInterstitialAdUnitId = if (useProductionAds) productionInterstitialAdUnitId else testInterstitialAdUnitId
 val playLicenseKey = providers.gradleProperty("plantReconPlayLicenseKey").orElse("").get()
@@ -69,8 +70,8 @@ android {
             buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$testInterstitialAdUnitId\"")
         }
         release {
-            manifestPlaceholders["admobAppId"] = productionAdMobAppId
-            buildConfigField("String", "ADMOB_APP_ID", "\"$productionAdMobAppId\"")
+            manifestPlaceholders["admobAppId"] = releaseAdMobAppId
+            buildConfigField("String", "ADMOB_APP_ID", "\"$releaseAdMobAppId\"")
             buildConfigField("String", "BANNER_AD_UNIT_ID", "\"$releaseBannerAdUnitId\"")
             buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$releaseInterstitialAdUnitId\"")
             // Unsigned in CI; signing is configured outside Git (see docs/BUILD_AND_TEST.md).
