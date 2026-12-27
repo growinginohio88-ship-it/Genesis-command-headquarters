@@ -104,7 +104,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onCredits: () ->
                 }
             }
             SectionCard("Privacy", icon = Icons.Filled.Lock) {
-                Muted("Plant identification and safety work offline. When online, the free version may request an interstitial after every second successful identification. Google may process ad/device data; plant photos, searches, journal entries and location are not sent to ad partners.")
+                Muted("Plant identification and safety work offline. When online, the free version may request an interstitial after every second successful identification. Google may process ad/device identifiers, IP address and approximate location. Plant Recon does not attach plant photos, results, searches, journal entries or GPS coordinates to ad requests.")
             }
             val policy = remember { context.assets.open("legal/PRIVACY.txt").bufferedReader().use { it.readText().trim() } }
             ExpandablePanel("Privacy policy", "Plant data, ads and purchases") {

@@ -1,7 +1,7 @@
 Plant Recon is made by Genesis Entertainment. This policy covers the Plant Recon app for Android. Last updated: December 27, 2026.
 
 Plant information stays on your phone
-Plant identification, the botanical catalog, searches, safety information and your personal journal are processed or stored on your device. Plant Recon does not send your plant photos, scan results, searches, journal entries or approximate location to Genesis Entertainment or to advertising partners.
+Plant identification, the botanical catalog, searches, safety information and your personal journal are processed or stored on your device. Plant Recon does not send your plant photos, scan results, searches, journal entries or GPS coordinates to Genesis Entertainment or include them in advertising requests.
 
 Camera and photos
 The app uses the camera only while its camera screen is open. When you choose a photo from your gallery, the app sees only that photo. Photos are checked on your phone. The app works on its own copy, without the location details a camera may add. If you do not save a scan, that copy is deleted when you start a new scan or the next time the app starts. Your gallery photos are never changed.
@@ -9,7 +9,7 @@ The app uses the camera only while its camera screen is open. When you choose a 
 Online advertising
 The free version may request an interstitial advertisement after every second successful online identification. An ad is shown only after the result has been displayed and you choose to leave it to start another scan. Ads are never shown during scanning, processing or safety warnings. No ads are requested or shown without a validated internet connection. Identifications completed offline do not build up ads to show later. If consent is required and not granted, no ads are requested. Premium removes all advertisements.
 
-Google Mobile Ads may process technical and advertising information such as your IP address, device or advertising identifiers, ad interactions and diagnostics to deliver, measure and protect advertisements. This processing is handled by Google under its own privacy terms. Plant Recon does not send plant photos, scan results, searches, journal entries or location to Google for advertising. You can review or change advertising choices in Settings when a privacy-choices control is available.
+Google Mobile Ads may process technical and advertising information such as your IP address, device or advertising identifiers, approximate location (including location inferred from your IP address), ad interactions and diagnostics to deliver, measure and protect advertisements. This processing is handled by Google under its own privacy terms. Plant Recon does not attach plant photos, scan results, searches, journal entries or GPS coordinates to ad requests. You can review or change advertising choices in Settings when a privacy-choices control is available.
 
 Purchases
 Plant Recon Premium is a one-time $1.99 purchase through Google Play. It permanently unlocks the personal journal and removes advertisements. Google Play processes the payment; Plant Recon does not receive your card or payment details. The app receives the purchase status needed to unlock Premium. A previously unlocked Premium purchase remains available offline on the device where it was verified. Restoring a purchase on a new installation requires Google Play access.
@@ -18,7 +18,7 @@ Journal
 The personal journal is a Premium feature. Journal entries and saved photos are stored locally on your device. They are not uploaded or synced. Uninstalling the app or clearing its data removes local journal entries.
 
 Location
-Location is off unless you turn it on in Settings. The app then uses your approximate location during a scan to rank plants that grow near you. It is processed on your device, is not stored, and is not sent to advertising partners.
+Location is off unless you turn it on in Settings. The app then uses your approximate location during a scan to rank plants that grow near you. Plant Recon processes those coordinates on your device and does not add them to ad requests. Google Mobile Ads may independently process approximate location inferred from network information as described above.
 
 Accounts and contact
 No Plant Recon account is required. For questions about this policy, use the contact details on the Plant Recon Google Play listing.

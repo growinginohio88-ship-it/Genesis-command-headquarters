@@ -30,7 +30,7 @@
 - Google Play Billing Library 9.2.1; the app queries the one-time product, launches purchase, acknowledges completed purchases, restores ownership, and caches the entitlement locally for offline use.
 - NetworkMonitor requires NET_CAPABILITY_VALIDATED. Ads are not initialized, loaded or shown without validated internet.
 - The ad frequency counter is stored locally, but resets when the device goes offline, Premium is active, or consent does not permit ads. The current-result pending state is in memory only.
-- Plant photos, scan results, searches, journal entries and approximate location are not sent to Genesis or advertising partners. Google may process technical/ad identifiers, IP address, ad interactions and diagnostics for ad delivery, measurement and fraud prevention.
+- Plant Recon does not attach plant photos, scan results, searches, journal entries or GPS coordinates to ad requests. Google may process technical/ad identifiers, IP address, approximate location (including IP-derived location), ad interactions and diagnostics for ad delivery, measurement and fraud prevention.
 
 ## Configuration still required before public release
 

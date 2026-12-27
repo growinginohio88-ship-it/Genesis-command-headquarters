@@ -102,9 +102,10 @@ species for a photo.
   ads. A purchase must pass Play's RSA signature check using the Play Console public license key
   before it is granted or acknowledged. The verified entitlement is cached on-device so Premium
   remains usable offline; Play is queried again when online to restore or refresh ownership.
-- Plant photos, scan results, searches, journal entries and approximate location are never sent to
-  Genesis or ad partners. Google may process technical/ad identifiers and ad interaction data for
-  advertising and fraud prevention, as described in the in-app privacy policy.
+- Plant Recon does not attach plant photos, scan results, searches, journal entries or GPS
+  coordinates to ad requests. Google may process technical/ad identifiers, IP address, approximate
+  location (including IP-derived location), and ad interaction data for advertising and fraud
+  prevention, as described in the in-app privacy policy.
 - Backups and device transfer exclude all app data (`data_extraction_rules.xml`, `allowBackup=false`).
 - The content DB is installed from APK assets into `noBackupFilesDir` and checked against its
   SHA-256 before use.
