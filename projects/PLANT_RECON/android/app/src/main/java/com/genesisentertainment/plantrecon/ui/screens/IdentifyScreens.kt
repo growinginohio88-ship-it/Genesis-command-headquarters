@@ -229,8 +229,7 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
         val current = report
         val notices = current?.guardNotices
             ?: current?.let { container.safetyAdvisor?.forOutcome(it.outcome).orEmpty() }.orEmpty()
-        val hasSafetyWarning = hazardReview.active ||
-            notices.any { it.level == NoticeLevel.CRITICAL || it.level == NoticeLevel.WARNING }
+        val hasSafetyWarning = hazardReview.active || notices.isNotEmpty()
         container.session.bannerAllowed.value =
             current != null && photos.isNotEmpty() && !busy && !adding && !hasSafetyWarning
     }
@@ -250,7 +249,7 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
     fun hasSafetyWarning(): Boolean {
         val current = report ?: return hazardReview.active
         val notices = current.guardNotices ?: container.safetyAdvisor?.forOutcome(current.outcome).orEmpty()
-        return hazardReview.active || notices.any { it.level == NoticeLevel.CRITICAL || it.level == NoticeLevel.WARNING }
+        return hazardReview.active || notices.isNotEmpty()
     }
     fun startOver() {
         val safetyWarning = hasSafetyWarning()
