@@ -72,14 +72,19 @@ alive && pass "process alive after launch" || fail "process died on launch"
 for _ in $(seq 20); do if has "PLANT RECON" || has "to take"; then sleep 2; if has "to take"; then break; fi; fi; sleep 3; done
 tap_any "Don’t allow" "Don't allow"
 alive && pass "alive after permission denial" || fail "crash after permission denial"
+if has "Welcome to Plant Recon"; then
+  expect "Continue with Lite" "first launch offers a clear Lite choice"
+  expect "Plant Recon Premium" "first launch explains Premium"
+  tap "Continue with Lite"
+fi
 expect "PLANT RECON" "opens on Identify"
 expect "Allow camera" "camera denial explained"
 expect "Choose from gallery" "gallery still offered without the camera"; shot 01_identify_camera_denied
 
 say "== T06 destinations"
 tap "Encyclopedia"; expect "Search plants" "Encyclopedia opens"; shot 02_encyclopedia
-tap "Journal"; expect "Your journal is empty" "Journal opens with nothing to unlock"; expect "Write a post" "a post can be written"; shot 03_journal
-if has "Premium"; then fail "Journal mentions Premium"; else pass "no premium lock"; fi
+tap "Journal"; expect "Plant Recon Premium" "Journal tab shows the Premium offer"; expect 'Unlock for $1.99' "one-time purchase price is shown"; expect "One-time purchase" "purchase is permanent, not a subscription"; shot 03_journal
+if has "Write a post"; then fail "free Journal allows writing"; else pass "Journal writing is Premium-gated"; fi
 tap "Identify"; expect "Allow camera" "Identify tab returns"
 tap "Settings"; expect "Use my approximate location" "Settings opens"; tap "Back"; expect "PLANT RECON" "Back returns to Identify"
 
@@ -120,7 +125,11 @@ adb shell cmd uimode night no
 say "== T07 network isolation"
 device; adb shell dumpsys package "$PKG" > "$OUT/package.txt"
 if ! grep -q "$PKG" "$OUT/package.txt"; then fail "package details unavailable"
-elif grep -q "android.permission.INTERNET" "$OUT/package.txt"; then fail "INTERNET permission present"; else pass "no INTERNET permission requested or granted"; fi
+elif ! grep -q "android.permission.INTERNET" "$OUT/package.txt"; then fail "INTERNET permission missing for optional ads and Play Billing"
+elif ! grep -q "android.permission.ACCESS_NETWORK_STATE" "$OUT/package.txt"; then fail "ACCESS_NETWORK_STATE permission missing for offline ad gate"
+elif grep -E "android.permission.(READ_EXTERNAL_STORAGE|READ_MEDIA_IMAGES|ACCESS_FINE_LOCATION|ACCESS_BACKGROUND_LOCATION)" "$OUT/package.txt"; then fail "unexpected storage or precise/background location permission"
+else pass "network permissions are present only for ads and Play Billing"; fi
+if has "Test Ad" || has "Advertisement" || has "AdChoices"; then fail "an advertisement appeared in airplane mode"; else pass "no advertisement appears offline"; fi
 
 if [ -n "$PHOTOS" ]; then
   say "== Photo ID through the gallery"
@@ -131,7 +140,7 @@ if [ -n "$PHOTOS" ]; then
     adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null; sleep 3
     tap "Choose from gallery"; sleep 4
     tap "Photo taken" || { python3 -I "$HERE/ui.py" list "$OUT/ui.xml"; adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
-    for _ in $(seq 20); do sleep 2; if has "Save to Journal" || has "Closest match" || has "Possible hazard" || has "Result"; then break; fi; done
+    for _ in $(seq 20); do sleep 2; if has "Unlock Journal" || has "Closest match" || has "Possible hazard" || has "Result"; then break; fi; done
     shot "photo_${file%.*}"
     if [ "$danger" = 1 ]; then
       if has "Possible hazard" || has "Dangerous plant"; then pass "warns about $name"; else fail "no warning for $name"; fi
@@ -139,6 +148,7 @@ if [ -n "$PHOTOS" ]; then
     expect_below "$name" "names $name"
     python3 -I "$HERE/ui.py" list "$OUT/ui.xml" | tee -a "$LOG"
     adb shell input keyevent KEYCODE_BACK; sleep 2
+    if has "Test Ad" || has "Advertisement" || has "AdChoices"; then fail "an advertisement appeared after an offline identification"; else pass "offline identification did not queue an ad"; fi
   done 3< "$PHOTOS/photos.tsv"
 fi
 
