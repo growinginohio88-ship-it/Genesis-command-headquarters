@@ -27,8 +27,8 @@ Smoke covers the first-launch Lite/Premium choice, navigation, the Premium Journ
 
 ## Monetization validation
 
-- Debug builds use Google's official demo AdMob App ID, banner unit and interstitial unit.
-- Release builds also use Google's test ad units by default. Set `-PplantReconProductionAds=true` only for the final production build; it selects the owner's AdMob banner and interstitial units. Never click live production ads during testing.
+- Debug builds and release test builds use Google's official demo AdMob App ID, banner unit and interstitial unit.
+- Production AdMob App ID, banner and interstitial units are selected together only when `-PplantReconProductionAds=true` is explicitly set for the final production build. Never click live production ads.
 - Production AdMob App ID: `ca-app-pub-7877504044311288~7843603362`.
 - Production banner unit (ReconBanner): `ca-app-pub-7877504044311288/8586315720`.
 - Production interstitial unit (ReconInterstitial): `ca-app-pub-7877504044311288/9308728275`.
