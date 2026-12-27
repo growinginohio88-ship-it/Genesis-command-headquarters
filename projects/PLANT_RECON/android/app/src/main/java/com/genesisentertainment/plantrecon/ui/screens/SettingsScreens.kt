@@ -58,6 +58,7 @@ import com.genesisentertainment.plantrecon.ui.SectionCard
 fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onCredits: () -> Unit, onPremium: () -> Unit) {
     val mode by container.themeMode.collectAsState()
     val premium by container.premium.isPremium.collectAsState()
+    val premiumPrice by container.premium.price.collectAsState()
     val privacyOptionsRequired by container.ads.privacyOptionsRequired.collectAsState()
     val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
@@ -90,7 +91,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onCredits: () ->
             SectionCard("Plant Recon Premium", icon = Icons.Filled.Lock) {
                 PlantRow(
                     if (premium) "Premium unlocked" else "Unlock Journal + remove ads",
-                    if (premium) "Your personal journal is unlocked" else "One-time purchase · $1.99",
+                    if (premium) "Your personal journal is unlocked" else "One-time purchase · ${premiumPrice ?: "$1.99"}",
                     onPremium, scientific = false, leading = Icons.Filled.Lock,
                 )
             }
