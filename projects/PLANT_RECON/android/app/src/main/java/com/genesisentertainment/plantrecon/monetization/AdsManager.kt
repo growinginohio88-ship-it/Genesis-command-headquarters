@@ -92,7 +92,7 @@ class AdsManager(
         }
         mainScope.launch {
             premium.ownershipCheckComplete.collect { checked ->
-                if (checked) lastActivity?.get()?.let(::prepare)
+                if (checked) lastActivity?.get()?.let(::prepare) else discardPendingInterstitial()
             }
         }
     }
@@ -173,7 +173,6 @@ class AdsManager(
      * immediately. The caller must not persist a pending ad.
      */
     fun showInterstitial(activity: Activity, onFinished: () -> Unit): Boolean {
-        if (premium.isPremium.value || !premium.ownershipCheckComplete.value || !network.isOnline.value || !canRequestAdsNow()) return false
         if (!_pendingInterstitial.value) return false
         if (premium.isPremium.value || !premium.ownershipCheckComplete.value || !network.isOnline.value ||
             !canRequestAdsNow() || activity.isFinishing || activity.isDestroyed
