@@ -25,6 +25,7 @@ def main():
             sp = "test" if where == "sealed" else "val" if obs % 3 == 0 else "test" if obs % 3 == 1 and where == "base" else "train"; j = twin.get(k, k); place = [30 + j % 9, -120 + j, 1 + j % 12]
             if where == "base": base.append([i, 100 + k if k < n else 999, obs, sp, "target" if k < n else "unsupported" if k == n else "nonplant", *place])
             elif where == "focus": focus.append([i, 100 + k, obs, sp, "danger", *place])
+            elif where == "new" and i % 7 == 0: new.append([i, genus[k], obs, sp, "garden_genus", *place])
             elif where == "new": new.append([i, 100 + k, obs, sp, ("natural", "garden")[i % 2] if sp == "val" else "target", *place])
             else: sealed.append([i, 100 + k, obs + 9000, sp, ("wild", "garden", "danger", "each")[i % 4], *place])
             if i % 50: ids.append(i); emb.append(centres[k] + rng.normal(size=768) * 1.5)      # one in fifty failed to download
@@ -45,6 +46,7 @@ def main():
         assert b["everything"]["top1"] > .6 and b["warned_ishigh"]["rate"] > .95 and c["hold"] >= c["warn"]
         assert b["everything"]["named_right"]["rate"] > .95 and b["everything"]["genus"] > .02 and b["everything"]["genus_right"]["rate"] > .9
         assert b["everything"]["photos"] < 9000                                                   # half B only
+        assert b["garden_genus"]["photos"] > 100 and b["garden_genus"]["best_guess_genus"] > .9
         assert run("final", "--out", f"{d}/y", "--candidate", f"{d}/c") == 0
         z = json.load(open(f"{d}/y/final.json"))["location_on"]; assert abs(z["everything"]["top1"] - b["everything"]["top1"]) < .1
         os.rename(f"{d}/r/sealed/images.csv", f"{d}/keep.csv"); table(f"{d}/r/sealed/images.csv", head, new)

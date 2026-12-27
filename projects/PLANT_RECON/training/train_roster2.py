@@ -8,6 +8,7 @@ Changes from everyday_336.py:
   * place, month and abundance come from every licensed wild observation, not only the photos used for fitting;
   * abundance matters: a plant people meet every day outranks a rare one that looks the same;
   * when no species is sure enough, a sure genus is an answer ("some kind of oak");
+  * garden photos labelled only "Rosa" or "Hosta" teach the genus: their loss is the total probability of its species;
   * settings are tuned on photos as people really take them, wild and garden, in or out of the roster, and must
     hold separately on the dangerous plants.
 """
@@ -42,7 +43,7 @@ class Roster:
         assert [int(c["class_index"]) for c in self.classes] == list(range(self.n))
         self.index = {c["taxon_id"]: i for i, c in enumerate(self.classes)}; gid = {}
         self.genus = np.array([gid.setdefault(c["genus_id"] or "s" + c["taxon_id"], len(gid)) for c in self.classes])
-        self.listed, high = hazard_levels(self.classes, json.load(open(registry)))
+        self.genus_index = gid; self.listed, high = hazard_levels(self.classes, json.load(open(registry)))
         self.everyday = np.array([c["name"] in EVERYDAY_DANGERS for c in self.classes]); self.high = high | self.everyday
         self.kingdom = np.array([int(c["kingdom"] == "fungi") for c in self.classes])
 
@@ -59,7 +60,8 @@ class Photos:
         for p in parts:                                       # one shard at a time, so nothing is held twice
             e = p["emb"]; m = (take >= start) & (take < start + len(e)); self.x[m] = e[take[m] - start]; start += len(e)
         n = roster.n; self.role = np.array([k for _, k in rows]); rows = [r for r, _ in rows]
-        self.y = np.array([n + 1 if k == "nonplant" else roster.index.get(r["taxon_id"], n) for r, k in zip(rows, self.role)], np.int64)
+        # 0..n-1 a species, n something else, n+1 not a plant, n+2+g known only to genus g
+        self.y = np.array([n + 1 if k == "nonplant" else n + 2 + roster.genus_index[r["taxon_id"]] if k == "garden_genus" and r["taxon_id"] in roster.genus_index else roster.index.get(r["taxon_id"], n) for r, k in zip(rows, self.role)], np.int64)
         self.species = np.array([r["taxon_id"] for r in rows]); self.split = np.array([r["split"] for r in rows])
         self.observer = np.array([r["observer_id"] for r in rows]); self.half = np.array([ea.half_of(o) for o in self.observer])
         self.cells = np.array([ea.cell_of(r) for r in rows]); self.months = np.array([ea.month_of(r) for r in rows])
@@ -111,14 +113,20 @@ class Prior:
         return b
 
 
-def fit(p, rows, watch, n, epochs, hidden, rank, power, minutes, batch=2048, lr=2e-3):
+def fit(p, rows, watch, roster, epochs, hidden, rank, power, minutes, batch=2048, lr=2e-3):
     """Residual head. Extra photos of a species add variety, not weight: weight ~ count ** -power beyond 120."""
-    torch.manual_seed(7); x, y, rows = torch.from_numpy(p.x), torch.from_numpy(p.y), torch.from_numpy(rows)
+    n = roster.n; genus = torch.from_numpy(roster.genus); torch.manual_seed(7); x, y, rows = torch.from_numpy(p.x), torch.from_numpy(p.y), torch.from_numpy(rows)
     probe = x[rows[torch.randperm(len(rows))[:200000]]].float(); mean, std = probe.mean(0), probe.std(0) + 1e-4
-    count = torch.bincount(y[rows], minlength=n + 2).float(); w = (120 / count.clamp_min(120)) ** power; w[n:] = 1
+    count = torch.bincount(y[rows], minlength=n + 2 + len(roster.genus_index)).float(); w = (120 / count.clamp_min(120)) ** power; w[n:n + 2] = 1
+
+    def loss_of(out, t):
+        lp = F.log_softmax(out, 1); only = t >= n + 2; hit = lp.gather(1, t.clamp_max(n + 1)[:, None])[:, 0]
+        if only.any():
+            hit = hit.clone(); hit[only] = lp[only][:, :n].masked_fill(genus[None] != (t[only] - n - 2)[:, None], -1e9).logsumexp(1)
+        return -(w[t] * hit).sum() / w[t].sum()
     net = ea.Residual(768, n + 2, hidden, rank); steps = math.ceil(len(rows) / batch); t0 = time.time()
     for b in range(20):                                       # time the real step, so the schedule ends inside the job's limit
-        j = rows[b * batch:(b + 1) * batch]; F.cross_entropy(net((x[j].float() - mean) / std), y[j], weight=w).backward(); t0 = time.time() if b == 4 else t0
+        j = rows[b * batch:(b + 1) * batch]; loss_of(net((x[j].float() - mean) / std), y[j]).backward(); t0 = time.time() if b == 4 else t0
     pace = (time.time() - t0) / 15 * steps / 60 * 1.15; epochs = max(1, min(epochs, int(minutes / pace))); print(f"  about {pace:.0f} minutes an epoch, {epochs} epochs", flush=True)
     opt = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=1e-4); opt.zero_grad(set_to_none=True)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=epochs * steps, pct_start=.1)
@@ -126,7 +134,7 @@ def fit(p, rows, watch, n, epochs, hidden, rank, power, minutes, batch=2048, lr=
         t0 = time.time(); net.train(); perm = rows[torch.randperm(len(rows))]
         for b in range(0, len(perm), batch):
             j = perm[b:b + batch]; z = (x[j].float() - mean) / std
-            loss = F.cross_entropy(net(F.dropout(z + .1 * torch.randn_like(z), .1)), y[j], weight=w)
+            loss = loss_of(net(F.dropout(z + .1 * torch.randn_like(z), .1)), y[j])
             opt.zero_grad(set_to_none=True); loss.backward(); opt.step(); sched.step()
         acc = float((ea.logits(net, mean, std, p.x[watch]).argmax(1).numpy() == p.y[watch]).mean())
         print(f"  epoch {ep + 1}/{epochs} loss {loss.item():.3f} half A top-1 {acc:.4f} ({time.time() - t0:.0f}s)", flush=True)
@@ -148,7 +156,7 @@ def answer(p, rows, roster, model, prior, w, T, located=True, chunk=4096):
         out.append(dict(top=i[:, 0].numpy(), p1=v[:, 0].numpy(), in3=(i[:, :3] == y[:, None]).any(1).numpy(), in5=(i == y[:, None]).any(1).numpy(), genus=gi.numpy(), gp=g.numpy(),
                         unk=base[:, n].numpy(), nonp=base[:, n + 1].numpy(), score=torch.log(mass / (1 - mass)).numpy(), passes=kind == roster.kingdom[i[:, 0].numpy()], rejected=kind == 2))
     d = {k: np.concatenate([o[k] for o in out]) for k in out[0]}; y = p.y[rows]; yc = np.clip(y, 0, n - 1)
-    d.update(y=y, role=p.role[rows], observer=p.observer[rows], plant=y != n + 1, tgt=y < n, ok=d["top"] == y, gok=(y < n) & (d["genus"] == roster.genus[yc]), ishigh=(y < n) & roster.high[yc], iseveryday=(y < n) & roster.everyday[yc])
+    d.update(y=y, role=p.role[rows], observer=p.observer[rows], plant=y != n + 1, loose=p.role[rows] == "garden_genus", tgt=y < n, ok=d["top"] == y, gok=(y < n) & (d["genus"] == roster.genus[yc]), ishigh=(y < n) & roster.high[yc], iseveryday=(y < n) & roster.everyday[yc])
     return d
 
 
@@ -168,14 +176,14 @@ def pick(score, good, floor, usable, minimum=150):
 
 def choose(d, roster):
     """Both answers must reach their floor on ordinary photos and, separately, on photos of dangerous plants (when 150 or more are left to judge)."""
-    real = np.isin(d["role"], ("natural", "garden")) | (d["role"] == "nonplant"); clear = d["passes"] & (d["nonp"] < NONPLANT_MAX); groups = (real, d["ishigh"]); best = None
+    real = np.isin(d["role"], ("natural", "garden")) | (d["role"] == "nonplant"); garden = real | d["loose"]; clear = d["passes"] & (d["nonp"] < NONPLANT_MAX); groups = (real, d["ishigh"]); best = None
     for u in (.03, .05, .08, .12, .2, .3, .5, 1.01):
         use = clear & (d["unk"] < u); t = max(pick(d["p1"], d["ok"], SPECIES_FLOOR, use & g) for g in groups if g is real or (use & g).sum() >= 150); share = float((use & (d["p1"] >= t) & d["ok"])[real & d["plant"]].mean())
         if best is None or share > best[0]:
             best = (share, u, t)
     th = {"unknown": best[1], "species": best[2]}; named = clear & (d["unk"] < th["unknown"]) & (d["p1"] >= th["species"]); best = None
     for u in (.05, .1, .2, .3, .5, 1.01):
-        use = clear & ~named & (d["unk"] < u); t = max(pick(d["gp"], d["gok_any"], GENUS_FLOOR, use & g) for g in groups if g is real or (use & g).sum() >= 150); share = float((use & (d["gp"] >= t) & d["gok_any"])[real & d["plant"]].mean())
+        use = clear & ~named & (d["unk"] < u); t = max(pick(d["gp"], d["gok_any"], GENUS_FLOOR, use & g) for g in (garden, d["ishigh"]) if g is garden or (use & g).sum() >= 150); share = float((use & (d["gp"] >= t) & d["gok_any"])[garden & d["plant"]].mean())
         if best is None or share > best[0]:
             best = (share, u, t)
     return {**th, "genus_unknown": best[1], "genus": best[2]}
@@ -195,7 +203,7 @@ def report(d, th, warn_at, hold, roster):
     kind = shown(d, th); warn = d["score"] >= warn_at; out = {}
     # A strong alarm keeps a harmless name back and shows the list with a warning instead; a weaker one warns beside the name.
     held = (kind <= 1) & (d["score"] >= hold) & ~roster.high[d["top"]]; kind = np.where(held, 2, kind)
-    masks = {"wild": d["role"] == "natural", "garden": d["role"] == "garden", "every_species": d["role"] == "target", "danger": d["ishigh"], "everyday_danger": d["iseveryday"], "everything": np.ones(len(kind), bool)}
+    masks = {"wild": d["role"] == "natural", "garden": d["role"] == "garden", "every_species": d["role"] == "target", "danger": d["ishigh"], "everyday_danger": d["iseveryday"], "everything": ~d["loose"]}
     masks.update({"sealed_" + r: d["role"] == r for r in ("each",) if (d["role"] == r).any()})
     for name, m in masks.items():
         pl = m & d["plant"]; known = pl & d["tgt"]
@@ -207,7 +215,9 @@ def report(d, th, warn_at, hold, roster):
                      "held_back": round(float(held[pl].mean()), 4), "harmless_also_warned": share(known & ~d["ishigh"] & warn, known & ~d["ishigh"])}
     for name in ("ishigh", "iseveryday"):
         hi = d[name]; out["warned_" + name] = share(hi & warn, hi); wrong = hi & (kind <= 1) & ~roster.high[d["top"]]; out["harmless_name_" + name] = share(wrong, hi); out["harmless_name_no_warning_" + name] = int((wrong & ~warn).sum())
-    un = d["plant"] & ~d["tgt"]; out["other_species_named"] = share(un & (kind == 0), un); non = ~d["plant"]
+    if d["loose"].any():                                      # the label is only a genus, so that is all that can be judged
+        g = d["loose"]; said = g & (kind <= 1); out["garden_genus"] = {"photos": int(g.sum()), "species_answer": round(float((kind == 0)[g].mean()), 4), "genus_answer": round(float((kind == 1)[g].mean()), 4), "right_genus": share(said & d["gok_any"], said), "best_guess_genus": round(float(d["gok_any"][g].mean()), 4)}
+    un = d["plant"] & ~d["tgt"] & ~d["loose"]; out["other_species_named"] = share(un & (kind == 0), un); non = ~d["plant"]
     if non.any():
         out["nonplant_named"] = share(non & (kind <= 1), non)
     miss = {}
@@ -219,6 +229,7 @@ def report(d, th, warn_at, hold, roster):
 def genus_truth(d, p, rows, roster, genus_of):
     """A genus answer is also right for a species outside the roster when the genus is right."""
     name = {g: c["genus_id"] for g, c in zip(roster.genus, roster.classes)}
+    genus_of = {**genus_of, **{g: g for g in roster.genus_index}}
     d["gok_any"] = np.array([name.get(int(g), "?") != "" and name.get(int(g)) == genus_of.get(s, "-") for g, s in zip(d["genus"], p.species[rows])]) & d["plant"]
     return d
 
@@ -227,7 +238,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("mode", choices=["train", "final"])
     for k in ("roster", "registry", "genera", "out"):
         ap.add_argument("--" + k, required=True)
-    ap.add_argument("--manifest"); ap.add_argument("--focus"); ap.add_argument("--embeddings", nargs="+", required=True); ap.add_argument("--candidate", default="")
+    ap.add_argument("--more", nargs="*", default=[]); ap.add_argument("--manifest"); ap.add_argument("--focus"); ap.add_argument("--embeddings", nargs="+", required=True); ap.add_argument("--candidate", default="")
     ap.add_argument("--epochs", type=int, default=12); ap.add_argument("--minutes", type=float, default=270); ap.add_argument("--hidden", type=int, default=3072); ap.add_argument("--rank", type=int, default=512); ap.add_argument("--power", type=float, default=.5); ap.add_argument("--limit", type=int, default=0)
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True); torch.set_num_threads(os.cpu_count() or 4)
     roster = Roster(a.roster, a.registry); n = roster.n; prior = Prior(roster, a.roster); genus_of = dict(csv.reader(open(a.genera)))
@@ -246,15 +257,16 @@ def main():
         rows.append((r, "nonplant" if r["role"] == "nonplant" else "target" if r["taxon_id"] in roster.index else "unsupported"))
     for r in use(ea.read_csv(os.path.join(a.focus, "focus_images.csv"))):
         rows.append(({**r, "taxon_id": r["label"]}, "target"))
-    rows += [(r, r["role"]) for r in use(ea.read_csv(os.path.join(a.roster, "images.csv")))]
+    for folder in [*a.more, a.roster]:                        # --more: earlier rosters this one extends
+        rows += [(r, "unsupported" if r["taxon_id"] not in roster.index and r["role"] == "target" else r["role"]) for r in use(ea.read_csv(os.path.join(folder, "images.csv")))]
     p = Photos(roster, rows, a.embeddings); del rows
     tr = np.flatnonzero(p.split == "train"); A = np.flatnonzero((p.split == "val") & (p.half == 0)); B = np.flatnonzero((p.split == "val") & (p.half == 1)); assert not set(p.observer[tr]) & set(p.observer[A]) and not set(p.observer[A]) & set(p.observer[B])
     if a.limit:
         tr = np.random.default_rng(1).choice(tr, a.limit, replace=False)
-    kind = np.where(p.y < n, roster.kingdom[np.clip(p.y, 0, n - 1)], 2); g_rows = tr[p.role[tr] != "unsupported"]
+    kind = np.where(p.y < n, roster.kingdom[np.clip(p.y, 0, n - 1)], np.where(p.y > n + 1, 0, 2)); g_rows = tr[p.role[tr] != "unsupported"]
     W, b = train_logistic(p.x, g_rows, kind[g_rows], epochs=20 if not a.limit else 2); gate = {"W": np.c_[W, np.zeros(768, np.float32)], "b": np.r_[b, np.float32(-30)], "minimum": MINIMUM, "margin": MARGIN}; np.savez(os.path.join(a.out, "gate_head.npz"), **gate)
-    print(f"fitting on {len(tr):,} photos of {n:,} species", flush=True); real = np.isin(p.role[A], ("natural", "garden"))
-    net, mean, std, a.epochs = fit(p, tr, A[real], n, a.epochs, a.hidden, a.rank, a.power, a.minutes); model = (net, mean, std, gate); head = os.path.join(a.out, "head.pt")
+    print(f"fitting on {len(tr):,} photos of {n:,} species", flush=True); real = np.isin(p.role[A], ("natural", "garden")) & (p.y[A] < n + 2)
+    net, mean, std, a.epochs = fit(p, tr, A[real], roster, a.epochs, a.hidden, a.rank, a.power, a.minutes); model = (net, mean, std, gate); head = os.path.join(a.out, "head.pt")
     torch.save({"state": net.state_dict(), "mean": mean, "std": std, "hidden": a.hidden, "rank": a.rank}, head)
     # Everything below is chosen on half A only.
     R = A[real & (p.y[A] <= n)]; T_rows = A[p.y[A] <= n]; L = ea.logits(net, mean, std, p.x[R]); y = torch.from_numpy(p.y[R]); T = min((float(F.cross_entropy(L / t, y)), t) for t in (.8, .9, 1., 1.1, 1.25, 1.4, 1.6, 1.8, 2.))[1]
