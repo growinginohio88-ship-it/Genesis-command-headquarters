@@ -20,6 +20,15 @@ plugins {
 // repository. Without the property a release build has no photo ID.
 val playTestAssets: File? = providers.gradleProperty("playTestAssets").orNull?.let(::File)
 
+// Google demo IDs are deliberately the defaults. Supply the publisher's IDs through Gradle
+// properties before production: -PplantReconAdMobAppId=... and -PplantReconInterstitialAdUnitId=...
+val adMobAppId = providers.gradleProperty("plantReconAdMobAppId")
+    .orElse("ca-app-pub-3940256099942544~3347511713")
+    .get()
+val interstitialAdUnitId = providers.gradleProperty("plantReconInterstitialAdUnitId")
+    .orElse("ca-app-pub-3940256099942544/1033173712")
+    .get()
+
 android {
     namespace = "com.genesisentertainment.plantrecon"
     compileSdk = 36
@@ -30,7 +39,10 @@ android {
         targetSdk = 36
         versionCode = 2
         versionName = "0.2.0"
+        manifestPlaceholders["admobAppId"] = adMobAppId
         buildConfigField("boolean", "PHOTO_ID_TEST", "false")
+        buildConfigField("String", "ADMOB_APP_ID", "\"$adMobAppId\"")
+        buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$interstitialAdUnitId\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // LiteRT ships native code; limit to ABIs we test. Play splits per ABI from the AAB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
@@ -146,6 +158,9 @@ dependencies {
     implementation(libs.camerax.view)
     implementation(libs.litert)
     implementation(libs.androidx.exifinterface)
+    implementation(libs.gma.nextgen)
+    implementation(libs.play.billing)
+    implementation(libs.ump)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation("androidx.test:runner:1.6.2")

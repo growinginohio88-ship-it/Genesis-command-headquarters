@@ -1,0 +1,254 @@
+package com.genesisentertainment.plantrecon.monetization
+
+import android.app.Activity
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import com.genesisentertainment.plantrecon.BuildConfig
+import com.google.android.libraries.ads.mobile.sdk.MobileAds
+import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
+import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
+import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
+import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
+import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAd
+import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEventCallback
+import com.google.android.ump.ConsentInformation
+import com.google.android.ump.ConsentRequestParameters
+import com.google.android.ump.UserMessagingPlatform
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+
+/**
+ * Consent-aware interstitial ads. The SDK is not initialized and no ad is loaded unless the
+ * device has validated internet, the user is not Premium, and UMP permits ad requests.
+ */
+class AdsManager(
+    context: Context,
+    private val network: NetworkMonitor,
+    private val premium: PremiumManager,
+) {
+    private val app = context.applicationContext
+    private val preferences = app.getSharedPreferences("plant_recon_ads", Context.MODE_PRIVATE)
+    private val consentInformation = UserMessagingPlatform.getConsentInformation(app)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val frequency = EveryOtherIdentificationPolicy(preferences.getInt(KEY_ONLINE_COUNT, 0))
+
+    private val _privacyOptionsRequired = MutableStateFlow(false)
+    val privacyOptionsRequired = _privacyOptionsRequired.asStateFlow()
+
+    private var consentRequestAttempted = false
+    private var consentRequestInFlight = false
+    private var consentReady = false
+    private var sdkInitializing = false
+    private var sdkInitialized = false
+    private var adLoading = false
+    private var loadGeneration = 0
+    private var interstitialAd: InterstitialAd? = null
+
+    init {
+        mainScope.launch {
+            network.isOnline.collect { online ->
+                if (!online) {
+                    resetAdSequence()
+                    clearLoadedAd()
+                } else if (sdkInitialized && canRequestAdsNow() && !premium.isPremium.value) {
+                    loadInterstitial()
+                }
+            }
+        }
+        mainScope.launch {
+            premium.isPremium.collect { isPremium ->
+                if (isPremium) {
+                    resetAdSequence()
+                    clearLoadedAd()
+                } else if (network.isOnline.value && sdkInitialized && canRequestAdsNow()) {
+                    loadInterstitial()
+                }
+            }
+        }
+    }
+
+    /** Called from the foreground Activity. UMP is refreshed once per app launch. */
+    fun prepare(activity: Activity) {
+        if (premium.isPremium.value || !network.isOnline.value || BuildConfig.ADMOB_APP_ID.isBlank()) return
+        if (consentReady) {
+            initializeAds()
+            return
+        }
+        if (consentRequestAttempted || consentRequestInFlight) return
+
+        consentRequestInFlight = true
+        val parameters = ConsentRequestParameters.Builder().build()
+        consentInformation.requestConsentInfoUpdate(
+            activity,
+            parameters,
+            {
+                consentRequestAttempted = true
+                UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
+                    consentRequestInFlight = false
+                    updatePrivacyOptionsRequirement()
+                    consentReady = consentInformation.canRequestAds()
+                    if (consentReady) initializeAds()
+                }
+            },
+            {
+                consentRequestInFlight = false
+                updatePrivacyOptionsRequirement()
+                consentReady = consentInformation.canRequestAds()
+                // A temporary network error can be retried on the next foreground resume.
+                if (consentReady) {
+                    consentRequestAttempted = true
+                    initializeAds()
+                }
+            },
+        )
+    }
+
+    fun showPrivacyOptions(activity: Activity) {
+        if (!network.isOnline.value || activity.isFinishing || activity.isDestroyed) return
+        UserMessagingPlatform.showPrivacyOptionsForm(activity) {
+            updatePrivacyOptionsRequirement()
+            consentReady = consentInformation.canRequestAds()
+            if (consentReady) initializeAds() else clearLoadedAd()
+        }
+    }
+
+    /** Called once for each successful plant result in the current plant session. */
+    fun recordSuccessfulIdentification(): Boolean {
+        val showOnNextTransition = frequency.onSuccessfulIdentification(
+            isOnline = network.isOnline.value,
+            isPremium = premium.isPremium.value,
+            canRequestAds = canRequestAdsNow(),
+        )
+        preferences.edit().putInt(KEY_ONLINE_COUNT, frequency.onlineSuccessesSinceLastAd).apply()
+        return showOnNextTransition
+    }
+
+    /**
+     * Shows only at the user's next natural transition out of a result screen.
+     * Returns true only when an ad was actually handed to the SDK; otherwise the caller continues
+     * immediately. The caller must not persist a pending ad.
+     */
+    fun showInterstitial(activity: Activity, onFinished: () -> Unit): Boolean {
+        if (premium.isPremium.value || !network.isOnline.value || !canRequestAdsNow()) return false
+        if (activity.isFinishing || activity.isDestroyed) return false
+        val ready = interstitialAd ?: return false
+
+        interstitialAd = null
+        val completed = AtomicBoolean(false)
+        val finish = {
+            if (completed.compareAndSet(false, true)) {
+                mainHandler.post {
+                    onFinished()
+                    loadInterstitial()
+                }
+            }
+        }
+        ready.adEventCallback = object : InterstitialAdEventCallback {
+            override fun onAdShowedFullScreenContent() = Unit
+            override fun onAdDismissedFullScreenContent() = finish()
+            override fun onAdFailedToShowFullScreenContent(error: FullScreenContentError) = finish()
+            override fun onAdImpression() = Unit
+            override fun onAdClicked() = Unit
+        }
+
+        return try {
+            ready.show(activity)
+            true
+        } catch (_: Exception) {
+            loadInterstitial()
+            false
+        }
+    }
+
+    private fun initializeAds() {
+        if (sdkInitialized || sdkInitializing || premium.isPremium.value ||
+            !network.isOnline.value || !canRequestAdsNow()
+        ) return
+        sdkInitializing = true
+        ioScope.launch {
+            try {
+                MobileAds.initialize(
+                    app,
+                    InitializationConfig.Builder(BuildConfig.ADMOB_APP_ID).build(),
+                ) {
+                    mainHandler.post {
+                        sdkInitializing = false
+                        sdkInitialized = true
+                        loadInterstitial()
+                    }
+                }
+            } catch (_: Exception) {
+                mainHandler.post { sdkInitializing = false }
+            }
+        }
+    }
+
+    private fun loadInterstitial() {
+        if (!sdkInitialized || premium.isPremium.value || !network.isOnline.value ||
+            !canRequestAdsNow() || BuildConfig.INTERSTITIAL_AD_UNIT_ID.isBlank() ||
+            adLoading || interstitialAd != null
+        ) return
+
+        adLoading = true
+        val generation = ++loadGeneration
+        InterstitialAd.load(
+            AdRequest.Builder(BuildConfig.INTERSTITIAL_AD_UNIT_ID).build(),
+            object : AdLoadCallback<InterstitialAd>() {
+                override fun onAdLoaded(ad: InterstitialAd) {
+                    mainHandler.post {
+                        if (generation == loadGeneration && network.isOnline.value &&
+                            !premium.isPremium.value && canRequestAdsNow()
+                        ) {
+                            interstitialAd = ad
+                        }
+                        adLoading = false
+                    }
+                }
+
+                override fun onAdFailedToLoad(adError: LoadAdError) {
+                    mainHandler.post {
+                        if (generation == loadGeneration) {
+                            interstitialAd = null
+                            adLoading = false
+                        }
+                    }
+                }
+            },
+        )
+    }
+
+    private fun canRequestAdsNow(): Boolean =
+        consentReady && consentInformation.canRequestAds()
+
+    private fun updatePrivacyOptionsRequirement() {
+        _privacyOptionsRequired.value =
+            consentInformation.privacyOptionsRequirementStatus ==
+                ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+    }
+
+    private fun resetAdSequence() {
+        frequency.reset()
+        preferences.edit().putInt(KEY_ONLINE_COUNT, 0).apply()
+    }
+
+    private fun clearLoadedAd() {
+        loadGeneration += 1
+        interstitialAd = null
+        adLoading = false
+    }
+
+    companion object {
+        private const val KEY_ONLINE_COUNT = "online_identifications_since_ad"
+    }
+}

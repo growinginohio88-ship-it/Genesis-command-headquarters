@@ -88,7 +88,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onCredits: () ->
             }
             val context = LocalContext.current
             val policy = remember { context.assets.open("legal/PRIVACY.txt").bufferedReader().use { it.readText().trim() } }
-            ExpandablePanel("Privacy policy", "What stays on this phone") {
+            ExpandablePanel("Privacy policy", "Plant data, ads and purchases") {
                 policy.split("\n\n").forEach { part ->
                     if ('\n' in part) Text(part.substringBefore('\n'), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                     Muted(part.substringAfter('\n'))

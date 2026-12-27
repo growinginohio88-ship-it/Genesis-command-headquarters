@@ -11,6 +11,9 @@ camerax = "1.4.1"
 splashscreen = "1.0.1"
 litert = "1.4.2"
 exifinterface = "1.4.2"
+gmaNextGen = "1.7.0"
+billing = "9.2.1"
+ump = "4.0.0"
 junit = "4.13.2"
 
 [libraries]
@@ -32,6 +35,9 @@ camerax-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref =
 camerax-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 litert = { module = "com.google.ai.edge.litert:litert", version.ref = "litert" }
 androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
+gma-nextgen = { module = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk", version.ref = "gmaNextGen" }
+play-billing = { module = "com.android.billingclient:billing", version.ref = "billing" }
+ump = { module = "com.google.android.ump:user-messaging-platform", version.ref = "ump" }
 junit = { module = "junit:junit", version.ref = "junit" }
 
 [plugins]

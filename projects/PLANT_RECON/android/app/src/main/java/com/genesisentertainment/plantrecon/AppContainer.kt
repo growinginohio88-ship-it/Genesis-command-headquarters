@@ -24,6 +24,9 @@ import com.genesisentertainment.plantrecon.platform.PhotoStore
 import com.genesisentertainment.plantrecon.recognition.AssetModelSource
 import com.genesisentertainment.plantrecon.recognition.LiteRtRuntime
 import com.genesisentertainment.plantrecon.recognition.ResearchModelProvider
+import com.genesisentertainment.plantrecon.monetization.AdsManager
+import com.genesisentertainment.plantrecon.monetization.NetworkMonitor
+import com.genesisentertainment.plantrecon.monetization.PremiumManager
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** One captured or imported photo held for the current identification session. */
@@ -37,14 +40,20 @@ class IdentifySession {
     val lastReport = MutableStateFlow<com.genesisentertainment.botanical.recognition.ScanReport?>(null)
     val organ = MutableStateFlow(Organ.WHOLE)
     val location = MutableStateFlow<com.genesisentertainment.botanical.recognition.GeoPoint?>(null)
+    val completedScanId = MutableStateFlow(0L)
+    var monetizationCountedForCurrentSession = false
 }
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-/** Manual dependency wiring. Everything is local; nothing here touches the network. */
+/** Manual dependency wiring. Botanical data stays local; network use is limited to ads and Play Billing. */
 class AppContainer(context: Context) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    val network = NetworkMonitor(app)
+    val premium = PremiumManager(app, network)
+    val ads = AdsManager(app, network, premium)
 
     val content: ContentDbState by lazy { ContentDatabase.open(app) }
     val data: SqliteBotanicalData? by lazy { (content as? ContentDbState.Ready)?.let { SqliteBotanicalData(it.db) } }

@@ -49,6 +49,8 @@ import com.genesisentertainment.plantrecon.ui.screens.IdentifyScreen
 import com.genesisentertainment.plantrecon.ui.screens.JournalEntryScreen
 import com.genesisentertainment.plantrecon.ui.screens.JournalScreen
 import com.genesisentertainment.plantrecon.ui.screens.PlantHealthScreen
+import com.genesisentertainment.plantrecon.ui.screens.PremiumJournalGate
+import com.genesisentertainment.plantrecon.ui.screens.PremiumScreen
 import com.genesisentertainment.plantrecon.ui.screens.ProfileScreen
 import com.genesisentertainment.plantrecon.ui.screens.SettingsScreen
 import com.genesisentertainment.plantrecon.ui.theme.Brand
@@ -63,6 +65,7 @@ object Routes {
     const val HEALTH = "health?taxonId={taxonId}"
     fun health(id: String?) = "health?taxonId=${android.net.Uri.encode(id.orEmpty())}"
     const val SETTINGS = "settings"
+    const val PREMIUM = "premium"
     const val CREDITS = "credits"
     const val PROFILE = "profile/{taxonId}"
     fun profile(id: String) = "profile/$id"
@@ -81,6 +84,7 @@ private val tabs = listOf(
 @Composable
 fun PlantReconRoot(container: AppContainer) {
     val mode by container.themeMode.collectAsState()
+    val premium by container.premium.isPremium.collectAsState()
     PlantReconTheme(mode) {
         val nav = rememberNavController()
         val entry by nav.currentBackStackEntryAsState()
@@ -105,6 +109,7 @@ fun PlantReconRoot(container: AppContainer) {
                         onOpenProfile = { nav.navigate(Routes.profile(it)) },
                         onHealth = { nav.navigate(Routes.health(it)) },
                         onSettings = { nav.navigate(Routes.SETTINGS) },
+                        onPremium = { nav.navigate(Routes.PREMIUM) },
                     )
                 }
                 composable(
@@ -115,16 +120,25 @@ fun PlantReconRoot(container: AppContainer) {
                 }
                 composable(Routes.JOURNAL) {
                     Box(page) {
-                        JournalScreen(
-                            container, onIdentify = { nav.goToTab(Routes.IDENTIFY) },
-                            onEntry = { nav.navigate(Routes.entry(it)) }, onSettings = { nav.navigate(Routes.SETTINGS) },
-                        )
+                        if (premium) {
+                            JournalScreen(
+                                container, onIdentify = { nav.goToTab(Routes.IDENTIFY) },
+                                onEntry = { nav.navigate(Routes.entry(it)) }, onSettings = { nav.navigate(Routes.SETTINGS) },
+                            )
+                        } else {
+                            PremiumJournalGate(container, onSettings = { nav.navigate(Routes.SETTINGS) })
+                        }
                     }
                 }
                 composable(Routes.ENTRY, arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = -1L })) { e ->
-                    JournalEntryScreen(container, e.arguments?.getLong("id")?.takeIf { it >= 0 }, onDone = { nav.popBackStack() }, onOpen = { nav.navigate(Routes.profile(it)) })
+                    if (premium) {
+                        JournalEntryScreen(container, e.arguments?.getLong("id")?.takeIf { it >= 0 }, onDone = { nav.popBackStack() }, onOpen = { nav.navigate(Routes.profile(it)) })
+                    } else {
+                        Box(page) { PremiumScreen(container, onBack = { nav.popBackStack() }) }
+                    }
                 }
-                composable(Routes.SETTINGS) { Box(page) { SettingsScreen(container, onBack = { nav.popBackStack() }, onCredits = { nav.navigate(Routes.CREDITS) }) } }
+                composable(Routes.PREMIUM) { Box(page) { PremiumScreen(container, onBack = { nav.popBackStack() }) } }
+                composable(Routes.SETTINGS) { Box(page) { SettingsScreen(container, onBack = { nav.popBackStack() }, onCredits = { nav.navigate(Routes.CREDITS) }, onPremium = { nav.navigate(Routes.PREMIUM) }) } }
                 composable(Routes.CREDITS) { Box(page) { CreditsScreen(onBack = { nav.popBackStack() }) } }
                 composable(Routes.HEALTH, arguments = listOf(navArgument("taxonId") { type = NavType.StringType; defaultValue = "" })) { e ->
                     Box(page) { PlantHealthScreen(container, e.arguments?.getString("taxonId")?.takeIf { it.isNotEmpty() }, onBack = { nav.popBackStack() }) }
