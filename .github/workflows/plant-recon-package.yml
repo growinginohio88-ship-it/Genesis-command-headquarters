@@ -20,8 +20,7 @@ env:
   GARDEN_RUN: '52056358868'
   FIRST_RUN: '51734059036'
   FACTS_RUN: '52056524027'
-  TRAIN_RUN: 'TRAIN'
-  HEAD: 'HEADNAME'
+  FINAL_RUN: 'FINAL'
   PHONE_RUN: '51754341409'
   VERSION: everyday-20261227
   DATA_VERSION: 2026.12.27-na4
@@ -49,7 +48,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {name: 'plant-recon-name-facts', path: facts, run-id: '${{ env.FACTS_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
       - uses: actions/download-artifact@v4
-        with: {name: 'plant-recon-roster2-head-${{ env.HEAD }}', path: candidate, run-id: '${{ env.TRAIN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+        with: {name: 'plant-recon-photo-id', path: candidate, run-id: '${{ env.FINAL_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
       - uses: actions/download-artifact@v4
         with: {name: 'plant-recon-pr027-embedder', path: embedder, run-id: '${{ env.PHONE_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
       - run: |

@@ -104,7 +104,7 @@ class EverydayRecognizerTest {
         r.located[24] < head.unknownMax && r.located[25] < head.nonPlantMax
 
     @Test fun namesASpeciesOnlyAboveTheThresholdAndOfTheRightKingdom() {
-        val good = find { r, t -> sure(r, t) && head.dangerScore(r) < head.warnAt }
+        val good = find { r, t -> sure(r, t) && !head.warns(r) }
         val named = recognizer(listOf(good)).quickScan(photo(0))
         val top = (0 until 24).maxByOrNull { head.read(good, null, 6).located[it] }!!
         assertEquals("s$top", (named.outcome as RecognitionOutcome.Identified).primary.taxonId.value)
@@ -132,18 +132,18 @@ class EverydayRecognizerTest {
 
     @Test fun onlyAStrongAlarmHoldsAHarmlessName() {
         fun hold(x: FloatArray) = recognizer(listOf(x)).quickScan(photo(0)).guardEvidence!!.sharedHazard!!.let { it.aggregateHazardAlert to it.hold }
-        assertEquals(true to false, hold(find { r, t -> sure(r, t) && !head.isSevere(t) && head.dangerScore(r) >= head.warnAt && head.dangerScore(r) < head.holdAt }))
-        assertEquals(true to true, hold(find { r, t -> sure(r, t) && !head.isSevere(t) && head.dangerScore(r) >= head.holdAt }))
-        assertEquals(true to false, hold(find { r, t -> sure(r, t) && head.isSevere(t) && head.dangerScore(r) >= head.holdAt }))
+        assertEquals(true to false, hold(find { r, t -> sure(r, t) && !head.isSevere(t) && head.warns(r) && !head.holdsBack(r) }))
+        assertEquals(true to true, hold(find { r, t -> sure(r, t) && !head.isSevere(t) && head.holdsBack(r) }))
+        assertEquals(true to false, hold(find { r, t -> sure(r, t) && head.isSevere(t) && head.holdsBack(r) }))
     }
 
     @Test fun dangerCheckRunsOnRejectedPhotosAndSecondPhotosNeverCancelIt() {
-        val rejected = find { r, _ -> r.kind == OrganismKind.NON_TARGET && head.dangerScore(r) >= head.warnAt }
+        val rejected = find { r, _ -> r.kind == OrganismKind.NON_TARGET && head.warns(r) }
         val report = recognizer(listOf(rejected)).quickScan(photo(0))
         assertEquals(RecognitionOutcome.NotAPlant, report.outcome)
         assertTrue(report.guardEvidence!!.sharedHazard!!.aggregateHazardAlert)
-        val danger = find { r, _ -> r.kind == OrganismKind.PLANT && head.dangerScore(r) >= head.warnAt }
-        val calm = find { r, t -> sure(r, t) && head.dangerScore(r) < head.warnAt }
+        val danger = find { r, _ -> r.kind == OrganismKind.PLANT && head.warns(r) }
+        val calm = find { r, t -> sure(r, t) && !head.warns(r) }
         val both = recognizer(listOf(danger, calm)).deepScan(EvidenceBundle(listOf(photo(0), photo(1))))
         assertTrue(both.guardEvidence!!.sharedHazard!!.aggregateHazardAlert)
         assertTrue(both.guardEvidence!!.sharedHazard!!.candidates.isNotEmpty())

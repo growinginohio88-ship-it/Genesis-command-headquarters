@@ -111,9 +111,9 @@ class EverydayRecognizer(
             is RecognitionOutcome.GroupLevel -> outcome.contributors.firstOrNull()?.taxonId
             else -> null
         }
-        val hold = readings.any { head.dangerScore(it) >= head.holdAt } &&
+        val hold = readings.any(head::holdsBack) &&
             (0 until head.speciesCount).none { head.isSevere(it) && candidate(it, 0f).taxonId == named }
-        val alarming = readings.filter { head.dangerScore(it) >= head.warnAt }
+        val alarming = readings.filter(head::warns)
         val suspects = alarming.flatMap { r ->
             (0 until head.speciesCount).filter { head.isSevere(it) && maxOf(r.located[it], r.plain[it]) >= SUSPECT_MIN }
                 .map { candidate(it, maxOf(r.located[it], r.plain[it])) }

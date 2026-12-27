@@ -21,8 +21,8 @@ import torch
 import everyday_answer as ea
 from train_roster2 import MARGIN, MINIMUM, Prior, Roster
 
-MAGIC = b"PREV0002"
-SETTINGS = ("temperature", "place", "month", "common", "nonplant", "species", "unknown", "genus", "genus_unknown", "warn", "hold", "gate_minimum", "gate_margin")
+MAGIC = b"PREV0003"
+SETTINGS = ("temperature", "place", "month", "common", "nonplant", "species", "unknown", "genus", "genus_unknown", "other", "warn", "hold", "warn_off", "hold_off", "gate_minimum", "gate_margin")
 
 
 def matrix(w, bias=None):
@@ -52,7 +52,7 @@ class Reference:
     """The same decision in Python, with the rounded matrices the app gets."""
 
     def __init__(self, state, mean, std, gate, settings, prior, severe):
-        self.s, self.n, self.gate, self.prior, self.severe = settings, len(severe), gate, prior, torch.from_numpy(np.asarray(severe, bool))
+        self.s, self.n, self.gate, self.prior = settings, len(severe), gate, prior; self.level = torch.from_numpy(np.asarray(severe, np.int64))
         rounded = {}
         for k, v in state.items():
             w = np.asarray(v, np.float32)
@@ -65,7 +65,7 @@ class Reference:
     def read(self, x, cell, month):
         s, n = self.s, self.n; x = np.asarray(x, np.float32)[None]; L = ea.logits(self.net, self.mean, self.std, x) / s["temperature"]; plain = torch.softmax(L, 1)[0]
         located = torch.cat([torch.softmax(L[0, :n] + self.prior.bonus(np.array([cell]), np.array([month]), s)[0], 0) * plain[:n].sum(), plain[n:]])
-        mass = float(np.clip(max(located[:n][self.severe].sum(), plain[:n][self.severe].sum()), 1e-9, 1 - 1e-7))
+        most = lambda k: float(max(located[:n][self.level == k].sum(), plain[:n][self.level == k].sum())); mass = float(np.clip(most(2) + s["other"] * most(1), 1e-9, 1 - 1e-7))
         g = torch.softmax(torch.from_numpy(x @ self.gate["W"] + self.gate["b"]), 1)[0].numpy(); o = np.argsort(-g)
         kind = 3 if g[o[0]] < s["gate_minimum"] or g[o[0]] - g[o[1]] < s["gate_margin"] else int(o[0])
         return located.numpy(), plain.numpy(), float(np.log(mass / (1 - mass))), kind
@@ -74,7 +74,7 @@ class Reference:
 def load(candidate):
     config = json.load(open(os.path.join(candidate, "config.json"))); head = torch.load(os.path.join(candidate, "head.pt"), map_location="cpu", weights_only=True)
     gate = dict(np.load(os.path.join(candidate, "gate_head.npz")))
-    settings = {"temperature": config["temperature"], **config["weights"], "nonplant": config["nonplant"], **config["answers"], "warn": config["warn"], "hold": config["hold"], "gate_minimum": MINIMUM, "gate_margin": MARGIN}
+    settings = {"temperature": config["temperature"], **config["weights"], "nonplant": config["nonplant"], **config["answers"], **config["alarm"], "gate_minimum": MINIMUM, "gate_margin": MARGIN}
     return head, gate, settings
 
 
@@ -86,10 +86,10 @@ def fixture(out):
         ("b.weight", (8, 16), .4), ("b.bias", 8, .2), ("c.weight", (n + 2, 8), .3))}
     mean, std = rng.normal(size=768).astype(np.float32), rng.uniform(.5, 2, 768).astype(np.float32)
     gate = {"W": np.c_[rng.normal(size=(768, 3), scale=.05), np.zeros(768)].astype(np.float32), "b": np.array([.1, 0, -.1, -30], np.float32)}
-    settings = dict(zip(SETTINGS, (1.1, .8, .6, .3, .02, .4, .5, .6, .5, -1.5, -.5, .5, .2)))
+    settings = dict(zip(SETTINGS, (1.1, .8, .6, .3, .02, .4, .5, .6, .5, .5, -1.5, -.5, -1.6, -.6, .5, .2)))
     rows = 4000; y = rng.integers(n, size=rows); cells = 65 * 180 + 50 + rng.integers(-3, 4, rows) + 180 * rng.integers(-3, 4, rows)
     cells[1::40] = 65 * 180 + 179                                                      # wraps round the date line
-    months = (y + rng.integers(4, size=rows)) % 12; severe = np.arange(n) % 5 == 0; kingdom = (np.arange(n) >= 18).astype(int); genus = np.arange(n) // 3
+    months = (y + rng.integers(4, size=rows)) % 12; severe = np.where(np.arange(n) % 5 == 0, 1 + np.arange(n) % 2, 0); kingdom = (np.arange(n) >= 18).astype(int); genus = np.arange(n) // 3
     with tempfile.TemporaryDirectory() as tmp:                                         # the same reader the training uses
         def table(name, head, values):
             with open(os.path.join(tmp, name), "w") as f:
@@ -117,7 +117,7 @@ def main():
     if a.mode == "fixture":
         return fixture(a.out)
     roster = Roster(a.roster, a.registry); head, gate, settings = load(a.candidate)
-    write(a.out, head["state"], head["mean"], head["std"], gate, settings, Prior(roster, a.roster), roster.genus, roster.high, roster.kingdom)
+    write(a.out, head["state"], head["mean"], head["std"], gate, settings, Prior(roster, a.roster), roster.genus, roster.level, roster.kingdom)
     print(json.dumps({"bytes": os.path.getsize(a.out), "species_count": roster.n, **settings}))
 
 

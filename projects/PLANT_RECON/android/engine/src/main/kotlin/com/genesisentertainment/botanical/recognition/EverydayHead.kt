@@ -51,10 +51,10 @@ class EverydayHead private constructor(
     val unknownMax: Float,
     val genusMin: Float,
     val genusUnknownMax: Float,
-    /** Danger score from which a warning is shown. */
-    val warnAt: Float,
-    /** Danger score from which a harmless name is kept back as well. Never below [warnAt]. */
-    val holdAt: Float,
+    /** How much a dangerous plant that people rarely meet adds to the danger score; everyday dangers count in full. */
+    private val otherDanger: Float,
+    private val alarmWithPlace: Alarm,
+    private val alarmWithoutPlace: Alarm,
     private val gateMinimum: Float,
     private val gateMargin: Float,
     private val mean: FloatArray,
@@ -70,13 +70,22 @@ class EverydayHead private constructor(
     private val genus: IntArray,
     private val season: Array<FloatArray>,
     private val cells: Map<Int, IntArray>,
-    private val severe: BooleanArray,
+    private val severe: ByteArray,
     private val kingdom: ByteArray,
 ) {
-    /** [located] ranks species; [plain] ignores place, month and abundance, so location can never talk the app out of a warning. */
-    class Reading(val located: FloatArray, val plain: FloatArray, val kind: OrganismKind)
+    /**
+     * [located] ranks species; [plain] ignores place, month and abundance, so location can never talk the app out of a warning.
+     * [placed] is true when a location was used.
+     */
+    class Reading(val located: FloatArray, val plain: FloatArray, val kind: OrganismKind, val placed: Boolean = false)
 
-    fun isSevere(species: Int) = severe[species]
+    /** Danger scores from which a warning is shown, and from which a harmless name is kept back as well. */
+    internal class Alarm(val warn: Float, val hold: Float)
+
+    fun isSevere(species: Int) = severe[species] != 0.toByte()
+    fun warns(r: Reading) = dangerScore(r) >= alarm(r).warn
+    fun holdsBack(r: Reading) = dangerScore(r) >= alarm(r).hold
+    private fun alarm(r: Reading) = if (r.placed) alarmWithPlace else alarmWithoutPlace
     fun genusOf(species: Int) = genus[species]
     fun kindOf(species: Int) = if (kingdom[species].toInt() == 0) OrganismKind.PLANT else OrganismKind.FUNGUS_OR_LICHEN
 
@@ -94,13 +103,14 @@ class EverydayHead private constructor(
         val time = month?.let { season[it - 1] }
         val plain = posterior { 0f }
         val located = posterior { (near?.get(it) ?: 0f) * placeWeight + (time?.get(it) ?: 0f) * monthWeight + common[it] * commonWeight }
-        return Reading(located, plain, gate(embedding))
+        return Reading(located, plain, gate(embedding), location != null)
     }
 
-    /** Log-odds of the total probability on seriously dangerous species. Compare with [warnAt]. */
+    /** Log-odds of the weighted probability on seriously dangerous species. */
     fun dangerScore(r: Reading): Float {
-        fun mass(p: FloatArray): Double { var s = 0.0; for (i in 0 until speciesCount) if (severe[i]) s += p[i]; return s }
-        val m = max(mass(r.located), mass(r.plain)).coerceIn(1e-9, 1 - 1e-7)
+        fun mass(p: FloatArray, level: Int): Double { var s = 0.0; for (i in 0 until speciesCount) if (severe[i].toInt() == level) s += p[i]; return s }
+        fun most(level: Int) = max(mass(r.located, level), mass(r.plain, level))
+        val m = (most(EVERYDAY) + otherDanger * most(OTHER)).coerceIn(1e-9, 1 - 1e-7)
         return (ln(m) - ln(1 - m)).toFloat()
     }
 
@@ -149,7 +159,9 @@ class EverydayHead private constructor(
         private const val CELL = 2.0
         private const val ROWS = 90
         private const val COLS = 180
-        private val MAGIC = "PREV0002".toByteArray(Charsets.US_ASCII)
+        private const val OTHER = 1
+        private const val EVERYDAY = 2
+        private val MAGIC = "PREV0003".toByteArray(Charsets.US_ASCII)
 
         /** Exact GELU, x * Phi(x), with the Numerical Recipes erfc (relative error below 1.2e-7). */
         internal fun gelu(x: Float): Float {
@@ -165,8 +177,8 @@ class EverydayHead private constructor(
             require(ByteArray(8).also { f.get(it) }.contentEquals(MAGIC)) { "model head: bad header" }
             val n = f.int
             require(n in 1..20_000 && f.int == DIM) { "model head: bad size" }
-            val s = f.floats(13)
-            require(s.all { it.isFinite() } && s[0] > 0 && s[10] >= s[9]) { "model head: bad settings" }
+            val s = f.floats(16)
+            require(s.all { it.isFinite() } && s[0] > 0 && s[9] in 0f..1f && s[11] >= s[10] && s[13] >= s[12]) { "model head: bad settings" }
             val mean = f.floats(DIM)
             val std = f.floats(DIM)
             val gateW = f.floats(DIM * 4)
@@ -194,10 +206,11 @@ class EverydayHead private constructor(
                     (species shl 16) or (f.short.toInt() and 0xFFFF)
                 }
             }
-            val severe = BooleanArray(n) { f.get().toInt() == 1 }
+            val severe = ByteArray(n).also { f.get(it) }
+            require(severe.all { it in 0..EVERYDAY }) { "model head: danger levels" }
             val kingdom = ByteArray(n).also { f.get(it) }
             require(!f.hasRemaining()) { "model head: trailing bytes" }
-            return EverydayHead(n, s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8], s[9], s[10], s[11], s[12], mean, std, gateW, gateB,
+            return EverydayHead(n, s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8], s[9], Alarm(s[10], s[11]), Alarm(s[12], s[13]), s[14], s[15], mean, std, gateW, gateB,
                 linear, a, b, c, total, common, genus, season, cells, severe, kingdom)
         }
     }

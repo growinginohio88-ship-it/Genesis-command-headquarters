@@ -43,10 +43,12 @@ def main():
             return subprocess.run([sys.executable, f"{HERE}/train_roster2.py", mode, "--roster", roster, "--registry", f"{d}/reg.json", "--genera", f"{d}/genera.csv", "--embeddings", f"{d}/e", *x]).returncode
         assert run("train", "--manifest", f"{d}/m", "--focus", f"{d}/f", "--out", f"{d}/c", "--epochs", "20", "--hidden", "64", "--rank", "16") == 0
         r = json.load(open(f"{d}/c/train.json")); b = r["half_b"]; c = r["config"]; print(json.dumps(b["everything"]))
-        assert b["everything"]["top1"] > .6 and b["warned_ishigh"]["rate"] > .95 and c["hold"] >= c["warn"]
+        assert b["everything"]["top1"] > .6 and b["warned_ishigh"]["rate"] > .95 and c["alarm"]["hold"] >= c["alarm"]["warn"]
         assert b["everything"]["named_right"]["rate"] > .95 and b["everything"]["genus"] > .02 and b["everything"]["genus_right"]["rate"] > .9
         assert b["everything"]["photos"] < 9000                                                   # half B only
         assert b["garden_genus"]["photos"] > 100 and b["garden_genus"]["best_guess_genus"] > .9
+        assert run("tune", "--manifest", f"{d}/m", "--focus", f"{d}/f", "--candidate", f"{d}/c", "--out", f"{d}/t") == 0
+        again = json.load(open(f"{d}/t/config.json")); assert again == c, "tuning a finished head must give the same settings"
         assert run("final", "--out", f"{d}/y", "--candidate", f"{d}/c") == 0
         z = json.load(open(f"{d}/y/final.json"))["location_on"]; assert abs(z["everything"]["top1"] - b["everything"]["top1"]) < .1
         os.rename(f"{d}/r/sealed/images.csv", f"{d}/keep.csv"); table(f"{d}/r/sealed/images.csv", head, new)
