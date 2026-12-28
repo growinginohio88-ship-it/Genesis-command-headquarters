@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FREE_STARTS, store, isLocked, openStore, watchRewardAd, premiumHtml } from '../honor-of-empires/web/src/ui/store.js';
 import { GIFT, giftQuote, takeGift } from '../honor-of-empires/web/src/sim/gift.js';
-import { Session } from '../honor-of-empires/web/src/sim/session.js';
+import { Session, previewWorld } from '../honor-of-empires/web/src/sim/session.js';
+import { historicalRealms } from '../honor-of-empires/web/src/sim/world.js';
 import { ERAS } from '../honor-of-empires/web/src/data/rules.js';
 const N = 'honor-of-empires/native/android-templates/', read = f => readFileSync(f, 'utf8');
 test('without a store nothing is locked and nothing is offered', async () => {
@@ -21,7 +22,8 @@ test('a free player has two starts, a buyer has all of them, a refund closes the
   delete globalThis.Capacitor;
 });
 test('the gift is small, comes every ten turns, and is saved with the campaign', () => {
-  const session = Session.newGame({ seed: 7, settings: { difficulty: 'Classic', aiDensity: 'Medium' }, people: 'Plains People', playerName: 'Test' });
+  const n = historicalRealms('medieval').find(x => /France/.test(x.name)), settings = { difficulty: 'Classic', aiDensity: 'Medium', eventsMode: 'Standard', startingResources: 'Standard', customTraits: [], startEra: 'medieval', seed: 7, placement: 'Realistic', nationSize: 'Historical', selectedNationId: n.id, people: n.people }, p = previewWorld(settings);
+  const session = Session.newGame({ settings, people: n.people, playerName: n.name, homelandId: p.eligible[0], seed: p.seed, world: p.world });
   const st = structuredClone(session.state), id = session.playerId, before = st.resources[id].gold, q = giftQuote(st, id);
   assert.ok(q.ok); assert.deepEqual(takeGift(st, id), { ok: true, gold: q.gold }); assert.equal(st.resources[id].gold, Math.round((before + q.gold) * 10) / 10);
   assert.equal(takeGift(st, id).ok, false); st.turn += GIFT.turns - 1; assert.equal(giftQuote(st, id).wait, 1); st.turn++; assert.ok(giftQuote(structuredClone(st), id).ok);
