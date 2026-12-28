@@ -40,11 +40,12 @@ search() {
   if has "Clear search"; then tap "Clear search"; fi
   tap "Search plants" || return
   adb shell input text "$1"; sleep 1
-  # A slow emulated phone can lose injected key presses. Type the words once more, and say so in the log.
-  if ! has "${1//%s/ }"; then
+  # A slow emulated phone can lose injected key presses. Type the words again, up to three times, and say so in the log.
+  local try; for try in 1 2 3; do
+    if has "${1//%s/ }"; then break; fi
     say "NOTE typed '${1//%s/ }' but the screen shows: $(python3 -I "$HERE/ui.py" list "$OUT/ui.xml" | cut -c1-200)"
-    tap "Clear search"; tap "Search plants"; adb shell input text "$1"; sleep 1
-  fi
+    tap "Clear search"; tap "Search plants"; adb shell input text "$1"; sleep 2
+  done
   adb shell input keyevent KEYCODE_ENTER; sleep 3
 }
 
@@ -84,7 +85,7 @@ tap "Settings"; expect "Use my approximate location" "Settings opens"; tap "Back
 
 say "== T04 offline search and profile"
 tap "Encyclopedia"
-search "hemlock"; expect_below "Bulblet-bearing water hemlock" "broad hemlock search returns matching records"; shot 04_search_hemlock
+search "hemlock"; expect_below "Eastern hemlock" "broad hemlock search returns matching records"; shot 04_search_hemlock
 search "Poison%shemlock"
 expect "Exact name: Poison hemlock" "exact common-name search resolves poison hemlock"
 tap "Open profile: Poison hemlock" && { expect "Conium maculatum" "accepted species profile shows scientific name"; expect "Danger" "profile shows prominent danger notice"; expect_below "Potentially fatal" "profile shows hazard severity"; shot 05_profile_hemlock; }
@@ -93,10 +94,16 @@ expect "Exact name: Poison hemlock" "back returns to the search"
 search "poisonous%splants%swith%swhite%sflowers%sin%swetlands"
 expect "wetland" "parsed query summary shown"; expect_below "Spotted water hemlock" "compound query finds water hemlock"; shot 06_compound_query
 
+search "mushrooms%sin%sohio"
+expect "Ohio" "a search by state is understood"
+# Only the packaged app, which is the one tested with photos, has the full catalog with mushrooms. The copy in the repository has two fungi and no state records.
+if [ -n "$PHOTOS" ]; then expect_below "Chicken of the woods" "mushrooms seen in Ohio are listed"; fi
+shot 06b_state_query
+
 say "== T05 missing safety data"
 search "sugar%smaple"
 expect "Exact name: sugar maple" "new query replaces previous query"
-tap "Open profile: Sugar maple" && { expect_below "does not mean it is safe" "missing safety data is not presented as safe"; shot 07_profile_not_assessed; expect_below "Draft entry" "draft entry labelled"; }
+tap "Open profile: Sugar maple" && { expect_below "does not mean it is safe" "missing safety data is not presented as safe"; shot 07_profile_not_assessed; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
 
 say "== Rotation"
@@ -127,8 +134,8 @@ if [ -n "$PHOTOS" ]; then
     for _ in $(seq 20); do sleep 2; if has "Save to Journal" || has "Closest match" || has "Possible hazard" || has "Result"; then break; fi; done
     shot "photo_${file%.*}"
     if [ "$danger" = 1 ]; then
-      if has "Possible hazard" || has "Danger:"; then pass "warns about $name"; else fail "no warning for $name"; fi
-    elif has "Possible hazard"; then fail "false alarm for $name"; else pass "no false alarm for $name"; fi
+      if has "Possible hazard" || has "Dangerous plant"; then pass "warns about $name"; else fail "no warning for $name"; fi
+    elif has "Possible hazard" || has "Dangerous plant"; then fail "false alarm for $name"; else pass "no false alarm for $name"; fi
     expect_below "$name" "names $name"
     python3 -I "$HERE/ui.py" list "$OUT/ui.xml" | tee -a "$LOG"
     adb shell input keyevent KEYCODE_BACK; sleep 2

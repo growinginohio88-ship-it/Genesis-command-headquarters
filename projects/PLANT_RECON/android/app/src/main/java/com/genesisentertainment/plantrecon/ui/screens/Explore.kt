@@ -46,10 +46,14 @@ private data class Topic(val label: String, val query: String, val photo: Int)
 // Only topics the bundled catalog can answer well. Each one is an ordinary field-guide search.
 private val topics = listOf(
     Topic("Poisonous", "poisonous plants", R.drawable.photo_poisonous),
+    Topic("Wildflowers", "wildflowers", R.drawable.photo_wildflowers),
     Topic("Trees", "trees", R.drawable.photo_trees),
     Topic("Shrubs", "shrubs", R.drawable.photo_shrubs),
     Topic("Vines", "vines", R.drawable.photo_vines),
     Topic("Grasses", "grasses", R.drawable.photo_grasses),
+    Topic("Mushrooms", "mushrooms", R.drawable.photo_mushrooms),
+    Topic("Ferns", "ferns", R.drawable.photo_ferns),
+    Topic("Mosses", "mosses", R.drawable.photo_mosses),
     Topic("Water plants", "aquatic plants", R.drawable.photo_water),
 )
 

@@ -19,7 +19,7 @@ kotlinc() { java -Xmx1g -cp "$CP_COMPILER" org.jetbrains.kotlin.cli.jvm.K2JVMCom
 echo "== compile engine main"
 kotlinc -cp "$STD" -d "$OUT/main" $(find "$ENGINE/src/main/kotlin" -name '*.kt')
 echo "== compile engine tests"
-kotlinc -cp "$STD:$JUNIT:$OUT/main" -d "$OUT/test" $(find "$ENGINE/src/test/kotlin" -name '*.kt')
+kotlinc -Xfriend-paths="$OUT/main" -cp "$STD:$JUNIT:$OUT/main" -d "$OUT/test" $(find "$ENGINE/src/test/kotlin" -name '*.kt')
 TESTS=$(cd "$OUT/test" && find . -name '*Test.class' | sed 's#^\./##; s#\.class$##; s#/#.#g' | sort)
 echo "== run: $TESTS"
-(cd "$ENGINE" && java -cp "$STD:$JUNIT:$OUT/main:$OUT/test" org.junit.runner.JUnitCore $TESTS)
+(cd "$ENGINE" && java -cp "$STD:$JUNIT:$OUT/main:$OUT/test:$ENGINE/src/test/resources" org.junit.runner.JUnitCore $TESTS)

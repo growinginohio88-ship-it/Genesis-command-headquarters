@@ -71,6 +71,8 @@ import com.genesisentertainment.botanical.recognition.RegionNote
 import com.genesisentertainment.botanical.recognition.ScanMode
 import com.genesisentertainment.botanical.recognition.ScanReport
 import com.genesisentertainment.botanical.safety.HazardStatus
+import com.genesisentertainment.botanical.safety.NoticeKind
+import com.genesisentertainment.botanical.safety.NoticeLevel
 import com.genesisentertainment.botanical.safety.ReviewStatus
 import com.genesisentertainment.botanical.storage.JournalEntry
 import com.genesisentertainment.plantrecon.AppContainer
@@ -299,7 +301,7 @@ private fun GuardPanel(review: HazardPhotoReview, showNotices: Boolean) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Warning, contentDescription = null)
                 Text(
-                    "Possible hazard. Don't touch it.",
+                    if (review.action == HazardPhotoAction.NAMED_HAZARD) "Dangerous plant. Don't touch it." else "Possible hazard. Don't touch it.",
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Assertive },
                 )
@@ -308,6 +310,7 @@ private fun GuardPanel(review: HazardPhotoReview, showNotices: Boolean) {
                 HazardPhotoAction.ASK_SECOND -> "Take one more clear photo of the same plant from a different angle. Stay a safe distance away."
                 HazardPhotoAction.ASK_THIRD -> "Still uncertain. Take one final clear photo of another visible feature, only if you can do so safely."
                 HazardPhotoAction.WARN_STOP -> "We cannot rule out a dangerous plant. No more photos are required. Ask a qualified expert."
+                HazardPhotoAction.NAMED_HAZARD -> "This looks like something known to be dangerous. Don't touch or eat it. No extra photo is needed."
                 HazardPhotoAction.STRONG_HAZARD_MATCH -> "Strong match to a documented hazardous plant. No extra photo is required. Avoid touching or eating it."
                 HazardPhotoAction.NORMAL -> ""
             })
@@ -345,12 +348,12 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
             }
             is RecognitionOutcome.Identified -> {
                 val t = remember(o.primary.taxonId) { data?.taxon(o.primary.taxonId) }
-                val hazard = remember(o.primary.taxonId) { data?.safetyFor(o.primary.taxonId)?.status == HazardStatus.DOCUMENTED_HAZARDS }
+                val serious = notices.any { it.level == NoticeLevel.CRITICAL && (it.kind == NoticeKind.DOCUMENTED_HAZARD || it.kind == NoticeKind.GROUP_HAZARD) }
                 Verdict(
                     if (o.strength == MatchStrength.CLOSE_MATCH) "Closest match" else "Possible match",
                     t?.displayName ?: o.primary.taxonId.value,
                     t?.scientificName?.takeIf { it != t.displayName },
-                    if (hazard) Tone.DANGER else Tone.MATCH, scientific = true,
+                    if (serious) Tone.DANGER else Tone.MATCH, scientific = true,
                 )
                 regionText(o.primary)?.let { Muted(it) }
                 if (notices.isNotEmpty()) SafetyNoticeList(notices)
@@ -361,8 +364,9 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
                 }
             }
             is RecognitionOutcome.GroupLevel -> {
-                Verdict("Likely group", o.group.displayName, o.group.scientificName.takeIf { it != o.group.displayName }, scientific = true)
-                Text("The photo isn't enough to tell which species it is.")
+                val serious = notices.any { it.level == NoticeLevel.CRITICAL && it.kind == NoticeKind.GROUP_HAZARD }
+                Verdict("Some kind of", o.group.displayName, o.group.scientificName.takeIf { it != o.group.displayName }, if (serious) Tone.DANGER else Tone.MATCH, scientific = true)
+                Text("The photo isn't enough to tell which species it is. These are the closest.")
                 if (notices.isNotEmpty()) SafetyNoticeList(notices)
                 o.contributors.forEach { CandidateRow(it) }
             }

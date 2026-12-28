@@ -44,6 +44,10 @@ The initial 1.0.0 experiment used the timm DINOv2 mirror and a narrower geofence
 
 The chosen 5,013-species candidate passed its one-time final test. It warned on 5,082 of 5,091 everyday dangerous plant photos, and 99.2% of the names it gave were right. See [PR-027-PHOTO-ID-RESULTS.md](PR-027-PHOTO-ID-RESULTS.md). It supersedes the earlier candidates described above and remains research-only.
 
+## Version 0.3.0, 2026-12-27
+
+Photo ID now names 12,816 species and the offline catalog holds 77,221. In its one-time final test 98.5% of the names given to wild plants and 94.4% of those given to garden plants were right, and 1,696 of 1,703 seriously dangerous plants got a warning. See [PHOTO-ID-0.3.0-RESULTS.md](PHOTO-ID-0.3.0-RESULTS.md). It supersedes the result above. It is for Google Play testing and is not marked as approved.
+
 ## Monetization boundary
 
 - Owner decision, 2026-12-25: a paid app at $1.99 with everything included. No ads, no premium mode and no in-app purchases.

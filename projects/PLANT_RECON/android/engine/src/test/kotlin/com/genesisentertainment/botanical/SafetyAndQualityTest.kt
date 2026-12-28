@@ -90,6 +90,8 @@ class SafetyAndQualityTest {
         val g = n.first { it.kind == NoticeKind.GROUP_HAZARD }
         assertEquals(NoticeLevel.CRITICAL, g.level)
         assertTrue(g.message.contains("Amanita"))
+        assertTrue(n.none { it.message.startsWith("No safety information") })
+        assertTrue(n.indexOf(g) < n.indexOfFirst { it.kind == NoticeKind.NO_SAFETY_DATA })
     }
 
     @Test fun alternativeWithoutRecordStillFlaggedThroughGenus() {

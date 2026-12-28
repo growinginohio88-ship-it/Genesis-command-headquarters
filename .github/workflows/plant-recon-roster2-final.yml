@@ -1,0 +1,123 @@
+name: Plant Recon second photo roster, sealed check and plant photos
+# HEAD is the candidate chosen on half A of the validation observers. Its settings are chosen again on half A with the final
+# rules (tune) and frozen; then the sealed photos are opened, once.
+on:
+  push:
+    branches: [claude/project-thread-ktgvpf]
+    paths: ['projects/PLANT_RECON/training/runs/final.txt']  # starts only when its inputs are ready and this note is added
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-roster2-final
+  cancel-in-progress: true
+env:
+  T: projects/PLANT_RECON/training
+  R: projects/PLANT_RECON/data/safety/na_hazards.json
+  ROSTER_RUN: '52054102762'
+  GARDEN_RUN: '52056358868'
+  FIRST_RUN: '51734059036'
+  TRAIN_RUN: '52078942328'
+  HEAD: 'half'
+jobs:
+  embed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON/training}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install --quiet numpy pillow && pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-roster3, path: roster3, run-id: '${{ env.GARDEN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - run: python -u $T/embed_336.py --images roster3/sealed/images.csv --shard ${{ matrix.shard }} --shards 8 --out e336
+      - uses: actions/upload-artifact@v4
+        with: {name: 'plant-recon-sealed3-e336-${{ matrix.shard }}', path: e336, retention-days: 90, if-no-files-found: error}
+  tune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install --quiet numpy && pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python $T/test_train_roster2.py > log.txt 2>&1 || { tail -c 4000 log.txt; exit 1; }
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-training-manifest', path: manifest, run-id: '50721460481', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-pr027-focus-manifest', path: focus, run-id: '${{ env.FIRST_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plant-recon-pr027-e336-*', path: emb1, run-id: '${{ env.FIRST_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-roster2', path: roster2, run-id: '${{ env.ROSTER_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plant-recon-roster2-e336-*', path: emb2, run-id: '${{ env.ROSTER_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-roster3', path: roster3, run-id: '${{ env.GARDEN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plant-recon-roster3-e336-*', path: emb3, run-id: '${{ env.GARDEN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-roster2-head-${{ env.HEAD }}', path: candidate, run-id: '${{ env.TRAIN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - run: |
+          python -u $T/train_roster2.py tune --roster roster3 --more roster2 --registry $R --genera candidate/genera.csv --candidate candidate \
+            --manifest "$(dirname "$(find manifest -name images.csv | head -1)")" --focus focus --embeddings emb1 emb2 emb3 --out tuned
+          cp candidate/genera.csv tuned/
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-photo-id, path: tuned, retention-days: 90, if-no-files-found: error}
+  final:
+    needs: [embed, tune]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install --quiet numpy && pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-roster3, path: roster3, run-id: '${{ env.GARDEN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-photo-id, path: candidate}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plant-recon-sealed3-e336-*', path: emb}
+      - run: python -u $T/train_roster2.py final --roster roster3 --registry $R --genera candidate/genera.csv --candidate candidate --embeddings emb --out out
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-roster2-final, path: out, retention-days: 90, if-no-files-found: error}
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install --quiet numpy pillow && pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-training-manifest, path: manifest, run-id: 50721460481, github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-pr027-focus-manifest, path: focus, run-id: '${{ env.FIRST_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plant-recon-pr027-e336-*', path: emb1, run-id: '${{ env.FIRST_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-roster2, path: roster2, run-id: '${{ env.ROSTER_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plant-recon-roster2-e336-*', path: emb2, run-id: '${{ env.ROSTER_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-roster3, path: roster3, run-id: '${{ env.GARDEN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plant-recon-roster3-e336-*', path: emb3, run-id: '${{ env.GARDEN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-recon-roster2-head-${{ env.HEAD }}', path: candidate, run-id: '${{ env.TRAIN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - run: |
+          M="$(dirname "$(find manifest -name images.csv | head -1)")"; mkdir out
+          python $T/photo_rights.py --manifest "$M" --focus focus --roster2 roster2 --roster3 roster3 --credits projects/PLANT_RECON/android/app/src/main/assets/legal/PHOTO_CONTRIBUTORS.txt | tee out/photo_rights.json
+          python -u $T/pick_photos.py --manifest "$M" --focus focus --roster2 roster2 --roster3 roster3 --embeddings emb1 emb2 emb3 --candidate candidate --registry $R \
+            --keep projects/PLANT_RECON/data/plant_photos.csv --out out/plant_photos.csv
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-roster2-photos, path: out, retention-days: 90, if-no-files-found: error}

@@ -3,14 +3,15 @@
 
 Only training photos are read (never validation, sealed or reserved ones), and only CC0 or CC BY photos from the iNaturalist
 Licensed Observation Images dataset, each with its photographer.  Photos are ranked by how clearly the finished model reads
-them as their own species and how typical they look; the sharpest of the best few wins.
+them as their own species and how typical they look; the sharpest of the best few wins.  Species that already have a photo in
+--keep (checked by eye) keep it.
 
-    pick_photos.py --manifest DIR --focus DIR --embeddings DIR --candidate DIR --registry na_hazards.json --out plant_photos.csv
+    pick_photos.py --manifest DIR --focus DIR --roster2 DIR --roster3 DIR --embeddings DIR... --candidate DIR --registry na_hazards.json \
+                   --keep plant_photos.csv --out plant_photos.csv
 """
 import argparse
 import concurrent.futures as cf
 import csv
-import glob
 import io
 import os
 import time
@@ -21,9 +22,9 @@ import torch
 from PIL import Image, ImageFilter
 
 import embed_shard as es
-import everyday_336 as e3
 import everyday_answer as ea
 import photo_rights
+from train_roster2 import Photos, Roster
 
 FEW = 8
 # Dangerous species whose automatic pick showed too little of the plant; chosen by eye from the same ranked training photos.
@@ -39,6 +40,54 @@ HAND = {
     "Conium maculatum": "186109786",
     "Lepiota subincarnata": "104850656",
     "Toxicoscordion paniculatum": "509895700",
+    "Amanita jacksonii": "325245627",
+    "Amanita basii": "111240531",
+    "Amanita amerivirosa": "56014240",
+    "Amanita brunneolocularis": "554452086",
+    "Amanita calyptratoides": "113418881",
+    "Amanita cokeri": "223379195",
+    "Amanita elongata": "387064722",
+    "Amanita levistriata": "305300252",
+    "Amanita crocea": "443885773",
+    "Amanita multisquamosa": "48721762",
+    "Amanita suballiacea": "420987106",
+    "Amanita polypyramis": "423218094",
+    "Amanita roseotincta": "11449792",
+    "Amanita vernicoccora": "274818155",
+    "Amanita submaculata": "670942936",
+    "Amanita rhopalopus": "88980571",
+    "Aristolochia coryi": "481656292",
+    "Aristolochia erecta": "9993971",
+    "Aristolochia watsonii": "550892024",
+    "Aristolochia reticulata": "205146934",
+    "Cicuta virosa": "208945287",
+    "Conocybe deliquescens": "130095790",
+    "Conocybe tenera": "141441729",
+    "Cortinarius distans": "547420237",
+    "Cortinarius glutinosoarmillatus": "6105608",
+    "Cortinarius perviolaceus": "154269510",
+    "Cortinarius pholideus": "735664166",
+    "Cortinarius torvus": "161323329",
+    "Datura quercifolia": "231333807",
+    "Datura ferox": "112499133",
+    "Delphinium parishii": "636236428",
+    "Delphinium brachycentrum": "709599527",
+    "Erythrina herbacea": "357282451",
+    "Inocybe lincoffii": "398906470",
+    "Inocybe subfulva": "205852788",
+    "Inocybe tahquamenonensis": "81305953",
+    "Inocybe insinuata": "344222569",
+    "Galerina patagonica": "566116471",
+    "Galerina vittiformis": "579425262",
+    "Galerina hypnorum": "48132484",
+    "Jatropha cardiophylla": "542794851",
+    "Jatropha cathartica": "76017491",
+    "Veratrum insolitum": "146737603",
+    "Zamia pumila": "534124372",
+    "Actaea podocarpa": "22915419",
+    "Rhododendron noriakianum": "130921573",
+    "Rhododendron pseudochrysanthum": "117575745",
+    "Inocybe hystrix": "330668684",
 }
 
 
@@ -68,30 +117,23 @@ def clarity(im):
 
 def main():
     ap = argparse.ArgumentParser()
-    for k in ("manifest", "focus", "embeddings", "candidate", "registry", "out"):
+    for k in ("manifest", "focus", "roster2", "roster3", "candidate", "registry", "keep", "out"):
         ap.add_argument("--" + k, required=True)
-    a = ap.parse_args()
-    photo_rights.collect({"base": a.manifest, "focus": a.focus})                       # stops here if any photo lacks rights or credit
-    credit = {r["photo_id"]: r for d, n in ((a.manifest, "attribution.csv"), (a.focus, "focus_attribution.csv")) for r in ea.read_csv(os.path.join(d, n))}
-    roster = e3.Roster(a.manifest, a.registry)
-    tables = [("base", [r for r in ea.read_csv(os.path.join(a.manifest, "images.csv")) if r["split"] == "train" and r["role"] == "target"]),
-              ("focus", [r for r in ea.read_csv(os.path.join(a.focus, "focus_images.csv")) if r["split"] == "train"])]
-    seen, rows = set(), []
-    for _, t in tables:
-        for r in t:
-            if r["photo_id"] not in seen and r["label"] in roster.index:
-                seen.add(r["photo_id"]); rows.append(r)
-    ids, emb = [], []
-    for p in sorted(glob.glob(os.path.join(a.embeddings, "**", "e336_*.npz"), recursive=True)):
-        z = np.load(p); keep = np.isin(z["photo_id"], np.fromiter(map(int, seen), np.int64)); ids.append(z["photo_id"][keep]); emb.append(z["emb"][keep])
-    ids, emb = np.concatenate(ids), np.concatenate(emb); where = {int(p): i for i, p in enumerate(ids)}; rows = [r for r in rows if int(r["photo_id"]) in where]
-    x = emb[[where[int(r["photo_id"])] for r in rows]]; y = np.array([roster.index[r["label"]] for r in rows]); print(len(rows), "photos", flush=True)
-    head = torch.load(os.path.join(a.candidate, "head.pt"), map_location="cpu", weights_only=True)
-    st = head["state"]; net = ea.Residual(768, roster.n + 2, st["a.weight"].shape[0], st["b.weight"].shape[0]); net.load_state_dict({k: torch.as_tensor(v).float() for k, v in st.items()}); net.eval()
-    mean, std = torch.as_tensor(head["mean"]).float(), torch.as_tensor(head["std"]).float(); sure = np.empty(len(rows), np.float32)
-    with torch.inference_mode():
-        for b in range(0, len(rows), 8192):
-            P = torch.log_softmax(net((torch.from_numpy(x[b:b + 8192].astype(np.float32)) - mean) / std), 1); sure[b:b + 8192] = P[torch.arange(len(P)), torch.from_numpy(y[b:b + 8192])].numpy()
+    ap.add_argument("--embeddings", nargs="+", required=True)
+    a = ap.parse_args(); folders = {"base": a.manifest, "focus": a.focus, "roster2": a.roster2, "roster3": a.roster3}
+    photo_rights.collect(folders)                                                      # stops here if any photo lacks rights or credit
+    roster = Roster(a.roster3, a.registry); kept = {r["species"]: r for r in ea.read_csv(a.keep)}; kept = {k: r for k, r in kept.items() if k not in HAND or r["photo_id"] == HAND[k]}
+    new = {c["taxon_id"] for c in roster.classes if c["name"] not in kept}; seen, table = set(), []
+    for source, folder in folders.items():
+        for r in ea.read_csv(os.path.join(folder, photo_rights.SOURCES[source][0])):
+            if r["split"] == "train" and r["label"] in new and r.get("role") not in ("garden_genus", "nonplant") and r["photo_id"] not in seen:
+                seen.add(r["photo_id"]); table.append(({**r, "taxon_id": r["label"]}, "target"))
+    credit = {r["photo_id"]: r for source, folder in folders.items() for r in ea.read_csv(os.path.join(folder, photo_rights.SOURCES[source][1])) if r["photo_id"] in seen}
+    p = Photos(roster, table, a.embeddings); by_id = {r["photo_id"]: r for r, _ in table}; rows = [by_id[i] for i in p.photo]; x, y = p.x, p.y
+    head = torch.load(os.path.join(a.candidate, "head.pt"), map_location="cpu", weights_only=True); net = ea.Residual(768, roster.n + 2, head["hidden"], head["rank"]); net.load_state_dict(head["state"]); net.eval()
+    sure = np.empty(len(rows), np.float32)
+    for b in range(0, len(rows), 8192):
+        P = torch.log_softmax(ea.logits(net, head["mean"], head["std"], x[b:b + 8192]), 1); sure[b:b + 8192] = P[torch.arange(len(P)), torch.from_numpy(y[b:b + 8192])].numpy()
     order = np.argsort(y, kind="stable"); cut = np.searchsorted(y[order], np.arange(roster.n + 1)); few = {}
     for k in range(roster.n):
         i = order[cut[k]:cut[k + 1]]
@@ -104,7 +146,7 @@ def main():
         def judge(t):
             im = fetch(rows[t[1]]["photo_id"], rows[t[1]]["ext"]); return clarity(im) if im else 0.0
         sharp = dict(zip(todo, pool.map(judge, todo)))
-    out = []
+    out = [{**r, "danger": int(roster.high[i])} for i, c in enumerate(roster.classes) if (r := kept.get(c["name"]))]
     for k, js in few.items():
         hand = HAND.get(roster.classes[k]["name"]); j = next((i for i in order[cut[k]:cut[k + 1]] if rows[i]["photo_id"] == hand), None) if hand else max(js, key=lambda j: sharp[k, j])
         if j is None:

@@ -5,7 +5,13 @@ import com.genesisentertainment.botanical.safety.NoticeLevel
 import com.genesisentertainment.botanical.safety.SafetyNotice
 import com.genesisentertainment.botanical.taxonomy.TaxonId
 
-enum class HazardPhotoAction { NORMAL, ASK_SECOND, ASK_THIRD, WARN_STOP, STRONG_HAZARD_MATCH }
+enum class HazardPhotoAction {
+    NORMAL, ASK_SECOND, ASK_THIRD, WARN_STOP,
+    /** The answer is itself a dangerous plant or group, so its name is the warning. */
+    NAMED_HAZARD,
+    /** The same, from a released model and an expert-reviewed record. */
+    STRONG_HAZARD_MATCH,
+}
 
 /** Session-local warning memory. An additional photo can never establish safety. */
 data class HazardPhotoReview(
@@ -16,37 +22,42 @@ data class HazardPhotoReview(
 
     fun update(report: ScanReport, distinctUsablePhotos: Int, reviewedDirectHazard: (TaxonId) -> Boolean): Pair<HazardPhotoReview, ScanReport> {
         val current = report.guardNotices.orEmpty()
-        val hazardKinds = setOf(NoticeKind.DOCUMENTED_HAZARD, NoticeKind.GROUP_HAZARD,
-            NoticeKind.DANGEROUS_LOOKALIKE, NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE, NoticeKind.WILD_MUSHROOM)
-        val signals = current.filter { it.kind in hazardKinds }
-        if (!active && signals.isEmpty() && !report.guardHazardSignal) return this to report
+        val named = when (val o = report.outcome) {
+            is RecognitionOutcome.Identified -> o.primary.takeIf { o.strength == MatchStrength.CLOSE_MATCH }
+            is RecognitionOutcome.GroupLevel -> o.contributors.firstOrNull()
+            else -> null
+        }
+        // Milder hazards, lookalike notes and the general mushroom warning are shown beside the name; only a
+        // seriously dangerous candidate starts this review.
+        val serious = current.filter { it.level == NoticeLevel.CRITICAL && it.kind in SERIOUS }
+        val namesTheHazard = named != null && serious.any { it.kind != NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE }
+        // Recon Guard has already kept back any harmless name the danger check does not allow.
+        val possible = if (named != null) namesTheHazard else serious.isNotEmpty() || report.guardHazardSignal
+        if (!active && !possible) return this to report
         val alert = SafetyNotice(NoticeLevel.WARNING, NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE,
             "A possible hazard was detected during this scan. Avoid touching or eating this specimen.")
-        val retained = (notices + signals + alert).distinct()
-        val identified = report.outcome as? RecognitionOutcome.Identified
-        // No raw score shortcuts, no research/synthetic early confirmation, no group-only claims.
-        // The named species is itself documented as dangerous and nothing else dangerous competes with it.
-        val namesTheHazard = report.model?.let { !it.researchOnly && !it.synthetic } == true &&
-            distinctUsablePhotos >= 1 && identified != null &&
-            identified.strength == MatchStrength.CLOSE_MATCH &&
-            current.any { it.kind == NoticeKind.DOCUMENTED_HAZARD && it.relatedTaxon == identified.primary.taxonId } &&
-            retained.none { it.relatedTaxon != null && it.relatedTaxon != identified.primary.taxonId &&
-                it.kind in hazardKinds }
-        val strong = namesTheHazard && identified != null && reviewedDirectHazard(identified.primary.taxonId)
+        val retained = (notices + serious + alert).distinct()
+        val strong = namesTheHazard && report.model?.let { !it.researchOnly && !it.synthetic } == true &&
+            report.outcome is RecognitionOutcome.Identified && reviewedDirectHazard(report.outcome.primary.taxonId)
         val next = when {
             strong -> HazardPhotoAction.STRONG_HAZARD_MATCH
+            namesTheHazard -> HazardPhotoAction.NAMED_HAZARD
             distinctUsablePhotos >= 3 -> HazardPhotoAction.WARN_STOP
             distinctUsablePhotos >= 2 -> HazardPhotoAction.ASK_THIRD
             else -> HazardPhotoAction.ASK_SECOND
         }
         // Prevent a conflicting follow-up from presenting or saving an apparently harmless match.
         // "This looks like poison ivy" is itself the warning, so that name stays.
-        val outcome = if (!namesTheHazard && identified != null)
-            RecognitionOutcome.Inconclusive(listOf(identified.primary) + identified.alternatives)
-        else if (!strong && report.outcome is RecognitionOutcome.GroupLevel)
-            RecognitionOutcome.Inconclusive(report.outcome.contributors)
-        else report.outcome
+        val outcome = when (val o = report.outcome) {
+            is RecognitionOutcome.Identified -> if (namesTheHazard) o else RecognitionOutcome.Inconclusive(listOf(o.primary) + o.alternatives)
+            is RecognitionOutcome.GroupLevel -> if (namesTheHazard) o else RecognitionOutcome.Inconclusive(o.contributors)
+            else -> o
+        }
         return HazardPhotoReview(next, retained) to report.copy(outcome = outcome,
             guardNotices = (current + retained).distinct().sortedBy { it.level.ordinal })
+    }
+
+    private companion object {
+        val SERIOUS = setOf(NoticeKind.DOCUMENTED_HAZARD, NoticeKind.GROUP_HAZARD, NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE)
     }
 }
