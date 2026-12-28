@@ -1,0 +1,22 @@
+look,people,era,have men,have women,new men,new women
+A,"East Asian (Chinese, Japanese, Korean, Vietnamese, Mongol)",bronze,8,0,6,6
+A,"East Asian (Chinese, Japanese, Korean, Vietnamese, Mongol)",iron,5,0,9,6
+A,"East Asian (Chinese, Japanese, Korean, Vietnamese, Mongol)",medieval,5,1,9,5
+A,"East Asian (Chinese, Japanese, Korean, Vietnamese, Mongol)",renaissance,6,1,8,5
+A,"East Asian (Chinese, Japanese, Korean, Vietnamese, Mongol)",industrial,8,0,6,6
+A,"East Asian (Chinese, Japanese, Korean, Vietnamese, Mongol)",modern,10,1,4,5
+A,"East Asian (Chinese, Japanese, Korean, Vietnamese, Mongol)",future,5,1,9,5
+S,South Asian,bronze,3,4,5,0
+S,South Asian,iron,3,1,5,3
+S,South Asian,medieval,8,2,0,2
+S,South Asian,renaissance,3,1,5,3
+S,South Asian,industrial,6,1,2,3
+S,South Asian,modern,4,0,4,4
+S,South Asian,future,2,0,6,4
+K,African,iron,9,0,5,4
+K,African,medieval,7,1,7,3
+B,"Southeast Asian, Pacific and Indigenous American",iron,6,3,4,1
+B,"Southeast Asian, Pacific and Indigenous American",medieval,11,3,0,1
+B,"Southeast Asian, Pacific and Indigenous American",renaissance,4,2,6,2
+B,"Southeast Asian, Pacific and Indigenous American",industrial,9,3,1,1
+M,Middle Eastern and Mediterranean,industrial,36,2,0,4

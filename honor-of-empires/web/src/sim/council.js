@@ -133,7 +133,7 @@ export function promoteVeteranFromArmy(state, civId, armyId, addNews) {
   const gp = {
     id,
     civId,
-    name, cultureId, portraitEra:civ.eraId, portraitName:name, portraitPresentation:identity.portraitPresentation,
+    name, cultureId, portraitEra:civ.eraId, portraitName:name, portraitPresentation:identity.portraitPresentation, ...(identity.folk?{folk:identity.folk}:{}),
     trait: rk >= 5 ? 'conqueror' : 'tactician',
     role: army.generalId ? 'none' : 'general',
     assignment: army.generalId ? null : army.id,

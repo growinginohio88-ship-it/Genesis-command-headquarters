@@ -60,7 +60,7 @@ test('legacy regional map-sprite files remain intact while normal cities use the
 
 test('every historical and chain event resolves to a valid local still', () => {
   // The event trees and the canals came with ART-WO-031 (see tests/art_wo_031.test.mjs).
-  const ids = Object.keys(EVENT_BY_ID).filter(id => !EVENT_BY_ID[id].tree && !EVENT_BY_ID[id].canal);
+  const ids = Object.keys(EVENT_BY_ID).filter(id => !EVENT_BY_ID[id].tree && !EVENT_BY_ID[id].canal && !EVENT_BY_ID[id].friction);
   assert.equal(ids.length, 55);
   assert.equal(ids.filter(id => id.startsWith('chain_')).length, 11);
   assert.equal(new Set(ids).size, ids.length);

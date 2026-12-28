@@ -23,7 +23,7 @@ test('all ten future scenes have unique offline artwork and optional finite anim
  assert.deepEqual([...FUTURE_OPERATION_IDS].sort(),GALACTIC_OPS.map(o=>o.id).sort());
  assert.equal(futureSceneSvg('unknown',true),'');
 });
-test('future theatre selection is era and event gated',()=>{
+test('future theater selection is era and event gated',()=>{
  assert.equal(futureBattleKind({eraId:'future'}),'land');
  for(const domain of ['orbital','air','naval'])assert.equal(futureBattleKind({eraId:'future',[domain]:true}),domain);
  assert.equal(futureBattleKind({eraId:'modern'}),null);

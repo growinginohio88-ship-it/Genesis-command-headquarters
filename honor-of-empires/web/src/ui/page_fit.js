@@ -48,7 +48,7 @@ export class PageFit {
     const ui = this.ui, panel = ui.panel, tab = ui.tab?.[panel], sheet = ui.$('sheet');
     if (!panel || !this.body.clientHeight) return;
     const popup = POPUP_PANELS.has(panel); sheet.classList.toggle('page', !popup); const whole = scrollsWhole(panel, tab); sheet.classList.toggle('fills', fillsWindow(panel, tab)); sheet.classList.toggle('scrolls', whole); sheet.classList.toggle('tabs-top', panel === 'research');
-    const key = [pageKey(panel, tab), panel === 'diplomacy' ? ui.selCiv || '' : '', panel === 'cityview' ? this.body.querySelector('[data-city-help-page]')?.dataset.cityHelpPage || '' : '', ui.pickLeader ? 'pick' : ''].join('|');
+    const key = [pageKey(panel, tab), panel === 'diplomacy' ? ui.selCiv || '' : '', panel === 'cityview' ? ui.$('sheet-title').textContent + (sheet.querySelector('[data-city-help-page]')?.dataset.cityHelpPage || '') : '', ui.pickLeader ? 'pick' : ''].join('|');
     if (key !== this.key) { this.key = key; this.part = null; this.leaf = 0; this.body.scrollTop = 0; }
     try {
       if (popup || whole || fillsWindow(panel, tab)) { this.groups = []; this.bar(); this.count(1); return; }
@@ -102,7 +102,7 @@ export class PageFit {
       if (prev && !named && groups.length === 1 && prev.titles.length === 1 && prev.titles[0] === 'SUMMARY' && prev.leaves === 1) { prev.el.remove(); groups.pop(); p.blocks = [...prev.blocks, ...p.blocks]; }
       const g = make(p.blocks); groups.push(Object.assign(g, { titles: [p.title], blocks: p.blocks, leaves: this.leaves(g.flow) })); g.el.style.display = 'none';
     }
-    for (const g of groups) { g.el.style.display = ''; g.el.hidden = true; const names = g.titles.filter(t => t && (t !== 'SUMMARY' || g.titles.length === 1)); g.title = names.slice(0, 2).join(' · ') + (names.length > 2 ? ' +' : ''); g.full = names.join(' · '); }
+    for (const g of groups) { g.el.style.display = ''; g.el.hidden = true; const names = g.titles.filter(t => t && (t !== 'SUMMARY' || g.titles.length === 1)); g.title = names.slice(0, 2).join(' · ').length > 24 ? names[0] + (names.length > 1 ? ' +' : '') : names.slice(0, 2).join(' · ') + (names.length > 2 ? ' +' : ''); g.full = names.join(' · '); }
     // a heading that only repeats the pressed button above it is not shown twice
     if (groups.length > 1) for (const g of groups) { const first = g.flow.querySelector(HEAD); if (first && !first.querySelector('button') && g.titles.length === 1 && partName(headText(first)).toUpperCase() === g.title.toUpperCase() && !/\d/.test(headText(first))) first.classList.add('echo'); }
     this.groups = groups; this.bar();

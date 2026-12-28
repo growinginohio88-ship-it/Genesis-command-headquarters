@@ -49,14 +49,14 @@ export const COURTS = {
   board: { title: 'The Board Votes', call: 'Eleven screens, one agenda item. The markets open in nine minutes.', pick: 'Who gets the chair?', how: 'What does the first memo say?', seat: 'Chief Executive',
     ways: s => [{ id: 'dividend', icon: 'coins', label: 'Pay the dividend', text: 'Shareholders stand and applaud.', gold: 90, meter: -4 }, { id: 'labs', icon: 'lens', label: 'Fund the laboratories', text: 'Five years of losses, then the future.', gold: -90, meter: 6, mod: { turns: 10, effects: { researchPct: 14 } } }, { id: 'staff', icon: 'people', label: 'Shares for the workers', text: 'Turnover falls. So do the slogans on the gate.', gold: -50, meter: 12, mod: { turns: 6, effects: { stability: 7 } } }] },
   concord: { title: 'The Concord of Worlds', call: 'Every sector is on the line. The light-delay makes the silence longer.', pick: 'Who speaks for all of us?', how: 'What is the first act of the new mandate?', seat: 'Arch-Chancellor',
-    ways: s => [{ id: 'sectors', icon: 'globe', label: 'A charter for the sectors', text: 'The far settlements sign first.', influence: -10, meter: 14, mod: { turns: 8, effects: { stability: 5, tradePct: 10 } } }, { id: 'fleet', icon: 'missile', label: 'One fleet, one command', text: 'Every hull changes its colours.', gold: -90, meter: 4, mod: { turns: 8, effects: { attackPct: 12 } } }, { id: 'survey', icon: 'patrol', label: 'Look further out', text: 'The deep surveys are launched.', gold: -60, mod: { turns: 10, effects: { researchPct: 15 } } }] },
+    ways: s => [{ id: 'sectors', icon: 'globe', label: 'A charter for the sectors', text: 'The far settlements sign first.', influence: -10, meter: 14, mod: { turns: 8, effects: { stability: 5, tradePct: 10 } } }, { id: 'fleet', icon: 'missile', label: 'One fleet, one command', text: 'Every hull changes its colors.', gold: -90, meter: 4, mod: { turns: 8, effects: { attackPct: 12 } } }, { id: 'survey', icon: 'patrol', label: 'Look further out', text: 'The deep surveys are launched.', gold: -60, mod: { turns: 10, effects: { researchPct: 15 } } }] },
   accord: { title: 'The Accord of Minds', call: 'Forty million minds and one network settle on a single voice. It takes eleven seconds.', pick: 'Whose judgement will the network trust?', how: 'What will the network weigh most?', seat: 'Custodian',
     ways: s => [{ id: 'reason', icon: 'lens', label: 'Discovery', text: 'Every idle cycle goes to the laboratories.', meter: 2, mod: { turns: 10, effects: { researchPct: 18 } } }, { id: 'care', icon: 'people', label: 'Human comfort', text: 'Nobody waits. Nobody is alone.', meter: 12, mod: { turns: 8, effects: { stability: 8 } } }, { id: 'yield', icon: 'gear', label: 'Efficiency', text: 'Eleven thousand small things stop being wasted.', meter: -4, mod: { turns: 8, effects: { goldPct: 14, buildSpeed: 10 } } }] },
 };
 const PROMISES = [
   { id: 'taxes', icon: 'purse', label: 'Lower taxes', text: 'They will hold you to it.', odds: 13, party: 'merchants', term: { goldPct: -6 }, meter: 8 },
   { id: 'schools', icon: 'lens', label: 'Schools and work', text: 'A slate for every child.', odds: 8, party: 'reformers', gold: -40, term: { researchPct: 8 }, meter: 4 },
-  { id: 'arms', icon: 'hold', label: 'A strong defence', text: 'Best when the enemy is near.', odds: 5, war: 14, party: 'hawks', term: { manpowerPct: 10, stability: -2 } },
+  { id: 'arms', icon: 'hold', label: 'A strong defense', text: 'Best when the enemy is near.', odds: 5, war: 14, party: 'hawks', term: { manpowerPct: 10, stability: -2 } },
 ];
 const CAMPAIGNS = [
   { id: 'tour', icon: 'speech', label: 'Speak in every town', text: 'Hoarse by the end, but heard.', odds: 14, gold: -50 },
@@ -129,6 +129,11 @@ export function openCourt(s, civId, why, more = {}) {
   const kind = more.kind || courtKind(civ);
   g.court = { kind, why, stage: 'person', since: s.turn, people: people(s, civId, kind), old: more.old ?? (why === 'death' ? g.ruler?.name : null), ...(more.extra || {}) };
   return g.court;
+}
+/** An established nation of a dated start has its head of state when the campaign opens; nobody is asked to fill an empty throne. */
+export function seatFirst(s, civId) {
+  const c = openCourt(s, civId, 'founding'); if (!c) return; const g = s.governance[civId], p = c.people[0]; delete g.court;
+  seatRuler(s, civId, p); if (p.party) g.partyId = p.party; g.electionDue = false; g.nextElectionTurn = s.turn + 8;
 }
 /** How the old order would take a change: 'calm', 'unrest' or 'rising'. The screens show this before the player decides. */
 export function moodOfChange(s, civId, from, to, before = false) {
@@ -238,7 +243,7 @@ export function resolveCourt(s, civId, id, say = null) {
   return { ok: true, summary: line, done: true };
 }
 /** Facts about a choice as short signed lines: { text, good }. */
-const EFFECT_NAMES = { stability: 'stability', attackPct: '% attack', defensePct: '% defence', manpowerPct: '% manpower', buildSpeed: '% build speed', researchPct: '% research', goldPct: '% gold', tradePct: '% trade', influence: ' influence', foodPct: '% food' };
+const EFFECT_NAMES = { stability: 'stability', attackPct: '% attack', defensePct: '% defense', manpowerPct: '% manpower', buildSpeed: '% build speed', researchPct: '% research', goldPct: '% gold', tradePct: '% trade', influence: ' influence', foodPct: '% food' };
 export function choiceFacts(w, meter) {
   const sign = n => (n > 0 ? '+' : '−') + Math.abs(n), out = [];
   if (w.odds) out.push({ text: `${sign(w.odds)} support`, good: w.odds > 0 }); if (w.chance) out.push({ text: `${w.chance}% chance`, good: true });

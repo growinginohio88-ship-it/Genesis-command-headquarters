@@ -7,7 +7,7 @@ import { ROLES, COUNTER, UPGRADES } from '../honor-of-empires/web/src/data/comba
 const ERA = ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial', 'modern', 'future'];
 const power = (u) => u.attack + u.defense;
 
-test('R10: every unit has a known combat role and is labelled with the era that unlocks it', () => {
+test('R10: every unit has a known combat role and is labeled with the era that unlocks it', () => {
   const roles = new Set([...Object.keys(ROLES), 'naval', 'air']);
   for (const [mine, against] of Object.entries(COUNTER)) {
     assert.ok(ROLES[mine], `COUNTER uses unknown role ${mine}`);

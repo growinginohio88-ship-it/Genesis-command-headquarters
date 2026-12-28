@@ -52,7 +52,7 @@ export const CAREER_TRACKS = {
     ancient: ['Spear-Captain', 'Warband Leader', 'Commander', 'War Chief', 'Lord of Hosts'],
     medieval: ['Sergeant-at-Arms', 'Captain', 'Commander', 'General', 'Marshal'],
     modern: ['Officer', 'Colonel', 'Commander', 'General', 'Field Marshal'],
-    future: ['Lieutenant', 'Commander', 'Theatre Captain', 'General', 'Supreme Commander'] } },
+    future: ['Lieutenant', 'Commander', 'Theater Captain', 'General', 'Supreme Commander'] } },
   naval: { name: 'Naval', ranks: {
     ancient: ['Helmsman', 'Ship Captain', 'Squadron Leader', 'Navarch', 'Lord of the Seas'],
     medieval: ['Mate', 'Captain', 'Commodore', 'Admiral', 'Grand Admiral'],

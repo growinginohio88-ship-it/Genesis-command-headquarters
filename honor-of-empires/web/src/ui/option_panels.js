@@ -34,7 +34,7 @@ export function spendingPanelHtml(state, civId, ctx = {}) {
   const civ = state.civilizations[civId]; if (!civ) return '';
   const gross = grossGold(state, civId), share = programmeShare(civ);
   const open = PROGRAMMES.filter(p => knows(state, civId, p.requires)), later = PROGRAMMES.filter(p => !open.includes(p));
-  let h = `<div class="sec">SPENDING PROGRAMMES</div><p class="note">${open.length
+  let h = `<div class="sec">SPENDING PROGRAMS</div><p class="note">${open.length
     ? `A yearly budget for each, paid from income. ${share ? `Now ${Math.round(share * 100)}% of income, ${n(gross * share)} gold a turn.` : 'None is funded.'}`
     : 'Yearly budgets that turn gold into order, health, friends and trained soldiers.'}${later.length ? ` ${open.length ? 'More open' : 'They open'} with ${esc(later.map(p => TECH_BY_ID[p.requires]?.name ?? p.requires).slice(0, 3).join(', '))}.` : ''}</p>`;
   for (const p of open) {
@@ -42,7 +42,7 @@ export function spendingPanelHtml(state, civId, ctx = {}) {
     const queued = (ctx.pending || []).findLast(o => o.civId === civId && o.type === 'set_programme' && o.programmeId === p.id);
     const words = FUNDING.map((f, i) => `${FUNDING_NAMES[i].toUpperCase()}${i ? ` · ${n(gross * f)}g` : ''}`);
     const control = (queued ? `<button class="act sm slide-undo" data-a="cancel" data-id="${esc(queued.orderId)}">UNDO</button>` : '') + `<input type="range" min="0" max="${FUNDING.length - 1}" step="1" value="${queued ? queued.level : level}" aria-label="${esc(title)} budget" data-programme="${p.id}" data-slide-text='${esc(JSON.stringify(words))}'>`;
-    h += `<div class="row slide-row"><div class="main"><b>${esc(title.toUpperCase())} · ${queued ? `${FUNDING_NAMES[level].toUpperCase()} → ` : ''}<output>${esc(words[queued ? queued.level : level])}</output></b><span>${esc(level ? p.line(p.levels[level]) : `Modest: ${p.line(p.levels[1])}`)}</span></div>${control}${optionHelp(title, p.name + '.', ...FUNDING_NAMES.slice(1).map((f, i) => `${f} (${Math.round(FUNDING[i + 1] * 100)}% of income): ${p.line(p.levels[i + 1])}`), 'If the treasury runs dry, all programmes close before any soldier goes unpaid.')}</div>`;
+    h += `<div class="row slide-row"><div class="main"><b>${esc(title.toUpperCase())} · ${queued ? `${FUNDING_NAMES[level].toUpperCase()} → ` : ''}<output>${esc(words[queued ? queued.level : level])}</output></b><span>${esc(level ? p.line(p.levels[level]) : `Modest: ${p.line(p.levels[1])}`)}</span></div>${control}${optionHelp(title, p.name + '.', ...FUNDING_NAMES.slice(1).map((f, i) => `${f} (${Math.round(FUNDING[i + 1] * 100)}% of income): ${p.line(p.levels[i + 1])}`), 'If the treasury runs dry, all programs close before any soldier goes unpaid.')}</div>`;
   }
   if (knows(state, civId, COMPANIES.requires)) {
     const offer = companyOffer(state, civId), o = { type: 'hire_company' };
@@ -80,7 +80,7 @@ export function spendingPageHtml(state, civId, ctx = {}) {
   if (works.length) h += `<div class="sec">GREAT PROJECTS</div>` + works.map(p => { const o = { type: 'decision', decisionId: p.id }; return `<div class="row"><div class="main"><b>${esc(p.name.toUpperCase())}${pill(o, ctx)}</b><span>${esc(p.text)}</span><span class="cost">${costWords(orderCost(state, { ...o, civId }))}</span>${whyNot(o, ctx)}</div>${button(o, 'BUILD', ctx)}</div>`; }).join('');
   if (knows(state, civId, LAND_SALE.requires)) {
     const sale = Object.values(state.territories).filter(t => t.owner && t.owner !== civId && canBuyLand(state, civId, t.id) === true).map(t => t.id).sort((a, b) => landPrice(state, civId, a) - landPrice(state, civId, b));
-    h += `<div class="sec">PROVINCES FOR SALE ${saleHelp()}</div>` + (sale.length ? sale.slice(0, 6).map(tid => saleRow(state, civId, tid, ctx, true)).join('') : '<p class="note">No neighbour would sell a province now.</p>');
+    h += `<div class="sec">PROVINCES FOR SALE ${saleHelp()}</div>` + (sale.length ? sale.slice(0, 6).map(tid => saleRow(state, civId, tid, ctx, true)).join('') : '<p class="note">No neighbor would sell a province now.</p>');
   }
   return `<p class="note">Treasury: <b>${n(gold)} gold</b>.</p>` + h;
 }

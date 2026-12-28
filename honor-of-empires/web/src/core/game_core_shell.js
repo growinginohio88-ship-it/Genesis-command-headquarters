@@ -57,6 +57,8 @@ export function validateCampaignState(state) {
 }
 
 export class GameCore {
+  #plan = null;
+  #pause = null;
   #committed;
   #pendingOrders = [];
   #nextSequence = 1;
@@ -141,6 +143,10 @@ export class GameCore {
     return result ?? { ok: true };
   }
 
+  /** Optional helpers of the screen: `plan(state)` returns the computer nations' orders worked out beforehand (or null),
+   *  and `pause(stage)` is awaited between the stages so that the page can draw. Neither may change the world. */
+  setTurnHelpers({ plan = null, pause = null } = {}) { this.#plan = plan; this.#pause = pause; }
+
   async advanceTurn() {
     if (this.#inFlight) {
       this.#diagnostics.push({ type: "single-flight-rejection", reason: "Turn advancement already in progress", timestamp: new Date().toISOString() });
@@ -153,7 +159,8 @@ export class GameCore {
     const queuedPlayerOrders = clone(this.#pendingOrders);
     try {
       await this.#run("revalidatePlayerOrders", working, queuedPlayerOrders, preResolutionSnapshot);
-      const aiOrders = this.#systems.planAI
+      const early = this.#plan ? await this.#plan(this.#committed) : null;
+      const aiOrders = Array.isArray(early) ? early : this.#systems.planAI
         ? await this.#systems.planAI(preResolutionSnapshot, { expectedTurn: this.#committed.turn })
         : [];
       const validatedAIOrders = [];
@@ -256,6 +263,7 @@ export class GameCore {
   async #run(name, working, ...args) {
     const system = this.#systems[name];
     if (!system) return;
+    if (this.#pause) await this.#pause(name);
     const result = await system(working, ...args);
     if (result !== undefined && result !== true) throw new Error(typeof result === "string" ? result : `${name} failed`);
   }

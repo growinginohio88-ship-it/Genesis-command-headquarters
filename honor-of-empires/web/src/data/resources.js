@@ -9,13 +9,13 @@
  *  - Nations without deposits import from trading partners at a fixed price in gold. */
 export const STRATEGIC = [
   { id: 'bronze', name: 'Bronze', icon: '🟤', era: 'bronze', reveal: 'bronze_working', extract: 'mine', odds: { mountains: 0.35, desert: 0.12, woodland: 0.1, jungle: 0.05, plains: 0.07, arctic: 0.05 }, text: 'Copper and tin, smelted together: spears, shields and chariots.' },
-  { id: 'iron', name: 'Iron', icon: '⛓', era: 'iron', reveal: 'iron_working', extract: 'mine', odds: { mountains: 0.45, woodland: 0.2, jungle: 0.1, arctic: 0.12, desert: 0.12, plains: 0.12 }, text: 'Swords, armour, siege engines and every army after.' },
+  { id: 'iron', name: 'Iron', icon: '⛓', era: 'iron', reveal: 'iron_working', extract: 'mine', odds: { mountains: 0.45, woodland: 0.2, jungle: 0.1, arctic: 0.12, desert: 0.12, plains: 0.12 }, text: 'Swords, armor, siege engines and every army after.' },
   { id: 'horses', name: 'Horses', icon: '🐎', era: 'medieval', reveal: 'feudalism', extract: 'stud_farm', odds: { plains: 0.24, desert: 0.12, woodland: 0.05, jungle: 0, mountains: 0.03, arctic: 0 }, text: 'Great warhorses bred for knights and, later, every cavalry regiment.' },
   { id: 'saltpetre', name: 'Saltpetre', icon: '❄', era: 'renaissance', reveal: 'gunpowder', extract: 'mine', odds: { desert: 0.32, mountains: 0.12, plains: 0.09, woodland: 0.05, jungle: 0.05, arctic: 0.02 }, text: 'The salt of gunpowder: muskets and cannon.' },
   { id: 'coal', name: 'Coal', icon: '⚫', era: 'industrial', reveal: 'steam_power', extract: 'mine', odds: { mountains: 0.3, woodland: 0.25, jungle: 0.1, plains: 0.09, arctic: 0.08, desert: 0.03 }, text: 'Fuel of the factories, the railways and the first steel navies.' },
   { id: 'oil', name: 'Oil', icon: '🛢', era: 'industrial', reveal: 'combustion', extract: 'refinery', odds: { desert: 0.35, arctic: 0.25, plains: 0.07, woodland: 0.05, jungle: 0.12, mountains: 0.03 }, text: 'Fuel for tanks, trucks, aircraft and modern fleets. Without it, machines stand still.' },
   { id: 'uranium', name: 'Uranium', icon: '☢', era: 'modern', reveal: 'nuclear_fission', extract: 'mine', odds: { mountains: 0.15, desert: 0.12, arctic: 0.1, woodland: 0.03, jungle: 0.03, plains: 0.02 }, text: 'Reactors and the bomb.' },
-  { id: 'helium3', name: 'Helium-3', icon: '✦', era: 'future', reveal: 'fusion_power', space: true, odds: {}, text: 'Fusion fuel, mined on the Moon and the outer moons — the space programme supplies it.' },
+  { id: 'helium3', name: 'Helium-3', icon: '✦', era: 'future', reveal: 'fusion_power', space: true, odds: {}, text: 'Fusion fuel, mined on the Moon and the outer moons — the space program supplies it.' },
 ];
 export const STRATEGIC_BY_ID = Object.fromEntries(STRATEGIC.map(r => [r.id, r]));
 export const STRATEGIC_IDS = STRATEGIC.map(r => r.id);

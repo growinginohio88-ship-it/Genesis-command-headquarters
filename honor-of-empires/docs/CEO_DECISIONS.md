@@ -4,6 +4,29 @@ A short record, so that nobody has to guess later. Newest first.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-27 | The resource bar shows one number for each store, green while it grows and red while it shrinks. The amounts per turn are in the ledger, one tap away. |
+| 2026-12-27 | The package limit is 150 MB, not 100 MB. The extra room goes into better art, music and more. |
+| 2026-12-27 | Battles show regiments in their formation, or military tiles, as the player likes. One choice of formation decides a battle and must be clear at a glance. New formations and drill come with technologies that already exist. |
+| 2026-12-27 | Wars of a start, 2026 included, begin through branched events. Neither side is fated to win, and either can be played. See `web/src/data/conflict_events.js`. |
+| 2026-12-27 | Every victory is absolute: no free rival may come close on that field. World Hegemony takes 5,000 influence, not 500. A victory offers an ending; the campaign may go on, and a player who plays on after a rival's win can still win. |
+| 2026-12-27 | The late ages are a race for supremacy: once the Future has begun, the Doomsday Clock is pushed harder every turn, so the campaign is decided one way or another. |
+| 2026-12-27 | Influence has no ceiling and counts abroad. Legacy counts what a nation did and built, not how many soldiers it keeps. |
+| 2026-12-27 | Leaders differ: most careful, some bold, a few who love war, win or lose. Lower difficulties are slower to see a chance; they do not cheat. |
+| 2026-12-27 | Raids and sacks take the enemy's own gold. The player gives it to the treasury, the soldiers or both. Missiles are very expensive. |
+| 2026-12-27 | Generals, rulers, governors and councillors earn names by their deeds, as in Rome: Total War, with plenty of them. Rank makes troops and commanders stronger. Commanders can fall. |
+| 2026-12-27 | Quarrels between nations with a choice, most often in the early ages. A new nation opens with one. |
+| 2026-12-27 | The phone comes first: rivals think while the player plays, a turn opens with three things that need him, and the turn ends with the thumb. |
+| 2026-12-27 | Peoples and portraits never mix unless a decision merged them. |
+| 2026-12-27 | Nothing is capped that does not need it. A peace deal is limited by the war score alone: what you gain you gain. |
+| 2026-12-27 | No campaign is won before the end of history. The paths open when a nation and most of the world are Modern (or the nation is in the Future). Before that only near-total conquest wins. |
+| 2026-12-27 | Every nation in every dated start opens roughly as it really was: people, economy, army, fleet, allies and rivals. |
+| 2026-12-27 | War must be easy to declare, and the major options easy to see and find. |
+| 2026-12-27 | The action buttons on the map for armies, fleets and cities all match, and are the same in every era. |
+| 2026-12-27 | The + button on the map opens a short management list in the manner of Hearts of Iron: what is idle, what is being done, one tap to each. |
+| 2026-12-27 | Text: gains are green and losses red; names and titles are bold and dark, descriptions smaller and quieter. |
+| 2026-12-27 | Buildings and wonders are shown by their picture alone, never by an emblem, in the same lines as recruitment. |
+| 2026-12-27 | Battles are named in the spirit of Rome: Total War, from the odds, the price and the damage done. Few are legendary, and the size a legend needs grows with the ages. |
+| 2026-12-27 | The opening of AD 2000 is removed. The Modern Age opens in 2026. Campaigns saved in 2000 can still be played. |
 | 2026-12-24 | The interface revamp is merged and becomes the Final Alpha. `main` is the one source from now on (this replaces the decision of 2026-12-23 to keep the Alpha master apart). |
 | 2026-12-24 | Rank badges: troops wear one to five silver chevrons, then one to five gold; commanders the same in stars. The old drawn plates are gone. |
 | 2026-12-24 | Every unit card ends in one health bar that carries the head count on the left and the rank on the right. |

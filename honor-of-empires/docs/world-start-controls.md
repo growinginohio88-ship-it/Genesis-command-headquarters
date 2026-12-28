@@ -1,7 +1,7 @@
 # World generation and dated scenarios
 
 ## Real borders (all eras after Ancient)
-The default for every later era, and the player begins directly inside the nation's own borders; no homeland is chosen. The world is the one of a single date: 1500 BC, 200 BC, 1200, 1600, 1871, 2000 and 2050. `data/historical_realms.js` lists the territories, capital, rank and overlord of each state, and `data/historical_governments.js` its form of government. A few roster nations belong to another century of the era; they appear only if the player chooses them. Map coverage and nation size are hidden, because the date decides both. Homelands and Random remain under Advanced options.
+The default for every later era, and the player begins directly inside the nation's own borders; no homeland is chosen. The world is the one of a single date: 1500 BC, 200 BC, 1200, 1600, 1871, 2026 and 2050. `data/historical_realms.js` lists the territories, capital, rank and overlord of each state, and `data/historical_governments.js` its form of government. A few roster nations belong to another century of the era; they appear only if the player chooses them. Map coverage and nation size are hidden, because the date decides both. Homelands and Random remain under Advanced options.
 
 Ancient keeps the sandbox controls below and the choice of a homeland.
 

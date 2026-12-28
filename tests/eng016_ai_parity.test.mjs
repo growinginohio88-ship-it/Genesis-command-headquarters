@@ -60,7 +60,7 @@ test('ENG-016 AI can emit legal covert operations and diplomatic gifts from one 
         .filter(owner => owner && owner !== civId && state.civilizations[owner]?.alive && !state.civilizations[owner]?.isTribe)))];
     ai = Object.values(state.civilizations).filter(c => c.alive && !c.isPlayer && !c.isTribe).find(c => neighboursFor(c.id).length > 0);
   }
-  assert.ok(ai, 'generated campaign needs an AI nation bordering a living diplomatic neighbour');
+  assert.ok(ai, 'generated campaign needs an AI nation bordering a living diplomatic neighbor');
   const neighbours = neighboursFor(ai.id);
   state.research[ai.id].known.push('statecraft');
   state.resources[ai.id].gold = 10000;
@@ -79,7 +79,7 @@ test('ENG-016 AI can emit legal covert operations and diplomatic gifts from one 
   const covert = orders.find(o => o.civId === ai.id && o.type === 'covert_op');
   const gift = orders.find(o => o.civId === ai.id && o.type === 'diplomacy' && o.action === 'gift_gold');
   assert.ok(covert, 'AI should submit a covert operation when Statecraft and funds are available');
-  assert.ok(gift, 'AI should use a legal gold gift to repair a neighbour relationship');
+  assert.ok(gift, 'AI should use a legal gold gift to repair a neighbor relationship');
   assert.equal(validateOrder(covert, state, orders.slice(0, orders.indexOf(covert))), true);
   assert.equal(validateOrder(gift, state, orders.slice(0, orders.indexOf(gift))), true);
 });

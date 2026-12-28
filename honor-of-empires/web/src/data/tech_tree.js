@@ -51,7 +51,7 @@ export const BONUS_TECHS = [
   T('war_bands', 'War Bands', 'ancient', 'military', ['tribal_warfare'], { manpowerPct: 10, defensePct: 5 }),
   // ── Bronze ──
   T('bronze_casting', 'Bronze Casting', 'bronze', 'military', ['bronze_working'], { attackPct: 5, defensePct: 5 }),
-  T('bronze_armour', 'Bronze Armour', 'bronze', 'military', ['bronze_casting'], { defensePct: 10 }),
+  T('bronze_armour', 'Bronze Armor', 'bronze', 'military', ['bronze_casting'], { defensePct: 10 }),
   T('scribes', 'Scribes', 'bronze', 'science', ['bronze_working', 'writing'], { research: 0.2, researchPct: 5 }),
   T('mathematics', 'Mathematics', 'bronze', 'science', ['scribes'], { researchPct: 10 }),
   T('caravans', 'Caravans', 'bronze', 'economy', ['the_wheel', 'currency'], { tradePct: 15 }, { unlocks: 'Caravanserai' }),
@@ -79,7 +79,7 @@ export const BONUS_TECHS = [
   T('naval_tactics', 'Naval Tactics', 'iron', 'naval', ['iron_working', 'sailing'], { navalPct: 15 }),
   // ── Medieval ──
   T('stirrups', 'Stirrups', 'medieval', 'military', ['feudalism'], { role_cav: 10, role_lightcav: 5 }),
-  T('plate_armour', 'Plate Armour', 'medieval', 'military', ['chivalry'], { defensePct: 10 }),
+  T('plate_armour', 'Plate Armor', 'medieval', 'military', ['chivalry'], { defensePct: 10 }),
   T('manorialism', 'Manorialism', 'medieval', 'culture', ['feudalism'], { leviesPct: 20, manpowerPct: 10 }),
   T('heraldry', 'Heraldry', 'medieval', 'culture', ['feudalism'], { influence: 0.3, stability: 2 }),
   T('canon_law', 'Canon Law', 'medieval', 'culture', ['theology'], { stability: 4, conversion: 3 }),
@@ -109,7 +109,7 @@ export const BONUS_TECHS = [
   // ── Industrial ──
   T('mass_production', 'Mass Production', 'industrial', 'industry', ['industrialization'], { buildSpeed: 25 }),
   T('steel', 'Steel', 'industrial', 'industry', ['industrialization'], { stonePct: 20, attackPct: 5 }),
-  T('fertiliser', 'Chemical Fertiliser', 'industrial', 'economy', ['industrialization'], { foodPct: 20 }),
+  T('fertiliser', 'Chemical Fertilizer', 'industrial', 'economy', ['industrialization'], { foodPct: 20 }),
   T('economics', 'Economics', 'industrial', 'economy', ['industrialization'], { goldPct: 15, tradePct: 10 }),
   T('refrigeration', 'Refrigeration', 'industrial', 'economy', ['combustion'], { foodPct: 10, growthPct: 5 }),
   T('chemistry', 'Chemistry', 'industrial', 'science', ['steam_power'], { researchPct: 10 }),
@@ -127,7 +127,7 @@ export const BONUS_TECHS = [
   T('internet', 'The Internet', 'modern', 'science', ['computers'], { researchPct: 20 }),
   T('television', 'Television', 'modern', 'culture', ['mass_media'], { influence: 0.6, stability: 2 }),
   T('welfare_state', 'Welfare State', 'modern', 'culture', ['international_law'], { stability: 5, growthPct: 5 }),
-  T('composite_armour', 'Composite Armour', 'modern', 'military', ['combined_arms'], { role_armor: 15 }),
+  T('composite_armour', 'Composite Armor', 'modern', 'military', ['combined_arms'], { role_armor: 15 }),
   T('precision_munitions', 'Precision Munitions', 'modern', 'military', ['guided_missiles'], { attackPct: 10, role_art: 10 }),
   T('modern_logistics', 'Modern Logistics', 'modern', 'military', ['combined_arms'], { upkeepPct: -10 }),
   T('stealth', 'Stealth Aircraft', 'modern', 'naval', ['jet_engines', 'computers'], { airPct: 20 }),
@@ -158,11 +158,11 @@ const FX = {
   buildSpeed: v => `${sg(v)}% build speed`, growthPct: v => `${sg(v)}% population growth`, stability: v => `${sg(v)} stability`,
   influence: v => `${sg(v)} influence/yr`, integration: v => `faster integration of new land`, manpowerPct: v => `${sg(v)}% manpower`,
   leviesPct: v => `${sg(v)}% feudal levies`, upkeepPct: v => `${sg(v)}% army upkeep`, attackPct: v => `${sg(v)}% attack`,
-  defensePct: v => `${sg(v)}% defence`, navalPct: v => `${sg(v)}% fleet strength`, airPct: v => `${sg(v)}% air strength`,
+  defensePct: v => `${sg(v)}% defense`, navalPct: v => `${sg(v)}% fleet strength`, airPct: v => `${sg(v)}% air strength`,
   siegePct: v => `${sg(v)}% siege strength`, coastalFoodPct: v => `${sg(v)}% food on the coast`, colonialPct: v => `${sg(v)}% colonial goods`,
   conversion: v => `faith spreads faster`, spacePct: v => `${sg(v)}% off-world yields`,
   role_inf: v => `${sg(v)}% infantry`, role_spear: v => `${sg(v)}% spearmen & pike`, role_cav: v => `${sg(v)}% heavy cavalry`, role_lightcav: v => `${sg(v)}% light cavalry`,
-  role_ranged: v => `${sg(v)}% ranged & musket`, role_art: v => `${sg(v)}% artillery`, role_siege: v => `${sg(v)}% siege engines`, role_armor: v => `${sg(v)}% armour`,
+  role_ranged: v => `${sg(v)}% ranged & musket`, role_art: v => `${sg(v)}% artillery`, role_siege: v => `${sg(v)}% siege engines`, role_armor: v => `${sg(v)}% armor`,
 };
 function sg(v) { return v > 0 ? `+${v}` : `${v}`; }
 export const effectText = (e) => Object.entries(e || {}).map(([k, v]) => FX[k]?.(v)).filter(Boolean).join(', ');

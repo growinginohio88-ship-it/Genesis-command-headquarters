@@ -121,11 +121,11 @@ export const CIVILIAN_GP_TITLES = {
  industrialist:{ancient:'Craft Master',medieval:'Guild Master',modern:'Industrialist',future:'Production Director'},
  spymaster:{ancient:'Whisperer',medieval:'Spymaster',modern:'Intelligence Director',future:'Signal Master'},
  visionary:{ancient:'Seer',medieval:'Visionary',modern:'Futurist',future:'Singularity Advocate'},
- tactician:{ancient:'War Advisor',medieval:'Marshal-Counsel',modern:'Defence Advisor',future:'Strategy Analyst'},
- defender:{ancient:'Wall Warden',medieval:'Castellan',modern:'Home Defence Director',future:'Shield Architect'},
+ tactician:{ancient:'War Advisor',medieval:'Marshal-Counsel',modern:'Defense Advisor',future:'Strategy Analyst'},
+ defender:{ancient:'Wall Warden',medieval:'Castellan',modern:'Home Defense Director',future:'Shield Architect'},
  horselord:{ancient:'Horse Master',medieval:'Stable Lord',modern:'Cavalry Inspector',future:'Mobility Director'},
- admiral:{ancient:'Harbour Master',medieval:'Admiral of the Coast',modern:'Naval Director',future:'Fleet Systems Lead'},
- conqueror:{ancient:'War Chief',medieval:'Warlord',modern:'Campaign Director',future:'Theatre Commander'},
+ admiral:{ancient:'Harbor Master',medieval:'Admiral of the Coast',modern:'Naval Director',future:'Fleet Systems Lead'},
+ conqueror:{ancient:'War Chief',medieval:'Warlord',modern:'Campaign Director',future:'Theater Commander'},
  cleric:{ancient:'Priest',medieval:'Bishop',modern:'Chaplain General',future:'Spiritual Director'},
 };
 const CIVILIAN_TITLE_ERA={ancient:'ancient',bronze:'ancient',iron:'ancient',medieval:'medieval',renaissance:'medieval',industrial:'modern',modern:'modern',future:'future'};

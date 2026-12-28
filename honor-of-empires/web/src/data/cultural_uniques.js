@@ -37,7 +37,7 @@ export const CULTURAL_UNIQUES = {
     CU('mamluk_cav', 'Cairo Royal Mamluks', 18, 12),
     CU('musketeers', 'Nile Nizami Foot', 14, 14),
     CU('rifle_division', 'Delta Camel-Rifle Corps', 14, 16),
-    CU('main_battle_tank', 'Ramses Armoured Division', 16, 14),
+    CU('main_battle_tank', 'Ramses Armored Division', 16, 14),
     CU('hover_tank', 'Heliopolis Solar-Hover Tank', 18, 16),
   ],
   mesopotamian: [
@@ -87,7 +87,7 @@ export const CULTURAL_UNIQUES = {
     CU('genoese_crossbows', 'Genoese Pavise Crossbows', 14, 20),
     CU('tercio_pikemen', 'Italian Condottieri Pike', 16, 16),
     CU('alpine_jagers', 'Bersaglieri & Alpini Corps', 16, 18),
-    CU('main_battle_tank', 'Ariete Armoured Brigade', 16, 14),
+    CU('main_battle_tank', 'Ariete Armored Brigade', 16, 14),
     CU('heavy_exo_guard', 'Centurion Exo-Legion', 18, 20),
   ],
   iberian: [
@@ -147,7 +147,7 @@ export const CULTURAL_UNIQUES = {
     CU('steppe_heavy_ha', 'Mongol Keshig Imperial Guard', 22, 16),
     CU('light_hussars', 'Cossack Steppe Cavalry', 18, 14),
     CU('rocket_artillery_i', 'Steppe Guards Rocket Corps', 22, 10),
-    CU('mech_infantry', 'Steppe Guards Mechanised', 16, 16),
+    CU('mech_infantry', 'Steppe Guards Mechanized', 16, 16),
     CU('grav_lancers', 'Khanate Grav-Horde Lancers', 22, 14),
   ],
   iranian: [
@@ -163,11 +163,11 @@ export const CULTURAL_UNIQUES = {
   indic: [
     CU('warriors', 'Indus River Spearmen', 12, 14),
     CU('heavy_chariots', 'Vedic Royal War Chariots', 16, 14),
-    CU('armoured_elephants', 'Mauryan Armoured War Elephants', 22, 18),
+    CU('armoured_elephants', 'Mauryan Armored War Elephants', 22, 18),
     CU('knights', 'Rajput Heavy Cavalry', 18, 14),
     CU('congreve_rockets', 'Mysorean Iron-Case Rockets', 22, 10),
     CU('gurkha_rifles', 'Gurkha Elite Rifle Brigade', 22, 18),
-    CU('main_battle_tank', 'Arjun Heavy Armoured Corps', 16, 18),
+    CU('main_battle_tank', 'Arjun Heavy Armored Corps', 16, 18),
     CU('hover_tank', 'Vajra Repulsor Division', 18, 18),
   ],
   sinitic: [
@@ -289,6 +289,8 @@ export function resolveCultureId(state, civId) {
 export function culturalUniqueFor(state, civId, unitId) {
   const civ = state?.civilizations?.[civId];
   if (!civ) return null;
+  // a real state of 1871 or 2026 fields its own army, not "Steppe Guards" of its founding culture
+  if (civ.historicalRealmId && state.realEconomy?.year >= 1800) return null;
   const list = CULTURAL_UNIQUES[resolveCultureId(state, civId)];
   if (!list) return null;
   return list.find(u => u.replaces === unitId) || null;
@@ -306,20 +308,20 @@ export function culturalUniquesForTech(state, civId, techId, unitById) {
  * Cost premiums preserve a reason to use ordinary equipment from earlier generations. */
 const N=(id,name,a,d,costPct=0,gate=null)=>CU(id,name,a,d,{costPct,gate,national:true});
 export const NATIONAL_EQUIPMENT={
- nat_industrial_162:[N('armored_division','Panzer IV Armoured Division',14,10,8,'mechanized_warfare'),N('heavy_tank_bn','Tiger Heavy Tank Formation',18,15,18,'total_war'),N('fighter_wing','Bf 109 Fighter Wing',14,12,7,'mechanized_warfare'),N('tactical_dive_bomber','Ju 87 Stuka Wing',18,4,6,'mechanized_warfare'),N('battleship','Bismarck-class Battleship',12,14,15,'total_war')],
- nat_industrial_151:[N('armored_division','T-34 Armoured Division',12,14,6,'mechanized_warfare'),N('heavy_tank_bn','IS-2 Heavy Tank Formation',14,16,14,'total_war'),N('fighter_wing','Yak Fighter Wing',12,10,5,'mechanized_warfare'),N('rocket_artillery_i','Katyusha Guards Rocket Formation',20,8,10,'total_war')],
+ nat_industrial_162:[N('armored_division','Panzer IV Armored Division',14,10,8,'mechanized_warfare'),N('heavy_tank_bn','Tiger Heavy Tank Formation',18,15,18,'total_war'),N('fighter_wing','Bf 109 Fighter Wing',14,12,7,'mechanized_warfare'),N('tactical_dive_bomber','Ju 87 Stuka Wing',18,4,6,'mechanized_warfare'),N('battleship','Bismarck-class Battleship',12,14,15,'total_war')],
+ nat_industrial_151:[N('armored_division','T-34 Armored Division',12,14,6,'mechanized_warfare'),N('heavy_tank_bn','IS-2 Heavy Tank Formation',14,16,14,'total_war'),N('fighter_wing','Yak Fighter Wing',12,10,5,'mechanized_warfare'),N('rocket_artillery_i','Katyusha Guards Rocket Formation',20,8,10,'total_war')],
  nat_industrial_171:[N('fighter_wing','A6M Zero Fighter Wing',18,6,6,'mechanized_warfare'),N('battleship','Yamato-class Battleship',16,12,18,'total_war'),N('fleet_carrier_i','Akagi Carrier Group',12,14,12,'mechanized_warfare')],
- nat_industrial_161:[N('armored_division','M4 Sherman Armoured Division',10,14,6,'mechanized_warfare'),N('fighter_wing','P-51 Mustang Fighter Wing',14,12,8,'total_war'),N('heavy_bomber_i','B-17 Flying Fortress Wing',16,10,12,'total_war'),N('battleship','Iowa-class Battleship',14,12,16,'total_war'),N('fleet_carrier_i','Essex Fleet Carrier Group',16,14,12,'total_war')],
+ nat_industrial_161:[N('armored_division','M4 Sherman Armored Division',10,14,6,'mechanized_warfare'),N('fighter_wing','P-51 Mustang Fighter Wing',14,12,8,'total_war'),N('heavy_bomber_i','B-17 Flying Fortress Wing',16,10,12,'total_war'),N('battleship','Iowa-class Battleship',14,12,16,'total_war'),N('fleet_carrier_i','Essex Fleet Carrier Group',16,14,12,'total_war')],
  nat_industrial_152:[N('fighter_wing','Spitfire Interceptor Wing',18,14,9,'mechanized_warfare'),N('heavy_bomber_i','Lancaster Bomber Wing',16,8,12,'total_war'),N('heavy_tank_bn','Churchill Heavy Tank Formation',8,18,12,'total_war')],
  nat_industrial_176:[N('heavy_tank_bn','Char B1 Heavy Tank Formation',10,16,12,'total_war'),N('fighter_wing','Dewoitine Fighter Wing',12,10,6,'mechanized_warfare')],
  nat_industrial_156:[N('fighter_wing','Macchi Fighter Wing',12,10,5,'mechanized_warfare'),N('battleship','Littorio-class Battleship',12,12,12,'total_war')],
- nat_modern_181:[N('main_battle_tank','T-90 Armoured Division',12,16,10),N('interceptor_jet','MiG Interceptor Wing',16,10,8),N('multirole_jet','Sukhoi Multirole Wing',14,12,10)],
- nat_modern_191:[N('main_battle_tank','M1 Abrams Armoured Division',15,14,14),N('stealth_fighter','F-35 Multirole Wing',14,14,16),N('stealth_bomber','B-2 Strategic Bomber Wing',18,8,20),N('supercarrier','Nimitz Carrier Group',16,16,16)],
- nat_modern_192:[N('main_battle_tank','Leopard 2 Armoured Division',14,16,14),N('multirole_jet','Eurofighter Typhoon Wing',14,12,10)],
- nat_modern_182:[N('main_battle_tank','Challenger Armoured Division',10,18,12),N('aegis_destroyer','Type 45 Air-Defence Destroyer',8,18,12)],
- nat_modern_201:[N('aegis_destroyer','Kongo-class Guided Destroyer',12,16,12),N('main_battle_tank','Type 10 Armoured Division',12,12,10)],
- nat_modern_193:[N('main_battle_tank','Type 99 Armoured Division',12,14,9),N('stealth_fighter','J-20 Fighter Wing',14,12,12)],
- nat_modern_206:[N('main_battle_tank','Leclerc Armoured Division',14,12,12),N('multirole_jet','Rafale Multirole Wing',14,14,10)]
+ nat_modern_181:[N('main_battle_tank','T-90 Armored Division',12,16,10),N('interceptor_jet','MiG Interceptor Wing',16,10,8),N('multirole_jet','Sukhoi Multirole Wing',14,12,10)],
+ nat_modern_191:[N('main_battle_tank','M1 Abrams Armored Division',15,14,14),N('stealth_fighter','F-35 Multirole Wing',14,14,16),N('stealth_bomber','B-2 Strategic Bomber Wing',18,8,20),N('supercarrier','Nimitz Carrier Group',16,16,16)],
+ nat_modern_192:[N('main_battle_tank','Leopard 2 Armored Division',14,16,14),N('multirole_jet','Eurofighter Typhoon Wing',14,12,10)],
+ nat_modern_182:[N('main_battle_tank','Challenger Armored Division',10,18,12),N('aegis_destroyer','Type 45 Air-Defense Destroyer',8,18,12)],
+ nat_modern_201:[N('aegis_destroyer','Kongo-class Guided Destroyer',12,16,12),N('main_battle_tank','Type 10 Armored Division',12,12,10)],
+ nat_modern_193:[N('main_battle_tank','Type 99 Armored Division',12,14,9),N('stealth_fighter','J-20 Fighter Wing',14,12,12)],
+ nat_modern_206:[N('main_battle_tank','Leclerc Armored Division',14,12,12),N('multirole_jet','Rafale Multirole Wing',14,14,10)]
 };
 export function nationalEquipmentFor(state,civId,unitId){
  const civ=state?.civilizations?.[civId],list=NATIONAL_EQUIPMENT[civ?.nationId]||NATIONAL_EQUIPMENT[String(civ?.rosterId||'').toLowerCase()]||[];

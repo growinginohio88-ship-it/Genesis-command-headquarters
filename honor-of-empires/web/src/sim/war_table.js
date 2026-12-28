@@ -53,6 +53,13 @@ export const LAND_PLANS = {
   home: { name: 'Come home', text: 'Marches back to our cities to rest and refit.' },
 };
 /** Ground armies that can take an order from the table: not on a front, not in a battle and not storming a city. */
+/** Says in numbers what an attack lacks: our strength against the weakest place on their border. */
+function weakReason(s, pid, sit, ready, ratio) {
+  const ours = Math.round(ready.reduce((n, a) => n + unitsStrength(s, pid, a.units, { attacking: true, siege: true }), 0)), weakest = sit.enemyLine.slice().sort((x, y) => sit.estimate.get(x) - sit.estimate.get(y))[0];
+  if (!weakest) return 'Not strong enough yet. Send more armies or be bolder.';
+  const need = Math.ceil(sit.estimate.get(weakest) * ratio), place = s.cities[weakest]?.name || terr(weakest)?.name;
+  return `Not strong enough yet: ${place}, their weakest border land, needs strength ${need} and these armies bring ${ours}. Walls and terrain count, not only men. Send more armies, add siege engines or be bolder.`;
+}
 export function tableArmies(s, pid) { const busy = engagedIn(s); return Object.values(s.armies).filter(a => a.owner === pid && ground(a) && !frontOf(s, a.id) && !busy.has(a.id) && s.cities[a.territoryId]?.siege?.by !== pid).sort((a, b) => a.id.localeCompare(b.id)); }
 /**
  * Orders for one plan. opts: { foe, plan, share (0..1 of the armies, nearest first), bold (0..4), armyIds }.
@@ -97,14 +104,14 @@ export function landOrders(s, pid, { foe, plan = 'guard', share = 1, bold = 2, a
     else if (p.gather.has(a.id)) { if (p.gather.get(a.id) !== a.territoryId) orders.push(move(a, p.gather.get(a.id), 'defend')); }
     else post(a);
   }
-  return { orders, armies: picked.length, attacks: hit.size, gather: p.gather.size, best: p.best, tired, reason: orders.length ? '' : hit.size ? 'The attack is already ordered.' : tired === picked.length ? 'Your armies must rest first.' : 'Not strong enough yet. Send more armies or be bolder.' };
+  return { orders, armies: picked.length, attacks: hit.size, gather: p.gather.size, best: p.best, tired, reason: orders.length ? '' : hit.size ? 'The attack is already ordered.' : tired === picked.length ? 'Your armies must rest first.' : weakReason(s, pid, sit, ready, front.ratio) };
 }
 
 /* ---------- the fleets ---------- */
 export const SEA_PLANS = {
-  blockade: { name: 'Blockade their harbours', text: 'Warships close the waters off enemy ports.' },
+  blockade: { name: 'Blockade their harbors', text: 'Warships close the waters off enemy ports.' },
   hunt: { name: 'Hunt their fleets', text: 'Warships sail for the enemy ships we can see.' },
-  home: { name: 'Return to harbour', text: 'All ships sail to the nearest friendly port.' },
+  home: { name: 'Return to harbor', text: 'All ships sail to the nearest friendly port.' },
 };
 export function seaOrders(s, pid, { foe, plan = 'blockade' }) {
   const busy = engagedIn(s), fleets = Object.values(s.armies).filter(a => a.owner === pid && isFleet(a) && !busy.has(a.id) && (plan === 'home' || !isLiftFleet(a))).sort((a, b) => a.id.localeCompare(b.id));
@@ -116,18 +123,18 @@ export function seaOrders(s, pid, { foe, plan = 'blockade' }) {
     goals = plan === 'hunt' ? Object.values(s.armies).filter(a => a.owner === foe && isZone(a.territoryId) && isVisibleToCiv(s, pid, a.territoryId)).map(a => a.territoryId) : Object.values(s.territories).filter(t => t.owner === foe && hasHarbor(s, t.id)).flatMap(t => zonesOf(t.id));
     goals = [...new Set(goals)].filter(z => fleetTargetHostile(s, pid, z));
   }
-  if (!goals.length) return { orders: [], reason: plan === 'hunt' ? 'No enemy ships in sight.' : plan === 'home' ? 'No open harbour of ours.' : 'They have no harbour we could close.' };
+  if (!goals.length) return { orders: [], reason: plan === 'hunt' ? 'No enemy ships in sight.' : plan === 'home' ? 'No open harbor of ours.' : 'They have no harbor we could close.' };
   const orders = [], load = new Map();
   for (const f of fleets) {
     const way = goals.map(t => ({ t, d: (t === f.territoryId ? 0 : findFleetPath(s, pid, f.territoryId, t)?.length ?? Infinity) + 3 * (load.get(t) || 0) })).filter(x => Number.isFinite(x.d)).sort((a, b) => a.d - b.d || a.t.localeCompare(b.t))[0];
     if (!way) continue; load.set(way.t, (load.get(way.t) || 0) + 1);
     if (plan === 'home' ? f.territoryId !== way.t : f.order?.targetId !== way.t) orders.push({ type: 'army_move', armyId: f.id, targetId: way.t, stance: plan === 'home' ? 'move' : 'attack' });
   }
-  return { orders, reason: orders.length ? '' : plan === 'home' ? 'All ships are in harbour.' : 'The fleets already have this order.' };
+  return { orders, reason: orders.length ? '' : plan === 'home' ? 'All ships are in harbor.' : 'The fleets already have this order.' };
 }
 
 /* ---------- fire: guns, ships, aircraft, drones and missiles ---------- */
-export const AIMS = { ahead: 'Where we attack', armies: 'Their armies', cities: 'Cities and walls', works: 'Their defences' };
+export const AIMS = { ahead: 'Where we attack', armies: 'Their armies', cities: 'Cities and walls', works: 'Their defenses' };
 /** Every place one arm can fire from this turn. weapon: which missile or drone. */
 export function fireSources(s, pid, kind, weapon) {
   const own = Object.values(s.armies).filter(a => a.owner === pid);

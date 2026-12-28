@@ -25,7 +25,7 @@ function world({ faith = 'REL_CATHOLIC', capName = 'Rome', known = ['theology', 
     turn: 40, meta: { seed: 9, nextIds: {} }, playerCivilizationId: 'c',
     civilizations: {
       c: { id: 'c', alive: true, isPlayer: true, displayName: 'Holy Realm', eraId: 'medieval', government: 'monarchy', capitalId: cap, faith, stability: 60 },
-      d: { id: 'd', alive: true, displayName: 'Neighbours', eraId: 'medieval', government: 'monarchy', capitalId: terr(cap).adj[5] ?? null, faith: 'REL_CATHOLIC', stability: 60 },
+      d: { id: 'd', alive: true, displayName: 'Neighbors', eraId: 'medieval', government: 'monarchy', capitalId: terr(cap).adj[5] ?? null, faith: 'REL_CATHOLIC', stability: 60 },
     },
     research: { c: { known: [...known] }, d: { known: [] } }, resources: { c: { influence: 500, gold: 2000, stone: 500, food: 100, wood: 100 }, d: { influence: 100, gold: 100 } },
     territories, cities: { [cap]: { territoryId: cap, name: capName, level: 3, buildings: [], garrison: {} } }, armies: {}, diplomacy: {}, councils: {}, greatPeople: {},

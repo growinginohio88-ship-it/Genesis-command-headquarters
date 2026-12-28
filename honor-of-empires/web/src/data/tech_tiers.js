@@ -56,7 +56,8 @@ export function applyTiers(techs, effectText = () => '') {
     // Retain the full-line description for reference, but report the actual Tier I effect.
     t.fullLineText = t.text || '';
     const actual = effectText(t.effects);
-    t.text = `${hasNumeric ? (actual || 'Initial research') : t.fullLineText}. Tier I of ${ROMAN[n]}. Original unlocks apply now; later tiers complete the bonus.${hasNumeric && (t.doomsday || t.counter) ? ' Full technology description: ' + t.fullLineText : ''}`;
+    const say = String(hasNumeric ? (actual || 'Initial research') : t.fullLineText).replace(/\.+$/, '');
+    t.text = `${say}. Tier I of ${ROMAN[n]}: everything it opens is open now, and the next tiers add to it.${hasNumeric && (t.doomsday || t.counter) ? ' ' + t.fullLineText : ''}`;
     let prev = t.id;
     for (let k = 2; k <= n; k++) {
       // a tech that only unlocks something still gets later tiers: a small research return for mastering it
@@ -78,7 +79,7 @@ export const NODE_TURNS = 3.6;
  *  research buildings, so a typical nation earns more per turn. The neglect floor is half of this. */
 export const ERA_TYPICAL_QUALITY = Object.freeze({ ancient: 1.22, bronze: 1.46, iron: 1.64, medieval: 1.84, renaissance: 1.96, industrial: 2.13, modern: 2.2, future: 2.2 });
 /** Per-era node cost scale measured against those campaigns, so typical play lands on the era turn targets. */
-export const ERA_NODE_SCALE = Object.freeze({ ancient: 0.79, bronze: 1.11, iron: 1.30, medieval: 1.65, renaissance: 1.92, industrial: 2.05, modern: 2.1, future: 1.35 });
+export const ERA_NODE_SCALE = Object.freeze({ ancient: 0.5, bronze: 0.8, iron: 1.1, /* 27 Dec 2026: the first ages have the fewest choices, so they pass the quickest */ medieval: 1.65, renaissance: 1.92, industrial: 2.05, modern: 2.1, future: 1.35 });
 /** Per-era research normalisation used by researchPointsPerTurn (kept here so costs and income share one table). */
 export const ERA_RP_CALIBRATION = Object.freeze({ bronze: 0.82, industrial: 0.82, modern: 0.82, renaissance: 0.95 });
 export const NODE_COLUMN_STEP = 0.10;
@@ -137,9 +138,9 @@ export const DOCTRINE_GROUPS = [
     D('doctrine_professional_army', 'Professional Army', { attackPct: 5, defensePct: 5 }),
     D('doctrine_skirmishers', 'Light Infantry & Skirmishers', { role_ranged: 8, role_lightcav: 5 }) ] },
   { id: 'great_war', name: 'The Great War', era: 'industrial', branch: 'military', requires: ['machine_guns'], options: [
-    D('doctrine_defence_in_depth', 'Defence in Depth', { defensePct: 10 }),
+    D('doctrine_defence_in_depth', 'Defense in Depth', { defensePct: 10 }),
     D('doctrine_combined_offensive', 'Combined Arms Offensive', { attackPct: 6, role_art: 6 }),
-    D('doctrine_total_mobilisation', 'Total Mobilisation', { manpowerPct: 12, warExhaustionPct: -10 }) ] },
+    D('doctrine_total_mobilisation', 'Total Mobilization', { manpowerPct: 12, warExhaustionPct: -10 }) ] },
   { id: 'second_world_war', name: 'The Second World War', era: 'industrial', branch: 'military', requires: ['mechanized_warfare'], options: [
     D('doctrine_blitzkrieg', 'Blitzkrieg', { role_armor: 10, attackPct: 4 }),
     D('doctrine_deep_battle', 'Deep Battle', { manpowerPct: 10, role_art: 6 }),

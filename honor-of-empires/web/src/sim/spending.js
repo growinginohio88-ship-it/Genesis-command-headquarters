@@ -27,7 +27,7 @@ export const programmeLevel = (civ, id) => Math.max(0, Math.min(FUNDING.length -
 /** Share of gross gold income all funded programmes cost together. */
 export function programmeShare(civ) { let n = 0; for (const p of PROGRAMMES) n += FUNDING[programmeLevel(civ, p.id)]; return n; }
 export function canSetProgramme(s, civId, id, level) {
-  const p = Object.hasOwn(PROGRAMME_BY_ID, id) ? PROGRAMME_BY_ID[id] : null; if (!p) return 'Unknown programme';
+  const p = Object.hasOwn(PROGRAMME_BY_ID, id) ? PROGRAMME_BY_ID[id] : null; if (!p) return 'Unknown program';
   if (!Number.isInteger(level) || level < 0 || level >= FUNDING.length) return 'Unknown funding level';
   if (programmeLevel(s.civilizations[civId], id) === level) return 'Already funded at this level';
   if (level > 0 && !knows(s, civId, p.requires)) return `Requires ${techName(p.requires)}`;

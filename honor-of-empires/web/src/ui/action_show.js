@@ -63,7 +63,7 @@ export function orderWords(before, st, pid, o, res) {
     }
     case 'army_stop': return ['HOLDING', `${name} halts and digs in.`];
     case 'form_army': { const a = Object.values(st.armies).find(x => !before.armies[x.id] && x.owner === pid); return ['MUSTERED', `${a?.name || 'A new army'} stands ready at ${city}.`]; }
-    case 'split_army': { const a = Object.values(st.armies).find(x => !before.armies[x.id] && x.owner === pid); return ['DETACHED', `${a?.name || 'A new force'} has its own colours.`]; }
+    case 'split_army': { const a = Object.values(st.armies).find(x => !before.armies[x.id] && x.owner === pid); return ['DETACHED', `${a?.name || 'A new force'} has its own colors.`]; }
     case 'merge_armies': return ['JOINED', `${name} takes command of both.`];
     case 'garrison_army': return ['IN THE WALLS', `${name} joins the garrison of ${place(st, army?.territoryId)}.`];
     case 'reinforce_army': return ['REINFORCED', `${o.count} ${UNIT_BY_ID[o.unitId]?.name || 'regiments'} join ${name}.`];

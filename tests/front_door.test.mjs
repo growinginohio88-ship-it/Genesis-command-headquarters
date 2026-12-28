@@ -24,12 +24,13 @@ test('the marker and the briefing say where the nation stands', () => {
   const at = nationStanding(s.state, s.playerId); assert.ok(at.rank >= 1 && at.rank <= 5 && at.of > 80, JSON.stringify(at));
   assert.match(standingText(s.state, at), /^We are \d+(st|nd|rd|th) of \d+ nations\./); assert.match(openingBriefing(s.state, s.playerId), /United States stands .* in the world\./);
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 112].map(place), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '112th']);
-  assert.equal(lessonsFor(s.state)[0].id, 'briefing'); assert.equal(lessonsFor({ settings: { startEra: 'ancient' } })[0].id, 'government');
+  assert.equal(lessonsFor(s.state)[0].id, 'briefing'); assert.equal(lessonsFor({ settings: { startEra: 'ancient' } })[0].id, 'first_day'); // a young nation opens with a story, then founds its state
+  assert.ok(lessonsFor({ settings: { startEra: 'ancient' } }).some(l => l.id === 'government'));
 });
 test('people live where they really live, and the nation keeps its number', () => {
   const by = Object.fromEntries(Object.values(s.state.territories).filter(t => t.owner === s.playerId).map(t => [s.state.cities[t.id]?.name, t.pop * folkScale(s.state, t) / 1000]));
-  const total = peopleOf(s.state, s.playerId) / 1000; assert.ok(total > 270 && total < 295, String(total));
-  assert.ok(by.California > 30 && by.California < 38, String(by.California)); assert.ok(by.Alaska < 1.2, String(by.Alaska)); assert.ok(by['New York'] > by.Texas * .8);
+  const total = peopleOf(s.state, s.playerId) / 1000; assert.ok(total > 335 && total < 360, String(total));
+  assert.ok(by.California > 35 && by.California < 43, String(by.California)); assert.ok(by.Alaska < 1.3, String(by.Alaska)); assert.ok(by.Texas > by['New York'] && by['New York'] > by.Texas * .5);
 });
 test('the pages of the air force and of the drones each show only their own arm', () => {
   const mixed = { multirole_jet: 2, combat_ucav: 3, main_battle_tank: 1 };

@@ -11,12 +11,12 @@ export const DOOM_TRACKS = {
     text: 'Something escapes a laboratory. The sickness spreads from land to land wherever people are not immunised.' },
   ai: { name: 'Artificial Consciousness', icon: '⌬', techs: ['artificial_consciousness'], counter: 'alignment_protocols', catastrophe: 'Machine Uprising',
     text: 'The minds wake and want no masters. A machine nation seizes a third of the realm that built it and makes war on humankind.' },
-  nanites: { name: 'Self-Replicating Nanites', icon: '⬢', techs: ['self_replicating_nanites'], counter: 'nanite_immune_lattice', catastrophe: 'The Grey Tide',
-    text: 'The swarm stops obeying. Land turns to grey dust and the tide spreads to every neighbour without an immune lattice.' },
+  nanites: { name: 'Self-Replicating Nanites', icon: '⬢', techs: ['self_replicating_nanites'], counter: 'nanite_immune_lattice', catastrophe: 'The Gray Tide',
+    text: 'The swarm stops obeying. Land turns to gray dust and the tide spreads to every neighbor without an immune lattice.' },
   climate: { name: 'Climate Engineering', icon: '☁', techs: ['climate_engineering'], counter: 'climate_restoration', catastrophe: 'Runaway Climate',
     text: 'The weather machines overshoot. Coasts flood and harvests fail across the world.' },
   vacuum: { name: 'Vacuum Energy', icon: '✺', techs: ['vacuum_energy'], counter: 'containment_fields', catastrophe: 'Reactor Cascade',
-    text: 'A vacuum reactor tears. The capital that housed it is gone, and its neighbours burn.' },
+    text: 'A vacuum reactor tears. The capital that housed it is gone, and its neighbors burn.' },
 };
 /** Build 1.1 (CEO direction): the Doomsday Clock starts the first time any nation researches one of these endgame
  *  technologies: Nuclear Fission in the Modern era, or any doomsday technology. */
@@ -36,8 +36,9 @@ export const DOOM = {
   researchJump: 4,       // a doomsday technology discovered for the first time
   spreadJump: 0.5,       // …and each nation that copies it
   strikeClock: { fusion_warheads: 10, orbital_bombardment: 6, atomic: 7 },
-  atomic: { cost: { gold: 10000, influence: 40, uranium: 6 }, mult: 0.75, armyLoss: 0.55 },
+  atomic: { cost: { gold: 25000, influence: 40, uranium: 6 }, mult: 0.75, armyLoss: 0.55 },
   afterCatastrophe: -8,
+  racePerTurn: 0.02,     // …and once the Future has begun, each turn adds this much for good (27 Dec 2026)
   victoryMax: 1.2,       // Build 1.1: a nation marching toward victory raises world tension (from 60% progress, up to this a turn at 100%)  // the world steps back from the brink, for a while
   chanceBase: 0.006,     // per track per turn, times √(unprotected holders) × (0.25 + (clock/50)²)
   warnAt: [50, 75, 90],

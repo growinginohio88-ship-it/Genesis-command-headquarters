@@ -10,7 +10,7 @@ Reconstructed from December 5–8, 2026 CEO feedback, earlier implementation con
 
 ## Master review and packaging
 M01 Preserve approved title/new-game identity, icon, art, VFX/SFX, cinematic integration and 25-track war/peace music profile.
-M02 Keep entire game offline-capable; target installable APK <100 MB, not merely ZIP size; record actual bytes, version and exact source SHA.
+M02 Keep entire game offline-capable; installable APK <150 MB (CEO, 27 December 2026; it was 100 MB), not merely ZIP size; record actual bytes, version and exact source SHA.
 M03 Keep original simple, professional, map-first phone UX; expose meaningful options without clutter. Help via small ? buttons/popups; avoid redundant explanatory text.
 M04 Preserve tactical phases, era gates, economy counters and rewards, AI, religion, historical starts and master-review refinements. No new systems during recovery.
 M05 Validate fresh install and upgrade, launch, saves and actual game interaction on Android; no release claims solely from CI.

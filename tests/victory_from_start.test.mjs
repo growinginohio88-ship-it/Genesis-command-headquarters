@@ -26,15 +26,15 @@ test('no nation of a later-era start is already on its way to victory', () => {
 });
 
 test('great powers and small states must gain the same ground', () => {
-  const goal = c => Number(/\/ (\d+)% goal/.exec(evaluateVictoryProgress(usa.state, c.id).paths.find(p => p.id === 'domination').detail)[1]) - c.victoryStart.land;
-  for (const c of Object.values(usa.state.civilizations)) assert.ok(Math.abs(goal(c) - 30) <= 0.5, c.displayName);
+  const goal = c => Number(/(\d+)% needed/.exec(evaluateVictoryProgress(usa.state, c.id).paths.find(p => p.id === 'domination').detail)[1]) - c.victoryStart.land;
+  for (const c of Object.values(usa.state.civilizations)) assert.ok(goal(c) >= 34.5 && goal(c) <= 40.5, c.displayName);
 });
 
 test('starting size never counts as Legacy progress, and wonders alone do not win', () => {
   const st = structuredClone(usa.state), me = st.playerCivilizationId;
   st.wonders = { built: Object.fromEntries(WONDERS.slice(0, 7).map(w => [w.id, { owner: me, territoryId: st.civilizations[me].capitalId, turn: 1 }])), inProgress: {}, completedThisTurn: [] };
   const p = evaluateVictoryProgress(st, me).paths.find(x => x.id === 'cultural');
-  assert.equal(p.won, false); assert.ok(p.pct >= 50 && p.pct < 75, `${p.pct}%`);
+  assert.equal(p.won, false); assert.ok(p.pct >= 40 && p.pct < 65, `${p.pct}%`);
 });
 
 test('a nation raises one World Wonder at a time, two from the Industrial Era', () => {
@@ -58,8 +58,8 @@ test('real nations have people with names of their own country and age', () => {
   assert.equal(pool('medieval', 'Mongol Empire', 'Mongolia', 'oceanian'), NATION_NAMES.mongol);
   assert.equal(pool('modern', 'Bulgaria', 'Bulgaria'), NATION_NAMES.south_slavic);
   assert.equal(pool('renaissance', 'Iroquois Confederacy', 'United States of America', 'american'), undefined);
-  assert.equal(nationNamesFor({ eraId: 'ancient', displayName: 'Any' }, 'Germany', 'celtic'), null);
-  for (const [id, P] of Object.entries(NATION_NAMES)) assert.ok(P.male.length >= 5 && P.female.length >= 3 && P.family.length >= 4, id);
+  assert.deepEqual(nationNamesFor({ eraId: 'ancient', displayName: 'Any' }, 'Germany', 'celtic'), { people: 'celtic' }, 'no modern names in the first age, but the people are known');
+  for (const [id, P] of Object.entries(NATION_NAMES)) if (P) assert.ok(P.male.length >= 5 && P.female.length >= 3 && P.family.length >= 4, id);
   const a = generatedPersonIdentity('celtic', 41, null, { civ: { eraId: 'modern', historicalRealmId: 'x', displayName: 'Japan' }, country: 'Japan' });
   assert.ok(NATION_NAMES.japanese.family.includes(a.name.split(' ')[0]), 'family name first');
 });

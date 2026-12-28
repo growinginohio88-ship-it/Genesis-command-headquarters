@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { MAP, terr } from '../honor-of-empires/web/src/sim/world.js';
 import { Session, previewWorld } from '../honor-of-empires/web/src/sim/session.js';
 import { createSystems, tacticMult, marchOrder } from '../honor-of-empires/web/src/sim/systems.js';
-import { TACTICS } from '../honor-of-empires/web/src/data/rules.js';
+import { TACTICS, tacticBeats } from '../honor-of-empires/web/src/data/rules.js';
 import {
   BATTLE_PHASES, BATTLE_TEMPO, battleTempo, engagementPhaseForRound, phaseRoleFactor, battleDurationLabel,
   phaseCycle, battleRound, domainPhase, phaseStage, combatPhases, assessEngagement,
@@ -51,7 +51,7 @@ test('R10: research sets the phases, era tempo sets their length, and phases run
   assert.equal(assessEngagement({ pressure: 100, attackerMorale: 20, defenderMorale: 25 }), 'stalemate', 'when both sides are spent and neither has the edge, the attack stalls');
 });
 
-test('R10: each phase favours different troops, suited plans, the general and supply', () => {
+test('R10: each phase favors different troops, suited plans, the general and supply', () => {
   assert.ok(phaseRoleFactor({ archers: 10 }, 'opening') > phaseRoleFactor({ horsemen: 10 }, 'opening'));
   assert.ok(phaseRoleFactor({ horsemen: 10 }, 'maneuver') > phaseRoleFactor({ archers: 10 }, 'maneuver'));
   assert.ok(phaseRoleFactor({ swordsmen: 10 }, 'main_engagement') > 1);
@@ -78,7 +78,7 @@ test('R10: generals command delegated armies and the player can command, delegat
   };
   const knights = { id: 'k', owner: 'c', units: { knights: 10 }, generalId: 'g' };
   const read = chooseBattleCommand(state, knights, { phaseId: 'main_engagement', enemyTactics: ['hold'], tacticMult });
-  assert.equal(TACTICS[read.tactic].beats, 'hold', 'a general answers the tactic the enemy used last round');
+  assert.ok(tacticBeats(read.tactic, 'hold'), 'a general answers the tactic the enemy used last round');
   const drilled = chooseBattleCommand(state, { ...knights, generalId: null }, { phaseId: 'main_engagement', enemyTactics: ['hold'], tacticMult });
   assert.equal(drilled.tactic, 'charge', 'without a general, an army picks by its own troops');
   assert.equal(chooseBattleCommand(state, knights, { phaseId: 'maneuver', tacticMult }).plan, 'flank_encircle');

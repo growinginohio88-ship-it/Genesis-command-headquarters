@@ -20,7 +20,7 @@ test('Wonder & Legacy and World Hegemony wait for the world to reach the Modern 
   st.wonders = { built: Object.fromEntries([1, 2, 3, 4, 5].map(i => [`w${i}`, { owner: pid }])) };
   const v = evaluateVictoryProgress(st, pid);
   assert.equal(v.paths.find(p => p.id === 'cultural').won, false);
-  assert.match(v.paths.find(p => p.id === 'cultural').detail, /Modern era/);
+  assert.match(v.paths.find(p => p.id === 'cultural').detail, /opens when most of the world is Modern/);
 });
 
 test('era index lookup is consistent for the median', () => {

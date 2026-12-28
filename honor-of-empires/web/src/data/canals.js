@@ -40,7 +40,7 @@ export const CANAL_DECISIONS = CANALS.flatMap(decisions);
 export const CANAL_EVENTS = [
   { id: 'canal_suez_dig', canal: 'suez', chainOnly: true, aiLocal: true, title: 'Breaking Ground at Suez', subtitle: 'The Suez Canal',
     text: 'Surveyors have marked a line through the sand from Port Said to the Red Sea. The engineers ask how the digging should be done.',
-    history: 'Work began on 25 April 1859. Peasants dug by hand under a labour levy until 1863; steam dredgers finished the canal, which opened on 17 November 1869.',
+    history: 'Work began on 25 April 1859. Peasants dug by hand under a labor levy until 1863; steam dredgers finished the canal, which opened on 17 November 1869.',
     choices: [
       { label: 'Dig with hired workers', note: 'No extra cost. The work takes its planned time.', canal: { id: 'suez', way: 'steady' } },
       { label: 'Order steam dredgers', note: '-900 gold; finished three years sooner.', requires: { minGold: 900 }, instant: { gold: -900 }, canal: { id: 'suez', way: 'fast' } },

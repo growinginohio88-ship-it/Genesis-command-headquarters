@@ -13,7 +13,7 @@ def smallest(im,webp_kw,avif_q):
     import io
     out=io.BytesIO(); im.save(out,"WEBP",**webp_kw); best=out.getvalue()
     if AVIF:
-        a=io.BytesIO(); im.save(a,"AVIF",quality=avif_q,speed=4); a=a.getvalue()
+        a=io.BytesIO(); im.save(a,"AVIF",quality=avif_q,speed=6); a=a.getvalue()
         if len(a)<len(best): best=a
     return best
 
@@ -25,13 +25,14 @@ def total():
     return sum(p.stat().st_size for p in ROOT.rglob("*") if p.is_file())
 before=total()
 LAB=os.environ.get("HOE_BATTLE_LAB")=="1"
-# Campaign-only phone-sized candidate. The Battle Lab already passed its size
-# gate, so retain its previous media settings. Never modify Git source masters.
-MUSIC_KBPS=32 if LAB else 24
-SPRITE_MAX=320 if LAB else 256
-BANNER_BOUNDS=(768,432) if LAB else (576,324)
-VIDEO_WIDTH=640 if LAB else 480
-VIDEO_MAXRATE=240 if LAB else 160
+# CEO, 27 Dec 2026: the campaign limit is 150 MB, and the room goes into quality.
+# Music and cinematics at or under these rates ship exactly as approved, without a second encode.
+# The Battle Lab keeps its own settings and its own limit. Never modify Git source masters.
+MUSIC_KBPS=32 if LAB else 48
+SPRITE_MAX=320
+BANNER_BOUNDS=(768,432)
+VIDEO_WIDTH=640
+VIDEO_MAXRATE=240
 music=ROOT/"src/ui/music.js"
 src=music.read_text(encoding="utf8")
 # prepare_www.mjs already stages the approved A08 playlist. Validate that exact
@@ -76,7 +77,7 @@ for folder in (ASSETS/"map_sprites/cultures",ASSETS/"map_sprites/towns"):
             if max(im.size)<=SPRITE_MAX and not AVIF: continue
             im=im.convert("RGBA")
             im.thumbnail((SPRITE_MAX,SPRITE_MAX),Image.Resampling.LANCZOS)
-            data=smallest(im,dict(quality=76 if LAB else 70,method=6,alpha_quality=90 if LAB else 95),55 if LAB else 45)
+            data=smallest(im,dict(quality=76,method=6,alpha_quality=90 if LAB else 95),55)
         if len(data)<p.stat().st_size: p.write_bytes(data)
 after_sprites=total()
 # Individually addressed artwork only. Keep original pixel dimensions, alpha,
@@ -102,14 +103,14 @@ def compact_still(p,min_bytes=12000,bounds=None,quality=71,avif_q=50):
 # Use phone display-sized copies, without changing any artwork identity or path.
 # The preceding game CSS uses 76-92 px card heights. Bounds retain headroom
 # for high-density screens; the visual acceptance gates still apply.
-display_bounds={"cards":(480,480),"tech":(192,192),"events":(640,640),
-                "portraits":(256,320),"buildings":(480,480),
-                "wonders":(512,512),"combat":(512,512)}
+display_bounds={"cards":(480,480),"tech":(256,256),"events":(800,800),
+                "portraits":(256,320),"buildings":(640,640),
+                "wonders":(640,640),"combat":(768,768)}
 for folder,bounds in display_bounds.items():
     for p in sorted((ASSETS/folder).rglob("*.webp")):
         compact_still(p,min_bytes=12000 if LAB else 3000,
                       bounds=None if LAB else bounds,
-                      quality=71 if LAB else 66,avif_q=50 if LAB else 42)
+                      quality=71 if LAB else 76,avif_q=50 if LAB else (44 if folder=="events" else 50))
 # Display-sized copies of individually addressed city panoramas and cultural
 # banners. Preserve every image, its aspect ratio and runtime path; never resize atlases.
 # Full resolution originals remain in the repo. These are phone-sized headers.
@@ -126,16 +127,16 @@ def compact_display_still(p, bounds, quality=66, avif_q=45):
         if check.size!=size:raise ValueError("Display still geometry changed: "+str(p))
     if len(data)<p.stat().st_size:p.write_bytes(data)
 for p in sorted((ASSETS/"city_banners").glob("*.webp")):
-    compact_display_still(p,BANNER_BOUNDS,quality=66 if LAB else 64,avif_q=45 if LAB else 40)
+    compact_display_still(p,BANNER_BOUNDS,quality=66 if LAB else 74,avif_q=45 if LAB else 42)
 for p in sorted((ASSETS/"phase102/culture").glob("*.webp")):
-    compact_display_still(p,BANNER_BOUNDS,quality=66 if LAB else 64,avif_q=45 if LAB else 40)
+    compact_display_still(p,BANNER_BOUNDS,quality=66 if LAB else 74,avif_q=45 if LAB else 42)
 # Great People portraits (1,700+ small RGB stills, most under 12 KB) were outside the
 # allowlist. Same AVIF/WebP smaller-wins profile as other stills; dimensions are verified.
 for p in sorted((ASSETS/"great_people").rglob("*.webp")):
     # The normal roster portrait is 48 x 64 CSS pixels; preserve >3x headroom.
     compact_still(p,min_bytes=4000 if LAB else 1500,
-                  bounds=None if LAB else (160,216),
-                  quality=71 if LAB else 66,avif_q=50 if LAB else 42)
+                  bounds=None if LAB else (176,235),
+                  quality=71 if LAB else 76,avif_q=50 if LAB else 47)
 # Flags and emblems are small in-game. Lossless PNG optimization first,
 # followed by indexed PNG only for the staged copies if it actually saves bytes.
 for folder in ("flags","emblems"):
@@ -192,7 +193,7 @@ for p in sorted((ASSETS/"phase102/heroes").rglob("*.webp")) + sorted((ASSETS/"ph
     with Image.open(p) as im:
         if getattr(im,"n_frames",1)!=1:continue
         rgba=im.convert("RGBA")
-        data=smallest(rgba,dict(quality=76 if LAB else 68,method=6,alpha_quality=100),55 if LAB else 43)
+        data=smallest(rgba,dict(quality=76,method=6,alpha_quality=100),55 if LAB else 48)
         accept_extra(p,data,rgba,"illustrated page still; exact alpha")
 # Preserve every decoded pixel for small PNG sprites; never quantize these.
 for folder in ("map_armies","map_ships"):
@@ -211,12 +212,12 @@ def compress_video(p):
     v=next(s for s in old["streams"] if s["codec_type"]=="video")
     duration=float(old["format"]["duration"])
     # Already compact, compatible H264 replacements must not be encoded a second time.
-    if v["width"]<=VIDEO_WIDTH and v.get("codec_name")=="h264" and v.get("pix_fmt")=="yuv420p" and p.stat().st_size<=duration*(40000 if LAB else 25000):return
+    if v["width"]<=VIDEO_WIDTH and v.get("codec_name")=="h264" and v.get("pix_fmt")=="yuv420p" and p.stat().st_size<=duration*(40000 if LAB else 30000):return
     tmp=p.with_suffix(".compact.mp4")
     scale=["-vf",f"scale={VIDEO_WIDTH}:-2"] if v["width"]>VIDEO_WIDTH else []
     want=(VIDEO_WIDTH,round(v["height"]*VIDEO_WIDTH/v["width"]/2)*2) if scale else (v["width"],v["height"])
     try:
-        subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(p),"-map","0:v:0","-map","0:a?",*scale,"-c:v","libx264","-preset","slow","-crf","32" if LAB else "33","-maxrate",f"{VIDEO_MAXRATE}k","-bufsize",f"{2*VIDEO_MAXRATE}k","-pix_fmt","yuv420p","-c:a","aac","-b:a","48k","-movflags","+faststart",str(tmp)],check=True)
+        subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(p),"-map","0:v:0","-map","0:a?",*scale,"-c:v","libx264","-preset","slow","-crf","32" if LAB else "31","-maxrate",f"{VIDEO_MAXRATE}k","-bufsize",f"{2*VIDEO_MAXRATE}k","-pix_fmt","yuv420p","-c:a","aac","-b:a","48k","-movflags","+faststart",str(tmp)],check=True)
         new=probe(tmp)
         nv=next(s for s in new["streams"] if s["codec_type"]=="video")
         if (nv["width"],nv["height"])!=want or abs(float(new["format"]["duration"])-duration)>.15:

@@ -1,4 +1,5 @@
 import { peopleOfLand } from './transform.js';
+import { seatFirst } from './succession.js';
 import { validateStartingTechs } from './starting_research.js';
 import { TECH_TIERS_VERSION, DOCTRINE_GROUPS } from '../data/tech_tiers.js';
 import { seedStartingPeople, withGreatPeopleIndex } from './great_people.js';
@@ -12,8 +13,11 @@ import { ROSTER } from '../data/roster.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
 import { DATED_CROSSWALK } from '../data/dated_crosswalk.js';
 import { HISTORICAL_ERAS, PERIOD_NAMES } from '../data/historical_realms.js';
-import { PRESENT_DAY } from '../data/real_powers.js';
-import { openRealPowers } from './real_powers.js';
+import { openRealPowers, setModernLands } from './real_powers.js';
+import { openTies } from './opening_ties.js';
+import { CONQUERORS } from '../data/opening_powers.js';
+import { ancientPeople, ancientPlace } from '../data/ancient_names.js';
+import { floorFoundingIncome } from './founding.js';
 import { historicalGovernment } from '../data/historical_governments.js';
 import { ROSTER_HOMELANDS } from '../data/roster_homelands.js';
 import { historicalProfileFor } from '../data/historical_scenarios.js';
@@ -27,7 +31,7 @@ import { createRng, fromSigned, hashString, pairKey, round1 } from './util.js';
 import { createCampaignState } from '../core/game_core_shell.js';
 import { legacyScores } from './legacy_score.js';
 import { capacity } from './effects.js';
-import { openingTechs, learningShare, weighPopulations, applyHistoricalOpening, fillManpower } from './historical_opening.js';
+import { openingTechs, learningShare, weighPopulations, applyHistoricalOpening, fillManpower, realPopulation } from './historical_opening.js';
 
 /* ---------- static map index (never stored in CampaignState) ---------- */
 export const MAP = (() => {
@@ -381,21 +385,22 @@ export function historicalRealms(era) {
   weighPopulations(era, list); // real numbers of people, so far as the land can feed them
   historicalCache.set(era, list); return list;
 }
+setModernLands(() => historicalRealms('modern').filter(r => !r.otherCentury).map(r => [r.name, r.territories]));
 /** Muted, clearly different map colours for states that have no roster colour. */
 function realmColor(key) {
   const h = hashString('realm:' + key) >>> 0, hue = h % 360, s = 34 + (h >>> 9) % 26, l = 36 + (h >>> 15) % 20;
   const f = n => { const k = (n + hue / 30) % 12, a = s / 100 * Math.min(l / 100, 1 - l / 100); return Math.round(255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };
   return `#${f(0)}${f(8)}${f(4)}`;
 }
-/** The year an age opens on; the Modern Age can also open on the present day (settings.startYear). */
-export function historicalStartYear(era, startYear = null) { return era === PRESENT_DAY.era && Number(startYear) === PRESENT_DAY.year ? PRESENT_DAY.year : HISTORICAL_ERAS[era]?.year ?? null; }
+/** The year an age opens on. Every age has one date; the Modern Age opens on 2026. */
+export function historicalStartYear(era) { return HISTORICAL_ERAS[era]?.year ?? null; }
 function applyHistoricalIdentity(c, n, era) {
   if (n.matchedRosterId) applyRosterIdentity(c, n, era);
   else {
     const color = rgbHexToHsl(n.color); if (color) c.color = color;
     c.government = nationGovernment(n, era); c.proceduralRealm = true;
   }
-  c.displayName = n.name; c.historicalRealmId = n.id;
+  c.displayName = n.name; c.homeName = n.name; c.historicalRealmId = n.id;
 }
 /**
  * The world as it stood. The chosen nation always receives its full historical land; a nation from another century
@@ -416,6 +421,9 @@ export function generateHistoricalWorld({ seed, difficulty, startEra, selectedNa
     applyHistoricalIdentity(c, n, startEra);
     c.capitalId = capitalId; c.aiArchetype = pickAiArchetype(aiMix, rng, n);
     c.ai.aggression = Math.max(.12, Math.min(.98, c.ai.aggression * (AI_ARCHETYPES[c.aiArchetype]?.warMult ?? 1)));
+    // history, not chance, made some nations conquerors; a great power is never timid
+    if (CONQUERORS[startEra]?.has(n.name)) { c.ai.aggression = Math.max(c.ai.aggression, 0.8); if (aiMix === 'Balanced Mix' && !['militaristic', 'religious', 'balanced'].includes(c.aiArchetype)) c.aiArchetype = 'militaristic'; }
+    else if (n.power >= 4 && startEra !== 'modern' && startEra !== 'future') c.ai.aggression = Math.max(c.ai.aggression, 0.5);
     civs[id] = c; realms.set(id, capitalId === n.capitalId ? n : { ...n, capitalName: null });
     for (const tid of land) owners.set(tid, id);
   }
@@ -466,6 +474,7 @@ export function generateConfiguredWorld({seed,aiDensity,difficulty,startEra,sele
   const count=nationSize==='Single'?limit:Math.min(limit,Math.max(1,Math.ceil(limit/(nationSize==='Historical'?8:4))));
   const used=new Set(reserved);
   const nameFor=(t)=>{
+    if(startEra==='ancient')return ancientPeople(t.cultureId,t.id,t.terrain,t.coastal,x=>usedNames.has(x));
     const base=t.name+' Realm';let name=base,n=2;
     while(usedNames.has(name)||roster.some(x=>x.name===name)||name===selected?.name)name=base+' '+n++;
     return name;
@@ -681,6 +690,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   player.capitalId = homelandId;
   player.eraId = start.era.id;
   state.civilizations[player.id] = player;
+  for (const c of [player, ...Object.values(civs)]) if (c.historicalRealmId) c.homeEra = start.era.id;
   for (const c of Object.values(civs)) { const copy = structuredClone(c); copy.eraId = start.era.id; const rosterNation = copy.nationId ? ROSTER.find(n => n.id === copy.nationId) : ROSTER.find(n => n.era === start.era.id && n.name === copy.displayName); if (rosterNation && !copy.proceduralRealm) { const shown = copy.displayName; applyRosterIdentity(copy, rosterNation, start.era.id); copy.displayName = shown; const own = generated.realms?.get(c.id); if (own?.government) copy.government = nationGovernment(own, start.era.id); } state.civilizations[c.id] = copy; }
   owners.set(homelandId, player.id);
   // Build 2.4 (Bug #2): Grant later-era players up to 8 adjacent starting provinces so they begin as a peer state
@@ -797,6 +807,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
         state.territories[id].roads = (isCapital || level>=2) ? (custom&&ownerCiv.isPlayer ? Math.min(profile.roads,known.includes('railways')?2:known.includes('the_wheel')?1:0) : profile.roads) : 0;
       }
       if (isCapital && realmOf(ownerCiv)?.capitalName) cObj.name = realmOf(ownerCiv).capitalName;
+      if (isCapital && start.index === 0 && ownerCiv.proceduralRealm !== false && !realmOf(ownerCiv)) cObj.name = ancientPlace(t.cultureId, id);
       if (id === homelandId && settings.customCapitalName && settings.customCapitalName.trim()) {
         cObj.name = settings.customCapitalName.trim().slice(0, 40);
       }
@@ -852,17 +863,20 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   }
   for (const c of CANALS) if (startYear >= c.opened) ((state.canals ??= {}).open ??= {})[c.id] = { builderId: null, partnerId: null, turn: 0, year: c.opened, policy: 'open' };
   if (historical.length) applyHistoricalOpening(state, start.era.id, startYear); else if (start.index > 0) fillManpower(state);
-  if (historical.length) armySeq = openRealPowers(state, startYear, { names: civ => realmOf(civ)?.name ?? civ.displayName, seq: armySeq, keepTech: custom ? player.id : null });
+  if (historical.length) armySeq = openRealPowers(state, startYear, { names: civ => realmOf(civ)?.name ?? civ.displayName, seq: armySeq, keepTech: custom ? player.id : null, realPopulation: (era, name) => realPopulation(era, name) });
+  if (start.index === 0) floorFoundingIncome(state);
   state.meta.nextIds = { army: armySeq, gp: 1, civ: Object.keys(state.civilizations).length + 1, news: 1 };
+  if (historical.length) openTies(state, start.era.id, civ => realmOf(civ)?.name ?? civ.displayName);
   state.meta.lastCommittedTurn = 0;
   // R02: every playable nation begins with a useful handful of basic people and a pool of candidates to choose from
   withGreatPeopleIndex(state, () => { for (const id of Object.keys(state.civilizations)) seedStartingPeople(state, id, { assign: !state.civilizations[id].isPlayer }); });
+  if (start.index > 0 && historical.length) seatFirst(state, player.id); // an old nation has a head of state on its first day
   pushNews(state, { kind: 'founding', text: start.era.id === 'ancient' ? `${player.displayName} is founded in ${pTerr.name}.` : `${player.displayName} stands among the nations of the world, governed from ${(state.cities[homelandId]?.name || pTerr.name).replace(/\.$/, '')}.`, civIds: [player.id], territoryId: homelandId, importance: 3 });
   // Legacy is shown from the first turn, and victory in a later-era start is measured from where each nation begins.
   const held = {}; let inhabited = 0; for (const t of Object.values(state.territories)) if (t.owner) { inhabited++; held[t.owner] = (held[t.owner] || 0) + 1; }
   for (const [id, r] of legacyScores(state)) {
     const c = state.civilizations[id]; c.score = r.score;
-    if (start.era.id !== 'ancient') c.victoryStart = { land: Math.round((held[id] || 0) / Math.max(1, inhabited) * 1000) / 10, legacy: r.score };
+    if (start.era.id !== 'ancient') c.victoryStart = { land: Math.round((held[id] || 0) / Math.max(1, inhabited) * 1000) / 10, legacy: r.score, scale: 2 };
   }
   return state;
 }

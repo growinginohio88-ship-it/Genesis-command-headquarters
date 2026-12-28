@@ -96,7 +96,7 @@ test('battle plans enforce research gates and preserve a safe Standard fallback'
   assert.equal(state.armies.army.battlePlan, 'shock_assault');
 });
 
-test('battle-plan effects expose distinct attack, defence, siege, and casualty tradeoffs', () => {
+test('battle-plan effects expose distinct attack, defense, siege, and casualty tradeoffs', () => {
   assert.ok(BATTLE_PLANS.flank_encircle.atkPct > 0);
   assert.ok(BATTLE_PLANS.flank_encircle.casMult > 1);
   assert.ok(BATTLE_PLANS.hold_line.defPct > 0);

@@ -42,8 +42,18 @@ export const MILESTONE_LESSONS=[
 /** A nation that already exists is first described to its ruler: what it has, what is strong and what needs care. */
 export const BRIEFING={id:'briefing',title:'The state of the nation',panel:'realm',tab:'overview',orders:[],look:true,message:(st,pid)=>openingBriefing(st,pid,strategicNet(st,pid))};
 const strategicNet=(st,pid)=>{const si=strategicIncome(st,pid);return Object.fromEntries(STRATEGIC.filter(r=>si.revealed.includes(r.id)).map(r=>[r.name.toLowerCase(),(si.income[r.id]||0)-(si.burn[r.id]||0)]));};
-const LATER_LESSONS=[BRIEFING,...FOUNDING_LESSONS];
-export const lessonsFor=st=>(st?.startEra??st?.settings?.startEra??'ancient')==='ancient'?FOUNDING_LESSONS:LATER_LESSONS;
+/** An old nation has its state, its faith and its ruler already: the counsel is to know them, not to found them. */
+/** A young nation starts with a story, not with a form: a wrong, a choice, a battle, a city. The rest of the state can wait a few turns. */
+const atWarNow=(st,pid)=>Object.entries(st.diplomacy||{}).some(([k,r])=>r.status==='war'&&k.split('|').includes(pid));
+export const OPENING_LESSONS=[
+ {id:'first_day',title:'Your first day',panel:null,message:'You rule a valley, a city and a handful of spears. End the turn. Something is about to happen at the border.',orders:[],check:st=>st.friction?.opening!=null,skip:st=>st.friction?.opening!=null||st.turn>6},
+ {id:'first_march',title:'Lead them to the fight',panel:'military',message:'Tap your army, then ATTACK, then the enemy city on the map.',orders:['army_move'],skip:(st,pid)=>!atWarNow(st,pid)},
+ {id:'first_city',title:'Take their city',panel:null,message:'End the turn and let them fight. If the city still stands, attack again.',orders:[],gain:1,since:4,skip:(st,pid)=>!atWarNow(st,pid)}
+];
+const LATER_LESSONS=[BRIEFING,
+ {id:'government',title:'Know your government',panel:'realm',tab:'gov',look:true,message:'This is how we are ruled, and who rules. A change is possible, but it costs influence and unsettles the country for a while.',orders:['set_government']},
+ ...FOUNDING_LESSONS.filter(l=>!['government','faith'].includes(l.id))];
+export const lessonsFor=st=>(st?.startEra??st?.settings?.startEra??'ancient')==='ancient'?[...OPENING_LESSONS,...FOUNDING_LESSONS]:LATER_LESSONS;
 export function normalizeAdvisor(v,lessons=FOUNDING_LESSONS){
  const x=v&&typeof v==='object'?v:{};
  return {step:Number.isInteger(x.step)?Math.max(0,Math.min(lessons.length,x.step)):0,
@@ -67,13 +77,13 @@ export function matchesAdvisorOrder(lesson,o){
 
 const CSS=`
 .hoe-advisor-target{outline:3px solid #f2c66e!important;outline-offset:2px;box-shadow:0 0 10px #e6b95c!important}
-.hoe-advisor{position:absolute;z-index:46;left:8px;bottom:66px;width:min(285px,calc(100% - 16px));box-sizing:border-box;display:grid;grid-template-columns:64px 1fr;gap:6px;padding:6px;border:1px solid var(--advisor-accent);border-radius:9px;background:linear-gradient(145deg,rgba(41,40,36,.82),rgba(20,27,32,.82));color:#f8f1e3;box-shadow:0 4px 20px #0009;font:inherit;pointer-events:auto}
+.hoe-advisor{position:absolute;z-index:46;left:8px;bottom:66px;width:min(285px,calc(100% - 16px));box-sizing:border-box;display:grid;grid-template-columns:64px 1fr;gap:6px;padding:6px;border:1px solid var(--advisor-accent);border-radius:9px;background:linear-gradient(145deg,rgba(41,40,36,.95),rgba(20,27,32,.95));color:#f8f1e3;box-shadow:0 4px 20px #0009;font:inherit;pointer-events:auto}
 .hoe-advisor img{width:64px;height:86px;object-fit:contain;border:0;align-self:end;pointer-events:none}
-.hoe-advisor h3{font-size:15px;margin:2px 0 4px;color:var(--advisor-accent)}
-.hoe-advisor p{font-size:14px;line-height:1.4;margin:3px 0}
-.hoe-advisor small{font-size:12px;color:#e4d3b0}
+.hoe-advisor h3{font-size:17px;font-weight:700;line-height:1.2;margin:1px 0 3px;color:var(--advisor-accent)}
+.hoe-advisor p{font-size:14px;line-height:1.3;margin:2px 0}
+.hoe-advisor small{display:block;font-size:11px;line-height:1.2;letter-spacing:.03em;color:#e4d3b0}
 .hoe-advisor-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:5px}
-.hoe-advisor-actions button{min-height:44px;padding:4px 5px;font-size:12px;line-height:1.2;white-space:normal}
+.hoe-advisor-actions[data-n="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}.hoe-advisor-actions button{min-height:40px;padding:4px 5px;font-size:12px;line-height:1.2;white-space:normal}
 .hoe-advisor-choice{display:flow-root;min-height:145px}.hoe-advisor-choice img{width:112px;height:195px;max-height:42vh;object-fit:contain;object-position:bottom;float:left;margin:0 12px 0 0;border:0;pointer-events:none}
 @media(max-height:420px){.hoe-advisor{grid-template-columns:47px 1fr;width:min(260px,calc(100% - 16px));padding:6px;gap:6px}.hoe-advisor img{width:47px;height:65px}.hoe-advisor p{font-size:13px}.hoe-advisor-actions button{min-height:40px}}
 `;
@@ -103,6 +113,7 @@ export class NationalAdvisor {
   if(this.level==='off')return;
   if(reset)this.progress={...this.progress,step:0,finished:false};
   if(this.progress.finished||this.progress.step>=this.lessons.length){this.progress.step=0;this.progress.finished=false;}
+  while(this.lessons[this.progress.step]?.skip?.(this.ui.st,this.ui.s.playerId))this.progress.step++;
   this.persist();this.kind='founding';this.lesson=this.lessons[this.progress.step];this.done=false;this.began={turn:this.ui.st.turn,lands:this.lands()};this.navigate();
  }
  navigate(){
@@ -121,7 +132,7 @@ export class NationalAdvisor {
  finishStep(){
   if(this.kind==='milestone'){this.close();return;}
   if(this.kind!=='founding')return;
-  this.progress.step++;if(this.progress.step>=this.lessons.length){this.progress.finished=true;this.persist();this.close();return;}
+  this.progress.step++;while(this.lessons[this.progress.step]?.skip?.(this.ui.st,this.ui.s.playerId))this.progress.step++;if(this.progress.step>=this.lessons.length){this.progress.finished=true;this.persist();this.close();return;}
   this.persist();this.lesson=this.lessons[this.progress.step];this.done=false;this.began={turn:this.ui.st.turn,lands:this.lands()};this.navigate();
  }
  skipAll(){if(this.kind==='founding'){this.progress.finished=true;this.persist();}this.close();}
@@ -157,7 +168,7 @@ export class NationalAdvisor {
    const r=this.root.getBoundingClientRect(),b=el.getBoundingClientRect(),h=this.card.offsetHeight;
    this.card.style.top=b.bottom-r.top>r.height-66-h-8&&b.top-r.top<r.height-66?Math.max(8,Math.min(75,r.height-h-8))+'px':'auto';
    this.card.style.bottom=this.card.style.top==='auto'?'66px':'auto';
-   this.card.style.left=b.left-r.left<r.width/2?'auto':'8px';this.card.style.right=this.card.style.left==='auto'?'8px':'auto';
+   this.card.style.left=b.left-r.left<r.width/2?'auto':'8px';this.card.style.right=this.card.style.left==='auto'?(r.width>r.height?'58px':'8px'):'auto';
   });
  }
  render(){
@@ -166,9 +177,9 @@ export class NationalAdvisor {
    this.card.addEventListener('click',e=>{const k=e.target.closest('[data-advisor]')?.dataset.advisor;if(k==='open')this.navigate();else if(k==='next'||k==='skip')this.finishStep();else if(k==='end')this.skipAll();});
   }
   const {accent}=this.art();this.card.style.setProperty('--advisor-accent',accent);
-  const l=this.lesson,progress=this.kind==='founding'?'STEP '+(this.progress.step+1)+' / '+this.lessons.length:'NEW OPPORTUNITY';
-  this.card.innerHTML=this.portrait()+'<div><small>'+progress+' · NATIONAL ADVISOR</small><h3></h3><p></p><div class="hoe-advisor-actions">'+(l.panel?'<button class="act" data-advisor="open">SHOW ME</button>':'')+'<button class="act primary" data-advisor="next">'+(this.done||l.look?'CONTINUE':'DONE')+'</button><button class="act" data-advisor="skip">SKIP</button><button class="act" data-advisor="end">END GUIDE</button></div></div>';
-  this.card.querySelector('h3').textContent=l.title;this.card.querySelector('p').textContent=this.done?(l.orders.length&&!this.achieved()?'Your order is given. Continue when you are ready.':'Well done. Continue when you are ready.'):typeof l.message==='function'?l.message(this.ui.st,this.ui.s.playerId):l.message;
+  this.card.dataset.kind=this.kind;const l=this.lesson,progress=this.kind==='founding'?'STEP '+(this.progress.step+1)+' / '+this.lessons.length:'NEW OPPORTUNITY';
+  this.card.innerHTML=this.portrait()+'<div><small>'+progress+'</small><h3></h3><p></p><div class="hoe-advisor-actions">'+(l.panel?'<button class="act" data-advisor="open">SHOW ME</button>':'')+(this.done||l.look||!l.orders.length||this.kind!=='founding'?'<button class="act primary" data-advisor="next">'+(this.kind==='founding'?'CONTINUE':'GOT IT')+'</button>':'')+(this.kind==='founding'?'<button class="act" data-advisor="skip">SKIP</button>':'')+'<button class="act" data-advisor="end">END GUIDE</button></div></div>';
+  const acts=this.card.querySelector('.hoe-advisor-actions');if(acts)acts.dataset.n=acts.children.length;this.card.querySelector('h3').textContent=l.title;this.card.querySelector('p').textContent=this.done?(l.orders.length&&!this.achieved()?'Your order is given. Continue when you are ready.':'Well done. Continue when you are ready.'):typeof l.message==='function'?l.message(this.ui.st,this.ui.s.playerId):l.message;
   this.bindPortrait(this.card);
  }
  destroy(){this.close();this.root.removeEventListener('click',this.click,true);this.style.remove();}

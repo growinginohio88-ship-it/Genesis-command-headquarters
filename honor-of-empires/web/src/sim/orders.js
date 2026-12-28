@@ -18,6 +18,7 @@ import { TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, se
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecraft.js';
+import { withStillWorld } from './still.js';
 import { unitManpower, menOf, manpowerFactorForCiv, realmYield, nationStability } from './effects.js';
 import { tacticEligibility } from './tactics.js';
 import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, holyOrderLockReason, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
@@ -80,6 +81,8 @@ export const ORDER_TYPES = Object.keys(PHASE);
  * 3. Then each nation's orders in the order it gave them, and fixed ids for anything still tied.
  * Army movement follows the same rule (systems.js marchOrder).
  */
+/** Governments with a throne to marry into. */
+const RULING_HOUSE = new Set(['chiefdom', 'tribal_despotism', 'tribal_horde', 'monarchy', 'feudal_monarchy', 'absolute_monarchy', 'constitutional_monarchy', 'despotic_empire']);
 const HOSTILE_DIPLOMACY = new Set(['declare_war', 'denounce', 'demand_vassal', 'fabricate_claim']);
 const HOSTILE_ORDERS = new Set(['covert_op', 'assault', 'set_bomb_target', 'wmd_strike', 'cyber_strike', 'proxy_arms', 'kinetic_strike', 'assault_colony', 'rte_launch']);
 export function orderActsAgainstNation(o) {
@@ -101,7 +104,7 @@ export function nationInitiative(state, civId) {
 /** The full CEO-SEQ-001 order for a turn's orders, with initiative measured once, before any resolves. */
 export function sequenceOrders(state, orders, initiativeOf = nationInitiative) {
   const initiative = new Map();
-  for (const o of orders) if (!initiative.has(o.civId)) initiative.set(o.civId, Number(initiativeOf(state, o.civId)) || 0);
+  withStillWorld(state, () => { for (const o of orders) if (!initiative.has(o.civId)) initiative.set(o.civId, Number(initiativeOf(state, o.civId)) || 0); }); // nothing changes while it is measured
   return orders.slice().sort((a, b) => (PHASE[a.type] - PHASE[b.type]) || (hostileRank(a) - hostileRank(b))
     || (initiative.get(b.civId) - initiative.get(a.civId)) || fixedOrder(a, b));
 }
@@ -245,7 +248,7 @@ function validateBody(o, state, civ, dup) {
     }
     case 'set_tax': return dup(p => (p.kind || 'land') === (o.kind || 'land')) ? 'Already changing this tax this turn' : canSetTax(state, o.civId, o.kind || 'land', o.rate); // R06b: land tax, tariffs, tithe
     case 'set_tax_exemption': return dup(p => p.exemptionId === o.exemptionId) ? 'Already changing this exemption' : canSetExemption(state, o.civId, o.exemptionId, !!o.on);
-    case 'set_programme': return dup(p => p.programmeId === o.programmeId) ? 'Already changing this programme this turn' : canSetProgramme(state, o.civId, o.programmeId, o.level);
+    case 'set_programme': return dup(p => p.programmeId === o.programmeId) ? 'Already changing this program this turn' : canSetProgramme(state, o.civId, o.programmeId, o.level);
     case 'rush_work': return dup(p => p.territoryId === o.territoryId) ? 'Already hurried this turn' : canRushWork(state, o.civId, o.territoryId, o.qid);
     case 'rush_wonder': return dup(p => p.wonderId === o.wonderId) ? 'Already hurried this turn' : canRushWonder(state, o.civId, o.wonderId);
     case 'build_missiles': return dup.count(p => p.kind === o.kind) >= Math.max(1, Object.values(state.territories).filter(t => t.owner === o.civId && t.fieldWorks?.missile_site).length) ? 'Each launch site takes in one series of a kind a turn' : canBuildSeries(state, o.civId, o.kind);
@@ -292,7 +295,7 @@ function validateBody(o, state, civ, dup) {
       return true;
     }
     case 'found_org': {
-      if (!knows(state, o.civId, 'international_law')) return 'Organisations require International Law';
+      if (!knows(state, o.civId, 'international_law')) return 'Organizations require International Law';
       if (!ORG.kinds[o.kind]) return 'Unknown kind';
       const orgs = Object.values(state.organisations || {});
       if (o.kind === 'world' && orgs.some(x => x.kind === 'world')) return 'There is already a World Assembly — join it';
@@ -300,8 +303,8 @@ function validateBody(o, state, civ, dup) {
       return dup(() => true) ? 'Already ordered' : true;
     }
     case 'join_org': {
-      const g = state.organisations?.[o.orgId]; if (!g) return 'Unknown organisation';
-      if (!knows(state, o.civId, 'international_law')) return 'Organisations require International Law';
+      const g = state.organisations?.[o.orgId]; if (!g) return 'Unknown organization';
+      if (!knows(state, o.civId, 'international_law')) return 'Organizations require International Law';
       if (g.members.includes(o.civId)) return 'Already a member';
       if (Object.values(state.organisations).some(x => x.kind === g.kind && x.members.includes(o.civId))) return `You already belong to a ${ORG.kinds[g.kind].name}`;
       if (g.members.some(m => atWar(state, o.civId, m))) return 'You are at war with a member';
@@ -407,8 +410,8 @@ function validateBody(o, state, civ, dup) {
     case 'create_front': {
       if (!knows(state, o.civId, FRONT.tech)) {
         // the older system: a trench line only defends
-        if (!knows(state, o.civId, FRONT.trenchTech)) return 'Trench lines require Trench Warfare; fronts require Mechanised Warfare';
-        if (o.stance !== 'hold') return 'A trench line only defends. Fronts require Mechanised Warfare';
+        if (!knows(state, o.civId, FRONT.trenchTech)) return 'Trench lines require Trench Warfare; fronts require Mechanized Warfare';
+        if (o.stance !== 'hold') return 'A trench line only defends. Fronts require Mechanized Warfare';
       }
       const e = state.civilizations[o.enemyCivId]; if (!e?.alive || e.id === o.civId) return 'Choose a nation';
       if (Object.values(state.fronts || {}).filter(f => f.owner === o.civId).length >= FRONT.maxFronts) return `At most ${FRONT.maxFronts} fronts`;
@@ -419,17 +422,17 @@ function validateBody(o, state, civ, dup) {
       if (!FRONT_STANCES.includes(o.stance)) return 'Choose hold, fall back, advance or spearhead';
       if (o.objectiveId) { const v = objectiveCheck(state, o.civId, o.enemyCivId, o.objectiveId); if (v !== true) return v; }
       if (['advance', 'spearhead'].includes(o.stance) && !knows(state,o.civId,'total_war')) return 'Offensive fronts require Total War';
-      if (o.stance === 'spearhead' && !knows(state,o.civId,'mechanized_warfare')) return 'Spearheads require Mechanised Warfare';
+      if (o.stance === 'spearhead' && !knows(state,o.civId,'mechanized_warfare')) return 'Spearheads require Mechanized Warfare';
 
       return dup.any(p => (p.type==='create_front'?p.armyIds:p.type==='set_front'?p.addArmyIds:[])?.some(id=>o.armyIds.includes(id))) ? 'Formation already assigned in queued orders' : true;
     }
     case 'set_front': {
       const f = state.fronts?.[o.frontId]; if (!f || f.owner !== o.civId) return 'Unknown front';
       if (o.stance && !FRONT_STANCES.includes(o.stance)) return 'Choose hold, fall back, advance or spearhead';
-      if (o.stance && o.stance !== 'hold' && !knows(state, o.civId, FRONT.tech)) return 'A trench line only defends. Fronts require Mechanised Warfare';
+      if (o.stance && o.stance !== 'hold' && !knows(state, o.civId, FRONT.tech)) return 'A trench line only defends. Fronts require Mechanized Warfare';
       if (o.objectiveId) { const v = objectiveCheck(state, o.civId, f.enemy, o.objectiveId); if (v !== true) return v; }
       if (['advance', 'spearhead'].includes(o.stance) && !knows(state,o.civId,'total_war')) return 'Offensive fronts require Total War';
-      if (o.stance === 'spearhead' && !knows(state,o.civId,'mechanized_warfare')) return 'Spearheads require Mechanised Warfare';
+      if (o.stance === 'spearhead' && !knows(state,o.civId,'mechanized_warfare')) return 'Spearheads require Mechanized Warfare';
 
       for (const id of o.addArmyIds || []) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a) || isAirGroup(a)) return 'Choose a ground army'; const g = frontOf(state, id); if (g) return g.id === f.id ? `${a.name} already serves on this front` : `${a.name} already serves on a front`; if(dup.any(p=>(p.type==='create_front'?p.armyIds:p.type==='set_front'?p.addArmyIds:[])?.includes(id)))return 'Formation already assigned in queued orders'; }
       return true;
@@ -688,7 +691,7 @@ function validateBody(o, state, civ, dup) {
       if (state.territories[a.territoryId]?.owner !== o.civId || !state.cities[a.territoryId] || state.cities[a.territoryId].ruins) return 'Army must be in one of your cities';
       const tier = cityEquipTier(state, o.civId, a.territoryId);
       const curW = a.equip?.w || 0, curA = a.equip?.a || 0;
-      if (tier <= curW && tier <= curA) return 'Already equipped with this city’s best weapons & armour';
+      if (tier <= curW && tier <= curA) return 'Already equipped with this city’s best weapons & armor';
       const cost = orderCost(state, o);
       if ((state.resources[o.civId]?.gold || 0) < (cost.gold || 0)) return `Need ${cost.gold} gold`;
       return true;
@@ -762,11 +765,11 @@ function validateBody(o, state, civ, dup) {
         case 'royal_marriage': {
           if (!knows(state, o.civId, 'feudalism')) return 'Royal marriages require Feudalism';
           if (rel.status === 'war') return 'At war'; if (rel.marriage) return 'Already joined by marriage';
-          if (['republic', 'city_state', 'tribal_council'].includes(civ.government) || other.isTribe) return 'Needs a ruling house on both sides';
+          if (!RULING_HOUSE.has(civ.government) || !RULING_HOUSE.has(other.government) || other.isTribe) return 'Needs a ruling house on both sides';
           return true;
         }
         case 'release_vassal': return rel.overlord === o.civId ? true : 'Not your vassal';
-        case 'invite_org': { const g = state.organisations?.[o.orgId]; if (!g || !g.members.includes(o.civId)) return 'Not your organisation'; if (g.members.includes(o.targetCivId)) return 'Already a member'; if (!knows(state, o.targetCivId, 'international_law')) return `${other.displayName} do not know International Law`; return rel.status === 'war' ? 'At war' : true; }
+        case 'invite_org': { const g = state.organisations?.[o.orgId]; if (!g || !g.members.includes(o.civId)) return 'Not your organization'; if (g.members.includes(o.targetCivId)) return 'Already a member'; if (!knows(state, o.targetCivId, 'international_law')) return `${other.displayName} do not know International Law`; return rel.status === 'war' ? 'At war' : true; }
         default: return 'Unknown diplomatic action';
       }
     }
@@ -851,7 +854,7 @@ export function applyOrder(state, o, ctx) {
       ctx.news({ kind: 'faith', text: `${civ.displayName} embrace${civ.isPlayer ? '' : 's'} ${FAITH_BY_ID[o.faithId].name} as the faith of the realm.`, civIds: [civ.id], importance: civ.isPlayer ? 3 : 1 });
       break;
     }
-    case 'set_tactic': state.armies[o.armyId].tactic = o.tactic; break;
+    case 'set_tactic': state.armies[o.armyId].tactic = o.tactic; if (state.civilizations[o.civId]?.isPlayer) delete state.armies[o.armyId].battlePlan; break;
     case 'set_ideology': {
       if (civ.ideology) { const LD = state.lawsAndDecisions[o.civId]; LD.active = (LD.active || []).filter(x => x.id !== 'faith_upheaval'); LD.active.push({ id: 'faith_upheaval', until: state.turn + 6 }); }
       civ.ideology = o.ideologyId; civ.ideologyTurn = state.turn;
@@ -885,7 +888,7 @@ export function applyOrder(state, o, ctx) {
       const moved = remapCouncilOnGovernmentChange(state, o.civId, oldGov, o.govId); // R03: unique seats follow the new constitution
       governmentChanged(state, o.civId, oldGov, o.govId, founding); // the seat, and what the old order does about it (succession.js)
       lapseInvalidLaws(state, o.civId, ctx.news); // R04: laws reserved to the old government lapse
-      if (civ.isPlayer && moved.length) ctx.news({ kind: 'government', text: `The new government reorganises the council: ${moved.map(m => `${state.greatPeople[m.gpId]?.name} ${m.to ? `becomes ${councilSeatTitle(state, o.civId, m.to)}` : 'returns to the reserve'}`).join('; ')}.`, civIds: [civ.id], importance: 1 }); }
+      if (civ.isPlayer && moved.length) ctx.news({ kind: 'government', text: `The new government reorganizes the council: ${moved.map(m => `${state.greatPeople[m.gpId]?.name} ${m.to ? `becomes ${councilSeatTitle(state, o.civId, m.to)}` : 'returns to the reserve'}`).join('; ')}.`, civIds: [civ.id], importance: 1 }); }
       if (!civ.isTribe) ctx.news({ kind: 'government', text: `${civ.displayName} adopts ${GOVERNMENT_BY_ID[o.govId].name}.`, civIds: [civ.id], importance: civ.isPlayer ? 2 : 1 }); break;
     case 'toggle_law': applyLawToggle(state, o.civId, o.lawId, !!o.on); break;
     case 'integrate': { const t = state.territories[o.territoryId]; t.integration = Math.min(100, (t.integration ?? 100) + IC.integrateStep); break; }

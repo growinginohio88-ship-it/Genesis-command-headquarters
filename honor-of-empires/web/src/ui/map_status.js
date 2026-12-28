@@ -31,7 +31,7 @@ export function cityStatuses(st, tid, { mine = false } = {}) {
   if (mine && t.revolt) put('rebellion_unrest', `Province in revolt. Rebel strength: ${t.revolt.strength} units. ${(t.revolt.causes || []).join(' · ')}`);
   if (city.siege) put('under_siege', `Besieged by ${name(st, city.siege.by)}. Food store ${Math.round(city.foodStore ?? 0)}: the city starves when it runs out, and the population grows at half speed.`);
   const plague = turnNews.some(n => n.kind === 'disaster' && n.territoryId === tid && /^Plague/.test(n.text)) || doomOf(st).plague?.tids?.includes(tid);
-  if (plague) put('plague_attrition', 'Plague strikes: the population falls this turn and the sickness can spread to neighbouring lands.');
+  if (plague) put('plague_attrition', 'Plague strikes: the population falls this turn and the sickness can spread to neighboring lands.');
   if (!(mine && t.revolt) && (t.integration ?? 100) < 60) put('rebellion_unrest', `Only ${Math.round(t.integration ?? 0)}% integrated. Newly won land yields less and lowers the nation's stability until it settles; garrisons and roads speed it up.`);
   const short = civ.shortages ? Object.keys(civ.shortages) : [];
   const idle = short.length ? (city.buildings || []).filter(b => BUILDING_BY_ID[b]?.fuel && Object.keys(BUILDING_BY_ID[b].fuel).some(k => civ.shortages[k])) : [];
@@ -42,7 +42,7 @@ export function cityStatuses(st, tid, { mine = false } = {}) {
     if (war) put('diplomatic_crisis', war.text);
     if ((civ.stability ?? 0) >= 80) put('golden_age', `Stability ${civ.stability}: a realm at peace with itself. Keep it above 80 with temples, landmarks and peace.`);
   }
-  if ((city.buildings || []).includes('shield_generator')) put('future_orbital_shield', 'A shield generator guards the city: double air defence and the strongest walls there are.');
+  if ((city.buildings || []).includes('shield_generator')) put('future_orbital_shield', 'A shield generator guards the city: double air defense and the strongest walls there are.');
   const routes = Object.values(st.trade?.routes || {}).filter(r => !r.cut && r.path?.length && (r.path[0] === tid || r.path[r.path.length - 1] === tid));
   const market = (city.buildings || []).some(b => b === 'market' || b === 'guild_hall');
   if (routes.length >= 2 || (routes.length && market)) put('trade_hub', `${routes.length} trade route${routes.length === 1 ? '' : 's'} begin or end here (worth ${Math.round(routes.reduce((a, r) => a + (r.value || 0), 0) * 10) / 10} gold a year).`);

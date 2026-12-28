@@ -57,36 +57,40 @@ export const NATION_NAMES = Object.freeze({
   east_african: P('Jabari,Hamisi,Baraka,Juma,Kato,Daudi,Moses,Abdi|Zawadi,Amina,Nyambura,Asha|Mwangi,Otieno,Mutua,Kamau,Mushi,Warsame,Okello,Farah|of Kilwa,of Mogadishu,of Mombasa,of Zanzibar,of Buganda,of Sofala'),
   southern_african: P('Mandla,Dumisani,Tendai,Sipho,Themba,Joao,Farai,Thabo|Thandiwe,Lindiwe,Nandi,Chipo|Dlamini,Nkosi,Mokoena,Moyo,Banda,Khumalo,Phiri,Ndlovu,dos Santos|of Great Zimbabwe,of Mutapa,of Kongo,of Luba,of Lunda,of Ndongo'),
   ethiopian: P('Yohannes,Dawit,Tewodros,Bekele,Tesfaye,Girma,Lalibela,Amda|Makeda,Almaz,Mentewab,Selam|Tadesse,Bekele,Haile,Gebre,Alemu,Wolde,Desta|of Lasta,of Shewa,of Gondar,of Tigray,of Aksum'),
+  caribbean: null, canadian: null, latin: null, brazilian: null, south_african: null, // names shared with another list, see SHARED
   malagasy: P('Andriana,Rakoto,Hery,Tiana,Radama|Ranavalona,Voahangy,Soa|Rakotomalala,Andrianarisoa,Razafy,Rabemananjara'),
 });
+/** Peoples of the later ages who carry the names of others: Mexicans have Spanish names, Jamaicans English ones. */
+const SHARED = { canadian: ['american_us', 'french'], latin: ['spanish'], brazilian: ['portuguese'], caribbean: ['english'], haitian: ['french'], south_african: ['southern_african', 'southern_african', 'english', 'dutch'] };
+const nameList = (id, seed = 0) => { const s = SHARED[id]; return NATION_NAMES[s ? s[(seed >>> 0) % s.length] : id]; };
 /** Country of the capital → [Medieval and Renaissance pool, pool from the Industrial age on]. null = the older list. */
 const COUNTRY = (() => {
   const out = {}, put = (countries, early, late = early) => { for (const c of countries.split('|')) out[c] = [early, late]; };
   put('England|Wales|Northern Ireland', 'english'); put('Scotland', 'scottish'); put('Ireland', null, 'scottish');
-  put('United States of America', null, 'american_us'); put('Canada', null, 'american_us');
-  put('Australia|New Zealand|The Bahamas|Jamaica|Belize|Trinidad and Tobago|Guyana', null, 'english');
-  put('France|Luxembourg|Haiti', 'french'); put('Germany|Austria|Liechtenstein|Switzerland', 'german'); put('Netherlands|Belgium|Suriname', 'dutch');
+  put('United States of America', null, 'american_us'); put('Canada', null, 'canadian');
+  put('Australia|New Zealand', null, 'english'); put('The Bahamas|Jamaica|Belize|Trinidad and Tobago|Guyana', null, 'caribbean');
+  put('France|Luxembourg', 'french'); put('Haiti', null, 'haitian'); put('Germany|Austria|Liechtenstein|Switzerland', 'german'); put('Netherlands|Belgium|Suriname', 'dutch');
   put('Norway|Sweden|Denmark', 'nordic'); put('Iceland|Greenland', 'icelandic'); put('Poland', 'polish'); put('Czech Republic|Slovakia', 'czech'); put('Hungary', 'hungarian');
   put('Romania|Moldova', 'romanian'); put('Republic of Serbia|Bulgaria|Croatia|Bosnia and Herzegovina|Montenegro|North Macedonia|Slovenia|Macedonia|Kosovo', 'south_slavic');
   put('Russia|Belarus', 'russian'); put('Ukraine', 'ukrainian'); put('Lithuania|Latvia', 'baltic'); put('Estonia|Finland', 'finnic'); put('Italy', 'italian');
-  put('Spain', 'spanish'); put('Mexico|Guatemala|Honduras|Nicaragua|Costa Rica|El Salvador|Panama|Cuba|Dominican Republic|Puerto Rico|Colombia|Venezuela|Ecuador|Peru|Bolivia|Paraguay|Uruguay|Argentina|Chile', null, 'spanish');
-  put('Portugal', 'portuguese'); put('Brazil|Sao Tome and Principe', null, 'portuguese');
+  put('Spain', 'spanish'); put('Mexico|Guatemala|Honduras|Nicaragua|Costa Rica|El Salvador|Panama|Cuba|Dominican Republic|Puerto Rico|Colombia|Venezuela|Ecuador|Peru|Bolivia|Paraguay|Uruguay|Argentina|Chile', null, 'latin');
+  put('Portugal', 'portuguese'); put('Brazil', null, 'brazilian'); put('Sao Tome and Principe', null, 'southern_african');
   put('Greece|Cyprus', 'greek'); put('Albania', 'albanian'); put('Turkey', 'turkish'); put('Israel', 'arabic', 'hebrew');
   put('Egypt|Sudan|Iraq|Syria|Lebanon|Jordan|Palestine|Saudi Arabia|Yemen|Oman|Qatar|United Arab Emirates|Kuwait|Bahrain', 'arabic'); put('Morocco|Algeria|Tunisia|Libya|Mauritania|Western Sahara', 'maghrebi');
   put('Iran|Afghanistan|Tajikistan', 'persian'); put('Armenia', 'armenian'); put('Georgia', 'georgian'); put('Kazakhstan|Kyrgyzstan|Uzbekistan|Turkmenistan|Azerbaijan', 'turkic'); put('Mongolia', 'mongol');
   put('Pakistan|Bangladesh|Maldives', 'south_asian_muslim'); put('India|Mauritius', 'indian'); put('Nepal|Bhutan', 'himalayan'); put('Myanmar', 'burmese'); put('Sri Lanka', 'sinhala');
   put('Japan', 'japanese'); put('South Korea|North Korea', 'korean'); put('Vietnam', 'vietnamese'); put('Thailand|Laos|Cambodia', 'thai'); put('Indonesia|Malaysia|Brunei|Singapore|East Timor', 'malay'); put('Philippines', 'malay', 'filipino');
-  put('Mali|Senegal|Guinea|Ghana|Nigeria|Niger|Benin|Togo|Ivory Coast|Burkina Faso|Cameroon|Gambia|Sierra Leone|Guinea Bissau|Chad|Central African Republic|Equatorial Guinea|Gabon', 'west_african'); put('Liberia', 'west_african', 'english');
-  put('Kenya|United Republic of Tanzania|Uganda|Somalia|Somaliland|Djibouti|Rwanda|Burundi|South Sudan', 'east_african'); put('Ethiopia|Eritrea', 'ethiopian'); put('Madagascar', 'malagasy');
-  put('Democratic Republic of the Congo|Republic of the Congo|Angola|Zambia|Zimbabwe|Malawi|Mozambique|Botswana|Namibia|South Africa|Lesotho|Swaziland|eSwatini', 'southern_african');
+  put('Mali|Senegal|Guinea|Ghana|Nigeria|Niger|Benin|Togo|Ivory Coast|Burkina Faso|Cameroon|Gambia|Sierra Leone|Guinea Bissau|Chad|Central African Republic|Equatorial Guinea|Gabon', 'west_african'); put('Liberia', 'west_african', 'caribbean');
+  put('Kenya|United Republic of Tanzania|Uganda|Somalia|Somaliland|Djibouti|Rwanda|Burundi|South Sudan|S. Sudan', 'east_african'); put('Ethiopia|Eritrea', 'ethiopian'); put('Madagascar', 'malagasy');
+  put('Democratic Republic of the Congo|Republic of the Congo|Angola|Zambia|Zimbabwe|Malawi|Mozambique|Botswana|Namibia|Lesotho|Swaziland|eSwatini', 'southern_african'); put('South Africa', 'southern_african', 'south_african');
   return Object.freeze(out);
 })();
 /** Realms whose people did not come from the country their capital stands in. First match wins. */
 const REALM = [
   [/t[ií]r eoghain|t[ií]r chonaill|connacht|thomond|desmond/i, 'irish'], [/^principality of wales/i, 'welsh'], [/lordship of the isles|kingdom of man/i, 'scottish'], [/orkney/i, 'norse_isles'], [/lordship of ireland|earldom of ulster|marcher/i, 'english'],
   [/haudenosaunee|iroquois|plains nations|apache|navajo|shoshone|lakota|comanche|cree nation|hudson bay|cahokia|puebl|thule|mapuche|inca neo|m[aā]ori/i, null],
-  [/hawaii|fiji|tonga/i, null], [/haiti/i, 'french'], [/old prussians/i, 'baltic'], [/himalayan/i, 'himalayan'],
-  [/new spain|viceroyalty/i, 'spanish'], [/british raj|cape colony|east india/i, 'english'], [/south african republic|orange free state/i, 'dutch'],
+  [/hawaii|fiji|tonga/i, null], [/haiti/i, 'haitian'], [/old prussians/i, 'baltic'], [/himalayan/i, 'himalayan'],
+  [/new spain|viceroyalty/i, 'spanish'], [/british raj|cape colony|east india/i, 'english'], [/austria-hungary/i, ['german', 'hungarian', 'czech']], [/poland-lithuania|polish-lithuanian/i, ['polish', 'baltic']], [/swiss|switzerland/i, ['german', 'french', 'italian']], [/belgium/i, ['dutch', 'french']], [/jianzhou|jurchen|manchu/i, 'mongol'], [/south african republic|orange free state/i, 'dutch'],
   [/jerusalem|cyprus \(lusignan\)|kingdom of cyprus/i, 'french'], [/livonian|teutonic|bohemia/i, 'german'], [/byzant|trebizond|nicaea/i, 'greek'], [/cilicia/i, 'armenian'], [/makuria/i, 'ethiopian'],
   [/novgorod|muscovy|kievan/i, 'russian'], [/cuman|qara khitai|khwarazm|nogai|crimean|siberian khanate|shamkhalate/i, 'turkic'], [/volga bulgaria/i, 'turkic'], [/oirat|chahar|khalkha|mongol/i, 'mongol'], [/tibet|ladakh/i, 'himalayan'],
   [/mughal|bijapur|golconda|ahmadnagar/i, 'south_asian_muslim'], [/kart?li|georgian/i, 'georgian'], [/genoa/i, 'italian'], [/yarkent|bukhara|khiva/i, 'persian'],
@@ -95,14 +99,40 @@ const REALM = [
 const NOT_OCEANIA = { Mongolia: 'steppe', 'Saudi Arabia': 'levantine', Yemen: 'levantine', 'United Arab Emirates': 'levantine', Pakistan: 'indic', Tajikistan: 'iranian', Brazil: 'american', Mauritius: 'bantu' };
 const BAND = { medieval: 0, renaissance: 0, industrial: 1, world_wars: 1, modern: 1, future: 1 };
 
-/** { pool, old } for a nation of a later-era start, { culture } to correct an older list, or null to keep it. */
-export function nationNamesFor(civ, country, cultureId) {
-  const band = BAND[civ?.eraId], name = civ?.displayName || '';
-  if (/hawaii/i.test(name)) return { culture: 'oceanian' };
-  if (civ?.historicalRealmId && band != null) {
-    const special = REALM.find(([re]) => re.test(name));
-    const id = special ? special[1] : COUNTRY[country]?.[band];
-    if (id) return { pool: NATION_NAMES[id], old: band === 0 };
+/** The peoples of a state that was joined by decision, by its name; null for all others. */
+export const unionPeoples = (name) => { const x = REALM.find(([re, id]) => Array.isArray(id) && re.test(name || '')); return x ? x[1] : null; };
+/** The Bronze and Iron Ages: names go by the capital's region, which gave Germania Celtic names and Yayoi Japan Vietnamese ones. */
+const EARLY = [
+  [/germania|vendel|svear|gutones|lugii|nordic bronze|únětice|unetice/i, 'germanic'], [/massalia|pergamon|pontus|cappadocia|bithynia|greco-bactria|seleucid|ptolemaic|wilusa/i, 'aegean'], [/galatia|celtiberian/i, 'celtic'],
+  [/xiongnu/i, 'mongol'], [/scyth|sarmat|massaget|kangju|yuezhi|sintashta|tarim|atropatene|caucasian albania|elam/i, 'iranian'], [/saba|nabataea|carthage|characene|magan|dilmun/i, 'levantine'], [/s[aá]mi/i, 'finnic'], [/thule|dorset|chukchi|samoyedic/i, 'arctic'], [/illyria|early slavs|srubnaya/i, 'balkan'],
+  [/armenia|ararat/i, 'armenian'], [/caucasian iberia|colchis/i, 'georgian'], [/aksum|punt|kush|mero/i, 'ethiopian'], [/yamato|yayoi|j[oō]mon/i, 'japanese'], [/gojoseon|samhan|buyeo/i, 'korean'], [/permian|finnic/i, 'finnic'], [/pannonian|otomani|dacia/i, 'balkan'],
+];
+const OCEANIA_NOW = /papua|solomon|micronesia|vanuatu|fiji|samoa|tonga|kiribati|palau|tuvalu|nauru|marshall/i;
+/** Which people a nation is (a list of names here, or one of the older cultures). `seed` picks among the peoples of a union. */
+export function peopleOf(civ, country, cultureId, seed = 0) {
+  if (civ?.unionOf?.length) return civ.unionOf[(seed >>> 0) % civ.unionOf.length];   // joined by a decision: both peoples serve
+  const band = BAND[civ?.eraId], name = civ?.homeName || civ?.displayName || '';
+  if (/hawaii/i.test(name) || (band != null && OCEANIA_NOW.test(name) && !/tahitian/i.test(name))) return 'oceanian';
+  if (civ?.historicalRealmId) {
+    const born = BAND[civ.homeEra ?? civ.eraId];
+    if (born == null) { const e = EARLY.find(([re]) => re.test(name)); return e ? e[1] : cultureId; }
+    const special = REALM.find(([re]) => re.test(name)), id = special ? special[1] : COUNTRY[country]?.[born];
+    if (id) return Array.isArray(id) ? id[(seed >>> 0) % id.length] : id;
   }
-  return cultureId === 'oceanian' && NOT_OCEANIA[country] ? { culture: NOT_OCEANIA[country] } : null;
+  return cultureId === 'oceanian' && NOT_OCEANIA[country] ? NOT_OCEANIA[country] : cultureId;
+}
+/** The people of a legend whose own portrait is missing, from the nation written beside the name. */
+const LEGEND = [
+  [/inuit|netsilik|inughuit|kalaallit|chukchi|nenets|evenki|sakha|arctic trappers/i, 'arctic'], [/finnish|s[aá]mi|permian/i, 'finnic'], [/norse|swedes|sweden|geats|danes|svear|kalmar|norway|götaland/i, 'nordic'], [/georgian/i, 'georgian'], [/elam|media|median|scyth|sacae/i, 'iranian'],
+  [/inca|peru|chim[uú]/i, 'andean'], [/tibet/i, 'himalayan'], [/hittite|kussara|urartu/i, 'anatolian'], [/turkic|kazakh|timurid/i, 'turkic'], [/mongol/i, 'mongol'], [/lakota|odawa|miami|shawnee|comanche|iroquois|cree|shoshone|apache/i, 'american'],
+  [/egypt|badarian/i, 'nile'], [/kush|abyssinia/i, 'ethiopian'], [/akkad|ur \(|sumer|assyria/i, 'mesopotamian'], [/numidia|carthage/i, 'berber'], [/almoravid/i, 'maghrebi'], [/arab|oman|hashemite/i, 'arabic'], [/tamil|chola|maurya|magadha|gandhara|vijayanagara|gupta/i, 'indian'], [/pakistan|bengal|durrani/i, 'south_asian_muslim'],
+  [/japan|yamat/i, 'japanese'], [/joseon/i, 'korean'], [/zhou|shang|ming|china|qiang|ryukyu/i, 'sinitic'], [/tahiti|tonga|micronesia|m[aā]ori/i, 'oceanian'], [/philippines/i, 'filipino'], [/siam|thailand/i, 'thai'],
+  [/germania|frisian|visigoth|bohemia|germany|prussia|swiss/i, 'german'], [/gaul|picts/i, 'celtic'], [/ireland/i, 'irish'], [/aegean|athens|argos|greece|byzantine/i, 'greek'], [/thrace|slavs|sorbs/i, 'south_slavic'], [/novgorod/i, 'russian'], [/poland|polish/i, 'polish'], [/ukraine/i, 'ukrainian'],
+  [/phoenicia/i, 'levantine'], [/africa|benin|oyo|ashanti|dahomey|kanem|zimbabwe|rozvi/i, 'west_african'], [/maya|zapotec/i, 'mesoamerican'], [/etruria|sardinia|roman realm/i, 'italian'], [/castile/i, 'spanish'], [/portugal/i, 'portuguese'], [/brazil/i, 'portuguese'], [/france|french/i, 'french'], [/united kingdom|thirteen colonies|canada/i, 'english'], [/iran/i, 'persian'],
+];
+export const legendPeople = (nation, cultureId) => LEGEND.find(([re]) => re.test(nation || ''))?.[1] || cultureId || null;
+/** { pool, old, people } for a nation with names of its own, or { culture, people } for one of the older lists. */
+export function nationNamesFor(civ, country, cultureId, seed = 0) {
+  const people = peopleOf(civ, country, cultureId, seed), pool = nameList(people, seed >>> 7);
+  return pool ? { pool, old: (BAND[civ?.eraId] ?? 0) === 0, people } : people && people !== cultureId ? { culture: people, people } : people ? { people } : null;
 }

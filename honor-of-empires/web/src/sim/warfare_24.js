@@ -34,7 +34,7 @@ export const AIR_MISSIONS = {
     name: 'Strategic Bombing',
     icon: '💣',
     short: '+40% Enemy City Bomb Damage',
-    desc: 'Prioritise enemy factories, rail hubs, and urban centres (+40% strategic bombing damage & devastation).',
+    desc: 'Prioritize enemy factories, rail hubs, and urban centers (+40% strategic bombing damage & devastation).',
     airAtMult: 0.9,
     casBonus: 0,
     bombMult: 1.4,
@@ -112,7 +112,7 @@ export const INDUSTRIAL_DOCTRINES = {
     name: 'Mobile Warfare (Blitzkrieg)',
     icon: '⚡',
     short: '+20% Armor Atk · +1 Armor Speed',
-    desc: 'Concentrated armoured spearheads and rapid encirclement (+20% armor/tank attack, +1 speed for armoured armies).',
+    desc: 'Concentrated armored spearheads and rapid encirclement (+20% armor/tank attack, +1 speed for armored armies).',
     effects: {},
     armorAttackPct: 20,
     armorSpeedBonus: 1,
@@ -169,9 +169,9 @@ export const MARKET_PRICES = {
 };
 
 /** Building materials by the shipload, from the Industrial Age: dearer the more a nation buys within five turns. */
-export const MATERIALS = { requires: 'industrialization', price: { wood: 3, stone: 4 }, lot: 100, rise: 0.1, most: 4 };
+export const MATERIALS = { requires: 'mining', price: { wood: 3, stone: 4 }, lot: 20, maxLots: 100, rise: 0.02, most: 4 };
 export function materialsCost(state, civId, id, lots = 1) {
-  const base = MATERIALS.price[id]; if (!base || !Number.isInteger(lots) || lots < 1 || lots > 20) return Infinity;
+  const base = MATERIALS.price[id]; if (!base || !Number.isInteger(lots) || lots < 1 || lots > MATERIALS.maxLots) return Infinity;
   const used = marketWindow(state, civId, id).reduce((n, r) => n + r.qty, 0) / MATERIALS.lot; let cost = 0;
   for (let i = 0; i < lots; i++) cost += Math.round(base * MATERIALS.lot * Math.min(MATERIALS.most, 1 + MATERIALS.rise * (used + i)));
   return cost;
@@ -180,7 +180,7 @@ export function materialsCost(state, civId, id, lots = 1) {
 export function buyMaterials(state, civId, id, lots, room, preview = false) {
   const stock = state.resources?.[civId], known = state.research?.[civId]?.known || [], cost = materialsCost(state, civId, id, lots), qty = lots * MATERIALS.lot;
   if (!stock || !Number.isFinite(cost)) return { ok: false, reason: 'Not traded here' };
-  if (!known.includes('currency') || !known.includes(MATERIALS.requires)) return { ok: false, reason: 'Requires Industrialization' };
+  if (!known.includes(MATERIALS.requires) && !known.includes('currency')) return { ok: false, reason: 'Requires Mining' };
   if (qty > room) return { ok: false, reason: 'Your stores are too full' };
   if ((stock.gold || 0) < cost) return { ok: false, reason: `Need ${cost} gold` };
   if (!preview) {

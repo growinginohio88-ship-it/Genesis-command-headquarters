@@ -27,7 +27,7 @@ try{
   for(const i of [1,4,5])await traits.nth(i).click();
   assert.equal(await page.locator('.trait-pick[aria-pressed="true"]').count(),2);
   await traits.nth(4).click();
-  assert.match(await page.locator('#trait-note').textContent(),/Iron Discipline.*\+12% army defence, \+5 stability/);
+  assert.match(await page.locator('#trait-note').textContent(),/Iron Discipline.*\+12% army defense, \+5 stability/);
   assert.ok(await page.locator('#trait-grid').evaluate(e=>e.offsetHeight)<=140,'traits stay compact');
   await page.locator('summary').filter({hasText:/^ADVANCED OPTIONS/}).click();
   await page.locator('.setup-custom summary').click();

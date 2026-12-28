@@ -15,6 +15,8 @@ import { navalRole } from './military_industry.js';
 import { modernizationEffects, platformClassOf } from './modernization.js';
 import { isVisibleToCiv } from './intelligence.js';
 import { GREAT_PERSON_TRAITS } from '../data/cultures.js';
+import { OP_STANCES } from '../data/sandbox_traits.js';
+import { deedMorale, deedRest } from './deeds.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
 const knownTechs = (state, civId) => new Set(state?.research?.[civId]?.known || []);
@@ -84,14 +86,14 @@ const STAGE_RULES = Object.freeze({
     weights: { inf: 1.2, spear: 1.15, armor: 1.15, elephant: 1.15, at: 1.1, siege: 0.8, lightcav: 0.9 },
     tactics: ['hold', 'charge', 'spear_wall', 'shield_wall', 'trench_defense', 'boarding'], plans: { shock_assault: 5 },
     commands: ['plan', 'tactic', 'withdraw'],
-    text: 'The main lines lock together. Infantry, pikes and armour carry the day, losses are heaviest, and withdrawing is costly.',
+    text: 'The main lines lock together. Infantry, pikes and armor carry the day, losses are heaviest, and withdrawing is costly.',
   },
   maneuver: {
     id: 'maneuver', name: 'Maneuver', order: 3, withdrawLoss: 1, commander: 0.6,
     weights: { cav: 1.3, lightcav: 1.3, armor: 1.25, gunship: 1.2, elephant: 1.05, art: 0.85, siege: 0.7 },
     tactics: ['flank', 'feigned_retreat', 'armored_breakthrough', 'dispersed_cells', 'escort_screen'], plans: { flank_encircle: 6 },
     commands: ['plan', 'tactic', 'withdraw'],
-    text: 'Commanders look for a flank. Cavalry, armour and the general\'s skill decide it.',
+    text: 'Commanders look for a flank. Cavalry, armor and the general\'s skill decide it.',
   },
   assessment: {
     id: 'assessment', name: 'Assessment', order: 4, withdrawLoss: 0.75, commander: 0.4,
@@ -126,7 +128,7 @@ export function battleTempo(...eraIds) {
 }
 
 /** Resolve the tactical stage of a round from researched depth and era tempo. The opening is fought once;
- *  an undecided battle then cycles through its main engagement (the tempo's mainRounds), the manoeuvre
+ *  an undecided battle then cycles through its main engagement (the tempo's mainRounds), the maneuver
  *  and, with four phases, the assessment. See battleRound for the named phases of each profile. */
 export function engagementPhaseForRound(round, phaseDepth, tempo = DEFAULT_TEMPO) {
   if (phaseDepth <= 1) return 'engagement';
@@ -220,8 +222,8 @@ export const phaseStage = (phase) => PHASE_STAGE[phase] || 'engagement';
 
 const PHASE_TEXT = Object.freeze({
   preparation: 'Guns and scouts prepare the attack. Artillery counts most, losses are light, and breaking off now is cheap.',
-  offensive: 'The infantry goes over the top with armour in support. Losses are heaviest, and withdrawing is costly.',
-  exploitation: 'Armour and motorised troops push through any gap. Mobile troops and the general\'s skill decide it.',
+  offensive: 'The infantry goes over the top with armor in support. Losses are heaviest, and withdrawing is costly.',
+  exploitation: 'Armor and motorized troops push through any gap. Mobile troops and the general\'s skill decide it.',
   consolidation: 'Both sides dig in, bring up supplies and take stock. A side whose morale has given way falls back; if both hold, the next offensive begins. Breaking off is cheaper now.',
   network_contest: 'Sensors, jammers and drones fight to see the battlefield first. Breaking off now is cheap.',
   precision_strike: 'Precision fire and the main forces strike together. Losses are heaviest, and withdrawing is costly.',
@@ -229,7 +231,7 @@ const PHASE_TEXT = Object.freeze({
   systems_recovery: 'Units rearm, repair and reconnect while commanders take stock. A side whose morale has given way falls back; if both hold, the strikes resume.',
   naval_contact: 'Scouts and screening ships find the enemy fleet. Escorts count most, and breaking off now is cheap.',
   naval_exchange: 'The battle lines trade fire. Losses are heaviest, and withdrawing is costly.',
-  naval_position: 'Captains manoeuvre for position and submarines strike from below. The admiral\'s skill decides it.',
+  naval_position: 'Captains maneuver for position and submarines strike from below. The admiral\'s skill decides it.',
   naval_reorganize: 'The fleets regroup, repair and take stock. A fleet whose crews have lost heart withdraws; if both hold, the battle lines close again.',
   air_detection: 'Radar and scouts find the enemy formations.',
   air_interception: 'Fighters climb to intercept.',
@@ -540,8 +542,9 @@ export function advanceCombatReadiness(state) {
         army.fatigue = Math.round(clamp(Number(army.fatigue ?? 0) + 2 * (1 - relief), 0, 100));
         army.morale = Math.round(clamp(Number(army.morale ?? 70) - 1, 0, 100));
       } else {
-        army.fatigue = Math.round(clamp(Number(army.fatigue ?? 0) - 8, 0, 100));
-        army.morale = Math.round(clamp(Number(army.morale ?? 70) + 2, 0, 100));
+        const st = OP_STANCES[army.opStance], twice = st?.recover || 1;
+        army.fatigue = Math.round(clamp(Number(army.fatigue ?? 0) - 8 * twice - deedRest(state, army) + (army.order ? st?.fatigue || 0 : 0) * 2, 0, 100));
+        army.morale = Math.round(clamp(Number(army.morale ?? 70) + 2 * twice + deedMorale(state, army), 0, 100));
       }
     }
     army.combatResolve = combatResolveForArmy(state, army);

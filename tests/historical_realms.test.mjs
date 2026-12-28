@@ -50,7 +50,7 @@ test('the modern United States starts with the whole country and leads the world
   const mine = new Set(landOf(st, me));
   for (const t of TERRITORIES.filter(t => t.country === 'United States of America')) assert.ok(mine.has(t.id), t.name);
   assert.equal(st.cities[st.civilizations[me].capitalId].name, 'Washington, D.C.');
-  assert.equal(toSigned(st.calendar), 2000);
+  assert.equal(toSigned(st.calendar), 2026);
   const armies = id => Object.values(st.armies).filter(a => a.owner === id);
   assert.ok(armies(me).filter(isFleet).length >= 3, 'a great naval power has fleets');
   const strength = id => st.resources[id].gold + armies(id).length * 500;
@@ -76,7 +76,8 @@ test('all seven eras open on their date and the calendar does not leap on the fi
 test('fleets of a historical start sail the main warship of their day', () => {
   const ships = (era, id) => new Set(Object.values(start(era, id).session.state.armies).filter(isFleet).flatMap(a => Object.keys(a.units)));
   assert.deepEqual([...ships('industrial', 'nat_industrial_152')], ['ironclad']);   // HMS Warrior, 1860
-  assert.deepEqual([...ships('renaissance', 'nat_renaissance_141')], ['galleon']);
+  const sixteen = ships('renaissance', 'nat_renaissance_141'); assert.ok(sixteen.has('galleon'));
+  for (const u of sixteen) assert.ok(['galleon', 'frigate', 'carrack'].includes(u), u); // no bomb ketches or fire ships as a navy
 });
 
 test('dominions begin bound to their empire', () => {
@@ -96,15 +97,15 @@ test('an established nation knows the borders of its world but not the armies', 
   const intel = s => s.intelligence['civ-player'];
   const modern = start('modern', 'nat_modern_191').session, bronze = start('bronze', 'nat_bronze_046').session;
   assert.equal(intel(modern).explored.length, TERRITORIES.length);
-  assert.ok(intel(modern).visible.length < 200);
-  assert.ok(intel(bronze).explored.length > 60 && intel(bronze).explored.length < 500, 'Egypt knew its neighbours, not the Americas');
+  assert.ok(intel(modern).visible.length < 330, `${intel(modern).visible.length}: its own land, the seas around it and what its allies see`);
+  assert.ok(intel(bronze).explored.length > 60 && intel(bronze).explored.length < 500, 'Egypt knew its neighbors, not the Americas');
 });
 
 test('every nation of a historical start shows its real number of people, without gaining or losing strength', async () => {
   // CEO, 22 December 2026: "Adjust historical starts to be realistic."
   const { peopleOf, realmYield, folkScale } = await import('../honor-of-empires/web/src/sim/effects.js');
   const { realPopulation } = await import('../honor-of-empires/web/src/sim/historical_opening.js');
-  const world = { bronze: [20, 45], iron: [130, 230], medieval: [300, 450], renaissance: [420, 600], industrial: [1000, 1500], modern: [5500, 6500] };
+  const world = { bronze: [20, 45], iron: [130, 230], medieval: [300, 450], renaissance: [420, 600], industrial: [1000, 1500], modern: [7700, 8600] };
   for (const [era, [low, high]] of Object.entries(world)) {
     for (const r of historicalRealms(era)) assert.ok(realPopulation(era, r.name) > 0, `${era}: no figure for ${r.name}`);
     const n = historicalRealms(era)[0], settings = { seed: 5, aiDensity: 'Medium', nationSize: 'Single', placement: 'Realistic', startEra: era, selectedNationId: n.id, people: n.people, difficulty: 'Classic' };

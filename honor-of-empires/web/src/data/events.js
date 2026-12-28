@@ -406,7 +406,7 @@ export const HISTORICAL_EVENTS = [
   {
     id: 'evt_civic_renaissance', era: null, fromEra: 'renaissance', condition: 'rich',
     title: 'Flourishing of the Arts', subtitle: 'Cultural Golden Age',
-    text: 'Prosperity sparks a wave of theatre, music, and architecture across your major cities.',
+    text: 'Prosperity sparks a wave of theater, music, and architecture across your major cities.',
     choices: [
       { label: 'Build Public Squares', note: '+12 stability, +50 influence', instant: { stability: 12, influence: 50 } },
       { label: 'Endow Scientific Societies', note: '−60 gold, +25% research (12 turns)', instant: { gold: -60 }, mod: { turns: 12, effects: { researchPct: 25 } } },
@@ -417,6 +417,9 @@ export const HISTORICAL_EVENTS = [
 ];
 
 HISTORICAL_EVENTS.push(...CANAL_EVENTS);   // brought on by the canal decisions, never by chance
-export const EVENT_BY_ID = Object.fromEntries(HISTORICAL_EVENTS.map(e => [e.id, e]));
+// Quarrels between nations are chosen by sim/friction.js, not drawn with the stories above.
+export const EVENT_BY_ID = Object.fromEntries([...HISTORICAL_EVENTS, ...FRICTION_EVENTS, ...CONFLICT_EVENTS].map(e => [e.id, e]));
 import { EVENT_CHAINS } from './event_chains.js';
 import { EVENT_TREES } from './event_trees.js';
+import { FRICTION_EVENTS } from './friction_events.js';
+import { CONFLICT_EVENTS } from './conflict_events.js';

@@ -649,7 +649,6 @@ body::before {
                 </div>
               </div>
               <div class="cs-eras" id="era-tiles" role="group" aria-label="Starting era"></div>
-              <div class="cs-years" id="era-years" role="group" aria-label="Opening year" hidden><button type="button" data-year="2000" aria-pressed="true">2000 · New Millennium</button><button type="button" data-year="2026" aria-pressed="false">2026 · Present Day</button></div>
               <input id="era-slider" type="range" min="0" max="7" step="1" value="0" aria-labelledby="era-choice-label" tabindex="-1" aria-hidden="true">
             </section>
 
@@ -658,7 +657,7 @@ body::before {
                 <h3>DIFFICULTY</h3>
                 <div class="cs-levels" id="difficulty-tiles" role="group" aria-label="Difficulty"></div>
                 <label id="difficulty-choice-label" for="difficulty-slider" class="cs-sr">CLASSIC</label><input id="difficulty-slider" type="range" min="0" max="3" step="1" value="1" aria-labelledby="difficulty-choice-label" tabindex="-1" aria-hidden="true">
-                <p class="idline" id="diff-note">Balanced strategic behavior. All difficulties use the same resource, combat and research rules.</p>
+                <p class="idline" id="diff-note">An even start. Rivals follow the same rules as you.</p>
               </section>
 
               <section class="setup-block">
@@ -705,7 +704,7 @@ body::before {
                     <button aria-pressed="true" data-pace="Standard">STANDARD</button>
                     <button aria-pressed="false" data-pace="Slow">SLOW</button>
                   </div>
-                  <p class="idline" id="pace-note">Roughly 100–150 turns per era.</p>
+                  <p class="idline" id="pace-note">Roughly 70–100 turns for each of the first ages, 100–150 later.</p>
                 </div>
                 <div class="setup-block">
                   <h3>HISTORICAL EVENTS</h3>
@@ -886,7 +885,7 @@ body::before {
           <button aria-pressed="false" data-orient="portrait">PORTRAIT</button>
         </div>
         <p class="idline" id="orient-note">Auto follows how you hold your device. Landscape is recommended for the world map.</p>
-        <p class="idline credit">Music is used under free licences that ask for credit. <button class="linkbtn" data-open="panel-credits">See the credits</button></p>
+        <p class="idline credit">Music is used under free licenses that ask for credit. <button class="linkbtn" data-open="panel-credits">See the credits</button></p>
         <div class="backrow">
           <button class="btn solid" data-close>DONE</button>
         </div>
@@ -904,11 +903,11 @@ body::before {
         </details>
         <details class="entry">
           <summary>PEOPLES &amp; TRANSFORMATIONS <span class="chev">▾</span></summary>
-          <p class="txt">You begin as one of six peoples. Through your laws, decisions, government and discoveries they become a nation — Picts or Hatti, Sumerians or Latins — and later an empire or a branch culture. Open Realm → Nation Path to see your tree.</p>
+          <p class="txt">You begin as one of six peoples. Through your laws, decisions, government and discoveries they become a nation — Picts or Hatti, Sumerians or Latins — and later an empire or a branch culture. Open Realm → Culture to see your tree.</p>
         </details>
         <details class="entry">
           <summary>TERRITORIES &amp; CITIES <span class="chev">▾</span></summary>
-          <p class="txt">Each territory holds one city that grows from village to metropolis. Settle empty neighbouring land, build, and let governors manage what you do not want to.</p>
+          <p class="txt">Each territory holds one city that grows from village to metropolis. Settle empty neighboring land, build, and let governors manage what you do not want to.</p>
         </details>
         <details class="entry">
           <summary>WAR <span class="chev">▾</span></summary>
@@ -920,11 +919,11 @@ body::before {
         </details>
         <details class="entry">
           <summary>HOW TO WIN <span class="chev">▾</span></summary>
-          <p class="txt">Five roads to victory, tracked in Realm → Overview. Imperial Domination: hold 30% of all inhabited land, or be the last Great Power. Wonder &amp; Legacy: 5 World Wonders and 750 Legacy, from the Industrial era. World Hegemony: ally or vassalise 45% of living nations while holding 120 Influence. Galactic Hegemony: 3 colonies beyond Earth and a Future megaproject. Ascension: survive the Extinction Event among the stars. Rival nations race for the same goals — and a nation that comes close to winning, yours included, finds the world turning against it.</p>
+          <p class="txt">Five roads to victory, tracked under Menu → Victory Paths. All of them are decided at the end of history: they open when you and most of the world have reached the Modern era. Imperial Domination: hold 40% of all inhabited land. Wonder &amp; Legacy: raise 8 World Wonders and reach 10,000 Legacy. World Hegemony: ally or vassalize half of all living nations while holding 5,000 Influence. Galactic Hegemony: 3 colonies beyond Earth and a Future megaproject. Every victory is absolute: no free rival may come close to you on that field. In any earlier age there is one road only, and it is very hard: conquer 75% of the whole world, or be the last nation standing. Later starts and other difficulty levels change these numbers; Victory Paths in the menu shows yours. Ascension: survive the Extinction Event among the stars. Rival nations race for the same goals — and a nation that comes close to winning, yours included, finds the world turning against it.</p>
         </details>
         <details class="entry">
           <summary>DIFFICULTY <span class="chev">▾</span></summary>
-          <p class="txt">Story gives you a head start and gentler rivals. Classic is even. Legendary and Grandmaster give rival nations more at the start, stronger armies, faster research and gold, earlier wars against you, and a quicker coalition when you near victory.</p>
+          <p class="txt">Story gives you slower rivals who miss chances, 25% more in store and 15% more income, 30 quiet turns, smaller rival armies and lower goals. Classic is even, with 20 quiet turns. Legendary and Grandmaster give rivals no free gold: they keep larger armies, fight 3% and 6% better, attack after 12 and 8 turns, unite sooner against a leader, and your goals are higher.</p>
         </details>
         <details class="entry">
           <summary>THE LIVING WORLD <span class="chev">▾</span></summary>
@@ -982,6 +981,8 @@ body::before {
     <link rel="stylesheet" href="./src/ui/council_chamber.css" />
     <link rel="stylesheet" href="./src/ui/war_table.css" />
     <link rel="stylesheet" href="./src/ui/command_ui.css" />
+    <link rel="stylesheet" href="./src/ui/map_buttons.css" />
+    <link rel="stylesheet" href="./src/ui/final_polish.css" />
     <script src="./src/ui/media_compatibility.js"></script>
     <script type="module" src="./src/ui/main.js"></script>
   </body>

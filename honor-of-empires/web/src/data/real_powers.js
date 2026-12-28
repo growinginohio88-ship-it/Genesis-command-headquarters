@@ -1,5 +1,5 @@
 /**
- * What the nations of 1871, 2000 and 2026 could really pay for and really had under arms (CEO, 23 Dec 2026).
+ * What the nations of 1871 and 2026 could really pay for and really had under arms (CEO, 23 Dec 2026).
  * Rounded public estimates: SIPRI (defence spending, warheads), the IMF (economies), FAS (nuclear forces) and general
  * reference works. Small states are not listed; they keep the forces their weight on the map gives them.
  *
@@ -37,56 +37,6 @@ Kingdom of Portugal: 4 30 0
 Kingdom of Denmark: 3.4 35 6
 Swiss Neutral Republic: 3.4 80 0
 Argentine Republic: 2.6 15 0`),
-  2000: rows(`
-United States: 10250 10250 302 640 7600 3600 190 12 116 56 18 39 982 0 4000 10577
-People's Republic of China: 1211 3700 22 1700 7000 2200 120 0 60 64 1 17 20 100 300 230
-Russian Federation: 260 1530 29 380 6000 1900 170 1 35 45 17 25 1104 0 900 10000
-Republic of India: 468 2080 14 1100 3400 740 0 1 26 16 0 10 0 10 100 13
-Japan: 4970 3390 46 149 1070 360 0 0 55 16 0 4 0 0 0 0
-Federal Republic of Germany: 1950 2130 28 221 2815 430 0 0 14 14 0 3 0 0 0 0
-United Kingdom: 1660 1560 36 113 616 430 0 3 32 12 4 7 58 0 20 280
-French Republic: 1365 1550 34 169 834 520 0 1 35 7 4 9 64 0 100 470
-Italian Republic: 1145 1550 23 153 1350 330 0 1 24 7 0 3 0 0 0 0
-Canada: 745 880 8 21 114 140 0 0 16 1 0 0 0 0 0 0
-Federative Republic of Brazil: 655 1580 11 189 178 260 0 1 18 4 0 4 0 0 0 0
-Commonwealth of Australia: 415 500 7 24 71 140 0 0 9 3 0 3 0 0 0 0
-Republic of Korea: 576 850 13 585 2330 555 0 0 39 19 0 10 0 0 30 0
-Kingdom of Spain: 598 900 8 100 680 200 0 1 17 8 0 4 0 0 0 0
-Islamic Republic of Pakistan: 82 370 4 550 2285 350 0 0 8 7 0 0 0 12 80 15
-Islamic Republic of Iran: 110 650 7 450 1135 290 0 0 3 5 0 10 0 0 300 0
-Kingdom of Saudi Arabia: 190 690 20 150 1055 350 0 0 8 0 0 0 0 30 0 0
-State of Israel: 132 150 9 130 3900 450 0 0 0 2 0 0 0 50 150 80
-Republic of Indonesia: 165 1000 1 230 0 100 0 0 17 2 0 5 0 0 0 0
-Arab Republic of Egypt: 100 480 3 320 3860 580 0 0 10 4 0 3 0 0 100 0
-Turkey: 274 610 10 400 4200 505 0 0 22 14 0 7 0 0 50 0
-Ukraine: 31 190 1 150 3900 520 10 0 3 1 0 0 0 0 80 0
-Republic of Poland: 172 410 3 120 1700 270 0 0 3 3 0 5 0 0 0 0
-United Mexican States: 708 1020 3 140 0 100 0 0 11 0 0 0 0 0 0 0
-Argentine Republic: 284 440 5 41 200 130 0 0 13 3 0 0 0 0 0 0
-Kingdom of the Netherlands: 417 490 6 27 320 140 0 0 12 4 0 1 0 0 0 0
-Kingdom of Sweden: 263 260 5 35 280 200 0 0 4 9 0 0 0 0 0 0
-Kingdom of Norway: 171 165 3 15 170 60 0 0 4 10 0 0 0 0 0 0
-Republic of Finland: 126 140 2 27 230 64 0 0 0 0 0 0 0 0 0 0
-Swiss Confederation: 279 240 3 30 550 150 0 0 0 0 0 0 0 0 0 0
-United Arab Emirates: 104 270 3 59 330 100 0 0 2 0 0 0 0 0 0 0
-Republic of Kazakhstan: 18 160 0.2 46 650 160 0 0 0 0 0 0 0 0 0 0
-Kingdom of Thailand: 126 450 2 190 330 150 0 1 14 0 0 2 0 0 0 0
-Republic of the Philippines: 84 260 1 70 0 40 0 0 1 0 0 0 0 0 0 0
-Socialist Republic of Vietnam: 31 170 1 412 1315 190 0 0 6 2 0 0 0 0 0 0
-Federal Republic of Nigeria: 70 370 0.5 62 200 90 0 0 1 0 0 0 0 0 0 0
-Federal Democratic Republic of Ethiopia: 8 35 0.8 350 300 50 0 0 0 0 0 0 0 0 0 0
-Kingdom of Morocco: 39 120 1 175 540 89 0 0 1 0 0 0 0 0 0 0
-Republic of Peru: 52 130 1 75 300 110 0 0 5 6 0 0 0 0 0 0
-Denmark: 164 155 2 13 230 69 0 0 3 4 0 0 0 0 0 0
-South Africa: 152 330 2 43 170 110 0 0 0 2 0 0 0 0 0 0
-Algeria: 55 280 2 107 1000 210 0 0 3 2 0 0 0 0 0 0
-Greece: 131 200 5 110 1735 460 0 0 16 8 0 5 0 0 0 0
-Syria: 19 80 1 215 4650 580 0 0 2 0 0 0 0 0 100 0
-Iraq: 26 80 1 375 2200 300 0 0 0 0 0 0 0 0 30 0
-North Korea: 11 30 2 950 3500 590 80 0 3 26 0 10 0 40 500 0
-Taiwan: 331 480 8 240 926 570 0 0 37 4 0 1 0 0 50 0
-Belgium: 237 290 3 27 132 90 0 0 3 0 0 0 0 0 0 0
-Malaysia: 94 310 2 80 0 90 0 0 4 0 0 0 0 0 0 0`),
   2026: rows(`
 United States: 32380 32380 954 620 2640 2600 140 11 83 50 14 31 680 0 6000 3700
 People's Republic of China: 20850 43500 336 1000 4700 2400 220 3 105 54 6 12 270 1500 1500 620
@@ -139,23 +89,24 @@ Belgium: 720 900 14 10 0 45 0 0 2 0 0 0 0 0 0 0
 Malaysia: 490 1550 5 80 48 40 0 0 6 2 0 0 0 0 0 0`),
 };
 
-/** The second opening of the Modern Age: the world of today. */
+/** The Modern Age opens on the world of today (CEO, 27 Dec 2026: the opening of 2000 is gone). */
 export const PRESENT_DAY = { era: 'modern', year: 2026, knowledge: 0.85 }; // knowledge: at most this share of what the Future Era asks for
 /** Millions of people in 2026, by the name shown. Nations not listed grew by `usual` since 2000. */
-export const PRESENT_POPULATION = { usual: 1.35, "People's Republic of China": 1405, 'Republic of India': 1465, 'United States': 347, 'Russian Federation': 144, 'Federative Republic of Brazil': 213, Canada: 41, 'French Republic': 67, Japan: 123, 'United Kingdom': 70,
+import { SMALL_PEOPLE_2026 } from './opening_powers.js';
+export const PRESENT_POPULATION = { usual: 1.35, ...SMALL_PEOPLE_2026, "People's Republic of China": 1405, 'Republic of India': 1465, 'United States': 347, 'Russian Federation': 144, 'Federative Republic of Brazil': 213, Canada: 41, 'French Republic': 67, Japan: 123, 'United Kingdom': 70,
   'Federal Republic of Germany': 84, 'Commonwealth of Australia': 27, 'Republic of Indonesia': 286, 'Kingdom of Spain': 49, Turkey: 88, 'Argentine Republic': 46, 'Italian Republic': 59, 'Arab Republic of Egypt': 118, 'Islamic Republic of Iran': 92, 'United Mexican States': 132,
   'Islamic Republic of Pakistan': 255, 'DR Congo': 113, 'Republic of Kazakhstan': 21, 'South Africa': 65, 'Kingdom of Saudi Arabia': 35, Sudan: 52, 'Republic of Korea': 52, Iraq: 47, 'Federal Republic of Nigeria': 238, Tanzania: 71, Ukraine: 39, 'Republic of Peru': 35, Chile: 20, Algeria: 47,
-  Myanmar: 55, Colombia: 53, 'Republic of Poland': 37, 'Socialist Republic of Vietnam': 101, 'Kingdom of Thailand': 72, Bangladesh: 176, 'Republic of the Philippines': 117, Denmark: 6, 'Federal Democratic Republic of Ethiopia': 135, 'State of Israel': 9.6, 'North Korea': 26.6, Taiwan: 23, Romania: 19, Hungary: 9.6, Bulgaria: 6.6, Greece: 10, Serbia: 6.6, Syria: 26 };
+  Myanmar: 55, Colombia: 53, 'Republic of Poland': 37, 'Socialist Republic of Vietnam': 101, 'Kingdom of Thailand': 72, Bangladesh: 176, 'Republic of the Philippines': 117, Denmark: 6, 'Federal Democratic Republic of Ethiopia': 135, 'State of Israel': 9.6, 'United Arab Emirates': 11, Malaysia: 36, Belgium: 11.8, 'Kingdom of the Netherlands': 18.4, 'Kingdom of Sweden': 10.7, 'Kingdom of Norway': 5.6, 'Republic of Finland': 5.6, 'Swiss Confederation': 9.1, 'Kingdom of Morocco': 38.5, 'North Korea': 26.6, Taiwan: 23, Romania: 19, Hungary: 9.6, Bulgaria: 6.6, Greece: 10, Serbia: 6.6, Syria: 26 };
 
 /**
  * economy: gold a year of the leading economy at that opening. Others follow (their economy / the leader's) ^ power,
  *   and never fall below `floor`: a poor nation must still be fun to play.
  * dollars: billions of real money one gold stood for that year (state revenue), only used to show figures.
  */
-export const ECONOMY = { power: 0.8, floor: [60, 0.25], 1871: { leader: 900, dollars: 0.0005 }, 2000: { leader: 2500, dollars: 0.8 }, 2026: { leader: 3300, dollars: 1.55 }, inflation: 1.025 };
+export const ECONOMY = { power: 0.8, floor: [18, 0.12], 1871: { leader: 900, dollars: 0.0005 }, 2000: { leader: 2500, dollars: 0.8 } /* only for campaigns saved before the opening of 2000 was removed */, 2026: { leader: 3300, dollars: 1.55 }, inflation: 1.025 };
 /** Catching up: land poorer than `level` closes 1.2% of the gap a turn in a settled, peaceful nation, half at war.
  * Each funding level of the public works programme raises the level by `works` and the pace by `speed`. */
-export const CATCH_UP = { level: 1.45, rate: 0.012, war: 0.5, works: 0.12, speed: 0.4 };
+export const CATCH_UP = { level: 1.45, today: 2.6 /* the rich world of 2026 stands at 2 to 5, so a poor giant has much further to climb */, rate: 0.012, war: 0.5, works: 0.12, speed: 0.4 };
 /**
  * Economies of scale. A nation (or an alliance ordering together) with a large income builds its arms in long series:
  * from nothing off at the low income to `most` off the gold price at the high one. Allies count for half of theirs,

@@ -46,10 +46,10 @@ test('every border edge is either a coast or shared by exactly two different ter
 
 test('land adjacency is valid, symmetric and agrees with the geometry', () => {
   for (const t of TERRITORIES) {
-    assert.equal(new Set(t.adj).size, t.adj.length, `duplicate neighbour in ${t.id}`);
+    assert.equal(new Set(t.adj).size, t.adj.length, `duplicate neighbor in ${t.id}`);
     for (const n of t.adj) {
       assert.notEqual(n, t.id, `self edge on ${t.id}`);
-      assert.ok(BY.has(n), `${t.id} lists unknown neighbour ${n}`);
+      assert.ok(BY.has(n), `${t.id} lists unknown neighbor ${n}`);
       assert.ok(BY.get(n).adj.includes(t.id), `adjacency ${t.id}-${n} is one-way`);
     }
   }
@@ -57,7 +57,7 @@ test('land adjacency is valid, symmetric and agrees with the geometry', () => {
   for (const t of TERRITORIES) for (const n of t.adj) {
     if (t.id > n) continue;
     const k = [t.id, n].sort().join('|');
-    assert.ok(shares(t.id, n) || allowed.has(k), `${t.id} ${t.name} - ${n} ${BY.get(n).name} are neighbours but share no border`);
+    assert.ok(shares(t.id, n) || allowed.has(k), `${t.id} ${t.name} - ${n} ${BY.get(n).name} are neighbors but share no border`);
   }
   // and the other way round: lands that share a border are neighbours
   for (const k of sharedEdges.keys()) { const [a, b] = k.split('|'); assert.ok(BY.get(a).adj.includes(b), `${a} and ${b} share a border but are not adjacent`); }

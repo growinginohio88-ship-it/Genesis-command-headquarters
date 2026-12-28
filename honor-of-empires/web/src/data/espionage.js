@@ -15,8 +15,8 @@ export const NETWORK = {
   revealAt: 60,            // a network this deep keeps the target's lands in view
   successPerLevel: 0.004,  // +40% success at a full network
   detectCutPerLevel: 0.002,// −20% detection at a full network
-  counterSuccess: 0.01,    // each point of the target's counter-intelligence: −1% success…
-  counterDetect: 0.015,    // …and +1.5% detection
+  counterSuccess: 0.03,    // each point of the target's counter-intelligence: −3% success…
+  counterDetect: 0.025,    // …and +2.5% detection
   caughtLoss: 0.25,        // a detected operation costs this share of the network
   reconGain: 10,           // establishing a network again deepens it
   defaultBurn: 10,         // what an operation spends of the network, unless it says otherwise
@@ -42,7 +42,7 @@ export const NETWORK = {
 export const COVERT_OPS_R = [
   { id: 'root_out_spies', name: 'Root Out Their Spies', icon: '🔎', network: 0, burn: 0, defensive: true, cost: { gold: 25, influence: 5 }, baseSuccess: 1, detectRisk: 0, text: 'Counter-intelligence: cut this nation\'s spy network in your lands by 40.' },
   { id: 'buy_courtiers', name: 'Buy Their Courtiers', icon: '🤝', requires: 'civil_service', network: 20, burn: -10, cost: { gold: 70, influence: 6 }, baseSuccess: 0.75, detectRisk: 0.25, text: 'Cost them up to a quarter of their influence; the bought courtiers deepen your network (+10).' },
-  { id: 'sow_discord', name: 'Sow Discord', icon: '🗝', requires: 'rhetoric', network: 25, burn: 10, cost: { gold: 50, influence: 14 }, baseSuccess: 0.65, detectRisk: 0.3, text: 'Forged letters and rumours turn them against their closest friend (−20 opinion; the friend −10).' },
+  { id: 'sow_discord', name: 'Sow Discord', icon: '🗝', requires: 'rhetoric', network: 25, burn: 10, cost: { gold: 50, influence: 14 }, baseSuccess: 0.65, detectRisk: 0.3, text: 'Forged letters and rumors turn them against their closest friend (−20 opinion; the friend −10).' },
   { id: 'propaganda', name: 'Propaganda Campaign', icon: '📣', requires: 'printing_press', network: 25, burn: 8, cost: { gold: 60, influence: 12 }, baseSuccess: 0.7, detectRisk: 0.2, text: 'At war with you: +12 war exhaustion for them. At peace: −4 stability, fading over 6 turns.' },
   { id: 'assassinate', name: 'Assassinate a Great Person', icon: '🗡', network: 60, burn: 30, cost: { gold: 150, influence: 25 }, baseSuccess: 0.55, detectRisk: 0.5, text: 'Kill one of their great people in office (never the ruler). Spends much of the network; if caught, −30 opinion.' },
   { id: 'sabotage_railways', name: 'Sabotage Railways', icon: '🛤', requires: 'railways', network: 30, burn: 10, cost: { gold: 90, influence: 12 }, baseSuccess: 0.7, detectRisk: 0.3, text: 'Tear up the railway in two of their provinces (the road stays).' },

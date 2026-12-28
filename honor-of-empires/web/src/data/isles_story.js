@@ -14,7 +14,7 @@ const sel = { nav: p => `[data-nav="${p}"]`, tab: t => `[data-tab="${t}"]`, orde
 export const TASKS = {
   look: { goal: 'Find {prize} on the map and touch it', on: 'map' },
   build: { goal: 'Order a building', orders: ['build', 'build_wonder', 'upgrade_city'], panel: 'cities', at: [sel.order('build'), '[data-a="city-manage-quick"]', sel.nav('cities')] },
-  trade: { goal: 'Agree on trade with a neighbour', orders: [], panel: 'diplomacy', tab: 'all', at: [`[data-o*='propose_trade']`, '[data-a="nation"]', sel.nav('diplomacy')] },
+  trade: { goal: 'Agree on trade with a neighbor', orders: [], panel: 'diplomacy', tab: 'all', at: [`[data-o*='propose_trade']`, '[data-a="nation"]', sel.nav('diplomacy')] },
   research: { goal: 'Choose what to study', orders: ['research'], panel: 'research', at: [sel.order('research'), '.tc.open', sel.nav('research')] },
   law: { goal: 'Pass a law', orders: ['toggle_law'], panel: 'realm', tab: 'laws', at: [sel.order('toggle_law'), sel.tab('laws'), sel.nav('realm')] },
   council: { goal: 'Give someone a seat in the council', orders: ['assign_council'], panel: 'realm', tab: 'council', at: ['[data-a="pick-leader"]', '[data-a="council-seat"]', sel.tab('council'), sel.nav('realm')] },
@@ -42,7 +42,7 @@ export const STORIES = {
       H('Sail to France for silver', 'King Philip dislikes Edward even more than he likes us.', { gold: 260, influence: 10 }, 'france'), N('Take the spears down again', 'The commons do not wait for kings.', { army: { name: 'The Commons of Scotland', units: { men_at_arms: 2, longbowmen: 1 } } }, 'commons'), N('Bind the great houses by oath', 'Bruce and Comyn put their seals to one parchment.', { mod: { turns: 12, effects: { stability: 8, goldPct: 6 } } }, 'oath')]),
     T('look', 'What Edward holds', 'Edinburgh is his. The castle stands on black rock, and from its walls you can see our fires.'),
     T('build', 'A kingdom needs bread', 'Perth is our seat. Put its people to work: a farm feeds an army, a barracks trains one.'),
-    T('trade', 'Friends across the water', 'Wool for iron, hides for salt. A neighbour who trades with us thinks twice about marching with Edward.'),
+    T('trade', 'Friends across the water', 'Wool for iron, hides for salt. A neighbor who trades with us thinks twice about marching with Edward.'),
     T('research', 'What the monks know', 'Someone at St Andrews has read a book about siege engines. Decide what our clever people study.'),
     T('law', 'The king’s law, without a king', 'A law works every day, even while we sleep. Pass one that suits a country at war.'),
     T('council', 'Who sits at the table', 'I can fight. I cannot also count the money. Give a good head a seat.'),
@@ -115,7 +115,7 @@ export const STORIES = {
       H('Take Edward’s silver', 'You may call him lord. He is a long way off.', { gold: 280, ally: E, opinion: { [S]: -25 } }, 'edward'), N('Serve no king at all', 'The chiefs beat the table with their cups.', { mod: { turns: 16, effects: { attackPct: 8, stability: 8 } }, influence: 12 }, 'free'), N('Stand with the Scots', 'Old quarrels, older songs.', { opinion: { [S]: 45 }, influence: 20 }, 'scots')]),
     T('look', 'The Earl of Ross', 'Dingwall sits at the end of our glens, and its earl counts our cattle as his own. Find it.'),
     T('build', 'Something that lasts', 'Boats rot and songs wander. Build something on Islay that will still be there for your grandsons.'),
-    T('trade', 'Cattle for corn', 'You cannot eat a harbour. Trade with someone who has fields.'),
+    T('trade', 'Cattle for corn', 'You cannot eat a harbor. Trade with someone who has fields.'),
     T('research', 'What the bards forgot', 'The bards know who killed whom. Somebody should also know how to build a crane.'),
     T('law', 'The judgement hill', 'We give law standing on a hill in the rain, which keeps it short. Pass one.'),
     T('council', 'Fourteen seats and a stone', 'Every chief thinks he should sit nearest. Choose one who deserves it.'),
@@ -132,13 +132,13 @@ export const STORIES = {
       H('Hide him for the winter', 'He watches a spider for three weeks and says nothing.', { peace: S, ally: S, opinion: { [S]: 60, [E]: -40 }, influence: 15 }, 'bruce'), N('Sell him to Edward', 'The price is excellent. The songs will not be.', { gold: 480, opinion: { [E]: 50, [S]: -60 }, mod: { turns: 10, effects: { stability: -9 } } }, 'sold'), N('Keep the ring yourself', 'If Scotland needs a king, the Isles have sixteen chiefs and one good idea.', { claimAll: S, mod: { turns: 14, effects: { attackPct: 12 } }, opinion: { [S]: -30, [E]: -20 } }, 'crown')]),
     T('hold', 'Someone to stay behind', 'Islesmen go home for the harvest. Leave Dingwall a governor who does not.'),
     T('crown', 'What holds us together', 'Every kind of rule lives on something. See what ours lives on, and do one thing that lifts it.'),
-    X('norway', 1312, 'A Letter from Bergen', 'The King of Norway remembers that these islands were his grandfather’s. He writes warmly. He also counts the ships in the harbour.', 'By the treaty of Inverness, Norway and Scotland settled the old debts for the Isles.', [
+    X('norway', 1312, 'A Letter from Bergen', 'The King of Norway remembers that these islands were his grandfather’s. He writes warmly. He also counts the ships in the harbor.', 'By the treaty of Inverness, Norway and Scotland settled the old debts for the Isles.', [
       H('Pay the old debt', 'A hundred marks a year buys a quiet north.', { gold: -100, opinion: { [ORK]: 45 }, mod: { turns: 12, effects: { tradePct: 15 } } }), N('Invite Orkney to dinner', 'The earl arrives with more bread than warriors.', { ally: ORK, opinion: { [ORK]: 50 }, influence: -8 }), N('Remind him whose sea it is', 'Forty galleys are a kind of answer.', { fleet: true, opinion: { [ORK]: -30 }, mod: { turns: 10, effects: { attackPct: 6 } } })]),
     T('sea', 'The whale road', 'Now do what we do best. Send a fleet out: ships between two shores carry an army across.'),
     X('ireland', 1315, 'The Bruce in Ireland', 'Edward Bruce wants our galleys to carry an army to Ulster. He offers a share of a kingdom he does not have yet.', 'The Isles carried him over, and lost many men at Faughart in 1318.', [
-      H('Carry them over', 'Six thousand men, all of them seasick.', { gold: 200, war: U, opinion: { [S]: 30 } }), N('Carry them, then keep the boats', 'Larne is a pleasant place for a harbour.', { claimAll: U, war: U, mod: { turns: 10, effects: { attackPct: 8 } }, opinion: { [S]: -15 } }), N('Stay out of it', 'The sea is full this year of other people’s sons.', { opinion: { [U]: 30, [IRE]: 25 }, mod: { turns: 10, effects: { stability: 8 } } })]),
+      H('Carry them over', 'Six thousand men, all of them seasick.', { gold: 200, war: U, opinion: { [S]: 30 } }), N('Carry them, then keep the boats', 'Larne is a pleasant place for a harbor.', { claimAll: U, war: U, mod: { turns: 10, effects: { attackPct: 8 } }, opinion: { [S]: -15 } }), N('Stay out of it', 'The sea is full this year of other people’s sons.', { opinion: { [U]: 30, [IRE]: 25 }, mod: { turns: 10, effects: { stability: 8 } } })]),
     T('next', 'The northern shore', 'Wick looks out on the road to Norway. With it the whole north coast is ours.', { prize: 1, alt: { flag: 'bruce', title: 'Another shore', text: 'We do not take land from a friend whose cough we cured. But {prize} belongs to nobody we like.' } }),
-    T('peace', 'Make a friend of someone', 'We are few. A king who kneels, or a neighbour who smiles, is worth three victories.'),
+    T('peace', 'Make a friend of someone', 'We are few. A king who kneels, or a neighbor who smiles, is worth three victories.'),
     X('lordship', 1336, 'Lord of the Isles', 'Your scribe has written a new title at the top of the page and is waiting to see whether you laugh.', 'John MacDonald first signed himself Dominus Insularum in 1336.', [
       H('Sign it', 'Dominus Insularum. It looks well.', { influence: 40, mod: { turns: 20, effects: { stability: 10 } } }), N('Cross it out, and write King', 'The scribe asks which kingdom. You wave at the window.', { mod: { turns: 20, effects: { attackPct: 12, manpowerPct: 15 } }, opinion: { [E]: -25, [S]: -25 } }), N('Sign it with all sixteen names', 'It fills the page. Nobody can say he was not asked.', { mod: { turns: 20, effects: { goldPct: 12, stability: 7 } } })]),
     T('win', 'All of the islands', 'I have taught you what I know. The two large islands to the south are, after all, islands.')] },
@@ -148,7 +148,7 @@ export const STORIES = {
       H('Smile at the Red Earl’s man', 'He writes down that you smiled.', { gold: 180, opinion: { [U]: 35, [IRE]: 25 } }, 'earl'), N('Hand him the white rod', 'He does not know where to put it. Everyone laughs but him.', { influence: 24, mod: { turns: 12, effects: { stability: 9 } }, opinion: { [U]: -20 } }, 'proud'), N('Send for the gallowglass', 'They come from the Isles with axes as tall as a door.', { army: { name: 'The Gallowglass', units: { men_at_arms: 3 } }, gold: -80, opinion: { [I]: 25 } }, 'axes')]),
     T('look', 'The house divided', 'In Limerick two branches of the O’Briens are killing each other. A kingdom that fights itself is half taken. Find it.'),
     T('build', 'Stone, for once', 'The Normans build in stone and stay. We build in wattle and move. Build something in Galway that stays.'),
-    T('trade', 'The wine ships', 'Galway drinks Spanish wine and pays in hides. Find another neighbour who is thirsty.'),
+    T('trade', 'The wine ships', 'Galway drinks Spanish wine and pays in hides. Find another neighbor who is thirsty.'),
     T('research', 'The scholars of Tuam', 'They have copied every law since Patrick. Ask them for something new.'),
     T('law', 'The brehon speaks', 'Our judges can recite the law in verse. Pass one that needs no rhyme.'),
     T('council', 'Men who tell the truth', 'A king hears music all day. Seat someone who will say the roof leaks.'),

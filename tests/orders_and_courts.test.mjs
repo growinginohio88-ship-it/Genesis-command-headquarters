@@ -35,7 +35,7 @@ test('the people elect by record and mood: the poll adds up, and the player does
       await s.endTurn();
     }
   }
-  assert.ok(held >= 3, `${held} elections`); assert.ok(won < held, 'the player\'s favourite can lose'); assert.equal(typeof pollOf, 'function');
+  assert.ok(held >= 3, `${held} elections`); assert.ok(won < held, 'the player\'s favorite can lose'); assert.equal(typeof pollOf, 'function');
 });
 
 test('arrows: the strongest blow is the main attack, the others come round a flank', () => {

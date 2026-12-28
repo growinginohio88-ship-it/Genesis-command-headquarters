@@ -123,7 +123,11 @@ export class MapVFXEngine {
     sm.age = 0; sm.life = 1.25; sm.size = 4.5; sm.color = '#3b3530'; sm.alpha = 0.36;
   }
   spawnPopup(x, y, text, color = '#f5e6c4', viewport = null) {
-    if (viewport && !inBounds(x, y, viewport, 40)) return;
+    if (!text || (viewport && !inBounds(x, y, viewport, 40))) return;
+    // two notes at one place stand one above the other, and the same note is written once
+    const near = this.popups.filter(q => q.active && q.age < q.life * .6 && Math.abs(q.x - x) < 95);
+    if (near.some(q => q.text === text && Math.abs(q.y - y) < 60)) return;
+    for (let n = 0; n < 5 && near.some(q => Math.abs(q.y - y) < 15); n++) y -= 16;
     const p = this.popups[this.popupCursor];
     this.popupCursor = (this.popupCursor + 1) % MAX_POPUPS;
     p.active = true; p.x = x; p.y = y; p.text = text; p.color = color; p.age = 0; p.life = 1.3;

@@ -60,10 +60,10 @@ export const LAWS_R04 = [
   { id: 'laissez_faire', name: 'Laissez-Faire', category: 'economy', group: 'economic_model', requires: 'economics', effects: { goldPct: 12, tradePct: 5, stability: -5 }, text: '+12% gold, +5% trade; −5 stability.' },
   { id: 'mixed_economy', name: 'Mixed Economy', category: 'economy', group: 'economic_model', requires: 'welfare_state', effects: { goldPct: 5, stability: 4, tradePct: -3 }, text: '+5% gold, +4 stability; −3% trade.' },
   // military
-  { id: 'professional_army', name: 'Professional Army', category: 'military', group: 'service', requires: 'professional_soldiers', effects: { attackPct: 8, defensePct: 4, manpowerPct: -10, upkeepPct: 5 }, text: 'Long-service soldiers: +8% attack, +4% defence; −10% manpower, +5% upkeep.' },
+  { id: 'professional_army', name: 'Professional Army', category: 'military', group: 'service', requires: 'professional_soldiers', effects: { attackPct: 8, defensePct: 4, manpowerPct: -10, upkeepPct: 5 }, text: 'Long-service soldiers: +8% attack, +4% defense; −10% manpower, +5% upkeep.' },
   { id: 'volunteer_army', name: 'All-Volunteer Force', category: 'military', group: 'service', requires: 'democracy', effects: { stability: 4, attackPct: 6, manpowerPct: -15 }, text: '+4 stability, +6% attack; −15% manpower.' },
-  { id: 'military_academies', name: 'Military Academies', category: 'military', requires: 'military_drill', effects: { attackPct: 5, defensePct: 5, gpTalent: 0.2, goldPct: -4 }, text: '+5% attack and defence, more officer candidates; −4% gold.' },
-  { id: 'fortress_doctrine', name: 'Fortress Doctrine', category: 'military', requires: 'fortification', effects: { defensePct: 12, attackPct: -5 }, text: '+12% defence; −5% attack.' },
+  { id: 'military_academies', name: 'Military Academies', category: 'military', requires: 'military_drill', effects: { attackPct: 5, defensePct: 5, gpTalent: 0.2, goldPct: -4 }, text: '+5% attack and defense, more officer candidates; −4% gold.' },
+  { id: 'fortress_doctrine', name: 'Fortress Doctrine', category: 'military', requires: 'fortification', effects: { defensePct: 12, attackPct: -5 }, text: '+12% defense; −5% attack.' },
   { id: 'naval_act', name: 'Naval Supremacy Act', category: 'military', requires: 'naval_gunnery', effects: { navalPct: 15, goldPct: -5 }, text: '+15% naval strength; −5% gold.' },
   { id: 'air_doctrine', name: 'Air Power Doctrine', category: 'military', requires: 'aviation', effects: { airPct: 15, goldPct: -5 }, text: '+15% air strength; −5% gold.' },
   { id: 'siege_corps', name: 'Royal Siege Corps', category: 'military', requires: 'siege_craft', effects: { siegePct: 15, woodPct: -6 }, text: '+15% siege strength; −6% wood.' },
@@ -83,7 +83,7 @@ export const LAWS_R04 = [
   // administration
   { id: 'provincial_administration', name: 'Provincial Administration', category: 'administration', requires: 'civil_service', effects: { adminCapacity: 4, integration: 1, goldPct: -4 }, text: 'Provinces with their own officials: the realm governs more land; −4% gold.' },
   { id: 'local_autonomy', name: 'Local Autonomy', category: 'administration', group: 'centralisation', requires: 'statecraft', effects: { adminCapacity: 6, stability: 3, goldPct: -8 }, text: 'Let provinces govern themselves: much more governing capacity, +3 stability; −8% gold.' },
-  { id: 'centralisation', name: 'Centralisation', category: 'administration', group: 'centralisation', requires: 'absolutism', effects: { goldPct: 10, integration: 1.5, stability: -3 }, text: 'All roads lead to the capital: +10% gold, faster integration; −3 stability.' },
+  { id: 'centralisation', name: 'Centralization', category: 'administration', group: 'centralisation', requires: 'absolutism', effects: { goldPct: 10, integration: 1.5, stability: -3 }, text: 'All roads lead to the capital: +10% gold, faster integration; −3 stability.' },
   { id: 'federal_charter', name: 'Federal Charter', category: 'administration', group: 'centralisation', requires: 'democracy', govs: ['democratic_republic', 'constitutional_monarchy', 'republic', 'planetary_hegemony'], effects: { adminCapacity: 8, stability: 4, goldPct: -5 }, text: 'States with their own assemblies: far more governing capacity, +4 stability; −5% gold.' },
   { id: 'regional_capitals', name: 'Regional Capitals', category: 'administration', requires: 'bureaucracy', effects: { adminCapacity: 5, integration: 1, upkeepPct: 5 }, text: 'Second seats of government: more governing capacity, faster integration; +5% upkeep.' },
   { id: 'satrapy_system', name: 'Satrapy System', category: 'administration', requires: 'code_of_laws', govs: ['despotic_empire'], effects: { adminCapacity: 6, integration: 1, stability: -2 }, text: 'Satraps rule the provinces in the king\'s name: more governing capacity; −2 stability.' },
@@ -91,19 +91,19 @@ export const LAWS_R04 = [
   { id: 'elective_monarchy', name: 'Elective Monarchy', category: 'administration', group: 'succession', requires: 'feudalism', govs: MONARCHIES, effects: { influence: 0.3, stability: -3 }, text: 'The great lords choose the king: +0.3 influence/yr; −3 stability.' },
   // diplomacy
   { id: 'open_borders', name: 'Open Borders', category: 'diplomacy', requires: 'international_law', effects: { tradePct: 10, influence: 0.3, stability: -2 }, text: '+10% trade, +0.3 influence/yr; −2 stability.' },
-  { id: 'tributary_system', name: 'Tributary System', category: 'diplomacy', requires: 'trade_leagues', effects: { goldPct: 6, influence: 0.4, tradePct: -5 }, text: 'Neighbours send tribute and gifts: +6% gold, +0.4 influence/yr; −5% trade.' },
+  { id: 'tributary_system', name: 'Tributary System', category: 'diplomacy', requires: 'trade_leagues', effects: { goldPct: 6, influence: 0.4, tradePct: -5 }, text: 'Neighbors send tribute and gifts: +6% gold, +0.4 influence/yr; −5% trade.' },
   { id: 'resident_embassies', name: 'Resident Embassies', category: 'diplomacy', requires: 'embassies', effects: { influence: 0.5, goldPct: -4 }, text: '+0.5 influence/yr; −4% gold.' },
   // infrastructure
   { id: 'royal_roads', name: 'Royal Roads', category: 'infrastructure', requires: 'road_courts', effects: { integration: 1.5, tradePct: 5, adminCapacity: 2, stonePct: -5 }, text: '+1.5% new land settled/yr, +5% trade, more governing capacity; −5% stone.' },
   { id: 'public_sanitation', name: 'Public Sanitation', category: 'infrastructure', requires: 'sanitation', effects: { growthPct: 8, disasterPct: -15, goldPct: -5 }, text: '+8% growth, disasters do 15% less harm; −5% gold.' },
-  { id: 'rail_nationalisation', name: 'Railway Nationalisation', category: 'infrastructure', requires: 'railways', effects: { integration: 1.5, adminCapacity: 3, goldPct: -5 }, text: '+1.5% new land settled/yr, more governing capacity; −5% gold.' },
+  { id: 'rail_nationalisation', name: 'Railway Nationalization', category: 'infrastructure', requires: 'railways', effects: { integration: 1.5, adminCapacity: 3, goldPct: -5 }, text: '+1.5% new land settled/yr, more governing capacity; −5% gold.' },
   // industry
-  { id: 'factory_acts', name: 'Factory Acts', category: 'industry', requires: 'industrialization', effects: { stability: 5, buildSpeed: -8 }, text: 'Limits on hours and child labour: +5 stability; −8% build speed.' },
+  { id: 'factory_acts', name: 'Factory Acts', category: 'industry', requires: 'industrialization', effects: { stability: 5, buildSpeed: -8 }, text: 'Limits on hours and child labor: +5 stability; −8% build speed.' },
   { id: 'five_year_plans', name: 'Five-Year Plans', category: 'industry', requires: 'socialism', govs: ['vanguard_state'], effects: { buildSpeed: 20, stonePct: 10, tradePct: -10, stability: -3 }, text: '+20% build speed, +10% stone; −10% trade, −3 stability.' },
   { id: 'company_towns', name: 'Company Towns', category: 'industry', requires: 'mass_production', effects: { buildSpeed: 10, goldPct: 6, stability: -4 }, text: '+10% build speed, +6% gold; −4 stability.' },
   // space
-  { id: 'space_programme_act', name: 'Space Programme Act', category: 'space', requires: 'space_flight', effects: { spacePct: 20, researchPct: 5, goldPct: -8 }, text: '+20% space programmes, +5% research; −8% gold.' },
-  { id: 'colonial_charter_offworld', name: 'Off-World Colonial Charter', category: 'space', requires: 'lunar_industry', effects: { colonialPct: 20, spacePct: 10, stability: -3 }, text: '+20% colonial goods, +10% space programmes; −3 stability.' },
+  { id: 'space_programme_act', name: 'Space Program Act', category: 'space', requires: 'space_flight', effects: { spacePct: 20, researchPct: 5, goldPct: -8 }, text: '+20% space programs, +5% research; −8% gold.' },
+  { id: 'colonial_charter_offworld', name: 'Off-World Colonial Charter', category: 'space', requires: 'lunar_industry', effects: { colonialPct: 20, spacePct: 10, stability: -3 }, text: '+20% colonial goods, +10% space programs; −3 stability.' },
   // government-specific
   { id: 'blood_feud_ban', name: 'Ban on Blood Feuds', category: 'administration', requires: 'kinship', govs: TRIBAL, effects: { stability: 4, attackPct: -4 }, text: 'Wergild replaces vengeance: +4 stability; −4% attack.' },
   { id: 'tumen_system', name: 'Decimal Tumen System', category: 'military', requires: 'horse_archery', govs: ['tribal_horde'], effects: { manpowerPct: 15, attackPct: 5, goldPct: -5 }, text: 'Tens, hundreds, thousands, ten thousands: +15% manpower, +5% attack; −5% gold.' },
@@ -132,10 +132,10 @@ export const DECISIONS_R04 = [
   { id: 'market_reform', name: 'Market Reform', category: 'economy', requires: 'banking', cost: { influence: 30, gold: 50 }, turns: 10, cooldown: 20, effects: { goldPct: 12 }, text: '+12% gold for 10 turns.' },
   { id: 'sell_surplus', name: 'Sell the Surplus', category: 'economy', requires: 'trade_networks', cost: { influence: 10 }, cooldown: 6, special: 'sell_surplus', text: 'Sell half of the wood and stone above half your storehouse capacity for gold.' },
   // military
-  { id: 'drill_season', name: 'Season of Drill', category: 'military', requires: 'military_drill', cost: { gold: 80, food: 40 }, scaleByEra: true, turns: 6, cooldown: 14, effects: { attackPct: 10, defensePct: 5 }, text: '+10% attack and +5% defence for 6 turns.' },
+  { id: 'drill_season', name: 'Season of Drill', category: 'military', requires: 'military_drill', cost: { gold: 80, food: 40 }, scaleByEra: true, turns: 6, cooldown: 14, effects: { attackPct: 10, defensePct: 5 }, text: '+10% attack and +5% defense for 6 turns.' },
   { id: 'fortify_frontier', name: 'Fortify the Frontier', category: 'military', requires: 'fortification', cost: { stone: 120, wood: 60, influence: 10 }, scaleByEra: true, cooldown: 20, special: 'fortify_frontier', text: 'Raise the walls of up to three border cities by one level.' },
   { id: 'veterans_land', name: 'Land for Veterans', category: 'military', requires: 'professional_soldiers', cost: { food: 60, influence: 20 }, scaleByEra: true, turns: 5, cooldown: 15, special: 'reduce_war_exhaustion', amount: 20, effects: { stability: 4 }, text: '−20 war exhaustion and +4 stability for 5 turns.' },
-  { id: 'arms_programme', name: 'Rearmament Programme', category: 'military', requires: 'industrialization', cost: { gold: 200, stone: 100 }, scaleByEra: true, turns: 8, cooldown: 20, effects: { attackPct: 8, manpowerPct: 15 }, text: '+8% attack and +15% manpower for 8 turns.' },
+  { id: 'arms_programme', name: 'Rearmament Program', category: 'military', requires: 'industrialization', cost: { gold: 200, stone: 100 }, scaleByEra: true, turns: 8, cooldown: 20, effects: { attackPct: 8, manpowerPct: 15 }, text: '+8% attack and +15% manpower for 8 turns.' },
   { id: 'naval_review', name: 'Naval Review', category: 'military', requires: 'naval_tactics', cost: { gold: 80, wood: 80 }, scaleByEra: true, turns: 8, cooldown: 16, effects: { navalPct: 15 }, text: '+15% naval strength for 8 turns.' },
   { id: 'hire_mercenaries', name: 'Hire Mercenaries', category: 'military', requires: 'coinage', cost: { gold: 150, influence: 10 }, scaleByEra: true, cooldown: 12, instant: { manpowerPct: 25 }, text: 'Gain 25% of your manpower cap at once.' },
   // faith
@@ -178,8 +178,8 @@ export const DECISIONS_R04 = [
   { id:'scientific_endowment', name:'National Scientific Endowment', category:'education', requires:'scholasticism', cost:{influence:55,gold:200}, turns:10, cooldown:22, effects:{researchPct:20,gpTalent:2}, text:'+20% research and increased Great Person talent for 10 turns.' },
   { id:'international_congress', name:'International Congress', category:'diplomacy', requires:'international_law', cost:{influence:65,gold:150}, turns:10, cooldown:24, special:'reduce_war_exhaustion', amount:20, effects:{tradePct:12,stability:5}, text:'Reduce war exhaustion by 20; +12% trade and +5 stability for 10 turns.' },
   // space
-  { id: 'launch_campaign', name: 'Launch Campaign', category: 'space', requires: 'space_flight', cost: { gold: 300, influence: 30 }, turns: 10, cooldown: 20, effects: { spacePct: 30, researchPct: 5 }, text: '+30% space programmes and +5% research for 10 turns.' },
-  { id: 'orbital_survey', name: 'Orbital Survey', category: 'space', requires: 'satellite_recon', cost: { gold: 200 }, turns: 10, cooldown: 20, effects: { researchPct: 10, spacePct: 10 }, text: '+10% research and space programmes for 10 turns.' },
+  { id: 'launch_campaign', name: 'Launch Campaign', category: 'space', requires: 'space_flight', cost: { gold: 300, influence: 30 }, turns: 10, cooldown: 20, effects: { spacePct: 30, researchPct: 5 }, text: '+30% space programs and +5% research for 10 turns.' },
+  { id: 'orbital_survey', name: 'Orbital Survey', category: 'space', requires: 'satellite_recon', cost: { gold: 200 }, turns: 10, cooldown: 20, effects: { researchPct: 10, spacePct: 10 }, text: '+10% research and space programs for 10 turns.' },
   { id: 'terraform_pilot', name: 'Terraforming Pilot', category: 'space', requires: 'terraforming', cost: { gold: 400, stone: 200 }, turns: 15, cooldown: 30, effects: { foodPct: 15, colonialPct: 20 }, text: '+15% food and +20% colonial goods for 15 turns.' },
 ];
 

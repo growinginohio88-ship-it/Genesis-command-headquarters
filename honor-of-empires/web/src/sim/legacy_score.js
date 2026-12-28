@@ -18,10 +18,11 @@ export function armyPower(state, civId) {
 
 /**
  * The one authoritative Legacy calculation.
- * Military = field/garrison strength (60%) + historic battle victories.
+ * Legacy is what a nation leaves behind (27 Dec 2026):
+ * Military = legendary battles, and the strength of its forces counted by its square root, so that nobody arms his way to fame.
  * Economy = population + owned territory + city development.
- * Influence = knowledge, future progress, space achievements, Great People,
- * government transformations, and the explicit legacy value of completed Wonders.
+ * Influence = knowledge, future progress, space achievements, Great People, transformations, Wonders, and Renown:
+ * the deeds of its rulers, generals, governors and councillors (sim/deeds.js), which outlive the people who did them.
  *
  * Every nation's score comes from one pass over the world (legacyScores). Inside a withLegacyCache scope (the turn
  * pipeline's score and victory checks) and for frozen states (UI snapshots, the AI's planning view) that pass is made
@@ -32,6 +33,9 @@ export function legacyScoreForCiv(state, civId) {
   const r = all ? all.get(civId) : legacyScores(state, civId).get(civId);
   return r ? { ...r, scoreParts: { ...r.scoreParts } } : legacyScores(state, civId).get(civId);
 }
+
+/** Every nation's scores at once, for the victory race. */
+export const victoryScores = state => sharedScores(state) || legacyScores(state);
 
 const _frozen = new WeakMap();
 let _scope = null;
@@ -80,13 +84,14 @@ export function legacyScores(state, onlyId = null) {
     const colonies = state.space?.[civId]?.colonies?.length || 0;
     const megaprojects = state.space?.[civId]?.done?.length || 0;
     const transformations = state.nationTransformations?.[civId]?.history?.length || 0;
-    const military = r.power * 0.6 + r.wins * 40;
+    const renown = Math.round(state.civilizations?.[civId]?.renown || 0);
+    const military = 25 * Math.sqrt(Math.max(0, r.power)) + r.wins * 40;
     const economy = r.pop * 1.5 + r.territories * 4 + r.dev;
     const influence = techs * 6 + futureLevel * 40 + colonies * 30 + megaprojects * 60
-      + r.gp * 10 + transformations * 25 + r.wonderLegacy;
+      + r.gp * 10 + transformations * 25 + r.wonderLegacy + renown;
     const scoreParts = { military: Math.round(military), economy: Math.round(economy), influence: Math.round(influence) };
     const score = scoreParts.military + scoreParts.economy + scoreParts.influence;
-    out.set(civId, { score, scoreParts, territories: r.territories, cities: r.cities, techs, pop: Math.round(r.pop), historicWins: r.wins, builtWonders: r.wonders, wonderLegacy: r.wonderLegacy });
+    out.set(civId, { score, scoreParts, renown, power: Math.round(r.power), territories: r.territories, cities: r.cities, techs, pop: Math.round(r.pop), historicWins: r.wins, builtWonders: r.wonders, wonderLegacy: r.wonderLegacy });
   }
   return out;
 }

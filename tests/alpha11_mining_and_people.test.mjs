@@ -44,10 +44,10 @@ test('works are paid every turn in common resources, and the accounts show the s
 test('own wells and mines always beat buying the same resource abroad', () => {
   for (const [id, c] of Object.entries(EXTRACTION_COST)) assert.ok(worth(c.run) < RES.perDeposit * RES.extractMult * RES.importPrice, id);
 });
-test('the world of 2000 and the future world hold believable numbers of people', () => {
+test('the world of 2026 and the future world hold believable numbers of people', () => {
   const world = ({ st }) => Object.values(st.civilizations).filter(c => c.alive).reduce((n, c) => n + peopleOf(st, c.id), 0) / 1e6;
   const now = world(G), later = world(game('future'));
-  assert.ok(now > 5.5 && now < 6.6, `${now}`); assert.ok(later > now * 1.2 && later < 12, `${later}`);
+  assert.ok(now > 7.7 && now < 8.6, `${now}`); assert.ok(later > now * 1.1 && later < 12, `${later}`);
 });
 test('the Ancient world does not open with its largest peoples in the Arctic', () => {
   const r = ROSTER.find(n => n.era === 'ancient'), settings = { seed: 5, aiDensity: 'High', nationSize: 'Single', placement: 'Historical', startEra: 'ancient', selectedNationId: r.id, people: 'mediterranean', difficulty: 'Classic' };

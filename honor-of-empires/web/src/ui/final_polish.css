@@ -1,0 +1,283 @@
+/* Final polish (CEO, 27 Dec 2026): thumb-sized turn controls, readable labels, and dialogs whose buttons never cover the text.
+   Loaded last. Portrait phone, landscape phone and tablet each have their own block. */
+
+/* ---- every screen ---- */
+html body #game.imperial-prototype .hud-top .time .tbtn{position:relative}
+html body #game.imperial-prototype .hud-top .time .tbtn::after{content:"";position:absolute;inset:-6px -1px}
+html body #game .phase7-res-open{position:relative}
+html body #game .phase7-res-open::after{content:"";position:absolute;inset:-7px -5px}
+html body #game .phase6-pencil{min-width:32px;min-height:32px}
+#game .fit-strip>.phase102-law-categories{padding-right:44px!important}
+/* goods keep their size and stand together instead of drifting apart on a tall page */
+#game :is(.ec-tiles,.mk-goods){align-content:start;grid-auto-rows:minmax(0,76px)!important}
+#game :is(.ec-tile,.mk-goods .ec-tile){max-height:none}
+/* the closing buttons of a dialog stand on a solid ground of their own */
+html body #game .modal .card>.acts:last-child{background:inherit;margin-inline:-6px;padding:8px 6px;box-shadow:0 -6px 8px -6px #0005}
+/* the flag and the rank are two buttons: each answers its own tap */
+html body #game.imperial-prototype .hud-top .hud-flag-btn{justify-self:start;width:auto}
+html body #game.imperial-prototype .hud-top .hud-standing{position:relative;z-index:2}
+html body #game .fact :is(dd,b,span),html body #game .sheet dl.kv dd{white-space:normal;overflow-wrap:anywhere}
+html body #game.imperial-prototype .sheet.page #sheet-b .ov-id>.act{max-width:none!important;white-space:normal!important;overflow:visible!important;height:auto!important}
+#game .phase104-armory :is(summary,summary b,summary small){font-family:"HOE Serif",Georgia,serif!important;letter-spacing:0!important}
+#game .phase104-armory summary b{font-size:16px}#game .phase104-armory summary small{font-size:13px;display:block}
+html body #game .cp-arms button{min-width:0;overflow:hidden}
+
+/* ---- phone held upright ---- */
+@media (orientation:portrait) and (max-width:700px){
+ html body #game.imperial-prototype .hud-top .time{gap:2px}
+ html body #game.imperial-prototype .hud-top .time .tbtn{width:31px;min-width:31px;height:34px;min-height:34px}
+ html body #game.imperial-prototype .hud-top :is(.hud-flag-btn,.hud-standing){height:32px}
+ html body #game.imperial-prototype .hud-top .date>span{font-size:9px!important;letter-spacing:-.1px!important;max-width:36vw!important;overflow:hidden;text-overflow:ellipsis}
+ html body #game.imperial-prototype .hud-top #res .phase7-res-open{min-width:18px}
+ html body #game.imperial-prototype .hud-nav .nav .nl{font-size:9.2px!important;letter-spacing:-.35px!important}
+ html body #game.imperial-prototype .sheet.page #sheet-tabs button span{font-size:10px!important}
+ html body #game .fit-strip>.nt-bar.nt-bar{flex-wrap:wrap!important}html body #game .fit-strip>.nt-bar.nt-bar input{flex:1 1 100%!important;min-height:38px}
+ /* who you are: name on one line, age and people below, the government underneath */
+ html body #game.imperial-prototype .sheet.page #sheet-b .ov-id{flex-wrap:wrap;gap:4px 10px}
+ html body #game.imperial-prototype .sheet.page #sheet-b .ov-id>div{display:block;flex:1 1 60%}
+ html body #game.imperial-prototype .sheet.page #sheet-b .ov-id h2{white-space:normal}
+ html body #game.imperial-prototype .sheet.page #sheet-b .ov-id>.act{flex:1 1 100%;min-height:36px}
+ #game .cp-arms button{font-size:10px!important;padding-inline:2px!important}
+}
+@media (orientation:portrait) and (max-width:372px){
+ html body #game.imperial-prototype .hud-top .time .tbtn{width:28px;min-width:28px}
+ html body #game.imperial-prototype .hud-nav .nav .nl{font-size:9px!important;letter-spacing:-.4px!important}
+}
+
+/* ---- phone held sideways ---- */
+@media (orientation:landscape) and (max-height:600px){
+ html body #game.imperial-prototype .hud-top .time .tbtn{width:36px;min-width:36px}
+ /* an open page keeps the date and what each store gains or loses */
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top .date{display:block!important;order:0;flex:none;padding:0}
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top .date>span{display:none}
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top .date>b{font-size:13px}
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .phase7-res-chip small{display:inline!important;font-size:9.5px!important;margin-left:1px}
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .phase7-res-chip{gap:3px;padding:0 3px!important}
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .phase7-res-chip :is(b,small){letter-spacing:0!important}
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .phase7-res-chip b{font-size:11.5px!important}
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .phase101-res-mark :is(img,svg){width:15px!important;height:15px!important}
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .phase7-res-chip small .full,html body #game.imperial-prototype:has(.sheet.open.page) .hud-top .hud-flag-btn{padding:0}
+ /* dialogs: a low title leaves room for the content */
+ html body #game .modal .card>h2:first-child{padding-block:5px!important;margin-bottom:6px!important;font-size:20px!important}
+ html body #game .modal .card>.acts:last-child{padding-block:4px}
+ html body #game .modal .phase7-timelapse canvas,html body #game .modal canvas.tl-map{max-height:44dvh;width:auto;margin-inline:auto;display:block}
+ /* the technology tree gets the room, not the line above it */
+ #game .rs-status{display:flex!important;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:4px 10px!important;min-height:0!important}
+ #game .rs-status .act{margin-left:auto;min-height:30px!important}
+ /* an age on the era map: its name and picture across the whole page, its systems in pairs below */
+ #game .sheet[data-page="era-map"] :is(.tier,.age-banner,.phase102-era-goal),#game #sheet-b:has(>.age-banner)>:is(.tier,.age-banner,.phase102-era-goal){grid-column:1/-1!important;column-span:all}
+ html body #game .fit-flow .imperial-roster-columns,html #game.imperial-prototype .fit-flow .imperial-roster-columns{grid-template-columns:1fr!important}
+ html body #game.imperial-prototype .sheet.page .sheet-h h3,html body #game.imperial-prototype .sheet.page.open .sheet-h h3#sheet-title{font-size:17px!important;letter-spacing:.01em!important;max-width:46%}
+}
+
+/* ---- quick management: the list behind the + button ---- */
+html body #game.imperial-prototype .phase7-map-military{position:absolute;right:100%;top:0;margin-right:6px;width:236px;max-height:calc(100dvh - var(--hud-b,60px) - var(--nav-t,44px) - 18px);overflow:auto;padding:0;border:1px solid #c9a65c;border-radius:6px;background:#101a26f2;color:#f2e6c8;box-shadow:0 6px 18px #000b;scrollbar-width:thin}
+#game .phase7-map-military header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 10px;background:linear-gradient(#24344a,#172435);border-bottom:1px solid #c9a65c}
+#game .phase7-map-military header b{font:700 13px/1 "HOE Caps",Georgia,serif;letter-spacing:.12em;color:#f6dfa0}
+html body #game.imperial-prototype .phase7-map-military button{all:unset;box-sizing:border-box;cursor:pointer;touch-action:manipulation}
+html body #game.imperial-prototype .phase7-map-military button:focus-visible{outline:2px solid #ffd86b;outline-offset:-2px}
+html body #game.imperial-prototype .phase7-map-military header button{width:38px;height:34px;display:grid;place-items:center;font-size:15px;color:#f2e6c8}
+html body #game.imperial-prototype .phase7-map-military .qp-head{display:flex;align-items:center;gap:7px;width:100%;min-height:36px;padding:0 10px;background:#1c2a3b;border-top:1px solid #ffffff14}
+#game .qp-head b{font:700 14px/1.1 "HOE Serif",Georgia,serif;color:#fff3d2}#game .qp-head i{font:600 12px/1 system-ui,sans-serif;color:#b9c4d2}
+#game .qp-head em{margin-left:auto;padding:3px 6px;border-radius:9px;background:#b57a16;color:#fff;font:700 10.5px/1 system-ui,sans-serif}#game .qp-head u{text-decoration:none;color:#c9a65c;margin-left:auto}#game .qp-head em+u{margin-left:0}
+html body #game.imperial-prototype .phase7-map-military .qp-row{position:relative;display:grid;grid-template-columns:1fr auto;gap:1px 8px;width:100%;min-height:42px;padding:5px 10px 6px 13px;align-content:center;border-bottom:1px solid #ffffff10}
+html body #game.imperial-prototype .phase7-map-military .qp-row::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#4d7f9e}
+html body #game.imperial-prototype .phase7-map-military .qp-row[data-tone=idle]::before{background:#e0a02e}html body #game.imperial-prototype .phase7-map-military .qp-row[data-tone=war]::before{background:#d2493a}
+#game .qp-row b{min-width:0;font:700 14px/1.15 "HOE Serif",Georgia,serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#game .qp-row i{font:600 12px/1.15 system-ui,sans-serif;color:#cfd8e2;text-align:right}#game .qp-row i.sg-up{color:#7fdc92}#game .qp-row i.sg-dn{color:#ff9a88}
+#game .qp-row span{grid-column:1/-1;font:400 12px/1.2 system-ui,sans-serif;color:#aab6c4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#game .qp-row[data-tone=idle] span{color:#f0bf62}#game .qp-row[data-tone=war] span{color:#ff9f90}
+#game .qp-row s{grid-column:1/-1;height:3px;background:#ffffff22;text-decoration:none;border-radius:2px;overflow:hidden}#game .qp-row q{display:block;height:100%;background:#57ab63;quotes:none}
+#game .qp-rows p{margin:0;padding:9px 13px;font-size:12.5px;color:#aab6c4}
+html body #game.imperial-prototype .phase7-map-military .qp-add{display:block;width:100%;min-height:36px;padding:10px 13px;font:700 12px/1.2 system-ui,sans-serif;color:#f6dfa0;letter-spacing:.05em}
+@media (orientation:landscape) and (max-height:600px){html body #game.imperial-prototype .phase7-map-military{width:264px;top:-4px;max-height:calc(100dvh - var(--hud-b,60px) - var(--nav-t,34px) - 12px)}}
+#game.quick-open .map-command-host{visibility:visible}
+
+/* ---- text (CEO, 27 Dec 2026): a name or title is bold and dark, what describes it is smaller and quieter,
+   a gain is green and a loss red ---- */
+html body #game.imperial-prototype .sheet.page #sheet-b :is(.row .main>b,.phase6-recruit-row .main>b,.tile.imperial-building>b,.phase102-mission .main>b,.phase102-person .main>b,.roll-main>b,.vic-card .vc-top>b,.node>b,.nt b,.wd-side b,.gov-card b:first-child,.ov-id h2,.path-now b,.phase102-era-goal>b,.phase104-armory summary b,.tc b,.bldg-card>b,.art-card>b,.kv.span-all b),
+html body #game.imperial-prototype .modal .card .row .main>b{font-family:"HOE Caps","HOE Serif",Georgia,serif!important;font-weight:700!important;letter-spacing:0!important;color:#17110a!important}
+html body #game.imperial-prototype .sheet.page #sheet-b :is(.row,.phase6-recruit-row) .main>b{font-size:15.5px!important;line-height:1.2!important}
+html body #game.imperial-prototype .sheet.page #sheet-b :is(.vic-card .vc-top>b,.phase102-mission .main>b,.phase102-person .main>b,.roll-main>b){font-size:15.5px!important}
+html body #game.imperial-prototype .modal .card:not(.dark) .row .main>b{font-size:15px!important}
+html body #game.imperial-prototype .sheet.page #sheet-b .row.locked .main>b{color:#4c4030!important}
+html body #game.imperial-prototype .sheet.page #sheet-b :is(.row .main>span:not(.pill),.row .main>small,.phase102-mission .main>span,.phase102-person .main>small,.roll-main>small,.vic-card>small,.note){font-size:12.5px!important;font-weight:400!important;line-height:1.3!important;color:#5d4c38!important}
+html body #game.imperial-prototype .sheet.page #sheet-b .row .main>span.cost{color:#3d3022!important;font-weight:600!important}
+/* section headings stand above both */
+html body #game.imperial-prototype .sheet.page #sheet-b .sec{font-weight:700!important;color:#17110a!important}
+/* dark panels keep light titles */
+html body #game.imperial-prototype .sheet.page #sheet-b :is(.phase102-hero,.gc-card,.gh-head,.city-banner,.cp,.rs-status,.dossier,.nation-hero) :is(b,h2,h3){color:#ffeec2!important}
+html body #game.imperial-prototype .modal.phase102-full-modal .card .row .main>b{color:#ffeec2!important}
+/* gains and losses win over every rule above */
+html body #game.imperial-prototype .sheet.page #sheet-b :is(b.sg-up,.p7-up,.p7-up b){color:#17702f!important;font-weight:700!important}
+html body #game.imperial-prototype .sheet.page #sheet-b :is(b.sg-dn,.p7-down,.p7-down b){color:#b02414!important;font-weight:700!important}
+
+/* ---- Buildings and wonders: the picture is the symbol; same lines as recruitment ---- */
+html body #game.imperial-prototype .sheet.page #sheet-b .phase6-recruit-row.works-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:10px;align-items:center}
+html body #game.imperial-prototype .sheet.page #sheet-b .phase6-recruit-row.works-row>img{width:72px;height:54px;object-fit:cover;border-radius:3px}
+html body #game.imperial-prototype .sheet.page #sheet-b .phase6-recruit-row.works-row .main{display:block;min-width:0}
+html body #game.imperial-prototype .sheet.page #sheet-b .works-row .main>small{display:block}
+html body #game.imperial-prototype .sheet.page #sheet-b .works-row.off>img{filter:grayscale(.6) brightness(.8)}
+html body #game.imperial-prototype .sheet.page #sheet-b .works-row .act{min-width:78px}
+html body #game.imperial-prototype .sheet .tiles{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+html body #game.imperial-prototype .sheet .tile.imperial-building{padding:0 0 5px;overflow:hidden;justify-content:flex-start;gap:3px}
+html body #game.imperial-prototype .sheet .tile.imperial-building img{width:100%;height:56px;object-fit:cover;border-radius:0;outline:none;box-shadow:none}
+html body #game.imperial-prototype .sheet .tile.imperial-building b{padding:0 4px;font-size:12px;line-height:1.15}
+html body #game.imperial-prototype .sheet .tile.imperial-building.building img{filter:saturate(.35)}
+html body #game.imperial-prototype .sheet .tile.imperial-building.empty{justify-content:center;min-height:84px;border-style:dashed;background:transparent;opacity:.7}
+html body #game.imperial-prototype .sheet .tile.imperial-building.empty i{font-size:22px;font-style:normal;color:#7a6034}
+html body #game.imperial-prototype .sheet .qi .qi-art{width:100%;height:50px;object-fit:cover;border-radius:3px;display:block}
+html body #game.imperial-prototype .sheet.page #sheet-b .tile.imperial-building>b{font-size:12px!important}
+html body #game.imperial-prototype .sheet.page #sheet-b .works-row .main>small{font-size:12.5px!important;line-height:1.3!important;color:#5d4c38!important}
+html body #game.imperial-prototype .sheet.page #sheet-b .works-row .main>small.cost{color:#3d3022!important;font-weight:600!important}
+html body #game.imperial-prototype .sheet.page #sheet-b .works-row .main>small.why{color:#8d3a1e!important}
+/* the chosen tab: dark letters on paper, without the shadow meant for light letters */
+html body #game.imperial-prototype .sheet.page #sheet-tabs .ctabs button.on,html body #game.imperial-prototype .sheet.page #sheet-tabs .ctabs button.on *{text-shadow:none!important}
+/* city picture: name on its own line, the garrison, walls and slots readable below it */
+html body #game.imperial-prototype .sheet #sheet-b .city-banner .cb-content{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:5px;padding:8px 104px 9px 12px}
+html body #game.imperial-prototype .sheet #sheet-b .city-banner .cb-left b{white-space:nowrap;font-size:18px}
+html body #game.imperial-prototype .sheet #sheet-b .city-banner .cb-left span{font-size:13px;white-space:nowrap}
+html body #game.imperial-prototype .sheet #sheet-b .city-banner .ch-stats span{display:inline-flex;align-items:center;gap:4px;font:600 13px/1.2 system-ui,sans-serif!important;color:#fff3d2!important;background:#0009!important;white-space:nowrap}
+
+html body #game.imperial-prototype .sheet.page #sheet-b .wonder-line{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center}
+html body #game.imperial-prototype .sheet.page #sheet-b .wonder-line>img{width:64px;height:50px;object-fit:cover;border-radius:3px}
+html body #game.imperial-prototype .sheet.page #sheet-b .wonder-line.locked>img{filter:grayscale(.9) opacity(.7)}
+html body #game.imperial-prototype .sheet #sheet-b .city-banner .cb-left>:is(svg,img,.flag){display:none}
+@media (orientation:portrait) and (max-width:700px){html body #game .banner{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;text-align:left;font-size:12px;letter-spacing:.03em;line-height:1.25}html body #game .banner .act{margin:0;min-height:36px;flex:none}}
+#game .bb-why{margin-top:4px;font-size:14px}#game .bb-odds{margin-top:2px;font-size:13px}
+/* the result of a battle: bright letters on a dark plate, whatever the age */
+html body #game.imperial-prototype .modal .battle-modal .battle-banner{background:linear-gradient(#24303f,#141c28)!important}
+html body #game.imperial-prototype .modal .battle-modal .battle-banner :is(.bb-why,.bb-meta,.bb-odds,.bb-odds b){color:#f0e6d0!important;text-shadow:none!important}
+html body #game.imperial-prototype .modal .battle-modal .battle-banner .bb-rank{font-size:21px}
+html body #game.imperial-prototype .modal .battle-modal .battle-banner .bb-mon{color:#f7d560!important;font-size:12.5px;letter-spacing:.02em}
+/* a dialog comes first: the guide waits until it is closed */
+#game:has(>.modal) .hoe-advisor{display:none}
+/* the button row of a dialog stands on the very edge, so no line of text shows below it */
+html body #game .modal .card>.acts:last-child{bottom:-16px!important;margin-bottom:-16px;padding-bottom:14px}
+html body #game .modal .card>.acts:last-child::after{content:"";position:absolute;inset:100% 0 auto;height:18px;background:inherit}
+#game:has(.sheet.open) .hoe-advisor[data-kind=milestone]{display:none}
+html body #game .modal .card>.acts:last-child{position:sticky;z-index:4}
+html body #game .modal .modal-banner{flex:none;min-height:96px}
+#game .modal-banner:has(>.bb-rank){display:grid;place-content:center;text-align:center;height:84px;min-height:0}
+#game .sy-link{max-height:66px}
+/* gains and losses on the light dialogs need the dark green and red */
+html body #game .modal:not(.court,.cinematic-modal,.phase102-full-modal) .card:not(.hoe-event-modal,.hoe-combat-deck) b.sg-up{color:#17702f!important}
+html body #game .modal:not(.court,.cinematic-modal,.phase102-full-modal) .card:not(.hoe-event-modal,.hoe-combat-deck) b.sg-dn{color:#b02414!important}
+html body #game.imperial-prototype .sheet.page #sheet-b details.auto>summary{color:#6b4a12!important}
+@media (orientation:landscape) and (max-height:600px){
+ /* research: one line of status, one line of key, the tree gets everything else */
+ #game .rs-status .rs-now{flex:0 1 auto!important}#game .rs-status .rs-meta{flex:0 1 auto!important}
+ #game .rs-status+.sec+.tkey,#game .sec+.tkey{margin-top:-20px!important;margin-left:auto;justify-content:flex-end;width:max-content;position:relative;z-index:1;background:inherit}
+ #game .phase7-tree-wrap,#game .phase6-tree-scroll{height:calc(100dvh - 240px)!important;min-height:120px}
+ /* names of nations keep their full length */
+ html body #game #sheet-b .fit-flow:has(>.nt){columns:auto 280px!important}
+}
+
+/* While a turn passes: a thin moving line under the header and one short line of what the world is doing. */
+#game .turn-stage{position:absolute;left:50%;top:calc(var(--hud-b,60px) + 8px);transform:translateX(-50%);padding:4px 14px;border-radius:14px;background:rgba(18,14,9,.86);color:#f0dfb4;border:1px solid #8a6a32;font:600 12px/1.3 var(--ui-font,inherit);letter-spacing:.02em;z-index:30;opacity:0;pointer-events:none;transition:opacity .15s;white-space:nowrap}
+#game.turning .turn-stage{opacity:1}
+#game .hud-top::after{content:'';position:absolute;left:0;bottom:-2px;height:2px;width:30%;background:linear-gradient(90deg,transparent,#f3cf7a,transparent);opacity:0;pointer-events:none}
+#game.turning .hud-top::after{opacity:1;animation:hoe-turning 1s linear infinite}
+@keyframes hoe-turning{from{transform:translateX(-100%)}to{transform:translateX(434%)}}
+@media (prefers-reduced-motion:reduce){#game.turning .hud-top::after{animation:none;width:100%}}
+
+/* ---- what needs you: one glance, one thumb ---- */
+#game .needs{position:absolute;right:8px;left:8px;bottom:calc(66px + env(safe-area-inset-bottom,0px));max-width:430px;margin:0 auto;z-index:24;background:linear-gradient(180deg,rgba(28,21,13,.95),rgba(16,12,8,.97));border:1px solid #8a6a32;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.5);color:#f2e6c8;overflow:hidden}
+#game .needs:empty,#game:has(.battle-moment) .needs,#game:has(#sheet.open) .needs,#game:has(>.modal,.modal) .needs,#game:has(.hoe-advisor) .needs,#game.targeting .needs,#game.quick-open .needs,#game:has(.mc-overlay:not([hidden])) .needs,#game:has(.siege-mode) .needs{display:none}
+#game .needs-title{display:flex;gap:8px;align-items:center;width:100%;min-height:34px;padding:4px 12px;background:none;border:0;color:#f3d489;font-size:13px;text-align:left}
+#game .needs-title b{font-weight:800;letter-spacing:.01em}#game .needs-title small{color:#c9b88f}#game .needs-title.grave b{color:#ff9d7e}
+#game .needs-title:not([disabled])::after{content:'▾';margin-left:auto;color:#c9a45a}#game .needs-title[aria-expanded="true"]::after{content:'▴'}
+#game .needs-row{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 12px;background:none;border:0;border-top:1px solid rgba(200,160,90,.2);color:#f2e6c8;text-align:left;font-size:13.5px;line-height:1.25;border-left:3px solid #7d8a52}
+#game .needs-row span{flex:1}#game .needs-row b{flex:none;font-size:11.5px;letter-spacing:.04em;color:#201607;background:linear-gradient(180deg,#ecd08a,#b98a3e);border-radius:7px;padding:8px 10px}
+#game .needs-row.l3{border-left-color:#d8492f}#game .needs-row.l2{border-left-color:#e0a63a}
+#game .needs footer{display:flex;gap:8px;padding:7px 8px 8px;border-top:1px solid rgba(200,160,90,.25)}#game .needs footer .act{flex:1;min-height:46px;margin:0;font-size:12.5px}#game .needs footer .needs-end{flex:1.15;font-size:15px;font-weight:800}
+@media (orientation:landscape) and (max-height:560px){#game .needs{left:auto;right:58px;bottom:calc(40px + env(safe-area-inset-bottom,0px));width:320px;margin:0}#game .needs-row{min-height:40px;font-size:12.5px}#game .needs footer .act{min-height:40px}}
+
+/* ---- battle moments ---- */
+.battle-moment{position:absolute;inset:0;z-index:70;background:rgba(8,6,4,.88);display:flex;flex-direction:column;justify-content:center;opacity:0;transition:opacity .16s;cursor:pointer}
+.battle-moment.go{opacity:1}.battle-moment.out{opacity:0}
+.bm-field{position:relative;height:min(46vh,380px);background-size:cover;background-position:center;overflow:hidden;border-block:2px solid #b98a3e}
+.battle-moment[data-time="night"] .bm-field::after{content:'';position:absolute;inset:0;background:rgba(10,18,52,.55)}.battle-moment[data-time="fog"] .bm-field::after{content:'';position:absolute;inset:0;background:rgba(225,228,226,.42)}
+.bm-fx{position:absolute;left:50%;bottom:8%;width:230px;height:230px;margin-left:-115px;background-size:300% 200%;opacity:0}
+.battle-moment.meet .bm-fx{animation:bm-burst .55s steps(1) 2}.battle-moment.meet .bm-fx.b{animation-delay:.14s;margin-left:-60px}
+@keyframes bm-burst{0%{opacity:1;background-position:0 0}16%{opacity:1;background-position:50% 0}33%{opacity:1;background-position:100% 0}50%{opacity:1;background-position:0 100%}66%{opacity:.9;background-position:50% 100%}83%{opacity:.6;background-position:100% 100%}100%{opacity:0}}
+.bm-words{text-align:center;padding:16px 14px;min-height:104px;color:#f2e6c8}.bm-words small{display:block;color:#c9b88f;font-size:13px}.bm-words strong{display:block;font-family:var(--display-font,Georgia,serif);font-size:clamp(26px,8.2vw,46px);line-height:1.08;color:#ffe2a0;text-shadow:0 2px 0 #3a2408,0 6px 22px rgba(0,0,0,.8);letter-spacing:.01em}.bm-words span{display:block;margin-top:5px;font-size:14px}
+.bm-words.hit strong{animation:bm-slam .26s cubic-bezier(.2,1.4,.4,1)}@keyframes bm-slam{from{transform:scale(1.9);opacity:0}to{transform:scale(1);opacity:1}}
+.battle-moment[data-beat="fall"] strong{color:#ff9d7e}.battle-moment[data-beat="loss"] strong{color:#ff8a70}.battle-moment[data-beat="win"] strong{color:#bfe68a}
+.battle-moment>em{align-self:center;font-style:normal;font-size:12px;color:#a8977a}
+@media (max-height:480px){.bm-field{height:52vh}.bm-words{padding:6px 14px;min-height:78px}}
+
+/* ---- what people are known for ---- */
+#game .deed-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}#game .deed-chips span{font-size:11.5px;line-height:1.2;padding:2px 7px;border-radius:9px;background:rgba(122,96,42,.24);border:1px solid #a98442;color:inherit}
+#game .deed-chips .g2{border-color:#a9aeb6}#game .deed-chips .g3{border-color:#e2b444;font-weight:700}#game .deed-chips .flaw{border-color:#b4472f;color:#b4472f}#game .deed-chips em{font-style:normal;font-size:11.5px;opacity:.8;align-self:center}
+#game .deed-list{display:grid;gap:5px;margin:6px 0}#game .deed{position:relative;padding:5px 9px;border-left:3px solid #a98442;background:rgba(122,96,42,.12);border-radius:0 7px 7px 0}#game .deed b{display:block;font-size:13.5px}#game .deed span{display:block;font-size:12.5px;color:#2e7d32;font-weight:600}#game .deed small{font-size:11.5px;opacity:.8}
+#game .deed.flaw{border-left-color:#b4472f}#game .deed.flaw span{color:#b4472f}#game .deed.next{opacity:.82;border-left-style:dashed}#game .deed.next i{display:block;height:4px;border-radius:2px;margin-top:4px;background:linear-gradient(90deg,#c99a3f var(--p),rgba(0,0,0,.2) var(--p))}
+/* ---- how an army fights ---- */
+#game .conduct-h>b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#b98a3e;color:#1d1406;font-size:12px;margin-right:4px}
+#game .conducts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 9px}#game .conducts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+#game .conduct{display:flex;flex-direction:column;gap:2px;min-height:50px;padding:6px 9px;text-align:left;border:1px solid rgba(140,106,50,.55);border-radius:9px;background:rgba(255,250,235,.5);color:#2b1f10}
+#game .conduct b{font-size:13.5px}#game .conduct span{display:flex;flex-wrap:wrap;gap:0 8px;font-size:11.8px;line-height:1.3}#game .conduct i{font-style:normal;color:#5d4c33}#game .conduct i.up{color:#256b2c;font-weight:600}#game .conduct i.down{color:#a8301b;font-weight:600}#game .conduct em{font-style:normal;color:#6b5a42}
+#game .conduct.on{border:2px solid #b98a3e;background:#fff3cf;box-shadow:0 0 0 1px #b98a3e inset}#game .conduct[disabled]{opacity:.55}
+@media (orientation:landscape){#game .conducts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.battle-ground{margin:6px 0;font-size:.86em;line-height:1.35;text-align:center}.battle-ground b{font-weight:700}.battle-ground b.up{color:#7fd08a}.battle-ground b.down{color:#f08a7a}
+/* Unit pictures on the army page show the soldier from the top of the helmet down. */
+html #game.imperial-prototype .sheet .roster-unit>img{height:80px;object-fit:cover;object-position:center 3%}
+html #game.imperial-prototype .sheet .imperial-support-grid .roster-unit>img{height:62px}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-unit img,#game .roster-reserve>img{object-position:center 3%}
+@media (orientation:portrait) and (max-width:700px){#game .ct-cards[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bm-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bm-side{position:absolute;top:8px;max-width:47%;padding:4px 9px;border-radius:7px;background:rgba(14,10,6,.74);color:#f3e8cd;z-index:2}.bm-side.mine{left:8px}.bm-side.theirs{right:8px;text-align:right}
+.bm-side b{display:block;font-size:13px;border-bottom:2px solid var(--c);line-height:1.3}.bm-side small{display:block;font-size:11.5px;color:#d8c7a0;margin-top:2px}
+@media (orientation:landscape) and (max-height:500px){.bm-field{height:58vh}.bm-words{min-height:84px;padding:8px 14px}}
+/* The formation page: one large picture, small buttons under it. */
+#game .fm{display:flex;flex-direction:column;gap:9px;color:#2b1f10}
+#game .fm-main{position:relative;border:1px solid #8c6a32;border-radius:12px;overflow:hidden;background:#fffaeb}#game .fm-pic{display:block;width:100%;height:auto;aspect-ratio:150/80;background:linear-gradient(#b9c08a,#93a266 60%,#7f9057)}#game .fm-main .fm-pic{max-height:235px}
+#game .fm-main>u{position:absolute;top:9px;left:9px;padding:3px 10px;border-radius:11px;font-size:12px;font-weight:700;letter-spacing:.04em;text-decoration:none;color:#fff;background:#256b2c}#game .fm-main>u.lose{background:#a8301b}
+#game .fm-text{display:flex;flex-direction:column;gap:3px;padding:9px 13px 11px}#game .fm-text>b{font-size:20px;line-height:1.1}#game .fm-text>em{font-style:normal;font-size:15px;color:#4d3f29}#game .fm-text>i{font-style:normal;font-weight:600;font-size:14px}#game .fm .up{color:#256b2c}#game .fm .down{color:#a8301b}
+#game .fm-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#game .fm-pick{all:unset;box-sizing:border-box;position:relative;cursor:pointer;border:1px solid rgba(140,106,50,.6);border-radius:9px;overflow:hidden;background:#fffaeb;text-align:center}#game .fm-pick>b{display:grid;place-items:center;min-height:36px;padding:3px 5px;font-size:13px;line-height:1.1;color:#2b1f10}
+#game .fm-pick.on{border:2px solid #b98a3e;background:#ffeebb;box-shadow:0 0 0 2px rgba(185,138,62,.4)}#game .fm-pick:focus-visible{outline:2px solid #1d5fa8}
+#game .fm-pick>s{position:absolute;top:4px;right:4px;width:21px;height:21px;display:grid;place-items:center;border-radius:50%;text-decoration:none;font-size:11px;color:#fff;background:#256b2c}#game .fm-pick>s.lose{background:#a8301b}#game .fm-pick>s.best{background:#b98a3e;color:#1d1406}
+#game .fm-key{display:flex;gap:14px;margin:0;font-size:12.6px;font-weight:600}#game .hoe-combat-deck .fm-key span{color:inherit}
+@media (orientation:landscape){#game .fm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px;align-items:start}#game .fm-main{grid-row:span 2}#game .fm-main .fm-pic{max-height:130px}#game .fm-text{padding:6px 11px 8px}#game .fm-text>b{font-size:17px}#game .fm-text>em{font-size:13.5px}#game .fm-text>i{font-size:12.6px}#game .fm-pick>b{min-height:27px;font-size:12.4px}}
+#game .fm-enemy{margin:4px 0 6px;font-size:14px}
+#game .drill{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin:2px 0 10px;font-size:13px}#game .drill i{font-style:normal}#game .drill .up{color:#256b2c;font-weight:700}
+#game .drill-bar{display:inline-flex;gap:3px}#game .drill-bar i{width:13px;height:8px;border-radius:2px;border:1px solid #8c6a32;background:transparent}#game .drill-bar i.on{background:#b98a3e}
+.bm-side b i{font-style:normal;font-size:10px;padding:1px 5px;border-radius:7px;background:#ffe2a0;color:#2b1f10;vertical-align:1px}.bm-words span.good{color:#a9e08a;font-weight:700;font-size:16px}.bm-words span.bad{color:#ff9d7e;font-weight:700;font-size:16px}
+html body #game .hoe-combat-deck [data-deck-panel]{font-size:12px;letter-spacing:.03em;padding-inline:4px}
+.bm-left{display:block;height:6px;margin-top:4px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}.bm-left i{display:block;height:100%;width:100%;border-radius:3px;background:var(--c,#8fdc74);transition:width 2.3s linear}.bm-side.mine .bm-left i{background:#8fdc74}.bm-side.theirs .bm-left i{background:#f0735a;margin-left:auto}.battle-moment.meet .bm-left i{width:var(--left)}
+.bm-side em{display:block;font-style:normal;font-size:13px;font-weight:700;color:#fff3d4;margin-top:2px;font-variant-numeric:tabular-nums}
+html body #game .sheet .fm,html body #game .sheet .fm+.drill{column-span:all}html body #game .hoe-combat-deck .fm-key{color:#f3e8cd}html body #game .hoe-combat-deck .fm-key .up{color:#a9e08a}html body #game .hoe-combat-deck .fm-key .down{color:#ff9d7e}
+/* --- the formation page and the battle scene in the style of the game --- */
+#game .fm-main{border:0;border-radius:10px;background:#1a120a;color:#f6ead0;box-shadow:0 0 0 1px #2b1c0c,0 0 0 3px #b98a3e,0 0 0 4px #5b3e18,0 7px 16px rgba(30,16,4,.4)}
+#game .fm-pic{background:none}#game .fm-main .fm-pic{max-height:250px}
+#game .fm-text{position:relative;padding:12px 15px 13px;gap:5px;background:linear-gradient(#2a1c0f,#1b1209);border-top:2px solid #b98a3e}#game .fm-text::before{content:"";position:absolute;left:50%;top:-6px;width:9px;height:9px;transform:translateX(-50%) rotate(45deg);background:#f0cf7c;border:1.5px solid #5b3e18}
+#game .fm-text>b{font-family:var(--v6-head-font),Cinzel,Georgia,serif;font-size:23px;letter-spacing:.02em;color:#ffe2a0;text-shadow:0 1px 0 #3a2408}#game .fm-text>em{color:#e2d2ad;font-size:15px}
+#game .fm-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:2px}#game .fm-row small{min-width:62px;font-size:10.5px;font-weight:700;letter-spacing:.09em}#game .fm-row span{padding:3px 9px;border-radius:3px;font-size:13px;font-weight:600;line-height:1.2}
+#game .fm .fm-row.up small{color:#a9e08a}#game .fm .fm-row.up span{background:#234c24;color:#d9f5c8;box-shadow:inset 0 0 0 1px #5e9a55}#game .fm .fm-row.down small{color:#ff9d7e}#game .fm .fm-row.down span{background:#5a1d12;color:#ffd9cc;box-shadow:inset 0 0 0 1px #b1553f}
+#game .fm-crest{position:absolute;top:9px;left:9px;display:flex;align-items:center;gap:7px;padding:4px 10px 4px 5px;border-radius:4px;background:rgba(18,11,5,.74);box-shadow:inset 0 0 0 1px rgba(240,207,124,.55)}#game .fm-crest small{font-size:12.5px;color:#f6ead0;font-weight:600}
+#game .fm-main>u{left:auto;right:9px;top:10px;border-radius:4px;box-shadow:0 1px 5px rgba(0,0,0,.5)}
+#game .fm-pick{border:0;border-radius:6px;background:#e9d8ae;box-shadow:0 0 0 1px #7a5a30,0 2px 5px rgba(50,28,6,.32);transition:transform .12s}#game .fm-pick:active{transform:scale(.97)}
+#game .fm-pic.chart{background:radial-gradient(ellipse at 50% 45%,#f3e6c2,#e2cd9b 78%,#c9ae76)}#game .fm-pick>b{font-family:var(--v6-head-font),Cinzel,Georgia,serif;font-size:12.8px;background:linear-gradient(#3a2815,#25180b);color:#f3dfae;border-top:1px solid #b98a3e}
+#game .fm-pick.on{border:0;background:#e9d8ae;box-shadow:0 0 0 2px #f0cf7c,0 0 0 4px #7a4f14,0 3px 12px rgba(120,70,10,.5)}#game .fm-pick.on>b{background:linear-gradient(#d9ab55,#a9782b);color:#241503}
+#game .fm-pick>s{box-shadow:0 0 0 1.5px #fff3d4,0 1px 4px rgba(0,0,0,.45)}
+.battle-moment{background:linear-gradient(rgba(8,5,2,.72),rgba(8,5,2,.9) 45%,rgba(8,5,2,.96)),var(--age) center/cover}
+.bm-field{border-block:0;box-shadow:0 0 0 1px #2b1c0c,0 0 0 3px #b98a3e,0 0 0 4px #4a3112,0 10px 30px rgba(0,0,0,.6)}.bm-field::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 60%,transparent 52%,rgba(10,6,2,.62))}
+.bm-side{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:6px 10px 7px;border-radius:4px;background:linear-gradient(rgba(34,22,11,.93),rgba(18,11,5,.9));box-shadow:inset 0 0 0 1px rgba(240,207,124,.5),0 3px 10px rgba(0,0,0,.45);border-top:3px solid var(--c)}
+.bm-side.theirs{grid-template-columns:1fr auto}.bm-side.theirs .bm-flag{order:2}.bm-side b{font-family:var(--v6-head-font),Cinzel,Georgia,serif;font-size:14px;border:0;color:#ffe9b8}.bm-side small,.bm-side .bm-left,.bm-side em,.bm-side .bm-general{grid-column:1/-1}.bm-side.theirs small,.bm-side.theirs em,.bm-side.theirs .bm-general{order:3}.bm-side.theirs .bm-left{order:4}.bm-side.theirs em{order:5}.bm-general{font-size:12px;color:#d8c7a0;font-style:italic}
+.bm-flag .hoe-flag svg{display:block;width:31px;height:auto}
+.bm-words{padding-top:22px;position:relative}.bm-words::before{content:"";position:absolute;top:8px;left:50%;width:9px;height:9px;transform:translateX(-50%) rotate(45deg);background:#f0cf7c;box-shadow:0 0 0 1.5px #5b3e18}.bm-words small{letter-spacing:.06em}
+.bm-words strong{font-family:var(--v6-head-font),Cinzel,Georgia,serif;background:linear-gradient(#fff4cf,#ffd987 48%,#c98f36);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 0 #2c1a06) drop-shadow(0 5px 14px rgba(0,0,0,.7))}
+.battle-moment[data-beat="win"] strong{background-image:linear-gradient(#f4ffdf,#c3ea8c 50%,#6fa53c);color:transparent}.battle-moment[data-beat="loss"] strong,.battle-moment[data-beat="fall"] strong{background-image:linear-gradient(#ffe4d8,#ff9d7e 50%,#b5402a);color:transparent}
+html body #game .fm{padding:4px 5px 2px}
+html body #game .fm .fm-pick>b{color:#f3dfae}html body #game .fm .fm-pick.on>b{color:#241503}html body #game .fm .fm-row.up small{color:#a9e08a}html body #game .fm .fm-row.down small{color:#ff9d7e}html body #game .fm .fm-text>b{color:#ffe2a0}html body #game .fm .fm-text>em{color:#e2d2ad}
+.battle-moment{background:linear-gradient(rgba(8,5,2,.6),rgba(8,5,2,.72) 45%,rgba(8,5,2,.9)),var(--age) center/cover}
+@media (orientation:landscape){html body #game .fm-main .fm-pic{height:112px;max-height:112px;aspect-ratio:auto}html body #game .fm-text{padding:8px 12px 9px;gap:3px}html body #game .fm-text>b{font-size:18px}html body #game .fm-text>em{font-size:13px}html body #game .fm-row span{padding:2px 7px;font-size:12px}html body #game .fm-row{margin-top:0}}
+#game .hoe-combat-deck .fm .fm-pick>b{color:#f3dfae!important}#game .hoe-combat-deck .fm .fm-pick.on>b{color:#241503!important}#game .hoe-combat-deck .fm .fm-row.up small{color:#a9e08a!important}#game .hoe-combat-deck .fm .fm-row.down small{color:#ff9d7e!important}
+
+/* ---- the resource bar: one number each, green while it grows, red while it shrinks. The list is dark in every age, so the colors stand out ---- */
+html body #game.imperial-prototype .hud-top #res .phase7-res-chip b{font-size:15px!important;font-weight:800!important;text-shadow:0 1px 2px #000,0 0 3px rgba(0,0,0,.7)!important}
+html body #game.imperial-prototype .hud-top #res b.res-up{color:#7dff6a!important}
+html body #game.imperial-prototype .hud-top #res b.res-down{color:#ff7a66!important}
+html body #game.imperial-prototype .hud-top #res .phase7-res-menu{background:#14110c!important;border:1px solid #c9a45a!important;border-radius:8px;overflow:hidden;box-shadow:0 8px 22px rgba(0,0,0,.6)!important}
+html body #game.imperial-prototype .hud-top #res .phase7-res-menu button{display:flex;align-items:center;gap:8px;min-width:168px;min-height:42px;background:#14110c!important;color:#f3e6c6!important;border:0!important;border-bottom:1px solid rgba(201,164,90,.28)!important;font-size:15px!important;text-shadow:none!important}
+html body #game.imperial-prototype .hud-top #res .phase7-res-menu b{margin-left:auto;font-size:17px!important;font-weight:800!important;color:#fff4d6}

@@ -170,7 +170,7 @@ export function treasuryTurn(state, civId, grossPerTurn, { say, addStabilityModi
   // inflation: idle hoards push prices up; it decays every turn, faster with banking
   let inf = inflationOf(civ);
   const hoard = (grossPerTurn || 0) > 0 && (st.gold || 0) > grossPerTurn * INFLATION.hoardTurns;
-  if (hoard) inf += INFLATION.hoardRise;
+  if (hoard) { inf += INFLATION.hoardRise; st.gold -= (st.gold - grossPerTurn * INFLATION.hoardTurns) * INFLATION.hoardWaste; }
   inf = Math.max(0, inf - inflationDecay(state, civId));
   civ.inflation = inf ? round1(Math.min(INFLATION.max, inf)) : undefined;
   if (!civ.inflation) delete civ.inflation;

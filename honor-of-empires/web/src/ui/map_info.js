@@ -40,7 +40,7 @@ const effectLine = (b) => {
   const e = b.effects || {}, out = [];
   if (e.walls) out.push(`walls level ${e.walls}`);
   if (e.stability) out.push(`${fmt(e.stability)} stability`);
-  if (e.airDefence) out.push(`${fmt(e.airDefence)}% air defence`);
+  if (e.airDefence) out.push(`${fmt(e.airDefence)}% air defense`);
   if (e.harbor) out.push('builds and shelters ships');
   return out.join(' · ');
 };
@@ -49,8 +49,8 @@ const nameOf = (st, tid) => st.cities[tid]?.name ?? MAP.byId.get(tid)?.name ?? t
 const units = (u) => Object.entries(u || {}).filter(([, n]) => n > 0).map(([id, n]) => `${n}× ${UNIT_BY_ID[id]?.name ?? id}`).join(', ');
 
 const TITLES = {
-  watchtower: 'Watchtower', border_fort: 'Fortress', heavy_defense: 'Heavy Defences', great_wonder: 'Great Wonder',
-  airfield_starport: 'Airfield', transport_hub: 'Transport Hub', rail_logistics: 'Rail Depot', port_early: 'Harbour', port_late: 'Port',
+  watchtower: 'Watchtower', border_fort: 'Fortress', heavy_defense: 'Heavy Defenses', great_wonder: 'Great Wonder',
+  airfield_starport: 'Airfield', transport_hub: 'Transport Hub', rail_logistics: 'Rail Depot', port_early: 'Harbor', port_late: 'Port',
   factory_industrial: 'Factory', power_refinery: 'Power & Refinery', research_future: 'Research Lab', trade_post: 'Trade Post',
   mine: 'Mine', farm_early: 'Farms', farm_late: 'Farms', lumber_early: 'Lumber Camp', lumber_late: 'Lumber Mill', quarry_early: 'Quarry',
   civic_ancient: 'Temple Quarter', civic_medieval: 'Cathedral Quarter',

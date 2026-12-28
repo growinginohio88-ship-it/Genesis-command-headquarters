@@ -102,7 +102,7 @@ test('nuclear warheads need the deterrent and the longer missiles, devastate, an
   s.turn++; assert.match(strikeReach(s, me, src).reason, /ready again/);
 });
 
-test('missile defences shoot some missiles down, cruise missiles more often, and flak never', () => {
+test('missile defenses shoot some missiles down, cruise missiles more often, and flak never', () => {
   const { s, me, foe, target } = lab(), m = id => MISSILES.find(x => x.id === id); s.territories[target].fieldWorks = { aa_nest: 1 };
   s.research[foe].known = s.research[foe].known.filter(t => !['guided_missiles', 'laser_weapons'].includes(t)); assert.equal(interceptChance(s, me, target, m('cruise')), 0);
   learn(s, foe, 'guided_missiles'); assert.ok(interceptChance(s, me, target, m('cruise')) > interceptChance(s, me, target, m('medium'))); assert.equal(interceptChance(s, me, target, m('icbm')), 0);

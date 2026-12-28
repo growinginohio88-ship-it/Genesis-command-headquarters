@@ -15,7 +15,7 @@ test('every recorded state flag belongs to a realm of the game and draws cleanly
   for (const id of STATE_FLAG_IDS) { assert.ok(ids.has(id), id); assert.doesNotMatch(stateFlag(id), /undefined|NaN/, id); assert.ok(stateFlag(id).length > 40, id); }
   assert.equal(stateFlag('realm_modern_atlantis'), ''); assert.equal(stateFlag('constructor'), ''); assert.equal(stateFlag('realm_modern_constructor'), '');
 });
-test('the countries of AD 2000 fly their real, different flags', () => {
+test('the countries of AD 2026 fly their real, different flags', () => {
   const realms = historicalRealms('modern'), seen = new Map();
   for (const r of realms) {
     const svg = flagSvg(civOf(r), 'sm'), key = cloth(svg); assert.doesNotMatch(svg, /undefined|NaN/, r.name);
@@ -30,7 +30,7 @@ test('realms without a recorded flag get a banner of their culture, always the s
     assert.ok(/<image|<path|<polygon|<circle/.test(cloth(a)), r.name + ' shows more than a plain cloth');
   }
 });
-test('the map flies that flag over cities instead of a coloured pennant', () => {
+test('the map flies that flag over cities instead of a colored pennant', () => {
   const src = readFileSync(new URL('../honor-of-empires/web/src/ui/map_view.js', import.meta.url), 'utf8');
   assert.match(src, /drawCityFlag/); assert.doesNotMatch(src, /drawOwnershipFlag/);
   for (const m of src.matchAll(/fxFlags\.push\(\{([^\n]*)/g)) { assert.match(m[1], /flag:this\.nationFlag\(civ\)/); assert.doesNotMatch(m[1], /color:/); }

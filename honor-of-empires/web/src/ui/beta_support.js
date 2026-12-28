@@ -37,8 +37,8 @@ export function openProblemReport({session,makeSave}={}) {
   card.querySelector('[data-report]').onclick=async()=>{try{
     const st=session?.state;
     const report={build:BUILD_INFO,time:new Date().toISOString(),description:clip(card.querySelector('[data-description]').value,10000),platform:clip(navigator.userAgent,300),turn:st?.turn??null,era:st?.civilizations?.[session?.playerId]?.eraId??null,errors:card.querySelector('[data-logs]').checked?errors.slice():[]};
-    status.textContent=await exportTextFile(JSON.stringify(report,null,2),'HOE_report_'+safeName()+'.json')?'Report exported. Share it with your beta coordinator.':'Export cancelled.';
+    status.textContent=await exportTextFile(JSON.stringify(report,null,2),'HOE_report_'+safeName()+'.json')?'Report exported. Share it with your beta coordinator.':'Export canceled.';
   }catch(e){status.textContent='Export failed: '+clip(e.message);}};
-  save.onclick=async()=>{try{status.textContent=await exportTextFile(await makeSave(),'HOE_campaign_'+safeName()+'.hoe')?'Campaign exported. Share it with your beta coordinator.':'Export cancelled.';}catch(e){status.textContent='Export failed: '+clip(e.message);}};
+  save.onclick=async()=>{try{status.textContent=await exportTextFile(await makeSave(),'HOE_campaign_'+safeName()+'.hoe')?'Campaign exported. Share it with your beta coordinator.':'Export canceled.';}catch(e){status.textContent='Export failed: '+clip(e.message);}};
   card.querySelector('[data-close]').onclick=()=>m.remove(); document.body.append(m);
 }

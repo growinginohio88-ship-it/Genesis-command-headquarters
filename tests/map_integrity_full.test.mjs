@@ -89,14 +89,14 @@ test('Cross-sea territory links resolve and are reciprocal', () => {
     }
   }
 });
-test('Sea-zone IDs, neighbours, land links, and territory-zone index all resolve', () => {
+test('Sea-zone IDs, neighbors, land links, and territory-zone index all resolve', () => {
   assert.equal(SEA_ZONES.length, 263); // HOE-MAP-BETA-01 split 32 oversized coastal zones into 97 named seas
   assert.equal(zoneById.size, SEA_ZONES.length);
   for (const z of SEA_ZONES) {
     assert.ok(typeof z.id === 'string' && z.id.length > 0);
     assert.ok(Array.isArray(z.nb) && Array.isArray(z.land));
     for (const n of z.nb) {
-      assert.ok(zoneById.has(n), 'Dangling sea-zone neighbour ' + z.id + '->' + n);
+      assert.ok(zoneById.has(n), 'Dangling sea-zone neighbor ' + z.id + '->' + n);
       assert.ok(zoneById.get(n).nb.includes(z.id), 'Asymmetric sea-zone edge ' + z.id + '->' + n);
     }
     for (const tid of z.land) {

@@ -6,7 +6,8 @@ import { corruptionEffects } from './corruption.js';
  */
 import { ADMIN, ADMIN_GOVERNMENT, ADMIN_TECHS, TAX, TAX_TOLERANCE_TECHS, TAX_TOLERANCE_GOVERNMENT, UNREST, REBELS, SEPARATISTS, STABILITY_MODS } from '../data/administration.js';
 import { ERA_BY_ID, GOVERNMENT_BY_ID, UNIT_BY_ID } from '../data/rules.js';
-import { civMods, territoryMods, knows, unitCount, faithUnrest } from './effects.js';
+import { ownership, stillMemo, isStill } from './still.js';
+import { sharingMods, civMods, territoryMods, knows, unitCount, faithUnrest } from './effects.js';
 import { terr, makeCiv } from './world.js';
 import { releaseFromPost } from './great_people.js';
 import { tariffEffects, titheStability, taxesOf } from './taxation.js';
@@ -22,7 +23,8 @@ function h32(...parts) {
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0) / 4294967296;
 }
-const ownedOf = (state, civId) => Object.values(state.territories).filter(t => t.owner === civId);
+const ownedOf = (state, civId) => { const o = ownership(state); return o ? o.land.get(civId) || [] : Object.values(state.territories).filter(t => t.owner === civId); };
+const peopleOf = (state, civId) => { const o = ownership(state); return o ? o.people.get(civId) || [] : Object.values(state.greatPeople || {}).filter(g => g.civId === civId); };
 const atWarWith = (state, civId) => Object.entries(state.diplomacy || {}).filter(([k, r]) => r.status === 'war' && k.split('|').includes(civId)).length;
 
 /* ---------- Governing capacity ---------- */
@@ -36,7 +38,15 @@ export function territoryLoad(state, t) {
 }
 /** Governing capacity and load, with a row for every source so the panel can show them.
  *  { capacity, load, over, penalty, rows: [{label, value}], loadRows } */
-export function adminCapacity(state, civId, cm = civMods(state, civId)) {
+const _frozenAdmin = new WeakMap(), _frozenStability = new WeakMap();
+/** A frozen state never changes (the AI's planning view, the screens), so an answer worked out once is kept. */
+function once(store, state, civId, make) {
+  if (!Object.isFrozen(state)) return make();
+  let m = store.get(state); if (!m) store.set(state, m = new Map());
+  if (!m.has(civId)) m.set(civId, make()); return m.get(civId);
+}
+export function adminCapacity(state, civId, cm = null) { return isStill(state) && !cm ? stillMemo(state, 'admin:' + civId, () => computeAdminCapacity(state, civId, civMods(state, civId))) : !Object.isFrozen(state) ? computeAdminCapacity(state, civId, cm || civMods(state, civId)) : cm && cm !== civMods(state, civId) ? computeAdminCapacity(state, civId, cm) : once(_frozenAdmin, state, civId, () => computeAdminCapacity(state, civId, cm || civMods(state, civId))); }
+function computeAdminCapacity(state, civId, cm) {
   const civ = state.civilizations[civId];
   const rows = [];
   const push = (label, value) => { if (value) rows.push({ label, value: round1(value) }); };
@@ -65,7 +75,7 @@ export function adminCapacity(state, civId, cm = civMods(state, civId)) {
   push('Governors', Math.min(ADMIN.governorCap, gov));
   // Faith counters size too: monasteries, madrasas and clergy keep records and settle disputes.
   const institutions = owned.filter(t => t.faithInstitution).length;
-  const clergy = Object.values(state.greatPeople || {}).filter(g => g.civId === civId && g.alive !== false && g.role === 'clergy').length;
+  const clergy = peopleOf(state, civId).filter(g => g.alive !== false && g.role === 'clergy').length;
   push('Faith (institutions and clergy)', Math.min(ADMIN.faithCap, institutions * ADMIN.perInstitution + clergy * ADMIN.perClergy));
   push('Regional cities', Math.min(ADMIN.cityCap, cities));
   const capacity = rows.reduce((a, r) => a + r.value, 0);
@@ -114,7 +124,8 @@ export function stabilityModifierRows(state, civId) {
 
 /* ---------- The stability breakdown ---------- */
 /** Every term of a nation's stability, so the number is never a mystery. nationStability returns .total. */
-export function stabilityBreakdown(state, civId) {
+export function stabilityBreakdown(state, civId) { return isStill(state) ? stillMemo(state, 'stability:' + civId, () => sharingMods(state, () => computeStability(state, civId))) : once(_frozenStability, state, civId, () => Object.isFrozen(state) ? computeStability(state, civId) : sharingMods(state, () => computeStability(state, civId))); }
+function computeStability(state, civId) {
   const civ = state.civilizations[civId];
   const cm = civMods(state, civId);
   const rows = [];
@@ -476,7 +487,7 @@ export function aiAdminDecisionValue(state, civId, d) {
 
 /* ---------- Ways to counter (for the panel) ---------- */
 export const COUNTERS = {
-  admin: ['Research better administration, such as Writing, Civil Service, Bureaucracy or Telegraph', 'Pass laws such as Provincial Administration or Regional Capitals', 'Choose a more centralised government', 'Appoint governors and clergy', 'Grow cities to level 3', 'Build roads and railways', 'Release distant land as vassals or colonies'],
+  admin: ['Research better administration, such as Writing, Civil Service, Bureaucracy or Telegraph', 'Pass laws such as Provincial Administration or Regional Capitals', 'Choose a more centralized government', 'Appoint governors and clergy', 'Grow cities to level 3', 'Build roads and railways', 'Release distant land as vassals or colonies'],
   tax: ['Lower the tax rate', 'Research Tax Surveys, Accounting, Banking Houses or Economics', 'Enact Progressive Taxation', 'Appoint a Treasurer to the council'],
   unrest: ['Raise stability by any means', 'Proclaim Martial Law (halves the loss)'],
   rebels: ['Station troops or a garrison in the province', 'Appoint a governor there', 'Proclaim a General Amnesty', 'Proclaim Martial Law', 'Grant Regional Autonomy', 'Raise stability to 40 (every revolt ends)'],

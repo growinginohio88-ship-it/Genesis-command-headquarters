@@ -38,7 +38,7 @@ test('canonical art role is recognized as artillery', () => {
   assert.equal(isArtilleryOrAirUnit({ role: 'inf' }), false);
 });
 
-test('horse cavalry alone does not satisfy the armour requirement for Combined Arms', () => {
+test('horse cavalry alone does not satisfy the armor requirement for Combined Arms', () => {
   const state = { research: { civ: { known: ['combined_arms'] } } };
   const cavalryArmy = { rifle_division: 2, cavalry: 1, artillery_corps: 1 };
   assert.equal(eraWarfareBonus(state, 'civ', cavalryArmy, { attacking: true }).pct, 0);
