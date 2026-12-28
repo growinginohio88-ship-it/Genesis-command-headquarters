@@ -21,7 +21,10 @@ class NetworkMonitor(context: Context) {
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) = refresh()
 
-        override fun onLost(network: Network) = refresh()
+        // The default network is gone and nothing has replaced it.
+        override fun onLost(network: Network) {
+            _isOnline.value = false
+        }
 
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
             _isOnline.value = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&

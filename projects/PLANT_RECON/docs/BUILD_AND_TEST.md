@@ -27,14 +27,15 @@ Smoke covers the first-launch Lite/Premium choice, navigation, the Premium Journ
 
 ## Monetization validation
 
-- Debug builds and release test builds use Google's official demo AdMob App ID, banner unit and interstitial unit.
-- Production AdMob App ID, banner and interstitial units are selected together only when `-PplantReconProductionAds=true` is explicitly set for the final production build. Never click live production ads.
+- Debug builds, and release builds made with `-PplantReconProductionAds=false`, use Google's official demo AdMob IDs. CI's test-phone APK is one of these.
+- Other release builds, including the AAB for Google Play, use the owner's IDs from `android/gradle.properties`. Never click live production ads.
+- `tools/ads_test.sh TEST-PHONE.apk OUTDIR PHOTOS` loads Google's demo ads on an online emulator and checks each eligible page, the live camera, the every-second-identification interstitial, a dangerous plant and going offline.
 - Production AdMob App ID: `ca-app-pub-7877504044311288~7843603362`.
 - Production banner unit (ReconBanner): `ca-app-pub-7877504044311288/8586315720`.
 - Production interstitial unit (ReconInterstitial): `ca-app-pub-7877504044311288/9308728275`.
 - Set `-PplantReconPlayLicenseKey=...` to the Play Console RSA public license key. The purchase button stays disabled until the key is configured and the one-time product is available.
 - Create `plant_recon_premium` at US $1.99 and add license testers before testing purchase, acknowledgement, restore, pending purchase and refund/revocation.
-- Verify that Lite banners appear only on eligible pages, never during live camera use, processing or safety warnings. Verify the interstitial is offered only after every second successful online identification when the user leaves the result.
+- Verify that Lite banners appear only on eligible pages, never during live camera use, processing or danger warnings. Verify the interstitial is offered only after every second successful online identification when the user leaves the result.
 - Verify that offline identifications never request or display ads and do not queue ads for later. Verify Premium removes both ad formats and unlocks the Journal.
 - GMA Next-Gen 1.7.0 enables coarse-location collection by default when the app has location permission. Plant Recon explicitly disables that SDK behavior with `setCoarseLocationCollectionEnabled(false)`; confirm the request configuration remains in place if the SDK is upgraded.
 

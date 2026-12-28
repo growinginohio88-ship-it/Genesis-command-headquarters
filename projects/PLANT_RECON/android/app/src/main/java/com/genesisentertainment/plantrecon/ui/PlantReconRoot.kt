@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
@@ -46,6 +47,7 @@ import androidx.navigation.navArgument
 import com.genesisentertainment.plantrecon.AppContainer
 import com.genesisentertainment.plantrecon.BuildConfig
 import com.genesisentertainment.plantrecon.R
+import com.genesisentertainment.plantrecon.monetization.AdPlacement
 import com.genesisentertainment.plantrecon.monetization.PlantReconBanner
 import com.genesisentertainment.plantrecon.monetization.findActivity
 import com.genesisentertainment.plantrecon.ui.screens.CreditsScreen
@@ -92,7 +94,7 @@ fun PlantReconRoot(container: AppContainer) {
     val mode by container.themeMode.collectAsState()
     val premium by container.premium.isPremium.collectAsState()
     val online by container.network.isOnline.collectAsState()
-    val adsReady by container.ads.adsReady.collectAsState()
+    val consentRefused by container.ads.consentRefused.collectAsState()
     val welcomePending by container.welcomeOfferPending.collectAsState()
     val premiumPrice by container.premium.price.collectAsState()
     val identifyBannerAllowed by container.session.bannerAllowed.collectAsState()
@@ -103,19 +105,18 @@ fun PlantReconRoot(container: AppContainer) {
         val entry by nav.currentBackStackEntryAsState()
         val route = entry?.destination?.route?.substringBefore('?')
         val showBar = tabs.any { it.route == route }
-        val showBanner = adsReady && online && !premium && BuildConfig.BANNER_AD_UNIT_ID.isNotBlank() &&
-            when (route) {
-                Routes.IDENTIFY -> identifyBannerAllowed
-                Routes.ENCYCLOPEDIA, Routes.SETTINGS, Routes.CREDITS -> true
-                // Keep banners off live camera, plant-safety/detail pages and the focused Premium offer.
-                else -> false
-            }
+        val bannerPage = AdPlacement.bannerAllowed(route, identifyBannerAllowed)
+        // Decided once as the page opens, then kept while it stays open, so an ad that loads, fails or
+        // loses its connection never moves the page. Buying Premium removes the space at once.
+        val bannerSpace = remember(entry?.id, bannerPage, premium, consentRefused) {
+            bannerPage && online && !premium && !consentRefused && BuildConfig.BANNER_AD_UNIT_ID.isNotBlank()
+        }
         val showWelcome = welcomePending && !premium
         // Wait until the first-launch choice is dismissed before UMP can open its consent form.
         // This prevents two first-run dialogs from stacking over the camera permission flow.
         LaunchedEffect(route, welcomePending, premium) {
-            val adEligibleRoute = route in setOf(Routes.IDENTIFY, Routes.ENCYCLOPEDIA, Routes.SETTINGS, Routes.CREDITS)
-            if (!welcomePending && !premium && adEligibleRoute) activity?.let(container.ads::prepare)
+            val adPage = route == Routes.IDENTIFY || AdPlacement.bannerAllowed(route, identifyBannerAllowed)
+            if (!welcomePending && !premium && adPage) activity?.let(container.ads::prepare)
         }
         LaunchedEffect(premium) {
             if (premium) container.markWelcomeOfferSeen()
@@ -127,8 +128,13 @@ fun PlantReconRoot(container: AppContainer) {
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onBackground,
             bottomBar = {
-                Column {
-                    if (showBanner) PlantReconBanner(container)
+                // Nothing at all when both are absent, so the page keeps its own space above the system buttons.
+                if (bannerSpace || showBar) Column {
+                    // Pages without tabs need the system buttons kept clear of the ad.
+                    if (bannerSpace) PlantReconBanner(
+                        container,
+                        Modifier.background(MaterialTheme.colorScheme.surface).then(if (showBar) Modifier else Modifier.navigationBarsPadding()),
+                    )
                     if (showBar) MainTabs(route, labelSize) { nav.goToTab(it) }
                 }
             },

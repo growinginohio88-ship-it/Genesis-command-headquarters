@@ -5,11 +5,13 @@
 ### Lite — free
 - Plant identification, the North American catalog, safety information and offline operation remain available.
 - Users can identify plants at will; advertising does not impose a scan limit.
-- A small anchored adaptive banner appears at the bottom of eligible pages when online and consent permits ads.
-- Banners are hidden during live camera scanning, image processing, any safety notice, plant detail/safety pages, and the focused Premium offer.
+- An anchored adaptive banner appears at the bottom of eligible pages when online and consent permits ads: scan results, the Encyclopedia and search, plant details, the Journal/upgrade page, Settings and Credits (owner decision, 2026-12-28).
+- Banners are hidden during live camera scanning, image processing and on a scan result that carries a danger warning. The general advice on every result ("do not eat this", "no safety information has been reviewed") is not a danger warning. `AdPlacement` holds these rules.
+- The banner's full height is held from the moment a page opens and is kept if the ad is slow, fails or goes offline, so the page never moves. A page opened offline, or after consent was refused, holds no space. Buying Premium removes it at once.
 - One interstitial may appear after every second successful online identification, only after the result is visible and the user chooses New scan.
 - Only Identified and GroupLevel outcomes count. Failed, inconclusive, unsupported and unavailable results do not count.
 - Ads require validated internet and UMP consent. Going offline removes the banner and loaded interstitial, resets the pair counter and never queues missed ads for later.
+- If the second result carries a danger warning, its interstitial is skipped, not saved for later.
 - If an interstitial is not ready at the natural transition, skip it. Never hold the user on a result screen.
 
 ### Premium — US $1.99 one-time purchase
@@ -30,11 +32,13 @@ The choice is shown once and Premium remains accessible from the Journal tab, th
 
 ## AdMob production configuration
 
-- AdMob App ID: `ca-app-pub-7877504044311288~7843603362`
-- Banner unit, `ReconBanner`: `ca-app-pub-7877504044311288/8586315720`
-- Interstitial unit, `ReconInterstitial`: `ca-app-pub-7877504044311288/9308728275`
+The three IDs are set in `android/gradle.properties`.
 
-Debug builds use Google's official demo App ID and test banner/interstitial units. Release builds—including the Google Play closed-testing build—use the owner's production App ID and ReconBanner/ReconInterstitial units by default. Set `-PplantReconProductionAds=false` only when an isolated test release is deliberately required. Register developer devices as AdMob test devices before inspecting production-unit ads; never click live ads.
+- `plantReconAdMobAppId`: `ca-app-pub-7877504044311288~7843603362`
+- `plantReconBannerAdUnitId` (`ReconBanner`): `ca-app-pub-7877504044311288/8586315720`
+- `plantReconInterstitialAdUnitId` (`ReconInterstitial`): `ca-app-pub-7877504044311288/9308728275`
+
+Debug builds use Google's official demo App ID and test banner/interstitial units. Release builds—including the Google Play closed-testing build—use the owner's production App ID and ReconBanner/ReconInterstitial units by default. Set `-PplantReconProductionAds=false` for any copy installed by hand; the test-phone APK that CI builds uses it, so tapping its ads is harmless. Register developer devices as AdMob test devices before inspecting production-unit ads; never click live ads.
 
 The developer website is `https://www.genesis-entertainment.com/`. The exact publisher declaration supplied by the owner must be served as plain text at the website root:
 
@@ -57,6 +61,8 @@ A copy inside the app or repository alone does not complete AdMob verification. 
 
 ## Purchase verification
 
+Ads wait until Google Play has said whether this account owns Premium. If the phone has no Google Play billing at all, no purchase can exist and ads may run.
+
 The app verifies the Play purchase signature on-device with the Play Console RSA public license key before granting or acknowledging the entitlement. Configure the key at build time with `-PplantReconPlayLicenseKey=...`; never commit private signing keys or passwords. The purchase button stays disabled until the product is available and signature verification is configured.
 
 This client-side signature check is not a substitute for a secure server. Before scaling sales, add server-side purchase-token verification and Real-time Developer Notifications.
@@ -76,6 +82,6 @@ This client-side signature check is not a substitute for a secure server. Before
 - The implementation branch increments the Android version to 0.3.1 (version code 4).
 - Claude's signed 0.3.0 baseline in the official Drive records a 103,329,882-byte AAB and a 111,698,147-byte test-phone APK. This is the pre-monetization baseline; the 100 MB raw APK target was already exceeded.
 - The normal PR CI size report omits private `-PplayTestAssets` model/photo assets. It is useful for measuring SDK/code overhead only and is not a full-app size pass.
-- The 0.3.1 SDK size delta against the same full private assets is still unmeasured. Do not modify or re-compress Claude's recognition model/data as part of monetization work.
+- With the full private assets, 0.3.1 is a 98.2 MB download on a typical phone (CI run 52190218620). 100 MB is the project's own ceiling; Google Play's limit for the base module is far higher. Do not modify or re-compress the recognition model/data as part of monetization work.
 - No merge, signing or publishing is performed by this change.
 - Final full-app size verification remains a release gate; any optimization that changes recognition assets or quality must be separately approved.

@@ -1,4 +1,4 @@
-Plant Recon is made by Genesis Entertainment. This policy covers the Plant Recon app for Android. Last updated: December 27, 2026.
+Plant Recon is made by Genesis Entertainment. This policy covers the Plant Recon app for Android. Last updated: December 28, 2026.
 
 Plant information stays on your phone
 Plant identification, the botanical catalog, searches, safety information and your personal journal are processed or stored on your device. Plant Recon does not send your plant photos, scan results, searches, journal entries or GPS coordinates to Genesis Entertainment or include them in advertising requests.
@@ -7,7 +7,7 @@ Camera and photos
 The app uses the camera only while its camera screen is open. When you choose a photo from your gallery, the app sees only that photo. Photos are checked on your phone. The app works on its own copy, without the location details a camera may add. If you do not save a scan, that copy is deleted when you start a new scan or the next time the app starts. Your gallery photos are never changed.
 
 Online advertising
-The free Lite version shows a small anchored adaptive banner at the bottom of eligible pages. Banners are not shown during live camera scanning, while an identification is processing, on plant safety/detail pages, or while any safety notice is active. Lite may also show one full-screen interstitial after every second successful online identification, only after the result is visible and you choose New scan. Lite identification remains available at will; advertising does not limit the number of identifications. No ads are requested or shown without a validated internet connection and the consent required by Google's User Messaging Platform. Offline identifications do not build up ads to show later. Premium removes both banner and interstitial advertisements.
+The free Lite version shows a banner at the bottom of eligible pages: the Encyclopedia and its search, plant pages, scan results, the Journal upgrade page and Settings. Banners are not shown during live camera scanning, while an identification is processing, or on a scan result that carries a danger warning. Lite may also show one full-screen interstitial after every second successful online identification, only after the result is visible and you choose New scan. Lite identification remains available at will; advertising does not limit the number of identifications. No ads are requested or shown without a validated internet connection and the consent required by Google's User Messaging Platform. Offline identifications do not build up ads to show later. Premium removes both banner and interstitial advertisements.
 
 Google Mobile Ads may process technical and advertising information such as your IP address (which can suggest your general location), Android advertising ID, app set ID and, where applicable, other device or account identifiers; app activity such as app launches and taps; ad interactions such as ad views; and diagnostics such as crash and performance information. Google uses this information for advertising, measurement, analytics and fraud prevention, and says it is encrypted while being sent. This processing is handled by Google under its own privacy terms. Plant Recon does not attach plant photos, scan results, searches, journal entries or GPS coordinates to ad requests. Plant Recon also disables the ad SDK's optional collection of Android's coarse-location permission, so the scan location you choose in Settings is not sent to Google through that permission. You can review or change advertising choices in Settings when a privacy-choices control is available.
 
@@ -29,4 +29,4 @@ Plant Recon does not require a user account. Its age rating and audience informa
 Questions and changes
 Contact us with the support email on Plant Recon's Google Play page. If this policy changes, we will update this page and the date.
 
-Effective December 27, 2026
+Effective December 28, 2026

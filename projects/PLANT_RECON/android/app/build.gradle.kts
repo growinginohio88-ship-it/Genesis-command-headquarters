@@ -19,13 +19,13 @@ plugins {
 // (everyday/, photos/ and the matching db/) in the release build. They remain outside this public repository.
 val playTestAssets: File? = providers.gradleProperty("playTestAssets").orNull?.let(::File)
 
-// Plant Recon production AdMob IDs supplied by the owner. Debug builds always use Google's demo
-// units. Release builds use the owner's real units by default because closed testing is the live
-// monetized rollout. Set -PplantReconProductionAds=false only for an explicitly isolated test release.
-// Register developer devices as AdMob test devices before inspecting live-unit ads; never click ads.
-val productionAdMobAppId = "ca-app-pub-7877504044311288~7843603362"
-val productionBannerAdUnitId = "ca-app-pub-7877504044311288/8586315720"
-val productionInterstitialAdUnitId = "ca-app-pub-7877504044311288/9308728275"
+// The owner's AdMob IDs live in gradle.properties. Debug builds always use Google's demo units.
+// Release builds use the owner's units unless -PplantReconProductionAds=false, which is for copies
+// installed by hand: tapping your own live ads can get an AdMob account suspended.
+fun adId(name: String): String = providers.gradleProperty(name).orNull?.trim().orEmpty()
+val productionAdMobAppId = adId("plantReconAdMobAppId")
+val productionBannerAdUnitId = adId("plantReconBannerAdUnitId")
+val productionInterstitialAdUnitId = adId("plantReconInterstitialAdUnitId")
 val testAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
 val testBannerAdUnitId = "ca-app-pub-3940256099942544/9214589741"
 val testInterstitialAdUnitId = "ca-app-pub-3940256099942544/1033173712"

@@ -147,6 +147,12 @@ jobs:
         working-directory: projects/PLANT_RECON/android
         run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
 
+      - name: Release AAB with Google's demo ads, for the copy installed by hand
+        working-directory: projects/PLANT_RECON/android
+        run: |
+          ./gradlew --no-daemon -PplantReconProductionAds=false -PplayTestAssets="$GITHUB_WORKSPACE/plant-recon-playtest-assets" :app:bundleRelease
+          mv app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/demo-ads.aab"
+
       - name: Release AAB and APK (unsigned, photo-ID test switch)
         working-directory: projects/PLANT_RECON/android
         run: ./gradlew --no-daemon -PplayTestAssets="$GITHUB_WORKSPACE/plant-recon-playtest-assets" :app:bundleRelease :app:assembleRelease
@@ -213,7 +219,7 @@ jobs:
       - name: Create installable universal APK for phone testing (temporary test key only)
         working-directory: projects/PLANT_RECON/android
         run: |
-          AAB=app/build/outputs/bundle/release/app-release.aab
+          AAB="$RUNNER_TEMP/demo-ads.aab"  # Tapping your own live ads can get an AdMob account suspended.
           KEY="$RUNNER_TEMP/plant-recon-temporary-test.keystore"
           keytool -genkeypair -keystore "$KEY" -storepass android -keypass android -alias test \
             -dname "CN=Genesis Plant Recon temporary test only" -keyalg RSA -validity 30
@@ -281,6 +287,51 @@ jobs:
         with:
           name: plant-recon-photo-id-test-smoke
           path: smoke/
+          if-no-files-found: warn
+
+  ads-online:
+    if: github.event_name == 'pull_request'
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON/tools
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-photo-id-test-phone-apk
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-play-test-app
+          path: prior-test-assets
+          run-id: 52127362684
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Load Google's demo ads in the free version, online
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          # Consent and ads need Google Play services.
+          target: google_apis
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
+          script: bash projects/PLANT_RECON/tools/ads_test.sh apk/Plant-Recon-0.3.1-test-phone.apk ads prior-test-assets/photos
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-ads-online
+          path: ads/
           if-no-files-found: warn
 
   emulator-smoke:

@@ -81,6 +81,7 @@ import com.genesisentertainment.plantrecon.R
 import com.genesisentertainment.plantrecon.SessionPhoto
 import com.genesisentertainment.plantrecon.data.ContentDbState
 import com.genesisentertainment.plantrecon.platform.PhotoStore
+import com.genesisentertainment.plantrecon.monetization.AdPlacement
 import com.genesisentertainment.plantrecon.monetization.findActivity
 import com.genesisentertainment.plantrecon.ui.ButtonPair
 import com.genesisentertainment.plantrecon.ui.Muted
@@ -229,9 +230,8 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
         val current = report
         val notices = current?.guardNotices
             ?: current?.let { container.safetyAdvisor?.forOutcome(it.outcome).orEmpty() }.orEmpty()
-        val hasSafetyWarning = hazardReview.active || notices.isNotEmpty()
-        container.session.bannerAllowed.value =
-            current != null && photos.isNotEmpty() && !busy && !adding && !hasSafetyWarning
+        container.session.bannerAllowed.value = current != null && photos.isNotEmpty() && !busy && !adding &&
+            !AdPlacement.warnsOfDanger(hazardReview.active, notices)
     }
 
     fun openGallery() = pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -249,7 +249,7 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
     fun hasSafetyWarning(): Boolean {
         val current = report ?: return hazardReview.active
         val notices = current.guardNotices ?: container.safetyAdvisor?.forOutcome(current.outcome).orEmpty()
-        return hazardReview.active || notices.isNotEmpty()
+        return AdPlacement.warnsOfDanger(hazardReview.active, notices)
     }
     fun startOver() {
         val safetyWarning = hasSafetyWarning()

@@ -92,6 +92,8 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
                 if (result.responseCode == BillingClient.BillingResponseCode.OK) {
                     queryOwnedPurchases(showResult = false)
                     queryProductDetails()
+                } else {
+                    noteBillingUnavailable(result)
                 }
             }
 
@@ -125,38 +127,41 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
         if (_isBusy.value) return
 
         _isBusy.value = true
-        queryProductDetails { details ->
-            if (details == null) {
-                _isBusy.value = false
-                _message.value = "Plant Recon Premium is not available in Google Play yet."
-                return@queryProductDetails
-            }
+        // Play may answer on a background thread, but the purchase sheet has to open from the main one.
+        queryProductDetails { details -> activity.runOnUiThread { openPurchaseSheet(activity, details) } }
+    }
 
-            val offer = details.oneTimePurchaseOfferDetailsList.orEmpty().firstOrNull()
-            if (offer == null) {
-                _isBusy.value = false
-                _message.value = "Google Play could not load the purchase. Please try again later."
-                return@queryProductDetails
-            }
+    private fun openPurchaseSheet(activity: Activity, details: ProductDetails?) {
+        if (details == null) {
+            _isBusy.value = false
+            _message.value = "Plant Recon Premium is not available in Google Play yet."
+            return
+        }
 
-            val offerToken = offer.offerToken
-            if (offerToken.isNullOrBlank()) {
-                _isBusy.value = false
-                _message.value = "Google Play could not load the purchase offer. Please try again later."
-                return@queryProductDetails
-            }
-            val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
-                .setProductDetails(details)
-                .setOfferToken(offerToken)
-                .build()
-            val flowParams = BillingFlowParams.newBuilder()
-                .setProductDetailsParamsList(listOf(productParams))
-                .build()
-            val result = billingClient.launchBillingFlow(activity, flowParams)
-            if (result.responseCode != BillingClient.BillingResponseCode.OK) {
-                _isBusy.value = false
-                _message.value = "Google Play could not start the purchase. Please try again."
-            }
+        val offer = details.oneTimePurchaseOfferDetailsList.orEmpty().firstOrNull()
+        if (offer == null) {
+            _isBusy.value = false
+            _message.value = "Google Play could not load the purchase. Please try again later."
+            return
+        }
+
+        val offerToken = offer.offerToken
+        if (offerToken.isNullOrBlank()) {
+            _isBusy.value = false
+            _message.value = "Google Play could not load the purchase offer. Please try again later."
+            return
+        }
+        val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
+            .setProductDetails(details)
+            .setOfferToken(offerToken)
+            .build()
+        val flowParams = BillingFlowParams.newBuilder()
+            .setProductDetailsParamsList(listOf(productParams))
+            .build()
+        val result = billingClient.launchBillingFlow(activity, flowParams)
+        if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+            _isBusy.value = false
+            _message.value = "Google Play could not start the purchase. Please try again."
         }
     }
 
@@ -208,6 +213,14 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
         }
     }
 
+    /**
+     * Without Google Play billing on this phone there is no purchase to wait for, so free use (with ads)
+     * can go ahead. A verified purchase saved on this phone still counts, and any other error keeps ads off.
+     */
+    private fun noteBillingUnavailable(result: BillingResult) {
+        if (result.responseCode == BillingClient.BillingResponseCode.BILLING_UNAVAILABLE) _ownershipCheckComplete.value = true
+    }
+
     private fun queryOwnedPurchases(showResult: Boolean) {
         if (!billingClient.isReady) return
         if (showResult) _isBusy.value = true
@@ -239,7 +252,8 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
                     }
                 }
             } else {
-                _message.value = "Google Play could not check purchases. Please try again."
+                noteBillingUnavailable(result)
+                if (showResult) _message.value = "Google Play could not check purchases. Please try again."
             }
             if (showResult) _isBusy.value = false
         }

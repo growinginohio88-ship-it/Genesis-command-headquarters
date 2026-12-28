@@ -120,7 +120,7 @@ class PlantReconUiNavigationTest {
         compose.onNodeWithText("Privacy policy").performScrollTo().performClick()
         // Use a sentence unique to the expanded policy rather than the settings summary.
         compose.onNodeWithText(
-            "The free Lite version shows a small anchored adaptive banner at the bottom of eligible pages.",
+            "The free Lite version shows a banner at the bottom of eligible pages",
             substring = true,
         ).performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()

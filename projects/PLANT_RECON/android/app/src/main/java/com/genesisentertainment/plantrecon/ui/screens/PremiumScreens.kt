@@ -76,7 +76,7 @@ private fun PremiumOfferContent(container: AppContainer, modifier: Modifier = Mo
             }
             Text("One payment. Yours forever.", style = MaterialTheme.typography.titleMedium)
             Muted("Unlock your personal plant journal and remove every advertisement.")
-            Muted("Lite remains fully usable: identify plants at will with small bottom banners and occasional ads between scans.")
+            Muted("Lite remains fully usable: identify plants at will with bottom banners and occasional ads between scans.")
             Text("One-time purchase. No subscription.", style = MaterialTheme.typography.labelLarge)
         }
 
