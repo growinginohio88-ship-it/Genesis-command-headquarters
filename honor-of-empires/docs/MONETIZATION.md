@@ -1,0 +1,34 @@
+# Premium and reward ads
+
+**Decided by the CEO, 27 December 2026.** A free part, one Premium purchase for $2.99, and an ad only when the player asks for one.
+
+| | Free | Premium, $2.99 once |
+| --- | --- | --- |
+| Tutorial (War for the Isles) | yes | yes |
+| Starts of 4500 BC and 1200, played to the end | yes | yes |
+| Starts of 1500 BC, 200 BC, 1600, 1871, 2026 and 2050 | look, not start | yes |
+| Merchants' gift: half a turn of gold income, once every 10 turns | for watching an ad | without an ad |
+| Saved campaigns | always open | always open |
+
+No banners, no ads between turns, nothing else for sale. Rivals and victories are the same for everybody.
+
+## How it is built
+
+- `web/src/ui/store.js`: what is free, the Premium page. `web/src/sim/gift.js`, `web/src/ui/gift_card.js`: the gift, on the page that opens from the gold number.
+- `native/android-templates/HoeStorePlugin.java`: Google Play Billing 9.2.1, Google Mobile Ads 25.4.0, consent (UMP) 4.0.0. The signed receipt is kept and checked at every start, so buyers play offline; a refund ends Premium.
+- `native/android-templates/store.properties`: the three values below. Prices are set in Play Console and shown as Google sends them.
+- In a browser there is no store and everything is open.
+- **Test APK:** a pretend purchase that charges nothing, and Google's demo ads. The Premium page has a link to become a free player again.
+- **Until the license key is filled in**, the Play bundle has no store and is entirely free. Its file name says `STORE-NOT-SET-UP`. Do not publish that one.
+
+## What only the owner can do
+
+1. **Play Console, payments profile.** Needed once before anything can be sold.
+2. **Play Console, a one-time product** of the app: product ID `honor_premium` (exactly so; it can never be changed), name "Premium", price $2.99, active. Play may ask for a first upload to a test track before it allows products.
+3. **Play Console, license key**: on the monetization setup page of the app. It goes into `playLicenseKey`.
+4. **AdMob, a new app** "Honor of Empires" with one **rewarded** ad unit. The app ID (with `~`) goes into `admobAppId`, the unit ID (with `/`) into `rewardedAdUnitId`. Do not use the IDs of Plant Recon.
+5. **AdMob, privacy messages**: publish the European consent message for this app, or players there will not be shown ads.
+6. **Play Console, app content**: contains ads: yes. Advertising ID: yes, for ads. Data safety as in `PRIVACY.md`. Audience 13 and over. Privacy page: a public web address with the words of `PRIVACY.md`.
+7. **License testers** in Play Console: add your own Google account, install from the test track, and buy Premium once. Testers are not charged.
+
+The three values are public in any published app and may stand in this repository. Passwords, signing keys and bank details may not.

@@ -91,7 +91,10 @@ jobs:
           cp android-templates/variables.gradle android/variables.gradle
           grep -q "android.suppressUnsupportedCompileSdk" android/gradle.properties || echo "android.suppressUnsupportedCompileSdk=36" >> android/gradle.properties
           mkdir -p android/app/src/main/java/com/honorofempires/game
-          cp android-templates/MainActivity.java android-templates/HoeExportPlugin.java android/app/src/main/java/com/honorofempires/game/
+          cp android-templates/MainActivity.java android-templates/HoeExportPlugin.java android-templates/HoeStorePlugin.java android/app/src/main/java/com/honorofempires/game/
+          # Premium and reward ads (docs/MONETIZATION.md)
+          cp android-templates/store.gradle android/app/store.gradle
+          grep -q "store.gradle" android/app/build.gradle || echo "apply from: 'store.gradle'" >> android/app/build.gradle
           npx cap sync android
           # Permit both physical orientations; the in-game setting can request a lock.
           python3 - <<'PY'
@@ -109,6 +112,9 @@ jobs:
           root = tree.getroot()
           if not any(u.get('{'+ns+'}name') == 'android.permission.VIBRATE' for u in root.findall('uses-permission')):
               ET.SubElement(root, 'uses-permission', {'{'+ns+'}name': 'android.permission.VIBRATE'})
+          app = root.find('application')
+          if not any(m.get('{'+ns+'}name') == 'com.google.android.gms.ads.APPLICATION_ID' for m in app.findall('meta-data')):
+              ET.SubElement(app, 'meta-data', {'{'+ns+'}name': 'com.google.android.gms.ads.APPLICATION_ID', '{'+ns+'}value': '${admobAppId}'})
           tree.write(p, encoding='utf-8', xml_declaration=True)
           PY
           sed -i -E "s/versionCode [0-9]+/versionCode ${VERSION_CODE}/; s/versionName \"[^\"]*\"/versionName \"${VERSION_NAME}\"/" android/app/build.gradle
@@ -142,7 +148,10 @@ jobs:
             if [ "$attempt" -eq 3 ]; then exit 1; fi
             sleep $((attempt * 10))
           done
-          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-UNSIGNED.aab"
+          # Without the license key the game has no store and is entirely free: the name says so.
+          store=""
+          if ! grep -Eq '^playLicenseKey=.+' ../android-templates/store.properties; then store="-STORE-NOT-SET-UP"; echo "::warning::Premium is not set up: this bundle is entirely free. See docs/MONETIZATION.md"; fi
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}${store}-UNSIGNED.aab"
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-test.apk"
           ls -l "$GITHUB_WORKSPACE"/HonorOfEmpires-*
           for f in "$GITHUB_WORKSPACE"/HonorOfEmpires-*.apk "$GITHUB_WORKSPACE"/HonorOfEmpires-*.aab; do
@@ -187,7 +196,7 @@ jobs:
             echo "Package lock SHA256:"
             sha256sum ../package-lock.json
             echo "Play AAB SHA256:"
-            sha256sum "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-UNSIGNED.aab"
+            sha256sum "$GITHUB_WORKSPACE"/HonorOfEmpires-*-UNSIGNED.aab
             echo "Test APK SHA256:"
             sha256sum "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-test.apk"
             echo "Test APK signing certificate:"

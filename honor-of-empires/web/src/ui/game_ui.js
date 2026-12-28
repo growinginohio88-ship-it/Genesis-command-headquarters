@@ -29,6 +29,7 @@ import { SECTIONS, ECONOMY_MARK, routePage, railIcon } from './ui_map.js';
 import { PageFit } from './page_fit.js';
 import { taxesOf } from '../sim/taxation.js';
 import { programmeLevel } from '../sim/spending.js';
+import { giftHtml, bindGift } from './gift_card.js';
 import { ECONOMY_TABS, economyHtml, onMarketClick, onMarketSlide } from './economy_pages.js';
 import { systemsHtml, NODES as SYSTEM_NODES } from './systems_map.js';
 import { realmOverviewHtml } from './realm_overview.js';
@@ -3775,7 +3776,9 @@ export class GameUI {
     const queued=committed(st,pid,this.s.pending)[key]||0;
     const unit=key==='manpower'?'k':'';
     const additional=key==='influence'?'<dt>FROM LEGACY</dt><dd>+'+legacyInfluence(st,pid)+'%</dd><dt>SPEND IT ON</dt><dd>Laws, decrees and diplomacy</dd><dt>KEEP IT FOR</dt><dd>Respect abroad, fewer attacks, World Hegemony</dd>':key==='manpower'?'<dt>USES</dt><dd>New soldiers and replacing losses</dd>':'';
-    this.modal(label.toUpperCase(),'','<dl class="kv"><dt>STOCK</dt><dd>'+fmt(res[key]||0)+unit+'</dd><dt>INCOME PER TURN</dt><dd>'+change(income,fmt(income)+unit,false)+'</dd><dt>UPKEEP PER TURN</dt><dd>'+change(-outgoing,fmt(outgoing)+unit,false)+'</dd><dt>NET PER TURN</dt><dd>'+change(net,fmt(Math.abs(net))+unit)+'</dd><dt>QUEUED ORDERS</dt><dd>'+change(-queued,fmt(queued)+unit,false)+'</dd><dt>UNCOMMITTED STOCK</dt><dd>'+fmt((res[key]||0)-queued)+unit+'</dd>'+additional+'</dl>',[['CLOSE',null],...(SYSTEM_NODES.some(x=>x.id===key)?[['WHAT AFFECTS IT',()=>{this.systemNode=key;this.openPanel('systems');}]]:[]),...(!['gold','manpower','influence'].includes(key)?[['MARKET',()=>{(this.market||={mode:'buy'}).id=key;this.market.qty=null;this.tab.economy='market';this.openPanel('economy');}]]:[['LEDGER',()=>this.openLedgerModal('resources')]])]);
+    const gift=key==='gold'?giftHtml(this):'';
+    this.modal(label.toUpperCase(),'','<dl class="kv"><dt>STOCK</dt><dd>'+fmt(res[key]||0)+unit+'</dd><dt>INCOME PER TURN</dt><dd>'+change(income,fmt(income)+unit,false)+'</dd><dt>UPKEEP PER TURN</dt><dd>'+change(-outgoing,fmt(outgoing)+unit,false)+'</dd><dt>NET PER TURN</dt><dd>'+change(net,fmt(Math.abs(net))+unit)+'</dd><dt>QUEUED ORDERS</dt><dd>'+change(-queued,fmt(queued)+unit,false)+'</dd><dt>UNCOMMITTED STOCK</dt><dd>'+fmt((res[key]||0)-queued)+unit+'</dd>'+additional+'</dl>'+gift,[['CLOSE',null],...(SYSTEM_NODES.some(x=>x.id===key)?[['WHAT AFFECTS IT',()=>{this.systemNode=key;this.openPanel('systems');}]]:[]),...(!['gold','manpower','influence'].includes(key)?[['MARKET',()=>{(this.market||={mode:'buy'}).id=key;this.market.qty=null;this.tab.economy='market';this.openPanel('economy');}]]:[['LEDGER',()=>this.openLedgerModal('resources')]])]);
+    if(gift)bindGift(this,[...this.root.querySelectorAll('.modal')].at(-1));
   }
   openLedgerModal(startTab = 'resources') {
     if (startTab === 'spending') { this.tab.economy = 'spending'; this.openPanel('economy'); return; } // it has a page of its own now

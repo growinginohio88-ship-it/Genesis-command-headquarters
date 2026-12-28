@@ -4,6 +4,7 @@ A short record, so that nobody has to guess later. Newest first.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-27 | The game is free with one Premium purchase of $2.99. Free: the tutorial, 4500 BC and 1200, to the end. Ads only when the player asks for one, for a small gift of gold. See `MONETIZATION.md`. |
 | 2026-12-27 | The resource bar shows one number for each store, green while it grows and red while it shrinks. The amounts per turn are in the ledger, one tap away. |
 | 2026-12-27 | The package limit is 150 MB, not 100 MB. The extra room goes into better art, music and more. |
 | 2026-12-27 | Battles show regiments in their formation, or military tiles, as the player likes. One choice of formation decides a battle and must be clear at a glance. New formations and drill come with technologies that already exist. |
@@ -52,6 +53,7 @@ A short record, so that nobody has to guess later. Newest first.
 
 ## Still open
 
+- **Later story campaigns and art packs.** Included in Premium for good, or sold on their own? The game promises neither until this is decided.
 - **The 80 extra nations.** Their art is on hold, but they can be played. Keep them playable, or hide them until they are painted?
 - **The Future age.** How far should space and galactic war go in a game about history?
 - **Feature freeze.** After which build do only fixes go in?

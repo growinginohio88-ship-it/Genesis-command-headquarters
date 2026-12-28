@@ -13,6 +13,7 @@ import { openingProfile, openingIntro } from './opening_presentation.js';
 import { flagSvg, emblemSvg, eraBannerArt, cityBannerArt } from './art.js';
 import { CAMPAIGN_KEY, CAMPAIGN, IS_ISLES, campaignOf } from '../data/active_map.js';
 import { ISLES_CHOICES } from '../data/isles_campaign.js';
+import { store, openStore, onStore, isLocked, bindPremium, restorePremium, saysOf } from './store.js';
 import { menuMusic, stopMusic, applyMusicPrefs, setMusicBackgrounded } from './music.js';
 
 const storage = (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage; } catch { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; } })();
@@ -66,6 +67,15 @@ function closePanels() { scrim.classList.remove('open'); Object.values(panels).f
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { if (b.id === 'btn-continue' || b.id === 'continue-action') return; chime(); openPanel(b.getAttribute('data-open')); }));
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { chime(440); closePanels(); }));
 scrim.addEventListener('click', e => { if (e.target === scrim && !loading) closePanels(); });
+/* ---------- Premium (ui/store.js) ---------- */
+let premiumFrom = null;
+function openPremium() { premiumFrom = [...document.querySelectorAll('.panel.open')].map(p => p.id).find(id => id !== 'panel-premium') || null; chime(); panels['panel-premium'].redraw(); openPanel('panel-premium'); }
+function closePremium() { chime(440); if (premiumFrom) openPanel(premiumFrom); else closePanels(); premiumFrom = null; }
+bindPremium(panels['panel-premium'], closePremium);
+$('premium-ribbon').onclick = $('store-open').onclick = openPremium;
+$('store-restore').onclick = async () => { $('store-note').textContent = 'Asking Google Play…'; const r = await restorePremium(); $('store-note').textContent = store.owned ? 'Premium is active.' : saysOf(r); };
+$('store-choices').onclick = () => window.Capacitor?.Plugins?.HoeStore?.adChoices?.().catch(console.warn);
+$('store-privacy').onclick = async () => { const { privacyHtml } = await import('./privacy.js'); openPremium(); $('panel-premium').innerHTML = privacyHtml(); };
 /** Build 4.1: Unified Android hardware Back button & Escape handler for Capacitor/WebView & desktop. */
 function handleAppBack() {
   if (loading) return true;
@@ -74,6 +84,7 @@ function handleAppBack() {
   // Panels are CSS-hidden until .open; the HTML hidden property is not the panel state.
   const openPanels = [...document.querySelectorAll('.panel.open')];
   if (panels['panel-new'].classList.contains('open') && !$('stage-people').hidden) { showStage(1); return true; } // one step back, as the page's own button does
+  if (panels['panel-premium'].classList.contains('open')) { closePremium(); return true; }
   if (openPanels.length) { closePanels(); return true; }
   if (panels['panel-exit']) { openPanel('panel-exit'); return true; }
   return false;
@@ -148,6 +159,14 @@ const pickBySlider = (tiles, slider) => $(tiles).addEventListener('click', e => 
 });
 $('era-tiles').innerHTML = ERAS.map((e, i) => `<button type="button" data-value="${i}" aria-pressed="${!i}"><img src="${eraBannerArt(e.id)}" alt="" loading="lazy"><span>${esc(e.name.replace(/ (Era|Age)\b.*$/i, ''))}</span><small></small></button>`).join('');
 pickBySlider('era-tiles', 'era-slider');
+onStore(s => {
+  document.querySelectorAll('#era-tiles button').forEach((b, i) => { const on = isLocked(ERAS[i].id); b.classList.toggle('locked', on); b.setAttribute('aria-label', ERAS[i].name + (on ? ', Premium' : '')); });
+  $('premium-ribbon').hidden = !s.active || s.owned; $('premium-ribbon').innerHTML = `<b>PREMIUM</b><span>Six more starting ages${s.price ? ' · ' + esc(s.price) : ''}</span>`;
+  $('store-settings').hidden = !s.active; $('store-state').textContent = s.owned ? 'PREMIUM IS ACTIVE' : 'FREE GAME'; $('store-open').textContent = s.owned ? 'VIEW' : 'SEE PREMIUM';
+  $('store-state-note').textContent = s.owned ? 'Every starting age is open' : 'The tutorial, 4500 BC and 1200 are free'; $('store-choices-wrap').hidden = !s.adChoices || s.owned;
+  if ($('stage-setup')) refreshSteps();
+});
+openStore();
 $('era-slider').addEventListener('input', () => {
   const era = ERAS[Number($('era-slider').value)] || ERAS[0];
   if(setup.startEra===era.id)return;
@@ -245,7 +264,8 @@ function refreshSteps() {
   const ancient = setup.startEra === 'ancient';
   document.querySelector('#steps li[data-step="2"]').textContent = ancient ? 'PEOPLE' : 'NATION';
   document.querySelector('#steps li[data-step="3"]').textContent = ancient ? 'HOMELAND' : 'CAMPAIGN';
-  $('setup-next').textContent = ancient ? 'CHOOSE PEOPLE' : 'CHOOSE NATION';
+  const locked = isLocked(setup.startEra); $('setup-next').classList.toggle('locked', locked);
+  $('setup-next').textContent = locked ? 'UNLOCK' + (store.price ? ' · ' + store.price : ' WITH PREMIUM') : ancient ? 'CHOOSE PEOPLE' : 'CHOOSE NATION';
   $('people-next').textContent = ancient ? 'CHOOSE HOMELAND' : 'BEGIN CAMPAIGN';
 }
 function showStage(n) {
@@ -279,7 +299,7 @@ $('nation-list').addEventListener('click', e => { const r = e.target.closest('.n
 /** The art looks of cities come with the map code: fetched when the nation page is first opened, used once there. */
 let cityLook = null;
 const capitalPicture = n => cityLook && n.capitalId ? cityBannerArt(null, terr(n.capitalId), n.era, cityLook({ historicalRealmId: n.id, capitalId: n.capitalId })) : null;
-$('setup-next').addEventListener('click', () => { renderNationChoices(); chime(); showStage(2); if (!cityLook) import('./map_sprites.js').then(m => { cityLook = m.bannerCulture; }).catch(() => {}); });
+$('setup-next').addEventListener('click', () => { if (isLocked(setup.startEra)) { openPremium(); return; } renderNationChoices(); chime(); showStage(2); if (!cityLook) import('./map_sprites.js').then(m => { cityLook = m.bannerCulture; }).catch(() => {}); });
 document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { chime(440); showStage(Number(b.dataset.back)); }));
 const nationSelect = () => $('era-nation-select');
 function resetNationDossier() {
@@ -367,6 +387,7 @@ function setLoadingProfile(era,message){
 }
 function beginSettlement() {
   if(loading||startingCampaign)return;
+  if(isLocked(setup.startEra)){openPremium();return;}
   loading=true;setLoadingProfile(setup.startEra,'Generating your world…');openPanel('panel-loading');
   setTimeout(async()=>{
     try{

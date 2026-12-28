@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { FREE_STARTS, store, isLocked, openStore, watchRewardAd, premiumHtml } from '../honor-of-empires/web/src/ui/store.js';
+import { GIFT, giftQuote, takeGift } from '../honor-of-empires/web/src/sim/gift.js';
+import { Session } from '../honor-of-empires/web/src/sim/session.js';
+import { ERAS } from '../honor-of-empires/web/src/data/rules.js';
+const N = 'honor-of-empires/native/android-templates/', read = f => readFileSync(f, 'utf8');
+test('without a store nothing is locked and nothing is offered', async () => {
+  await openStore(); assert.equal(store.active, false);
+  for (const e of ERAS) assert.equal(isLocked(e.id), false, e.id);
+});
+test('a free player has two starts, a buyer has all of them, a refund closes them again', async () => {
+  let tell, result = 'closed'; const s = { active: true, owned: false, price: '$2.99', ready: true, ads: true };
+  globalThis.Capacitor = { Plugins: { HoeStore: { addListener: (_, f) => { tell = f; }, status: async () => s, reward: async () => ({ ...s, result }) } } };
+  await openStore();
+  assert.deepEqual(ERAS.filter(e => !isLocked(e.id)).map(e => e.id), FREE_STARTS); assert.deepEqual([...FREE_STARTS], ['ancient', 'medieval']);
+  assert.match(premiumHtml(), /\$2\.99/);
+  assert.equal((await watchRewardAd()).ok, false); result = 'rewarded'; assert.equal((await watchRewardAd()).ok, true);
+  tell({ owned: true }); assert.ok(ERAS.every(e => !isLocked(e.id))); tell({ owned: false }); assert.ok(isLocked('modern'));
+  delete globalThis.Capacitor;
+});
+test('the gift is small, comes every ten turns, and is saved with the campaign', () => {
+  const session = Session.newGame({ seed: 7, settings: { difficulty: 'Classic', aiDensity: 'Medium' }, people: 'Plains People', playerName: 'Test' });
+  const st = structuredClone(session.state), id = session.playerId, before = st.resources[id].gold, q = giftQuote(st, id);
+  assert.ok(q.ok); assert.deepEqual(takeGift(st, id), { ok: true, gold: q.gold }); assert.equal(st.resources[id].gold, Math.round((before + q.gold) * 10) / 10);
+  assert.equal(takeGift(st, id).ok, false); st.turn += GIFT.turns - 1; assert.equal(giftQuote(st, id).wait, 1); st.turn++; assert.ok(giftQuote(structuredClone(st), id).ok);
+});
+test('the phone build: demo ads and a pretend purchase only in the test build, receipts checked, no secrets', () => {
+  const gradle = read(N + 'store.gradle'), java = read(N + 'HoeStorePlugin.java'), props = read(N + 'store.properties'), flow = read('.github/workflows/build-honor-apk.yml');
+  assert.match(gradle, /debug \{[\s\S]*?demoRewarded[\s\S]*?release \{/); assert.match(gradle, /billing:9\./);
+  assert.match(java, /private static final String PRODUCT = "honor_premium"/); assert.match(java, /if \(test\(\)\) \{ owned = saved/); assert.match(java, /if \(test\(\)\) setTestOwned\(false\)/); assert.match(java, /SHA1withRSA/);
+  assert.doesNotMatch(props, /storePassword|PRIVATE KEY/); assert.match(flow, /HoeStorePlugin\.java/); assert.match(flow, /STORE-NOT-SET-UP/); assert.match(flow, /ads\.APPLICATION_ID/);
+});

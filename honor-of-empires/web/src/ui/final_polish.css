@@ -281,3 +281,7 @@ html body #game.imperial-prototype .hud-top #res b.res-down{color:#ff7a66!import
 html body #game.imperial-prototype .hud-top #res .phase7-res-menu{background:#14110c!important;border:1px solid #c9a45a!important;border-radius:8px;overflow:hidden;box-shadow:0 8px 22px rgba(0,0,0,.6)!important}
 html body #game.imperial-prototype .hud-top #res .phase7-res-menu button{display:flex;align-items:center;gap:8px;min-width:168px;min-height:42px;background:#14110c!important;color:#f3e6c6!important;border:0!important;border-bottom:1px solid rgba(201,164,90,.28)!important;font-size:15px!important;text-shadow:none!important}
 html body #game.imperial-prototype .hud-top #res .phase7-res-menu b{margin-left:auto;font-size:17px!important;font-weight:800!important;color:#fff4d6}
+/* ---- the merchants' gift on the page of the gold store ---- */
+#game .gift{display:flex;align-items:center;gap:12px;margin:10px 0 2px;padding:9px 12px;border:1px solid #b5862f;border-radius:8px;background:linear-gradient(100deg,rgba(226,178,74,.26),rgba(226,178,74,.08));text-align:left}
+#game .gift>div{flex:1;min-width:0}#game .gift>div b{display:block;font-size:15px}#game .gift>div small{display:block;font-size:12.5px;line-height:1.25}
+#game .gift .gift-go{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:46px;margin:0;white-space:nowrap}#game .gift .gift-go small{font-size:10.5px;letter-spacing:.06em}
