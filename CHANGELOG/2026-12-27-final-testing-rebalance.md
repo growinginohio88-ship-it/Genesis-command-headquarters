@@ -127,7 +127,7 @@ Branch `hoe/final-testing-rebalance`, from `main` 0c585274 (tested game build 40
 
 ## 150 MB, new art, a calmer top bar (night)
 
-**Package limit.** 150 MB instead of 100 MB (CEO). `tools/compact_beta_media.py` now ships the 25 songs at the quality they were delivered in, city banners at 768 x 432 (was 576 x 324), event paintings at their full 800 x 450, larger building, wonder and battle pictures, sharper portraits, and cinematics 640 wide. The Battle Lab keeps its own settings and limit.
+**Package limit.** 150 MB instead of 100 MB (CEO). `tools/compact_beta_media.py` now ships the 25 songs at the quality they were delivered in, city banners at 768 x 432 (was 576 x 324), event paintings at their full 800 x 450, larger building, wonder and battle pictures, sharper portraits, and cinematics 640 wide. The first build measured 149.2 MB, so banners, small portraits and video were set a step lower to keep room for later art. The Battle Lab keeps its own settings and limit.
 
 **ART-WO-032 is in.** 74 event paintings: every conflict and quarrel now has its own. 174 portraits, each given only to the people it was painted for (`PAINTED_PEOPLES` and `DRESS` in `data/portrait_looks.js`): a Korean hat stays Korean, Mongol furs go to steppe peoples. Indian figures no longer borrow faces from the Pacific.
 
