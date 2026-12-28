@@ -50,6 +50,8 @@ A short record, so that nobody has to guess later. Newest first.
 | 2026-12-22 | Large incomes are realistic. The answer is more to spend them on, not smaller bonuses. |
 | 2026-12-22 | Warfare evolves with technology: sieges, bombardment, trenches, fronts, missiles, drones, orbit. Nothing opens before its technology. |
 | 2026-12-22 | Any large nation can grow into a superpower; small ones need alliances. |
+| 2026-12-27 | The Modern Era opens in 1930, on the road to the Second World War. 2026 stays as a tick box in the same place, with everything it had. See `INTERWAR_1930.md`. |
+| 2026-12-28 | No box with council and end-turn buttons over the map. The bell at the top left carries what needs the player; the play button ends the turn. |
 
 ## Still open
 

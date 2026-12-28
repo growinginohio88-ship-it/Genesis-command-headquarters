@@ -94,7 +94,9 @@ export const FIELD_SCALE = { full: 40, beyond: 0.45 };
 
 /** Nations that were out for conquest on the opening date. They are led that way instead of by a random temperament.
  *  The Modern and Future openings name nobody: there every nation's temper is drawn the same way. */
+import { INTERWAR_CONQUERORS } from './interwar.js';
 export const CONQUERORS = Object.fromEntries(Object.entries({
+  interwar: [...INTERWAR_CONQUERORS].join('|'),
   bronze: 'New Kingdom of Egypt|Hittite Empire|Mitanni|Assyria|Shang Dynasty|Mycenaean Greece|Vedic Kuru|Elam',
   iron: 'Roman Republic|Han Dynasty|Xiongnu Confederacy|Seleucid Empire|Kingdom of Macedon|Parthia|Greco-Bactria|Yuezhi|Satavahana|Numidia|Nanyue|Yamato Japan',
   medieval: 'Mongol Empire|Khwarazmian Empire|Ghurid Sultanate|Ayyubid Sultanate|Kingdom of France|Crown of Castile|Sultanate of Rum|Georgian Kingdom|Mali Empire|Đại Việt|Toltec Empire|Chimú Kingdom|Livonian Order|Bulgarian Empire',

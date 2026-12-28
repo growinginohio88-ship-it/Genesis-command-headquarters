@@ -1,3 +1,4 @@
+import { isEarlyModern } from './era_look.js';
 import {eraBannerArt} from './art.js';
 import {isFleet,isAirGroup} from '../sim/effects.js';
 import {ERAS,GOVERNMENT_BY_ID} from '../data/rules.js';
@@ -12,9 +13,10 @@ const PROFILES={
  renaissance:['A WORLD REAWAKENED','A new age of discovery and statecraft begins.','Advance knowledge, develop trade and pursue the technologies that open new horizons.'],
  industrial:['THE INDUSTRIAL AGE','Industry is transforming the balance of nations.','Build your economy and transport network, modernize your forces and secure strategic resources.'],
  modern:['THE MODERN WORLD','Your nation faces a world of powerful rivals.','Manage industry, strategic reserves, military readiness and international relations.'],
+ interwar:['BETWEEN TWO WARS','The guns fell silent twelve years ago. They are being cleaned again.','The banks have failed and old treaties are cracking. Rebuild your economy, choose your friends with care, and be ready by the end of the decade.'],
  future:['BEYOND THE HORIZON','Your civilization stands at the threshold of a new frontier.','Develop advanced technology, sustain your economy and explore the opportunities beyond Earth.']
 };
-export function openingProfile(era){const p=PROFILES[era]||PROFILES.ancient;return {title:p[0],lead:p[1],guidance:p[2],name:ERAS.find(e=>e.id===era)?.name||era,art:eraBannerArt(era)};}
+export function openingProfile(era){const p=PROFILES[era==='modern'&&isEarlyModern()?'interwar':era]||PROFILES.ancient;return {title:p[0],lead:p[1],guidance:p[2],name:ERAS.find(e=>e.id===era)?.name||era,art:eraBannerArt(era)};}
 export function openingIntro(state,capitalName){
  const civ=state.civilizations[state.playerCivilizationId],era=civ.eraId,p=openingProfile(era);
  const owned=Object.values(state.territories).filter(t=>t.owner===civ.id).length;

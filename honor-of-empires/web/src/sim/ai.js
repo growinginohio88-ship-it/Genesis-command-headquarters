@@ -1,3 +1,4 @@
+import { onWarRoad, restless, sittingWar } from './war_road.js';
 import { aiModernizationPick, platformClassOf } from './modernization.js';
 import { defendersOf, sameDefencePact } from './opening_ties.js';
 import { productionFacility, airRoleProfile, navalRole } from './military_industry.js';
@@ -521,6 +522,7 @@ export function planAI(s, expectedTurn) {
       // On Classic a third nation waits its turn; the two higher levels show no such manners.
       if (selectedDifficulty === DIFFICULTY.Classic && o.type === 'diplomacy' && o.action === 'declare_war' && s.civilizations[o.targetCivId]?.isPlayer && Object.values(s.civilizations).filter(x => x.alive && x.id !== o.targetCivId && atWar(s, x.id, o.targetCivId)).length + orders.filter(q => q.type === 'diplomacy' && q.action === 'declare_war' && q.targetCivId === o.targetCivId).length >= 2) return false;
       if(o.type==='diplomacy'&&o.action==='declare_war'){
+        if(!restless(s,id,o.targetCivId))return false;
         // A planned offensive requires supplies, domestic capacity and a usable field force.
         // Existing wars, defending allies and peace offers remain unaffected.
         const fieldForce=(armiesByOwner.get(id)||[]).some(a=>!isFleet(a)&&!isAirGroup(a)&&!a.lowSupply&&combatUnitCount(a.units)>0);
@@ -776,34 +778,57 @@ export function planAI(s, expectedTurn) {
     // war and peace
     // Industrial: ordinary single front; additional sectors only for large wars with reserves
     if (frontPowers(s, id).fronts) {
+      // A front needs a border. Armies told off against an enemy across the sea stood idle for the whole war while the
+      // neighbor marched in; they stay free now, and sail when there is a landing to make.
+      const facing = enemies.filter(e => mine.some(t => terr(t.id).adj.some(n => s.territories[n]?.owner === e)));
+      const groupsOf = e => Object.values(s.fronts || {}).filter(x => x.owner === id && x.enemy === e);
+      // One staff plan for the whole country. Every front used to claim the same first armies, so only one ever opened.
+      // Now each border gets its part of the army: by the enemy's strength and the length of the line, and half as much
+      // again for the enemy that can be knocked out first.
+      const plan = new Map(facing.map(e => [e, []]));
+      if (facing.length) {
+        const free = (armiesByOwner.get(id) || []).filter(a => !isFleet(a) && !isAirGroup(a) && !frontOf(s, a.id) && !a.levyUntil);
+        const line = new Map(facing.map(e => [e, mine.filter(t => terr(t.id).adj.some(n => s.territories[n]?.owner === e))]));
+        const first = facing.filter(e => KP(e, id) < P(id) * .9).sort((x, y) => Number(warGoalOf(rel(s, id, y))?.by === id) - Number(warGoalOf(rel(s, id, x))?.by === id) || KP(x, id) - KP(y, id) || x.localeCompare(y))[0];
+        const weight = new Map(facing.map(e => [e, Math.sqrt(Math.min(KP(e, id), P(id) * 2) + 1) * Math.sqrt(line.get(e).length) * (e === first ? 1.5 : 1)]));
+        const all = [...weight.values()].reduce((n, w) => n + w, 0), size = a => Math.max(1, combatUnitCount(a.units));
+        const has = new Map(facing.map(e => [e, groupsOf(e).reduce((n, f) => n + f.armies.reduce((k, x) => k + (s.armies[x] ? size(s.armies[x]) : 0), 0), 0)]));
+        const total = free.reduce((n, a) => n + size(a), 0) + [...has.values()].reduce((n, x) => n + x, 0);
+        const away = (a, e) => Math.min(...line.get(e).map(t => Math.hypot(terr(t.id).lx - terr(a.territoryId).lx, terr(t.id).ly - terr(a.territoryId).ly)));
+        for (const a of free.slice().sort((x, y) => size(y) - size(x) || x.id.localeCompare(y.id))) {
+          const lack = e => (total * weight.get(e) / all - has.get(e)) / (1 + away(a, e) / 90);
+          const e = facing.slice().sort((x, y) => lack(y) - lack(x) || x.localeCompare(y))[0];
+          plan.get(e).push(a); has.set(e, has.get(e) + size(a));
+        }
+        // A border nobody holds: the best manned front sends its nearest army.
+        const open = facing.find(e => !has.get(e));
+        if (open) {
+          const rich = facing.flatMap(groupsOf).filter(f => f.armies.length > 2).sort((x, y) => y.armies.length - x.armies.length || String(x.id).localeCompare(String(y.id)))[0];
+          const sent = rich?.armies.map(x => s.armies[x]).filter(a => a && !a.order).sort((x, y) => away(x, open) - away(y, open) || x.id.localeCompare(y.id))[0];
+          if (sent) emit({ type: 'set_front', frontId: rich.id, removeArmyIds: [sent.id] });
+        }
+      }
       for (const e of enemies) {
-        const groups = Object.values(s.fronts || {}).filter(x => x.owner === id && x.enemy === e);
+        const groups = groupsOf(e);
+        if (!facing.includes(e)) { for (const f of groups) emit({ type: 'disband_front', frontId: f.id }); continue; }
         // An army group attacks only where the odds are good, so a nation goes over to the attack when it is the
         // stronger side or when the war is its own; with narrower odds it masses everything on one breakthrough.
         const ratio = P(id) / Math.max(1, KP(e, id)), mineWar = warGoalOf(rel(s, id, e))?.by === id;
-        const want = !knows(s,id,'total_war') ? 'hold' : ratio > 1.35 ? 'advance' : ratio > 1.05 || (mineWar && ratio > 0.8) ? 'spearhead' : 'hold';
-        const free = (armiesByOwner.get(id) || []).filter(a => !isFleet(a) && !isAirGroup(a) && !frontOf(s, a.id) && !a.levyUntil);
+        const want = !knows(s,id,'total_war') || sittingWar(s, id, e) ? 'hold' : ratio > 1.35 ? 'advance' : ratio > 1.05 || (mineWar && ratio > 0.8) ? 'spearhead' : 'hold';
         // Armies raised or freed since the front was opened join it; before, they stood idle at home and most
-        // attacks never had the strength to begin.
-        const joining = groups.length ? free.splice(0, Math.max(1, Math.ceil(free.length / Math.max(1, enemies.length)))) : [];
+        // attacks never had the strength to begin. A second sector is a choice for large wars only.
+        let joining = plan.get(e);
+        if (groups.length && groups.length < 3 && knows(s, id, 'total_war') && joining.length >= 3 && groups.reduce((n, f) => n + f.armies.length, 0) >= 8) {
+          if (emit({ type: 'create_front', enemyCivId: e, armyIds: joining.map(a => a.id), stance: want })) joining = [];
+        }
         const weakest = groups.slice().sort((x, y) => x.armies.length - y.armies.length || String(x.id).localeCompare(String(y.id)))[0];
         for (const f of groups) {
           const add = f === weakest ? joining.map(a => a.id) : [];
           // weaker as a nation, but stronger here: a badly held border is attacked all the same
-          const stance = want === 'hold' && knows(s, id, 'total_war') && frontOutlook(s, f, Object.values(s.fronts)).odds === 'strong' ? 'advance' : want;
+          const stance = want === 'hold' && !sittingWar(s, id, e) && knows(s, id, 'total_war') && frontOutlook(s, f, Object.values(s.fronts)).odds === 'strong' ? 'advance' : want;
           if (f.stance !== stance || add.length) emit({ type: 'set_front', frontId: f.id, ...(f.stance !== stance ? { stance } : {}), ...(add.length ? { addArmyIds: add } : {}) });
         }
-        // Preserve the calibrated ordinary AI policy. A second sector is a genuinely large-war choice,
-        // not a way to force all reserves into early offensives.
-        if(groups.length){
-          if(!knows(s,id,'total_war')||groups.length>=3||groups.reduce((n,f)=>n+f.armies.length,0)<8||free.length<6)continue;
-          const reserve=Math.max(2,Math.ceil(free.length/3));
-          const share=free.slice(0,Math.min(4,free.length-reserve));
-          if(share.length)emit({type:'create_front',enemyCivId:e,armyIds:share.map(a=>a.id),stance:want});
-          continue;
-        }
-        const share = free.slice(0, Math.max(1, Math.ceil(free.length / Math.max(1, enemies.length))));
-        if (share.length) emit({ type: 'create_front', enemyCivId: e, armyIds: share.map(a => a.id), stance: want });
+        if (!groups.length && joining.length) emit({ type: 'create_front', enemyCivId: e, armyIds: joining.map(a => a.id), stance: want });
       }
       for (const f of Object.values(s.fronts || {})) if (f.owner === id && !enemies.includes(f.enemy)) emit({ type: 'disband_front', frontId: f.id });
     } else if (frontPowers(s, id).trenchLine && !civ.isTribe) {
@@ -910,6 +935,8 @@ export function planAI(s, expectedTurn) {
       if (warGoalOf(r)?.id !== 'conquest' && knows(s, id, 'feudalism') && (r.warScore?.[id] || 0) - (r.warScore?.[e] || 0) >= FEUDAL.vassalWarscore + 5 && !s.civilizations[e].isPlayer && emit({ type: 'diplomacy', action: 'demand_vassal', targetCivId: e })) continue;
       const stubborn = e === frontRunner && (r.warScore?.[e] || 0) <= (r.warScore?.[id] || 0) + 6 && P(id) > KP(e, id) * 0.5;
       const warTurns = expectedTurn - (r.since || 0);
+      // some wars of the forties were fought to the end: neither side asks for terms while it still has half its country
+      if ((r.grimUntil || 0) > expectedTurn && !s.civilizations[e].isPlayer && mine.length > (r.grimLand?.[id] || 0) / 2 && (owned.get(e)?.length || 0) > (r.grimLand?.[e] || 0) / 2) continue;
       // The losing side sues for peace with terms worth taking; the winner may fight on for more.
       if (warTurns > 5 && peaceBudget(s, e, id) >= 15 && acceptsPeace(s, id, e, turnIdx)) {
         if (jitter('sue-for-peace-' + e) < 0.35) {
@@ -1087,7 +1114,7 @@ export function planAI(s, expectedTurn) {
       const mineOrgs = orgs.filter(g => g.members.includes(id) && g.kind !== 'world');
       const opOf = o => s.diplomacy[[id, o].sort().join('|')]?.opinion ?? 0;
       for (const kind of ['trade', 'defence']) {
-        if (kind === 'defence' && !enemies.length) continue;
+        if (kind === 'defence' && (!enemies.length || (onWarRoad(s) && s.calendar.year < 1947))) continue; // before NATO, guarantees between two capitals
         const mine = orgs.find(g => g.kind === kind && g.members.includes(id));
         // Prefer a friendly bloc that will take us over standing alone
         const open = orgs.filter(g => g.kind === kind && g !== mine && opOf(g.founder) >= 20 && !g.members.some(m => atWar(s, id, m))).sort((a, b) => b.members.length - a.members.length)[0];
@@ -1096,6 +1123,7 @@ export function planAI(s, expectedTurn) {
         else if (!mine && jitter('found-' + kind) < (kind === 'trade' ? 0.03 : 0.06)) emit({ type: 'found_org', kind });
       }
       for (const g of mineOrgs) {
+        if (g.kind === 'defence' && onWarRoad(s) && s.calendar.year < 1947) continue;
         const friends = Object.entries(s.diplomacy).filter(([k, r]) => k.split('|').includes(id) && r.status !== 'war' && r.opinion >= (g.kind === 'defence' ? 30 : 15)).map(([k]) => k.split('|').find(x => x !== id)).filter(o => !g.members.includes(o) && knows(s, o, 'international_law') && !s.civilizations[o]?.isPlayer);
         if (friends.length && jitter('invite' + g.id) < 0.3) emit({ type: 'diplomacy', action: 'invite_org', orgId: g.id, targetCivId: friends[0] });
       }

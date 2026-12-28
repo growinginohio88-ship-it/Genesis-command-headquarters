@@ -7,6 +7,7 @@
  * State: state.towns[territoryId] = [{ site, level, focus, founded, focusTurn }]. A save without `towns` simply has
  * none; nothing is migrated.
  */
+import { townNameIn } from '../data/interwar.js';
 import { authorizeAutomationOrder } from './automation_approval.js';
 import { TOWN_SITES } from '../data/active_map.js';
 import { terr } from './world.js';
@@ -158,13 +159,13 @@ export function applyTownOrder(state, o, ctx) {
       const list = (state.towns[o.territoryId] ??= []);
       list.push({ site: o.site, level: 1, focus: o.focus, founded: state.turn, focusTurn: state.turn });
       list.sort((a, b) => a.site - b.site);
-      ctx?.news?.({ kind: 'settle', text: `${civ.displayName} found${civ.isPlayer ? '' : 's'} the ${TOWN_FOCI[o.focus].name.toLowerCase()} village of ${townName(o.territoryId, o.site)}.`, civIds: [o.civId], territoryId: o.territoryId, importance: civ.isPlayer ? 1 : 0 });
+      ctx?.news?.({ kind: 'settle', text: `${civ.displayName} found${civ.isPlayer ? '' : 's'} the ${TOWN_FOCI[o.focus].name.toLowerCase()} village of ${townNameIn(state, townName(o.territoryId, o.site))}.`, civIds: [o.civId], territoryId: o.territoryId, importance: civ.isPlayer ? 1 : 0 });
       break;
     }
     case 'upgrade_town': {
       const town = townAt(state, o.territoryId, o.site); town.level += 1;
       const b = TOWN_FOCI[town.focus]?.bonus[town.level];
-      ctx?.news?.({ kind: 'settle', text: `${townName(o.territoryId, o.site)} grows into a ${TOWN_LEVELS[town.level - 1].name.toLowerCase()}${b ? `: ${b.name}` : ''}.`, civIds: [o.civId], territoryId: o.territoryId, importance: civ.isPlayer ? 1 : 0 });
+      ctx?.news?.({ kind: 'settle', text: `${townNameIn(state, townName(o.territoryId, o.site))} grows into a ${TOWN_LEVELS[town.level - 1].name.toLowerCase()}${b ? `: ${b.name}` : ''}.`, civIds: [o.civId], territoryId: o.territoryId, importance: civ.isPlayer ? 1 : 0 });
       break;
     }
     case 'set_town_focus': { const town = townAt(state, o.territoryId, o.site); town.focus = o.focus; town.focusTurn = state.turn; break; }

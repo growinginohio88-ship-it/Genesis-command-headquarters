@@ -20,7 +20,7 @@ const landsOf = (s, id) => Object.values(s.territories).filter(t => t.owner === 
 const round = n => Math.max(0, Math.round(n));
 
 /* ---------- the opening ---------- */
-const weight = (year, row) => year < 1900 || year === 2050 ? row[0] : Math.sqrt(row[0] * row[1]);
+const weight = (year, row) => year < 1940 || year === 2050 ? row[0] : Math.sqrt(row[0] * row[1]);
 const isHorde = civ => /horde/i.test(civ.government || '');
 /** A row for every nation of the opening: the great powers as researched, the rest from their people or the smaller tables. */
 function powersOf(s, year, names, realPopulation) {
@@ -95,6 +95,15 @@ function orderOfBattle(s, id, year, row, cities) {
     const n = divisions(row[1]); put(land, first('rifle_division'), round(n * 0.65)); put(land, first('cavalry_division'), round(n * 0.15)); put(land, first('artillery_corps'), Math.max(1, round(n * 0.2)));
     put(sea, first('ironclad', 'ship_of_the_line'), Math.ceil(row[2] / EQUIPMENT.squadron)); return { land, air, sea };
   }
+  if (year === 1930) {
+    // between the wars: rifles, horses and guns; a few light tanks, biplanes, and the great fleets of the naval treaties
+    const [, men, tanks, planes, capital, carriers, escorts, subs] = row, n = divisions(men), armour = Math.min(Math.ceil(n * 0.3), Math.round(tanks / EQUIPMENT.tanks + 0.2)), rest = n - armour, guns = round(rest * 0.18), horse = round(rest * 0.12);
+    put(land, first('light_tank_reg', 'motorised_infantry'), armour); put(land, first('artillery_corps'), guns); put(land, first('cavalry_division'), horse); put(land, first('rifle_division'), rest - guns - horse);
+    const wings = planes > 0 ? Math.max(1, round(planes / 48)) : 0, heavy = wings >= 5 ? round(wings * 0.2) : 0; put(air, first('biplane_fighter', 'fighter_wing'), wings - heavy); put(air, first('heavy_bomber_i', 'biplane_fighter'), heavy);
+    const squads = k => k > 0 ? Math.max(1, round(k / EQUIPMENT.squadron)) : 0;
+    put(sea, first('battleship', 'ironclad'), Math.ceil(capital / 2)); put(sea, first('fleet_carrier_i'), carriers); put(sea, first('destroyer_flotilla', 'ironclad'), squads(escorts)); put(sea, first('submarine'), squads(subs));
+    return { land, air, sea };
+  }
   const [gdp, , budget, men, tanks, jets, bombers, carriers, escorts, subs, boomers, amphib, , , , warheads] = row, n = divisions(men), armour = Math.min(round(n * 0.45), Math.ceil(tanks / EQUIPMENT.tanks)), rest = n - armour, rich = budget / Math.max(1, men) > 0.12; // well-paid, well-equipped forces
   put(land, 'main_battle_tank', armour); put(land, first('artillery_corps'), round(rest * 0.2)); put(land, first(...(rich ? ['mech_infantry'] : []), 'motorised_infantry'), rest - round(rest * 0.2));
   const wings = Math.max(jets > 0 ? 1 : 0, round(jets / EQUIPMENT.wing)), stealth = can('stealth_fighter') ? round(wings * 0.27 * clamp(gdp / 20000, 0, 1)) : 0;
@@ -125,11 +134,12 @@ const nth = n => { const v = n % 100; return n + (['th', 'st', 'nd', 'rd'][(v - 
  */
 export function openRealPowers(s, year, { names, seq, keepTech = null, realPopulation = () => null }) {
   if (!REAL_POWERS[year] && !EARLY_POWERS[year] && year !== 2050) return seq;
-  const table = powersOf(s, year, names, realPopulation), early = !!EARLY_POWERS[year], later = year >= 1900 && year !== 2050;
+  const table = powersOf(s, year, names, realPopulation), early = !!EARLY_POWERS[year], interwar = year === 1930, later = year >= 1900 && year !== 2050 && !interwar;
   openEconomy(s, year, names, table); s.realEconomy = { year };
   for (const civ of Object.values(s.civilizations)) {
     const id = civ.id, row = table[names(civ)]; if (!row) continue;
     const [, , , , , jets, , carriers, , , boomers, amphib, icbm, medium, light, warheads] = later ? row : [];
+    if (interwar && id !== keepTech) teach(s, id, [row[2] && 'motorisation', row[3] && 'aviation', row[4] && 'dreadnoughts', row[5] && 'aviation', row[6] && 'screw_steamers', row[7] && 'submarines'].filter(Boolean));
     if (later && id !== keepTech) teach(s, id, ['combined_arms', jets && 'jet_engines', carriers && 'carrier_groups', light && 'guided_missiles', light >= 500 && 'smart_munitions', medium && 'satellite_recon', warheads && 'nuclear_fission', boomers && 'nuclear_navy', icbm && 'satellite_recon_3'].filter(Boolean));
     if (later) {
       if (warheads) civ.nuclear = true;
@@ -146,15 +156,15 @@ export function openRealPowers(s, year, { names, seq, keepTech = null, realPopul
     const base = realmYield(s, id), roomFor = Math.max(1, (early ? OPENING_ARMS_SHARE[MARTIAL.has(names(civ)) ? 'martial' : isHorde(civ) ? 'horde' : 'ordinary'] : OPENING_UPKEEP) * base.gold - guardPay(s, lands, base)), pay = box => Object.entries(box).reduce((n, [u, k]) => n + k * (UNIT_BY_ID[u].upkeep?.gold || 0), 0) * (1 + (base.upkeepPct || 0) / 100);
     const full = pay(force.land) + pay(force.air) + pay(force.sea), k = Math.min(1, roomFor / Math.max(1, full));
     if (k < 1) for (const box of Object.values(force)) for (const u of Object.keys(box)) { box[u] = Math.round(box[u] * k); if (!box[u]) delete box[u]; }
-    if (!total(force.land) && row[later ? 3 : 1] > 0) force.land = { [early ? Object.keys(earlyOrderOfBattle(s, civ, [0, 0.1], names(civ)).land)[0] : year === 1871 ? 'rifle_division' : later ? 'motorised_infantry' : 'powered_armour']: 1 };
+    if (!total(force.land) && row[later ? 3 : 1] > 0) force.land = { [early ? Object.keys(earlyOrderOfBattle(s, civ, [0, 0.1], names(civ)).land)[0] : year === 1871 || interwar ? 'rifle_division' : later ? 'motorised_infantry' : 'powered_armour']: 1 };
     const station = (units, territoryId, name) => { const aid = `army-${String(seq++).padStart(4, '0')}`; s.armies[aid] = { id: aid, owner: id, territoryId, units, generalId: null, order: null, name }; };
     deal(force.land, Math.max(1, Math.ceil(total(force.land) / Math.min(8, maxArmyUnits(s, id).cap)))).forEach((g, i) => station(g, posts[i % posts.length], `${nth(i + 1)} Army`));
     deal(force.air, Math.ceil(total(force.air) / 5)).forEach((g, i) => station(g, fields[i % fields.length], `${nth(i + 1)} Air Force`));
     if (ports.length) deal(force.sea, Math.max(force.sea.supercarrier || force.sea.fleet_carrier_i || 0, Math.ceil(total(force.sea) / 5))).forEach((g, i) => station(g, ports[i % ports.length], `${nth(i + 1)} Fleet`));
     // working oil fields, coal and uranium mines, and contracts for the fuel the nation lacks
-    if (later) {
+    if (later || interwar) {
       civ.fuelContracts = true;
-      for (const t of lands) { const c = s.cities[t.id]; if (!c || c.ruins) continue; for (const k of ['oil', 'uranium', 'coal']) if (depositsOf(terr(t.id)).includes(k)) { const b = STRATEGIC_BY_ID[k].extract; if (c.buildings.includes(b)) continue;
+      for (const t of lands) { const c = s.cities[t.id]; if (!c || c.ruins) continue; for (const k of interwar ? ['oil', 'coal'] : ['oil', 'uranium', 'coal']) if (depositsOf(terr(t.id)).includes(k)) { const b = STRATEGIC_BY_ID[k].extract; if (c.buildings.includes(b)) continue;
         const full = buildingSlotCount([...c.buildings, b]) > cityLevelInfo(c.level).slots, gives = full ? c.buildings.indexOf('market') : -1; // an oil town has its refinery before its market hall
         if (gives >= 0) c.buildings.splice(gives, 1); if (!full || gives >= 0) c.buildings.push(b); } }
       const { burn } = strategicIncome(s, id); for (const [k, n] of Object.entries(burn)) s.resources[id][k] = Math.max(s.resources[id][k] || 0, Math.round(n * 4));
@@ -240,6 +250,6 @@ export function forcesOf(s, civId) {
 }
 /** Billions of dollars of the day that an amount of gold stands for, or null outside the dated campaigns. */
 export function inDollars(s, gold) {
-  const y = s.realEconomy?.year; if (!y || !ECONOMY[y] || y === 1871) return null;
+  const y = s.realEconomy?.year; if (!y || !ECONOMY[y] || y < 1940) return null;
   return gold * ECONOMY[y].dollars * Math.pow(ECONOMY.inflation, Math.max(0, toSigned(s.calendar) - y));
 }

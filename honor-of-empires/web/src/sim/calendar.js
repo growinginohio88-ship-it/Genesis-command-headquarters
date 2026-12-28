@@ -45,6 +45,9 @@ export function worldPosition(s, civId) {
   const mid = all.slice(Math.floor(all.length / 4), Math.ceil(all.length * 3 / 4));
   return PLAYER_DATE_WEIGHT * own + (1 - PLAYER_DATE_WEIGHT) * mid.reduce((a, b) => a + b, 0) / mid.length;
 }
+/** From 1930 to 1946 the calendar runs by itself instead of following research, so that the road to the Second World War can
+ *  be walked and the war be fought: four months a turn until September 1939, two months a turn from then on. */
+export const WAR_YEARS = { from: 1930, war: 1939 + 8 / 12, until: 1946, peaceStep: 1 / 3, warStep: 1 / 6 };
 /** Years the shared calendar moves this turn. The date never goes backward. */
 export function eraCalendarStep(s, civId, eraId, mult = 1) {
   if (campaignOf(s) === 'isles') return 1; // the tutorial campaign counts plain years
@@ -54,6 +57,11 @@ export function eraCalendarStep(s, civId, eraId, mult = 1) {
   const origin = s.calendarOrigin, oi = origin ? ERAS.findIndex(e => e.id === origin.eraId) : -1;
   if (origin && origin.progress == null) origin.progress = pos - oi;
   const now = toSigned(s.calendar) + (s.calendar.part || 0);
+  if (now >= WAR_YEARS.from && now < WAR_YEARS.until && ERAS[i].id === 'modern') {
+    const step = (now < WAR_YEARS.war - 0.01 ? Math.min(WAR_YEARS.peaceStep, WAR_YEARS.war - now) : WAR_YEARS.warStep) * mult;
+    if (now + step >= WAR_YEARS.until) s.calendarOrigin = { eraId: 'modern', year: WAR_YEARS.until, progress: null }; // from here research moves the date again
+    return step;
+  }
   let target, end;
   if (i >= last) target = ERAS[last].startYear;
   else {

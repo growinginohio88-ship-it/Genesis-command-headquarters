@@ -26,11 +26,11 @@ function frame(nation, aspect) {
 /** Data-URL picture of `nation` (from historicalRealms) in gold among its neighbours of the time. */
 export function bordersImage(nation, width = 760, height = 260) {
   if (!nation?.territories?.length) return null;
-  if (cache.has(nation.id)) return cache.get(nation.id);
+  if (cache.has(nation.id + nation.year)) return cache.get(nation.id + nation.year);
   const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
   const ctx = canvas.getContext('2d'); if (!ctx) return null;
   const v = frame(nation, width / height), s = width / v.w, mine = new Set(nation.territories), owner = new Map();
-  for (const n of historicalRealms(nation.era)) if (!n.otherCentury && n.id !== nation.id) for (const id of n.territories) if (!mine.has(id)) owner.set(id, n);
+  for (const n of historicalRealms(nation.era, nation.year)) if (!n.otherCentury && n.id !== nation.id) for (const id of n.territories) if (!mine.has(id)) owner.set(id, n);
   ctx.fillStyle = '#0e2440'; ctx.fillRect(0, 0, width, height);
   ctx.setTransform(s, 0, 0, s, -v.x * s, -v.y * s); ctx.lineJoin = 'round';
   const seen = TERRITORIES.filter(t => { const b = boxOf(t.id); return b[2] >= v.x && b[0] <= v.x + v.w && b[3] >= v.y && b[1] <= v.y + v.h; });
@@ -47,5 +47,5 @@ export function bordersImage(nation, width = 760, height = 260) {
   const cap = byId.get(nation.capitalId), x = (cap.lx - v.x) * s, y = (cap.ly - v.y) * s, r = 9;
   ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath();
   ctx.fillStyle = '#8f1d1d'; ctx.strokeStyle = '#fff4d6'; ctx.lineWidth = 2; ctx.stroke(); ctx.fill();
-  const url = canvas.toDataURL('image/webp', 0.86); cache.set(nation.id, url); return url;
+  const url = canvas.toDataURL('image/webp', 0.86); cache.set(nation.id + nation.year, url); return url;
 }

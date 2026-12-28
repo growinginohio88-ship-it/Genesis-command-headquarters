@@ -180,17 +180,15 @@ html body #game.imperial-prototype .sheet.page #sheet-b details.auto>summary{col
 @keyframes hoe-turning{from{transform:translateX(-100%)}to{transform:translateX(434%)}}
 @media (prefers-reduced-motion:reduce){#game.turning .hud-top::after{animation:none;width:100%}}
 
-/* ---- what needs you: one glance, one thumb ---- */
-#game .needs{position:absolute;right:8px;left:8px;bottom:calc(66px + env(safe-area-inset-bottom,0px));max-width:430px;margin:0 auto;z-index:24;background:linear-gradient(180deg,rgba(28,21,13,.95),rgba(16,12,8,.97));border:1px solid #8a6a32;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.5);color:#f2e6c8;overflow:hidden}
-#game .needs:empty,#game:has(.battle-moment) .needs,#game:has(#sheet.open) .needs,#game:has(>.modal,.modal) .needs,#game:has(.hoe-advisor) .needs,#game.targeting .needs,#game.quick-open .needs,#game:has(.mc-overlay:not([hidden])) .needs,#game:has(.siege-mode) .needs{display:none}
-#game .needs-title{display:flex;gap:8px;align-items:center;width:100%;min-height:34px;padding:4px 12px;background:none;border:0;color:#f3d489;font-size:13px;text-align:left}
-#game .needs-title b{font-weight:800;letter-spacing:.01em}#game .needs-title small{color:#c9b88f}#game .needs-title.grave b{color:#ff9d7e}
-#game .needs-title:not([disabled])::after{content:'▾';margin-left:auto;color:#c9a45a}#game .needs-title[aria-expanded="true"]::after{content:'▴'}
-#game .needs-row{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 12px;background:none;border:0;border-top:1px solid rgba(200,160,90,.2);color:#f2e6c8;text-align:left;font-size:13.5px;line-height:1.25;border-left:3px solid #7d8a52}
-#game .needs-row span{flex:1}#game .needs-row b{flex:none;font-size:11.5px;letter-spacing:.04em;color:#201607;background:linear-gradient(180deg,#ecd08a,#b98a3e);border-radius:7px;padding:8px 10px}
-#game .needs-row.l3{border-left-color:#d8492f}#game .needs-row.l2{border-left-color:#e0a63a}
-#game .needs footer{display:flex;gap:8px;padding:7px 8px 8px;border-top:1px solid rgba(200,160,90,.25)}#game .needs footer .act{flex:1;min-height:46px;margin:0;font-size:12.5px}#game .needs footer .needs-end{flex:1.15;font-size:15px;font-weight:800}
-@media (orientation:landscape) and (max-height:560px){#game .needs{left:auto;right:58px;bottom:calc(40px + env(safe-area-inset-bottom,0px));width:320px;margin:0}#game .needs-row{min-height:40px;font-size:12.5px}#game .needs footer .act{min-height:40px}}
+/* ---- what needs you: the bell ---- */
+#game .hq-toggle{position:relative}
+#game .hq-count{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 4px;box-sizing:border-box;display:grid;place-items:center;border-radius:10px;background:#f6d77e;color:#2a1405;border:1.5px solid #3a1a08;font:800 11.5px/1 system-ui,sans-serif;pointer-events:none}
+html body #game .hq-list{width:min(320px,78vw);max-height:calc(100dvh - var(--hud-b,60px) - 90px);overflow:auto}
+#game .hq-list .needs-rows{border-bottom:2px solid #b98a3e;margin-bottom:2px}
+html body #game #hq-list .needs-row{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 8px 6px 10px;border:0;border-bottom:1px solid #ffffff1c;border-left:4px solid #6f8aa6;color:#f6ead0;text-align:left;font:500 13.5px/1.25 system-ui,sans-serif}
+#game #hq-list .needs-row span{flex:1}#game #hq-list .needs-row b{flex:none;font:800 11.5px/1 system-ui,sans-serif;letter-spacing:.04em;color:#201607;background:linear-gradient(180deg,#ecd08a,#b98a3e);border-radius:5px;padding:9px 10px}
+html body #game #hq-list .needs-row.l3{border-left-color:#e2553a}html body #game #hq-list .needs-row.l2{border-left-color:#e0a63a}
+#game #hq-list .needs-row.council b{background:#1d4166;color:#f6ead0}
 
 /* ---- battle moments ---- */
 .battle-moment{position:absolute;inset:0;z-index:70;background:rgba(8,6,4,.88);display:flex;flex-direction:column;justify-content:center;opacity:0;transition:opacity .16s;cursor:pointer}

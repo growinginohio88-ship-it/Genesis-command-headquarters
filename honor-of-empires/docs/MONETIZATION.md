@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Tutorial (War for the Isles) | yes | yes |
 | Starts of 4500 BC and 1200, played to the end | yes | yes |
-| Starts of 1500 BC, 200 BC, 1600, 1871, 2026 and 2050 | look, not start | yes |
+| Starts of 1500 BC, 200 BC, 1600, 1871, 1930 (or 2026) and 2050 | look, not start | yes |
 | Merchants' gift: half a turn of gold income, once every 10 turns | for watching an ad | without an ad |
 | Saved campaigns | always open | always open |
 

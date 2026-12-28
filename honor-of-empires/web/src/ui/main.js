@@ -10,6 +10,8 @@ import { PEOPLES, ERAS, TECH_BY_ID } from '../data/rules.js';
 import { ROSTER } from '../data/roster.js';
 import { yearLabel, fromSigned, WORLD_PACES } from '../sim/util.js';
 import { openingProfile, openingIntro } from './opening_presentation.js';
+import { setEarlyModern, lookFromState } from './era_look.js';
+import { INTERWAR_YEAR } from '../data/interwar.js';
 import { flagSvg, emblemSvg, eraBannerArt, cityBannerArt } from './art.js';
 import { CAMPAIGN_KEY, CAMPAIGN, IS_ISLES, campaignOf } from '../data/active_map.js';
 import { ISLES_CHOICES } from '../data/isles_campaign.js';
@@ -102,7 +104,7 @@ if (typeof window !== 'undefined') {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') handleAppBack(); });
 
 /* ---------- new campaign ---------- */
-const setup = { difficulty: 'Classic', aiDensity: 'Medium', nationSize: 'Single', placement: 'Historical', aiMix: 'Balanced Mix', naturalDisasters: true, wondersEnabled: true, pace: 'Standard', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', customFlagMotif: '', customTraits: [], customStartingTechs: null, startEra: 'ancient', selectedNationId: null, selectedNationName: null };
+const setup = { difficulty: 'Classic', aiDensity: 'Medium', nationSize: 'Single', placement: 'Historical', aiMix: 'Balanced Mix', naturalDisasters: true, wondersEnabled: true, pace: 'Standard', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', customFlagMotif: '', customTraits: [], customStartingTechs: null, startEra: 'ancient', startYear: INTERWAR_YEAR, selectedNationId: null, selectedNationName: null };
 let people = null;
 const peopleGrid = $('people-grid');
 const ancientPeopleMarkup = FOUNDING_PEOPLES.map(foundingCardHtml).join('');
@@ -141,16 +143,19 @@ const ERA_NOTE = {
   medieval: 'Begin around 1200: Byzantium, England, France, Song China and the first Mongol khan.',
   renaissance: 'Begin around 1600: Spain, the Ottomans, the Mughals and Ming China at their full extent.',
   industrial: 'Begin in 1871: a new German Empire, Victorian Britain and the reunited United States.',
-  modern: 'Begin in 2026: today’s economies, armies, fleets and missile forces, as close to the real numbers as the game allows.',
+  modern: 'Begin in 1930: the banks have failed, old treaties are cracking, and the road to the Second World War lies open.',
+  modern2026: 'Begin in 2026: today’s economies, armies, fleets and missile forces, as close to the real numbers as the game allows.',
   future: 'Begin in 2050: the great blocs of a new age divide the whole Earth.'
 };
 const SANDBOX_NOTE = 'A sandbox world: nations of this era start at a similar size instead of holding their real borders.';
 function showEraNote() {
   const era = ERAS.find(e => e.id === setup.startEra) || ERAS[0];
   $('era-choice-label').innerHTML = '<b>' + esc(era.name.toUpperCase()) + '</b> <span>' + esc(eraLabel(era.id)) + '</span>';
-  if ($('era-art').dataset.era !== era.id) { $('era-art').dataset.era = era.id; $('era-art').src = eraBannerArt(era.id); }
-  document.querySelectorAll('#era-tiles button').forEach((b, i) => { b.setAttribute('aria-pressed', String(ERAS[i].id === era.id)); b.querySelector('small').textContent = eraLabel(ERAS[i].id); });
-  $('era-note').textContent = era.id !== 'ancient' && setup.placement !== 'Realistic' ? SANDBOX_NOTE : ERA_NOTE[era.id] || '';
+  setEarlyModern(setup.startYear === INTERWAR_YEAR); const look = era.id + setup.startYear;
+  if ($('era-art').dataset.era !== look) { $('era-art').dataset.era = look; $('era-art').src = eraBannerArt(era.id); }
+  document.querySelectorAll('#era-tiles button').forEach((b, i) => { b.setAttribute('aria-pressed', String(ERAS[i].id === era.id)); b.querySelector('small').textContent = eraLabel(ERAS[i].id); if (ERAS[i].id === 'modern') { const img = b.querySelector('img'), src = eraBannerArt('modern'); if (img.getAttribute('src') !== src) img.src = src; } });
+  $('era-note').textContent = era.id !== 'ancient' && setup.placement !== 'Realistic' ? SANDBOX_NOTE : ERA_NOTE[era.id === 'modern' && setup.startYear !== INTERWAR_YEAR ? 'modern2026' : era.id] || '';
+  $('today-start-wrap').hidden = era.id !== 'modern'; $('today-start').checked = setup.startYear !== INTERWAR_YEAR;
 }
 /* The slider holds the choice; the pictures are what people press. */
 const pickBySlider = (tiles, slider) => $(tiles).addEventListener('click', e => {
@@ -167,6 +172,13 @@ onStore(s => {
   if ($('stage-setup')) refreshSteps();
 });
 openStore();
+/* 1930 opens the Modern Era; one tick opens it in the present instead (CEO, 27 Dec 2026). */
+$('today-start').addEventListener('change', e => {
+  setup.startYear = e.target.checked ? 2026 : INTERWAR_YEAR; setup.customStartingTechs = null; renderStartingResearch();
+  setup.selectedNationId = null; setup.selectedNationName = null; people = null;
+  if ($('nation-name').dataset.auto === '1') { $('nation-name').value = ''; $('nation-name').dataset.auto = ''; }
+  showEraNote(); refreshSteps(); chime(700);
+});
 $('era-slider').addEventListener('input', () => {
   const era = ERAS[Number($('era-slider').value)] || ERAS[0];
   if(setup.startEra===era.id)return;
@@ -284,8 +296,8 @@ $('nation-tabs').addEventListener('click', e => { const b = e.target.closest('bu
 /** Every nation of the age with its flag, below the six featured ones. Built when the page is opened. */
 let listedFor = '';
 function renderNationList() {
-  const era = setup.startEra, key = era + '|' + setup.placement; $('nation-browser').hidden = era === 'ancient';
-  if (listedFor !== key) { listedFor = key; $('nation-search').value = ''; $('nation-list').innerHTML = era === 'ancient' ? '' : nationListHtml(era, setup.placement); $('nation-count').textContent = era === 'ancient' ? '' : eraNations(era, setup.placement).length; filterNations(); }
+  const era = setup.startEra, key = era + '|' + setup.placement + '|' + setup.startYear; $('nation-browser').hidden = era === 'ancient';
+  if (listedFor !== key) { listedFor = key; $('nation-search').value = ''; $('nation-list').innerHTML = era === 'ancient' ? '' : nationListHtml(era, setup.placement, setup.startYear); $('nation-count').textContent = era === 'ancient' ? '' : eraNations(era, setup.placement, setup.startYear).length; filterNations(); }
   markNationRow();
 }
 function markNationRow() { document.querySelectorAll('#nation-list .nation-row').forEach(r => r.setAttribute('aria-pressed', String(r.dataset.nationId === setup.selectedNationId))); }
@@ -315,24 +327,24 @@ function renderNationChoices() {
   const era = setup.startEra;
   $('panel-new').dataset.era=era;
   const select = nationSelect();
-  select.innerHTML = nationOptionsHtml(era,setup.placement); listedFor = '';
+  select.innerHTML = nationOptionsHtml(era,setup.placement, setup.startYear); listedFor = '';
   $('featured-title').textContent = era === 'ancient' ? 'FOUNDING PEOPLES' : 'LEADING POWERS';
   document.querySelector('#nation-tabs [data-view="list"]').textContent = era === 'ancient' ? 'PEOPLES' : 'NATIONS';
   if (era === 'ancient') {
-    peopleGrid.innerHTML = ancientPeopleMarkup + FOUNDING_PEOPLES.map(p=>{const nations=eraNations(era,setup.placement).filter(n=>n.people===p);return nations.length?'<h4 class="phase101-culture-title">Named realms · '+esc(p)+'</h4>'+nations.map(featuredCardHtml).join(''):'';}).join('');
+    peopleGrid.innerHTML = ancientPeopleMarkup + FOUNDING_PEOPLES.map(p=>{const nations=eraNations(era,setup.placement, setup.startYear).filter(n=>n.people===p);return nations.length?'<h4 class="phase101-culture-title">Named realms · '+esc(p)+'</h4>'+nations.map(featuredCardHtml).join(''):'';}).join('');
     peopleGrid.setAttribute('aria-label', 'Founding peoples and named Ancient realms');
     $('people-stage-lede').textContent = 'Choose a founding people, or browse optional named Ancient realms.';
   } else {
     peopleGrid.setAttribute('aria-label', 'Six featured nations');
-    peopleGrid.innerHTML = featuredNations(era,setup.placement).map(featuredCardHtml).join('');
-    $('people-stage-lede').textContent = 'Choose a featured nation or explore all '+eraNations(era,setup.placement).length+' realms of the '+(ERAS.find(e => e.id === era)?.name || era)+'.';
+    peopleGrid.innerHTML = featuredNations(era,setup.placement, setup.startYear).map(featuredCardHtml).join('');
+    $('people-stage-lede').textContent = 'Choose a featured nation or explore all '+eraNations(era,setup.placement, setup.startYear).length+' realms of the '+(ERAS.find(e => e.id === era)?.name || era)+'.';
   }
   const selected = setup.selectedNationId || (era === 'ancient' && people ? 'people:'+people : '');
   if (selected && [...select.options].some(o=>o.value===selected)) chooseNation(selected, false);
   else { select.value=''; resetNationDossier(); }
 }
 function chooseNation(value, sound=true) {
-  const nation = eraNations(setup.startEra,setup.placement).find(n=>n.id===value);
+  const nation = eraNations(setup.startEra,setup.placement, setup.startYear).find(n=>n.id===value);
   const founder = setup.startEra === 'ancient' && value.startsWith('people:') ? value.slice(7) : null;
   if (!nation && !FOUNDING_PEOPLES.includes(founder)) {
     people=null; setup.selectedNationId=null; setup.selectedNationName=null;
@@ -498,6 +510,7 @@ async function openWaitingCampaign() {
   document.documentElement.classList.remove('opening-campaign');
 }
 async function launch(session, fresh) {
+  lookFromState(session.state);
   const repository = await getSaveRepository();
   const { GameUI } = await import('./game_ui.js');
   if (fresh) {

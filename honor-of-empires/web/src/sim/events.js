@@ -12,10 +12,11 @@ import { invalidateMods } from './effects.js';
 import { TECH_BY_ID } from '../data/rules.js';
 import { SPACE_BODY_BY_ID } from '../data/future.js';
 import { allianceEligibility, mutualOpinion, opinionOf } from './opinion.js';
-import { pairKey, withArticle, fillNation } from './util.js';
+import { pairKey, withArticle, fillNation, toSigned } from './util.js';
 // orders.js imports this module, so it hands its order functions over here instead of being imported
 // (a static import back into orders.js creates a load-order cycle through future.js and effects.js).
 var ORDERS; // var without a value: it may be filled before this line is reached
+import { applyRoad } from './war_road.js';
 export function registerOrderApi(api) { ORDERS = api; }
 const validateOrder = (...a) => ORDERS ? ORDERS.validateOrder(...a) : 'Government changes are unavailable';
 const applyOrder = (...a) => ORDERS?.applyOrder(...a);
@@ -25,7 +26,7 @@ import { canForgeClaim, startForge, forgeCost } from './claims.js';
 import { terr } from './world.js';
 import { canalChoiceLock, applyCanalChoice } from './canals.js';
 import { applyFriction, frictionLock, frictionNote, registerFriction, advanceFriction } from './friction.js';
-import { registerConflicts, advanceConflicts, conflictCardFits, answerConflictCard } from './conflicts.js';
+import { registerConflicts, spreadConflict, advanceConflicts, conflictCardFits, answerConflictCard } from './conflicts.js';
 import { canGainGreatPerson, listCandidates, recruitCandidate, recruitCost } from './great_people.js';
 
 export function ensureHistEvents(state) {
@@ -314,6 +315,8 @@ function conditionMatches(state, civId, event) {
 }
 
 /** Check and trigger a contextual historical event for the player on End Turn. */
+/** Stories of the Modern Era that would be nonsense in the thirties: the year from which each may be told. */
+const EVENT_YEARS = { evt_silicon_breakthrough: 1958, evt_global_summit: 1945, evt_modern_space_race: 1955, evt_modern_energy_shock: 1967, tree_modern_reconstruction: 1945, tree_modern_peace: 1946, tree_h_airlift_start: 1947, tree_h_moonrace_start: 1957, tree_h_vaccines_start: 1945, tree_h_container_start: 1955, tree_h_network_start: 1965, tree_h2_energy_crisis_start: 1967, tree_h2_media_satellite_start: 1962, tree_h2_peace_mission_start: 1948 };
 export function advanceHistoricalEvents(state, rng, addNews) {
   const mode = state.settings?.eventsMode || 'Standard';
   if (mode === 'Off' || learningStory(state)) return; // the guided story tells its own events first
@@ -366,6 +369,7 @@ export function advanceHistoricalEvents(state, rng, addNews) {
 
   let candidates = HISTORICAL_EVENTS.filter(ev => {
     if (E.seen.includes(ev.id)) return false;
+    if (EVENT_YEARS[ev.id] && state.calendar && toSigned(state.calendar) < EVENT_YEARS[ev.id]) return false;
     if (ev.era && ev.era !== civ.eraId) return false;
     if ((ev.fromEra && ERA_BY_ID[civ.eraId].index < ERA_BY_ID[ev.fromEra].index) || (ev.toEra && ERA_BY_ID[civ.eraId].index > ERA_BY_ID[ev.toEra].index)) return false;
     if (ev.minTurn && state.turn < ev.minTurn) return false;
@@ -395,9 +399,9 @@ export function advanceHistoricalEvents(state, rng, addNews) {
 const present = (state, civId, eventId, targetId, words = {}) => {
   const E = ensureHistEvents(state), ev = EVENT_BY_ID[eventId], view = pendingView(state, civId, ev, eventId, state.turn, targetId), name = state.civilizations?.[targetId]?.displayName || 'the other nation';
   const fill = x => typeof x === 'string' ? fillNation(fillNation(x, 'partner', name).replaceAll('{matter}', words.matter || ''), 'other', words.other || '') : x;
-  E.pending[civId] = { ...view, ...(words.otherId ? { otherId: words.otherId } : {}), title: words.title || view.title, text: fill(view.text), subtitle: fill(view.subtitle), choices: view.choices.map(c => ({ ...c, label: fill(c.label), note: fill(c.note) })) }; E.lastTurn[civId] = state.turn;
+  E.pending[civId] = { ...view, ...(words.otherId ? { otherId: words.otherId } : {}), title: words.title || view.title, text: fill(words.text || view.text), subtitle: fill(view.subtitle), choices: view.choices.map(c => ({ ...c, label: fill(c.label), note: fill(c.note) })) }; E.lastTurn[civId] = state.turn;
 };
-export const registerFrictionActions = api => { registerFriction({ ...api, present, resolve: applyEventChoice }); registerConflicts({ ...api, present, resolve: applyEventChoice }); };
+export const registerFrictionActions = api => { registerFriction({ ...api, present, resolve: applyEventChoice, spread: spreadConflict }); registerConflicts({ ...api, present, resolve: applyEventChoice }); };
 
 export function validateEventChoice(state, civId, eventId, choiceIdx) {
   if (!state.civilizations?.[civId]?.alive) return 'Your civilization is no longer active';
@@ -439,6 +443,7 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
     civ.eventStability = Math.max(-25, Math.min(25, (civ.eventStability || 0) + inst.stability));
   }
   if (ch.friction) applyFriction(state, civId, ch.friction.on === 'other' ? pend.otherId : pend.targetId, ev, ch, addNews);
+  if (ch.road) applyRoad(state, civId, pend.targetId, ch.road, addNews);
   if (ch.canal) applyCanalChoice(state, civId, ch.canal, addNews);
   if (ch.grantTech) learnTech(state, civId, ch.grantTech, addNews);
   if (ch.government) applyOrder(state, governmentOrder(civId, ch.government), { news: addNews || (() => {}) });

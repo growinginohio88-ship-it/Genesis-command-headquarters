@@ -14,7 +14,7 @@ const start = (era, name) => {
 };
 test('both sides of every named conflict are on the map of that start, and every card leads somewhere', () => {
   for (const x of CONFLICTS) {
-    const names = new Set(historicalRealms(x.era).filter(r => !r.otherCentury).map(r => r.name));
+    const names = new Set([...historicalRealms(x.era), ...historicalRealms(x.era, 1930)].filter(r => !r.otherCentury).map(r => r.name));
     for (const side of [x.a, x.b]) for (const n of side.split('|')) if (!n.startsWith('*')) assert.ok(names.has(n), `${x.id}: ${n}`);
     for (const role of ['a', 'w', 'p', 'b']) { const ev = EVENT_BY_ID[`cf_${x.id}_${role}`]; assert.equal(ev.choices.length, 3); assert.ok(ev.text.split(/\s+/).length <= 50, `${ev.id} is too long`); for (const c of ev.choices) if (c.next) assert.ok(EVENT_BY_ID[c.next], c.next); }
   }

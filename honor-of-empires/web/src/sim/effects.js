@@ -1,3 +1,4 @@
+import { tooEarlyFor } from '../data/interwar.js';
 import { researchDoctrineEffects } from '../data/tech_tiers.js';
 import { personAttributes, attributeFactor } from './person_attributes.js';
 import { orbitalPlatform } from './military_industry.js';
@@ -854,6 +855,7 @@ export function hasIndustrialProduction(state,civId) {
   return map.get(civId);
 }
 export function industrialProductionReady(state,civId,unit,industry) {
+  if(tooEarlyFor(state,unit?.id))return false;
   return !requiresIndustrialProduction(unit)||(industry??hasIndustrialProduction(state,civId));
 }
 /** A standard predecessor becomes obsolete when any explicit later generation is unlocked.
@@ -863,6 +865,7 @@ export const HOLY_ORDER_UNIT_IDS = Object.freeze(['templar_knights','ghazi_rider
 export function holyOrderLockReason(state,civId,id) {
   if(!HOLY_ORDER_UNIT_IDS.includes(id)||uniqueUnitFor(state,civId,id))return null;
   const civ=state.civilizations?.[civId];const own=holyOrderUnitFor(civ?.faith);
+  if((ERA_INDEX_OF[civ?.eraId]??0)>=ERA_INDEX_OF.modern)return 'The holy orders laid down their swords long ago';
   return own?.id===id?null:`${UNIT_BY_ID[id]?.name||id} serves another faith; your holy order is the ${own?.name||'temple guard'}`;
 }
 // Elite and specialist regiments stay recruitable through their own era, then age out once the realm has moved on

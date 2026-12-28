@@ -4,6 +4,7 @@
  * from general history; borders and names live in historical_realms.js, governments in historical_governments.js.
  */
 import { IS_ISLES } from './active_map.js';
+import { INTERWAR_POPULATION, INTERWAR_LEARNING, INTERWAR_FAITH } from './interwar.js';
 import { ISLES_POPULATION, ISLES_WONDERS } from './isles_campaign.js';
 
 const split = (s) => s.split('|');
@@ -18,6 +19,7 @@ export const OPENING_KNOWLEDGE_CAP = 0.75;
 export const LEARNING = { tribal_council: 0.35, tribal_despotism: 0.35, chiefdom: 0.45, tribal_horde: 0.55, ahead: 1, ordinary: 0.85, behind: 0.6 };
 /** Nations that led their age, and nations the age had hardly reached. Everyone else is in between. */
 export const LEARNING_RANK = {
+  interwar: INTERWAR_LEARNING,
   bronze: { ahead: 'New Kingdom of Egypt|Shang Dynasty|Babylon|Hittite Empire|Mitanni|Minoan Crete|Mycenaean Greece|Assyria|Elam|Phoenicia' },
   iron: { ahead: 'Mauryan Empire|Han Dynasty|Roman Republic|Seleucid Empire|Ptolemaic Egypt|Carthage|Kingdom of Macedon|Athens and Sparta|Pergamon|Massalia|Greco-Bactria' },
   medieval: { ahead: 'Song Dynasty|Jin Dynasty|Byzantine Empire|Ayyubid Sultanate|Abbasid Caliphate|Khwarazmian Empire|Almohad Caliphate|Kingdom of Sicily|Republic of Venice|Republic of Pisa|Goryeo|Holy Roman Empire|Kingdom of France|Kingdom of England' },
@@ -31,6 +33,7 @@ export const LEARNING_RANK = {
 /* ---------- people ---------- */
 /** Millions of people on the opening date, by the name shown. */
 export const REAL_POPULATION = {
+  interwar: INTERWAR_POPULATION,
   bronze: { 'New Kingdom of Egypt': 3, 'Shang Dynasty': 5, Babylon: 1.2, 'Indus Valley': 2.5, 'Hittite Empire': 1.2, 'Vedic Kuru': 2.5, 'Zhou Dynasty': 1, 'Sintashta Charioteers': 0.15, 'Chavín Highlanders': 0.5, Mitanni: 0.8,
     'Karasuk Steppe Clans': 0.1, 'Qiang Highland Clans': 0.3, Elam: 0.6, 'Mycenaean Greece': 0.8, 'Minoan Crete': 0.35, Assyria: 0.4, 'Nordic Bronze Kingdom': 0.4, 'Kingdom of Kush': 0.4 },
   iron: { 'Mauryan Empire': 50, 'Han Dynasty': 30, 'Roman Republic': 5, 'Seleucid Empire': 15, 'Xiongnu Confederacy': 1, 'Ptolemaic Egypt': 5, Carthage: 3.5, Nanyue: 2, Gaul: 6, Kangju: 0.6, Sarmatians: 0.6, Germania: 2.5,
@@ -91,10 +94,11 @@ export const COUNTRY_FAITH = {
     REL_SUNNI: `${SUNNI}|Kazakhstan|Kyrgyzstan|Bangladesh|Malaysia|Indonesia|Albania|Bosnia and Herzegovina|Nigeria|Burkina Faso|Ivory Coast`, REL_SHIA: 'Iran|Iraq|Azerbaijan', REL_JUDAISM: 'Israel', REL_HINDUISM: 'India|Nepal|Mauritius', REL_BUDDHISM: `${BUDDHIST.replace('|North Korea', '')}|Mongolia`, REL_TAOISM: 'Taiwan', REL_CONFUCIAN: 'China', REL_SHINTO: 'Japan',
     REL_SECULAR: 'North Korea|Czech Republic|Estonia|Uruguay', REL_AFRICAN: 'Benin' }),
 };
-COUNTRY_FAITH.future = COUNTRY_FAITH.modern;
+COUNTRY_FAITH.future = COUNTRY_FAITH.modern; COUNTRY_FAITH.interwar = COUNTRY_FAITH.industrial;
 COUNTRY_FAITH.medieval['Isle of Man'] = 'REL_CATHOLIC';
 /** Faith of a state where it is not that of most of its land; `*` in front: its own people held it too. */
 export const STATE_FAITH = {
+  interwar: INTERWAR_FAITH,
   bronze: table({ '*REL_SKY_FATHER': 'Shang Dynasty|Zhou Dynasty|Shu (Sanxingdui)' }),
   iron: table({ REL_BUDDHISM: 'Mauryan Empire', REL_HELLENIC: 'Seleucid Empire|Ptolemaic Egypt|Greco-Bactria', '*REL_HELLENIC': 'Massalia', '*REL_DRUIDIC': 'Galatia', REL_MESOPOTAMIAN: 'Carthage', '*REL_SKY_FATHER': 'Yuezhi|Qiang|Tarim Kingdoms|Buyeo', '*REL_ANIMISM': 'Dian|Yelang|Minyue' }),
   medieval: table({ '*REL_CATHOLIC': 'Crown of Castile|Kingdom of León|Kingdom of Portugal|Crown of Aragon|Kingdom of Hungary|Kingdom of Sicily|Livonian Order|Icelandic Commonwealth', REL_CATHOLIC: 'Kingdom of Jerusalem|Kingdom of Cyprus|Banate of Bosnia', '*REL_ORTHODOX': 'Byzantine Empire|Armenian Cilicia|Vladimir-Suzdal|Novgorod Republic|Kievan Rus|Galicia-Volhynia|Principality of Serbia|Makuria|Abyssinia',

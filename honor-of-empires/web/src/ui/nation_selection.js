@@ -1,4 +1,5 @@
 import { TECH_YEAR } from '../data/tech_dates.js';
+import { INTERWAR_FEATURED, isInterwar, openingKey } from '../data/interwar.js';
 import { ROSTER } from '../data/roster.js';
 import { PEOPLES, GOVERNMENT_BY_ID, UNIT_BY_ID, BUILDING_BY_ID, CITY_LEVELS } from '../data/rules.js';
 import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
@@ -35,18 +36,20 @@ const SHORT = Object.freeze({
  nat_modern_191:'United States',nat_modern_181:'Russia',nat_modern_193:'China',nat_modern_182:'Britain',nat_modern_192:'Germany',nat_modern_196:'India',
  nat_future_221:'Sol Concordance',nat_future_224:'Sino-Steppe',nat_future_228:'Bharat',nat_future_231:'Neo-Edo',nat_future_236:'Amazonia',nat_future_237:'Neo-Frankish'
 });
+const SHORT_1930 = Object.freeze({nat_industrial_151:'Soviet Union',nat_industrial_152:'Britain',nat_modern_192:'Germany',nat_industrial_156:'Italy',nat_industrial_163:'China',nat_industrial_164:'Poland',nat_industrial_171:'Japan',nat_industrial_176:'France',realm_interwar_ethiopian_empire:'Ethiopia'});
+const shortName=n=>(isInterwar(n.era,n.year)?SHORT_1930[n.id]||(n.id==='nat_modern_191'?'United States':null):SHORT[n.id])||n.name;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function eraNations(era,placement){return (placement==='Realistic'&&era!=='ancient'?historicalRealms(era):placement==='Dated'?datedScenarioNations(era):ROSTER.filter(n=>n.era===era)).slice().sort((a,b)=>a.name.localeCompare(b.name));}
-export function featuredNations(era,placement){if(placement==='Realistic'&&era!=='ancient'){const all=new Map(historicalRealms(era).map(n=>[n.id,n]));return (HISTORICAL_FEATURED[era]||[]).map(id=>all.get(id)).filter(Boolean);}if(placement==='Dated')return datedScenarioNations(era).slice(0,6);const byId=new Map(eraNations(era).map(n=>[n.id,n]));return (FEATURED[era]||[]).map(id=>byId.get(id)).filter(Boolean);}
+export function eraNations(era,placement,year=null){return (placement==='Realistic'&&era!=='ancient'?historicalRealms(era,year):placement==='Dated'?datedScenarioNations(era):ROSTER.filter(n=>n.era===era)).slice().sort((a,b)=>a.name.localeCompare(b.name));}
+export function featuredNations(era,placement,year=null){if(placement==='Realistic'&&era!=='ancient'){const all=new Map(historicalRealms(era,year).map(n=>[n.id,n]));return ((isInterwar(era,year)?INTERWAR_FEATURED:HISTORICAL_FEATURED[era])||[]).map(id=>all.get(id)).filter(Boolean);}if(placement==='Dated')return datedScenarioNations(era).slice(0,6);const byId=new Map(eraNations(era).map(n=>[n.id,n]));return (FEATURED[era]||[]).map(id=>byId.get(id)).filter(Boolean);}
 /** The nations of an era in the groups the nation screen lists them in: [heading, nations]. */
-export function nationGroups(era,placement){
- const nations=eraNations(era,placement);
+export function nationGroups(era,placement,year=null){
+ const nations=eraNations(era,placement,year);
  if(!nations[0]?.historical)return [[era==='ancient'?'Named realms':'Nations of the age',nations]];
  const now=nations.filter(n=>!n.otherCentury),strong=(a,b)=>b.power-a.power||b.territories.length-a.territories.length||a.name.localeCompare(b.name);
  return [['Great powers',now.filter(n=>n.power>=4).sort(strong)],['Major and regional powers',now.filter(n=>n.power===2||n.power===3).sort(strong)],['Minor states',now.filter(n=>n.power<2)],['Other centuries of this era, at their height',nations.filter(n=>n.otherCentury)]].filter(g=>g[1].length);
 }
-export function nationOptionsHtml(era,placement){
- const option=n=>'<option value="'+esc(n.id)+'">'+esc(n.name)+'</option>',groups=nationGroups(era,placement);
+export function nationOptionsHtml(era,placement,year=null){
+ const option=n=>'<option value="'+esc(n.id)+'">'+esc(n.name)+'</option>',groups=nationGroups(era,placement,year);
  const named=groups.length>1?groups.map(([label,list])=>'<optgroup label="'+label+'">'+list.map(option).join('')+'</optgroup>').join(''):groups[0][1].map(option).join('');
  return '<option value="">Choose a '+(era==='ancient'?'people or named realm':'nation')+'…</option>'+
  (era==='ancient'?'<optgroup label="Founding peoples">'+FOUNDING_PEOPLES.map(p=>'<option value="people:'+esc(p)+'">'+esc(p)+'</option>').join('')+'</optgroup><optgroup label="Optional named Ancient starts">'+named+'</optgroup>':named);
@@ -55,9 +58,9 @@ const lands=n=>n.territories.length+(n.territories.length===1?' territory':' ter
 /** Lower case without accents, so "Cote" finds "Côte" and "Turkiye" finds "Türkiye". */
 export const plainText=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 /** Every nation of the era as a row with its flag, for browsing and searching. */
-export function nationListHtml(era,placement){
- return nationGroups(era,placement).map(([label,list])=>'<section class="nation-group"><h4>'+esc(label)+' <small>'+list.length+'</small></h4><div class="nation-rows">'+list.map(n=>
-  '<button type="button" class="nation-row" data-nation-id="'+esc(n.id)+'" data-find="'+esc(plainText(n.name+' '+(SHORT[n.id]||'')+' '+(n.capitalName||'')))+'" aria-pressed="false">'+flagSvg(n,'md')+'<span class="nr-text"><b>'+esc(n.name)+'</b><small>'+esc(n.historical?lands(n)+' · '+(n.capitalName||terrName(n.capitalId)):n.cultureGroup)+'</small></span></button>').join('')+'</div></section>').join('');
+export function nationListHtml(era,placement,year=null){
+ return nationGroups(era,placement,year).map(([label,list])=>'<section class="nation-group"><h4>'+esc(label)+' <small>'+list.length+'</small></h4><div class="nation-rows">'+list.map(n=>
+  '<button type="button" class="nation-row" data-nation-id="'+esc(n.id)+'" data-find="'+esc(plainText(n.name+' '+(shortName(n)===n.name?'':shortName(n))+' '+(n.capitalName||'')))+'" aria-pressed="false">'+flagSvg(n,'md')+'<span class="nr-text"><b>'+esc(n.name)+'</b><small>'+esc(n.historical?lands(n)+' · '+(n.capitalName||terrName(n.capitalId)):n.cultureGroup)+'</small></span></button>').join('')+'</div></section>').join('');
 }
 // Original founding-peoples flag sprites: full 3:2 cloth fields with culture-specific heraldry.
 const foundingHeraldry = {
@@ -77,10 +80,10 @@ export function foundingCardHtml(people){
  return '<button type="button" class="people nation-roster-card" data-people="'+esc(people)+'" aria-pressed="false" aria-label="'+esc(people)+'"><span class="nation-crest">'+foundingFlagHtml(people)+'</span><span class="pname">'+esc(people.replace(' People',''))+'</span></button>';
 }
 export function featuredCardHtml(n){
- return '<button type="button" class="people nation-roster-card" data-nation-id="'+esc(n.id)+'" data-people="'+esc(n.people)+'" aria-pressed="false" aria-label="Choose '+esc(n.name)+'"><span class="nation-crest">'+flagSvg(n,'lg')+'</span><span class="pname">'+esc(SHORT[n.id]||n.name).replace('Linearbandkeramik','Linearband&shy;keramik')+'</span></button>';
+ return '<button type="button" class="people nation-roster-card" data-nation-id="'+esc(n.id)+'" data-people="'+esc(n.people)+'" aria-pressed="false" aria-label="Choose '+esc(n.name)+'"><span class="nation-crest">'+flagSvg(n,'lg')+'</span><span class="pname">'+esc(shortName(n)).replace('Linearbandkeramik','Linearband&shy;keramik')+'</span></button>';
 }
 export function eraStartBriefHtml(eraId,n=null){
- const cfg=eraStartConfig(eraId);
+ const cfg=eraStartConfig(eraId,{historical:!!n?.historical,startYear:n?.year??null});
  if(!cfg.profile)return '';
  const p=cfg.profile,level=CITY_LEVELS.find(l=>l.level===p.capitalLevel);
  const buildings=p.capital.filter(id=>BUILDING_BY_ID[id]&&!BUILDING_BY_ID[id].coastal&&(!BUILDING_BY_ID[id].requires||cfg.known.includes(BUILDING_BY_ID[id].requires))).map(id=>BUILDING_BY_ID[id].name);
@@ -112,7 +115,7 @@ export function nationDossierHtml(n,capital=null){
  const stat=unique?['Attack +'+unique.attackPct+'%','Defense +'+unique.defensePct+'%',...(unique.terrainBonusPct?[unique.terrain+' +'+unique.terrainBonusPct+'%']:[]),...(unique.siegeBonusPct?['Siege +'+unique.siegeBonusPct+'%']:[])].join(' · '):'';
  const signature=unit?unitCardArt(unit,{people:n.people,displayName:n.name,nationId:n.id,rosterId:n.rosterId},unique):null,borders=n.historical?bordersImage(n):null;
  const images=[...(capital?[['Capital',capital]]:[]),...(signature?[['Forces',signature]]:[]),['Era',eraBannerArt(n.era)],...(borders?[['Borders',borders]]:[]),...(n.era==='ancient'?peoplePreviewImages(n.people).slice(0,2).map((src,i)=>[['Heritage','Culture'][i],src]):[])];
- const overlord=n.overlordId?historicalRealms(n.era).find(x=>x.id===n.overlordId):null;
+ const overlord=n.overlordId?historicalRealms(n.era,n.year).find(x=>x.id===n.overlordId):null;
  const note=n.historical&&!n.matchedRosterId?'Origin':n.dated?'Historical source polity':n.id.startsWith('nat_add_')?'Background':'How it can rise in play';
  const facts=[...(overlord?[['Bound to',overlord.name]]:[]),...(n.otherCentury?[['Borders','At its height, laid over the world of '+n.yearLabel.replace(/^around /,'')]]:[]),['Government effects',gov?.text||'Determined by campaign'],['Heritage and homeland',n.people+' · '+homeland(n)],['Cultural strengths',cultural?.strength||'Varies with campaign'],['Public works',/\(([^)]+)\)/.exec(cultural?.uniqueBuild||'')?.[1].replace(' & ',' · ')||'Standard'],...(n.dated?[['Source year',n.year]]:[])];
  const more=n.historical&&!n.matchedRosterId?'A state of the time, drawn on the map with the borders of '+n.yearLabel+'.':n.dated?'Cliopatria province-center assignment. Government, banner and capital are game approximations.':n.trigger||'';

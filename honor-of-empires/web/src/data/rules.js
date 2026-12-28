@@ -63,7 +63,7 @@ export const ERAS = [
     { name: 'Fronts & Army Groups', tech: 'mechanized_warfare', arrives: true, text: 'Group armies into a front against one enemy. On HOLD they spread along the border where the threat is greatest; FALL BACK gives up the border and holds the land behind it. Trenches and other defenses can be built along the whole front.' },
     { name: 'Total War', tech: 'total_war', arrives: true, text: 'Fronts go on the offensive: pick an objective and hold while the staff plan grows, then ADVANCE where the odds are good, or SPEARHEAD with your fastest divisions. Millions of people serve: divisions of ten thousand, tanks, artillery and aircraft.' },
   ] },
-  { id: 'modern', name: 'Modern Era', yearsPerTurn: 1, calendarYears: 1.2, startYear: 1945, index: 6, systems: [
+  { id: 'modern', name: 'Modern Era', yearsPerTurn: 1, calendarYears: 1.2, startYear: 1930, index: 6, systems: [
     { name: 'Air Power', tech: 'jet_engines', text: 'Fighter wings based in your cities and armies win the skies within their range: whoever rules the sky fights better on the ground. Bombers attack enemy cities. Fighters and radar stop them.' },
     { name: 'Ideologies', tech: 'mass_media', text: 'Choose the ideology of the state — Liberalism, Socialism, Nationalism, Technocracy or Ecocentrism. Nations that share it draw together; rivals drift apart.' },
     { name: 'Global Organizations', tech: 'international_law', text: 'Found or join a Defense Pact (members defend one another), a Trade Bloc (more and richer trade) or the World Assembly (stability and influence for members; condemnation for aggressors).' },
