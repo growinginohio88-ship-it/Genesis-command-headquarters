@@ -12,10 +12,11 @@ const groups=['woodland','mountain','plains','coastal','desert','arctic'];
 const root='honor-of-empires/web/src/assets/great_people/';
 const all=new Map(PORTRAIT_MANIFEST.map(r=>[r.id,r]));
 test('full imported library is present and contains no exact duplicates',()=>{
-  const generic=PORTRAIT_MANIFEST.filter(r=>!r.named);
+  const generic=PORTRAIT_MANIFEST.filter(r=>!r.named&&r.order!=='ART-WO-032'),peoples=PORTRAIT_MANIFEST.filter(r=>r.order==='ART-WO-032');
+  assert.equal(peoples.length,174);
   assert.equal(generic.length,1296);assert.equal(LEGEND_MANIFEST.length,661);
   const mismatch=LEGEND_MANIFEST.filter(r=>!r.artEligible);
-  assert.equal(PORTRAIT_MANIFEST.length,1957-mismatch.length);
+  assert.equal(PORTRAIT_MANIFEST.length,1957+174-mismatch.length);
   assert.equal(all.size,PORTRAIT_MANIFEST.length);
   const hashes=new Set();
   for(const row of PORTRAIT_MANIFEST){
@@ -23,6 +24,13 @@ test('full imported library is present and contains no exact duplicates',()=>{
     assert.equal(file.toString('ascii',8,12),'WEBP');assert.equal(file.length,row.bytes);assert.equal(hash,row.sha256);assert.ok(!hashes.has(hash));hashes.add(hash);
   }
   for(const e of PORTRAIT_ERAS)for(const g of groups)for(const s of ['male','female'])assert.equal(generic.filter(r=>r.era===e&&r.culture===g&&r.presentation===s).length,s==='male'?22:5);
+});
+test('faces painted for a people are given to that people only (ART-WO-032)',()=>{
+ const used=folk=>{const out=new Set();for(const era of PORTRAIT_ERAS)for(const sex of ['male','female'])for(let i=0;i<60;i++){const gp={id:folk+i,civId:'n',folk,cultureId:'sinitic',portraitPresentation:sex,alive:true,portraitSeed:i},living=[];assignPortrait(gp,{cultureId:'sinitic',eraId:era},living);out.add(gp.portraitId);}return [...out];};
+ const korean=used('korean'),japanese=used('japanese'),indian=used('indian'),english=used('english'),american=used('american_us');
+ assert.ok(korean.includes('gp_industrial_east_asian_m11'));assert.ok(!japanese.includes('gp_industrial_east_asian_m11'),'a Korean hat stays Korean');
+ assert.ok(indian.some(x=>x.includes('_south_asian_')));assert.ok(!indian.some(x=>/_(east_asian|southeast_asian|african)_/.test(x)));
+ for(const list of [english,american])assert.ok(!list.some(x=>/_(east_asian|south_asian|southeast_asian|middle_eastern|african)_/.test(x)));
 });
 // A people with no painted face in an age borrows its own people's face from the next age, never another people's.
 const nearAge=(a,b)=>{const i=PORTRAIT_ERAS.indexOf(a),j=PORTRAIT_ERAS.indexOf(b);return Math.abs(i-j)<=2&&(i>4)===(j>4)};

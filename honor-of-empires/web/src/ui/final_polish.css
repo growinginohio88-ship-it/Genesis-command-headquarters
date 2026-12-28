@@ -190,7 +190,7 @@ html body #game.imperial-prototype .sheet.page #sheet-b details.auto>summary{col
 #game .needs-row span{flex:1}#game .needs-row b{flex:none;font-size:11.5px;letter-spacing:.04em;color:#201607;background:linear-gradient(180deg,#ecd08a,#b98a3e);border-radius:7px;padding:8px 10px}
 #game .needs-row.l3{border-left-color:#d8492f}#game .needs-row.l2{border-left-color:#e0a63a}
 #game .needs footer{display:flex;gap:8px;padding:7px 8px 8px;border-top:1px solid rgba(200,160,90,.25)}#game .needs footer .act{flex:1;min-height:46px;margin:0;font-size:12.5px}#game .needs footer .needs-end{flex:1.15;font-size:15px;font-weight:800}
-@media (orientation:landscape) and (max-height:560px){#game .needs{left:auto;right:58px;bottom:8px;width:320px;margin:0}#game .needs-row{min-height:40px;font-size:12.5px}#game .needs footer .act{min-height:40px}}
+@media (orientation:landscape) and (max-height:560px){#game .needs{left:auto;right:58px;bottom:calc(40px + env(safe-area-inset-bottom,0px));width:320px;margin:0}#game .needs-row{min-height:40px;font-size:12.5px}#game .needs footer .act{min-height:40px}}
 
 /* ---- battle moments ---- */
 .battle-moment{position:absolute;inset:0;z-index:70;background:rgba(8,6,4,.88);display:flex;flex-direction:column;justify-content:center;opacity:0;transition:opacity .16s;cursor:pointer}
@@ -273,3 +273,11 @@ html body #game .fm .fm-pick>b{color:#f3dfae}html body #game .fm .fm-pick.on>b{c
 .battle-moment{background:linear-gradient(rgba(8,5,2,.6),rgba(8,5,2,.72) 45%,rgba(8,5,2,.9)),var(--age) center/cover}
 @media (orientation:landscape){html body #game .fm-main .fm-pic{height:112px;max-height:112px;aspect-ratio:auto}html body #game .fm-text{padding:8px 12px 9px;gap:3px}html body #game .fm-text>b{font-size:18px}html body #game .fm-text>em{font-size:13px}html body #game .fm-row span{padding:2px 7px;font-size:12px}html body #game .fm-row{margin-top:0}}
 #game .hoe-combat-deck .fm .fm-pick>b{color:#f3dfae!important}#game .hoe-combat-deck .fm .fm-pick.on>b{color:#241503!important}#game .hoe-combat-deck .fm .fm-row.up small{color:#a9e08a!important}#game .hoe-combat-deck .fm .fm-row.down small{color:#ff9d7e!important}
+
+/* ---- the resource bar: one number each, green while it grows, red while it shrinks. The list is dark in every age, so the colors stand out ---- */
+html body #game.imperial-prototype .hud-top #res .phase7-res-chip b{font-size:15px!important;font-weight:800!important;text-shadow:0 1px 2px #000,0 0 3px rgba(0,0,0,.7)!important}
+html body #game.imperial-prototype .hud-top #res b.res-up{color:#7dff6a!important}
+html body #game.imperial-prototype .hud-top #res b.res-down{color:#ff7a66!important}
+html body #game.imperial-prototype .hud-top #res .phase7-res-menu{background:#14110c!important;border:1px solid #c9a45a!important;border-radius:8px;overflow:hidden;box-shadow:0 8px 22px rgba(0,0,0,.6)!important}
+html body #game.imperial-prototype .hud-top #res .phase7-res-menu button{display:flex;align-items:center;gap:8px;min-width:168px;min-height:42px;background:#14110c!important;color:#f3e6c6!important;border:0!important;border-bottom:1px solid rgba(201,164,90,.28)!important;font-size:15px!important;text-shadow:none!important}
+html body #game.imperial-prototype .hud-top #res .phase7-res-menu b{margin-left:auto;font-size:17px!important;font-weight:800!important;color:#fff4d6}

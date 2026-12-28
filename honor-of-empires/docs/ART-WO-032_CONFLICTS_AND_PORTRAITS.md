@@ -1,6 +1,6 @@
 # ART-WO-032: conflict paintings and missing portraits
 
-**Date:** 27 December 2026. **Asked by:** CEO. **Status:** ready to paint. The game runs without it: every card borrows a fitting painting until its own arrives.
+**Date:** 27 December 2026. **Asked by:** CEO. **Status:** delivered and in the game (27 December 2026). All 74 paintings and 174 portraits are in place. One flag in `cf_fashoda_start.webp` was made plain green, because a white eagle on red could be mistaken for a real party sign.
 
 | Part | Files | Size in the package | List |
 |---|---:|---:|---|

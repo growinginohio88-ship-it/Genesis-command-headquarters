@@ -1,7 +1,7 @@
 // Painted Great People library. All slots use the eight exact game eras.
 import { presentationForName } from './person_identity.js';
 import { peopleOf, legendPeople } from './nation_names.js';
-import { looksOf, lookOf, dressSuits } from './portrait_looks.js';
+import { looksOf, lookOf, dressSuits, paintedFor, PAINTED_PEOPLES } from './portrait_looks.js';
 import { TERRITORIES } from './active_map.js';
 let places=null;const countryOf=id=>(places??=new Map(TERRITORIES.map(t=>[t.id,t.country]))).get(id);
 import { legendFor, legendById } from './legend_catalog.js';
@@ -15,6 +15,8 @@ function savedLegend(gp){
 import { PORTRAIT_MANIFEST } from './portrait_manifest.js';
 export const PORTRAIT_ERAS = ['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'];
 const GROUPS = ['woodland','mountain','plains','coastal','desert','arctic'];
+// Faces painted for named peoples (ART-WO-032): pools of their own, reached only through a person's people.
+const PEOPLES = Object.keys(PAINTED_PEOPLES);
 // The supplied paintings are tagged by six broad art groups, not 23 historical cultures.
 // The mapping is explicit and remains subject to visual review.
 const CULTURE_GROUP = {nile:'desert',mesopotamian:'desert',levantine:'coastal',anatolian:'mountain',aegean:'coastal',italic:'mountain',iberian:'coastal',berber:'desert',celtic:'woodland',germanic:'woodland',balkan:'mountain',steppe:'plains',iranian:'mountain',indic:'plains',sinitic:'plains',east_asian:'woodland',austronesian:'coastal',bantu:'woodland',mesoamerican:'woodland',andean:'mountain',american:'plains',arctic:'arctic',oceanian:'coastal'};
@@ -29,7 +31,7 @@ export function portraitGroup(gp,civ) {
 const MISCAST=new Set(['legend_future_plains_premier_chen']);
 const byId = new Map(), pools = new Map(), named = new Map();
 for(const row of PORTRAIT_MANIFEST){
-  if(!row.id||!row.file||!PORTRAIT_ERAS.includes(row.era)||!GROUPS.includes(row.culture))continue;
+  if(!row.id||!row.file||!PORTRAIT_ERAS.includes(row.era)||!(GROUPS.includes(row.culture)||PEOPLES.includes(row.culture)))continue;
   if(row.named){
     if(row.artEligible!==true||MISCAST.has(row.id))continue;
     named.set(row.id,row);
@@ -55,7 +57,8 @@ function castFor(folk,era,group,presentation){
  const key=[folk,era,group,presentation].join('|');if(suited.has(key))return suited.get(key);
  const looks=looksOf(folk);let out=null;
  if(looks){
-  const from=(e,extra)=>GROUPS.filter(g=>dressSuits(folk,g)).flatMap(g=>pools.get(e+'|'+g+'|'+presentation)||[]).filter(r=>(looks+extra).includes(lookOf(r.id)||'?'));
+  const own=e=>PEOPLES.flatMap(g=>pools.get(e+'|'+g+'|'+presentation)||[]).filter(r=>paintedFor(r.id,folk));
+  const from=(e,extra)=>own(e).concat(GROUPS.filter(g=>dressSuits(folk,g)).flatMap(g=>pools.get(e+'|'+g+'|'+presentation)||[]).filter(r=>(looks+extra).includes(lookOf(r.id)||'?')));
   out=from(era,looks==='K'?'':'X');
   const i=PORTRAIT_ERAS.indexOf(era);
   for(const e of [PORTRAIT_ERAS[i+1],PORTRAIT_ERAS[i-1],PORTRAIT_ERAS[i+2],PORTRAIT_ERAS[i-2]])if(out.length<3&&e&&(PORTRAIT_ERAS.indexOf(e)>4)===(i>4))out=out.concat(from(e,''));

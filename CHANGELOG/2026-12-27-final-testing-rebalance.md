@@ -122,4 +122,20 @@ Branch `hoe/final-testing-rebalance`, from `main` 0c585274 (tested game build 40
 
 **Battle view.** Soldiers or military tiles, for cards, scenes and the live field. Switch on the Formation tab, in a battle, or in Options.
 
-**Package size.** Compressed game files: 90.8 MB zipped before the Android shell. Event pictures and city banners are compressed slightly more (quality 42 to 38 and 40 to 36), about 1.6 MB less, to make room for ART-WO-032. Not yet measured in an APK.
+**Package size.** See the next section.
+
+
+## 150 MB, new art, a calmer top bar (night)
+
+**Package limit.** 150 MB instead of 100 MB (CEO). `tools/compact_beta_media.py` now ships the 25 songs at the quality they were delivered in, city banners at 768 x 432 (was 576 x 324), event paintings at their full 800 x 450, larger building, wonder and battle pictures, sharper portraits, and cinematics 640 wide. The Battle Lab keeps its own settings and limit.
+
+**ART-WO-032 is in.** 74 event paintings: every conflict and quarrel now has its own. 174 portraits, each given only to the people it was painted for (`PAINTED_PEOPLES` and `DRESS` in `data/portrait_looks.js`): a Korean hat stays Korean, Mongol furs go to steppe peoples. Indian figures no longer borrow faces from the Pacific.
+
+**Resource bar.** One number for each store, green while it grows, red while it shrinks. Tap it for the amounts. The list is dark in every age, so the colors stand out.
+
+**Found by the browser checks and fixed.**
+- In landscape the turn card covered three of the six buttons at the bottom.
+- In a city, the first tap on RECRUIT jumped back to the garrison. RECRUIT from the map and the quick panel now opens on the troops.
+- The page help of a city could describe the wrong city page.
+
+**Tests.** `phase1_6_browser_acceptance.mjs` and `opening_flow_browser.mjs` follow the present pages; a test holds the new portraits to their peoples.

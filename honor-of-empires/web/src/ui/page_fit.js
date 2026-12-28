@@ -48,7 +48,7 @@ export class PageFit {
     const ui = this.ui, panel = ui.panel, tab = ui.tab?.[panel], sheet = ui.$('sheet');
     if (!panel || !this.body.clientHeight) return;
     const popup = POPUP_PANELS.has(panel); sheet.classList.toggle('page', !popup); const whole = scrollsWhole(panel, tab); sheet.classList.toggle('fills', fillsWindow(panel, tab)); sheet.classList.toggle('scrolls', whole); sheet.classList.toggle('tabs-top', panel === 'research');
-    const key = [pageKey(panel, tab), panel === 'diplomacy' ? ui.selCiv || '' : '', panel === 'cityview' ? this.body.querySelector('[data-city-help-page]')?.dataset.cityHelpPage || '' : '', ui.pickLeader ? 'pick' : ''].join('|');
+    const key = [pageKey(panel, tab), panel === 'diplomacy' ? ui.selCiv || '' : '', panel === 'cityview' ? ui.$('sheet-title').textContent + (sheet.querySelector('[data-city-help-page]')?.dataset.cityHelpPage || '') : '', ui.pickLeader ? 'pick' : ''].join('|');
     if (key !== this.key) { this.key = key; this.part = null; this.leaf = 0; this.body.scrollTop = 0; }
     try {
       if (popup || whole || fillsWindow(panel, tab)) { this.groups = []; this.bar(); this.count(1); return; }

@@ -176,7 +176,6 @@ export const FRICTION_EVENTS = [
       c('Throw him out', '+4 stability. They will probably fight', 'war', { opinion: -15, insult: 10, provoke: .6 }, { instant: { stability: 4 } }),
     ], { repeats: true, reply: true }),
 ];
-/** The painting each quarrel is shown with. */
-const ART = {'smoke': 'tree_horse_raiders', 'stolen_bride': 'evt_sea_peoples', 'runaway_queen': 'evt_wandering_storyteller', 'cattle_raid': 'tree_h2_lost_herd_start', 'border_stones': 'tree_border_envoys', 'river_dam': 'tree_h_river_start', 'golden_idol': 'evt_ancient_sacred_grove', 'murdered_envoy': 'tree_kadesh_envoy', 'exiled_prince': 'tree_successor_council', 'hunting_accident': 'tree_horse_riders', 'wedding_blood': 'evt_medieval_fair', 'two_sworn_towns': 'tree_h2_charter_town_start', 'pirate_haven': 'tree_h_galleon_start', 'killed_preacher': 'chain_faith_dispute', 'empty_throne': 'tree_successor_regent', 'window': 'tree_print_debate', 'rival_flags': 'tree_navigator_rival', 'telegram': 'evt_industrial_telegraph', 'shots_parade': 'tree_greatwar_sarajevo', 'wire': 'tree_modern_rivalry', 'spy_plane': 'tree_ww2_cuba', 'cut_cable': 'tree_h_cable_start', 'blind_satellite': 'tree_silent_relay_watch', 'helium_convoy': 'tree_belt_charter_routes', 'answer': 'tree_border_envoys'};
-for (const x of FRICTION_EVENTS) x.art = ART[x.id.slice(3)];
+/** Each quarrel has a painting of its own (ART-WO-032), under its own name. */
+for (const x of FRICTION_EVENTS) x.art = x.id;
 export const FRICTION_ANSWER = 'fr_answer';
