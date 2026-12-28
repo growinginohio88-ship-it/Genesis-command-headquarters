@@ -11,7 +11,11 @@ snapshot() { rm -f "$OUT/ui.xml"; adb shell uiautomator dump /sdcard/ui.xml >/de
 # Close that box for other apps. The same box for Plant Recon is a failure.
 dump() {
   snapshot || return 1
-  if python3 -I "$HERE/ui.py" has "$OUT/ui.xml" "Plant Recon isn't responding"; then fail "Plant Recon stopped responding"; return 1; fi
+  if python3 -I "$HERE/ui.py" has "$OUT/ui.xml" "Plant Recon isn't responding"; then
+    fail "Plant Recon stopped responding"
+    # Let it carry on, so one freeze does not hide every later check.
+    adb shell input tap $(python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "Wait"); sleep 3; return 1
+  fi
   if python3 -I "$HERE/ui.py" has "$OUT/ui.xml" "isn't responding"; then
     say "NOTE closed a 'not responding' box from another app"
     adb shell input tap $(python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "Close app"); sleep 3; snapshot

@@ -29,6 +29,9 @@ keyboards_off
 adb logcat -c
 (adb logcat > "$OUT/logcat.txt" 2>/dev/null &)
 for _ in $(seq 30); do adb shell dumpsys connectivity | grep -q "VALIDATED" && break; sleep 2; done
+# Google's own apps update themselves right after the emulator starts and can starve everything else.
+for _ in $(seq 40); do [ "$(adb shell cut -d. -f1 /proc/loadavg | tr -d '\r')" -lt 4 ] && break; sleep 5; done
+say "load before launch: $(adb shell cat /proc/loadavg | tr -d '\r')"
 adb shell pm revoke "$PKG" android.permission.CAMERA >/dev/null 2>&1 || true
 
 say "== First launch, online"

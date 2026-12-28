@@ -271,7 +271,7 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
             onGallery = ::openGallery,
             enabled = !busy,
             hint = if (adding) "Same plant, different angle" else "Fill the frame with one plant",
-            message = message ?: if (container.modelStatus != null && ready) "Photo ID isn't in this test build yet" else null,
+            message = message ?: if (ready && container.modelStatus != null) "Photo ID isn't in this test build yet" else null,
         ) {
             if (adding) {
                 Text("Add another view", Modifier.weight(1f).padding(vertical = 12.dp), style = MaterialTheme.typography.titleLarge, color = Color.White)
