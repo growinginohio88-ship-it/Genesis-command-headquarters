@@ -45,6 +45,7 @@ import com.genesisentertainment.plantrecon.AppContainer
 import com.genesisentertainment.plantrecon.BuildConfig
 import com.genesisentertainment.plantrecon.ThemeMode
 import com.genesisentertainment.plantrecon.data.ContentDbState
+import com.genesisentertainment.plantrecon.monetization.findActivity
 import com.genesisentertainment.plantrecon.ui.BackTopBar
 import com.genesisentertainment.plantrecon.ui.ExpandablePanel
 import com.genesisentertainment.plantrecon.ui.Muted
@@ -54,8 +55,11 @@ import com.genesisentertainment.plantrecon.ui.ScreenPadding
 import com.genesisentertainment.plantrecon.ui.SectionCard
 
 @Composable
-fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onCredits: () -> Unit) {
+fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onCredits: () -> Unit, onPremium: () -> Unit) {
     val mode by container.themeMode.collectAsState()
+    val premium by container.premium.isPremium.collectAsState()
+    val privacyOptionsRequired by container.ads.privacyOptionsRequired.collectAsState()
+    val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
         BackTopBar("Settings", onBack)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(ScreenPadding), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -83,12 +87,27 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onCredits: () ->
                 Muted("Auto follows your phone.")
             }
             LocationSetting(container)
-            SectionCard("Privacy", icon = Icons.Filled.Lock) {
-                Muted("Plant Recon has no internet access, no ads and no accounts. Photos, searches and journal entries stay on this phone.")
+            SectionCard("Plant Recon Premium", icon = Icons.Filled.Lock) {
+                PlantRow(
+                    if (premium) "Premium unlocked" else "Unlock Journal + remove ads",
+                    if (premium) "Your personal journal is unlocked" else "One-time purchase · $1.99",
+                    onPremium, scientific = false, leading = Icons.Filled.Lock,
+                )
             }
-            val context = LocalContext.current
+            if (privacyOptionsRequired) {
+                SectionCard("Privacy choices", icon = Icons.Filled.Lock) {
+                    PlantRow(
+                        "Manage advertising choices", "Review or change your consent",
+                        { context.findActivity()?.let { container.ads.showPrivacyOptions(it) } },
+                        scientific = false, leading = Icons.Filled.Lock,
+                    )
+                }
+            }
+            SectionCard("Privacy", icon = Icons.Filled.Lock) {
+                Muted("Plant identification and safety work offline. When online, the free version may request an interstitial after every second successful identification. Google may process ad/device identifiers, IP address and approximate location. Plant Recon does not attach plant photos, results, searches, journal entries or GPS coordinates to ad requests.")
+            }
             val policy = remember { context.assets.open("legal/PRIVACY.txt").bufferedReader().use { it.readText().trim() } }
-            ExpandablePanel("Privacy policy", "What stays on this phone") {
+            ExpandablePanel("Privacy policy", "Plant data, ads and purchases") {
                 policy.split("\n\n").forEach { part ->
                     if ('\n' in part) Text(part.substringBefore('\n'), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                     Muted(part.substringAfter('\n'))

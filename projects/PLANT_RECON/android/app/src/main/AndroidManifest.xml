@@ -14,11 +14,10 @@
          Never requested at launch, never used in the background, never leaves the device. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
-    <!-- GF-001 has no networked features. Remove network permissions any library might merge in,
-         so the prototype cannot send botanical photos, searches or diagnostics anywhere. Ads and
-         Play Billing (later work orders) will re-add INTERNET deliberately and behind interfaces. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <!-- Network access is limited to optional online ads and Google Play purchase checks.
+         Plant photos, scans, searches, journal entries and approximate location stay on-device. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:name=".PlantReconApplication"
@@ -31,6 +30,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.PlantRecon.Starting"
         tools:targetApi="34">
+        <!-- UMP needs the same AdMob app ID used to initialize GMA Next-Gen in code. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

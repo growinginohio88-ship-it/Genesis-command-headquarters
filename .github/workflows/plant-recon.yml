@@ -118,14 +118,18 @@ jobs:
         working-directory: projects/PLANT_RECON/android
         run: ./gradlew --no-daemon :app:bundleRelease :app:assembleRelease
 
-      - name: Permission audit (no INTERNET)
+      - name: Permission audit (network only for optional ads and Play Billing)
         working-directory: projects/PLANT_RECON/android
         run: |
-          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+          AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)/aapt2"
           for apk in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release-unsigned.apk; do
-            echo "== $apk"; "$AAPT2" dump permissions "$apk" | tee -a ../perm_audit.txt
-            if "$AAPT2" dump permissions "$apk" | grep -E "android.permission.(INTERNET|ACCESS_NETWORK_STATE|READ_EXTERNAL_STORAGE|READ_MEDIA_IMAGES|ACCESS_FINE_LOCATION|ACCESS_BACKGROUND_LOCATION)"; then
-              echo "Unexpected permission"; exit 1
+            echo "== $apk"
+            PERMS=$("$AAPT2" dump permissions "$apk")
+            echo "$PERMS" | tee -a ../perm_audit.txt
+            echo "$PERMS" | grep -q "android.permission.INTERNET" || { echo "Missing INTERNET for optional ads and Play Billing"; exit 1; }
+            echo "$PERMS" | grep -q "android.permission.ACCESS_NETWORK_STATE" || { echo "Missing ACCESS_NETWORK_STATE for offline ad gating"; exit 1; }
+            if echo "$PERMS" | grep -E "android.permission.(READ_EXTERNAL_STORAGE|READ_MEDIA_IMAGES|ACCESS_FINE_LOCATION|ACCESS_BACKGROUND_LOCATION)"; then
+              echo "Unexpected storage or precise/background location permission"; exit 1
             fi
           done
           if unzip -Z1 app/build/outputs/apk/release/app-release-unsigned.apk | grep -q "^assets/research/"; then echo "Experimental assets in release"; exit 1; fi
@@ -298,8 +302,10 @@ jobs:
           ./gradlew --no-daemon :app:assembleDebug
           python3 -I -c 'import zipfile,hashlib,pathlib; p=pathlib.Path("app/src/debug/assets/db/plant_recon_content.db"); z=zipfile.ZipFile("app/build/outputs/apk/debug/app-debug.apk"); assert hashlib.sha256(z.read("assets/db/plant_recon_content.db")).digest()==hashlib.sha256(p.read_bytes()).digest(); assert z.read("assets/db/db.properties")==p.with_name("db.properties").read_bytes()'
           test "$(stat -c%s app/build/outputs/apk/debug/app-debug.apk)" -le 100000000
-          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
-          if "$AAPT2" dump permissions app/build/outputs/apk/debug/app-debug.apk | grep -q android.permission.INTERNET; then exit 1; fi
+          AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)/aapt2"
+          PERMS=$("$AAPT2" dump permissions app/build/outputs/apk/debug/app-debug.apk)
+          echo "$PERMS" | grep -q "android.permission.INTERNET"
+          echo "$PERMS" | grep -q "android.permission.ACCESS_NETWORK_STATE"
       - uses: actions/upload-artifact@v4
         with:
           name: plant-recon-catalog-preview
