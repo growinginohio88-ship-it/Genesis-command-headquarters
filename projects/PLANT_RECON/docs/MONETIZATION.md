@@ -7,6 +7,7 @@
 - Users can identify plants at will; advertising does not impose a scan limit.
 - An anchored adaptive banner appears at the bottom of eligible pages when online and consent permits ads: scan results, the Encyclopedia and search, plant details, the Journal/upgrade page, Settings and Credits (owner decision, 2026-12-28).
 - Banners are hidden during live camera scanning, image processing and on a scan result that carries a danger warning. The general advice on every result ("do not eat this", "no safety information has been reviewed") is not a danger warning. `AdPlacement` holds these rules.
+- The banner uses the standard anchored adaptive height (about 60 dp on a phone), not Google's newer large one (about 130 dp).
 - The banner's full height is held from the moment a page opens and is kept if the ad is slow, fails or goes offline, so the page never moves. A page opened offline, or after consent was refused, holds no space. Buying Premium removes it at once.
 - One interstitial may appear after every second successful online identification, only after the result is visible and the user chooses New scan.
 - Only Identified and GroupLevel outcomes count. Failed, inconclusive, unsupported and unavailable results do not count.
@@ -61,7 +62,7 @@ A copy inside the app or repository alone does not complete AdMob verification. 
 
 ## Purchase verification
 
-Ads wait until Google Play has said whether this account owns Premium. If the phone has no Google Play billing at all, no purchase can exist and ads may run.
+Ads wait until Google Play has answered whether this account owns Premium. If Play is missing or answers with an error, free use goes ahead with ads; a verified purchase saved on the phone still keeps them off.
 
 The app verifies the Play purchase signature on-device with the Play Console RSA public license key before granting or acknowledging the entitlement. Configure the key at build time with `-PplantReconPlayLicenseKey=...`; never commit private signing keys or passwords. The purchase button stays disabled until the product is available and signature verification is configured.
 

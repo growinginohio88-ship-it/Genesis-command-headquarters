@@ -2,6 +2,7 @@ package com.genesisentertainment.plantrecon.monetization
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
@@ -78,6 +79,10 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
 
     fun connectAndRefresh() {
         if (!network.isOnline.value) return
+        if (!hasPlayBilling()) {
+            _ownershipCheckComplete.value = true
+            return
+        }
         if (billingClient.isReady) {
             queryOwnedPurchases(showResult = false)
             queryProductDetails()
@@ -93,7 +98,7 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
                     queryOwnedPurchases(showResult = false)
                     queryProductDetails()
                 } else {
-                    noteBillingUnavailable(result)
+                    ownershipCheckFailed()
                 }
             }
 
@@ -213,12 +218,17 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
         }
     }
 
+    /** False on a phone without the Google Play Store, where nobody can own Premium. */
+    private fun hasPlayBilling(): Boolean = app.packageManager.resolveService(
+        Intent("com.android.vending.billing.InAppBillingService.BIND").setPackage("com.android.vending"), 0,
+    ) != null
+
     /**
-     * Without Google Play billing on this phone there is no purchase to wait for, so free use (with ads)
-     * can go ahead. A verified purchase saved on this phone still counts, and any other error keeps ads off.
+     * Google Play answered with an error. Free use, with ads, goes ahead rather than waiting forever: a verified
+     * purchase is already saved on this phone, and a new phone gets Premium as soon as Play answers properly.
      */
-    private fun noteBillingUnavailable(result: BillingResult) {
-        if (result.responseCode == BillingClient.BillingResponseCode.BILLING_UNAVAILABLE) _ownershipCheckComplete.value = true
+    private fun ownershipCheckFailed() {
+        _ownershipCheckComplete.value = true
     }
 
     private fun queryOwnedPurchases(showResult: Boolean) {
@@ -252,7 +262,7 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
                     }
                 }
             } else {
-                noteBillingUnavailable(result)
+                ownershipCheckFailed()
                 if (showResult) _message.value = "Google Play could not check purchases. Please try again."
             }
             if (showResult) _isBusy.value = false

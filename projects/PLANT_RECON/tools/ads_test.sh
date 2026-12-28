@@ -7,10 +7,11 @@ APK="$1"; OUT="$2"; PHOTOS="$3"; PKG=com.genesisentertainment.plantrecon
 HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/emulator_lib.sh"
 
-AD="Advertisement"  # The app gives a loaded banner this label.
+# The app labels a loaded banner "Advertisement". Match the label itself: the upgrade page mentions ads too.
+ad_loaded() { device; dump && python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "Advertisement" >/dev/null; }
 # A demo ad can take a while to arrive on a cold emulator.
-banner() { local i; for i in $(seq "${2:-15}"); do if has "$AD"; then pass "banner on $1"; return; fi; sleep 3; done; fail "no banner on $1"; }
-no_banner() { sleep 5; if has "$AD"; then fail "banner on $1"; else pass "no banner on $1"; fi; }
+banner() { local i; for i in $(seq "${2:-15}"); do if ad_loaded; then pass "banner on $1"; return; fi; sleep 3; done; fail "no banner on $1"; }
+no_banner() { sleep 5; if ad_loaded; then fail "banner on $1"; else pass "no banner on $1"; fi; }
 front() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"; }
 full_screen_ad() { front | grep -q "ads.mobile.sdk"; }
 # Results can be longer than the screen.

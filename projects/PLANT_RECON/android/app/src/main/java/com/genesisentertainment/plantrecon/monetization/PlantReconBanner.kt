@@ -52,7 +52,9 @@ fun PlantReconBanner(container: AppContainer, modifier: Modifier = Modifier) {
     val activity = remember(context) { context.findActivity() } ?: return
     val adsReady by container.ads.adsReady.collectAsState()
     val widthDp = LocalConfiguration.current.screenWidthDp
-    val adSize = remember(activity, widthDp) { AdSize.getLargeAnchoredAdaptiveBannerAdSize(activity, widthDp) }
+    // Google's newer "large" size takes about 130 dp on an ordinary phone, too much of a plant page.
+    @Suppress("DEPRECATION")
+    val adSize = remember(activity, widthDp) { AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, widthDp) }
     if (adSize.height <= 0) return
 
     Column(modifier.fillMaxWidth()) {
