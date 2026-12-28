@@ -854,7 +854,7 @@ export function applyOrder(state, o, ctx) {
       ctx.news({ kind: 'faith', text: `${civ.displayName} embrace${civ.isPlayer ? '' : 's'} ${FAITH_BY_ID[o.faithId].name} as the faith of the realm.`, civIds: [civ.id], importance: civ.isPlayer ? 3 : 1 });
       break;
     }
-    case 'set_tactic': state.armies[o.armyId].tactic = o.tactic; break;
+    case 'set_tactic': state.armies[o.armyId].tactic = o.tactic; if (state.civilizations[o.civId]?.isPlayer) delete state.armies[o.armyId].battlePlan; break;
     case 'set_ideology': {
       if (civ.ideology) { const LD = state.lawsAndDecisions[o.civId]; LD.active = (LD.active || []).filter(x => x.id !== 'faith_upheaval'); LD.active.push({ id: 'faith_upheaval', until: state.turn + 6 }); }
       civ.ideology = o.ideologyId; civ.ideologyTurn = state.turn;

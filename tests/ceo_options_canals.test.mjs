@@ -151,7 +151,7 @@ test('siege options stay closed until their technology and come back in a new fo
   assert.equal(siegeWorkEffects(city.siege).engines, SIEGE_WORKS[0].ages[0].effect.engines);
   s.research.a.known.push('siege_engines'); assert.equal(canSiegeWork(s, 'a', 't', 'breach'), true, 'a better form replaces it');
   city.wallHp = 60; assert.equal(canSiegeAnswer(s, 'b', 't', 'repair'), true); assert.notEqual(canSiegeAnswer(s, 'a', 't', 'repair'), true);
-  for (const t of Object.values(TACTICS).filter(x => x.enginePct)) { assert.ok(TECH_BY_ID[t.requires], t.name); assert.ok(TACTICS[t.beats], t.beats); }
+  for (const t of Object.values(TACTICS).filter(x => x.enginePct)) { assert.ok(TECH_BY_ID[t.requires], t.name); for (const x of [t.beats].flat()) assert.ok(TACTICS[x], x); }
 });
 
 test('corruption grows with size and unrest, and only technology, laws and decisions bring it down', () => {

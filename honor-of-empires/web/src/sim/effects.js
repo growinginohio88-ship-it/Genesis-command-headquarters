@@ -10,7 +10,7 @@ import { GALACTIC_DOCTRINES } from './galactic_war.js';
 import { platformClassOf, navalRoleModernizationPct, fleetRoleShares, modernizationEffects as modernizationEffectsOf } from './modernization.js';
 import { INDUSTRIAL_DOCTRINES, isDroneUnit, isArmorUnit, isArtilleryOrAirUnit } from './warfare_24.js';
 import { juniorCommandersBonusPct, commandCoordinationPenalty, menPerUnit } from './command_structure.js';
-import { BATTLE_PLANS, GOLD_SKILLS, hasShoreBombardment } from './war_depth.js';
+import { BATTLE_PLANS, PLAN_OF_TACTIC, GOLD_SKILLS, hasShoreBombardment } from './war_depth.js';
 import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
 import { SANDBOX_TRAIT_BY_ID, OP_STANCES } from '../data/sandbox_traits.js';
 /** Modifiers, yields and strengths. Pure functions over CampaignState; shared by the
@@ -644,7 +644,9 @@ export function overmatchMult(unit, profile) {
 /** B975-03: the active, legal land battle plan is shared by previews, combat and casualties. */
 export function battlePlanOf(state, army) {
   if (!army || isFleet(army) || isAirGroup(army)) return BATTLE_PLANS.standard;
-  const plan = BATTLE_PLANS[army.battleCommand?.plan ?? army.battlePlan] || BATTLE_PLANS.standard;
+  // The player chooses a formation, and the plan comes with it; a plan kept from an older save still holds.
+  const own = army.battlePlan && army.battlePlan !== 'standard' ? army.battlePlan : state.civilizations?.[army.owner]?.isPlayer && army.tactic && !army.auto ? PLAN_OF_TACTIC[army.tactic] : army.battlePlan;
+  const plan = BATTLE_PLANS[army.battleCommand?.plan ?? own] || BATTLE_PLANS.standard;
   return plan.requires && !knows(state, army.owner, plan.requires) ? BATTLE_PLANS.standard : plan;
 }
 export function battlePlanStrengthMultiplier(state, army, units, { attacking, siege = false, naval = false, air = false } = {}) {

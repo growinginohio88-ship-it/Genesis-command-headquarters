@@ -93,3 +93,33 @@ Branch `hoe/final-testing-rebalance`, from `main` 0c585274 (tested game build 40
 **Art still needed.** The 25 quarrels borrow existing paintings. East Asian portraits are few: 3 to 6 men and 1 or 2 women in each age after the first.
 
 **Not checked.** No APK was built and nothing was run on a phone.
+
+
+## Conflicts of the age (evening)
+
+**Branched conflicts.** 24 named wars that may or may not happen (`data/conflict_events.js`, `sim/conflicts.js`). 2026: the Eastern Front, Taiwan, Korea, Kashmir, Israel and Iran, the Strait of Hormuz, the South China Sea, the Essequibo, the Nile dam. Any Modern campaign: the Weapons File (after the Iraq War of 2003) and Somebody Else's War. 1871: the Maine, Port Arthur, Fashoda, the nitrate desert. 1600: Prague, the Seven Grievances, the spice islands. 1200: Otrar, Constantinople, Normandy. 200 BC: Carthage, the Xiongnu. 1500 BC: Troy.
+- The player can stand on either side. The aggressor chooses war, pressure or peace; war and pressure lead to a second card. The other side arms, talks or strikes first.
+- Computer rulers decide by temperament and strength, so no two campaigns have the same wars. When a war begins elsewhere, the player may help one side, mediate, or trade with both.
+- Each conflict has its turn inside a window set by the seed, at most one every four turns. Nobody real is named, and the 2026 cards say nothing about how things end.
+
+**Text.** Nations take their article: "the ruler of the Kingdom of England".
+
+**Work order.** `docs/ART-WO-032_CONFLICTS_AND_PORTRAITS.md`: 74 event paintings and 174 portraits.
+
+
+## Formations you can see (evening)
+
+**One choice.** Battle Plan and Tactic were two lists with the same names in them. Now there is one: the formation, on its own tab of the army page, in the army window and in the live battle. The plan (Flank & Encircle, Hold the Line, Shock Assault) comes with the formation as soon as its technology is known.
+- One large picture of the chosen formation with the army's own soldiers, one plain sentence, what it beats and what beats it. Under it at most seven small buttons, all on one screen. In a running battle green and red arrows show which choices beat what the enemy did last.
+- **Better formations retire older ones** (`TACTIC_REPLACES`): Spear Wall retires Hold the Line, Shield Wall retires Spear Wall, Feigned Retreat retires Loose Formation, Volley Fire retires Skirmish and Shield Wall, tanks retire the Charge, and so on. An army that used the old one goes over to the new one by itself. In every age each choice beats at least one other and loses to at least one other; the counters were completed for that.
+- **Drill:** one existing military technology of each age adds 1.5% to every formation, and twice that when it beats theirs (`sim/drill.js`). Eight steps.
+
+**Battle scenes** (`ui/battle_field.js`). Each block (warband, cohort, banner, regiment or division, as the age calls it) shows up to 66 men with their banner, drawn up in its formation (`ui/field_formation.js`): shield walls lock, spears come down, wings ride round, thin lines fire by volley, ships sail in line. The scene says why the battle went as it did ("Flank beats Hold the Line") and ends with the losses of both sides. The scene grows with the armies: up to 48 divisions a side stand as about 20 blocks, each for two or three divisions. A slow phone shows fewer men, not a slower battle.
+
+**Its own look.** The large formation picture stands on the painted battlefield of the age and the land, under the nation's flag. The small buttons are sketches on a staff map. In battle every banner is the nation's real flag, and the painting of the age stands behind the words.
+
+**Losses you can compare.** Men fall in proportion to the real losses, and both sides count down next to each other. Military tiles (`ui/military_tile.js`) crack as a regiment bleeds and shatter when it is destroyed.
+
+**Battle view.** Soldiers or military tiles, for cards, scenes and the live field. Switch on the Formation tab, in a battle, or in Options.
+
+**Package size.** Compressed game files: 90.8 MB zipped before the Android shell. Event pictures and city banners are compressed slightly more (quality 42 to 38 and 40 to 36), about 1.6 MB less, to make room for ART-WO-032. Not yet measured in an APK.

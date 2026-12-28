@@ -73,6 +73,7 @@ import { campaignOf } from '../data/active_map.js';
 import { storyOrders, alliesWait, siegeHaste } from './isles_rules.js';
 import { ISLES_TRUCE } from '../data/isles_campaign.js';
 import { eraCalendarStep } from './calendar.js';
+import { drillMult } from './drill.js';
 import { battleDeeds, siegeDeeds, deedsTurn, rulerDeed, battleCircumstance, circumstanceMult, CIRCUMSTANCES, deedStrengthPct, deedLossMult, deedSiegeMult, deedSettle } from './deeds.js';
 import { plunder, plunderLine } from './plunder.js';
 import { temperTurn } from './temperament.js';
@@ -86,7 +87,7 @@ import { SHARES } from '../data/religion_r07.js';
 export { armyPower } from './legacy_score.js';
 
 import { planFronts } from './front_ops.js';
-import { breachShare, engineShare, tacticEligibility, tacticsFor, builtTrenchLevel } from './tactics.js';
+import { breachShare, engineShare, tacticEligibility, currentTactic, tacticsFor, builtTrenchLevel } from './tactics.js';
 import { trenchProtectionFactor } from './field_works.js';
 import { allianceEligibility, opinionOf, addOpinion, mutualOpinion, boundOpinion, opinionYear, opinionContext, resentLeader, opinionWhy } from './opinion.js';
 import { noteCapture, claimsTurn, aiForgeChoice, startForge, renounceClaims } from './claims.js';
@@ -1829,11 +1830,12 @@ const shareOf = (units, pred) => { let n = 0, k = 0; for (const [u, c] of Object
 export function tacticOf(s, army, units) {
   const commanded = army.battleCommand?.tactic; // R10: a delegated general's choice for this round
   if (commanded && tacticEligibility(s, army, commanded) === true) return commanded;
-  if (army.tactic && !army.auto && tacticEligibility(s, army, army.tactic) === true) return army.tactic;
+  const mine = army.tactic && !army.auto ? currentTactic(s, army, army.tactic) : null; // a retired formation goes over to the one that replaced it
+  if (mine && tacticEligibility(s, army, mine) === true) return mine;
   if (isFleet(army)) return tacticsFor(s,army).filter(([id])=>tacticEligibility(s,army,id)===true).sort(([a],[b])=>Math.max(tacticMult(b,null,units,false),tacticMult(b,null,units,true))-Math.max(tacticMult(a,null,units,false),tacticMult(a,null,units,true))||a.localeCompare(b))[0]?.[0]||null;
   const m = shareOf(units, d => d.mounted), rg = shareOf(units, d => d.ranged);
-  const preferred=s.civilizations[army.owner]?.isPlayer&&!army.auto?'hold':m>=0.4?'charge':rg>=0.4?'skirmish':(hashString(army.id)%2?'flank':'hold');
-  return tacticEligibility(s,army,preferred)===true?preferred:tacticsFor(s,army).find(([id])=>tacticEligibility(s,army,id)===true)?.[0]||null;
+  const preferred=s.civilizations[army.owner]?.isPlayer&&!army.auto?'hold':m>=0.4?'charge':rg>=0.4?'skirmish':(hashString(army.id)%2?'flank':'hold'), now=currentTactic(s,army,preferred);
+  return tacticEligibility(s,army,now)===true?now:tacticsFor(s,army).find(([id])=>tacticEligibility(s,army,id)===true)?.[0]||null;
 }
 export function tacticMult(mine, theirs, units, defending) {
   const tactic = TACTICS[mine];
@@ -1872,12 +1874,13 @@ export function armyTacticMultiplier(s, army, opposingArmies, defending = false)
   const enemyTotal = enemy.reduce((n, a) => n + unitCount(a.units), 0);
   if (!army) return 1;
   const mine = tacticOf(s, army, army.units);
-  if (!enemyTotal) return tacticMult(mine, null, army.units, defending);
+  const drill = beats => mine && !isFleet(army) ? drillMult(s, army.owner, beats) : 1; // sim/drill.js
+  if (!enemyTotal) return tacticMult(mine, null, army.units, defending) * drill(false);
   let weighted = 0;
   for (const opponent of enemy) {
     const enemyWeight = unitCount(opponent.units) / enemyTotal;
     const theirs = tacticOf(s, opponent, opponent.units);
-    weighted += enemyWeight * tacticMult(mine, theirs, army.units, defending);
+    weighted += enemyWeight * tacticMult(mine, theirs, army.units, defending) * drill(!!theirs && tacticBeats(mine, theirs));
   }
   return weighted;
 }
@@ -2448,7 +2451,7 @@ function marry(s, a, b) {
   const rel = relation(s, a, b); rel.marriage = true; mutualOpinion(s, a, b, 'wedding', FEUDAL.marriageOpinion);
   news(s)({ kind: 'diplomacy', text: `A royal wedding joins the houses of ${s.civilizations[a].displayName} and ${s.civilizations[b].displayName}.`, civIds: [a, b], importance: (s.civilizations[a].isPlayer || s.civilizations[b].isPlayer) ? 2 : 0, public: true });
 }
-registerFrictionActions({ declareWar: (s, a, b, say) => { const rel = relation(s, a, b); if (rel.status === 'peace' && !((rel.truceUntil || 0) > s.turn)) declareWar(s, a, b, say || news(s)); }, marry, knownPower });
+registerFrictionActions({ declareWar: (s, a, b, say) => { const rel = relation(s, a, b); if (rel.status === 'peace' && !((rel.truceUntil || 0) > s.turn)) declareWar(s, a, b, say || news(s)); }, marry, knownPower, makePeace, meet: (s, a, b) => { relation(s, a, b); }, offerPeace: (s, a, b) => pushOffer(s, b, { kind: 'peace', fromCivId: a }) });
 const OFFER_SAYS = { peace: 'sues for peace', peace_deal: 'offers a negotiated peace', trade: 'proposes a trade agreement', protection: 'asks for your protection', vassal: 'demands that you become its vassal', marriage: 'proposes a royal marriage', map_exchange: 'offers to exchange maps', intelligence: 'offers to share military intelligence', arms_reduction: 'proposes a nuclear arms-reduction treaty', disarmament: 'proposes bilateral nuclear disarmament', withdraw_disarmament: 'proposes to leave nuclear disarmament', alliance: 'proposes an alliance' };
 /** Envoys with the same message share one line of the turn report. */
 export function groupOffers(lines) {

@@ -12,7 +12,7 @@ import { invalidateMods } from './effects.js';
 import { TECH_BY_ID } from '../data/rules.js';
 import { SPACE_BODY_BY_ID } from '../data/future.js';
 import { allianceEligibility, mutualOpinion, opinionOf } from './opinion.js';
-import { pairKey } from './util.js';
+import { pairKey, withArticle, fillNation } from './util.js';
 // orders.js imports this module, so it hands its order functions over here instead of being imported
 // (a static import back into orders.js creates a load-order cycle through future.js and effects.js).
 var ORDERS; // var without a value: it may be filled before this line is reached
@@ -25,6 +25,7 @@ import { canForgeClaim, startForge, forgeCost } from './claims.js';
 import { terr } from './world.js';
 import { canalChoiceLock, applyCanalChoice } from './canals.js';
 import { applyFriction, frictionLock, frictionNote, registerFriction, advanceFriction } from './friction.js';
+import { registerConflicts, advanceConflicts, conflictCardFits, answerConflictCard } from './conflicts.js';
 import { canGainGreatPerson, listCandidates, recruitCandidate, recruitCost } from './great_people.js';
 
 export function ensureHistEvents(state) {
@@ -225,13 +226,13 @@ export function choiceLockReason(state, civId, choice, enforceCosts = false, tar
 function pendingView(state, civId, ev, chainId, turn, targetId = null) {
   const targetName = state.civilizations?.[targetId]?.displayName || state.cities?.[targetId]?.name || terr(targetId)?.name || 'the other realm';
   return {
-    id: ev.id, chainId, turn, ...(targetId ? { targetId, ...(ev.condition === 'claim_border' ? { targetOwner: state.territories?.[targetId]?.owner } : {}) } : {}), title: ev.title, subtitle: ev.subtitle, text: typeof ev.text === 'string' ? ev.text.replaceAll('{partner}', targetName) : ev.text,
-    ...(ev.tree ? { tree: ev.tree, treeName: ev.treeName, history: ev.history, whatIf: ev.whatIf } : ev.canal ? { history: ev.history } : {}),
+    id: ev.id, chainId, turn, ...(targetId ? { targetId, ...(ev.condition === 'claim_border' ? { targetOwner: state.territories?.[targetId]?.owner } : {}) } : {}), title: ev.title, subtitle: ev.subtitle, text: typeof ev.text === 'string' ? fillNation(ev.text, 'partner', targetName) : ev.text,
+    ...(ev.tree ? { tree: ev.tree, treeName: ev.treeName, history: ev.history, whatIf: ev.whatIf } : ev.canal || ev.conflict ? { history: ev.history } : {}),
     ...(ev.friction ? { friction: true } : {}),
     choices: ev.choices.map(c0 => {
       const c = c0.friction ? { ...c0, note: frictionNote(state, civId, c0) } : c0;
       const locked = choiceLockReason(state, civId, c, !!ev.tree, targetId);
-      return { label: c.label, note: typeof c.note === 'string' ? c.note.replaceAll('{projectCost}', c.futureOrder ? futureEventCostText(state,civId,c.futureOrder) : '—').replaceAll('{partner}', targetName).replaceAll('{cost}', String(c.government ? (orderCost(state, governmentOrder(civId, c.government)).influence || 0) : c.forgeClaim ? forgeCost(state, civId).influence : c.recruitTrack ? (eventCandidate(state, civId, c.recruitTrack) ? recruitCost(state, civId, eventCandidate(state, civId, c.recruitTrack).serial) : '—') : 0)) : c.note, ...(c.historical ? { historical: true } : {}), ...(locked ? { locked } : {}) };
+      return { label: ev.friction ? c.label.replaceAll('{partner}', withArticle(targetName)) : c.label, note: typeof c.note === 'string' ? c.note.replaceAll('{projectCost}', c.futureOrder ? futureEventCostText(state,civId,c.futureOrder) : '—').replace(/\{partner\}/g, () => withArticle(targetName)).replaceAll('{cost}', String(c.government ? (orderCost(state, governmentOrder(civId, c.government)).influence || 0) : c.forgeClaim ? forgeCost(state, civId).influence : c.recruitTrack ? (eventCandidate(state, civId, c.recruitTrack) ? recruitCost(state, civId, eventCandidate(state, civId, c.recruitTrack).serial) : '—') : 0)) : c.note, ...(c.historical ? { historical: true } : {}), ...(locked ? { locked } : {}) };
     }),
   };
 }
@@ -326,6 +327,7 @@ export function advanceHistoricalEvents(state, rng, addNews) {
   observeWorldConflicts(state, addNews);
   advanceAiHistoricalEvents(state, addNews);
   advanceFriction(state, addNews);
+  advanceConflicts(state, addNews);
   const pid = state.playerCivilizationId;
   const civ = state.civilizations[pid];
   if (!civ?.alive) return;
@@ -392,10 +394,10 @@ export function advanceHistoricalEvents(state, rng, addNews) {
 // Quarrels between nations use the same cards and the same bookkeeping as every other event (sim/friction.js).
 const present = (state, civId, eventId, targetId, words = {}) => {
   const E = ensureHistEvents(state), ev = EVENT_BY_ID[eventId], view = pendingView(state, civId, ev, eventId, state.turn, targetId), name = state.civilizations?.[targetId]?.displayName || 'the other nation';
-  const fill = x => typeof x === 'string' ? x.replaceAll('{partner}', name).replaceAll('{matter}', words.matter || '') : x;
-  E.pending[civId] = { ...view, text: fill(view.text), subtitle: fill(view.subtitle), choices: view.choices.map(c => ({ ...c, note: fill(c.note) })) }; E.lastTurn[civId] = state.turn;
+  const fill = x => typeof x === 'string' ? fillNation(fillNation(x, 'partner', name).replaceAll('{matter}', words.matter || ''), 'other', words.other || '') : x;
+  E.pending[civId] = { ...view, ...(words.otherId ? { otherId: words.otherId } : {}), title: words.title || view.title, text: fill(view.text), subtitle: fill(view.subtitle), choices: view.choices.map(c => ({ ...c, label: fill(c.label), note: fill(c.note) })) }; E.lastTurn[civId] = state.turn;
 };
-export const registerFrictionActions = api => registerFriction({ ...api, present, resolve: applyEventChoice });
+export const registerFrictionActions = api => { registerFriction({ ...api, present, resolve: applyEventChoice }); registerConflicts({ ...api, present, resolve: applyEventChoice }); };
 
 export function validateEventChoice(state, civId, eventId, choiceIdx) {
   if (!state.civilizations?.[civId]?.alive) return 'Your civilization is no longer active';
@@ -436,7 +438,7 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
   if (inst.stability && civ) {
     civ.eventStability = Math.max(-25, Math.min(25, (civ.eventStability || 0) + inst.stability));
   }
-  if (ch.friction) applyFriction(state, civId, pend.targetId, ev, ch, addNews);
+  if (ch.friction) applyFriction(state, civId, ch.friction.on === 'other' ? pend.otherId : pend.targetId, ev, ch, addNews);
   if (ch.canal) applyCanalChoice(state, civId, ch.canal, addNews);
   if (ch.grantTech) learnTech(state, civId, ch.grantTech, addNews);
   if (ch.government) applyOrder(state, governmentOrder(civId, ch.government), { news: addNews || (() => {}) });
@@ -493,7 +495,7 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
   delete E.pending[civId];
   if (addNews && civ) {
     const turnTag = ev.tree && ev.era !== 'future' && ev.choices.some(c=>c.historical) ? (ch.historical ? ' History holds its course.' : ' History takes a different turn.') : '';
-    addNews({ kind: 'event', text: `${civ.displayName} chose "${ch.label}" during ${ev.title}.${turnTag}`, civIds: [civId], importance: 1, ...(civId !== state.playerCivilizationId ? { public: true } : {}), eventId: ev.id, eventTitle: ev.title, eventSubtitle: ev.subtitle, eventStage: 'resolved', eventChoice: ch.label, ...(ev.tree ? { eventTree: ev.tree, historical: !!ch.historical } : {}) });
+    addNews({ kind: 'event', text: `${civ.displayName} chose "${pend.choices?.[choiceIdx]?.label || ch.label}" during ${ev.title}.${turnTag}`, civIds: [civId], importance: 1, ...(civId !== state.playerCivilizationId ? { public: true } : {}), eventId: ev.id, eventTitle: ev.title, eventSubtitle: ev.subtitle, eventStage: 'resolved', eventChoice: pend.choices?.[choiceIdx]?.label || ch.label, ...(ev.tree ? { eventTree: ev.tree, historical: !!ch.historical } : {}) });
   }
   return true;
 }
@@ -509,7 +511,7 @@ function advanceFollowUps(state, civId, addNews) {
   if (idx < 0) return;
   const [f] = list.splice(idx, 1);
   const ev = EVENT_BY_ID[f.eventId];
-  if (!ev) return;
+  if (!ev || ev.conflict && !conflictCardFits(state, civId, ev, f.targetId)) return;
   // Do not replay a previous era's story after advancement. Explicitly later-era nodes wait.
   if (ev.era && ev.era !== state.civilizations[civId]?.eraId) {
     const eraOrder = ['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'];
@@ -538,6 +540,7 @@ function advanceAiHistoricalEvents(state, addNews) {
     const pending = E.pending[id];
     if (!pending) continue;
     const ev = EVENT_BY_ID[pending.id];
+    if (ev?.conflict) { answerConflictCard(state, id); continue; }
     if (!ev?.aiLocal) continue;
     const civ = state.civilizations[id];
     const affordable = ev.choices.map((ch, i) => ({ ch, i })).filter(({ ch }) => !choiceLockReason(state, id, ch, true));

@@ -16,6 +16,12 @@ import { civMods } from './effects.js';
 export function weGainMult(state, civId) { return Math.max(0.25, 1 + (civMods(state, civId).warExhaustionPct || 0) / 100); }
 import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
 
+/** A formation carries its own plan (27 Dec 2026): one choice for the player instead of two that sounded alike. The plan
+ *  joins in when its technology is known, so the same formation grows stronger with the ages. */
+export const PLAN_OF_TACTIC = {
+  flank: 'flank_encircle', hold: 'hold_line', spear_wall: 'hold_line', shield_wall: 'hold_line', trench_defense: 'hold_line', defense_in_depth: 'hold_line',
+  charge: 'shock_assault', armored_breakthrough: 'shock_assault', breaking_barrage: 'shock_assault', creeping_barrage: 'shock_assault',
+};
 export const BATTLE_PLANS = {
   standard: {
     id: 'standard', name: 'Standard', icon: '⚔',

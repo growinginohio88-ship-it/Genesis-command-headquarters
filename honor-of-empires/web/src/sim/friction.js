@@ -48,9 +48,11 @@ export function frictionLock(s, civId, choice, targetId) {
   const f = choice?.friction; if (!f) return null;
   const rel = relOf(s, civId, targetId), them = s.civilizations?.[targetId];
   if (!them?.alive) return 'The other nation is gone';
-  if (f.war && rel?.status !== 'peace') return rel?.status === 'war' ? 'You are already at war' : 'Break your alliance first';
+  if (f.war && rel && rel.status !== 'peace') return rel.status === 'war' ? 'You are already at war' : 'Break your alliance first';
   if (f.war && (rel?.truceUntil || 0) > s.turn) return `A truce holds until turn ${rel.truceUntil}`;
   if (f.income < 0 && (s.resources?.[civId]?.gold || 0) < quarrelGold(s, civId, f.income)) return `Needs ${quarrelGold(s, civId, f.income)} gold`;
+  if (f.peace && rel?.status !== 'war') return 'The war is already over';
+  if (f.peace && (rel.warScore?.[targetId] || 0) - (rel.warScore?.[civId] || 0) > 15) return 'They are winning and will not talk';
   if (f.wed && (rel?.marriage || rel?.status === 'war')) return rel.marriage ? 'Your houses are already joined' : 'Not while at war';
   return null;
 }
@@ -67,6 +69,8 @@ const borderLand = (s, civId, other) => { const all = []; for (const t of Object
 export function applyFriction(s, civId, targetId, ev, choice, say) {
   const f = choice.friction; if (!f || !s.civilizations?.[targetId]?.alive) return;
   const me = s.civilizations[civId], them = s.civilizations[targetId], mine = s.resources[civId], theirs = s.resources[targetId], tell = (text, importance = 2) => say?.({ kind: 'diplomacy', text, civIds: [civId, targetId], importance: me.isPlayer || them.isPlayer ? importance : 0, public: true });
+  if (f.peace) { if (them.isPlayer) { API?.offerPeace?.(s, civId, targetId); return; } API?.makePeace?.(s, civId, targetId); } // the player decides for himself whether to accept
+  if (f.mediate && roll(s, 'mediate', civId, targetId) < f.mediate) { const foe = Object.keys(s.civilizations).filter(x => x !== civId && relOf(s, x, targetId)?.status === 'war' && s.histEvents?.pending?.[civId]?.otherId === x)[0]; if (foe) { API?.makePeace?.(s, foe, targetId); me.renown = (me.renown || 0) + 25; tell(`${me.displayName} brings ${s.civilizations[foe].displayName} and ${them.displayName} to the table.`, 3); } } else if (f.mediate) tell('Both sides thank you for your efforts, and go on fighting.', 2);
   if (f.income && mine) { const g = quarrelGold(s, civId, f.income); if (f.income < 0) { const paid = Math.min(mine.gold || 0, g); mine.gold -= paid; if (f.gives && theirs) theirs.gold = (theirs.gold || 0) + paid; } else mine.gold = (mine.gold || 0) + g; }
   if (f.take && mine && theirs) { const g = Math.min(Math.max(0, theirs.gold || 0) * .5, quarrelGold(s, civId, f.take)); theirs.gold -= g; mine.gold = (mine.gold || 0) + g; }
   if (f.opinion) mutualOpinion(s, civId, targetId, f.opinion > 0 ? 'agreement' : 'quarrel', f.opinion);
@@ -87,7 +91,7 @@ function levy(s, civId, targetId, say) {
   const a = mine.sort((x, y) => str(y) - str(x))[0]; if (!a) return;
   const foot = availableUnits(s, civId).filter(u => !u.naval && !u.air && !u.levy && !u.siege && ['inf', 'spear'].includes(u.role)).sort((x, y) => (y.attack + y.defense) - (x.attack + x.defense))[0]; if (!foot) return;
   const need = knownPower(s, targetId, civId) * 1.9; let n = 0; while (n < 10 && (n < 2 || str(a) < need)) { a.units[foot.id] = (a.units[foot.id] || 0) + 1; n++; }
-  a.morale = 100; say?.({ kind: 'recruited', text: `${n} regiments of volunteers join ${a.name}.`, civIds: [civId], importance: 2 });
+  a.morale = 100; say?.({ kind: 'recruited', text: `${n} ${n === 1 ? 'regiment' : 'regiments'} of volunteers ${n === 1 ? 'joins' : 'join'} ${a.name}.`, civIds: [civId], importance: 2 });
 }
 /** Would they go to war over it? Their temper, their chances, and whether they can afford a war at all. */
 function willFight(s, id, foe, base) {

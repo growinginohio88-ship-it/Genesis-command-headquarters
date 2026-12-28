@@ -4,6 +4,8 @@ A short record, so that nobody has to guess later. Newest first.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-27 | Battles show regiments in their formation, or military tiles, as the player likes. One choice of formation decides a battle and must be clear at a glance. New formations and drill come with technologies that already exist. |
+| 2026-12-27 | Wars of a start, 2026 included, begin through branched events. Neither side is fated to win, and either can be played. See `web/src/data/conflict_events.js`. |
 | 2026-12-27 | Every victory is absolute: no free rival may come close on that field. World Hegemony takes 5,000 influence, not 500. A victory offers an ending; the campaign may go on, and a player who plays on after a rival's win can still win. |
 | 2026-12-27 | The late ages are a race for supremacy: once the Future has begun, the Doomsday Clock is pushed harder every turn, so the campaign is decided one way or another. |
 | 2026-12-27 | Influence has no ceiling and counts abroad. Legacy counts what a nation did and built, not how many soldiers it keeps. |

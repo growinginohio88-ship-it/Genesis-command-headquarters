@@ -95,3 +95,8 @@ export function turnSpanLabel(cal) {
 export function releaseGeneral(state, army) {
   for (const id of [army?.generalId, ...(army?.juniorIds || [])]) { const gp = id && state.greatPeople?.[id]; if (gp && gp.assignment === army.id) { gp.role = 'none'; gp.assignment = null; } }
 }
+
+/** "the Kingdom of England" but "Ukraine": the article a nation's name takes inside a sentence. */
+export const withArticle = name => /^the /i.test(name) ? name.replace(/^The /, 'the ') : /^(Kingdom|Republic|Islamic|People's|United|Empire|Duchy|Grand|Principality|Dutch|State|Crown|Emirate|Sultanate|Khanate|Commonwealth|Dominion|Federal|Federative|Arab|Papal|Holy|High|Banate|Regency|Viceroyalty|Orange Free|Democratic|Swiss|Socialist|Khedivate|Beylik|Philippine)\b/.test(name) || /\b(Empire|Republic|Dynasty|Confederacy|Confederation|Federation|Sultanate|Caliphate|Shogunate|Kingdom|Kingdoms|Khanate|Commonwealth|Union|Jurchens|Mongols|Clans|Tribes|Herders|Hunters|Fishers|Foresters|Highlanders|Congo|Colonies|Raj|Bahamas|Lords|Cossacks|Horde|States)$/.test(name) ? `the ${name}` : name;
+/** Fill {partner} and the like in a text, with a capital where a sentence begins. */
+export const fillNation = (text, key, name) => text.replace(new RegExp(`([.!?] )?\\{${key}\\}`, 'g'), (all, stop, at) => { const n = withArticle(name); return stop || at === 0 ? (stop || '') + n.charAt(0).toUpperCase() + n.slice(1) : n; });

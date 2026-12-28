@@ -418,7 +418,8 @@ export const HISTORICAL_EVENTS = [
 
 HISTORICAL_EVENTS.push(...CANAL_EVENTS);   // brought on by the canal decisions, never by chance
 // Quarrels between nations are chosen by sim/friction.js, not drawn with the stories above.
-export const EVENT_BY_ID = Object.fromEntries([...HISTORICAL_EVENTS, ...FRICTION_EVENTS].map(e => [e.id, e]));
+export const EVENT_BY_ID = Object.fromEntries([...HISTORICAL_EVENTS, ...FRICTION_EVENTS, ...CONFLICT_EVENTS].map(e => [e.id, e]));
 import { EVENT_CHAINS } from './event_chains.js';
 import { EVENT_TREES } from './event_trees.js';
 import { FRICTION_EVENTS } from './friction_events.js';
+import { CONFLICT_EVENTS } from './conflict_events.js';

@@ -1,4 +1,4 @@
-import { ERA_BY_ID, TACTICS, TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
+import { ERA_BY_ID, TACTICS, TACTIC_REPLACES, TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
 import { isFleet, isAirGroup, knows } from './effects.js';
 import { navalRole } from './military_industry.js';
 
@@ -10,7 +10,7 @@ function eraTacticOpen(tactic, index) {
   const last = tactic.lastEra ? (ERA_BY_ID[tactic.lastEra]?.index ?? first) : first + 1;
   return index >= first && index <= last;
 }
-export function tacticsFor(state, army) {
+function tacticsOfAge(state, army) {
   if(!army||isAirGroup(army))return [];
   const era = state.civilizations[army.owner]?.eraId || 'ancient';
   const index = ERA_BY_ID[era]?.index ?? 0;
@@ -19,6 +19,22 @@ export function tacticsFor(state, army) {
     && eraTacticOpen(tactic, index)
     && index >= (tactic.from ?? 0)
     && index <= (tactic.through ?? Infinity));
+}
+
+const RETIRED_BY = {}; for (const [id, old] of Object.entries(TACTIC_REPLACES)) for (const x of old) (RETIRED_BY[x] ??= []).push(id);
+/** Can this army fight in the newer formation: its technology is known, and the troops it needs are there? */
+const canForm = (state, army, id) => { const t = TACTICS[id], units = army.units || {}, has = f => Object.entries(units).some(([u, n]) => n > 0 && UNIT_BY_ID[u] && f(UNIT_BY_ID[u])); return (!t.requires || knows(state, army.owner, t.requires)) && (!t.enginePct || has(u => servesTactic(u, t))) && (!t.armorPct || has(u => u.role === 'armor')) && (!t.rangedPct || has(u => u.ranged)); };
+/** The formations this army can choose from in its age, without those that a better one has retired. */
+export function tacticsFor(state, army) {
+  const all = tacticsOfAge(state, army); if (all.length < 2) return all;
+  const open = new Set(all.map(x => x[0]).filter(id => canForm(state, army, id)));
+  return all.filter(([id]) => !(RETIRED_BY[id] || []).some(newer => open.has(newer)));
+}
+/** What an order for a retired formation means today. */
+export function currentTactic(state, army, id) {
+  let now = id; const list = new Set(tacticsFor(state, army).map(x => x[0]));
+  for (let i = 0; i < 6 && now && !list.has(now); i++) { const next = (RETIRED_BY[now] || []).filter(x => TACTICS[x] && canForm(state, army, x)); now = next.find(x => list.has(x)) || next[0]; }
+  return now && list.has(now) ? now : id;
 }
 
 export function builtTrenchLevel(state,territoryId,defenderId){
@@ -56,7 +72,7 @@ export function tacticEligibility(state, army, id, context={}) {
   if(role&&!units.some(u=>navalRole(u)===role&&(id!=='carrier_strike'||(u.carrierAir?.requiresTech||[]).every(t=>knows(state,army.owner,t)))))return 'Requires operational '+role+' ships in this fleet.';
   if(id==='missile_salvo'&&!units.some(u=>u.naval&&/missile|railgun|laser|antimatter|plasma/.test(u.id)))return 'Requires missile-capable or advanced ranged warships.';
   if(tactic.enginePct){
-    if(!units.some(u=>servesTactic(u,tactic)))return tactic.ownAge?`Requires siege weapons of the ${ERA_BY_ID[tactic.era].name} Age or older in this army.`:'Requires siege weapons or artillery in this army.';
+    if(!units.some(u=>servesTactic(u,tactic)))return tactic.ownAge?`Requires siege weapons of the ${ERA_BY_ID[tactic.era].name} or older in this army.`:'Requires siege weapons or artillery in this army.';
     if(context.defending)return `${tactic.name} is an attacking tactic.`;
   }
   if(id==='armored_breakthrough'&&!units.some(u=>u.role==='armor'))return 'Requires armored units.';

@@ -109,7 +109,7 @@ for folder,bounds in display_bounds.items():
     for p in sorted((ASSETS/folder).rglob("*.webp")):
         compact_still(p,min_bytes=12000 if LAB else 3000,
                       bounds=None if LAB else bounds,
-                      quality=71 if LAB else 66,avif_q=50 if LAB else 42)
+                      quality=71 if LAB else 66,avif_q=50 if LAB else (38 if folder=="events" else 42))
 # Display-sized copies of individually addressed city panoramas and cultural
 # banners. Preserve every image, its aspect ratio and runtime path; never resize atlases.
 # Full resolution originals remain in the repo. These are phone-sized headers.
@@ -126,7 +126,7 @@ def compact_display_still(p, bounds, quality=66, avif_q=45):
         if check.size!=size:raise ValueError("Display still geometry changed: "+str(p))
     if len(data)<p.stat().st_size:p.write_bytes(data)
 for p in sorted((ASSETS/"city_banners").glob("*.webp")):
-    compact_display_still(p,BANNER_BOUNDS,quality=66 if LAB else 64,avif_q=45 if LAB else 40)
+    compact_display_still(p,BANNER_BOUNDS,quality=66 if LAB else 64,avif_q=45 if LAB else 36) # room for ART-WO-032 (27 Dec 2026)
 for p in sorted((ASSETS/"phase102/culture").glob("*.webp")):
     compact_display_still(p,BANNER_BOUNDS,quality=66 if LAB else 64,avif_q=45 if LAB else 40)
 # Great People portraits (1,700+ small RGB stills, most under 12 KB) were outside the

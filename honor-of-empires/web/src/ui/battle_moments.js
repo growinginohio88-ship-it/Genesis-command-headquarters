@@ -3,8 +3,10 @@
  * lines meet on their own ground, the tactic that decided it is called out, walls break, commanders fall. Everything shown
  * happened in the simulation: the ground, the troops, the tactics and the losses all come from the report. A tap skips it.
  */
-import { UNIT_BY_ID, TACTICS } from '../data/rules.js';
-import { assetFor } from '../lab/bc06_assets.js';
+import { UNIT_BY_ID, TACTICS, tacticBeats } from '../data/rules.js';
+import { makeField } from './battle_field.js';
+import { BODY } from './military_tile.js';
+import { flagSvg, eraBannerArt } from './art.js';
 import { combatBackground } from './tactical_visual.js';
 import { terr } from '../sim/world.js';
 
@@ -19,29 +21,33 @@ const CALL = {
   boarding: 'BOARD THEM!', escort_screen: 'THE SCREEN HOLDS', standoff_fire: 'BROADSIDE!', wolfpack: 'WOLFPACK', asw_hunt: 'DEPTH CHARGES!', carrier_strike: 'AIRCRAFT INBOUND', missile_salvo: 'MISSILES AWAY',
 };
 const winnerSide = rep => rep.winnerId === rep.attackerId ? 'attacker' : 'defender';
+/** The price on both sides, in soldiers. */
+function tollOf(rep, pid) { const lost = x => Math.max(0, Math.round((x?.deployed || 0) - (x?.remaining ?? x?.deployed ?? 0))), n = x => x.toLocaleString('en-US'), mine = rep.attackerId === pid ? rep.att : rep.def, theirs = rep.attackerId === pid ? rep.def : rep.att; return mine?.deployed && theirs?.deployed && !rep.naval ? `We lost ${n(lost(mine))}. They lost ${n(lost(theirs))}.` : ''; }
 /** What to call out, in order: [{ text, sub, kind }]. At most three beats, the outcome last. */
 export function beatsOf(rep, playerId) {
-  const won = rep.winnerId === playerId, out = [], side = winnerSide(rep), rounds = (rep.phases || []).filter(r => r.phase !== 'withdrawal');
+  const won = rep.winnerId === playerId, out = [], side = winnerSide(rep);
   if (rep.siege) out.push(rep.attackerWins ? { text: /starv/i.test(rep.tacticText || '') ? 'THE GATES OPEN' : /breach/i.test(rep.tacticText || '') ? 'THE WALL IS BREACHED!' : 'INTO THE CITY!', kind: 'wall' } : { text: 'THROWN BACK FROM THE WALLS', kind: 'wall' });
   else {
-    // the winner's order in the round that hurt the other side most
-    const hurt = r => side === 'attacker' ? r.defenderLost || 0 : r.attackerLost || 0, best = rounds.slice().sort((a, b) => hurt(b) - hurt(a))[0], id = best?.[side + 'Tactics']?.[0];
-    out.push({ text: CALL[id] || 'THE LINES MEET', sub: id && TACTICS[id] ? `${rep.winnerName}: ${TACTICS[id].name}` : '', kind: ['charge', 'armored_breakthrough', 'flank'].includes(id) ? 'charge' : 'clash' });
+    const shown = tacticsShown(rep), id = shown[side], other = shown[side === 'attacker' ? 'defender' : 'attacker'], a = TACTICS[id]?.name, b = TACTICS[other]?.name;
+    // Say why: this line is where a player learns what beats what.
+    const why = a && b && tacticBeats(id, other) ? `${a} beats ${b}` : a && b && tacticBeats(other, id) ? `${b} beats ${a}, but they were too strong` : a && b ? `${a} against ${b}` : '';
+    out.push({ text: CALL[id] || 'THE LINES MEET', sub: why, tone: why.includes(' beats ') && !why.includes('too strong') ? (won ? 'good' : 'bad') : '', kind: ['charge', 'armored_breakthrough', 'flank'].includes(id) ? 'charge' : 'clash' });
   }
   const mine = (rep.fallen || []).find(f => f.civId === playerId) || (rep.fallen || [])[0];
   if (mine) out.push({ text: `${mine.name.toUpperCase()} FALLS`, sub: mine.civId === playerId ? 'Your commander died with his soldiers' : 'Their commander is dead', kind: 'fall' });
-  out.push({ text: String(won ? rep.winRankLabel || 'Victory' : rep.loseRankLabel || 'Defeat').toUpperCase(), sub: rep.highlight || '', kind: won ? 'win' : 'loss', final: true, won });
+  out.push({ text: String(won ? rep.winRankLabel || 'Victory' : rep.loseRankLabel || 'Defeat').toUpperCase(), sub: tollOf(rep, playerId) || rep.highlight || '', kind: won ? 'win' : 'loss', final: true, won });
   return out;
 }
-const roleOf = u => !u ? 'line' : u.role === 'art' || u.role === 'siege' ? 'artillery' : u.mounted || ['cav', 'lightcav', 'elephant'].includes(u.role) ? 'cavalry' : u.role === 'armor' ? 'armor' : u.ranged ? 'ranged' : 'line';
-/** Up to six pictures for one side: its own units where the report names them, else foot soldiers of the age. */
-export function troopsOf(rep, units, side) {
-  const domain = rep.naval ? 'naval' : 'land', era = rep.eraId || 'ancient';
-  const ids = Object.entries(units || {}).filter(([id, n]) => n > 0 && UNIT_BY_ID[id] && !!UNIT_BY_ID[id].naval === !!rep.naval && !UNIT_BY_ID[id].air && UNIT_BY_ID[id].role !== 'support').sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
-  const kinds = ids.length ? ids : [rep.naval ? 'ship' : side === 'a' ? 'spear' : 'inf'], out = [];
-  for (let i = 0; i < 6; i++) { const id = kinds[i % kinds.length], u = UNIT_BY_ID[id]; out.push(assetFor(domain, u?.era || era, roleOf(u), id, { unitRole: u?.role })); }
-  return out;
+/** The tactics of the round that decided it: what each side is seen doing. A storm has its own picture. */
+export function tacticsShown(rep) {
+  if (rep.siege) return { attacker: 'storm', defender: 'hold' };
+  const side = winnerSide(rep), rounds = (rep.phases || []).filter(r => r.phase !== 'withdrawal'), hurt = r => side === 'attacker' ? r.defenderLost || 0 : r.attackerLost || 0, best = rounds.slice().sort((a, b) => hurt(b) - hurt(a))[0];
+  return { attacker: best?.attackerTactics?.[0] || 'standard', defender: best?.defenderTactics?.[0] || 'standard' };
 }
+/** Units that fit this field, or soldiers of the age where the report names none. */
+const troopsOf = (rep, units, side) => { const own = Object.fromEntries(Object.entries(units || {}).filter(([id, n]) => n > 0 && UNIT_BY_ID[id] && !!UNIT_BY_ID[id].naval === !!rep.naval && !UNIT_BY_ID[id].air)); return Object.keys(own).length ? own : rep.naval ? { trireme: 4 } : side === 'a' ? { warriors: 4 } : { militia: 4 }; };
+const paint = c => { if (!c) return '#8a8a8a'; const [h, s, l] = Array.isArray(c.color) ? c.color : [c.color?.h ?? 214, c.color?.s ?? 70, c.color?.l ?? 48]; return `hsl(${h} ${s}% ${Math.max(34, l)}%)`; };
+const regiments = (units, naval, era) => { const n = Object.values(units).reduce((a, b) => a + b, 0); return `${n} ${naval ? n === 1 ? 'ship' : 'ships' : (BODY[era] || BODY.renaissance)[n === 1 ? 0 : 1]}`; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** Play the moment, then call `done`. Returns false when nothing is shown (reduced motion, or switched off). */
@@ -50,20 +56,24 @@ export function playBattleMoment(ui, rep, done) {
   const pid = ui.s.playerId, beats = beatsOf(rep, pid), final = beats.at(-1);
   if (calm || prefs.battleScenes === false) { buzz(prefs, final.kind); return false; }
   const mineAttacks = rep.attackerId === pid, land = terr(rep.territoryId), era = rep.eraId || 'ancient', guns = ['renaissance', 'industrial', 'modern', 'future'].includes(era);
-  const bg = combatBackground(rep.naval ? 'naval' : rep.siege ? 'siege' : 'land', era, land?.terrain), mine = troopsOf(rep, rep.openUnits?.[mineAttacks ? 'a' : 'd'], 'a'), theirs = troopsOf(rep, rep.openUnits?.[mineAttacks ? 'd' : 'a'], 'd');
-  const row = (list, cls) => `<div class="bm-line ${cls}">${list.map((src, i) => `<i style="background-image:url('${src}');--i:${i};--r:${i % 3}"></i>`).join('')}</div>`;
-  const m = document.createElement('div'); m.className = 'battle-moment'; m.dataset.kind = beats[0].kind; m.dataset.won = String(!!final.won); m.dataset.time = rep.circumstance || 'day';
+  const bg = combatBackground(rep.naval ? 'naval' : rep.siege ? 'siege' : 'land', era, land?.terrain), shown = tacticsShown(rep), civ = ui.st.civilizations, loss = x => Math.max(.04, Math.min(.85, 1 - (x?.remaining ?? 1) / Math.max(1, x?.deployed || 1)));
+  const sideOf = attacks => { const who = attacks ? 'attacker' : 'defender', id = rep[who + 'Id'], units = troopsOf(rep, rep.openUnits?.[attacks ? 'a' : 'd'], attacks ? 'a' : 'd'), tactic = shown[who]; return { units, tactic, flagHtml: civ[id] ? flagSvg(civ[id], 'sm') : '', general: attacks === !!rep.attackerWins ? rep.winnerGeneral : rep.loserGeneral, color: paint(civ[id]), era: civ[id]?.eraId || era, lost: loss(attacks ? rep.att : rep.def), real: Math.max(0, Math.min(1, 1 - ((attacks ? rep.att : rep.def)?.remaining ?? 1) / Math.max(1, (attacks ? rep.att : rep.def)?.deployed || 1))), name: rep[who + 'Name'] || civ[id]?.displayName || '', men: (attacks ? rep.att : rep.def)?.deployed || 0 }; };
+  const sides = [sideOf(mineAttacks), sideOf(!mineAttacks)], label = (s, cls) => `<div class="bm-side ${cls}" style="--c:${s.color}"><div class="bm-flag">${s.flagHtml}</div><b>${esc(s.name)}${cls === 'mine' && [rep.attackerId, rep.defenderId].includes(pid) ? ' <i>YOU</i>' : ''}</b>${s.general ? `<i class="bm-general">${esc(s.general)}</i>` : ''}<small>${esc(TACTICS[s.tactic]?.name || (rep.siege ? cls === (mineAttacks ? 'mine' : 'theirs') ? 'Storm' : 'On the walls' : 'Battle line'))} · ${regiments(s.units, rep.naval, s.era)}</small>${s.men && !rep.naval ? `<span class="bm-left" style="--left:${Math.round((1 - s.real) * 100)}%"><i></i></span><em data-from="${Math.round(s.men)}" data-to="${Math.round(s.men * (1 - s.real))}"></em>` : ''}</div>`;
+  const m = document.createElement('div'); m.className = 'battle-moment'; m.dataset.kind = beats[0].kind; m.dataset.won = String(!!final.won); m.dataset.time = rep.circumstance || 'day'; m.style.setProperty('--age', `url('${new URL(eraBannerArt(era), document.baseURI).href}')`);
   m.setAttribute('role', 'button'); m.setAttribute('aria-label', 'Battle scene. Tap to skip.');
-  m.innerHTML = `<div class="bm-field" style="background-image:url('${bg}')">${row(mine, 'mine')}${row(theirs, 'theirs')}<b class="bm-fx a" style="background-image:url('${FX}${guns || rep.naval ? 'fx_gun_smoke' : guns ? 'fx_gun_smoke' : 'fx_dust'}.webp')"></b><b class="bm-fx b" style="background-image:url('${FX}${rep.siege ? 'fx_ground_explosion' : guns ? 'fx_muzzle_flash' : 'fx_melee_impact'}.webp')"></b></div><div class="bm-words"><small>${esc(rep.name)}</small><strong></strong><span></span></div><em>Tap to skip</em>`;
-  let at = -1, timer = null, over = false; const words = m.querySelector('.bm-words'), big = words.querySelector('strong'), sub = words.querySelector('span');
-  const finish = () => { if (over) return; over = true; clearTimeout(timer); m.classList.add('out'); setTimeout(() => m.remove(), 160); done?.(); };
+  m.innerHTML = `<div class="bm-field" style="background-image:url('${bg}')"><canvas class="bm-canvas"></canvas>${label(sides[0], 'mine')}${label(sides[1], 'theirs')}${rep.siege ? `<b class="bm-fx b" style="background-image:url('${FX}fx_ground_explosion.webp')"></b>` : ''}</div><div class="bm-words"><small>${esc(rep.name)}</small><strong></strong><span></span></div><em>Tap to skip</em>`;
+  // Both sides count down as men fall, side by side.
+  const counters = [...m.querySelectorAll('.bm-side em')], show = k => counters.forEach(c => { c.textContent = `${Math.round(+c.dataset.from + (+c.dataset.to - +c.dataset.from) * k).toLocaleString('en-US')} left`; }); show(0);
+  const count = () => { const t0 = performance.now(), run = now => { const k = Math.min(1, (now - t0) / 2300); show(k); if (k < 1 && !over) requestAnimationFrame(run); }; requestAnimationFrame(run); };
+  let at = -1, timer = null, over = false, field = null; const words = m.querySelector('.bm-words'), big = words.querySelector('strong'), sub = words.querySelector('span');
+  const finish = () => { if (over) return; over = true; clearTimeout(timer); setTimeout(() => field?.stop(), 170); m.classList.add('out'); setTimeout(() => m.remove(), 160); done?.(); };
   const next = () => {
     at++; const b = beats[at]; if (!b) { finish(); return; }
-    m.dataset.beat = b.kind; big.textContent = b.text; sub.textContent = b.sub || ''; words.classList.remove('hit'); void words.offsetWidth; words.classList.add('hit');
-    m.classList.toggle('meet', true); m.classList.toggle('done', !!b.final);
+    m.dataset.beat = b.kind; big.textContent = b.text; sub.textContent = b.sub || ''; sub.className = b.tone || ''; words.classList.remove('hit'); void words.offsetWidth; words.classList.add('hit');
+    m.classList.toggle('meet', true); m.classList.toggle('done', !!b.final); if (at === 0) count(); field?.meet(); if (b.final) field?.end();
     buzz(prefs, b.kind); if (['wall', 'clash', 'charge'].includes(b.kind)) ui.shakeMap?.();
-    timer = setTimeout(next, b.final ? 1150 : 950);
+    timer = setTimeout(next, b.final ? 1700 : at === 0 ? 1800 : 1000);
   };
-  m.addEventListener('click', finish); ui.root.append(m); ui.playCue('battle', era, rep); requestAnimationFrame(() => { m.classList.add('go'); timer = setTimeout(next, 520); });
+  m.addEventListener('click', finish); ui.root.append(m); field = makeField(m.querySelector('canvas'), { sides, winner: final.won ? 0 : 1, naval: !!rep.naval, tiles: prefs.battleView === 'tiles' }); ui.playCue('battle', era, rep); requestAnimationFrame(() => { m.classList.add('go'); timer = setTimeout(next, 520); });
   return true;
 }
