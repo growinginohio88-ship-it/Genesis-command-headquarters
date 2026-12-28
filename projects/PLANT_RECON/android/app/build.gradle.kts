@@ -50,7 +50,7 @@ android {
         applicationId = "com.genesisentertainment.plantrecon"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4
+        versionCode = 5
         versionName = "0.3.1"
         manifestPlaceholders["admobAppId"] = testAdMobAppId
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")

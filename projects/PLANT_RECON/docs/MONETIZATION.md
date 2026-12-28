@@ -64,7 +64,7 @@ A copy inside the app or repository alone does not complete AdMob verification. 
 
 Ads wait until Google Play has answered whether this account owns Premium. If Play is missing or answers with an error, free use goes ahead with ads; a verified purchase saved on the phone still keeps them off.
 
-The app verifies the Play purchase signature on-device with the Play Console RSA public license key before granting or acknowledging the entitlement. Configure the key at build time with `-PplantReconPlayLicenseKey=...`; never commit private signing keys or passwords. The purchase button stays disabled until the product is available and signature verification is configured.
+The app verifies the Play purchase signature on-device with the Play Console RSA public license key before granting or acknowledging the entitlement. The public key is `plantReconPlayLicenseKey` in `android/gradle.properties`; never commit private signing keys or passwords. The purchase button stays disabled until the product is active in Play Console.
 
 This client-side signature check is not a substitute for a secure server. Before scaling sales, add server-side purchase-token verification and Real-time Developer Notifications.
 
@@ -80,7 +80,7 @@ This client-side signature check is not a substitute for a secure server. Before
 ## Build and release controls
 
 - This monetization work is based on Claude's Plant Recon 0.3.0 source candidate at commit `242c54aaf8635d4f4e3bfc9d810f19662596afe8`.
-- The implementation branch increments the Android version to 0.3.1 (version code 4).
+- The implementation branch increments the Android version to 0.3.1 (version code 5).
 - Claude's signed 0.3.0 baseline in the official Drive records a 103,329,882-byte AAB and a 111,698,147-byte test-phone APK. This is the pre-monetization baseline; the 100 MB raw APK target was already exceeded.
 - The normal PR CI size report omits private `-PplayTestAssets` model/photo assets. It is useful for measuring SDK/code overhead only and is not a full-app size pass.
 - With the full private assets, 0.3.1 is a 98.2 MB download on a typical phone (CI run 52190218620). 100 MB is the project's own ceiling; Google Play's limit for the base module is far higher. Do not modify or re-compress the recognition model/data as part of monetization work.

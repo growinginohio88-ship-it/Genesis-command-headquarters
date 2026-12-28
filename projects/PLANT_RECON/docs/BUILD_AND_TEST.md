@@ -33,7 +33,7 @@ Smoke covers the first-launch Lite/Premium choice, navigation, the Premium Journ
 - Production AdMob App ID: `ca-app-pub-7877504044311288~7843603362`.
 - Production banner unit (ReconBanner): `ca-app-pub-7877504044311288/8586315720`.
 - Production interstitial unit (ReconInterstitial): `ca-app-pub-7877504044311288/9308728275`.
-- Set `-PplantReconPlayLicenseKey=...` to the Play Console RSA public license key. The purchase button stays disabled until the key is configured and the one-time product is available.
+- `plantReconPlayLicenseKey` in `android/gradle.properties` is the Play Console RSA public license key. The purchase button stays disabled until the one-time product is active in Play Console.
 - Create `plant_recon_premium` at US $1.99 and add license testers before testing purchase, acknowledgement, restore, pending purchase and refund/revocation.
 - Verify that Lite banners appear only on eligible pages, never during live camera use, processing or danger warnings. Verify the interstitial is offered only after every second successful online identification when the user leaves the result.
 - Verify that offline identifications never request or display ads and do not queue ads for later. Verify Premium removes both ad formats and unlocks the Journal.
