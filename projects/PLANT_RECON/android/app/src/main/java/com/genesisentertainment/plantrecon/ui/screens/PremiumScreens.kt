@@ -1,6 +1,7 @@
 package com.genesisentertainment.plantrecon.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,7 +45,9 @@ fun PremiumScreen(container: AppContainer, onBack: () -> Unit) {
 @Composable
 fun PremiumJournalGate(container: AppContainer, onSettings: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        TabHeader("Journal", "Your personal plant journal is part of Premium", onSettings)
+        Box(Modifier.padding(horizontal = ScreenPadding)) {
+            TabHeader("Journal", "Your personal plant journal is part of Premium", onSettings)
+        }
         PremiumOfferContent(container, Modifier.weight(1f))
     }
 }

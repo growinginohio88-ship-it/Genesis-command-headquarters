@@ -88,9 +88,8 @@ private fun LoadedBanner(activity: Activity, adSize: AdSize) {
             },
         )
     }
-    AndroidView(
-        factory = { adView },
-        modifier = Modifier.fillMaxWidth().height(adSize.height.dp)
-            .then(if (loaded) Modifier.semantics { contentDescription = "Advertisement" } else Modifier),
-    )
+    // The label sits on a wrapper because an embedded Android view replaces its own.
+    Box(if (loaded) Modifier.semantics { contentDescription = "Advertisement" } else Modifier) {
+        AndroidView(factory = { adView }, modifier = Modifier.fillMaxWidth().height(adSize.height.dp))
+    }
 }

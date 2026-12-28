@@ -7,10 +7,11 @@ APK="$1"; OUT="$2"; PHOTOS="$3"; PKG=com.genesisentertainment.plantrecon
 HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/emulator_lib.sh"
 
-# The app labels a loaded banner "Advertisement". Match the label itself: the upgrade page mentions ads too.
-ad_loaded() { device; dump && python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "Advertisement" >/dev/null; }
+# The app labels a loaded banner "Advertisement", and Google marks its demo ads "Test Ad".
+# Match a whole label: the upgrade page mentions ads too.
+ad_loaded() { device; dump && { python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "Advertisement" || python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "Test Ad"; } >/dev/null; }
 # A demo ad can take a while to arrive on a cold emulator.
-banner() { local i; for i in $(seq "${2:-15}"); do if ad_loaded; then pass "banner on $1"; return; fi; sleep 3; done; fail "no banner on $1"; }
+banner() { local i; for i in $(seq "${2:-15}"); do if ad_loaded; then pass "banner on $1"; return; fi; sleep 3; done; fail "no banner on $1"; python3 -I "$HERE/ui.py" list "$OUT/ui.xml" | cut -c1-600; }
 no_banner() { sleep 5; if ad_loaded; then fail "banner on $1"; else pass "no banner on $1"; fi; }
 front() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"; }
 full_screen_ad() { front | grep -q "ads.mobile.sdk"; }
@@ -26,6 +27,8 @@ identify() {
 }
 
 adb install -r "$APK" >>"$LOG" 2>&1 || { fail "install"; exit 1; }
+# Android explains full-screen mode once, on top of the first full-screen ad.
+adb shell settings put secure immersive_mode_confirmations confirmed
 keyboards_off
 adb logcat -c
 (adb logcat > "$OUT/logcat.txt" 2>/dev/null &)
@@ -67,7 +70,11 @@ for n in 1 2 3 4; do
   if [ $((n % 2)) = 0 ]; then
     if full_screen_ad; then pass "full-screen ad after identification $n"; else fail "no full-screen ad after identification $n: $(front)"; fi
     shot "09_full_screen_ad_$n"
-    for _ in $(seq 8); do full_screen_ad || break; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2; done
+    for _ in $(seq 8); do
+      full_screen_ad || break
+      sleep 2; if has "Got it"; then tap "Got it"; fi
+      adb shell input keyevent KEYCODE_BACK; sleep 2
+    done
   elif full_screen_ad; then fail "full-screen ad after identification $n"; else pass "no full-screen ad after identification $n"; fi
   expect "Choose from gallery" "back at the camera page after scan $n"
 done
