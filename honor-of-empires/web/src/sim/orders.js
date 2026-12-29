@@ -20,7 +20,7 @@ import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecraft.js';
 import { withStillWorld } from './still.js';
-import { unitManpower, menOf, manpowerFactorForCiv, realmYield, nationStability } from './effects.js';
+import { unitManpower, menOf, manpowerFactorForCiv, realmYield, nationStability, folkScale } from './effects.js';
 import { tacticEligibility } from './tactics.js';
 import { tooEarlyFor } from '../data/interwar.js';
 import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, holyOrderLockReason, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
@@ -460,7 +460,7 @@ function validateBody(o, state, civ, dup) {
       const n = nextCityLevel(state, o.territoryId);
       if (!n) return 'Already at the highest level';
       if (!n.techOk) return `Requires ${n.techName}`;
-      if (!n.popOk) return `Requires ${headcount(n.minPop)} population`;
+      if (!n.popOk) return `Requires ${headcount(n.minPop * folkScale(state, state.territories[o.territoryId], o.civId))} population`;
       return true;
     }
     case 'recruit': {

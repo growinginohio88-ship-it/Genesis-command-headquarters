@@ -10,7 +10,7 @@ import { grossGold, programmeLevel, programmeShare, eraNameOf, overtimePrice, wo
 import { CANAL_DECISIONS, CANAL_RULES } from '../data/canals.js';
 import { canalsOnLand, canalState, canalProgress, canalHolder, canalDecisionShown, canalEffects, canalPasses } from '../sim/canals.js';
 import { orderCost } from '../sim/orders.js';
-import { TECH_BY_ID, UNIT_BY_ID, BUILDING_BY_ID, CITY_LEVELS } from '../data/rules.js';
+import { TECH_BY_ID, UNIT_BY_ID, BUILDING_BY_ID, CITY_LEVELS, cityRank } from '../data/rules.js';
 import { terr } from '../sim/world.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -51,7 +51,7 @@ export function spendingPanelHtml(state, civId, ctx = {}) {
   return h;
 }
 
-const workName = (it) => it.kind === 'building' ? BUILDING_BY_ID[it.id]?.name : it.kind === 'unit' ? `${it.count}× ${UNIT_BY_ID[it.id]?.name}` : it.kind === 'road' ? 'Road' : it.kind === 'rail' ? 'Railway' : `Growth to ${CITY_LEVELS.find(c => c.level === it.level)?.name ?? 'the next level'}`;
+const workName = (it) => it.kind === 'building' ? BUILDING_BY_ID[it.id]?.name : it.kind === 'unit' ? `${it.count}× ${UNIT_BY_ID[it.id]?.name}` : it.kind === 'road' ? 'Road' : it.kind === 'rail' ? 'Railway' : `Growth to ${cityRank(it.level, globalThis.window?.__ui?.player?.()?.eraId)}`;
 /** Overtime for the first work in a city's queue. */
 export function overtimeRowHtml(state, civId, tid, ctx = {}, place = '') {
   const it = state.production?.[tid]?.queue?.[0], price = overtimePrice(state, tid);

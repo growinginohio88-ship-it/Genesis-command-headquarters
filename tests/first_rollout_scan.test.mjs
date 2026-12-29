@@ -73,3 +73,8 @@ test('no page is called What Affects What',()=>{
   assert.match(src('ui/systems_map.js'),/National Stability/);
   assert.match(src('ui/game_ui.js'),/Rename city">✎<\/button><button class="phase6-pencil see-city"/);
 });
+
+test('a province of millions is never called a village',async()=>{
+  const {cityRank}=await import('../honor-of-empires/web/src/data/rules.js');
+  assert.equal(cityRank(1,'medieval'),'Village');assert.equal(cityRank(1,'modern'),'Small City');assert.equal(cityRank(5,'modern'),'Metropolis');
+});
