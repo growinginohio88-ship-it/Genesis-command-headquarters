@@ -78,7 +78,8 @@ new project uses Plant Recon naming throughout:
 4. `SafetyAdvisor.forOutcome` produces ordered notices for the primary candidate and every
    alternative. These include dangerous candidates, dangerous lookalikes, missing data, fungi and
    uncertainty.
-5. The UI renders typed outcomes and shows no percentages. Scans can be saved to the
+5. The UI always shows the most likely species and the next two, each with its percentage (owner decision,
+   2026-12-29). Danger notices are shown; general disclaimers are not (`forDisplay` in `Safety.kt`). Scans can be saved to the
    local Journal after the permanent Premium unlock.
 
 In GF-001 no model is bundled. `ModelLoader` therefore returns `NO_MODEL_INSTALLED`, and every

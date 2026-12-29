@@ -7,7 +7,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.genesisentertainment.botanical.evidence.EvidenceImage
 import com.genesisentertainment.botanical.evidence.RgbImage
+import com.genesisentertainment.botanical.recognition.MatchStrength
 import com.genesisentertainment.botanical.recognition.RecognitionOutcome
+import com.genesisentertainment.botanical.recognition.matches
 import com.genesisentertainment.botanical.taxonomy.TaxonId
 import com.genesisentertainment.plantrecon.PlantReconApplication
 import com.genesisentertainment.plantrecon.platform.PhotoStore
@@ -59,17 +61,13 @@ class EverydayPhotoTest {
                 network += cosine(embedder.embed(pixels), reference)
             }
             bitmap.recycle(); copy.delete()
-            val ranked = when (val o = report.outcome) {
-                is RecognitionOutcome.Identified -> listOf(o.primary)
-                is RecognitionOutcome.Inconclusive -> o.possibilities
-                else -> emptyList()
-            }
+            val ranked = report.outcome.matches
             val top = ranked.firstOrNull()?.let { container.data!!.taxon(it.taxonId)!!.scientificName }
             val warned = report.guardHazardSignal
             if (top == null || top == expectedTop) sameName++
             if (warned == (expectedWarning == "1")) sameWarning++ else if (expectedWarning == "1") lostWarnings++
             if (dangerous == "1") { dangers++; if (warned) warnedDangers++ }
-            if (report.outcome is RecognitionOutcome.Identified) { named++; if (top == truth) right++ else wrong++; if (top != expectedTop) namedDifferently++ }
+            if ((report.outcome as? RecognitionOutcome.Identified)?.strength == MatchStrength.CLOSE_MATCH) { named++; if (top == truth) right++ else wrong++; if (top != expectedTop) namedDifferently++ }
             Log.i("EverydayPhoto", "CASE $file truth=$truth top=$top expected=$expectedTop warned=$warned expectedWarning=$expectedWarning outcome=${report.outcome::class.simpleName} alike=$cosine top1=${ranked.firstOrNull()?.rawScore} reference=${case[5]}/${case[6]}")
         }
         embedder.close()

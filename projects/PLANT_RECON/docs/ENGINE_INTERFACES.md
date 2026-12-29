@@ -15,7 +15,7 @@ values, never nulls or empty lists that could pass for an answer.
 | `InferenceRuntime` / `RuntimeFactory` | One forward pass. Android: `LiteRtRuntime` (float32 NHWC) |
 | `AbstentionPolicy` | Deterministic decision from one score vector (below) |
 | `RecognitionOutcome` | `Identified(primary, strength, alternatives)`, `GroupLevel`, `Inconclusive`, `NotAPlant`, `Unsupported`, `InsufficientEvidence`, `ModelUnavailable`, `DeepScanUnavailable` |
-| `MatchStrength` | `CLOSE_MATCH`, `POSSIBLE_MATCH`. `Candidate.rawScore` is internal and must never be shown as a percentage |
+| `MatchStrength` | `CLOSE_MATCH`, `POSSIBLE_MATCH`. `Candidate.chance` is the percentage the app shows for each of the top three (owner decision, 2026-12-29) |
 
 **Decision order** (thresholds come from the manifest and must cite `threshold.evidence`):
 1. Non-plant mass ≥ `nonPlantRejectScore` and ≥ the best plant score → `NotAPlant`.

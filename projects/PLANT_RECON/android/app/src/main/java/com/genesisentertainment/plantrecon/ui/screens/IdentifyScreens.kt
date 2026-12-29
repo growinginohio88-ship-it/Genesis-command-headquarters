@@ -8,6 +8,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -65,16 +66,16 @@ import com.genesisentertainment.botanical.recognition.Candidate
 import com.genesisentertainment.botanical.recognition.DeepFusion
 import com.genesisentertainment.botanical.recognition.HazardPhotoAction
 import com.genesisentertainment.botanical.recognition.HazardPhotoReview
-import com.genesisentertainment.botanical.recognition.MatchStrength
 import com.genesisentertainment.botanical.recognition.ModelInfo
 import com.genesisentertainment.botanical.recognition.RecognitionOutcome
-import com.genesisentertainment.botanical.recognition.RegionNote
 import com.genesisentertainment.botanical.recognition.ScanMode
 import com.genesisentertainment.botanical.recognition.ScanReport
+import com.genesisentertainment.botanical.recognition.matches
 import com.genesisentertainment.botanical.safety.HazardStatus
 import com.genesisentertainment.botanical.safety.NoticeKind
 import com.genesisentertainment.botanical.safety.NoticeLevel
 import com.genesisentertainment.botanical.safety.ReviewStatus
+import com.genesisentertainment.botanical.safety.forDisplay
 import com.genesisentertainment.botanical.storage.JournalEntry
 import com.genesisentertainment.plantrecon.AppContainer
 import com.genesisentertainment.plantrecon.R
@@ -91,7 +92,6 @@ import com.genesisentertainment.plantrecon.ui.PrimaryButton
 import com.genesisentertainment.plantrecon.ui.QuietButton
 import com.genesisentertainment.plantrecon.ui.SafetyNoticeList
 import com.genesisentertainment.plantrecon.ui.ScreenPadding
-import com.genesisentertainment.plantrecon.ui.StatusTag
 import com.genesisentertainment.plantrecon.ui.Tone
 import com.genesisentertainment.plantrecon.ui.Verdict
 import com.genesisentertainment.plantrecon.ui.finish
@@ -113,11 +113,9 @@ private suspend fun addPhoto(container: AppContainer, bitmap: Bitmap, organ: Org
         val previous = container.session.photos.value
         val next = (previous + SessionPhoto(file, image, organ)).takeLast(MAX_PHOTOS)
         val retained = next.mapTo(HashSet()) { it.file }
-        val prior = container.session.lastReport.value
-        val retry = container.session.hazardReview.value.active || prior?.outcome is RecognitionOutcome.Inconclusive || prior?.outcome is RecognitionOutcome.GroupLevel
         container.session.lastReport.value = null
         container.session.photos.value = next
-        container.session.pendingAutoScan.value = if (retry && next.size >= 2) ScanMode.DEEP else ScanMode.QUICK
+        container.session.pendingAutoScan.value = if (next.size >= 2) ScanMode.DEEP else ScanMode.QUICK
         previous.filter { it.file !in retained }.forEach { container.photos.delete(it.file) }
     } catch (e: Exception) {
         savedFile?.let { container.photos.delete(it) }
@@ -218,8 +216,7 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
     LaunchedEffect(completedScanId, report, isPremium) {
         val current = report
         if (current != null && completedScanId > 0L && !container.session.monetizationCountedForCurrentSession) {
-            val successful = current.outcome is RecognitionOutcome.Identified || current.outcome is RecognitionOutcome.GroupLevel
-            if (successful) {
+            if (current.outcome.matches.isNotEmpty()) {
                 container.session.monetizationCountedForCurrentSession = true
                 container.ads.recordSuccessfulIdentification()
             }
@@ -286,7 +283,7 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PhotoStrip(container, photos)
+        PhotoStrip(container, photos, report?.outcome?.matches?.firstOrNull()?.takeIf { !busy }, onOpenProfile)
         message?.let { Notice(it) }
         if (busy) {
             Panel {
@@ -296,38 +293,56 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
                 }
             }
         }
-        if (hazardReview.active) GuardPanel(hazardReview, showNotices = report == null)
+        if (hazardReview.active) GuardPanel(hazardReview)
         report?.let { ResultCard(container, it, onOpenProfile, onHealth, hazardReview.active, isPremium, onPremium) }
         if (report == null && !busy && modelAvailable) {
             PrimaryButton("Identify this plant", { scan(ScanMode.QUICK) }, Modifier.fillMaxWidth())
-        } else if (report?.mode == ScanMode.QUICK && photos.size >= 2 && modelAvailable) {
-            PrimaryButton("Check all ${photos.size} photos together", { scan(ScanMode.DEEP) }, Modifier.fillMaxWidth(), enabled = !busy)
         }
         ButtonPair(
             { QuietButton("Add a view", { message = null; adding = true }, it, icon(R.drawable.ic_photo), !busy && photos.size < MAX_PHOTOS) },
             { PrimaryButton("New scan", ::startOver, it, icon(R.drawable.ic_camera), !busy) },
         )
-        if (modelInfo?.researchOnly == true) {
-            Muted("Photo ID is still being tested and can be wrong. Never eat or handle a plant or mushroom because of its result.")
-        }
     }
 }
 
-/** The newest photo large, earlier views beneath it. */
+/** The newest photo, beside a photo of the best match once there is one, with earlier views beneath. */
 @Composable
-private fun PhotoStrip(container: AppContainer, photos: List<SessionPhoto>) {
+private fun PhotoStrip(container: AppContainer, photos: List<SessionPhoto>, best: Candidate?, onOpenProfile: (String) -> Unit) {
     @Composable
     fun Shot(p: SessionPhoto, size: Int, description: String, modifier: Modifier) {
         val bmp = remember(p.file) { container.photos.load(p.file, size) }
         if (bmp != null) Image(bmp.asImageBitmap(), contentDescription = description, contentScale = ContentScale.Crop, modifier = modifier)
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Shot(photos.last(), 1080, "Your photo", Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.extraLarge).border(1.5.dp, Brand.goldRim, MaterialTheme.shapes.extraLarge))
+        val reference = best?.let { plantPhoto(container, it.taxonId) }
+        if (best == null || reference == null) {
+            Shot(photos.last(), 1080, "Your photo", Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.extraLarge).border(1.5.dp, Brand.goldRim, MaterialTheme.shapes.extraLarge))
+        } else {
+            val name = remember(best.taxonId) { container.data?.taxon(best.taxonId)?.displayName } ?: best.taxonId.value
+            val frame = Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.large).border(1.5.dp, Brand.goldRim, MaterialTheme.shapes.large)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Compared("Your photo", Modifier.weight(1f)) { Shot(photos.last(), 720, "Your photo", frame) }
+                Compared("Best match", Modifier.weight(1f)) {
+                    Image(
+                        reference.asImageBitmap(), contentDescription = "Photo of $name", contentScale = ContentScale.Crop,
+                        modifier = frame.clickable(onClickLabel = "See plant details") { onOpenProfile(best.taxonId.value) },
+                    )
+                }
+            }
+        }
         if (photos.size > 1) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 photos.dropLast(1).forEachIndexed { i, p -> Shot(p, 256, "Earlier photo ${i + 1}", Modifier.size(72.dp).clip(MaterialTheme.shapes.medium)) }
             }
         }
+    }
+}
+
+@Composable
+private fun Compared(label: String, modifier: Modifier, photo: @Composable () -> Unit) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        photo()
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -339,7 +354,7 @@ private fun Notice(text: String) {
 }
 
 @Composable
-private fun GuardPanel(review: HazardPhotoReview, showNotices: Boolean) {
+private fun GuardPanel(review: HazardPhotoReview) {
     Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -351,14 +366,11 @@ private fun GuardPanel(review: HazardPhotoReview, showNotices: Boolean) {
                 )
             }
             Text(when (review.action) {
-                HazardPhotoAction.ASK_SECOND -> "Take one more clear photo of the same plant from a different angle. Stay a safe distance away."
-                HazardPhotoAction.ASK_THIRD -> "Still uncertain. Take one final clear photo of another visible feature, only if you can do so safely."
-                HazardPhotoAction.WARN_STOP -> "We cannot rule out a dangerous plant. No more photos are required. Ask a qualified expert."
-                HazardPhotoAction.NAMED_HAZARD -> "This looks like something known to be dangerous. Don't touch or eat it. No extra photo is needed."
-                HazardPhotoAction.STRONG_HAZARD_MATCH -> "Strong match to a documented hazardous plant. No extra photo is required. Avoid touching or eating it."
+                HazardPhotoAction.ASK_SECOND, HazardPhotoAction.ASK_THIRD -> "This could be a dangerous plant. Another photo from a different angle can help settle it."
+                HazardPhotoAction.WARN_STOP -> "This could still be a dangerous plant, so leave it alone."
+                HazardPhotoAction.NAMED_HAZARD, HazardPhotoAction.STRONG_HAZARD_MATCH -> "Keep children and pets away, and don't eat any part of it."
                 HazardPhotoAction.NORMAL -> ""
             })
-            if (showNotices) SafetyNoticeList(review.notices)
         }
     }
 }
@@ -375,7 +387,10 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
         val title = t?.displayName ?: c.taxonId.value
         PlantRow(
             title, t?.scientificName?.takeIf { it != title }, onClick = { onOpenProfile(c.taxonId.value) }, warning = hazard, photo = plantPhoto(container, c.taxonId),
-            note = if (hazard) { { Text("Known hazard", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error) } } else null,
+            note = {
+                Text("${c.chance} likely", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                if (hazard) Text("Known hazard", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+            },
         )
     }
 
@@ -383,63 +398,39 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
     fun Title(text: String) = Verdict("Result", text, tone = Tone.UNSURE)
 
     val notices = report.guardNotices ?: container.safetyAdvisor?.forOutcome(report.outcome).orEmpty()
+    val shown = notices.forDisplay(dangerPanel = hazardReviewActive)
+    val matches = report.outcome.matches
+    val best = matches.firstOrNull()
     Panel {
-        if (report.model?.researchOnly == true) StatusTag("Test version, not yet reviewed by an expert", warning = true)
-        when (val o = report.outcome) {
-            is RecognitionOutcome.ModelUnavailable -> {
-                Title("Photo ID isn't available")
-                Text("This version can't identify photos. You can still look plants up in the Encyclopedia.")
+        if (best != null) {
+            val t = remember(best.taxonId) { data?.taxon(best.taxonId) }
+            val serious = notices.any { it.level == NoticeLevel.CRITICAL && (it.kind == NoticeKind.DOCUMENTED_HAZARD || it.kind == NoticeKind.GROUP_HAZARD) }
+            Verdict(
+                "Most likely", t?.displayName ?: best.taxonId.value, t?.scientificName?.takeIf { it != t.displayName },
+                if (serious) Tone.DANGER else Tone.MATCH, scientific = true, chance = "${best.chance} likely",
+            )
+            if (shown.isNotEmpty()) SafetyNoticeList(shown)
+            PrimaryButton("See plant details", { onOpenProfile(best.taxonId.value) }, Modifier.fillMaxWidth())
+            val others = matches.drop(1).take(2)
+            if (others.isNotEmpty()) {
+                Text("Next most likely", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                others.forEach { CandidateRow(it) }
             }
-            is RecognitionOutcome.Identified -> {
-                val t = remember(o.primary.taxonId) { data?.taxon(o.primary.taxonId) }
-                val serious = notices.any { it.level == NoticeLevel.CRITICAL && (it.kind == NoticeKind.DOCUMENTED_HAZARD || it.kind == NoticeKind.GROUP_HAZARD) }
-                Verdict(
-                    if (o.strength == MatchStrength.CLOSE_MATCH) "Closest match" else "Possible match",
-                    t?.displayName ?: o.primary.taxonId.value,
-                    t?.scientificName?.takeIf { it != t.displayName },
-                    if (serious) Tone.DANGER else Tone.MATCH, scientific = true,
-                )
-                regionText(o.primary)?.let { Muted(it) }
-                if (notices.isNotEmpty()) SafetyNoticeList(notices)
-                PrimaryButton("See plant details", { onOpenProfile(o.primary.taxonId.value) }, Modifier.fillMaxWidth())
-                if (o.alternatives.isNotEmpty()) {
-                    Text("Could also be", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                    o.alternatives.forEach { CandidateRow(it) }
-                }
+        } else {
+            when (report.outcome) {
+                is RecognitionOutcome.ModelUnavailable -> { Title("Photo ID isn't available"); Text("Look plants up by name in the Encyclopedia.") }
+                RecognitionOutcome.NotAPlant, RecognitionOutcome.Unsupported -> { Title("No plant found"); Text("Fill the frame with one plant and try again.") }
+                else -> { Title("Let's try that again"); Text("Take another photo with the plant in clear view.") }
             }
-            is RecognitionOutcome.GroupLevel -> {
-                val serious = notices.any { it.level == NoticeLevel.CRITICAL && it.kind == NoticeKind.GROUP_HAZARD }
-                Verdict("Some kind of", o.group.displayName, o.group.scientificName.takeIf { it != o.group.displayName }, if (serious) Tone.DANGER else Tone.MATCH, scientific = true)
-                Text("The photo isn't enough to tell which species it is. These are the closest.")
-                if (notices.isNotEmpty()) SafetyNoticeList(notices)
-                o.contributors.forEach { CandidateRow(it) }
-            }
-            is RecognitionOutcome.Inconclusive -> {
-                Title("Not sure yet")
-                if (!hazardReviewActive) Text("Take another clear photo from a different angle, or of a different part. Stay a safe distance away.")
-                if (notices.isNotEmpty()) SafetyNoticeList(notices)
-                if (o.possibilities.isNotEmpty()) {
-                    Text("Possibilities to compare", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                    Muted("These are not an identification.")
-                    o.possibilities.forEach { CandidateRow(it) }
-                }
-            }
-            RecognitionOutcome.NotAPlant -> { Title("No plant found"); Text("This doesn't look like a plant, mushroom or lichen.") }
-            RecognitionOutcome.Unsupported -> { Title("Not covered yet"); Text("This looks like something Plant Recon does not support yet.") }
-            is RecognitionOutcome.InsufficientEvidence -> { Title("Let's try that again"); Text("The photo isn't clear enough to identify.") }
-            is RecognitionOutcome.DeepScanUnavailable -> { Title("One more photo needed"); Text("Add a different, clear photo of the same plant so the views can be compared.") }
+            if (shown.isNotEmpty()) SafetyNoticeList(shown)
         }
-        val shown = report.outcome is RecognitionOutcome.Identified || report.outcome is RecognitionOutcome.GroupLevel || report.outcome is RecognitionOutcome.Inconclusive
-        if (!shown && notices.isNotEmpty()) SafetyNoticeList(notices)
         val advice = report.quality.flatMap { it.issues }.distinct()
         if (advice.isNotEmpty()) {
             Text("For a better photo", style = MaterialTheme.typography.titleMedium)
             advice.forEach { Muted(it.advice) }
         }
-        report.unusedEvidence.forEach { Muted(it) }
 
-        val identifiable = report.outcome is RecognitionOutcome.Identified || report.outcome is RecognitionOutcome.GroupLevel || report.outcome is RecognitionOutcome.Inconclusive
-        if (identifiable) {
+        if (best != null) {
             val scope = rememberCoroutineScope()
             var saved by remember(report) { mutableStateOf(false) }
             var saving by remember(report) { mutableStateOf(false) }
@@ -452,16 +443,11 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
                 scope.launch {
                   try {
                     withContext(Dispatchers.IO) {
-                    val (title, taxon) = when (val o = report.outcome) {
-                        is RecognitionOutcome.Identified -> name(o.primary) to o.primary.taxonId
-                        is RecognitionOutcome.GroupLevel -> o.group.displayName to o.group.id
-                        else -> "Unidentified plant" to null
-                    }
                     val journalPhoto = sourcePhoto?.let { container.photos.load(it, 2048) }?.let { container.photos.saveCopy(it) }
                     try {
                     container.journal.add(
                         JournalEntry(
-                            createdAtEpochMs = System.currentTimeMillis(), title = title, taxonId = taxon,
+                            createdAtEpochMs = System.currentTimeMillis(), title = name(best), taxonId = best.taxonId,
                             outcomeKind = report.outcome::class.simpleName.orEmpty(),
                             photoFile = journalPhoto,
                             modelVersion = report.model?.modelVersion,
@@ -484,14 +470,7 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
                 }
             })
             if (saveError) Text("Could not save this result. Try again.", color = MaterialTheme.colorScheme.error)
-            QuietButton("What's wrong with my plant?", { onHealth((report.outcome as? RecognitionOutcome.Identified)?.primary?.taxonId?.value) }, Modifier.fillMaxWidth(), icon(R.drawable.ic_leaf))
+            QuietButton("What's wrong with my plant?", { onHealth(best.taxonId.value) }, Modifier.fillMaxWidth(), icon(R.drawable.ic_leaf))
         }
     }
 }
-
-private fun regionText(c: Candidate): String? = when (c.regionNote) {
-    RegionNote.NOT_RECORDED_IN_REGION -> "Not recorded in your selected region in this database."
-    RegionNote.RECORDED_IN_REGION -> "Recorded in your selected region."
-    RegionNote.UNKNOWN -> null
-}
-

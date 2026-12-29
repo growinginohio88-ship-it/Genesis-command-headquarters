@@ -141,16 +141,6 @@ class PlantReconUiNavigationTest {
     }
 
     @Test
-    fun browseHelpExplainsCatalogLimits() {
-        openTab("Encyclopedia")
-        compose.onNode(hasText("Encyclopedia") and isHeading()).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Help about About the field guide").performClick()
-        compose.onNodeWithText("About the field guide").assertIsDisplayed()
-        compose.onNodeWithText("Got it").performClick()
-        compose.onNode(hasText("Encyclopedia") and isHeading()).assertIsDisplayed()
-    }
-
-    @Test
     fun exploreTileOpensMatchingPlants() {
         openTab("Encyclopedia")
         compose.onNodeWithText("Poisonous").performScrollTo().performClick()
@@ -187,6 +177,6 @@ class PlantReconUiNavigationTest {
         compose.waitUntil(20_000) { compose.onAllNodes(hasText("Safety")).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
         compose.onNodeWithText("Toxicodendron radicans").assertIsDisplayed()
-        compose.onNodeWithText("Photo ID supported").assertDoesNotExist()
+        compose.onNodeWithText("Photo ID").assertDoesNotExist()
     }
 }

@@ -10,7 +10,7 @@
 - The banner uses the standard anchored adaptive height (about 60 dp on a phone), not Google's newer large one (about 130 dp).
 - The banner's full height is held from the moment a page opens and is kept if the ad is slow, fails or goes offline, so the page never moves. A page opened offline, or after consent was refused, holds no space. Buying Premium removes it at once.
 - One interstitial may appear after every second successful online identification, only after the result is visible and the user chooses New scan.
-- Only Identified and GroupLevel outcomes count. Failed, inconclusive, unsupported and unavailable results do not count.
+- Every scan that names a likely plant counts. Since 0.3.2 that is nearly every plant photo, whatever its percentage. Photos without a plant, failed scans and unavailable results do not count.
 - Ads require validated internet and UMP consent. Going offline removes the banner and loaded interstitial, resets the pair counter and never queues missed ads for later.
 - If the second result carries a danger warning, its interstitial is skipped, not saved for later.
 - If an interstitial is not ready at the natural transition, skip it. Never hold the user on a result screen.

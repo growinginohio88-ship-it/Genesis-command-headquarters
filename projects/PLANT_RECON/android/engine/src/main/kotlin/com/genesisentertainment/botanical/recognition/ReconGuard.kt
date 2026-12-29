@@ -47,13 +47,14 @@ data class GuardResult(
     val outcome: RecognitionOutcome,
     val notices: List<SafetyNotice>,
     val specialistState: SpecialistState,
+    /** The danger check does not back this harmless name, so it is only a possible match with a warning. */
     val withheldSpecies: Boolean,
 )
 
 /**
  * Recon Guard: conservative, offline adjudication beside the current recognizer.
  * Does not change model assets, calibrated fusion weights, or label maps.
- * A specialist can only flag hazards or withhold an identification, never promote one.
+ * A specialist can only flag hazards or lower a name to a possible match, never promote one. The name always stays.
  * An absent or silent specialist is not evidence of safety.
  * Only seriously dangerous species compete with a name. Milder hazards are shown with their own species.
  */
@@ -68,12 +69,10 @@ class ReconGuard(private val taxonomy: TaxonomyRepository, private val safety: S
         specialistState: SpecialistState = SpecialistState.NOT_INSTALLED,
     ): GuardResult {
         require((specialistState == SpecialistState.EVALUATED) == (specialistEvidence != null))
-        val existing = when (baseline) {
-            is RecognitionOutcome.Identified -> listOf(baseline.primary) + baseline.alternatives
-            is RecognitionOutcome.GroupLevel -> baseline.contributors
-            is RecognitionOutcome.Inconclusive -> baseline.possibilities
-            else -> emptyList()
-        }
+        // A runner-up with a negligible share is shown to compare, but only the danger check can raise an alarm for it.
+        val existing = if (baseline is RecognitionOutcome.Identified) {
+            listOf(baseline.primary) + baseline.alternatives.filter { it.rawScore >= baseline.strength.warningShare }
+        } else baseline.matches
         // Never override organism rejection, insufficient images, missing model or unsupported status.
         val eligible = baseline is RecognitionOutcome.Identified ||
             baseline is RecognitionOutcome.GroupLevel || baseline is RecognitionOutcome.Inconclusive
@@ -82,8 +81,8 @@ class ReconGuard(private val taxonomy: TaxonomyRepository, private val safety: S
             // The aggregate warning can coexist with rejection, but cannot name a species.
             val conflictingSignal = (baseline is RecognitionOutcome.NotAPlant || baseline is RecognitionOutcome.Unsupported) &&
                 specialistEvidence?.aggregateHazardAlert == true
-            if (conflictingSignal) notices += SafetyNotice(NoticeLevel.WARNING, NoticeKind.UNCERTAIN_IDENTIFICATION,
-                "The image could not be identified, but the safety check detected a possible hazard. Avoid touching or eating it. Take another photo from a safe distance.")
+            if (conflictingSignal) notices += SafetyNotice(NoticeLevel.WARNING, NoticeKind.POSSIBLE_HAZARD,
+                "No plant was recognized, but this could be a possible hazard. Don't touch or eat it.")
             if (baseline !is RecognitionOutcome.NotAPlant || conflictingSignal) {
                 notices += generalCaution()
             }
@@ -115,15 +114,18 @@ class ReconGuard(private val taxonomy: TaxonomyRepository, private val safety: S
         val aggregateAlert = specialistEvidence?.aggregateHazardAlert == true
         val withheld = named != null && (specialistEvidence?.hold ?: (dangerous[named.taxonId].isNullOrEmpty() &&
             (aggregateAlert || (all + missingCatalog).any { it.taxonId != named.taxonId && dangerous[it.taxonId]?.isEmpty() != true })))
-        val outcome = if (withheld) RecognitionOutcome.Inconclusive(existing) else baseline
+        val outcome = when {
+            !withheld -> baseline
+            baseline is RecognitionOutcome.Identified -> baseline.copy(strength = MatchStrength.POSSIBLE_MATCH)
+            else -> RecognitionOutcome.Inconclusive(existing)
+        }
         // Naming a dangerous plant already says more than the general alarm does.
         val aggregateNotices = if (aggregateAlert && (withheld || named == null || dangerous[named.taxonId].isNullOrEmpty()))
-            listOf(SafetyNotice(NoticeLevel.WARNING, NoticeKind.UNCERTAIN_IDENTIFICATION,
-                "The safety check detected a possible hazard but cannot confirm which plant it is. Avoid touching or eating it.")) else emptyList()
+            listOf(SafetyNotice(NoticeLevel.WARNING, NoticeKind.POSSIBLE_HAZARD,
+                "This plant is a possible hazard. Don't touch or eat it.")) else emptyList()
         val notices = advisor.forOutcome(outcome) + hazards + aggregateNotices +
             generalCaution() + if (withheld) listOf(SafetyNotice(
-                NoticeLevel.WARNING, NoticeKind.UNCERTAIN_IDENTIFICATION,
-                "A possible hazardous alternative needs checking. Avoid touching or eating this plant. Take another photo from a safe distance."
+                NoticeLevel.WARNING, NoticeKind.POSSIBLE_HAZARD, "A dangerous plant is also a possible match. Don't touch or eat it.",
             )) else emptyList()
         return GuardResult(outcome, ordered(notices), specialistState, withheld)
     }

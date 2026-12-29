@@ -62,6 +62,7 @@ import com.genesisentertainment.botanical.encyclopedia.SpeciesProfile
 import com.genesisentertainment.botanical.recognition.ModelInfo
 import com.genesisentertainment.botanical.safety.HazardStatus
 import com.genesisentertainment.botanical.safety.ReviewStatus
+import com.genesisentertainment.botanical.safety.forDisplay
 import com.genesisentertainment.botanical.taxonomy.TaxonId
 import com.genesisentertainment.plantrecon.AppContainer
 import com.genesisentertainment.plantrecon.R
@@ -72,7 +73,6 @@ import com.genesisentertainment.plantrecon.ui.ChipGroup
 import com.genesisentertainment.plantrecon.ui.EmptyState
 import com.genesisentertainment.plantrecon.ui.ExpandablePanel
 import com.genesisentertainment.plantrecon.ui.Hue
-import com.genesisentertainment.plantrecon.ui.InfoHelpButton
 import com.genesisentertainment.plantrecon.ui.Muted
 import com.genesisentertainment.plantrecon.ui.NeedsCard
 import com.genesisentertainment.plantrecon.ui.PlantRow
@@ -81,7 +81,6 @@ import com.genesisentertainment.plantrecon.ui.SafetyNoticeList
 import com.genesisentertainment.plantrecon.ui.ScreenHeading
 import com.genesisentertainment.plantrecon.ui.ScreenPadding
 import com.genesisentertainment.plantrecon.ui.SectionCard
-import com.genesisentertainment.plantrecon.ui.SmallPrint
 import com.genesisentertainment.plantrecon.ui.StatusTag
 import com.genesisentertainment.plantrecon.ui.TabHeader
 import com.genesisentertainment.plantrecon.ui.Tile
@@ -108,8 +107,6 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
     val speciesCount by produceState<Int?>(null, data) {
         value = withContext(Dispatchers.IO) { data?.speciesCount() }
     }
-    val catalogPreview = (container.content as? com.genesisentertainment.plantrecon.data.ContentDbState.Ready)
-        ?.info?.dataVersion?.let { it.contains("catalog-preview") || it.contains("research-preview") } == true
     val parsed: EncyclopediaQuery? = remember(submitted) { submitted.takeIf { it.isNotBlank() }?.let(QueryParser::parse) }
     val result by produceState<EncyclopediaSearchResult?>(initialValue = null, submitted, data) {
         value = null
@@ -126,9 +123,7 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
     }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = ScreenPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            TabHeader("Encyclopedia", speciesCount?.let { "${NumberFormat.getIntegerInstance().format(it)} species, all offline" }, onSettings) {
-                InfoHelpButton("About the field guide", "Coverage varies by region and species. Having a page here does not mean photo ID supports a plant or that it is safe. Each page lists its sources and review status.")
-            }
+            TabHeader("Encyclopedia", speciesCount?.let { "${NumberFormat.getIntegerInstance().format(it)} species, all offline" }, onSettings)
         }
         item {
             SearchField(
@@ -142,12 +137,11 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
             item { QuietButton("What's wrong with my plant?", onHealth, Modifier.fillMaxWidth(), icon(R.drawable.ic_leaf)) }
             item { ExploreTiles { q -> text = q; submitted = q } }
             item { Muted("Search by common or scientific name, or describe it: \"vines that cause a skin rash\" or \"poisonous plants in Ohio\".") }
-            if (catalogPreview) item { Muted("Catalog preview: newly added names are not verified identification or safety profiles.") }
         } else {
             val current = result
             val list = current?.hits
             if (current?.safetyClearance == true) {
-                item { EmptyState(icon(R.drawable.ic_shield), "We can't call a plant safe", "This app cannot confirm that a plant is safe to eat, touch or give to a pet. Search by name or for documented hazards instead.") }
+                item { EmptyState(icon(R.drawable.ic_shield), "Search for hazards", "Plant Recon lists which plants are dangerous, not which are edible. Try a plant's name, or \"poisonous plants in Ohio\".") }
             } else if (list != null && list.isEmpty()) {
                 item { EmptyState(Icons.Filled.Search, "No matches", "Try another name, or fewer words.") }
             } else {
@@ -187,11 +181,6 @@ internal fun plantPhoto(container: AppContainer, id: TaxonId): Bitmap? = produce
 @Composable
 private fun HitRow(h: SearchHit, photo: Bitmap?, modelInfo: ModelInfo?, onClick: () -> Unit) {
     val hazard = h.hazardStatus == HazardStatus.DOCUMENTED_HAZARDS
-    val safetyLabel = when (h.hazardStatus) {
-        HazardStatus.DOCUMENTED_HAZARDS -> "Known hazard"
-        HazardStatus.NO_HAZARD_FOUND_IN_REVIEWED_SOURCES -> "No hazard found in sources"
-        HazardStatus.NOT_ASSESSED, null -> "Safety not assessed"
-    }
     CardSurface { PlantRow(
         title = h.commonName ?: h.scientificName,
         subtitle = h.scientificName.takeIf { h.commonName != null },
@@ -200,25 +189,12 @@ private fun HitRow(h: SearchHit, photo: Bitmap?, modelInfo: ModelInfo?, onClick:
         photo = photo,
         warning = hazard,
         modifier = Modifier.clearAndSetSemantics {
-            contentDescription = "Open profile: ${h.commonName ?: h.scientificName} (${h.scientificName}). $safetyLabel. ${photoStatus(h.recognitionSupported, modelInfo)}"
+            contentDescription = "Open profile: ${h.commonName ?: h.scientificName} (${h.scientificName})." + (if (hazard) " Known hazard." else "") + (if (h.recognitionSupported && modelInfo != null) " Photo ID." else "")
             role = Role.Button
             onClick(label = "Open profile") { onClick(); true }
         },
-        note = {
-            Text(
-                safetyLabel,
-                style = MaterialTheme.typography.labelMedium,
-                color = if (hazard) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
+        note = if (hazard) { { Text("Known hazard", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error) } } else null,
     ) }
-}
-
-private fun photoStatus(supported: Boolean, modelInfo: ModelInfo?) = when {
-    !supported -> "Browse only"
-    modelInfo == null -> "Photo ID unavailable"
-    modelInfo.researchOnly -> "Photo ID in testing"
-    else -> "Photo ID supported"
 }
 
 private fun plain(s: String) = s.replace('_', ' ').replaceFirstChar { it.uppercase() }
@@ -255,7 +231,7 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
     }
     val profile = page?.profile
     val notices = remember(taxonId, profile) {
-        profile?.let { container.safetyAdvisor?.forProfile(it.taxon.id) }.orEmpty()
+        profile?.let { container.safetyAdvisor?.forProfile(it.taxon.id) }.orEmpty().forDisplay()
     }
     Column(Modifier.fillMaxSize()) {
         BackTopBar("", onBack)
@@ -284,10 +260,13 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 p.categories.forEach { StatusTag(plain(it.dbValue)) }
-                StatusTag(photoStatus(p.taxon.coverage.name == "RECOGNITION_SUPPORTED", container.recognizer.modelInfo))
+                if (p.taxon.coverage.name == "RECOGNITION_SUPPORTED" && container.recognizer.modelInfo != null) StatusTag("Photo ID")
             }
             SectionCard("Safety", icon = Icons.Filled.Warning, warning = p.safety?.hazards.orEmpty().isNotEmpty()) {
                 SafetyNoticeList(notices)
+                if (notices.isEmpty()) {
+                    Muted(if (p.safety?.status == HazardStatus.NO_HAZARD_FOUND_IN_REVIEWED_SOURCES) "No hazards listed in the sources checked." else "Not assessed yet.")
+                }
                 p.safety?.hazards?.forEach { h ->
                     TileGrid(listOfNotNull(
                         Tile(Icons.Filled.Warning, "How serious", plain(h.severity.dbValue), Hue.DANGER),
@@ -303,7 +282,7 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
             p.sections["summary"]?.let { SectionCard("Overview", icon = Icons.Filled.Info) { Text(it) } }
             p.sections["identification"]?.let { SectionCard("How to recognize it", icon = Icons.Filled.Search) { Text(it) } }
             val needs = remember(p) { GrowingNeeds.from(p.traits) }
-            if (needs != null || p.categories.none { it.dbValue == "mushroom" }) NeedsCard(needs)
+            if (needs != null) NeedsCard(needs)
             p.sections["care"]?.let { SectionCard("Care", icon = icon(R.drawable.ic_drop)) { Text(it) } }
             p.sections["education"]?.let { SectionCard("Good to know", icon = Icons.Filled.Star) { Text(it) } }
             SectionCard("Where and when", icon = Icons.Filled.Place) {
@@ -316,7 +295,7 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
                 ChipGroup("Habitats", p.habitats.map(::plain), hue = Hue.SOIL)
                 p.seasonality.forEach { (event, seasons) -> ChipGroup(plain(event), seasons.map(::plain), hue = Hue.SUN) }
                 p.traits.filterKeys { !it.startsWith(GrowingNeeds.PREFIX) }.forEach { (t, vs) -> ChipGroup(plain(t), vs.map(::plain)) }
-                if (p.distribution.isEmpty() && p.habitats.isEmpty() && p.sightings == null) Muted("No distribution data yet.")
+                if (p.distribution.isEmpty() && p.habitats.isEmpty() && p.sightings == null) Muted("No records yet.")
             }
             QuietButton("What's wrong with my plant?", onHealth, Modifier.fillMaxWidth(), icon(R.drawable.ic_leaf))
             if (p.diseases.isNotEmpty()) {
@@ -328,7 +307,6 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
                             Muted(d.managementSummary)
                         }
                     }
-                    SmallPrint("For reference. This is not a diagnosis.")
                 }
             }
             ExpandablePanel("Other names", null) {
@@ -336,13 +314,9 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
             }
             ExpandablePanel(
                 "Sources",
-                when (p.review) {
-                    ReviewStatus.DRAFT_UNSOURCED -> "Draft entry, not yet source-verified"
-                    ReviewStatus.SOURCE_CITED_UNREVIEWED -> "Sources cited, not expert reviewed"
-                    ReviewStatus.EXPERT_REVIEWED -> "Expert reviewed"
-                },
+                if (p.review == ReviewStatus.EXPERT_REVIEWED) "Expert reviewed" else "Where this information comes from",
             ) {
-                if (p.sources.isEmpty()) Muted("No sources attached yet (draft entry).")
+                if (p.sources.isEmpty()) Muted("No sources listed yet.")
                 credit?.let { Text(it.source, style = MaterialTheme.typography.bodySmall) }
                 p.sources.forEach { s -> Text("${s.title}. ${s.publisher}. ${s.url.orEmpty()} [${s.license}]", style = MaterialTheme.typography.bodySmall) }
             }

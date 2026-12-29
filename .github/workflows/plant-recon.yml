@@ -228,9 +228,9 @@ jobs:
             --ks="$KEY" --ks-pass=pass:android --ks-key-alias=test --key-pass=pass:android
           mkdir -p app/build/outputs/apk/test
           unzip -p "$RUNNER_TEMP/plant-recon-test.apks" universal.apk \
-            > app/build/outputs/apk/test/Plant-Recon-0.3.1-test-phone.apk
-          test -s app/build/outputs/apk/test/Plant-Recon-0.3.1-test-phone.apk
-          sha256sum app/build/outputs/apk/test/Plant-Recon-0.3.1-test-phone.apk
+            > app/build/outputs/apk/test/Plant-Recon-0.3.2-test-phone.apk
+          test -s app/build/outputs/apk/test/Plant-Recon-0.3.2-test-phone.apk
+          sha256sum app/build/outputs/apk/test/Plant-Recon-0.3.2-test-phone.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -240,7 +240,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: plant-recon-photo-id-test-phone-apk
-          path: projects/PLANT_RECON/android/app/build/outputs/apk/test/Plant-Recon-0.3.1-test-phone.apk
+          path: projects/PLANT_RECON/android/app/build/outputs/apk/test/Plant-Recon-0.3.2-test-phone.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -281,7 +281,7 @@ jobs:
           disk-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
-          script: bash projects/PLANT_RECON/tools/smoke_test.sh apk/Plant-Recon-0.3.1-test-phone.apk smoke prior-test-assets/photos
+          script: bash projects/PLANT_RECON/tools/smoke_test.sh apk/Plant-Recon-0.3.2-test-phone.apk smoke prior-test-assets/photos
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -326,7 +326,7 @@ jobs:
           disk-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
-          script: bash projects/PLANT_RECON/tools/ads_test.sh apk/Plant-Recon-0.3.1-test-phone.apk ads prior-test-assets/photos
+          script: bash projects/PLANT_RECON/tools/ads_test.sh apk/Plant-Recon-0.3.2-test-phone.apk ads prior-test-assets/photos
       - uses: actions/upload-artifact@v4
         if: always()
         with:

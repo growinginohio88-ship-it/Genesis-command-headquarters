@@ -63,7 +63,7 @@ shot 06b_state_query
 say "== T05 missing safety data"
 search "sugar%smaple"
 expect "Exact name: sugar maple" "new query replaces previous query"
-tap "Open profile: Sugar maple" && { expect_below "does not mean it is safe" "missing safety data is not presented as safe"; shot 07_profile_not_assessed; }
+tap "Open profile: Sugar maple" && { expect_below "Not assessed yet" "missing safety data is not presented as safe"; shot 07_profile_not_assessed; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
 
 say "== Rotation"
@@ -95,12 +95,14 @@ if [ -n "$PHOTOS" ]; then
     adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null; sleep 3
     tap "Choose from gallery"; sleep 4
     tap "Photo taken" || { python3 -I "$HERE/ui.py" list "$OUT/ui.xml"; adb shell input keyevent KEYCODE_BACK; sleep 2; continue; }
-    for _ in $(seq 20); do sleep 2; if has "Unlock Journal" || has "Closest match" || has "Possible hazard" || has "Result"; then break; fi; done
+    for _ in $(seq 20); do sleep 2; if has "Unlock Journal" || has "Most likely" || has "Possible hazard" || has "Result"; then break; fi; done
     shot "photo_${file%.*}"
     if [ "$danger" = 1 ]; then
       if has "Possible hazard" || has "Dangerous plant"; then pass "warns about $name"; else fail "no warning for $name"; fi
     elif has "Possible hazard" || has "Dangerous plant"; then fail "false alarm for $name"; else pass "no false alarm for $name"; fi
+    expect_below "% likely" "shows the chance for $name"
     expect_below "$name" "names $name"
+    expect_below "Next most likely" "offers the next choices for $name"; shot "photo_${file%.*}_more"
     python3 -I "$HERE/ui.py" list "$OUT/ui.xml" | tee -a "$LOG"
     adb shell input keyevent KEYCODE_BACK; sleep 2
     if has "Test Ad" || has "Advertisement" || has "AdChoices"; then fail "an advertisement appeared after an offline identification"; else pass "offline identification did not queue an ad"; fi

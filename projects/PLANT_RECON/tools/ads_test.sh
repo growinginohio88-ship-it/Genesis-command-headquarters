@@ -22,7 +22,7 @@ identify() {
   adb push "$PHOTOS/$1" "/sdcard/Pictures/$1" >/dev/null
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null; sleep 3
   tap "Choose from gallery"; sleep 4; tap "Photo taken"
-  local i; for i in $(seq 20); do sleep 2; if has "Closest match" || has "Dangerous plant" || has "Possible hazard"; then return; fi; done
+  local i; for i in $(seq 20); do sleep 2; if has "Most likely" || has "Dangerous plant" || has "Possible hazard"; then return; fi; done
   fail "no result for $1"
 }
 

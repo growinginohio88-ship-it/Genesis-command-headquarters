@@ -117,8 +117,8 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onCredits: () ->
             Panel {
                 PlantRow("Licenses & Credits", "Photographers, plant data and software", onCredits, scientific = false, leading = Icons.Filled.Info)
             }
-            SectionCard("Coverage and safety", icon = Icons.Filled.Warning) {
-                Muted("Coverage varies by group. Results are possible matches to compare, never a confirmed identification or proof that a plant is safe.")
+            SectionCard("Safety", icon = Icons.Filled.Warning) {
+                Muted("Never eat a wild plant or mushroom because of a photo match.")
             }
             ExpandablePanel("About this build", "Version ${BuildConfig.VERSION_NAME} by Genesis Entertainment") {
                 Muted("Build ${BuildConfig.VERSION_CODE}")
