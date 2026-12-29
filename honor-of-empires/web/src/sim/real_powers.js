@@ -116,7 +116,7 @@ function orderOfBattle(s, id, year, row, cities) {
 /** Upkeep already owed for town garrisons and buildings, before any field army is raised. */
 const guardPay = (s, lands, base) => {
   const field = Object.values(s.armies).filter(a => a.owner === lands[0]?.owner).reduce((n, a) => n + Object.entries(a.units).reduce((k, [u, c]) => k + c * (UNIT_BY_ID[u]?.upkeep?.gold || 0), 0), 0) * (1 + (base.upkeepPct || 0) / 100);
-  return Math.max(0, base.upkeepGold - field);
+  return Math.max(0, base.upkeepGold - (base.servicesGold || 0) - field);
 };
 const warshipFor = (s, id, era) => { const known = new Set(s.research[id].known); return Object.entries(UNIT_BY_ID).filter(([, u]) => u.naval && !u.dedicatedTransport && !u.elite && !u.uniqueTo && !u.siege && !/fire/.test(u.id) && (!u.requires || known.has(u.requires))).sort((a, b) => b[1].attack + b[1].defense - a[1].attack - a[1].defense)[0]?.[0] || null; };
 const total = box => Object.values(box).reduce((a, b) => a + b, 0);

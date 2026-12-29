@@ -7,6 +7,7 @@ import { corruptionEffects } from './corruption.js';
  * and Orthodoxy vs. Tolerance tradeoffs (easy stability & zealot power vs. slower research & diplomatic friction).
  */
 import { FAITH_BY_ID } from '../data/faiths.js';
+import { tooEarlyFor } from '../data/interwar.js';
 import { UNIT_BY_ID, ERA_BY_ID } from '../data/rules.js';
 import { actionCooldownReason, markActionUsed } from './action_limits.js';
 import { shiftFaith, shareOf, faithUnityShares, faithShares } from './faith_shares.js';
@@ -164,12 +165,26 @@ export function runReligiousAction(state, civId, action, payload = {}, newsFn = 
   if (res?.ok) markActionUsed(state, civId, action);
   return res;
 }
+/**
+ * Religious soldiers never vanish altogether (CEO, 28 Dec 2026). From the Industrial Era on it takes a theocracy, or an
+ * enforced faith that burns, and they march with the rifles of their own time instead of a knight's sword.
+ */
+export const lateFaith = civ => (ERA_BY_ID[civ?.eraId]?.index ?? 0) >= ERA_BY_ID.industrial.index;
+export const FAITH_ARMS_RULE = 'In this age only a theocracy, or Enforced Orthodoxy with 80% Fervor, still takes up arms for its faith.';
+export function takesUpArms(state, civ) { const r = state.religion?.[civ?.id]; return !lateFaith(civ) || civ.government === 'theocracy' || (r?.stance === 'orthodoxy' && r.fervor >= 80); }
+/** Who answers the call, how many, and for how much gold. */
+export function faithfulInArms(state, civ) {
+  if (!lateFaith(civ)) { const o = holyOrderUnitFor(civ.faith); return { id: o.id, name: o.name, count: 3, gold: 60 }; }
+  const known = state.research?.[civ.id]?.known || [], id = known.includes('combined_arms') && !tooEarlyFor(state, 'mech_infantry') ? 'mech_infantry' : 'rifle_division';
+  return { id, name: 'Volunteers of the Faith', count: 2, gold: Math.round((UNIT_BY_ID[id].cost.gold || 0) * 1.5) };
+}
 function religiousAction(state, civId, action, payload = {}, newsFn = null, opts = {}) {
   const civ = state.civilizations?.[civId];
   const res = state.resources?.[civId];
   if (!civ?.alive) return { ok: false, reason: 'Your civilization is no longer active.' };
   if (!civ.faith || !res) return { ok: false, reason: 'Establish a State Faith first.' };
   const r = ensureReligionState(state, civId);
+  if ((action === 'raise_holy_order' || action === 'call_holy_war') && !takesUpArms(state, civ)) return { ok: false, reason: FAITH_ARMS_RULE };
 
   if (action === 'set_rel_stance') {
     const st = RELIGIOUS_STANCES[payload.stance];
@@ -215,19 +230,19 @@ function religiousAction(state, civId, action, payload = {}, newsFn = null, opts
   if (action === 'raise_holy_order') {
     if (r.stance === 'tolerance') return { ok: false, reason: 'Religious Tolerance disables Holy Orders.' };
     if (r.fervor < 55 && civ.government !== 'theocracy') return { ok: false, reason: 'Requires 55%+ Fervor (or Theocracy).' };
-    if ((res.influence || 0) < 15 || (res.gold || 0) < 60) return { ok: false, reason: 'Need 15 Influence and 60 Gold.' };
+    const ord = faithfulInArms(state, civ);
+    if ((res.influence || 0) < 15 || (res.gold || 0) < ord.gold) return { ok: false, reason: `Need 15 Influence and ${ord.gold} Gold.` };
     const capCity = state.cities?.[civ.capitalId];
     if (!civ.capitalId || state.territories?.[civ.capitalId]?.owner !== civId || !capCity || capCity.ruins) return { ok: false, reason: 'Capital city unavailable.' };
-    const ord = holyOrderUnitFor(civ.faith);
     const unit = UNIT_BY_ID[ord.id];
     if (!unit) return { ok: false, reason: 'This faith has no registered Holy Order unit in the current unit roster.' };
     const unitEra = ERA_BY_ID[unit.era]?.index ?? 0;
     const civEra = ERA_BY_ID[civ.eraId]?.index ?? 0;
     if (unitEra > civEra) return { ok: false, reason: 'Your civilization has not reached the era required for this Holy Order.' };
-    res.influence -= 15; res.gold -= 60;
+    res.influence -= 15; res.gold -= ord.gold;
     capCity.garrison ??= {};
-    capCity.garrison[ord.id] = (capCity.garrison[ord.id] || 0) + 3;
-    return { ok: true, summary: `Mustered 3× ${ord.name} in ${capCity.name}!` };
+    capCity.garrison[ord.id] = (capCity.garrison[ord.id] || 0) + ord.count;
+    return { ok: true, summary: `Mustered ${ord.count}× ${ord.name} in ${capCity.name}!` };
   }
 
   if (action === 'call_holy_war') {

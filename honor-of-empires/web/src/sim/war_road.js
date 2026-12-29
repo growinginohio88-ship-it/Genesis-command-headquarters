@@ -98,7 +98,7 @@ function raise(s, civ, units, say) {
  * [from, full by, land units, wings, foes to face, only with this flag, price]
  */
 const ARSENALS = {
-  'German Reich': [1934.5, 1939.6, 140, 26, 'Republic of Poland|French Third Republic|Soviet Union', 'reich', .7], 'Empire of Japan': [1935, 1941.5, 70, 14, 'Republic of China|Chinese Communists'],
+  'German Reich': [1934.5, 1939.6, 140, 26, 'Republic of Poland|French Third Republic|Soviet Union', 'reich', .5], 'Empire of Japan': [1935, 1941.5, 70, 14, 'Republic of China|Chinese Communists'],
   'Kingdom of Italy': [1935, 1940, 40, 8, 'Ethiopian Empire|Hellenic Republic|French Third Republic'], 'Soviet Union': [1937, 1942.5, 150, 24, 'Republic of Poland|German Reich'],
   'French Third Republic': [1938, 1941, 60, 8, 'German Reich'], 'British Empire': [1938.5, 1942.5, 60, 26, 'German Reich'],
   'United States': [1941, 1944, 110, 40, 'Empire of Japan'], 'Republic of China': [1937.5, 1942, 60, 2, 'Empire of Japan'],

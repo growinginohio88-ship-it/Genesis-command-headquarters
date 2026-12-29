@@ -45,7 +45,7 @@ export function goldFlow(st, pid) {
   // the parts are measured before the realm's losses, so the first line carries what remains of the total
   const parts = [['Trade routes', g(y.trade)], ['Colonies', g(y.colonial)], ['Space', g(y.space)], ['Tithe', g(y.tithe)]].filter(([, v]) => v > 0.05);
   const land = g(y.gold) - parts.reduce((n, [, v]) => n + v, 0);
-  const extras = [['Spending programs', g(y.programmeGold)], ['Technology development', g(y.developmentGold)], ['Mines and wells', g(y.worksGold)]].filter(([, v]) => v > 0.05);
+  const extras = [['Public services', g(y.servicesGold)], ['Spending programs', g(y.programmeGold)], ['Technology development', g(y.developmentGold)], ['Mines and wells', g(y.worksGold)]].filter(([, v]) => v > 0.05);
   return { in: [['Taxes and towns', land], ...parts], out: [['Forces and buildings', g(y.upkeepGold) - extras.reduce((n, [, v]) => n + v, 0)], ...extras], total: g(y.gold) - g(y.upkeepGold), lost: g(y.corruptionLoss), y, pace };
 }
 

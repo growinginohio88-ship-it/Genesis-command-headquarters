@@ -496,9 +496,17 @@ function computeRealmYield(state, civId) {
   // Spending programmes are paid like upkeep, as a share of income (sim/spending.js).
   if ((ERA_INDEX[_civ?.eraId] ?? 0) >= 5) for (const c of ownedCities(state, civId)) if (!c.ruins) for (const b of c.buildings) tot.upkeepGold += BUILDING_BY_ID[b]?.upkeep?.gold || 0; // plants that cost money to run
   const _dev = developmentShare(TECH_BY_ID[state.research?.[civId]?.current]); if (_dev) { tot.developmentGold = Math.max(0, tot.gold) * _dev; tot.upkeepGold += tot.developmentGold; }
+  { const svc = publicServices(_civ?.eraId, tot.gold) * (state.warRoad?.flags?.[`reich:${civId}`] != null && Number(state.calendar?.year) < 1946 ? 0.2 : nationAtWar(state, civId) ? 0.5 : 1); /* in wartime the schools and offices wait; the Reich chose guns before butter */ if (svc > 0) { tot.servicesGold = svc; tot.upkeepGold += svc; } }
   if (_civ?.programmes) { tot.programmeGold = Math.max(0, tot.gold) * programmeShare(_civ); tot.upkeepGold += tot.programmeGold; }
   return tot;
 }
+/**
+ * From the Industrial Era on a state pays for schools, pensions, police and offices, and a rich state pays the larger part:
+ * a small one a few percent of its income, a great power up to two fifths. Before, great powers had so much gold left over
+ * that nothing had a price for them (28 Dec 2026). The middle is the yearly income at which a quarter goes this way.
+ */
+const SERVICES = { most: 0.5, middle: { industrial: 500, modern: 700, future: 2500 } };
+export function publicServices(eraId, gold) { const m = SERVICES.middle[eraId]; return m && gold > 0 ? gold * SERVICES.most * gold / (gold + m) : 0; }
 function addUpkeep(tot, units, mult) {
   for (const [u, n] of Object.entries(units || {})) {
     const def = UNIT_BY_ID[u]; if (!def) continue;
@@ -865,7 +873,7 @@ export const HOLY_ORDER_UNIT_IDS = Object.freeze(['templar_knights','ghazi_rider
 export function holyOrderLockReason(state,civId,id) {
   if(!HOLY_ORDER_UNIT_IDS.includes(id)||uniqueUnitFor(state,civId,id))return null;
   const civ=state.civilizations?.[civId];const own=holyOrderUnitFor(civ?.faith);
-  if((ERA_INDEX_OF[civ?.eraId]??0)>=ERA_INDEX_OF.modern)return 'The holy orders laid down their swords long ago';
+  if((ERA_INDEX_OF[civ?.eraId]??0)>=ERA_INDEX_OF.industrial)return 'The holy orders laid down their swords long ago';
   return own?.id===id?null:`${UNIT_BY_ID[id]?.name||id} serves another faith; your holy order is the ${own?.name||'temple guard'}`;
 }
 // Elite and specialist regiments stay recruitable through their own era, then age out once the realm has moved on

@@ -52,10 +52,12 @@ A short record, so that nobody has to guess later. Newest first.
 | 2026-12-22 | Any large nation can grow into a superpower; small ones need alliances. |
 | 2026-12-27 | The Modern Era opens in 1930, on the road to the Second World War. 2026 stays as a tick box in the same place, with everything it had. See `INTERWAR_1930.md`. |
 | 2026-12-28 | No box with council and end-turn buttons over the map. The bell at the top left carries what needs the player; the play button ends the turn. |
+| 2026-12-28 | Later content comes as both free and premium packs. Free players see a banner on the title page and under the pages. |
+| 2026-12-28 | Religious soldiers may exist in every age under certain circumstances: from 1800 on in a theocracy or a nation of burning faith, with modern weapons. |
+| 2026-12-28 | Held sideways, the bar shows gold, food, wood and stone at once, and every store carries its name. |
 
 ## Still open
 
-- **Later story campaigns and art packs.** Included in Premium for good, or sold on their own? The game promises neither until this is decided.
 - **The 80 extra nations.** Their art is on hold, but they can be played. Keep them playable, or hide them until they are painted?
 - **The Future age.** How far should space and galactic war go in a game about history?
 - **Feature freeze.** After which build do only fixes go in?

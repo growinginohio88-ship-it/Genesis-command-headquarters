@@ -22,8 +22,15 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import com.google.android.gms.ads.AdError;
+import com.google.android.gms.ads.AdListener;
 import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.AdSize;
+import com.google.android.gms.ads.AdView;
 import com.google.android.gms.ads.FullScreenContentCallback;
 import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.MobileAds;
@@ -43,12 +50,12 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Premium (one purchase, kept for good) and the optional reward ad.
+ * Premium (one purchase, kept for good), the optional reward ad, and the banner under the pages of a free player.
  *
  * - Premium is what Google Play signed. The signed receipt is kept on the phone and checked again at every start, so a
  *   buyer can play offline and nobody becomes one by editing a setting. When Play answers that there is no purchase
  *   (a refund), Premium ends.
- * - The ads library is left alone until a free player asks for an ad. Buyers never touch it.
+ * - The ads library is started for free players only. Buyers never touch it.
  * - The test build on your own phone cannot buy anything: it shows a pretend purchase and Google's demo ads.
  */
 @CapacitorPlugin(name = "HoeStore")
@@ -62,7 +69,8 @@ public class HoeStorePlugin extends Plugin {
     private BillingClient billing;
     private ProductDetails product;
     private PluginCall buying, showing;
-    private boolean owned, connecting, adsStarted;
+    private boolean owned, connecting, adsStarted, bannerWanted;
+    private AdView banner;
     private String price;
 
     private static boolean test() { return BuildConfig.DEBUG; }
@@ -85,11 +93,19 @@ public class HoeStorePlugin extends Plugin {
     @Override
     protected void handleOnResume() {
         super.handleOnResume();
+        if (banner != null && bannerWanted) banner.resume();
         if (billing != null && billing.isReady()) { askOwned(null); if (product == null) askProduct(); } else if (billing != null) connect(null);
     }
 
     @Override
+    protected void handleOnPause() {
+        if (banner != null) banner.pause();
+        super.handleOnPause();
+    }
+
+    @Override
     protected void handleOnDestroy() {
+        dropBanner();
         if (billing != null) billing.endConnection();
         super.handleOnDestroy();
     }
@@ -104,12 +120,13 @@ public class HoeStorePlugin extends Plugin {
         s.put("price", test() ? "$2.99" : price == null ? "" : price);
         s.put("ready", test() || product != null);
         s.put("ads", !BuildConfig.REWARDED_AD_UNIT_ID.isEmpty());
+        s.put("banners", !BuildConfig.BANNER_AD_UNIT_ID.isEmpty());
         boolean choices = false;
-        if (active() && !BuildConfig.REWARDED_AD_UNIT_ID.isEmpty()) choices = consent().getPrivacyOptionsRequirementStatus() == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED;
+        if (active() && !(BuildConfig.REWARDED_AD_UNIT_ID.isEmpty() && BuildConfig.BANNER_AD_UNIT_ID.isEmpty())) choices = consent().getPrivacyOptionsRequirementStatus() == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED;
         s.put("adChoices", choices);
         return s;
     }
-    private void changed() { notifyListeners("change", state(), true); }
+    private void changed() { if (owned) main.post(this::dropBanner); notifyListeners("change", state(), true); }
     private void answer(PluginCall call, String result) {
         if (call == null) return;
         JSObject r = state(); r.put("result", result); call.resolve(r);
@@ -245,18 +262,25 @@ public class HoeStorePlugin extends Plugin {
         if (showing != null) { answer(call, "busy"); return; }
         showing = call;
         Activity activity = getActivity();
-        activity.runOnUiThread(() -> consent().requestConsentInfoUpdate(activity, new ConsentRequestParameters.Builder().build(),
-            () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity, e -> afterConsent(activity)),
-            e -> afterConsent(activity)));
+        final PluginCall mine = call;
+        withAds(activity, () -> {
+            if (showing != mine) return;
+            main.postDelayed(() -> { if (showing == mine && !mine.getData().has("shown")) finishAd("offline"); }, AD_WAIT_MS);
+            loadAd(activity);
+        }, () -> { if (showing == mine) finishAd("refused"); });
     }
-    private void afterConsent(Activity activity) {
-        changed();
-        if (!consent().canRequestAds()) { finishAd("refused"); return; }
-        final PluginCall call = showing;
-        main.postDelayed(() -> { if (call != null && showing == call && !call.getData().has("shown")) finishAd("offline"); }, AD_WAIT_MS);
-        if (adsStarted) { loadAd(activity); return; }
-        MobileAds.setRequestConfiguration(new RequestConfiguration.Builder().setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_PG).build());
-        MobileAds.initialize(getContext(), done -> main.post(() -> { adsStarted = true; loadAd(activity); }));
+    /** Asks for consent where the law wants it, starts the ads library once, then goes on. */
+    private void withAds(Activity activity, Runnable go, Runnable refused) {
+        Runnable next = () -> {
+            changed();
+            if (!consent().canRequestAds()) { refused.run(); return; }
+            if (adsStarted) { go.run(); return; }
+            MobileAds.setRequestConfiguration(new RequestConfiguration.Builder().setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_PG).build());
+            MobileAds.initialize(getContext(), done -> main.post(() -> { adsStarted = true; go.run(); }));
+        };
+        activity.runOnUiThread(() -> consent().requestConsentInfoUpdate(activity, new ConsentRequestParameters.Builder().build(),
+            () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity, e -> next.run()),
+            e -> next.run()));
     }
     private void loadAd(Activity activity) {
         final PluginCall call = showing;
@@ -276,6 +300,45 @@ public class HoeStorePlugin extends Plugin {
         });
     }
     private void finishAd(String result) { PluginCall call = showing; showing = null; answer(call, result); }
+
+    /* ---------- the banner: 320 by 50 at the very bottom, in room the game keeps free for it ---------- */
+
+    @PluginMethod
+    public void banner(PluginCall call) {
+        final boolean show = Boolean.TRUE.equals(call.getBoolean("show", false)) && active() && !owned && !BuildConfig.BANNER_AD_UNIT_ID.isEmpty();
+        Activity activity = getActivity();
+        activity.runOnUiThread(() -> {
+            bannerWanted = show;
+            if (!show) { if (banner != null) { banner.pause(); banner.setVisibility(View.GONE); } }
+            else if (banner != null) { banner.setVisibility(View.VISIBLE); banner.resume(); }
+            else withAds(activity, () -> makeBanner(activity), () -> room(0));
+            answer(call, show ? "shown" : "hidden");
+        });
+    }
+    private void makeBanner(Activity activity) {
+        if (banner != null || owned || activity.isFinishing()) return;
+        final AdView view = new AdView(activity);
+        banner = view;
+        view.setAdSize(AdSize.BANNER);
+        view.setAdUnitId(BuildConfig.BANNER_AD_UNIT_ID);
+        view.setVisibility(bannerWanted ? View.VISIBLE : View.GONE);
+        final boolean[] loaded = { false };
+        view.setAdListener(new AdListener() {
+            @Override public void onAdLoaded() { loaded[0] = true; if (banner == view) room(AdSize.BANNER.getHeight()); }
+            @Override public void onAdFailedToLoad(LoadAdError e) { if (banner == view && !loaded[0]) dropBanner(); } // tried again when the next page opens
+        });
+        ((ViewGroup) activity.findViewById(android.R.id.content)).addView(view, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        view.loadAd(new AdRequest.Builder().build());
+    }
+    private void dropBanner() {
+        AdView view = banner; banner = null;
+        if (view == null) return;
+        if (view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
+        view.destroy(); room(0);
+    }
+    /** Tells the game how much room to keep free. */
+    private void room(int height) { JSObject o = new JSObject(); o.put("height", height); notifyListeners("banner", o, true); }
 
     @PluginMethod
     public void adChoices(PluginCall call) {

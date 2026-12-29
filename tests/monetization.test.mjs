@@ -34,3 +34,11 @@ test('the phone build: demo ads and a pretend purchase only in the test build, r
   assert.match(java, /private static final String PRODUCT = "honor_premium"/); assert.match(java, /if \(test\(\)\) \{ owned = saved/); assert.match(java, /if \(test\(\)\) setTestOwned\(false\)/); assert.match(java, /SHA1withRSA/);
   assert.doesNotMatch(props, /storePassword|PRIVATE KEY/); assert.match(flow, /HoeStorePlugin\.java/); assert.match(flow, /STORE-NOT-SET-UP/); assert.match(flow, /ads\.APPLICATION_ID/);
 });
+test('a banner is shown to free players on the title page and the pages, and nowhere else', async () => {
+  const { bannerAllowed } = await import('../honor-of-empires/web/src/ui/ad_banner.js'), free = { active: true, owned: false, banners: true };
+  assert.ok(bannerAllowed({ ...free, title: true })); assert.ok(bannerAllowed({ ...free, page: true })); assert.ok(!bannerAllowed(free));
+  for (const no of [{ owned: true }, { active: false }, { banners: false }, { tutorial: true }, { covered: true }]) assert.ok(!bannerAllowed({ ...free, page: true, title: true, ...no }), JSON.stringify(no));
+  const gradle = read(N + 'store.gradle'), java = read(N + 'HoeStorePlugin.java'), props = read(N + 'store.properties');
+  assert.match(gradle.match(/debug \{[\s\S]*?release \{/)[0], /demoBanner/); assert.doesNotMatch(gradle.match(/debug \{[\s\S]*?release \{/)[0], /live\(/); assert.match(java, /!owned && !BuildConfig\.BANNER_AD_UNIT_ID/);
+  assert.match(props, /^admobAppId=ca-app-pub-\d+~\d+$/m); for (const k of ['rewardedAdUnitId', 'bannerAdUnitId']) assert.match(props, new RegExp('^' + k + '=ca-app-pub-\\d+/\\d+$', 'm'));
+});

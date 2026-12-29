@@ -166,4 +166,4 @@ html body #panel-new #setup-next.locked{color:#2a1503!important;text-shadow:none
 @media(max-width:560px){#panel-premium .pr-list{grid-template-columns:1fr;gap:9px}}
 @media(orientation:landscape) and (max-height:480px){#panel-premium .pr-art{height:92px}#panel-premium .pr-in{padding:8px 16px 8px}#panel-premium h2{margin:3px 0 6px;font-size:1.1rem}#panel-premium .pr-list{margin-bottom:8px}#panel-premium .pr-list span{font-size:.84rem}#panel-premium .pr-fine{margin-top:4px}#panel-premium .pr-note{margin:0}#stage .premium-ribbon{min-height:32px;margin-top:5px;padding:3px 12px}}
 #store-settings .setrow .btn{flex:0 0 auto;width:auto;min-width:0;padding:10px 16px;font-size:.82rem;white-space:nowrap}
-@media(orientation:landscape) and (max-height:620px){#stage .premium-ribbon{position:fixed;z-index:4;left:0;bottom:max(6px,env(safe-area-inset-bottom));width:50vw;margin:0}}
+@media(orientation:landscape) and (max-height:620px){#stage .premium-ribbon{position:fixed;z-index:4;left:0;bottom:calc(var(--ad-h,0px) + max(6px,env(safe-area-inset-bottom)));width:50vw;margin:0}}

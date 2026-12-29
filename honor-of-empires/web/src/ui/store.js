@@ -6,7 +6,7 @@
  */
 export const FREE_STARTS = Object.freeze(['ancient', 'medieval']);
 const native = () => globalThis.Capacitor?.Plugins?.HoeStore || null;
-export const store = { active: false, test: false, owned: false, price: '', ready: false, ads: false, adChoices: false };
+export const store = { active: false, test: false, owned: false, price: '', ready: false, ads: false, banners: false, adChoices: false };
 const watchers = new Set();
 export const onStore = fn => { watchers.add(fn); fn(store); return () => watchers.delete(fn); };
 function learn(s) { if (!s) return; for (const k of Object.keys(store)) if (k in s) store[k] = s[k]; for (const fn of watchers) fn(store); }
@@ -40,7 +40,7 @@ export function premiumHtml() {
   if (s.owned) return `<div class="pr-art" aria-hidden="true">${art}</div><div class="pr-in"><small class="pr-kick">PREMIUM</small><h2 id="h-prem" tabindex="-1">THE WHOLE OF HISTORY IS YOURS</h2><p class="pr-say">Thank you for your support. Every starting age is open.</p>
     <div class="pr-acts"><button class="btn solid" data-pr="close">DONE</button>${s.test ? '<button class="linkbtn" data-pr="reset">Test build: be a free player again</button>' : ''}</div></div>`;
   return `<div class="pr-art" aria-hidden="true">${art}</div><div class="pr-in"><small class="pr-kick">PREMIUM</small><h2 id="h-prem" tabindex="-1">SIX MORE AGES TO RULE</h2>
-    <ul class="pr-list"><li><b>Every starting age</b><span>1500 BC, 200 BC, 1600, 1871, 1930, 2026 and 2050, with every nation in them</span></li><li><b>No ads</b><span>The merchants’ gift comes without one</span></li><li><b>Yours for good</b><span>One payment, no subscription. Plays offline</span></li></ul>
+    <ul class="pr-list"><li><b>Every starting age</b><span>1500 BC, 200 BC, 1600, 1871, 1930, 2026 and 2050, with every nation in them</span></li><li><b>No ads</b><span>No banners, and the merchants’ gift comes without one</span></li><li><b>Yours for good</b><span>One payment, no subscription. Plays offline</span></li></ul>
     <div class="pr-acts"><button class="btn solid pr-buy" data-pr="buy">${s.price ? `UNLOCK FOREVER · ${s.price}` : 'UNLOCK FOREVER'}</button><button class="btn" data-pr="close">NOT NOW</button></div>
     <p class="pr-fine">Bought it before? <button class="linkbtn" data-pr="restore">Restore my purchase</button></p><p class="pr-note" role="status"></p></div>`;
 }

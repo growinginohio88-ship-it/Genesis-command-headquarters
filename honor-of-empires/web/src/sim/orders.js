@@ -331,6 +331,7 @@ function validateBody(o, state, civ, dup) {
     case 'decision': {
       const d = DECISION_BY_ID[o.decisionId]; if (!d || d.hidden) return 'Unknown decision';
       if (d.requires && !knows(state, o.civId, d.requires)) return `Requires ${TECH_BY_ID[d.requires].name}`;
+      if (d.until && ERA_BY_ID[civ.eraId]?.index >= ERA_BY_ID[d.until].index) return 'A custom of older ages';
       const last = state.lawsAndDecisions[o.civId]?.lastUsed?.[d.id];
       if (last != null && state.turn - last < d.cooldown) return `Available again on turn ${last + d.cooldown}`;
       if (d.adoptWays) {

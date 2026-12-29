@@ -101,6 +101,7 @@ export function lapseInvalidLaws(state, civId, say) {
 // for simulation/AI callers and keep previously enacted laws visible for repeal.
 function discoveredPolicy(state, civId, policy) {
   if (!state || !civId) return true;
+  if (policy.until && ERA_BY_ID[state.civilizations?.[civId]?.eraId]?.index >= ERA_BY_ID[policy.until].index) return false; // no banners are called in the age of railways
   if (policy.canal && !canalDecisionShown(state, civId, policy)) return false;
   return !policy.requires || knows(state, civId, policy.requires) || (policy.alsoBy && knows(state, civId, policy.alsoBy));
 }

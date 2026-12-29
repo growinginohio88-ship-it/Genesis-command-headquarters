@@ -689,7 +689,7 @@ export function planAI(s, expectedTurn) {
     const pop = mine.reduce((n, t) => n + t.pop, 0);
     const enemies = Object.keys(s.civilizations).filter(o => o !== id && s.civilizations[o].alive && atWar(s, id, o));
     // A large economy keeps large standing forces in peace too, for as long as they cost less than a sixth of its income.
-    const books = (civ.arms?.own || 0) >= 0.1 ? realmYield(s, id) : { gold: 0, upkeepGold: 0 }, defence = books.upkeepGold - (books.developmentGold || 0) - (books.programmeGold || 0);
+    const books = (civ.arms?.own || 0) >= 0.1 ? realmYield(s, id) : { gold: 0, upkeepGold: 0 }, defence = books.upkeepGold - (books.developmentGold || 0) - (books.programmeGold || 0) - (books.servicesGold || 0);
     const standing = (civ.arms?.own || 0) >= 0.1 && !foodStress && !financialStress && defence < books.gold * (0.12 + 0.1 * (civ.ai.aggression || 0));
     const threat = enemies.reduce((n, e) => n + KP(e, id), 0);
     const desired = (pop * 0.12 * (0.6 + civ.ai.aggression) * D.aiArmy * T.army + threat * 0.6) * warMult * (1 + Math.min(1.8, 0.6 * (st.gold || 0) / purse)) * (goal === 'domination' ? 1.2 : 1);

@@ -105,3 +105,20 @@ test('the cities carry the names of 1930, and today’s names in 2026', () => {
   for (const n of ['Königsberg', 'Breslau', 'Łódź', 'Danzig', 'Leningrad', 'Nanking', 'Bombay']) assert.ok(then.has(n), n);
   assert.ok(!then.has('Kaliningrad')); assert.ok(now.has('Kaliningrad') && !now.has('Leningrad'));
 });
+
+test('in late ages only a burning faith or a theocracy raises soldiers, with the weapons of the day; banners are over', async () => {
+  const { runReligiousAction } = await import('../honor-of-empires/web/src/sim/religion.js');
+  const st = loose(start('Republic of Poland')), id = st.playerCivilizationId, civ = st.civilizations[id], cap = civ.capitalId; st.resources[id].influence = 900; st.resources[id].gold = 9000;
+  civ.government = 'democratic_republic'; st.religion ??= {}; st.religion[id] = { fervor: 60, stance: 'balanced' };
+  for (const a of ['raise_holy_order', 'call_holy_war']) assert.match(runReligiousAction(st, id, a, {}).reason, /theocracy/);
+  civ.government = 'theocracy'; const before = st.cities[cap].garrison?.rifle_division || 0;
+  assert.ok(runReligiousAction(st, id, 'raise_holy_order', {}).ok); assert.equal(st.cities[cap].garrison.rifle_division, before + 2); assert.ok(!st.cities[cap].garrison.templar_knights);
+  st.research[id].known.push('feudalism');
+  assert.match(String(validateOrder({ type: 'decision', civId: id, decisionId: 'call_banners', expectedTurn: st.turn, orderId: 'b' }, st, [])), /older ages/);
+});
+
+test('a rich state pays much for public services, a small one little, and early ages nothing', async () => {
+  const { publicServices } = await import('../honor-of-empires/web/src/sim/effects.js');
+  assert.equal(publicServices('renaissance', 5000), 0);
+  for (const [e, small, big] of [['industrial', 40, 1000], ['modern', 42, 3900], ['future', 600, 6300]]) { const a = publicServices(e, small) / small, b = publicServices(e, big) / big; assert.ok(a < .12 && b > .3 && b < .5, `${e} ${a} ${b}`); }
+});

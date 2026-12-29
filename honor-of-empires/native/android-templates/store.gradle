@@ -5,7 +5,9 @@ def value = { String name -> (store.getProperty(name) ?: "").trim() }
 // Google's public demo units. The phone test build always uses them: tapping your own live ads can close an AdMob account.
 def demoApp = "ca-app-pub-3940256099942544~3347511713"
 def demoRewarded = "ca-app-pub-3940256099942544/5224354917"
-def liveAds = value("admobAppId") && value("rewardedAdUnitId")
+def demoBanner = "ca-app-pub-3940256099942544/6300978111"
+def liveAds = value("admobAppId") as boolean
+def live = { String name -> liveAds ? value(name) : "" }
 
 android {
     buildFeatures { buildConfig = true }
@@ -14,12 +16,14 @@ android {
             manifestPlaceholders["admobAppId"] = demoApp
             buildConfigField "String", "PLAY_LICENSE_KEY", "\"\""
             buildConfigField "String", "REWARDED_AD_UNIT_ID", "\"${demoRewarded}\""
+            buildConfigField "String", "BANNER_AD_UNIT_ID", "\"${demoBanner}\""
         }
         release {
             // The ads library stops the app at launch without an app ID, so an unset release carries the demo ID and no ad unit.
             manifestPlaceholders["admobAppId"] = liveAds ? value("admobAppId") : demoApp
             buildConfigField "String", "PLAY_LICENSE_KEY", "\"${value("playLicenseKey")}\""
-            buildConfigField "String", "REWARDED_AD_UNIT_ID", "\"${liveAds ? value("rewardedAdUnitId") : ""}\""
+            buildConfigField "String", "REWARDED_AD_UNIT_ID", "\"${live("rewardedAdUnitId")}\""
+            buildConfigField "String", "BANNER_AD_UNIT_ID", "\"${live("bannerAdUnitId")}\""
         }
     }
 }

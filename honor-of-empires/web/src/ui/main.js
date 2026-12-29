@@ -15,6 +15,7 @@ import { INTERWAR_YEAR } from '../data/interwar.js';
 import { flagSvg, emblemSvg, eraBannerArt, cityBannerArt } from './art.js';
 import { CAMPAIGN_KEY, CAMPAIGN, IS_ISLES, campaignOf } from '../data/active_map.js';
 import { ISLES_CHOICES } from '../data/isles_campaign.js';
+import { startBanners } from './ad_banner.js';
 import { store, openStore, onStore, isLocked, bindPremium, restorePremium, saysOf } from './store.js';
 import { menuMusic, stopMusic, applyMusicPrefs, setMusicBackgrounded } from './music.js';
 
@@ -171,7 +172,7 @@ onStore(s => {
   $('store-state-note').textContent = s.owned ? 'Every starting age is open' : 'The tutorial, 4500 BC and 1200 are free'; $('store-choices-wrap').hidden = !s.adChoices || s.owned;
   if ($('stage-setup')) refreshSteps();
 });
-openStore();
+openStore().then(startBanners);
 /* 1930 opens the Modern Era; one tick opens it in the present instead (CEO, 27 Dec 2026). */
 $('today-start').addEventListener('change', e => {
   setup.startYear = e.target.checked ? 2026 : INTERWAR_YEAR; setup.customStartingTechs = null; renderStartingResearch();
