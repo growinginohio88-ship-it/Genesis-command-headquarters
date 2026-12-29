@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synthetic package fixtures: verify catalog and test-only model gates without an Android SDK."""
+"""Synthetic package fixtures: verify catalog and photo-ID model gates without an Android SDK."""
 import hashlib
 import json
 from pathlib import Path
@@ -26,12 +26,12 @@ class PackageAudit(unittest.TestCase):
         (source / "plant_recon_content.db").write_bytes(self.db)
         (source / "db.properties").write_bytes(self.props)
 
-        self.test_assets = self.root / "test-assets"
-        (self.test_assets / "db").mkdir(parents=True)
-        (self.test_assets / "db/plant_recon_content.db").write_bytes(self.db)
-        (self.test_assets / "db/db.properties").write_bytes(self.props)
-        (self.test_assets / "everyday").mkdir()
-        (self.test_assets / "photos").mkdir()
+        self.photo_id_assets = self.root / "test-assets"
+        (self.photo_id_assets / "db").mkdir(parents=True)
+        (self.photo_id_assets / "db/plant_recon_content.db").write_bytes(self.db)
+        (self.photo_id_assets / "db/db.properties").write_bytes(self.props)
+        (self.photo_id_assets / "everyday").mkdir()
+        (self.photo_id_assets / "photos").mkdir()
         model_files = {
             "embedder": ("embedder.tflite", b"synthetic 336px embedder"),
             "head": ("everyday_head.bin", b"synthetic quantized head"),
@@ -39,7 +39,7 @@ class PackageAudit(unittest.TestCase):
         }
         file_manifest = {}
         for key, (name, data) in model_files.items():
-            (self.test_assets / "everyday" / name).write_bytes(data)
+            (self.photo_id_assets / "everyday" / name).write_bytes(data)
             file_manifest[key] = {"name": name, "sha256": hashlib.sha256(data).hexdigest()}
         manifest = {
             "version": "everyday-test",
@@ -48,9 +48,9 @@ class PackageAudit(unittest.TestCase):
             "shipping_allowed": False,
             "files": file_manifest,
         }
-        (self.test_assets / "everyday/everyday.json").write_text(json.dumps(manifest), encoding="utf-8")
-        (self.test_assets / "photos/plants.pack").write_bytes(b"synthetic plant photo pack")
-        (self.test_assets / "photos/plants.tsv").write_bytes(b"taxon\tfile\nmaple\tmaple.webp\n")
+        (self.photo_id_assets / "everyday/everyday.json").write_text(json.dumps(manifest), encoding="utf-8")
+        (self.photo_id_assets / "photos/plants.pack").write_bytes(b"synthetic plant photo pack")
+        (self.photo_id_assets / "photos/plants.tsv").write_bytes(b"taxon\tfile\nmaple\tmaple.webp\n")
 
         (self.root / "tools").mkdir()
         self.script = self.root / "tools/size_report.py"
@@ -65,21 +65,21 @@ class PackageAudit(unittest.TestCase):
         self.archive(self.apk, "assets/")
         self.archive(self.aab, "base/assets/")
 
-    def archive(self, path, prefix, db=None, extra=None, omit_props=False, include_test_assets=False, overrides=None):
+    def archive(self, path, prefix, db=None, extra=None, omit_props=False, include_photo_id_assets=False, overrides=None):
         with zipfile.ZipFile(path, "w") as archive:
             archive.writestr(prefix + "db/plant_recon_content.db", self.db if db is None else db)
             if not omit_props:
                 archive.writestr(prefix + "db/db.properties", self.props)
-            if include_test_assets:
-                for item in self.test_assets.rglob("*"):
-                    if item.is_file() and item.relative_to(self.test_assets).as_posix().startswith(("everyday/", "photos/")):
-                        relative = item.relative_to(self.test_assets).as_posix()
+            if include_photo_id_assets:
+                for item in self.photo_id_assets.rglob("*"):
+                    if item.is_file() and item.relative_to(self.photo_id_assets).as_posix().startswith(("everyday/", "photos/")):
+                        relative = item.relative_to(self.photo_id_assets).as_posix()
                         data = (overrides or {}).get(relative, item.read_bytes())
                         archive.writestr(prefix + relative, data)
             if extra:
                 archive.writestr(extra, b"synthetic")
 
-    def run_report(self, photo_id_test=False):
+    def run_report(self, with_photo_id=False):
         command = [
             sys.executable, "-I", str(self.script),
             "--apk", str(self.debug),
@@ -88,8 +88,8 @@ class PackageAudit(unittest.TestCase):
             "--apks-total-csv", str(self.csv),
             "--out", str(self.report),
         ]
-        if photo_id_test:
-            command += ["--test-assets", str(self.test_assets)]
+        if with_photo_id:
+            command += ["--photo-id-assets", str(self.photo_id_assets)]
         return subprocess.run(command, capture_output=True, text=True)
 
     def test_matching_catalog_in_apk_and_aab(self):
@@ -109,48 +109,48 @@ class PackageAudit(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("missing or duplicate", r.stderr)
 
-    def test_test_only_photo_id_assets_are_accepted_with_preserved_flags(self):
-        self.archive(self.apk, "assets/", include_test_assets=True)
-        self.archive(self.aab, "base/assets/", include_test_assets=True)
-        r = self.run_report(photo_id_test=True)
+    def test_photo_id_assets_are_accepted_with_preserved_flags(self):
+        self.archive(self.apk, "assets/", include_photo_id_assets=True)
+        self.archive(self.aab, "base/assets/", include_photo_id_assets=True)
+        r = self.run_report(with_photo_id=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         report = self.report.read_text()
         self.assertIn("research_only=true", report)
         self.assertIn("shipping_allowed=false", report)
 
-    def test_photo_id_assets_rejected_without_explicit_test_switch(self):
-        self.archive(self.apk, "assets/", include_test_assets=True)
-        self.archive(self.aab, "base/assets/", include_test_assets=True)
-        r = self.run_report(photo_id_test=False)
+    def test_photo_id_assets_rejected_when_not_declared(self):
+        self.archive(self.apk, "assets/", include_photo_id_assets=True)
+        self.archive(self.aab, "base/assets/", include_photo_id_assets=True)
+        r = self.run_report(with_photo_id=False)
         self.assertNotEqual(r.returncode, 0)
-        self.assertIn("photo-ID assets present without the explicit test switch", r.stderr)
+        self.assertIn("photo-ID assets present without --photo-id-assets", r.stderr)
 
-    def test_research_model_leak_rejected_even_in_photo_id_test_build(self):
+    def test_research_model_leak_rejected_even_in_photo_id_build(self):
         for path, prefix in ((self.apk, "assets/"), (self.aab, "base/assets/")):
             with self.subTest(path=path):
-                self.archive(path, prefix, include_test_assets=True, extra=prefix + "research-genesis/guard.tflite")
-                r = self.run_report(photo_id_test=True)
+                self.archive(path, prefix, include_photo_id_assets=True, extra=prefix + "research-genesis/guard.tflite")
+                r = self.run_report(with_photo_id=True)
                 self.assertNotEqual(r.returncode, 0)
                 self.assertIn("unapproved model assets", r.stderr)
 
     def test_wrong_photo_id_checksum_rejected(self):
         self.archive(
-            self.apk, "assets/", include_test_assets=True,
+            self.apk, "assets/", include_photo_id_assets=True,
             overrides={"everyday/embedder.tflite": b"wrong model bytes"},
         )
-        self.archive(self.aab, "base/assets/", include_test_assets=True)
-        r = self.run_report(photo_id_test=True)
+        self.archive(self.aab, "base/assets/", include_photo_id_assets=True)
+        r = self.run_report(with_photo_id=True)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("packaged photo-ID asset differs", r.stderr)
 
     def test_shipping_enabled_manifest_rejected(self):
-        manifest_path = self.test_assets / "everyday/everyday.json"
+        manifest_path = self.photo_id_assets / "everyday/everyday.json"
         original = json.loads(manifest_path.read_text())
         original["shipping_allowed"] = True
         manifest_path.write_text(json.dumps(original), encoding="utf-8")
-        self.archive(self.apk, "assets/", include_test_assets=True)
-        self.archive(self.aab, "base/assets/", include_test_assets=True)
-        r = self.run_report(photo_id_test=True)
+        self.archive(self.apk, "assets/", include_photo_id_assets=True)
+        self.archive(self.aab, "base/assets/", include_photo_id_assets=True)
+        r = self.run_report(with_photo_id=True)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("research_only=true and shipping_allowed=false", r.stderr)
 

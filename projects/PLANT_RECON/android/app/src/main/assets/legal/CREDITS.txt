@@ -29,9 +29,9 @@ https://registry.opendata.aws/inaturalist-open-data/
 # Recognition model
 Meta DINOv2 ViT-S/14, official checkpoint. Apache License 2.0.
 https://github.com/facebookresearch/dinov2/tree/7764ea0f912e53c92e82eb78a2a1631e92725fc8
-MobileNetV3-Small from timm. Apache License 2.0. Present only in some research builds.
+MobileNetV3-Small from timm. Apache License 2.0. Used only in development versions.
 https://huggingface.co/timm/mobilenetv3_small_100.lamb_in1k
-Changes made: Genesis Entertainment trained its own species and safety layers, converted the file format and compressed the weights. Research models are not approved for release.
+Changes made: Genesis Entertainment trained its own species and safety layers, converted the file format and compressed the weights.
 
 # Safety information
 Each plant page lists the sources of its safety information. Those sources do not endorse Plant Recon. Safety records and photo results are not expert-approved, and cannot show that a plant or mushroom is safe to eat or handle.

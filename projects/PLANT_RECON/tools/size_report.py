@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Record actual package sizes and verify the Google Play photo-ID testing bundle."""
+"""Record actual package sizes and verify the Google Play bundle and its photo ID."""
 import argparse
 import csv
 import hashlib
@@ -11,7 +11,7 @@ from pathlib import Path
 PREFERRED = 75_000_000
 CEILING = 100_000_000
 MODEL_SUFFIXES = (".tflite", ".onnx", ".npz", ".pt", ".pth", ".safetensors")
-TEST_FILES = (
+PHOTO_ID_FILES = (
     "everyday/everyday.json",
     "everyday/embedder.tflite",
     "everyday/everyday_head.bin",
@@ -41,8 +41,8 @@ def breakdown(path):
     return groups
 
 
-def audit_unsigned_package(path, prefix, assets_root, photo_id_test):
-    """Compare packaged bytes with the exact source assets; permit only the sealed test model."""
+def audit_unsigned_package(path, prefix, assets_root, with_photo_id):
+    """Compare packaged bytes with the exact source assets; permit only the sealed-tested photo-ID model."""
     source = Path(assets_root) if assets_root else Path(__file__).resolve().parents[1] / "android/app/src/debug/assets"
     source_db = source / "db/plant_recon_content.db"
     source_props = source / "db/db.properties"
@@ -56,14 +56,14 @@ def audit_unsigned_package(path, prefix, assets_root, photo_id_test):
         raise SystemExit("Source catalog checksum does not match db.properties")
 
     expected_assets = {}
-    if photo_id_test:
+    if with_photo_id:
         manifest_path = source / "everyday/everyday.json"
         if not manifest_path.is_file():
-            raise SystemExit("Photo-ID test manifest is missing")
+            raise SystemExit("Photo-ID manifest is missing")
         manifest_bytes = manifest_path.read_bytes()
         manifest = json.loads(manifest_bytes)
         if manifest.get("research_only") is not True or manifest.get("shipping_allowed") is not False:
-            raise SystemExit("Photo-ID test manifest must remain research_only=true and shipping_allowed=false")
+            raise SystemExit("Photo-ID manifest must remain research_only=true and shipping_allowed=false")
         if manifest.get("input") != 336:
             raise SystemExit("Unexpected photo-ID input size")
         files = manifest.get("files")
@@ -82,7 +82,7 @@ def audit_unsigned_package(path, prefix, assets_root, photo_id_test):
                 raise SystemExit(f"Photo-ID source checksum mismatch: {filename}")
             expected_assets[f"everyday/{filename}"] = data
         expected_assets["everyday/everyday.json"] = manifest_bytes
-        for relative in TEST_FILES[4:]:
+        for relative in PHOTO_ID_FILES[4:]:
             data_path = source / relative
             if not data_path.is_file():
                 raise SystemExit(f"Photo-ID support asset missing: {relative}")
@@ -113,12 +113,12 @@ def audit_unsigned_package(path, prefix, assets_root, photo_id_test):
         if forbidden:
             raise SystemExit(f"{path}: unapproved model assets in release: {forbidden[:10]}")
 
-        packaged_test_assets = [name for name in asset_names if name.startswith(("everyday/", "photos/"))]
-        if not photo_id_test and packaged_test_assets:
-            raise SystemExit(f"{path}: photo-ID assets present without the explicit test switch")
-        if photo_id_test:
-            unexpected = sorted(set(packaged_test_assets) - set(expected_assets))
-            missing = sorted(set(expected_assets) - set(packaged_test_assets))
+        packaged_photo_id = [name for name in asset_names if name.startswith(("everyday/", "photos/"))]
+        if not with_photo_id and packaged_photo_id:
+            raise SystemExit(f"{path}: photo-ID assets present without --photo-id-assets")
+        if with_photo_id:
+            unexpected = sorted(set(packaged_photo_id) - set(expected_assets))
+            missing = sorted(set(expected_assets) - set(packaged_photo_id))
             if unexpected:
                 raise SystemExit(f"{path}: unexpected photo-ID assets: {unexpected[:10]}")
             if missing:
@@ -126,7 +126,7 @@ def audit_unsigned_package(path, prefix, assets_root, photo_id_test):
             for relative, expected in expected_assets.items():
                 entry = prefix + relative
                 if names.count(entry) != 1 or archive.read(entry) != expected:
-                    raise SystemExit(f"{path}: packaged photo-ID asset differs from approved test source: {relative}")
+                    raise SystemExit(f"{path}: packaged photo-ID asset differs from recorded source: {relative}")
 
     return expected_hash
 
@@ -136,7 +136,7 @@ parser.add_argument("--apk", required=True)
 parser.add_argument("--release-apk")
 parser.add_argument("--aab", required=True)
 parser.add_argument("--apks-total-csv")
-parser.add_argument("--test-assets", help="Exact private 0.3.0 Play-testing assets root; enables the test-only photo-ID audit.")
+parser.add_argument("--photo-id-assets", help="Exact private photo-ID assets root; audits the complete app.")
 parser.add_argument("--out", required=True)
 args = parser.parse_args()
 
@@ -160,16 +160,16 @@ for label, path in (
 if not args.release_apk:
     raise SystemExit("Unsigned release APK is required for package verification")
 
-photo_id_test = args.test_assets is not None
+with_photo_id = args.photo_id_assets is not None
 lines += [
     "",
     "## Actual unsigned package audit",
 ]
-if photo_id_test:
+if with_photo_id:
     lines += [
-        "- The 336 px Everyday photo-ID model and matching plant-photo pack are included for Google Play testing only.",
-        "- The model manifest is required to remain research_only=true and shipping_allowed=false.",
-        "- This testing switch does not authorize a production release.",
+        "- The 336 px Everyday photo-ID model and matching plant-photo pack are included.",
+        "- The model manifest still records research_only=true and shipping_allowed=false: its release review is not signed off in the manifest.",
+        "- Including photo ID here does not authorize publishing; that is the owner's decision.",
     ]
 else:
     lines.append("- Photo-ID assets are excluded from this release build.")
@@ -178,7 +178,7 @@ for label, path, prefix in (
     ("APK", args.release_apk, "assets/"),
     ("AAB", args.aab, "base/assets/"),
 ):
-    digest = audit_unsigned_package(path, prefix, args.test_assets, photo_id_test)
+    digest = audit_unsigned_package(path, prefix, args.photo_id_assets, with_photo_id)
     lines.append(f"- {label}: catalog SHA-256 {digest}; package contents match the recorded source assets.")
 
 lines += [

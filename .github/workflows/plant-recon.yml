@@ -43,17 +43,17 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Download CEO-approved Everyday photo-ID test assets
+      - name: Download the CEO-approved Everyday photo-ID assets
         uses: actions/download-artifact@v4
         with:
           name: plant-recon-app-assets
-          path: plant-recon-playtest-assets
+          path: plant-recon-photo-id-assets
           run-id: 52127362684
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Validate photo-ID package and preserved test-only status
+      - name: Validate photo-ID package and its recorded review status
         run: |
-          python3 -I - "$GITHUB_WORKSPACE/plant-recon-playtest-assets" <<'PY'
+          python3 -I - "$GITHUB_WORKSPACE/plant-recon-photo-id-assets" <<'PY'
           import hashlib, json, pathlib, sys
           root = pathlib.Path(sys.argv[1])
           manifest = json.loads((root / "everyday/everyday.json").read_text())
@@ -72,7 +72,7 @@ jobs:
           assert len(labels) == 12818, len(labels)
           for relative in ("photos/plants.pack", "photos/plants.tsv"):
               assert (root / relative).is_file()
-          print(f"Validated {manifest['version']}: {len(labels)-2} species labels; model remains research-only and test-only.")
+          print(f"Validated {manifest['version']}: {len(labels)-2} species labels; manifest still records research_only and shipping not allowed.")
           PY
 
       - name: Scope check (only Plant Recon paths changed vs main)
@@ -150,12 +150,12 @@ jobs:
       - name: Release AAB with Google's demo ads, for the copy installed by hand
         working-directory: projects/PLANT_RECON/android
         run: |
-          ./gradlew --no-daemon -PplantReconProductionAds=false -PplayTestAssets="$GITHUB_WORKSPACE/plant-recon-playtest-assets" :app:bundleRelease
+          ./gradlew --no-daemon -PplantReconProductionAds=false -PphotoIdAssets="$GITHUB_WORKSPACE/plant-recon-photo-id-assets" :app:bundleRelease
           mv app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/demo-ads.aab"
 
-      - name: Release AAB and APK (unsigned, photo-ID test switch)
+      - name: Release AAB and APK (unsigned, complete app)
         working-directory: projects/PLANT_RECON/android
-        run: ./gradlew --no-daemon -PplayTestAssets="$GITHUB_WORKSPACE/plant-recon-playtest-assets" :app:bundleRelease :app:assembleRelease
+        run: ./gradlew --no-daemon -PphotoIdAssets="$GITHUB_WORKSPACE/plant-recon-photo-id-assets" :app:bundleRelease :app:assembleRelease
 
       - name: Permission audit (network only for optional ads and Play Billing)
         working-directory: projects/PLANT_RECON/android
@@ -190,7 +190,7 @@ jobs:
           python3 -I tools/size_report.py --apk android/app/build/outputs/apk/debug/app-debug.apk \
             --release-apk android/app/build/outputs/apk/release/app-release-unsigned.apk \
             --aab $AAB --apks-total-csv /tmp/sizes.csv \
-            --test-assets "$GITHUB_WORKSPACE/plant-recon-playtest-assets" --out size_report.md
+            --photo-id-assets "$GITHUB_WORKSPACE/plant-recon-photo-id-assets" --out size_report.md
           cat size_report.md >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4

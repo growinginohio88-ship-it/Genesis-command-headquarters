@@ -15,9 +15,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Google Play testing only: -PplayTestAssets=DIR puts the finished photo ID and plant photos
-// (everyday/, photos/ and the matching db/) in the release build. They remain outside this public repository.
-val playTestAssets: File? = providers.gradleProperty("playTestAssets").orNull?.let(::File)
+// The complete app is built with -PphotoIdAssets=DIR, which adds the finished photo ID and plant photos
+// (everyday/, photos/ and the matching db/). They remain outside this public repository, so a release
+// built without it has no photo ID and must not go to Google Play.
+val photoIdAssets: File? = providers.gradleProperty("photoIdAssets").orNull?.let(::File)
 
 // The owner's AdMob IDs live in gradle.properties. Debug builds always use Google's demo units.
 // Release builds use the owner's units unless -PplantReconProductionAds=false, which is for copies
@@ -57,7 +58,7 @@ android {
         buildConfigField("String", "BANNER_AD_UNIT_ID", "\"$testBannerAdUnitId\"")
         buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$testInterstitialAdUnitId\"")
         buildConfigField("String", "PLAY_LICENSE_KEY", "\"$playLicenseKey\"")
-        buildConfigField("boolean", "PHOTO_ID_TEST", "false")
+        buildConfigField("boolean", "PHOTO_ID", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // LiteRT ships native code; limit to ABIs we test. Play splits per ABI from the AAB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
@@ -76,10 +77,7 @@ android {
             buildConfigField("String", "BANNER_AD_UNIT_ID", "\"$releaseBannerAdUnitId\"")
             buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$releaseInterstitialAdUnitId\"")
             // Unsigned in CI; signing is configured outside Git (see docs/BUILD_AND_TEST.md).
-            if (playTestAssets != null) {
-                versionNameSuffix = "-test"
-                buildConfigField("boolean", "PHOTO_ID_TEST", "true")
-            }
+            if (photoIdAssets != null) buildConfigField("boolean", "PHOTO_ID", "true")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -153,7 +151,7 @@ abstract class PrepareReleaseCatalogAssets : DefaultTask() {
 }
 
 val prepareReleaseCatalogAssets by tasks.registering(PrepareReleaseCatalogAssets::class) {
-    val folder = playTestAssets
+    val folder = photoIdAssets
     if (folder == null) catalogDirectory.set(layout.projectDirectory.dir("src/debug/assets/db")) else catalogDirectory.set(folder.resolve("db"))
     withPhotoId.set(folder != null)
     outputDirectory.set(layout.buildDirectory.dir("generated/release-assets"))
