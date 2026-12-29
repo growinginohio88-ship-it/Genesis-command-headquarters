@@ -47,7 +47,7 @@ const select = (key, label, options, value, extra = '') => {
   return `<label class="wt-f"><span>${esc(label)}</span><select data-wt="${key}" ${extra}>${options.map(([id, name, off]) => `<option value="${esc(id)}" ${id === value ? 'selected' : ''} ${off ? 'disabled' : ''}>${esc(name)}</option>`).join('')}</select></label>`;
 };
 const slider = (key, label, show, min, max, step, value) => `<label class="wt-f"><span>${esc(label)} <output>${esc(show)}</output></span><input type="range" data-wt="${key}" min="${min}" max="${max}" step="${step}" value="${value}"></label>`;
-const button = (act, text, on, why = '', cls = 'primary') => `<button class="act sm ${cls}" data-a="war-act" data-act="${act}" ${on ? '' : `disabled title="${esc(why)}"`}>${esc(text)}</button>`;
+const button = (act, text, on, why = '', cls = 'primary') => `<button class="act sm ${cls}" data-a="war-act" data-act="${act}" ${on ? '' : `disabled title="${esc(why)}"`}>${text === 'BUILD' ? '<i class="hammer" role="img" aria-label="Build"></i>' : esc(text)}</button>`;
 /** What the question mark on each card says. */
 export const CARD_HELP = {
   land: ['Orders for all armies that are not on a front.', { steps: ['Choose an order.', 'Choose how many armies to send.', 'Press the button.  They march at once; long roads take several turns.'], tip: 'They attack only where they are strong enough. “How bold” sets how much risk they take.' }],
@@ -80,7 +80,7 @@ function landCard(ui, x) {
   const { st, pid, m, arms } = x, era = st.civilizations[pid].eraId, free = tableArmies(st, pid), p = landOrders(st, pid, landOpts(x));
   const known = new Map(); for (const a of free) for (const [id, t] of tacticsFor(st, a)) if (!known.has(id) && tacticEligibility(st, a, id) === true) known.set(id, t.name);
   const now = free[0]?.tactic || '', body = select('plan', 'Order', Object.entries(LAND_PLANS).map(([id, v]) => [id, v.name]), m.plan)
-    + (known.size > 1 ? select('tactic', 'Fight by', [['', 'Each its own way'], ...known], known.has(now) && free.every(a => a.tactic === now) ? now : '') : '') + slider('share', 'Send', `${m.share}%`, 25, 100, 25, m.share);
+    + (known.size > 1 ? select('tactic', 'Fight by', [['', 'Every man for himself'], ...known], known.has(now) && free.every(a => a.tactic === now) ? now : '') : '') + slider('share', 'Send', `${m.share}%`, 25, 100, 25, m.share);
   const foot = p.reason || (p.attacks ? `${some(p.armies, 'army', 'armies')}: ${m.plan === 'raid' ? 'raid' : 'attack'} ${some(p.attacks, 'territory', 'territories')}${p.gather ? `, ${p.gather} gathering` : ''}.${p.tired ? ` ${p.tired} must rest.` : ''}` : p.gather ? `${some(p.gather, 'army', 'armies')} on the way.` : `${some(p.armies, 'army', 'armies')} will march.`);
   return card('land', emblem(m.plan === 'raid' ? 'raid' : m.plan === 'march' ? 'attack' : 'defend', era), arms.fronts ? 'Armies' : 'Armies', some(free.length, 'army', 'armies'), body, foot, button('land', WORD[era], p.orders.length > 0, p.reason));
 }

@@ -26,6 +26,8 @@ const fmt = n => (Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 10) / 10).
 const signed = (v, unit = '') => `<strong class="${v > 0.04 ? 'p7-up' : v < -0.04 ? 'p7-down' : 'p7-flat'}">${v > 0.04 ? '+' : v < -0.04 ? '−' : ''}${fmt(Math.abs(v))}${unit}</strong>`;
 const nameOf = id => RESOURCE_LABELS[id] || STRATEGIC_BY_ID[id]?.name || id;
 const icon = id => { const src = phase102Resource(id); return src ? `<img src="${src}" alt="">` : `<i>${STRATEGIC_BY_ID[id]?.icon || '◆'}</i>`; };
+/** The picture with its name under it (CEO, 28 Dec 2026). */
+const marked = id => `<span class="ec-res">${icon(id)}<em>${esc(nameOf(id))}</em></span>`;
 
 const knows = (st, pid, t) => !!st.research?.[pid]?.known?.includes(t);
 
@@ -53,7 +55,7 @@ function balanceHtml(ui) {
   const st = ui.st, pid = ui.s.playerId, f = goldFlow(st, pid), res = st.resources[pid], y = f.y;
   const most = Math.max(1, ...f.in.map(x => x[1]), ...f.out.map(x => x[1]));
   const lines = (list, cls) => list.map(([k, v]) => `<div class="ec-line ${cls}"><span>${k}</span><i><u style="width:${Math.max(1, Math.round(Math.max(0, v) / most * 100))}%"></u></i><b>${fmt(v)}</b></div>`).join('');
-  const tile = x => `<button class="ec-tile${x.short ? ' short' : ''}" data-a="resource-details" data-res="${x.id}" title="${esc(nameOf(x.id))}">${icon(x.id)}<b>${fmt(x.have)}</b><small>${signed(x.net)}</small>${x.cap ? `<i class="ov-bar"><u style="width:${Math.min(100, Math.round(x.have / x.cap * 100))}%"></u></i>` : ''}</button>`;
+  const tile = x => `<button class="ec-tile${x.short ? ' short' : ''}" data-a="resource-details" data-res="${x.id}" title="${esc(nameOf(x.id))}">${marked(x.id)}<b>${fmt(x.have)}</b><small>${signed(x.net)}</small>${x.cap ? `<i class="ov-bar"><u style="width:${Math.min(100, Math.round(x.have / x.cap * 100))}%"></u></i>` : ''}</button>`;
   return `<div class="ec"><section class="ec-flow"><header><b>GOLD EACH TURN</b><span class="ec-total">${signed(f.total)}</span></header>
       ${lines(f.in, 'in')}${lines(f.out, 'out')}
       <p class="ec-note">Treasury <b>${fmt(res.gold)}</b>${f.lost > 0.5 ? ` · corruption took <b>${fmt(f.lost)}</b> (${corruptionOf(st, pid)}%)` : ''}${y.inflationLoss ? ` · high prices took <b>${Math.round(y.inflationLoss * 100)}%</b>` : ''}${y.unrestLoss ? ` · unrest took <b>${Math.round(y.unrestLoss * 100)}%</b>` : ''}</p></section>
@@ -92,7 +94,7 @@ function marketHtml(ui) {
   const stores = storesOf(st, pid).filter(s => coin || MATERIALS.price[s.id] != null), m = marketState(ui, stores), x = stores.find(s => s.id === m.id), desk = deskFor(st, pid, x.id, ui.s.pending);
   if (!desk.modes.includes(m.mode)) { m.mode = desk.modes[0]; m.qty = null; }
   const step = desk.step(m.mode), max = desk.max(m.mode); if (m.qty == null) m.qty = Math.max(step, Math.min(mostAllowed(desk, m.mode), m.mode === 'buy' && !x.strategic ? 100 : 10)); m.qty = Math.max(step, Math.min(max, Math.round(m.qty / step) * step));
-  return `<div class="mk"><div class="mk-goods" role="group" aria-label="Goods">${stores.map(s => `<button class="ec-tile${s.short ? ' short' : ''}" data-a="market-pick" data-res="${s.id}" aria-pressed="${s.id === m.id}">${icon(s.id)}<span class="mk-name">${esc(nameOf(s.id))}</span><b>${fmt(s.have)}</b><small>${signed(s.net)}</small></button>`).join('')}</div>
+  return `<div class="mk"><div class="mk-goods" role="group" aria-label="Goods">${stores.map(s => `<button class="ec-tile${s.short ? ' short' : ''}" data-a="market-pick" data-res="${s.id}" aria-pressed="${s.id === m.id}">${marked(s.id)}<b>${fmt(s.have)}</b><small>${signed(s.net)}</small></button>`).join('')}</div>
     <section class="mk-desk"><header>${icon(x.id)}<div><b>${esc(nameOf(x.id))}</b><small>${x.short ? '<span class="why">SHORTAGE</span> · ' : ''}store holds ${fmt(x.cap)}</small></div><div class="mk-mode" role="group" aria-label="Buy or sell">${['buy', 'sell'].map(k => `<button data-a="market-mode" data-mode="${k}" aria-pressed="${m.mode === k}" ${desk.modes.includes(k) ? '' : 'disabled'}>${k.toUpperCase()}</button>`).join('')}</div></header>
       <label class="mk-qty"><span>Amount <output>${fmt(m.qty)}</output></span><input type="range" data-market-qty min="${step}" max="${max}" step="${step}" value="${m.qty}" aria-label="Amount of ${esc(nameOf(x.id))}"></label>
       <div class="mk-out">${dealHtml(ui, x, desk, m)}</div>${fuelContractsHtml(st, pid)}</section></div>`;

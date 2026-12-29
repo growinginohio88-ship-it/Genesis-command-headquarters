@@ -53,6 +53,7 @@ A short record, so that nobody has to guess later. Newest first.
 | 2026-12-27 | The Modern Era opens in 1930, on the road to the Second World War. 2026 stays as a tick box in the same place, with everything it had. See `INTERWAR_1930.md`. |
 | 2026-12-28 | No box with council and end-turn buttons over the map. The bell at the top left carries what needs the player; the play button ends the turn. |
 | 2026-12-28 | Later content comes as both free and premium packs. Free players see a banner on the title page and under the pages. |
+| 2026-12-28 | A second reward: a basic army, once every 20 turns, strong enough to matter only early. No ad on any battle screen. Every button that builds carries a hammer. |
 | 2026-12-28 | Religious soldiers may exist in every age under certain circumstances: from 1800 on in a theocracy or a nation of burning faith, with modern weapons. |
 | 2026-12-28 | Held sideways, the bar shows gold, food, wood and stone at once, and every store carries its name. |
 

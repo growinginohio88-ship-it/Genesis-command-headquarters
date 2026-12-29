@@ -14,3 +14,22 @@ export function takeGift(st, civId) {
   (st.merchantGift ||= {})[civId] = st.turn;
   return { ok: true, gold: q.gold };
 }
+/**
+ * Volunteers (CEO, 28 Dec 2026): a small army of plain soldiers, at most once every twenty turns. Always the same handful,
+ * so it helps a young nation and means nothing to a great power. Never the good troops of the age.
+ */
+export const VOLUNTEERS = { turns: 20 };
+const PLAIN = { ancient: { warriors: 6 }, bronze: { warriors: 6 }, iron: { spearmen: 6 }, medieval: { spearmen: 6 } }, LATER = { militia: 8 };
+export function volunteerQuote(st, civId) {
+  const civ = st.civilizations?.[civId], last = st.volunteers?.[civId], wait = last == null ? 0 : Math.max(0, last + VOLUNTEERS.turns - st.turn);
+  const units = PLAIN[civ?.eraId] || LATER, city = st.cities?.[civ?.capitalId], home = !!civ?.alive && st.territories?.[civ.capitalId]?.owner === civId && !!city && !city.ruins && !city.siege;
+  return { units, count: Object.values(units).reduce((a, b) => a + b, 0), wait, home, ok: wait === 0 && home, reason: wait ? `More volunteers in ${wait} turn${wait === 1 ? '' : 's'}` : home ? '' : 'They gather at the capital, and it is not free' };
+}
+export function takeVolunteers(st, civId) {
+  const q = volunteerQuote(st, civId); if (!q.ok) return { ok: false, reason: q.reason };
+  st.meta.nextIds ??= {}; st.meta.nextIds.army ??= Object.keys(st.armies).length + 1;
+  const id = `army-${String(st.meta.nextIds.army++).padStart(4, '0')}`;
+  st.armies[id] = { id, owner: civId, territoryId: st.civilizations[civId].capitalId, units: { ...q.units }, generalId: null, order: null, name: 'Volunteers' };
+  (st.volunteers ||= {})[civId] = st.turn;
+  return { ok: true, armyId: id, count: q.count };
+}

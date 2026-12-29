@@ -23,7 +23,7 @@ const SAYS = {
   pending: 'Your payment is being processed. Premium opens as soon as Google Play confirms it.',
   none: 'No Premium purchase was found for this Google account.',
   busy: 'One moment, please.', unavailable: 'Not available in this version.',
-  refused: 'No ad was shown, so the merchants kept their gift.', closed: 'The ad was closed early, so there is no gift this time.',
+  refused: 'No ad was shown, so there is no reward this time.', closed: 'The ad was closed early, so there is no reward this time.',
 };
 async function call(name) {
   try { const r = await native()[name](); learn(r); return r.result; } catch (e) { console.warn('[Store]', name, e); return 'failed'; }
@@ -40,7 +40,7 @@ export function premiumHtml() {
   if (s.owned) return `<div class="pr-art" aria-hidden="true">${art}</div><div class="pr-in"><small class="pr-kick">PREMIUM</small><h2 id="h-prem" tabindex="-1">THE WHOLE OF HISTORY IS YOURS</h2><p class="pr-say">Thank you for your support. Every starting age is open.</p>
     <div class="pr-acts"><button class="btn solid" data-pr="close">DONE</button>${s.test ? '<button class="linkbtn" data-pr="reset">Test build: be a free player again</button>' : ''}</div></div>`;
   return `<div class="pr-art" aria-hidden="true">${art}</div><div class="pr-in"><small class="pr-kick">PREMIUM</small><h2 id="h-prem" tabindex="-1">SIX MORE AGES TO RULE</h2>
-    <ul class="pr-list"><li><b>Every starting age</b><span>1500 BC, 200 BC, 1600, 1871, 1930, 2026 and 2050, with every nation in them</span></li><li><b>No ads</b><span>No banners, and the merchants’ gift comes without one</span></li><li><b>Yours for good</b><span>One payment, no subscription. Plays offline</span></li></ul>
+    <ul class="pr-list"><li><b>Every starting age</b><span>1500 BC, 200 BC, 1600, 1871, 1930, 2026 and 2050, with every nation in them</span></li><li><b>No ads</b><span>No banners, and the merchants’ gift and the volunteers come without one</span></li><li><b>Yours for good</b><span>One payment, no subscription. Plays offline</span></li></ul>
     <div class="pr-acts"><button class="btn solid pr-buy" data-pr="buy">${s.price ? `UNLOCK FOREVER · ${s.price}` : 'UNLOCK FOREVER'}</button><button class="btn" data-pr="close">NOT NOW</button></div>
     <p class="pr-fine">Bought it before? <button class="linkbtn" data-pr="restore">Restore my purchase</button></p><p class="pr-note" role="status"></p></div>`;
 }

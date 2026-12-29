@@ -8,6 +8,7 @@
 | Starts of 4500 BC and 1200, played to the end | yes | yes |
 | Starts of 1500 BC, 200 BC, 1600, 1871, 1930 (or 2026) and 2050 | look, not start | yes |
 | Merchants' gift: half a turn of gold income, once every 10 turns | for watching an ad | without an ad |
+| Volunteers: 6 warriors or spearmen, later 8 militia, once every 20 turns | for watching an ad | without an ad |
 | Banner, 320 by 50, on the title page and under the pages | yes | none |
 | Later story campaigns and art packs | some are free for everybody | some are premium packs, sold on their own |
 | Saved campaigns | always open | always open |

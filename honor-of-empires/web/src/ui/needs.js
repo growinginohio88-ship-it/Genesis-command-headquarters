@@ -25,7 +25,7 @@ export function mattersOf(ui) {
 /** The top of the bell's list: every matter as one row, and the council at the end when it can take some of them. */
 export function needsHtml(list) {
   if (!list.length) return '';
-  return `<div class="needs-rows">${list.map((x, i) => `<button class="needs-row l${x.level}" data-needs="${i}"><span>${esc(x.text)}</span><b>${x.act}</b></button>`).join('')}`
+  return `<div class="needs-rows">${list.map((x, i) => `<button class="needs-row l${x.level}" data-needs="${i}"><span>${esc(x.text)}</span><b>${x.act === 'BUILD' ? '<i class="hammer" role="img" aria-label="Build"></i>' : x.act}</b></button>`).join('')}`
     + (list.some(x => x.help) ? '<button class="needs-row council" data-needs="council"><span>Leave research and building to the council.</span><b>DELEGATE</b></button>' : '') + '</div>';
 }
 /** The number the bell carries: what cannot wait, not every idle workshop. */

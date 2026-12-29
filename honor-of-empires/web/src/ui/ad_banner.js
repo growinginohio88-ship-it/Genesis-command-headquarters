@@ -13,7 +13,7 @@ function look() {
   const game = document.getElementById('game'), playing = visible(game), ui = globalThis.__ui;
   return { active: store.active, owned: store.owned, banners: store.banners, tutorial: playing && ui?.st?.settings?.campaign === 'isles', title: !playing && visible(document.getElementById('stage')),
     page: playing && !!game.querySelector('.sheet.open.page'),
-    covered: !!document.querySelector('.scrim.open,.battle-moment,.opening-campaign') || (playing && [...game.querySelectorAll('.modal,.modal-wrap,.hoe-combat-deck')].some(visible)) };
+    covered: !!document.querySelector('.scrim.open,.battle-moment,.opening-campaign,.battle-stage,.siege-deck,.hoe-combat-deck,.engagement-modal,.deployment-modal') || (playing && [...game.querySelectorAll('.modal,.modal-wrap,.hoe-combat-deck')].some(visible)) };
 }
 function room() { const on = shown && height > 0, root = document.documentElement; root.style.setProperty('--ad-h', on ? `${height + 6}px` : '0px'); if (root.classList.contains('ad-on') !== on) { root.classList.toggle('ad-on', on); globalThis.dispatchEvent(new Event('resize')); } }
 export function startBanners() {

@@ -203,7 +203,7 @@ export function openFrontDefences(ui, v) {
       const pct = w.defPctPerLevel ? w.defPctPerLevel * Math.min(max, (q.level || 0) + 1) : w.defPct;
       const cost = q.cost ? Object.entries(q.cost).map(([k, n]) => `${n} ${k}`).join(' · ') : '';
       const state = q.done ? 'Complete along the whole front.' : q.ok ? `${q.tids.length < q.todo.length ? `The treasury reaches ${q.tids.length} of ${q.todo.length}. ` : ''}${cost}` : q.reason;
-      return `<div class="front-work"><div><b>${esc(w.name)}${max > 1 ? ` · level ${q.done ? max : (q.level || 0) + 1} of ${max}` : ''}</b><span>+${pct}% defense${w.airDefPct ? ` · +${w.airDefPct}% against aircraft` : ''}</span><span class="cost">${esc(state)}</span></div><button class="act ${q.ok ? 'primary' : ''}" data-work="${id}" ${q.ok ? '' : 'disabled'}>BUILD</button></div>`;
+      return `<div class="front-work"><div><b>${esc(w.name)}${max > 1 ? ` · level ${q.done ? max : (q.level || 0) + 1} of ${max}` : ''}</b><span>+${pct}% defense${w.airDefPct ? ` · +${w.airDefPct}% against aircraft` : ''}</span><span class="cost">${esc(state)}</span></div><button class="act ${q.ok ? 'primary' : ''}" data-work="${id}" ${q.ok ? '' : 'disabled'}><i class="hammer" role="img" aria-label="Build"></i></button></div>`;
     }).join('')}</div><button data-do="close">Close</button>`;
   };
   draw();

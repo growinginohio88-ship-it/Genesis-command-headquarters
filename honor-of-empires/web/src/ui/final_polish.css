@@ -316,3 +316,25 @@ html.ad-on body #stage{height:calc(100dvh - var(--ad-h))!important;min-height:0!
  html.ad-on body #stage .menu .plaque .lbl{font-size:.74rem;letter-spacing:.05em}html.ad-on body #stage .menu .plaque .sub{font-size:.62rem}
  html.ad-on body #stage .plaque .sprig{display:none}
 }
+
+/* ---- every button that builds carries the hammer (CEO, 28 Dec 2026) ---- */
+.hammer{display:inline-block;width:1.7em;height:1.7em;vertical-align:-.5em;background:url("../assets/ui/hammer.svg") center/contain no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}
+#game button>.hammer:only-child{width:32px;height:32px;margin:0;vertical-align:middle;display:block}
+html body #game button.act:has(>.hammer:only-child){display:grid;place-items:center;min-width:52px;width:52px;height:44px;min-height:44px;padding:0!important;flex:none}
+html body #game .phase7-square.act:has(>.hammer:only-child){min-width:0;width:38px;height:38px;min-height:0}
+#game button:disabled>.hammer{filter:grayscale(1) opacity(.55)}
+#game button:not(:disabled):active>.hammer{transform:rotate(-24deg)}
+#game .hammer.up{position:relative}#game .hammer.up::after{content:"";position:absolute;right:-5px;top:-3px;border:6px solid transparent;border-top:0;border-bottom:9px solid #2f8f3a;filter:drop-shadow(0 0 1px #fff)}
+#game #hq-list .needs-row b:has(.hammer){padding:4px 9px}#game #hq-list .needs-row b .hammer{width:28px;height:28px;display:block}
+/* ---- goods on the Economy pages: the name stands under the picture ---- */
+#game .ec-tile{grid-template-columns:minmax(46px,auto) 1fr}
+#game .mk-goods .ec-tile{grid-template-columns:minmax(52px,auto) 1fr}
+#game .ec-tile .ec-res{grid-row:1/3;grid-column:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0}
+#game .ec-tile .ec-res :is(img,i){width:26px;height:26px;object-fit:contain;font-style:normal;font-size:20px;line-height:26px;text-align:center}
+#game .ec-tile .ec-res em{font:600 10px/1.1 system-ui,sans-serif;font-style:normal;color:#4a3717;white-space:nowrap}
+#game .mk-goods .ec-tile :is(b,small){grid-column:2;justify-self:end}#game .mk-goods .ec-tile b{grid-row:1;align-self:end}#game .mk-goods .ec-tile small{grid-row:2;align-self:start}
+@media (orientation:landscape) and (max-height:480px){#game .gift{margin:5px 0 0;padding:5px 10px}#game .ec-tile .ec-res :is(img,i){width:22px;height:22px;line-height:22px}}
+/* the column with the list button needs room for the longest name */
+@media (orientation:landscape){html body #game.imperial-prototype .hud-top #res{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.4fr) minmax(0,1.15fr) minmax(0,1fr)}}
+@media (orientation:portrait) and (max-width:700px){html body #game.imperial-prototype .hud-top #res{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,.95fr)}html body #game.imperial-prototype .hud-top #res .phase7-res-group .phase7-res-chip{padding:0!important}html body #game.imperial-prototype .hud-top #res .phase7-res-group .res-word{font-size:8.5px;letter-spacing:0}}
+@media (orientation:portrait) and (max-width:385px){html body #game.imperial-prototype .hud-top #res{grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,1.2fr) minmax(0,1.12fr) minmax(0,1fr)}html body #game.imperial-prototype .hud-top #res .phase7-res-chip{padding:0!important;column-gap:2px}html body #game.imperial-prototype .hud-top #res .phase7-res-chip b{font-size:12.5px!important}html body #game.imperial-prototype .hud-top #res .res-word,html body #game.imperial-prototype .hud-top #res .phase7-res-group .res-word{font-size:8px;letter-spacing:-.01em}html body #game.imperial-prototype .hud-top #res .phase101-res-mark :is(img,svg){width:14px!important;height:14px!important}}

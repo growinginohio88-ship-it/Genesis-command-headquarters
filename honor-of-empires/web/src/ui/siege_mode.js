@@ -172,7 +172,7 @@ export function siteCardHtml(x) {
   const act = x.kind === 'enemy' ? '<p class="sg-why">Only a sortie from the gate can destroy it.</p>'
     : x.state === 'ordered' ? `<button class="act" data-siege-undo="${esc(x.orderId)}">CANCEL</button><span class="sg-cost">${x.kind === 'answer' ? 'Done' : 'Ready'} next turn</span>`
       : x.state === 'built' ? '<p class="sg-why">In place until the siege ends.</p>'
-        : `<button class="act primary" data-siege-work='${esc(JSON.stringify(x.order))}' ${x.why ? 'disabled' : ''}>${x.id === 'sally' ? 'ORDER THE SALLY' : x.id === 'repair' ? 'BEGIN REPAIRS' : x.have ? 'IMPROVE' : x.id === 'gate' ? 'ARRANGE' : 'BUILD'}</button><span class="sg-cost">${costHtml(x.cost)}</span>${x.why ? `<p class="sg-why">${esc(x.why)}.</p>` : ''}`;
+        : `<button class="act primary" data-siege-work='${esc(JSON.stringify(x.order))}' ${x.why ? 'disabled' : ''}>${x.id === 'sally' ? 'ORDER THE SALLY' : x.id === 'repair' ? 'BEGIN REPAIRS' : x.have ? 'IMPROVE' : x.id === 'gate' ? 'ARRANGE' : '<i class="hammer" role="img" aria-label="Build"></i>'}</button><span class="sg-cost">${costHtml(x.cost)}</span>${x.why ? `<p class="sg-why">${esc(x.why)}.</p>` : ''}`;
   return `<img src="${sitePicture(x.id, x.form.tier)}" alt=""><div class="sg-card-main"><small>${esc(x.kind === 'enemy' ? 'Enemy siege work' : x.line.name)}</small><h3>${esc(x.form.name)}</h3><p>${esc(x.form.text)}</p><ul>${x.changes.filter(Boolean).map(c => `<li>${c}</li>`).join('')}</ul><div class="sg-card-acts">${act}</div></div>`;
 }
 function stormCardHtml(m, era) {
