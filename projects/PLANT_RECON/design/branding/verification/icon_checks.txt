@@ -1,23 +1,22 @@
 master: design/branding/master/Plant_Recon_Approved_Icon.png RGB 1254x1254 sha256=fb4aa4f008ed73af562816b3d1217a7e480a766da29eb9cc5f598662c85931c1
-cut out: rounded frame, inset 0.6%, corner radius 16.5%; artwork pixels untouched
+launcher icons: green frame removed, background stretched to the edges; lettering, radar and plant only scaled
 lettering reaches 35.3dp from the centre; a circular launcher mask cuts at 36dp
-adaptive background: frame green (24, 78, 8)
 'PLANT' cap height in master: ~156px of 1254px (12.4%)
 adaptive (62dp art in 72dp visible, shown at 48dp): lettering cap height ~5.1dp (~15px at xxhdpi)
-legacy square (48dp): lettering cap height ~6.0dp (~18px at xxhdpi)
+legacy square (48dp): lettering cap height ~5.1dp (~15px at xxhdpi)
 legibility: lettering remains readable at 48dp on xxhdpi but is small in adaptive masks; see contact sheet. Reported, not altered.
 themed (monochrome) icon: not provided; would require a new single-colour artwork (CEO approval needed).
 
-android/app/src/main/res/mipmap-mdpi/ic_launcher.webp  5396 bytes  sha256=16da97adc7a6eb294c0811dc84cd15ffc03b976d2634904646b185cd85681f86
-android/app/src/main/res/mipmap-mdpi/ic_launcher_round.webp  5062 bytes  sha256=e5a0c0cd4506b99f898c1551438b70834ca3f9d3885113d95081c7f1629effee
-android/app/src/main/res/mipmap-hdpi/ic_launcher.webp  10470 bytes  sha256=9fc0b9bb01885f848fa4e2686cbaa1dd985060a74411e4974b6c0d0e210a0b6d
-android/app/src/main/res/mipmap-hdpi/ic_launcher_round.webp  9294 bytes  sha256=f4745de16b584beff88a15a04900aee330597ee569a3dcae21183e41796c911a
-android/app/src/main/res/mipmap-xhdpi/ic_launcher.webp  16866 bytes  sha256=32989470d34421cbf8764bac5d702a74a98f4c70bee1d8fef1f74155113b7d10
-android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.webp  14324 bytes  sha256=ce206156bb6bb42d57b825f70e800bd4de8cd611e0a79074ba59fd179ca4da01
-android/app/src/main/res/mipmap-xxhdpi/ic_launcher.webp  32034 bytes  sha256=ae4b0a87bdf7a38f1e7e5d8f74698ab6aa1bfec34b2ee2b0f7cd21332d897581
-android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.webp  27478 bytes  sha256=b3cc07dab41bc74c8fe04195a0e05bc7d068fac202ccb4b1f585819b50d5e003
-android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp  50666 bytes  sha256=64378cb1dc1e663f00ef612e6128c5e345ccdfa9dcc77a1c023d4695f7daf3ba
-android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp  42496 bytes  sha256=24eafb9cd4d8ab6a58ec8e9ab020a7604f9abe95f1951b36a64751fcecd18904
-android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.webp  55956 bytes  sha256=369f347bf738e037b4f4a6ddf490fea06ca36838f168c09002d7f444ddf26582
+android/app/src/main/res/mipmap-mdpi/ic_launcher.webp  4564 bytes  sha256=f76ee1c22a1582c5e2145e8137b923e59b6eb0b0cfc1c98c58beec9a8181b5df
+android/app/src/main/res/mipmap-mdpi/ic_launcher_round.webp  4952 bytes  sha256=b6a3e18c298d33d20dbdc22c59f6f098245e1337d709a75bc2617edf3295be4c
+android/app/src/main/res/mipmap-hdpi/ic_launcher.webp  8918 bytes  sha256=bfbb0bdc8160f2d76401ac630312cddb9f559bb22096644c258ab40bf1e4d74f
+android/app/src/main/res/mipmap-hdpi/ic_launcher_round.webp  9306 bytes  sha256=d002e3030c1c38946dfe9303f5866b12fc96797673b1cd0df2476b0501d9a199
+android/app/src/main/res/mipmap-xhdpi/ic_launcher.webp  14316 bytes  sha256=be87fb39e5f66f9045469a7e0ad93c90ad3a9a19114c809ba0a8b6fb04617042
+android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.webp  14536 bytes  sha256=d60704973619a0de97cd9238277782922df40686a1bf96c9ee7abcd3a935592c
+android/app/src/main/res/mipmap-xxhdpi/ic_launcher.webp  27618 bytes  sha256=6d1be3dc17be9d81c42696d9efd1001d27d7a764c043c05aac7723375af29b18
+android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.webp  27914 bytes  sha256=e85638870e67e6932d7eaf96e7390943b9c7c38c82beee1b4c8da67eb2e6db64
+android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp  44148 bytes  sha256=e402925ab7627eb9d4394679cc9b512436474cff08e397984eda39afbfc5c8c3
+android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp  44070 bytes  sha256=cdaedfe76c480e8fd60e1b3c283140b4509651c599c8c23f7c0aeeaa4e049a35
+android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.webp  52712 bytes  sha256=aeeac6eb1d525e20d9fa871311bc712d3494cdbaa2858fb0858451e0f41f9143
 design/branding/store/plant_recon_play_512.png  448640 bytes  sha256=640cc8a17c2c3d83fbddfa5afe8551de671ac679c2d8c1739300d1d7e53ff8c4
-design/branding/verification/icon_mask_contact_sheet.png  812141 bytes  sha256=7111dc55a75962806f7b67fd94d995e65ee5fff0f0ff1f58274888631f16acf6
+design/branding/verification/icon_mask_contact_sheet.png  801899 bytes  sha256=15185d8d41168ab665f409deeac5d78351cd3550905faf51bb990d29cbdc4175
