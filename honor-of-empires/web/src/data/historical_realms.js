@@ -18,6 +18,7 @@
  */
 import { IS_ISLES } from './active_map.js';
 import { ISLES_ERA } from './isles_campaign.js';
+import { INTERWAR_REALMS } from './interwar.js';
 
 const R = (id, cap, land, power, o = {}) => ({ roster: id, cap: String(cap), land, power, ...o });
 const M = (name, cap, land, power = 1, o = {}) => ({ name, cap: String(cap), land, power, ...o });
@@ -117,7 +118,7 @@ const WORLD_ERAS = Object.freeze({
     R('nat_bronze_038', 596, '596|592|594', 2),
     R('nat_bronze_044', 1198, '1198|1197|1553|1526', 3, { alt: 1, city: 'Avaris', pop: 1.5 }),
     R('nat_bronze_033', 1495, 'Denmark|566|567', 2),
-    R('nat_bronze_059', 558, '558|668|629', 2),
+    R('nat_bronze_059', 558, '558|671|629', 2),
     R('nat_bronze_056', 665, '665|666|615', 2),
     R('nat_add_023', 1421, '1421|1400', 2),
     R('nat_bronze_041', 460, '460|515|405', 2),
@@ -299,13 +300,13 @@ const WORLD_ERAS = Object.freeze({
     R('nat_renaissance_146', 766, FRANCE_HOME + '|-681|-686', 4, { city: 'Paris', pop: 1.7 }),
     R('nat_renaissance_123', 1275, 'England|Wales|Scotland|Ireland|Northern Ireland', 4, { city: 'London', pop: 1.5 }),
     R('nat_renaissance_121', 539, '539|535|536|541|544|545|546|413|426|428|499|481|524|526|549|550|551|554|555|461|463|432|515', 4, { city: 'Moscow', pop: 0.8 }),
-    R('nat_renaissance_131', 669, 'Poland|-668|Lithuania|Belarus|Latvia|363|364|365|375|369', 4, { city: 'Warsaw', pop: 1.2 }),
+    R('nat_renaissance_131', 669, 'Poland|-671|Lithuania|Belarus|Latvia|363|364|365|375|369', 4, { city: 'Warsaw', pop: 1.2 }),
     R('nat_renaissance_147', 567, 'Sweden|Finland|Estonia|1378', 3, { city: 'Stockholm' }),
     R('nat_renaissance_122', 1495, 'Denmark|562|563|1353|1379', 3, { city: 'Copenhagen' }),
     R('nat_renaissance_142', 887, 'Portugal|304|310|309|275|1218|1222|866|1374|1166|169|1338|101', 4, { city: 'Lisbon', pop: 1.2 }),
     R('nat_renaissance_143', 1369, 'Netherlands|1148', 3, { city: 'Amsterdam', pop: 2 }),
     R('offshoot_005', 665, 'Austria|827|560', 3, { city: 'Vienna', pop: 1.4 }),
-    R('offshoot_006', 558, '558|668', 2, { of: 'offshoot_005', city: 'Prague', pop: 1.4 }),
+    R('offshoot_006', 558, '558|671', 2, { of: 'offshoot_005', city: 'Prague', pop: 1.4 }),
     R('offshoot_007', 615, '615', 2, { city: 'Munich', pop: 1.5 }),
     R('nat_renaissance_148', 623, '623|427', 2, { as: 'Brandenburg-Prussia', city: 'Berlin', pop: 1.4 }),
     R('offshoot_008', 619, '619|620|624', 2, { city: 'Lübeck', pop: 1.5 }),
@@ -389,7 +390,7 @@ const WORLD_ERAS = Object.freeze({
     M('Sultanate of Zanzibar', 250, '250|240|249', 1, { people: 'Coastal People' }), M('Merina Kingdom', 1323, 'Madagascar', 1), M('Luba', 354, '354', 1), M('Lunda', 1221, '1221|1220', 1),
     R('nat_add_032', 386, '386', 1, { city: 'Ulundi' }), M('South African Republic', 387, '387|391', 1, { city: 'Pretoria' }), M('Orange Free State', 388, '388', 1),
     M('Sultanate of Oman', 395, 'Oman|1395', 1, { city: 'Muscat' }), M('Qatar', 1394, '1394', 1), M('Hadhramaut', 1204, '1204|1206', 1), M('Kingdom of Fiji', 1387, '1387', 1),
-    R('nat_industrial_164', 669, 'Poland|-668|365|364|359|411', 3, { alt: 1, city: 'Warsaw' }),
+    R('nat_industrial_164', 669, 'Poland|-671|365|364|359|411', 3, { alt: 1, city: 'Warsaw' }),
     R('offshoot_009', 623, 'Germany|-615|-622|667|668|671|427', 4, { alt: 1, city: 'Berlin', pop: 1.6 }),
     R('nat_industrial_179', 567, 'Sweden', 3, { alt: 1, city: 'Stockholm', pop: 1.3 }),
     R('nat_add_007', 563, 'Norway', 2, { alt: 1, city: 'Kristiania' }),
@@ -494,4 +495,4 @@ const WORLD_ERAS = Object.freeze({
   ] },
 });
 /** The opening dates of the map in play: the tutorial campaign has one, the Isles in 1300. */
-export const HISTORICAL_ERAS = IS_ISLES ? Object.freeze({ medieval: ISLES_ERA }) : WORLD_ERAS;
+export const HISTORICAL_ERAS = IS_ISLES ? Object.freeze({ medieval: ISLES_ERA }) : Object.freeze({ ...WORLD_ERAS, interwar: INTERWAR_REALMS });

@@ -4,7 +4,9 @@
  * is skipped. Pacts and blocs use the game's own organisations, so they can be joined, left and renamed like any other.
  * `hostile` is an opening opinion that then follows the ordinary rules; no start opens in the middle of a war.
  */
+import { INTERWAR_TIES } from './interwar.js';
 export const OPENING_TIES = {
+  interwar: INTERWAR_TIES,
   modern: {
     pacts: [
       { kind: 'defence', name: 'NATO', members: 'United States|United Kingdom|French Republic|Federal Republic of Germany|Italian Republic|Canada|Kingdom of Spain|Republic of Poland|Kingdom of the Netherlands|Kingdom of Sweden|Kingdom of Norway|Republic of Finland|Republic of Iceland|Turkey|Denmark|Greece|Belgium|Portugal|Romania|Hungary|Czech Republic|North Macedonia|Croatia|Lithuania|Slovakia|Latvia|Bulgaria|Albania|Estonia|Luxembourg' },

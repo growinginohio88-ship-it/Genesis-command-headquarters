@@ -4,6 +4,7 @@ A short record, so that nobody has to guess later. Newest first.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-27 | The game is free with one Premium purchase of $2.99. Free: the tutorial, 4500 BC and 1200, to the end. Ads only when the player asks for one, for a small gift of gold. See `MONETIZATION.md`. |
 | 2026-12-27 | The resource bar shows one number for each store, green while it grows and red while it shrinks. The amounts per turn are in the ledger, one tap away. |
 | 2026-12-27 | The package limit is 150 MB, not 100 MB. The extra room goes into better art, music and more. |
 | 2026-12-27 | Battles show regiments in their formation, or military tiles, as the player likes. One choice of formation decides a battle and must be clear at a glance. New formations and drill come with technologies that already exist. |
@@ -49,6 +50,13 @@ A short record, so that nobody has to guess later. Newest first.
 | 2026-12-22 | Large incomes are realistic. The answer is more to spend them on, not smaller bonuses. |
 | 2026-12-22 | Warfare evolves with technology: sieges, bombardment, trenches, fronts, missiles, drones, orbit. Nothing opens before its technology. |
 | 2026-12-22 | Any large nation can grow into a superpower; small ones need alliances. |
+| 2026-12-27 | The Modern Era opens in 1930, on the road to the Second World War. 2026 stays as a tick box in the same place, with everything it had. See `INTERWAR_1930.md`. |
+| 2026-12-28 | No box with council and end-turn buttons over the map. The bell at the top left carries what needs the player; the play button ends the turn. |
+| 2026-12-28 | Later content comes as both free and premium packs. Free players see a banner on the title page and under the pages. |
+| 2026-12-28 | A second reward: a basic army, once every 20 turns, strong enough to matter only early. No ad on any battle screen. Every button that builds carries a hammer. |
+| 2026-12-28 | The top bar shows the date, the age and the turn, not how long a turn is. Goods carry their names under the picture. |
+| 2026-12-28 | Religious soldiers may exist in every age under certain circumstances: from 1800 on in a theocracy or a nation of burning faith, with modern weapons. |
+| 2026-12-28 | Held sideways, the bar shows gold, food, wood and stone at once, and every store carries its name. |
 
 ## Still open
 

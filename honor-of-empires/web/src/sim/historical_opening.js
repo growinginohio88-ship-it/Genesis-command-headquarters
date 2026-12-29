@@ -3,6 +3,7 @@ import { UNDATED_SHARE, OPENING_KNOWLEDGE_CAP, LEARNING, LEARNING_RANK, REAL_POP
 import { PRESENT_DAY, PRESENT_POPULATION } from '../data/real_powers.js';
 import { ERAS, ERA_BY_ID, TECHS, START_YEAR, BALANCE } from '../data/rules.js';
 import { TECH_YEAR } from '../data/tech_dates.js';
+import { INTERWAR, INTERWAR_IDEAS } from '../data/interwar.js';
 import { FAITH_BY_ID, REGION_FOLK } from '../data/faiths.js';
 import { WONDER_BY_ID } from '../data/wonders.js';
 import { breakthroughNeed } from './research.js';
@@ -34,7 +35,7 @@ export function openingTechs(eraId, year, base) {
 }
 const RANK = Object.fromEntries(Object.entries(LEARNING_RANK).map(([era, r]) => [era, new Map(Object.entries(r).flatMap(([k, names]) => names.split('|').map(n => [n, k])))]));
 /** Share of that learning a nation has: leaders of the age all of it, clans and far kingdoms part of it. */
-export const learningShare = (civ, era) => { const rank = RANK[era]?.get(civ?.displayName) || (era === 'future' ? 'ahead' : 'ordinary'); return rank === 'ahead' ? LEARNING.ahead : LEARNING[civ?.government] ?? LEARNING[rank]; };
+export const learningShare = (civ, era) => { const rank = RANK[era]?.get(civ?.homeName ?? civ?.displayName) || (era === 'future' ? 'ahead' : 'ordinary'); return rank === 'ahead' ? LEARNING.ahead : LEARNING[civ?.government] ?? LEARNING[rank]; };
 
 /* ---------- people ---------- */
 /** Corrects each realm's population weight toward its real one, keeping the world's total as it was. */
@@ -84,7 +85,7 @@ const EUROPE_AND_AFRICA = new Set(['american', 'arctic', 'mesoamerican', 'andean
 const FOLK_OF = (t) => REGION_FOLK[REGION_FIX[t.country] || t.cultureId] ?? 'REL_ANIMISM';
 /** What the people of a territory believed in this age. */
 export function landFaith(era, tid) {
-  const t = terr(tid), i = ERA_BY_ID[era].index;
+  const t = terr(tid), i = ERA_BY_ID[eraOf(era)].index;
   if (t.country === 'China' && i >= 3) { // the west and the high plateau were never Confucian
     if (t.lon < 96 && t.lat > 36) return 'REL_SUNNI';
     if (t.lon < 100 && t.lat <= 36) return 'REL_BUDDHISM';
@@ -97,8 +98,9 @@ export function landFaith(era, tid) {
   return f && FAITH_BY_ID[f] && FAITH_BY_ID[f].eraIndex <= Math.max(i, 2) ? f : FOLK_OF(t);
 }
 const GENERAL = { REL_ABRAHAMIC_CHR: ['REL_CATHOLIC', 'REL_ORTHODOX', 'REL_PROTESTANT'], REL_ABRAHAMIC_ISL: ['REL_SUNNI', 'REL_SHIA'] };
+const eraOf = key => key === INTERWAR ? 'modern' : key;
 function applyFaiths(state, era) {
-  const table = STATE_FAITH[era] || {}, i = ERA_BY_ID[era].index;
+  const table = STATE_FAITH[era] || {}, i = ERA_BY_ID[eraOf(era)].index;
   const lands = new Map();
   for (const t of Object.values(state.territories)) { t.faith = landFaith(era, t.id); if (t.owner) (lands.get(t.owner) ?? lands.set(t.owner, []).get(t.owner)).push(t); }
   for (const civ of Object.values(state.civilizations)) {
@@ -137,14 +139,14 @@ function applyWonders(state, year) {
 }
 
 /** Governing ideas at the opening date where the roster's own would be out of place. */
-const IDEAS = { modern: { "People's Republic of China": 'IDEO_SOCIALISM', 'Federal Republic of Germany': 'IDEO_LIBERALISM', Japan: 'IDEO_LIBERALISM', 'Republic of Korea': 'IDEO_LIBERALISM', 'Republic of India': 'IDEO_LIBERALISM', 'Republic of Finland': 'IDEO_LIBERALISM', 'Swiss Confederation': 'IDEO_LIBERALISM', 'Republic of Poland': 'IDEO_LIBERALISM', Ukraine: 'IDEO_LIBERALISM' } };
+const IDEAS = { interwar: INTERWAR_IDEAS, modern: { "People's Republic of China": 'IDEO_SOCIALISM', 'Federal Republic of Germany': 'IDEO_LIBERALISM', Japan: 'IDEO_LIBERALISM', 'Republic of Korea': 'IDEO_LIBERALISM', 'Republic of India': 'IDEO_LIBERALISM', 'Republic of Finland': 'IDEO_LIBERALISM', 'Swiss Confederation': 'IDEO_LIBERALISM', 'Republic of Poland': 'IDEO_LIBERALISM', Ukraine: 'IDEO_LIBERALISM' } };
 function settleIdeas(state, era) { for (const c of Object.values(state.civilizations)) { const idea = IDEAS[era]?.[c.displayName]; if (idea) c.ideology = idea; } }
 /** Everything that needs the finished map: faiths, laws, wonders and the men already under arms. */
-export function applyHistoricalOpening(state, era, year) {
+export function applyHistoricalOpening(state, era, year) { // `era` is the key of the tables: an age, or one opening of it
   applyFaiths(state, era);
   settleIdeas(state, era); settlePeople(state, era, year);
   applyWonders(state, year);
-  for (const civ of Object.values(state.civilizations)) { applyLaws(state, era, civ); civ.governmentEra = era; }
+  for (const civ of Object.values(state.civilizations)) { applyLaws(state, eraOf(era), civ); civ.governmentEra = eraOf(era); }
   fillManpower(state);
 }
 /** Nations of a later start open with half of the men they can call up. */

@@ -72,7 +72,7 @@ const PROOF = {
   'stability>corruption': [s => { s.civilizations[pid].stability = 70; }, corrupt, s => { s.civilizations[pid].stability = 20; }],
   'corruption>gold': [s => { s.civilizations[pid].corruption = { level: 60 }; }, gold], 'corruption>research': [s => { s.civilizations[pid].corruption = { level: 60 }; }, s => realmYield(s, pid).research],
   'corruption>influence': [s => { s.civilizations[pid].corruption = { level: 60 }; }, s => realmYield(s, pid).influence], 'corruption>stability': [s => { s.civilizations[pid].corruption = { level: 60 }; }, s => stabilityBreakdown(s, pid).raw],
-  'corruption>army': [s => { s.civilizations[pid].corruption = { level: 60 }; }, s => -realmYield(s, pid).upkeepGold],
+  'corruption>army': [s => { s.civilizations[pid].corruption = { level: 60 }; }, s => { const y = realmYield(s, pid); return (y.servicesGold || 0) - y.upkeepGold; }],
   'faith>gold': [s => { const c = s.civilizations[pid]; c.faith ||= 'catholicism'; c.taxes = { ...(c.taxes || {}), church: 60 }; }, s => realmYield(s, pid).tithe, s => { const c = s.civilizations[pid]; c.faith ||= 'catholicism'; c.taxes = { ...(c.taxes || {}), church: 0 }; }],
   'army>gold': [s => { const a = Object.values(s.armies).find(a => a.owner === pid); for (const u in a.units) a.units[u] *= 5; }, net], 'army>food': [s => { const a = Object.values(s.armies).find(a => a.owner === pid); for (const u in a.units) a.units[u] *= 5; }, food],
   'war>stability': [s => { const foe = Object.keys(s.civilizations).find(c => c !== pid); s.diplomacy = { ...s.diplomacy, [[pid, foe].sort().join('|')]: { status: 'war' } }; }, s => stabilityBreakdown(s, pid).raw],

@@ -1,0 +1,35 @@
+// Google Play purchase and reward ads. Applied to app/build.gradle by the build workflow. Values: store.properties.
+def store = new Properties()
+file("../../android-templates/store.properties").withInputStream { store.load(it) }
+def value = { String name -> (store.getProperty(name) ?: "").trim() }
+// Google's public demo units. The phone test build always uses them: tapping your own live ads can close an AdMob account.
+def demoApp = "ca-app-pub-3940256099942544~3347511713"
+def demoRewarded = "ca-app-pub-3940256099942544/5224354917"
+def demoBanner = "ca-app-pub-3940256099942544/6300978111"
+def liveAds = value("admobAppId") as boolean
+def live = { String name -> liveAds ? value(name) : "" }
+
+android {
+    buildFeatures { buildConfig = true }
+    buildTypes {
+        debug {
+            manifestPlaceholders["admobAppId"] = demoApp
+            buildConfigField "String", "PLAY_LICENSE_KEY", "\"\""
+            buildConfigField "String", "REWARDED_AD_UNIT_ID", "\"${demoRewarded}\""
+            buildConfigField "String", "BANNER_AD_UNIT_ID", "\"${demoBanner}\""
+        }
+        release {
+            // The ads library stops the app at launch without an app ID, so an unset release carries the demo ID and no ad unit.
+            manifestPlaceholders["admobAppId"] = liveAds ? value("admobAppId") : demoApp
+            buildConfigField "String", "PLAY_LICENSE_KEY", "\"${value("playLicenseKey")}\""
+            buildConfigField "String", "REWARDED_AD_UNIT_ID", "\"${live("rewardedAdUnitId")}\""
+            buildConfigField "String", "BANNER_AD_UNIT_ID", "\"${live("bannerAdUnitId")}\""
+        }
+    }
+}
+
+dependencies {
+    implementation "com.android.billingclient:billing:9.2.1"
+    implementation "com.google.android.gms:play-services-ads:25.4.0"
+    implementation "com.google.android.ump:user-messaging-platform:4.0.0"
+}

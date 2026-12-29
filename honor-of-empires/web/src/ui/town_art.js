@@ -1,9 +1,10 @@
 /* ART-WO-027: pure paths, shared by the map renderer and town panel. */
+import { lookOf } from './era_look.js';
 const DIR = './src/assets/map_sprites/towns/';
 export const TOWN_ERAS = ['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'];
 export const TOWN_CULTURES = ['woodland','mountain','plains','coastal','desert','arctic'];
 export const FOCUS_ART = Object.freeze({farming:'farming',resources:'mining_timber',trade:'trade',research:'learning',faith:'faith_culture',military:'military',naval:'port'});
-export function townEra(id) { return id === 'world_wars' ? 'industrial' : id === 'space' ? 'future' : TOWN_ERAS.includes(id) ? id : 'ancient'; }
+export function townEra(eraId) { const id = lookOf(eraId); return id === 'world_wars' ? 'industrial' : id === 'space' ? 'future' : TOWN_ERAS.includes(id) ? id : 'ancient'; }
 export function townCulture(art, inferred) { return TOWN_CULTURES.includes(art) ? art : TOWN_CULTURES.includes(inferred) ? inferred : 'plains'; }
 export function townTier(level) { return Math.max(1, Math.min(3, Math.trunc(Number(level)) || 1)); }
 export function townSpritePath(era, culture, level) { return `${DIR}town_${townEra(era)}_${townCulture(culture)}_${townTier(level)}.webp`; }

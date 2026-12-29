@@ -47,6 +47,35 @@ const qatar = c => F(c) + P(`M0 0H11${Array.from({ length: 9 }, (_, i) => `L14.6
 const mexico = () => V('#006847', '#fff', '#ce1126') + arms('eagle', '#7a5230', .5, 18, 11.4) + L('M14.6 14.8Q18 17.6 21.4 14.8', '#3f7d3a', 1);
 
 const FLAGS = {
+  /* ---------- 1930 ---------- */
+  interwar: {
+    dominion_of_new_zealand: () => { const at = [[27, 5.6], [31, 10], [23.6, 11.2], [27.4, 18]]; return F('#012169') + canton + stars(at, 2.4, '#fff') + stars(at, 1.6, '#c8102e'); },
+    kingdom_of_iraq: () => H('#111', '#fff', '#007a3d') + P('M0 0H11L15 6V18L11 24H0Z', '#ce1126') + stars([[6.4, 8], [6.4, 16]], 2.3, '#fff'),
+    french_indochina: () => F('#f7d13d') + V('#0055a4', '#fff', '#ef4135').replace(/^/, '<svg x="0" y="0" width="18" height="12" viewBox="0 0 36 24">') + '</svg>',
+    xinjiang: () => F('#d52b1e') + [0, 90, 180, 270].map(a => `<path transform="rotate(${a} 18 12)" d="M18 12L15.6 3.6H20.4Z" fill="${a % 180 ? '#fff' : '#fcd116'}"/>`).join('') + C(18, 12, 2.6, '#1f4fa3'),
+    tibet: () => Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, b = a + Math.PI / 6, q = t => `${(18 + Math.cos(t) * 30).toFixed(1)} ${(14 + Math.sin(t) * 30).toFixed(1)}`; return P(`M18 14L${q(a)}L${q(b)}Z`, i % 2 ? '#c8102e' : '#1f3f8f'); }).join('') + C(18, 13, 4, '#fcd116') + P('M4 24L18 11L32 24Z', '#fff'),
+    czechoslovakia: () => H('#fff', '#d7141a') + hoist('#11457e', 18),
+    kingdom_of_yugoslavia: () => H('#0c4076', '#fff', '#c6363c'),
+    kingdom_of_romania: () => V('#002b7f', '#fcd116', '#ce1126') + crown('#8a1f24', 18, 12, .34),
+    kingdom_of_hungary: () => H('#ce2939', '#fff', '#477050') + shield(18, 12.4, '#ce2939', 1.2, '#d9a520') + crown('#d9a520', 18, 6.6, .22),
+    republic_of_austria: () => H('#ef3340', '#fff', '#ef3340'),
+    kingdom_of_bulgaria: () => H('#fff', '#00966e', '#d62612'),
+    kingdom_of_albania: () => F('#c8102e') + arms('double eagle', '#111', 1) + crown('#f2c230', 18, 3.4, .22),
+    estonia: () => H('#0072ce', '#111', '#fff'), latvia: () => H(['#9e3039', 2], ['#fff', 1], ['#9e3039', 2]), lithuania: () => H('#fdb913', '#006a44', '#c1272d'),
+    kingdom_of_denmark: () => nordic('#c8102e', '#fff'), luxembourg: () => H('#ef3340', '#fff', '#00a3e0'),
+    kingdom_of_yemen: () => F('#c8102e') + L('M9 15.6Q18 12.4 27 14.6', '#fff', 1.5) + stars([[8, 5], [28, 5], [8, 20], [28, 20], [18, 7]], 1.5, '#fff'),
+    muscat_and_oman: () => F('#c8102e') + arms('ship', '#fff', .72),
+    kingdom_of_afghanistan: () => V('#111', '#c8102e', '#007a36') + castle('#fff', '#c8102e').replace(/^/, '<g transform="translate(18 12) scale(.52) translate(-18 -12)">') + '</g>',
+    bhutan: () => P('M0 0H36L0 24Z', '#ffd520') + P('M36 0V24H0Z', '#c8102e') + L('M6 19Q10 13 14 15.4T21 11.2T30 5.4', '#3f7d3a', 2.4),
+    ethiopian_empire: () => H('#078930', '#fcdd09', '#da121a') + arms('lion', '#8a5a14', .5, 18, 12),
+    liberia, paraguay, uruguay, honduras, costa_rica: costaRica,
+    bolivia: () => H('#d52b1e', '#f9e300', '#007934'), ecuador: () => H(['#ffdd00', 2], '#034ea2', '#ed1c24'),
+    republic_of_colombia: () => H(['#fcd116', 2], '#003893', '#ce1126'),
+    venezuela: () => H('#fc0', '#00247d', '#cf142b') + arc(7, 18, 16.6, 5.8, 200, 340, 1.1, '#fff'),
+    cuba: () => H('#002a8f', '#fff', '#002a8f', '#fff', '#002a8f') + hoist('#cf142b', 17) + S(5.8, 12, 3.8, '#fff'),
+    dominican_republic: () => R(0, 0, 18, 12, '#002d62') + R(18, 0, 18, 12, '#ce1126') + R(0, 12, 18, 12, '#ce1126') + R(18, 12, 18, 12, '#002d62') + R(15.6, 0, 4.8, 24, '#fff') + R(0, 9.6, 36, 4.8, '#fff'),
+    guatemala: () => V('#4997d0', '#fff', '#4997d0'), nicaragua: () => H('#0067c6', '#fff', '#0067c6') + P('M18 9L21 14.6H15Z', '#c8a951'),
+  },
   /* ---------- AD 2026 ---------- */
   modern: {
     turkey: () => F('#e30a17') + moon(13.5, 12, 6, '#fff', '#e30a17', 1.8) + S(21.8, 12, 3, '#fff', 5, .382, -90),
@@ -272,6 +301,23 @@ export function cultureFlag(entity, seed) {
   const ground = layout === 1 ? F(second) + R(2, 2, 32, 20, field) : layout === 2 ? F(field) + R(0, 0, 6, 24, second) + R(6, 0, .9, 24, ink) : layout === 3 ? F(field) + R(0, 0, 36, 3.4, second) + R(0, 20.6, 36, 3.4, second) : F(field);
   return ground + arms(motif, ink, layout ? .74 : .86, layout === 2 ? 21 : 18, 12);
 }
+
+const tools = (x, y, k, c) => `<g transform="translate(${x} ${y}) scale(${k})">` + L('M-3.4 3.6L2.4 -2.4M.2 -4L4 -.4', c, 1.5) + L('M-1.6 -4A4.4 4.4 0 1 1 -3.4 3M-3.6 3L-4.8 4.4', c, 1.4) + '</g>';
+/** Flags of nations that share an id with another age, by the name they bear: the Union of 1930 is not the Russia of 1871. */
+const NAMED = {
+  'soviet union': () => F('#cc1f1a') + tools(8, 8.6, .9, '#ffd42a') + S(8, 2.6, 1.7, '#ffd42a'),
+  'german reich': e => e.government === 'military_junta' ? H('#111', '#fff', '#c8102e') : H('#111', '#dd0000', '#ffce00'), // from 1933 the old black, white and red; never the party's own flag
+  'kingdom of italy': () => V('#008c45', '#f4f5f0', '#cd212a') + shield(18, 12, '#c8102e', 1.5, '#1f4fa3') + R(17.1, 7.4, 1.8, 9, '#fff') + R(14.2, 10, 7.6, 1.8, '#fff'),
+  'republic of china': () => F('#d2001c') + R(0, 0, 18, 12, '#000095') + S(9, 6, 4.6, '#fff', 12, .62) + C(9, 6, 2.9, '#000095') + C(9, 6, 2.4, '#fff'),
+  'chinese communists': () => F('#c8171b') + tools(18, 12, 1.5, '#ffd42a'),
+  'british raj': () => F('#c8102e') + canton + C(27, 12, 4.6, '#1f3f8f') + S(27, 12, 3.4, '#fff', 8, .5) + ring(27, 12, 4.6, '#f2c230', .8),
+  'morocco': () => F('#c1272d') + L('M18 6.2L21.5 17L12.3 10.4H23.7L14.5 17Z', '#006233', 1.2),
+  'imperial state of persia': () => H('#239f40', '#fff', '#da0000') + rays(19.6, 10.6, 2, 4.2, 14, '#e5b92c', .8) + arms('lion', '#d9a520', .36, 18, 12.4),
+  'spanish republic': () => H('#c60b1e', '#ffc400', '#5b2a6e'), 'spanish state': () => H(['#c60b1e', 1], ['#ffc400', 2], ['#c60b1e', 1]) + arms('eagle', '#2a2320', .4, 13, 12),
+  'portuguese republic': () => FLAGS.modern.portugal(), 'hellenic republic': () => cross('#0d5eaf', '#fff', 4.6),
+};
+/** The inner drawing of the flag a nation bears by name, or ''. */
+export function namedFlag(entity) { const f = NAMED[String(entity?.displayName || entity?.name || '').toLowerCase()] || NAMED[String(entity?.homeName || '').toLowerCase()]; return f ? f(entity) : ''; }
 
 /** The inner drawing of a real flag, or '' when this realm has none on record. */
 export function stateFlag(id) {

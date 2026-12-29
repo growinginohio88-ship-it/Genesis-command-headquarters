@@ -38,7 +38,7 @@ test('works are paid every turn in common resources, and the accounts show the s
   delete st.civilizations[me].programmes;
   const before = realmYield(st, me), w0 = strategicIncome(st, me).works.gold || 0; st.cities[tid].buildings.push('refinery');
   const after = realmYield(st, me), si = strategicIncome(st, me), run = EXTRACTION_COST.oil.run;
-  assert.ok(Math.abs((after.upkeepGold - before.upkeepGold) * civPace(st, me) - run.gold) < 0.01);
+  assert.ok(Math.abs((after.upkeepGold - (after.servicesGold || 0) - before.upkeepGold + (before.servicesGold || 0)) * civPace(st, me) - run.gold) < 0.01);
   assert.equal((si.works.gold || 0) - w0, run.gold);
 });
 test('own wells and mines always beat buying the same resource abroad', () => {

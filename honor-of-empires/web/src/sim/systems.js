@@ -631,6 +631,7 @@ function faithFounding(s, r) {
   s.faithsFounded ??= {};
   for (const f of FAITHS) {
     if (f.folk || f.parent || s.faithsFounded[f.id]) continue;
+    if ((ERA_BY_ID[s.settings?.startEra ?? s.meta?.settings?.startEra]?.index ?? 0) > f.eraIndex + 1) continue; // nobody founds the religion of Babylon in 1931
     if (Object.values(s.territories).some(t => t.faith === f.id)) { s.faithsFounded[f.id] = s.turn; continue; }
     // born wherever its homeland lies — under whoever rules that land (Christianity was born under Rome)
     const inHome = (t) => f.origin.includes('*') || f.origin.includes(terr(t.id).cultureId);
@@ -2451,7 +2452,7 @@ function marry(s, a, b) {
   const rel = relation(s, a, b); rel.marriage = true; mutualOpinion(s, a, b, 'wedding', FEUDAL.marriageOpinion);
   news(s)({ kind: 'diplomacy', text: `A royal wedding joins the houses of ${s.civilizations[a].displayName} and ${s.civilizations[b].displayName}.`, civIds: [a, b], importance: (s.civilizations[a].isPlayer || s.civilizations[b].isPlayer) ? 2 : 0, public: true });
 }
-registerFrictionActions({ declareWar: (s, a, b, say) => { const rel = relation(s, a, b); if (rel.status === 'peace' && !((rel.truceUntil || 0) > s.turn)) declareWar(s, a, b, say || news(s)); }, marry, knownPower, makePeace, meet: (s, a, b) => { relation(s, a, b); }, offerPeace: (s, a, b) => pushOffer(s, b, { kind: 'peace', fromCivId: a }) });
+registerFrictionActions({ declareWar: (s, a, b, say) => { const rel = relation(s, a, b); if (rel.status === 'peace' && !((rel.truceUntil || 0) > s.turn)) declareWar(s, a, b, say || news(s)); }, marry, knownPower, makePeace, meet: (s, a, b) => { relation(s, a, b); }, offerPeace: (s, a, b) => pushOffer(s, b, { kind: 'peace', fromCivId: a }), offerAlliance: (s, a, b) => pushOffer(s, b, { kind: 'alliance', fromCivId: a }), capture: (s, tid, owner) => capture(s, s.territories[tid], owner, 'occupy', null) });
 const OFFER_SAYS = { peace: 'sues for peace', peace_deal: 'offers a negotiated peace', trade: 'proposes a trade agreement', protection: 'asks for your protection', vassal: 'demands that you become its vassal', marriage: 'proposes a royal marriage', map_exchange: 'offers to exchange maps', intelligence: 'offers to share military intelligence', arms_reduction: 'proposes a nuclear arms-reduction treaty', disarmament: 'proposes bilateral nuclear disarmament', withdraw_disarmament: 'proposes to leave nuclear disarmament', alliance: 'proposes an alliance' };
 /** Envoys with the same message share one line of the turn report. */
 export function groupOffers(lines) {

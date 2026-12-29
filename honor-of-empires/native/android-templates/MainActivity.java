@@ -4,6 +4,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override public void onCreate(Bundle savedInstanceState) {
         registerPlugin(HoeExportPlugin.class);
+        registerPlugin(HoeStorePlugin.class);
         super.onCreate(savedInstanceState);
         enterImmersive();
     }

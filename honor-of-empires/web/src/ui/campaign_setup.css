@@ -282,3 +282,9 @@ html body #panel-new .btn:focus-visible::before{box-shadow:inset 0 0 0 3px #fff6
 }
 @media (prefers-reduced-motion:reduce){#panel-new{animation:none}}
 body.no-motion #panel-new{animation:none}
+
+/* 1930 opens the Modern Era; this small box opens it in the present day. */
+#panel-new .cs-today{margin-top:10px;min-height:44px;width:max-content;max-width:100%;padding:0 14px 0 10px;border:1px solid #c9a45a80;background:#061226c9;color:#f6ead0;text-shadow:none}
+#panel-new .cs-today[hidden]{display:none}
+#panel-new .cs-today:has(input:checked){border-color:#f0cf7a;background:#13305acc;color:#fff}
+#panel-new .cs-today:focus-within{outline:2px solid #f0cf7a;outline-offset:2px}

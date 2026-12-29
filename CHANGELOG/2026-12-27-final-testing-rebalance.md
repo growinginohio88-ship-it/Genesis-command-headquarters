@@ -139,3 +139,12 @@ Branch `hoe/final-testing-rebalance`, from `main` 0c585274 (tested game build 40
 - The page help of a city could describe the wrong city page.
 
 **Tests.** `phase1_6_browser_acceptance.mjs` and `opening_flow_browser.mjs` follow the present pages; a test holds the new portraits to their peoples.
+
+
+## Premium and reward ads (late evening)
+
+- Free: the tutorial and the starts of 4500 BC and 1200. Premium ($2.99, once) opens the other six starts. Locked ages can be looked at, and say what they cost. A saved campaign always opens.
+- The merchants' gift: half a turn of gold income every 10 turns, on the page behind the gold number. Free players watch an ad for it, Premium players do not. No other ads.
+- Google Play Billing, Google Mobile Ads and the consent form (`HoeStorePlugin.java`). The test APK has a pretend purchase and demo ads. Real sales wait for the values listed in `docs/MONETIZATION.md`.
+- Privacy page in Settings and `docs/PRIVACY.md`. `tests/monetization.test.mjs`.
+- Not tested: a real purchase, a real ad, a physical phone.

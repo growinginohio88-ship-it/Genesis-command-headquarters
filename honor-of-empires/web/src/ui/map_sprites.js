@@ -2,6 +2,7 @@
  * zoom LOD (emblems far out, sprites close in) and tiered roads.
  * Sprites (17 sheets × 6 cultures × 4 types, re-sliced from the package's raw sheets) are packed one atlas per sheet
  * in src/assets/map_sprites/<sheet>.webp; map_atlas.js holds where each sits. */
+import { onEraLook, lookOf } from './era_look.js';
 import { getMapEmblemImage } from './map_emblems.js';
 import { MAP } from '../sim/world.js';
 import { peopleOfLand } from '../sim/transform.js';
@@ -34,6 +35,7 @@ export const ERA_SHEET = {
   modern: 'era_07_modern', future: 'era_08_future',
 };
 export const ERA_INDEX = { ancient: 0, bronze: 1, iron: 2, medieval: 3, renaissance: 4, industrial: 5, world_wars: 5, modern: 6, future: 7 };
+onEraLook(on => { ERA_INDEX.modern = on ? 5 : 6; ERA_SHEET.modern = on ? 'era_06_industrial_ww2' : 'era_07_modern'; });
 
 /** Game culture → one of the six art cultures. */
 const ART_CULTURE = {
@@ -369,7 +371,7 @@ export function improvementSprites(civ, territoryId, city, ctx = {}, max = 4) {
   const has = (...ids) => ids.filter(id => b.has(id));
   const add = (sheet, type, ids = [], extra = {}) => {
     if (out.length >= max) return;
-    const approved = phase8SpritePath('improvement', civ?.eraId, townArtCulture(civ, territoryId), type);
+    const approved = phase8SpritePath('improvement', lookOf(civ?.eraId), townArtCulture(civ, territoryId), type);
     const replacement=closeoutSpritePath(cul,type,civ?.eraId);
     const img=replacement?(FOUNDATION_OLD_LOOK[cul]?trimmedSprite(fileSprite(replacement)):fileSprite(replacement)):approved?fileSprite(approved):sprite(sheet,cul,type,{eraId:civ?.eraId,territoryId,terrain:MAP.byId.get(territoryId)?.terrain,...extra});
     out.push({ sheet, type, ids, img });

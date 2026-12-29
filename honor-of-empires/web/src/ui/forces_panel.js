@@ -10,7 +10,7 @@ const short = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round
 const money = b => b >= 1000 ? `$${(b / 1000).toFixed(1)} trillion` : b >= 1 ? `$${Math.round(b)} billion` : `$${Math.round(b * 1000)} million`;
 const LABEL = [['soldiers', 'Field soldiers'], ['guard', 'Home guard'], ['tanks', 'Tanks'], ['aircraft', 'Combat aircraft'], ['carriers', 'Aircraft carriers'], ['warships', 'Warships'], ['submarines', 'Submarines'], ['longRange', 'Intercontinental missiles'], ['missiles', 'Other missiles'], ['warheads', 'Nuclear warheads']];
 /** Upkeep without the shares paid for research and national programmes. */
-const defence = y => y.upkeepGold - (y.developmentGold || 0) - (y.programmeGold || 0);
+const defence = y => y.upkeepGold - (y.developmentGold || 0) - (y.programmeGold || 0) - (y.servicesGold || 0);
 
 export function forcesHtml(st, pid) {
   const f = forcesOf(st, pid), y = realmYield(st, pid), cost = defence(y), pace = civPace(st, pid), usd = inDollars(st, cost), arms = st.civilizations[pid].arms || {}, scale = Math.round((arms.scale || 0) * 100), own = Math.round((arms.own || 0) * 100);

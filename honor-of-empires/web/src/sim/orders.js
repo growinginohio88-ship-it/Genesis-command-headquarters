@@ -21,6 +21,7 @@ import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecra
 import { withStillWorld } from './still.js';
 import { unitManpower, menOf, manpowerFactorForCiv, realmYield, nationStability } from './effects.js';
 import { tacticEligibility } from './tactics.js';
+import { tooEarlyFor } from '../data/interwar.js';
 import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, holyOrderLockReason, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canalLinks, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors, navalZoneBlocker, activeNavalFleet, fleetLiftPersonnel, armyLiftPersonnel, isEscortFleet } from './sea.js';
 import { pairKey, civPace, releaseGeneral } from './util.js';
@@ -330,6 +331,7 @@ function validateBody(o, state, civ, dup) {
     case 'decision': {
       const d = DECISION_BY_ID[o.decisionId]; if (!d || d.hidden) return 'Unknown decision';
       if (d.requires && !knows(state, o.civId, d.requires)) return `Requires ${TECH_BY_ID[d.requires].name}`;
+      if (d.until && ERA_BY_ID[civ.eraId]?.index >= ERA_BY_ID[d.until].index) return 'A custom of older ages';
       const last = state.lawsAndDecisions[o.civId]?.lastUsed?.[d.id];
       if (last != null && state.turn - last < d.cooldown) return `Available again on turn ${last + d.cooldown}`;
       if (d.adoptWays) {
@@ -468,6 +470,7 @@ function validateBody(o, state, civ, dup) {
       if (!state.cities[o.territoryId]) return 'Recruitment requires a city';
       if (state.cities[o.territoryId]?.ruins) return 'The city lies in ruins';
       if (u.requires && !knows(state, o.civId, u.requires)) return `${u.name} requires ${TECH_BY_ID[u.requires].name}`;
+      if (tooEarlyFor(state, u.id)) return `${u.name}: not before ${tooEarlyFor(state, u.id)}`;
       if (!industrialProductionReady(state,o.civId,u)) return 'Requires an operational Factory or Nanoforge in your nation';
       const successor=obsoleteRecruitmentTarget(state,o.civId,u.id);if(successor)return `${u.name} is obsolete; recruit ${successor.name} instead`;
       const holyLock=holyOrderLockReason(state,o.civId,u.id);if(holyLock)return holyLock;
@@ -482,6 +485,7 @@ function validateBody(o, state, civ, dup) {
     case 'upgrade_units': {
       const from = UNIT_BY_ID[o.unitId]; if(from?.naval||from?.air)return 'Build a new ship or aircraft; existing platforms cannot transform into new hulls'; if (!from?.upgradesTo) return 'No upgrade available';
       const next = UNIT_BY_ID[from.upgradesTo]; const to = upgradeTarget(state, o.civId, o.unitId);
+      if (!to && next && tooEarlyFor(state, next.id)) return `${next.name}: not before ${tooEarlyFor(state, next.id)}`;
       if (!to) return next && !industrialProductionReady(state,o.civId,next) ? 'Requires an operational Factory or Nanoforge in your nation' : `${next?.name||'Upgrade'} requires ${TECH_BY_ID[next?.requires]?.name||'further research'}`;
       const units = o.armyId ? state.armies[o.armyId]?.owner === o.civId && state.armies[o.armyId].units : ownsT(state, o.civId, o.territoryId) && state.cities[o.territoryId]?.garrison;
       if (!units || !units[o.unitId]) return 'No such units';

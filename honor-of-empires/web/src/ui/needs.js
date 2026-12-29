@@ -1,7 +1,7 @@
 /**
- * "Three things need you" (27 Dec 2026): the turn in one glance and one thumb. At most three matters, the gravest first,
- * each one tap away; the council takes the rest; the turn ends with the same thumb. It lies above the navigation, where
- * the thumb is, and folds into a small bar.
+ * What needs you this turn, told by the bell (CEO, 28 Dec 2026: "utilize the bell at the top left for notifications like
+ * that"). Nothing lies over the map: the bell carries the number, and opens on the matters themselves, the gravest first,
+ * each one tap away. The turn ends with the play button at the top.
  */
 import { courtView } from '../sim/succession.js';
 import { isFleet, isAirGroup, realmYield } from '../sim/effects.js';
@@ -22,11 +22,12 @@ export function mattersOf(ui) {
   for (const x of review.info) add(x.go, 1, x.text.replace(/\.$/, '') + '.', x.go === 'research' ? 'CHOOSE' : 'BUILD', x, x.go !== 'research' || !!studyChoice(st, pid));
   return out.sort((a, b) => b.level - a.level);
 }
-export function needsHtml(list, open) {
-  const top = list.slice(0, 3), rest = list.length - top.length, n = top.length, grave = list.some(x => x.level === 3);
-  const title = !n ? 'Nothing needs you' : n === 1 ? 'One thing needs you' : `${n === 2 ? 'Two' : 'Three'} things need you`;
-  return `<button class="needs-title${grave ? ' grave' : ''}" data-needs="fold" aria-expanded="${open && n > 0}" ${n ? '' : 'disabled'}><b>${title}</b>${rest > 0 ? `<small>and ${rest} more</small>` : ''}</button>`
-    + (open && n ? `<div class="needs-rows">${top.map((x, i) => `<button class="needs-row l${x.level}" data-needs="${i}"><span>${esc(x.text)}</span><b>${x.act}</b></button>`).join('')}</div>` : '')
-    + `<footer>${list.some(x => x.help) ? '<button class="act" data-needs="council">ASK COUNCIL</button>' : ''}<button class="act primary needs-end" data-needs="end">END TURN</button></footer>`;
+/** The top of the bell's list: every matter as one row, and the council at the end when it can take some of them. */
+export function needsHtml(list) {
+  if (!list.length) return '';
+  return `<div class="needs-rows">${list.map((x, i) => `<button class="needs-row l${x.level}" data-needs="${i}"><span>${esc(x.text)}</span><b>${x.act === 'BUILD' ? '<i class="hammer" role="img" aria-label="Build"></i>' : x.act}</b></button>`).join('')}`
+    + (list.some(x => x.help) ? '<button class="needs-row council" data-needs="council"><span>Leave research and building to the council.</span><b>DELEGATE</b></button>' : '') + '</div>';
 }
+/** The number the bell carries: what cannot wait, not every idle workshop. */
+export const urgentCount = list => list.filter(x => x.level > 1).length;
 export { courtView };

@@ -180,17 +180,15 @@ html body #game.imperial-prototype .sheet.page #sheet-b details.auto>summary{col
 @keyframes hoe-turning{from{transform:translateX(-100%)}to{transform:translateX(434%)}}
 @media (prefers-reduced-motion:reduce){#game.turning .hud-top::after{animation:none;width:100%}}
 
-/* ---- what needs you: one glance, one thumb ---- */
-#game .needs{position:absolute;right:8px;left:8px;bottom:calc(66px + env(safe-area-inset-bottom,0px));max-width:430px;margin:0 auto;z-index:24;background:linear-gradient(180deg,rgba(28,21,13,.95),rgba(16,12,8,.97));border:1px solid #8a6a32;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.5);color:#f2e6c8;overflow:hidden}
-#game .needs:empty,#game:has(.battle-moment) .needs,#game:has(#sheet.open) .needs,#game:has(>.modal,.modal) .needs,#game:has(.hoe-advisor) .needs,#game.targeting .needs,#game.quick-open .needs,#game:has(.mc-overlay:not([hidden])) .needs,#game:has(.siege-mode) .needs{display:none}
-#game .needs-title{display:flex;gap:8px;align-items:center;width:100%;min-height:34px;padding:4px 12px;background:none;border:0;color:#f3d489;font-size:13px;text-align:left}
-#game .needs-title b{font-weight:800;letter-spacing:.01em}#game .needs-title small{color:#c9b88f}#game .needs-title.grave b{color:#ff9d7e}
-#game .needs-title:not([disabled])::after{content:'▾';margin-left:auto;color:#c9a45a}#game .needs-title[aria-expanded="true"]::after{content:'▴'}
-#game .needs-row{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 12px;background:none;border:0;border-top:1px solid rgba(200,160,90,.2);color:#f2e6c8;text-align:left;font-size:13.5px;line-height:1.25;border-left:3px solid #7d8a52}
-#game .needs-row span{flex:1}#game .needs-row b{flex:none;font-size:11.5px;letter-spacing:.04em;color:#201607;background:linear-gradient(180deg,#ecd08a,#b98a3e);border-radius:7px;padding:8px 10px}
-#game .needs-row.l3{border-left-color:#d8492f}#game .needs-row.l2{border-left-color:#e0a63a}
-#game .needs footer{display:flex;gap:8px;padding:7px 8px 8px;border-top:1px solid rgba(200,160,90,.25)}#game .needs footer .act{flex:1;min-height:46px;margin:0;font-size:12.5px}#game .needs footer .needs-end{flex:1.15;font-size:15px;font-weight:800}
-@media (orientation:landscape) and (max-height:560px){#game .needs{left:auto;right:58px;bottom:calc(40px + env(safe-area-inset-bottom,0px));width:320px;margin:0}#game .needs-row{min-height:40px;font-size:12.5px}#game .needs footer .act{min-height:40px}}
+/* ---- what needs you: the bell ---- */
+#game .hq-toggle{position:relative}
+#game .hq-count{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 4px;box-sizing:border-box;display:grid;place-items:center;border-radius:10px;background:#f6d77e;color:#2a1405;border:1.5px solid #3a1a08;font:800 11.5px/1 system-ui,sans-serif;pointer-events:none}
+html body #game .hq-list{width:min(320px,78vw);max-height:calc(100dvh - var(--hud-b,60px) - 90px);overflow:auto}
+#game .hq-list .needs-rows{border-bottom:2px solid #b98a3e;margin-bottom:2px}
+html body #game #hq-list .needs-row{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 8px 6px 10px;border:0;border-bottom:1px solid #ffffff1c;border-left:4px solid #6f8aa6;color:#f6ead0;text-align:left;font:500 13.5px/1.25 system-ui,sans-serif}
+#game #hq-list .needs-row span{flex:1}#game #hq-list .needs-row b{flex:none;font:800 11.5px/1 system-ui,sans-serif;letter-spacing:.04em;color:#201607;background:linear-gradient(180deg,#ecd08a,#b98a3e);border-radius:5px;padding:9px 10px}
+html body #game #hq-list .needs-row.l3{border-left-color:#e2553a}html body #game #hq-list .needs-row.l2{border-left-color:#e0a63a}
+#game #hq-list .needs-row.council b{background:#1d4166;color:#f6ead0}
 
 /* ---- battle moments ---- */
 .battle-moment{position:absolute;inset:0;z-index:70;background:rgba(8,6,4,.88);display:flex;flex-direction:column;justify-content:center;opacity:0;transition:opacity .16s;cursor:pointer}
@@ -281,3 +279,62 @@ html body #game.imperial-prototype .hud-top #res b.res-down{color:#ff7a66!import
 html body #game.imperial-prototype .hud-top #res .phase7-res-menu{background:#14110c!important;border:1px solid #c9a45a!important;border-radius:8px;overflow:hidden;box-shadow:0 8px 22px rgba(0,0,0,.6)!important}
 html body #game.imperial-prototype .hud-top #res .phase7-res-menu button{display:flex;align-items:center;gap:8px;min-width:168px;min-height:42px;background:#14110c!important;color:#f3e6c6!important;border:0!important;border-bottom:1px solid rgba(201,164,90,.28)!important;font-size:15px!important;text-shadow:none!important}
 html body #game.imperial-prototype .hud-top #res .phase7-res-menu b{margin-left:auto;font-size:17px!important;font-weight:800!important;color:#fff4d6}
+/* ---- the merchants' gift on the page of the gold store ---- */
+#game .gift{display:flex;align-items:center;gap:12px;margin:10px 0 2px;padding:9px 12px;border:1px solid #b5862f;border-radius:8px;background:linear-gradient(100deg,rgba(226,178,74,.26),rgba(226,178,74,.08));text-align:left}
+#game .gift>div{flex:1;min-width:0}#game .gift>div b{display:block;font-size:15px}#game .gift>div small{display:block;font-size:12.5px;line-height:1.25}
+#game .gift .gift-go{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:46px;margin:0;white-space:nowrap}#game .gift .gift-go small{font-size:10.5px;letter-spacing:.06em}
+
+/* ---- every store carries its name; held sideways, food, wood and stone all stand open (CEO, 28 Dec 2026) ---- */
+html body #game.imperial-prototype .hud-top #res .phase7-res-chip{display:grid!important;grid-template-columns:auto auto;grid-template-rows:auto auto;place-content:center;align-items:center;column-gap:6px;row-gap:1px;height:32px;min-height:32px!important;position:relative}
+html body #game.imperial-prototype .hud-top #res .phase7-res-chip .phase101-res-mark{grid-area:1/1/3/2;position:static;transform:none;display:grid;place-items:center}
+html body #game.imperial-prototype .hud-top #res .phase7-res-chip b{grid-area:1/2;padding:0;text-align:left}
+html body #game.imperial-prototype .hud-top #res .res-word{grid-area:2/2;font:600 9.5px/1 system-ui,sans-serif;letter-spacing:.02em;color:#e9d9b4;text-align:left;white-space:nowrap;text-shadow:0 1px 2px #000}
+html body #game.imperial-prototype .hud-top #res :is(.phase7-res-open,.phase7-res-group){height:32px}
+html body #game.imperial-prototype .hud-top #res .res-wide{display:none}
+@media (orientation:landscape){
+ html body #game.imperial-prototype .hud-top #res{grid-template-columns:repeat(7,minmax(0,1fr))}
+ html body #game.imperial-prototype .hud-top #res>.res-common{display:none}
+ html body #game.imperial-prototype .hud-top #res>.res-wide{display:contents}
+}
+@media (orientation:portrait) and (max-width:700px){
+ html body #game.imperial-prototype .hud-top #res .phase7-res-chip{column-gap:3px}
+ html body #game.imperial-prototype .hud-top #res .phase7-res-chip b{font-size:13.5px!important}
+ html body #game.imperial-prototype .hud-top #res .res-word{font-size:9px}
+}
+@media (orientation:landscape) and (max-height:560px){html body #game.imperial-prototype .hud-top #res .phase7-res-menu{display:grid;grid-template-columns:1fr 1fr;max-height:none;right:0;left:auto}}
+
+/* ---- the free game's banner: its own dark strip at the very bottom; the page and the bar of sections stand above it ---- */
+html.ad-on body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--ad-h);background:#0b0d10;border-top:1px solid #000;box-sizing:border-box;z-index:2147483000;pointer-events:auto}
+html.ad-on body #game.imperial-prototype .hud-nav{bottom:var(--ad-h)!important}
+html.ad-on body #stage{height:calc(100dvh - var(--ad-h))!important;min-height:0!important}
+@media (orientation:landscape) and (max-height:480px){
+ /* the page takes the place of the bar of sections, as it does when the phone is held upright */
+ html.ad-on body #game.imperial-prototype:has(.sheet.open.page) .hud-nav{visibility:hidden}
+ html.ad-on body #game.imperial-prototype .sheet.open.page{bottom:calc(var(--ad-h) + 2px)!important}
+ html.ad-on body #stage nav.menu{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ html.ad-on body #stage nav.menu>*{margin:0;min-width:0}
+ html.ad-on body #stage .menu .plaque .lbl{font-size:.74rem;letter-spacing:.05em}html.ad-on body #stage .menu .plaque .sub{font-size:.62rem}
+ html.ad-on body #stage .plaque .sprig{display:none}
+}
+
+/* ---- every button that builds carries the hammer (CEO, 28 Dec 2026) ---- */
+.hammer{display:inline-block;width:1.7em;height:1.7em;vertical-align:-.5em;background:url("../assets/ui/hammer.svg") center/contain no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}
+#game button>.hammer:only-child{width:32px;height:32px;margin:0;vertical-align:middle;display:block}
+html body #game button.act:has(>.hammer:only-child){display:grid;place-items:center;min-width:52px;width:52px;height:44px;min-height:44px;padding:0!important;flex:none}
+html body #game .phase7-square.act:has(>.hammer:only-child){min-width:0;width:38px;height:38px;min-height:0}
+#game button:disabled>.hammer{filter:grayscale(1) opacity(.55)}
+#game button:not(:disabled):active>.hammer{transform:rotate(-24deg)}
+#game .hammer.up{position:relative}#game .hammer.up::after{content:"";position:absolute;right:-5px;top:-3px;border:6px solid transparent;border-top:0;border-bottom:9px solid #2f8f3a;filter:drop-shadow(0 0 1px #fff)}
+#game #hq-list .needs-row b:has(.hammer){padding:4px 9px}#game #hq-list .needs-row b .hammer{width:28px;height:28px;display:block}
+/* ---- goods on the Economy pages: the name stands under the picture ---- */
+#game .ec-tile{grid-template-columns:minmax(46px,auto) 1fr}
+#game .mk-goods .ec-tile{grid-template-columns:minmax(52px,auto) 1fr}
+#game .ec-tile .ec-res{grid-row:1/3;grid-column:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0}
+#game .ec-tile .ec-res :is(img,i){width:26px;height:26px;object-fit:contain;font-style:normal;font-size:20px;line-height:26px;text-align:center}
+#game .ec-tile .ec-res em{font:600 10px/1.1 system-ui,sans-serif;font-style:normal;color:#4a3717;white-space:nowrap}
+#game .mk-goods .ec-tile :is(b,small){grid-column:2;justify-self:end}#game .mk-goods .ec-tile b{grid-row:1;align-self:end}#game .mk-goods .ec-tile small{grid-row:2;align-self:start}
+@media (orientation:landscape) and (max-height:480px){#game .gift{margin:5px 0 0;padding:5px 10px}#game .ec-tile .ec-res :is(img,i){width:22px;height:22px;line-height:22px}}
+/* the column with the list button needs room for the longest name */
+@media (orientation:landscape){html body #game.imperial-prototype .hud-top #res{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.4fr) minmax(0,1.15fr) minmax(0,1fr)}}
+@media (orientation:portrait) and (max-width:700px){html body #game.imperial-prototype .hud-top #res{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,.95fr)}html body #game.imperial-prototype .hud-top #res .phase7-res-group .phase7-res-chip{padding:0!important}html body #game.imperial-prototype .hud-top #res .phase7-res-group .res-word{font-size:8.5px;letter-spacing:0}}
+@media (orientation:portrait) and (max-width:385px){html body #game.imperial-prototype .hud-top #res{grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,1.2fr) minmax(0,1.12fr) minmax(0,1fr)}html body #game.imperial-prototype .hud-top #res .phase7-res-chip{padding:0!important;column-gap:2px}html body #game.imperial-prototype .hud-top #res .phase7-res-chip b{font-size:12.5px!important}html body #game.imperial-prototype .hud-top #res .res-word,html body #game.imperial-prototype .hud-top #res .phase7-res-group .res-word{font-size:8px;letter-spacing:-.01em}html body #game.imperial-prototype .hud-top #res .phase101-res-mark :is(img,svg){width:14px!important;height:14px!important}}

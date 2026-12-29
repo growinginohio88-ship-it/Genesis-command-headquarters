@@ -6,6 +6,8 @@
  * - Terrain layer: baked hillshade/snow/forest relief and real rivers; zoomed in, raised land edges and a gentle CSS tilt.
  *   Picking inverts the tilt exactly, so taps land where the eye expects.
  */
+import { townNameIn } from '../data/interwar.js';
+import { lookOf } from './era_look.js';
 import { frontArrows, thrusts, drawThrust, planLabel } from './battle_plans.js';
 import { drawScene, drawAmbient, SCENE_LIFE } from './order_scenes.js';
 import { drawSwords } from './emblems.js';
@@ -387,7 +389,7 @@ export class MapView {
   setFxMode(mode) { this.fxMode = mode === 'minimal' ? 'minimal' : 'full'; this.vfx.setPerfMode(this.fxOn() ? 'full' : 'minimal'); this.invalidateFx(); }
   fxOn() { return this.fxMode === 'full' && !document.body.classList.contains('no-motion') && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; }
   /** The player's era: it sets the look of the fog, the selection ring and the vignette. */
-  era() { const st = this.state; return this.campaignPreview?.era || st?.civilizations[st.playerCivilizationId]?.eraId || 'ancient'; }
+  era() { const st = this.state; return lookOf(this.campaignPreview?.era || st?.civilizations[st.playerCivilizationId]?.eraId || 'ancient'); }
   lodTier() { const z = this.cam.z; return z < LOD.ARMY_SPRITE_START ? 'strategic' : z < LOD.CITY_SPRITE_START ? 'mid' : 'tactical'; }
   /** A new turn: this turn's battles flare for a moment; works finished and troops raised rise as pop-ups. */
   onNewTurn(st) {
@@ -1421,7 +1423,7 @@ export class MapView {
             if(shown.level>=2){ctx.beginPath();ctx.arc(x,y,r*.42,0,Math.PI*2);ctx.fillStyle='rgba(255,240,200,.85)';ctx.fill();}
           }
           ctx.restore();
-          if (names && plainName(site.n) !== plainName(city?.name)) this.queueLabel(site.n,x,y+(showTownArt?w*.12:0)+8,{size:Math.min(10.5,8+z*.12),color:'rgba(243,230,196,.9)',prio:20+shown.level});
+          if (names && plainName(townNameIn(st, site.n)) !== plainName(city?.name)) this.queueLabel(townNameIn(st, site.n),x,y+(showTownArt?w*.12:0)+8,{size:Math.min(10.5,8+z*.12),color:'rgba(243,230,196,.9)',prio:20+shown.level});
           this.hit(x,showTownArt?y-w*.22:y,showTownArt?Math.max(7,w*.54):r,{kind:'town',tid:g.id,site:i,img:art.base||undefined,townArtStatus:status});
         } else {
           ctx.beginPath(); ctx.arc(p.x,p.y,r0*.8,0,Math.PI*2);

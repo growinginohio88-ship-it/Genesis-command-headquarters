@@ -613,6 +613,7 @@ body::before {
             </span>
           </button>
         </nav>
+        <button class="premium-ribbon" id="premium-ribbon" hidden></button>
         <p class="menu-note" id="menu-note" role="status"></p>
       </div>
 
@@ -646,6 +647,7 @@ body::before {
                   <h3>STARTING ERA</h3>
                   <label id="era-choice-label" for="era-slider">ANCIENT · 4500 BC</label>
                   <p class="idline" id="era-note">Begin in the Ancient Era with a fresh campaign.</p>
+                  <label class="cs-check cs-today" id="today-start-wrap" hidden><input type="checkbox" id="today-start"> <span>Start in 2026 instead</span></label>
                 </div>
               </div>
               <div class="cs-eras" id="era-tiles" role="group" aria-label="Starting era"></div>
@@ -885,11 +887,20 @@ body::before {
           <button aria-pressed="false" data-orient="portrait">PORTRAIT</button>
         </div>
         <p class="idline" id="orient-note">Auto follows how you hold your device. Landscape is recommended for the world map.</p>
+        <div id="store-settings" hidden>
+          <h3>PREMIUM</h3>
+          <div class="setrow"><div class="t"><b id="store-state">FREE GAME</b><span id="store-state-note"></span></div><button class="btn" id="store-open">SEE PREMIUM</button></div>
+          <p class="idline"><button class="linkbtn" id="store-restore">Restore my purchase</button><span id="store-choices-wrap" hidden> &nbsp;·&nbsp; <button class="linkbtn" id="store-choices">Ad privacy choices</button></span> &nbsp;·&nbsp; <button class="linkbtn" id="store-privacy">Privacy</button></p>
+          <p class="idline" id="store-note" role="status"></p>
+        </div>
         <p class="idline credit">Music is used under free licenses that ask for credit. <button class="linkbtn" data-open="panel-credits">See the credits</button></p>
         <div class="backrow">
           <button class="btn solid" data-close>DONE</button>
         </div>
       </section>
+
+      <!-- PREMIUM (ui/store.js draws it; hidden where there is no store) -->
+      <section class="panel" id="panel-premium" role="dialog" aria-modal="true" aria-labelledby="h-prem"></section>
 
       <!-- ENCYCLOPEDIA -->
       <section class="panel" id="panel-encyclopedia" role="dialog" aria-modal="true" aria-labelledby="h-enc">

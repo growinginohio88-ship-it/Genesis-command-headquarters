@@ -68,18 +68,103 @@ export const CONFLICTS = [
     b: ['Every Bulb in the Country', 'The dam was paid for with schoolchildren’s coins. {partner} says it will not allow it. The turbines are ready to turn.', ['Ring it with missiles', 'Agree on a slow filling', 'Strike their airfields']],
   }),
   // ---------------------------------------------------------------- the modern age, whoever holds the stage
-  C('weapons', 'modern', '*strong', 'Iraq|*weak', 18, 70, 'The Weapons File', {
+  C('weapons', 'modern', '*strong', 'Iraq|Kingdom of Iraq|*weak', 18, 70, 'The Weapons File', {
     a: ['Aluminum Tubes', 'The file says {partner} is hiding weapons it swore it had destroyed. Half of your analysts have signed it. The other half asked for their doubts to be written down.', ['Invade and disarm them', 'Give the inspectors more time', 'Close the file']],
     w: ['Nothing in the Warehouses', 'The capital fell in weeks. The warehouses are empty. Now there is a country to run, a bomb on the airport road every morning, and a question nobody wants to answer.', ['Send more troops', 'Hand power to a new government', 'Admit it and go home']],
     p: ['The Inspectors Report', 'Four hundred sites visited, nothing found, and the inspectors want more time. Your army in the desert cannot wait there through the summer.', ['Go in anyway', 'Accept the report', 'Keep them in a box']],
     b: ['They Do Not Believe Us', '{partner} says you hide forbidden weapons. Half of your own generals believe it too, because you let them. Its army is already in the desert.', ['Dig in around the capital', 'Open every door', 'Burn the bridges first']],
-  }, { history: 'In 2003 a coalition led by the United States invaded Iraq over weapons of mass destruction. No stockpiles were found, and the occupation lasted until 2011.' }),
+  }, { history: 'In 2003 a coalition led by the United States invaded Iraq over weapons of mass destruction. No stockpiles were found, and the occupation lasted until 2011.', after: 1991 }),
   C('proxy', 'modern', '*strong', '*weak', 30, 110, 'Somebody Else’s War', {
     a: ['Advisers Only', 'The government of {partner} is tottering, and the wrong people are ready to catch it. Your service offers advisers, then arms, then, if it comes to that, an army.', ['Send the army', 'Arm the opposition', 'Stay out of it']],
     w: ['The War That Has No Front', 'You win every battle. The next morning the villages belong to somebody else. At home the students have stopped going to class.', ['Escalate', 'Peace with honor', 'Lift the last ones off the roof']],
     p: ['The Arms Turn Up Elsewhere', 'The rifles you sent to {partner} have been seen in three other wars. The men you trained want more, and want it now.', ['Finish it ourselves', 'Broker a unity government', 'Cut them off']],
     b: ['Foreign Rifles', 'The rebels in the hills carry new rifles, and the crates have the writing of {partner} on them.', ['Hunt them down', 'Bring the rebels into government', 'Strike at the source']],
-  }),
+  }, { after: 1950 }),
+  // ---------------------------------------------------------------- 1930 (dated by year; `fate` is how often a computer ruler attacks)
+  C('encircle', 'modern', 'Republic of China', 'Chinese Communists', 0, 0, 'Red Hills', {
+    a: ['A State Within the State', 'In the hills of Jiangxi {partner} collect taxes, print money and shoot landlords. Your advisers propose rings of blockhouses, drawn tighter every month.', ['Close the ring', 'Demand that they lay down arms', 'Offer a common front']],
+    w: ['The Long March', 'The ring was closed, and they walked out of it. A hundred thousand men are crossing rivers and snow mountains with your army behind them.', ['Hunt them to the last man', 'Call a truce', 'Let them go']],
+    p: ['An Answer on Rice Paper', '{partner} have sent back your demand with corrections in the margin.', ['Close the ring now', 'Share a province', 'Forget the matter']],
+    b: ['Blockhouses on the Ridge', 'Every morning there is another blockhouse on the ridge. {partner} has a hundred men for each of yours, and time.', ['Dig in', 'Offer a front against the foreigner', 'Break out tonight']],
+  }, { opening: 'interwar', years: [1930.7, 1932], fate: .75, art: ['tree_khan_horde', 'cf_nitrate_turn'], history: 'The Communists broke out in October 1934. Of about 86,000 who set out, perhaps 8,000 reached the north a year later. They won the civil war in 1949.' }),
+  C('mukden', 'modern', 'Empire of Japan', 'Republic of China', 0, 0, 'The Mukden Incident', {
+    a: ['A Small Bomb on the Railway', 'A charge has gone off beside your railway in Manchuria. The next train passed without trouble. Your officers there say it was {partner}, and they have not waited for Tokyo before they marched.', ['Take Manchuria', 'Demand control of the railway', 'Recall the officers']],
+    w: ['A Country Without End', 'Every town falls, and behind it lies another. {partner} trades land for time and has more of both than you.', ['Push inland', 'Keep what we hold and make peace', 'Withdraw to the railway']],
+    p: ['The Commission Arrives', 'The League has sent five gentlemen with notebooks. {partner} has shown them the undamaged rail.', ['March anyway', 'Pay for the damage', 'Let it rest']],
+    b: ['Gunfire in the Barracks', 'The troops of {partner} have stormed the barracks in Mukden. The governor asks whether he may shoot back.', ['Resist', 'Appeal to the League', 'Strike the railway zone']],
+  }, { opening: 'interwar', years: [1931.6, 1932.2], fate: .9, art: ['cf_portarthur_start', 'cf_portarthur_turn'], history: 'Japanese officers set the charge themselves on 18 September 1931. Japan took all of Manchuria, and left the League when it was condemned.' }),
+  C('chaco', 'modern', 'Bolivia', 'Paraguay', 0, 0, 'The Green Hell', {
+    a: ['A Fort Beside a Pond', 'There may be oil under the thorn scrub of the Chaco. There is certainly no water, except at one pond, and {partner} has a fort there.', ['Take the pond', 'Demand the border on your map', 'Send surveyors, not soldiers']],
+    w: ['Thirst', 'More men die of thirst than of bullets, and your highland boys have never been so warm.', ['One more offensive', 'Ask the neighbors to mediate', 'Go home']],
+    p: ['Two Maps', '{partner} has a map too. It is older than yours.', ['Fight for it', 'Split the desert', 'Drop the claim']],
+    b: ['Strangers at the Pond', 'A patrol of {partner} has raised its flag over the only water for a hundred miles.', ['Call up the reserves', 'Offer arbitration', 'Retake the pond']],
+  }, { opening: 'interwar', years: [1932.3, 1932.9], fate: .85, art: ['cf_nitrate_start', 'cf_nitrate_turn'], history: 'The Chaco War of 1932 to 1935 cost about 100,000 lives. Paraguay won most of the desert. No oil was found there at the time.' }),
+  C('abyssinia', 'modern', 'Kingdom of Italy', 'Ethiopian Empire', 0, 0, 'A Place in the Sun', {
+    a: ['A Well at Walwal', 'Forty years ago {partner} beat your army, and nobody at home has forgotten it. Now there was shooting at a desert well. Four hundred thousand men can be there by autumn.', ['Avenge the defeat', 'Demand a protectorate', 'Accept arbitration']],
+    w: ['Roads of Lava', 'Your columns crawl through the mountains, and your aircraft do what your columns cannot. The League has voted for sanctions on everything except oil.', ['Drive on to the capital', 'Offer a protectorate', 'Settle for the lowlands']],
+    p: ['The League Deliberates', '{partner} has spoken in Geneva, and the galleries wept. The delegates are looking for a form of words.', ['Attack', 'Take a strip of desert', 'Drop the matter']],
+    b: ['The Emperor’s Drums', 'The great drum has been beaten. Men are coming down from the hills with spears and old rifles. {partner} has tanks and aircraft.', ['Call every man', 'Speak to the League', 'Attack the harbor first']],
+  }, { opening: 'interwar', years: [1935.6, 1935.95], fate: .92, art: ['cf_grievances_start', 'cf_niledam_turn'], history: 'Italy invaded on 3 October 1935 and used poison gas. The emperor told the League: today it is us, tomorrow it will be you. He returned to his capital in 1941.' }),
+  C('marcopolo', 'modern', 'Empire of Japan', 'Republic of China', 0, 0, 'Shots at the Bridge', {
+    a: ['One Soldier Missing', 'A private did not answer the roll call near an old stone bridge outside Beijing. {partner} will not let you search the town. The army promises a victory in three months.', ['Teach them a lesson', 'Demand an apology', 'He is back. Go home']],
+    w: ['Three Months, Said the Army', 'The coast is yours, and the war is no nearer its end. {partner} has moved its government, its universities and its steel mills up the river on the backs of its people.', ['Drive up the river', 'Offer terms', 'Hold the coast']],
+    p: ['Reinforcements by Rail', '{partner} will not apologize. Both sides are unloading troop trains.', ['Attack', 'Agree on a local truce', 'Pull back']],
+    b: ['No More Retreat', 'You have given way in Manchuria, in Jehol, in Hebei. {partner} wants more. Your own generals once kidnapped a head of government to make him fight.', ['Fight for every city', 'One more truce', 'Strike at Shanghai']],
+  }, { opening: 'interwar', years: [1937.4, 1937.7], fate: .95, rush: [12, 20], grim: 16, art: ['cf_korea_start', 'cf_korea_turn'], history: 'The war that began on 7 July 1937 lasted eight years and killed about fifteen million Chinese. In Nanjing, Japanese troops murdered up to 300,000 people.' }),
+  C('danzig', 'modern', 'German Reich', 'Republic of Poland', 0, 0, 'The Second World War', {
+    a: ['A Quarter to Five in the Morning', 'The old battleship in the harbor of Danzig has its guns trained on the depot. A million and a half men stand on the border. London and Paris have given {partner} their word, and nobody knows what their word is worth.', ['Attack', 'Demand Danzig and the corridor', 'Call it off']],
+    w: ['The Phoney War', '{partner} is collapsing. In the west nothing moves. Leaflets fall instead of bombs.', ['Finish it', 'Offer peace to everyone', 'Take the corridor and stop']],
+    p: ['No Reply From Warsaw', '{partner} has not even sent an envoy. The harvest is in. The roads are dry.', ['Now', 'A plebiscite in the corridor', 'Stand down']],
+    b: ['Trains From the Border', 'The trains from the border are full of families. {partner} has sixty divisions waiting. Your allies ask you not to mobilize, because it might provoke him.', ['Mobilize', 'Offer a road through the corridor', 'Attack first']],
+  }, { opening: 'interwar', needs: 'reich', years: [1939.66, 1939.72], fate: .97, rush: [15, 30], art: ['tree_coalition_mobilization', 'tree_greatwar_august'], history: 'Germany attacked Poland on 1 September 1939. Two days later Britain and France declared war. By 1945 between sixty and seventy-five million people were dead.' }),
+  C('winter', 'modern', 'Soviet Union', 'Republic of Finland', 0, 0, 'The Winter War', {
+    a: ['Too Close to Leningrad', 'The border of {partner} lies within range of your second city. You offered land in exchange. They said no, politely, three times.', ['Move the border by force', 'Demand bases', 'Leave it']],
+    w: ['Forty Below', 'Your columns stand frozen on forest roads, and men on skis come out of the trees at night.', ['Send another army', 'Take the isthmus and make peace', 'Go back']],
+    p: ['Coffee in Helsinki', '{partner} is calling up reservists and closing the schools.', ['Attack', 'Buy the isthmus', 'Forget it']],
+    b: ['Bread in the Oven', 'There are four million of you, and a hundred and seventy million of them. The reservists have brought their own skis.', ['To the line', 'Offer a few islands', 'Raid the railway']],
+  }, { opening: 'interwar', years: [1939.88, 1940.05], fate: .85, art: ['cf_ukraine_start', 'cf_ukraine_turn'], history: 'Finland held out for 105 days and gave up a tenth of its land, but not its independence.' }),
+  C('weser', 'modern', 'German Reich', 'Kingdom of Norway', 0, 0, 'Iron and Fjords', {
+    a: ['The Ore Ships', 'In winter every ton of your Swedish ore comes down the coast of {partner}. The British are talking about mines in those waters.', ['Take the ports', 'Demand safe passage', 'Buy from elsewhere']],
+    w: ['Destroyers in the Fjord', 'You hold the ports. Half of your destroyers are at the bottom of one of them.', ['Hold the north', 'Install a friendly government', 'Leave']],
+    p: ['A Neutral Answer', '{partner} replies that it is neutral, toward everybody.', ['Take the ports', 'Pay for the passage', 'Let it be']],
+    b: ['Lights in the Oslofjord', 'Large ships without lights are moving up the fjord. The commander of an old fort asks whether he may fire. The guns are older than he is.', ['Fire', 'Declare the ports open', 'Ask the British in']],
+  }, { opening: 'interwar', needs: 'reich', years: [1940.25, 1940.35], fate: .85, also: 'Kingdom of Denmark', art: ['cf_taiwan_start', 'cf_hormuz_turn'], history: 'Germany invaded Denmark and Norway on 9 April 1940. The old fort sank a heavy cruiser with two shots.' }),
+  C('sickle', 'modern', 'German Reich', 'Kingdom of Belgium', 0, 0, 'Through the Ardennes', {
+    a: ['Forest Roads', 'No army can come through the Ardennes with tanks, say the French. One of your generals has driven the roads himself. He thinks it takes four days.', ['Through the forest', 'Demand the right to march through', 'Wait behind the wall']],
+    w: ['The Sea in Sight', 'Your tanks have reached the Channel, far ahead of their own infantry.', ['Do not stop', 'Offer an armistice', 'Hold the line']],
+    p: ['A Second No', '{partner} said no in 1914, and says no again.', ['March', 'Guarantee its neutrality', 'Leave it']],
+    b: ['Gliders at Dawn', 'Gliders have landed on the roof of your strongest fort. {partner} is across the border in three countries at once.', ['Hold the canal', 'Ask for terms', 'Call in the allies']],
+  }, { opening: 'interwar', needs: 'reich', years: [1940.33, 1940.4], fate: .92, also: 'Kingdom of the Netherlands|Luxembourg', art: ['tree_greatwar_august', 'tree_coalition_mobilization'], history: 'The attack began on 10 May 1940. France asked for an armistice after six weeks. At Dunkirk 338,000 soldiers were taken off the beach.' }),
+  C('greece', 'modern', 'Kingdom of Italy', 'Hellenic Republic', 0, 0, 'The Answer Was No', {
+    a: ['Three Hours Past Midnight', 'Your ambassador is on his way to wake the prime minister of {partner}. He has a letter that gives him three hours.', ['Send the letter', 'Ask for harbors', 'Call him back']],
+    w: ['Snow in the Pindus', 'The mountains are full of {partner}, and the front runs the wrong way.', ['A spring offensive', 'Ask for terms', 'Back to Albania']],
+    p: ['Harbors Closed', '{partner} has laid mines.', ['Attack', 'Trade instead', 'Let it go']],
+    b: ['A Letter at Three in the Morning', '{partner} demands your harbors by six o’clock. The ambassador looks ashamed.', ['No', 'Talk until sunrise', 'Cross into Albania']],
+  }, { opening: 'interwar', years: [1940.75, 1940.95], fate: .8, art: ['cf_kashmir_start', 'cf_kashmir_turn'], history: 'Greece threw the Italian army back into Albania in the winter of 1940. German troops took Athens in April 1941.' }),
+  C('balkan', 'modern', 'German Reich', 'Kingdom of Yugoslavia', 0, 0, 'A Coup in Belgrade', {
+    a: ['The Paper Lasted Two Days', '{partner} signed your pact on Tuesday. On Thursday its officers overthrew the government. Your eastern timetable has no room for this.', ['Punish them', 'Demand that they return to the pact', 'Ignore it']],
+    w: ['Bands in the Mountains', 'The army is beaten. The war is not over: every valley has its own.', ['Clear the mountains', 'Leave a client state', 'Go on to the east']],
+    p: ['Songs in the Streets', 'In Belgrade they are singing: better war than the pact.', ['Attack', 'Offer Thessaloniki', 'Leave them']],
+    b: ['Better War Than the Pact', 'The crowds are singing. {partner} will not forgive it.', ['Mobilize', 'Say the pact still holds', 'Strike in Albania']],
+  }, { opening: 'interwar', needs: 'reich', years: [1941.25, 1941.35], fate: .85, art: ['tree_ww2_coup', 'cf_kashmir_turn'], history: 'Belgrade was bombed on 6 April 1941. The partisans fought on until 1945.' }),
+  C('barbarossa', 'modern', 'German Reich', 'Soviet Union', 0, 0, 'Barbarossa', {
+    a: ['Three Million Men', 'Three million men lie in the woods along the border of {partner}. The grain trains from the other side still arrive on time. The staff says ten weeks.', ['Attack', 'Demand Ukraine’s grain', 'Turn the army around']],
+    w: ['General Mud, General Winter', 'You stand before Moscow in summer uniforms. The oil in the engines has frozen. {partner} has brought fresh divisions from Siberia.', ['One last push', 'Offer an armistice', 'Fall back to winter lines']],
+    p: ['More Trains', '{partner} has sent more grain than you asked for, and has asked no questions.', ['Attack', 'Renew the pact', 'Leave it']],
+    b: ['Do Not Give in to Provocation', 'Eighty-four warnings are on your desk. A deserter swam the river last night and named the hour. The whole army of {partner} is on the other bank.', ['Sound the alarm', 'Send one more grain train', 'Strike first']],
+  }, { opening: 'interwar', needs: 'reich', years: [1941.42, 1941.55], fate: .93, grim: 24, rush: [6, 30], camp: 'Kingdom of Romania|Kingdom of Hungary|Kingdom of Bulgaria|Republic of Finland', call: 'Kingdom of Romania|Kingdom of Hungary|Republic of Finland|Kingdom of Italy', art: ['tree_coalition_mobilization', 'cf_ukraine_turn'], history: 'Germany attacked on 22 June 1941. About twenty-seven million Soviet citizens died in the war, most of them civilians.' }),
+  C('pearl', 'modern', 'Empire of Japan', 'United States', 0, 0, 'Climb Mount Niitaka', {
+    a: ['Oil for Eighteen Months', '{partner} has cut off your oil. The navy has enough for eighteen months. Six carriers lie in a cold northern bay under radio silence. The admiral says he can run wild for half a year. He promises nothing after that.', ['Send the signal', 'Demand the oil', 'Leave China']],
+    w: ['Half a Year', 'You have an empire of islands, and {partner} launches a carrier every month.', ['Seek the decisive battle', 'Ask Moscow to mediate', 'Give up the islands']],
+    p: ['A Note of Ten Points', '{partner} answers with ten points. The first is that you leave China.', ['Send the signal', 'Give up Indochina', 'Withdraw']],
+    b: ['A Large Flight on the Screen', 'The new radar on the hill shows a large flight coming in from the north. The lieutenant says it must be our own. It is Sunday.', ['Sound the alarm', 'Offer them oil', 'Launch everything']],
+  }, { opening: 'interwar', years: [1941.88, 1942], fate: .92, rush: [8, 20], grim: 22, also: 'British Empire|Kingdom of the Netherlands|Philippine Islands', call: 'German Reich|Kingdom of Italy', art: ['cf_reef_turn', 'cf_maine_start'], history: 'The attack on Pearl Harbor on 7 December 1941 killed 2,403 Americans and brought the United States into the war.' }),
+  C('kurile', 'modern', 'Soviet Union', 'Empire of Japan', 0, 0, 'The Kurile Question', {
+    a: ['Unfinished Business', 'Two islands and a peace treaty lie between you and {partner}.', ['Take the islands', 'Demand them', 'Sign the treaty']],
+    w: ['Fog and Rock', 'The islands are small, cold and full of tunnels.', ['Go on', 'Keep one', 'Leave']],
+    p: ['A Polite Refusal', '{partner} has sent a very long letter that says no.', ['Take them', 'Trade fishing rights', 'File the letter']],
+    b: ['Ships off Hokkaido', 'Landing ships of {partner} have been counted in the strait.', ['Guard the strait', 'Offer talks', 'Sink them']],
+  }, { opening: 'interwar', years: [1945.6, 1946.5], fate: .3, art: ['cf_portarthur_start', 'cf_taiwan_turn'], history: 'Soviet troops took the Kuriles in August 1945. Russia and Japan still have no peace treaty.' }),
   // ---------------------------------------------------------------- 1871
   C('maine', 'industrial', 'United States of America', 'Kingdom of Spain', 16, 60, 'Remember the Ship', {
     a: ['An Explosion in the Harbor', 'Your battleship has blown up at anchor in a harbor of {partner}, with two hundred and sixty men. The newspapers know who did it. The engineers do not.', ['Give the papers their war', 'Demand satisfaction', 'Wait for the engineers']],
@@ -195,7 +280,7 @@ const ROLES = {
 const node = (id, title, [subtitle, text, labels], choices, art, extra) => ({ id, friction: true, conflict: true, chainOnly: true, repeats: true, title, subtitle, text, art, choices: choices(labels), ...extra });
 export const CONFLICT_EVENTS = [
   ...CONFLICTS.flatMap(x => Object.entries(ROLES).map(([role, make]) => {
-    const ev = node(`cf_${x.id}_${role}`, x.title, x.cards[role], make, x.art[role === 'w' || role === 'p' ? 1 : 0], { conflictId: x.id, role, ...(x.history && role !== 'b' ? { history: x.history } : {}) });
+    const ev = node(`cf_${x.id}_${role}`, x.title, x.cards[role], make, x.art[role === 'w' || role === 'p' ? 1 : 0], { conflictId: x.id, role, ...(x.years ? { dated: true } : {}), ...(x.history && role !== 'b' ? { history: x.history } : {}) });
     for (const ch of ev.choices) if (ch.next) ch.next = `cf_${x.id}_${ch.next}`;
     return ev;
   })),

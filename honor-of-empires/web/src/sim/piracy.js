@@ -20,7 +20,8 @@ const PIRATE_ERAS = {
   future:      { name: 'Orbital Void Buccaneers',icon: '🛰' },
 };
 
-export function pirateEraInfo(eraId = 'ancient') {
+export function pirateEraInfo(eraId = 'ancient', year = null) {
+  if (eraId === 'modern' && year != null && year < 1990) return { name: 'Smugglers & Gunrunners', icon: '⚓' };
   return PIRATE_ERAS[eraId] || PIRATE_ERAS.ancient;
 }
 
@@ -32,7 +33,7 @@ export function advancePiracy(state, newsFn) {
   if (sailors < 2 && !state.piracy.active) return;
 
   const era = (state.calendar?.worldEra ?? state.calendar?.eraId) || 'ancient';
-  const info = pirateEraInfo(era);
+  const info = pirateEraInfo(era, state.calendar?.year);
   const wasActive=!!state.piracy.active;
   // Sailing unlocks potential piracy, but does not mean pirates actually emerged.
 
@@ -146,7 +147,7 @@ export function enactAntiPiracyCharter(state, civId, newsFn) {
   state.piracy ??= { active: true, globalLevel: 0, byCiv: {}, charteredUntil: {} };
   state.piracy.charteredUntil[civId] = (state.turn || 0) + 15;
   state.piracy.byCiv[civId] = Math.max(0, (state.piracy.byCiv[civId] || 0) - 45);
-  const info = pirateEraInfo((state.calendar?.worldEra ?? state.calendar?.eraId));
+  const info = pirateEraInfo((state.calendar?.worldEra ?? state.calendar?.eraId), state.calendar?.year);
   newsFn?.({ kind: 'diplomacy', text: `${state.civilizations[civId]?.displayName} enacted an Anti-Piracy Charter, sweeping ${info.name} from their waters for 15 turns.`, civIds: [civId], importance: 2, public: true });
   return { ok: true, summary: `Anti-Piracy Charter enacted: ${info.name} suppressed for 15 turns.` };
 }
@@ -158,7 +159,7 @@ export function sponsorPrivateersOn(state, targetCivId, newsFn) {
   state.piracy ??= { active: true, globalLevel: 0, byCiv: {}, charteredUntil: {} };
   state.piracy.active = true;
   state.piracy.byCiv[targetCivId] = Math.min(100, (state.piracy.byCiv[targetCivId] || 0) + 38);
-  const info = pirateEraInfo((state.calendar?.worldEra ?? state.calendar?.eraId));
+  const info = pirateEraInfo((state.calendar?.worldEra ?? state.calendar?.eraId), state.calendar?.year);
   const summary = `${info.name} have surged along ${target.displayName}'s trade routes.`;
   newsFn?.({ kind: 'event', text: `${info.icon} Covertly funded ${summary}`, civIds: [targetCivId], importance: 2 });
   return { ok: true, summary };

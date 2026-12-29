@@ -1,4 +1,5 @@
-import { stateFlag, cultureFlag } from './state_flags.js';
+import { isEarlyModern, lookOf } from './era_look.js';
+import { stateFlag, cultureFlag, namedFlag } from './state_flags.js';
 import { detailedCharge, clothFinish } from './phase101_art.js';
 import { NATIONAL_CARD_PATHS } from './national_card_manifest.js';
 import { forceBar, weaponArmorBadgesSvg } from './rank_badges.js';
@@ -195,9 +196,10 @@ export function flagSvg(entity, size = 'sm') {
 
   const flagText = entity.customBanner ? (entity.flagDescription||'') : node?.flag || evolvedRoster?.flag || entity.flag || entity.flagDescription || roster?.flag || '';
   const name = entity.displayName || entity.name || roster?.name || 'Realm';
-  const paintedFlag = !entity.customBanner && LATER_FLAG_PATH_BY_NATION_ID[String(roster?.id || (!node && entity.rosterId) || '').toLowerCase()];
+  const named = !entity.customBanner && !node && namedFlag(entity);
+  const paintedFlag = !named && !entity.customBanner && LATER_FLAG_PATH_BY_NATION_ID[String(roster?.id || (!node && entity.rosterId) || '').toLowerCase()];
   if (paintedFlag) return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true"><image href="${A}${paintedFlag}" x="0" y="0" width="36" height="24" preserveAspectRatio="xMidYMid slice"/><rect x=".4" y=".4" width="35.2" height="23.2" fill="none" stroke="#c4a76e" stroke-width=".55"/></svg></span>`;
-  const real = !entity.customBanner && !node && (stateFlag(entity.historicalRealmId || entity.id) || stateFlag(roster?.id || entity.rosterId) || (!roster && !entity.flagDescription && !entity.flag && (entity.proceduralRealm || entity.historicalRealmId || /^realm_/.test(entity.id)) ? cultureFlag(entity, hashStr(name)) : ''));
+  const real = named || !entity.customBanner && !node && (stateFlag(entity.historicalRealmId || entity.id) || stateFlag(roster?.id || entity.rosterId) || (!roster && !entity.flagDescription && !entity.flag && (entity.proceduralRealm || entity.historicalRealmId || /^realm_/.test(entity.id)) ? cultureFlag(entity, hashStr(name)) : ''));
   if (real) return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true">${real}${clothFinish(hashStr(name))}<rect x=".4" y=".4" width="35.2" height="23.2" fill="none" stroke="#cbb78b" stroke-width=".8"/></svg></span>`;
   const historical = !entity.customBanner && phase6Flag(String(roster?.id || (!node&&entity.rosterId) || '').toLowerCase());
   if(historical) return '<span class="hoe-flag '+size+'" title="'+name.replace(/"/g,'&quot;')+'"><svg viewBox="0 0 36 24" aria-hidden="true">'+historical+clothFinish(hashStr(roster?.id||name))+'<rect x=".4" y=".4" width="35.2" height="23.2" fill="none" stroke="#cbb78b" stroke-width=".8"/></svg></span>';
@@ -656,6 +658,7 @@ export const peopleDossier = name => PEOPLE_DOSSIERS[name] || null;
 
 /* ── Core Build 0.24: Era, City & Army Visual Helpers ── */
 export function eraBannerArt(eraId) {
+  if (eraId === 'modern' && isEarlyModern()) return `${A}eras/world_wars.webp`;
   switch (eraId) {
     case 'ancient':     return `${A}eras/ancient_bronze.webp`;
     case 'bronze':      return `${A}eras/bronze_age.webp`;
@@ -676,7 +679,7 @@ const CITY_BANNER_ERAS = new Set(['ancient','bronze','iron','medieval','renaissa
 export function cityBannerArt(city, territory, eraId = null, culture = null) {
   // The Alpha 1.1 panorama library contains all 8 x 20 x 2 combinations.
   // Older callers without an art culture retain their established fallback.
-  const era = eraId === 'world_wars' ? 'industrial' : eraId;
+  const era = eraId === 'world_wars' ? 'industrial' : lookOf(eraId);
   if (CITY_BANNER_ERAS.has(era) && CITY_BANNER_CULTURES.has(culture)) return `${A}city_banners/${era}_${culture}_${territory?.coastal?'coastal':'inland'}.webp`;
   // A modern or space-age city must not show an ancient granary or timber harbor.
   if (eraId && ['medieval','renaissance','industrial','world_wars','modern','future'].includes(eraId)) return eraBannerArt(eraId);
@@ -723,7 +726,7 @@ export function armyUnitStripHtml(units, civ, unitById, uniqueFn, army = null, m
 const MAP_ARMY_CACHE = new Map();
 
 export function mapArmyEraTier(eraId) {
-  switch (eraId) {
+  switch (lookOf(eraId)) {
     case 'ancient':
     case 'bronze':
       return 'ancient';

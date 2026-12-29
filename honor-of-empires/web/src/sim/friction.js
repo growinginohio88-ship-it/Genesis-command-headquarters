@@ -81,9 +81,9 @@ export function applyFriction(s, civId, targetId, ev, choice, say) {
   if (f.renown) me.renown = (me.renown || 0) + f.renown;
   if (f.levy) levy(s, civId, targetId, say);
   if (f.wed) API?.marry?.(s, civId, targetId);
-  if (f.war) { API?.declareWar?.(s, civId, targetId, say); return; }
+  if (f.war) { API?.declareWar?.(s, civId, targetId, say); if (ev?.conflictId && (ev.role === 'a' || ev.role === 'p')) API?.spread?.(s, ev.conflictId, civId, targetId, say); return; }
   if (f.demand) { answer(s, targetId, civId, ev, say); return; }
-  if (f.provoke && willFight(s, targetId, civId, f.provoke)) API?.declareWar?.(s, targetId, civId, say);
+  if (f.provoke && willFight(s, targetId, civId, ev?.dated ? Math.min(.95, f.provoke * 3) : f.provoke)) API?.declareWar?.(s, targetId, civId, say);
 }
 /** Volunteers join the strongest army until it can win a fair fight against this neighbour. */
 function levy(s, civId, targetId, say) {
@@ -149,7 +149,7 @@ export function advanceFriction(s, say) {
     const every = EVERY[era] * (mode === 'Rich' ? .7 : 1) * (player ? .8 : 1.6), since = s.turn - (F.last[civ.id] ?? 0);
     if (since < every * .5 || roll(s, 'when', civ.id) > 1 / (every * .6)) continue;
     const hood = neighborsOf(s, civ.id, byOwner), used = F.used[civ.id] || {};
-    const pool = FRICTION_EVENTS.filter(e => !e.reply && !e.opening && e.eras.includes(civ.eraId) && s.turn - (used[e.id] ?? -999) > REST).map(e => [e, partnerFor(s, civ.id, e, hood)]).filter(x => x[1]);
+    const pool = FRICTION_EVENTS.filter(e => !e.reply && !e.opening && e.eras.includes(civ.eraId) && !(e.id === 'fr_spy_plane' && s.calendar?.year < 1950) && s.turn - (used[e.id] ?? -999) > REST).map(e => [e, partnerFor(s, civ.id, e, hood)]).filter(x => x[1]);
     if (!pool.length) continue;
     let at = roll(s, 'which', civ.id) * pool.reduce((n, [e]) => n + (e.weight || 1), 0), pick = pool.at(-1); for (const x of pool) { at -= x[0].weight || 1; if (at < 0) { pick = x; break; } }
     const [ev, other] = pick; F.last[civ.id] = s.turn; (F.used[civ.id] ??= {})[ev.id] = s.turn;

@@ -49,7 +49,7 @@ test('the nation list holds every nation of an era once, and its search ignores 
 });
 
 test('the governments of a historical start belong to nations of that start', () => {
-  const realms = Object.fromEntries(LATER.map(era => [era, historicalRealms(era)]));
+  const realms = Object.fromEntries(LATER.map(era => [era, historicalRealms(era)])); realms.interwar = historicalRealms('modern', 1930);
   const ids = new Set(Object.values(realms).flat().map(n => n.id));
   for (const id of HISTORICAL_GOVERNMENT_IDS) assert.ok(ids.has(id), `${id} is a nation of some start`);
   for (const [era, names] of Object.entries(HISTORICAL_GOVERNMENT_NAMES)) for (const [name, form] of Object.entries(names)) {

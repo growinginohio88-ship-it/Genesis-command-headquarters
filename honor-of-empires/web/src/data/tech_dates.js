@@ -34,7 +34,8 @@ export const TECH_YEAR = {
   total_war: 1917, combat_engineering: 1900, military_medicine: 1860, artillery: 1800, economics: 1776, joint_enterprise: 1800, stock_exchanges: 1801, machine_tools: 1800, free_press: 1871,
   doctrine_levee_en_masse: 1793, doctrine_defence_in_depth: 1916, doctrine_combined_offensive: 1918, doctrine_total_mobilisation: 1916, doctrine_blitzkrieg: 1939, doctrine_deep_battle: 1936, doctrine_air_sea_supremacy: 1940,
   // Modern
-  television: 1950, space_flight: 2045, satellite_recon: 1960, helicopters: 1950, nuclear_navy: 1955, container_shipping: 1956, green_revolution: 1966, guided_missiles: 1955, computers: 1951,
+  mass_media: 1930, international_law: 1930, assembly_lines: 1932, research_universities: 1931, broadcast_media: 1934, welfare_state: 1935, radar: 1937, civil_defence: 1938, mobile_warfare: 1939, strategic_bombing: 1944, antibiotics: 1941, carrier_groups: 1941, jet_engines: 1944, nuclear_fission: 1945,
+  television: 1950, space_flight: 2045, satellite_recon: 1960, helicopters: 1950, nuclear_navy: 1955, container_shipping: 1956, green_revolution: 1966, guided_missiles: 1955, computers: 1945,
   computing_labs: 1991, internet: 1983, digital_networks: 1990, composite_armour: 1976, precision_munitions: 1980, smart_munitions: 1990, stealth: 1981, globalisation: 1985, global_finance: 1986,
   automation: 1970, automation_g: 1975, special_operations: 1974, rapid_deployment: 1980, consumer_markets: 1955, modern_logistics: 1974, combined_arms: 1973,
 };

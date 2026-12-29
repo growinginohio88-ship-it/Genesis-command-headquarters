@@ -11,7 +11,7 @@ const cloth = svg => svg.replace(/<defs>[\s\S]*?<\/defs>/g, '').replace(/title="
 const civOf = r => ({ id: 'civ-x', displayName: r.name, historicalRealmId: r.id, rosterId: r.rosterId || null, cultureId: 'indic', proceduralRealm: true, color: { h: 200, s: 40, l: 40 }, flagDescription: r.flag || '' });
 
 test('every recorded state flag belongs to a realm of the game and draws cleanly', () => {
-  const ids = new Set(ERAS.flatMap(e => historicalRealms(e).flatMap(r => [String(r.id).toLowerCase(), String(r.rosterId || '').toLowerCase()])));
+  const ids = new Set([...ERAS.map(e => historicalRealms(e)), historicalRealms('modern', 1930)].flatMap(list => list.flatMap(r => [String(r.id).toLowerCase(), String(r.rosterId || '').toLowerCase()])));
   for (const id of STATE_FLAG_IDS) { assert.ok(ids.has(id), id); assert.doesNotMatch(stateFlag(id), /undefined|NaN/, id); assert.ok(stateFlag(id).length > 40, id); }
   assert.equal(stateFlag('realm_modern_atlantis'), ''); assert.equal(stateFlag('constructor'), ''); assert.equal(stateFlag('realm_modern_constructor'), '');
 });

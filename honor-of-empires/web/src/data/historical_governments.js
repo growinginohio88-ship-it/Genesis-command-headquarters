@@ -42,7 +42,9 @@ const TABLE = {
   },
 };
 /** By the name shown on that date, because roster ids of these are shared with other centuries. */
+import { INTERWAR_GOVERNMENTS } from './interwar.js';
 const BY_NAME = {
+  interwar: INTERWAR_GOVERNMENTS,
   industrial: { 'German Empire': 'constitutional_monarchy', 'Ottoman Empire': 'absolute_monarchy', 'Qing Empire': 'absolute_monarchy', 'Empire of Japan': 'absolute_monarchy', Joseon: 'absolute_monarchy',
     'Kingdom of Portugal': 'constitutional_monarchy', 'Khedivate of Egypt': 'absolute_monarchy', 'Kingdom of Nepal': 'absolute_monarchy', 'Sultanate of Morocco': 'absolute_monarchy', 'Grand Duchy of Finland': 'constitutional_monarchy' },
   modern: {},

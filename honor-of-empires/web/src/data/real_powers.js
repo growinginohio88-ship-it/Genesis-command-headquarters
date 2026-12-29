@@ -11,7 +11,9 @@
  */
 const rows = text => Object.fromEntries(text.trim().split('\n').map(l => { const [name, nums] = l.split(':'); return [name.trim(), nums.trim().split(/\s+/).map(Number)]; }));
 
+import { INTERWAR_POWERS } from './interwar.js';
 export const REAL_POWERS = {
+  1930: INTERWAR_POWERS,
   1871: rows(`
 British Empire: 87 200 50
 United States of America: 87 37 12
@@ -103,7 +105,7 @@ export const PRESENT_POPULATION = { usual: 1.35, ...SMALL_PEOPLE_2026, "People's
  *   and never fall below `floor`: a poor nation must still be fun to play.
  * dollars: billions of real money one gold stood for that year (state revenue), only used to show figures.
  */
-export const ECONOMY = { power: 0.8, floor: [18, 0.12], 1871: { leader: 900, dollars: 0.0005 }, 2000: { leader: 2500, dollars: 0.8 } /* only for campaigns saved before the opening of 2000 was removed */, 2026: { leader: 3300, dollars: 1.55 }, inflation: 1.025 };
+export const ECONOMY = { power: 0.8, floor: [18, 0.12], 1871: { leader: 900, dollars: 0.0005 }, 1930: { leader: 1750, dollars: 0.0023 }, 2000: { leader: 2500, dollars: 0.8 } /* only for campaigns saved before the opening of 2000 was removed */, 2026: { leader: 3300, dollars: 1.55 }, inflation: 1.025 };
 /** Catching up: land poorer than `level` closes 1.2% of the gap a turn in a settled, peaceful nation, half at war.
  * Each funding level of the public works programme raises the level by `works` and the pace by `speed`. */
 export const CATCH_UP = { level: 1.45, today: 2.6 /* the rich world of 2026 stands at 2 to 5, so a poor giant has much further to climb */, rate: 0.012, war: 0.5, works: 0.12, speed: 0.4 };
