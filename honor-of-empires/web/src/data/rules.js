@@ -242,6 +242,10 @@ export const CITY_LEVELS = [
   { level: 5, name: 'Metropolis', minPop: 90, slots: 6, requires: 'engineering', cost: { wood: 200, stone: 300, gold: 400 } },
 ];
 
+/** What a place of this level is called. From the age of railways a province's chief place is a city of millions, never a village. */
+const LATE_CITY = ['', 'Small City', 'City', 'Large City', 'Great City', 'Metropolis'];
+export const cityRank = (level, eraId) => (['industrial', 'modern', 'future'].includes(eraId) && LATE_CITY[level]) || (CITY_LEVELS.find(c => c.level === level) ?? CITY_LEVELS[0]).name;
+
 /** Buildings. Effects are read by the economy system. */
 export const BUILDINGS = [
   { id: 'farmstead', name: 'Farmstead', requires: 'animal_husbandry', cost: { wood: 25, stone: 10 }, years: 15, effects: { foodPct: 10 }, text: '+10% food production in this territory.' },

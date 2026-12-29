@@ -5,6 +5,7 @@
  * the emblem of its subject, a large figure, and green or red where the figure is a gain or a loss. Longer texts keep the
  * width they need. Nothing about the pages themselves has to know.
  */
+import { dressRealUnits } from '../data/real_units.js';
 import { engraved } from './emblems.js';
 const SUBJECT = [[/gold|income|tax|treasur|money|cost|upkeep|price|debt|loan|profit|earn|wage|saving/i, 'coins'], [/food|harvest|grain|hunger|growth/i, 'wheat'], [/manpower|soldier|army|armies|garrison|guard|troop|men\b|force/i, 'helmet'], [/tank|gun|artiller|batter/i, 'cannon'], [/aircraft|air\b|wing|plane|bomber/i, 'plane'], [/drone/i, 'drones'], [/ship|fleet|navy|submarine|carrier|harbou?r|port/i, 'anchor'], [/missile|rocket/i, 'missile'], [/nuclear|warhead/i, 'atom'], [/stabil|order|unity|legitim|approv|loyal/i, 'scales'], [/people|popul|citizen|subject/i, 'people'], [/city|cities|town|provinc|territor|land/i, 'city'], [/wall|defen[cs]e|fort/i, 'castle'], [/research|science|tech|knowledge/i, 'lens'], [/faith|relig|god/i, 'fire'], [/trade|route|market|export|import/i, 'ship'], [/victor|wins?\b|score|legacy|fame|prestige/i, 'star'], [/defeat|casualt|loss|killed|war\b/i, 'swords'], [/law|decree|decision/i, 'scroll'], [/leader|ruler|king|queen|crown|govern/i, 'crown'], [/turn|year|time|date|age\b/i, 'clock'], [/influence|diplom|opinion|allian|treat/i, 'hands'], [/build|work|construct|production/i, 'hammer'], [/capital/i, 'standard']];
 export const subjectOf = label => (SUBJECT.find(([re]) => re.test(label)) || [0, 'seal'])[1];
@@ -24,8 +25,8 @@ export function dressFacts(root, era) {
 }
 export function watchFacts(root, eraOf) {
   if (typeof MutationObserver === 'undefined' || !root?.isConnected) return null;
-  const seen = new MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1 && !n.classList.contains('fact')) { dressFacts(n, eraOf()); dressSigns(n); } });
-  seen.observe(root, { childList: true, subtree: true }); dressFacts(root, eraOf()); dressSigns(root); return seen;
+  const seen = new MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) dressRealUnits(n); for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1 && !n.classList.contains('fact')) { dressFacts(n, eraOf()); dressSigns(n); } });
+  seen.observe(root, { childList: true, subtree: true }); dressRealUnits(root); dressFacts(root, eraOf()); dressSigns(root); return seen;
 }
 
 /* A gain reads green and a loss red wherever a rule states its effect: "+12% food, −3 stability". For what it is better to

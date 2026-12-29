@@ -40,7 +40,7 @@ const P = {
   overview: '<path d="M3 11 12 4l9 7M6 10v9h12v-9M10 19v-5h4v5"/>', gov: '<path d="M4 9h16L12 4zM6 9v8M10 9v8M14 9v8M18 9v8M4 20h16"/>',
   stability: '<path d="M12 4v16M6 20h12M5 7h14M5 7l-3 6h6zM19 7l-3 6h6z"/>', council: '<circle cx="12" cy="7" r="3"/><circle cx="5" cy="10" r="2"/><circle cx="19" cy="10" r="2"/><path d="M7 19c0-4 2-6 5-6s5 2 5 6M2 17c0-2 1-3 3-3M22 17c0-2-1-3-3-3"/>',
   laws: '<path d="M6 3h11v15a3 3 0 0 1-3 3H6zM9 8h5M9 12h5M17 18h4"/>', people: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',
-  faith: '<path d="M12 3c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8zM5 20h14M8 17h8"/>', colonies: '<circle cx="12" cy="12" r="5"/><path d="M3 16c3 2 16-3 18-8"/>',
+  faith: '<path d="M10 3h4v5h5v4h-5v9h-4v-9H5V8h5z"/>', colonies: '<circle cx="12" cy="12" r="5"/><path d="M3 16c3 2 16-3 18-8"/>',
   balance: '<path d="M4 20V10M10 20V4M16 20v-8M3 20h18"/>', market: '<path d="M4 9h16l-2-5H6zM5 9v11h14V9M9 20v-6h6v6"/>', taxes: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="16" r="3"/><path d="M19 5 5 19"/>',
   spending: '<circle cx="12" cy="12" r="8"/><path d="M12 7v10M15 9c-1-1-6-1.500-6 1s6 1.500 6 4-5 2-6 .5"/>', trade: '<path d="M3 8h14l-4-4M21 16H7l4 4"/>',
   command: '<path d="M4 20 18 6M15 3l6 6M9 21l-6-6"/>', army: '<path d="M12 3 4 6v6c0 5 3 8 8 9 5-1 8-4 8-9V6z"/>', fleet: '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M5 13c0 5 3 8 7 8s7-3 7-8M8 11h8"/>',
@@ -50,7 +50,7 @@ const P = {
   formation: '<path d="M4 5h5v5H4zM4 14h5v5H4zM12 9.500h5v5h-5zM19 6v12"/>', roster: '<path d="M4 6h16M4 12h16M4 18h16"/>', cmd: '<path d="M12 4v5M5 20v-5h14v5M12 9v6"/><circle cx="12" cy="4" r="2"/>', orders: '<path d="M5 12h14M13 6l6 6-6 6"/>',
 };
 /** The engraved emblem of each page (emblems.js); the thin sign is only a stand-in. */
-const RAIL = { formation: 'shield', overview: 'crown', gov: 'seal', stability: 'scales', council: 'people', laws: 'scroll', people: 'medal', faith: 'fire', colonies: 'globe', balance: 'coins', market: 'stall', taxes: 'purse', spending: 'chest', trade: 'ship', command: 'swords', army: 'helmet', fleet: 'anchor', air: 'plane', drones: 'drones', strategy: 'target', all: 'standard', orgs: 'hands', offers: 'letter', doomsday: 'atom', front: 'shield', battles: 'swords', roster: 'helmet', cmd: 'medal', orders: 'move', mine: 'crown' };
+const RAIL = { formation: 'shield', overview: 'crown', gov: 'seal', stability: 'scales', council: 'people', laws: 'scroll', people: 'medal', faith: 'faith', colonies: 'globe', balance: 'coins', market: 'stall', taxes: 'purse', spending: 'chest', trade: 'ship', command: 'swords', army: 'helmet', fleet: 'anchor', air: 'plane', drones: 'drones', strategy: 'target', all: 'standard', orgs: 'hands', offers: 'letter', doomsday: 'atom', front: 'shield', battles: 'swords', roster: 'helmet', cmd: 'medal', orders: 'move', mine: 'crown' };
 const eraNow = () => globalThis.__ui?.player?.()?.eraId || 'iron';
 export const railIcon = id => RAIL[id] ? engraved(RAIL[id], eraNow()).replace('class="em ', 'class="rail-ic em ') : P[id] ? `<svg class="rail-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[id]}</svg>` : '';
 /** The mark of a section on the bottom bar that has no painted emblem. */

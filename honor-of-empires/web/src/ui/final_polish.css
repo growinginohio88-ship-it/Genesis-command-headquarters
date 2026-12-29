@@ -338,3 +338,40 @@ html body #game .phase7-square.act:has(>.hammer:only-child){min-width:0;width:38
 @media (orientation:landscape){html body #game.imperial-prototype .hud-top #res{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.4fr) minmax(0,1.15fr) minmax(0,1fr)}}
 @media (orientation:portrait) and (max-width:700px){html body #game.imperial-prototype .hud-top #res{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,.95fr)}html body #game.imperial-prototype .hud-top #res .phase7-res-group .phase7-res-chip{padding:0!important}html body #game.imperial-prototype .hud-top #res .phase7-res-group .res-word{font-size:8.5px;letter-spacing:0}}
 @media (orientation:portrait) and (max-width:385px){html body #game.imperial-prototype .hud-top #res{grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,1.2fr) minmax(0,1.12fr) minmax(0,1fr)}html body #game.imperial-prototype .hud-top #res .phase7-res-chip{padding:0!important;column-gap:2px}html body #game.imperial-prototype .hud-top #res .phase7-res-chip b{font-size:12.5px!important}html body #game.imperial-prototype .hud-top #res .res-word,html body #game.imperial-prototype .hud-top #res .phase7-res-group .res-word{font-size:8px;letter-spacing:-.01em}html body #game.imperial-prototype .hud-top #res .phase101-res-mark :is(img,svg){width:14px!important;height:14px!important}}
+/* ---- small phones held upright (and the free game's banner): the government page keeps every button readable ---- */
+@media (orientation:portrait) and (max-height:830px){
+ html body #game .gh{gap:5px;grid-template-rows:auto minmax(0,1fr) auto!important}
+ html body #game .gh>section{padding:4px}
+ html body #game .gh-acts{grid-template-columns:1fr 1fr!important;grid-auto-rows:minmax(42px,auto)!important;gap:5px}
+ html body #game.imperial-prototype .sheet.page #sheet-b .gh-act{grid-template-columns:24px minmax(0,1fr);column-gap:5px;padding:2px 5px!important;min-height:42px}
+ html body #game .gh-act .em{width:24px;height:24px}html body #game .gh-act b{font-size:11.5px}html body #game .gh-act small{font-size:10px!important;line-height:1.1}
+ html body #game .gh-head{padding:3px 8px}html body #game .gh-head .em{width:28px;height:28px}html body #game .gh-head b{font-size:16px}
+ html body #game.imperial-prototype .sheet.page #sheet-b .gh-head .act{min-height:32px;height:32px;padding:0 10px;font-size:11px}
+ html body #game .gh-ruler>img{min-height:40px}#game .gh-term i{width:8px}#game .gh-term b{white-space:nowrap}
+ html body #game .gh-heirs img{width:30px;height:32px}html body #game .gh-heirs button{width:42px;font-size:10px}
+}
+/* the capital's sign never pushes the city's name off its row */
+@media (orientation:portrait) and (max-width:400px){html body #game.imperial-prototype .sheet.page #sheet-b .phase7-city-row b .pill{font-size:0!important;letter-spacing:0;margin-left:2px;padding:0 5px;line-height:18px}#game .phase7-city-row b .pill::after{content:"★";font-size:12px}}
+@media (orientation:portrait) and (max-width:372px){html body #game.imperial-prototype .hud-nav .nav{padding-inline:0!important}html body #game.imperial-prototype .hud-nav .nav .nl{font-size:8.6px!important;letter-spacing:-.5px!important}}
+@media (orientation:portrait) and (max-height:740px){html body #game.imperial-prototype .sy .sy-link small{white-space:nowrap!important}html body #game .gh-moods{display:none}}
+@media (orientation:landscape) and (max-height:430px){
+ html.ad-on body #game .gh-moods{display:none}html.ad-on body #game .gh-heirs span{display:none}html.ad-on body #game .gh-heirs img{width:26px;height:28px}
+ html.ad-on body #game .gh-acts{gap:3px}html.ad-on body #game .gh>section{padding:3px}
+ html.ad-on body #game.imperial-prototype .sheet.page #sheet-b .gh-act{padding:0 7px!important;grid-template-columns:26px minmax(0,1fr);border-bottom-width:1px}html.ad-on body #game .gh-act .em{width:26px;height:26px}
+ html.ad-on body #game .gh-act b{font-size:11.5px;line-height:1}html.ad-on body #game .gh-act small{font-size:10px!important;line-height:1.05}
+}
+/* ---- one size for the emblem on every picture button (CEO, 28 Dec 2026) ---- */
+.lens{display:inline-block;width:1.7em;height:1.7em;vertical-align:-.5em;background:url("../assets/ui/lens.svg") center/contain no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}
+html body #game.imperial-prototype .sheet button.act.phase7-square,html body #game.imperial-prototype .sheet.page .fit-flow button.act.phase7-square{display:grid!important;place-items:center;box-sizing:border-box;width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important;padding:0!important}
+html body #game .phase7-square>:is(.hammer,.lens,.sq-art,svg){display:block;width:26px!important;height:26px!important;margin:0;object-fit:contain}
+html body #game.imperial-prototype .sheet button.act:has(>:is(.hammer,.lens):only-child):not(.phase7-square){display:grid!important;place-items:center;box-sizing:border-box;width:46px!important;min-width:46px!important;height:44px!important;min-height:44px!important;padding:0!important;flex:none;justify-self:end}
+html body #game button.act:not(.phase7-square)>:is(.hammer,.lens):only-child{display:block;width:30px!important;height:30px!important;margin:0}
+/* the round buttons on the map */
+html body #game.imperial-prototype :is(.campaign-shortcut,.map-ctl .fab){display:grid!important;place-items:center;padding:0!important;line-height:1}
+html body #game.imperial-prototype :is(.campaign-shortcut,.map-ctl .fab)>:is(svg,.em,.navi){display:block;width:22px!important;height:22px!important;margin:0!important;vertical-align:0}
+html body #game .map-ctl .fab .em-in{display:grid;place-items:center}html body #game .map-ctl .fab .em-in .em{width:22px!important;height:22px!important;margin:0}
+/* the three tabs of a city: the same size of emblem over each word */
+html body #game .ctabs button>:is(.hammer,svg.em){display:inline-block;width:20px!important;height:20px!important;margin:0;vertical-align:middle;flex:none}
+/* a city's magnifying glass: only the glass, beside the pencil and as large as it */
+html body #game.imperial-prototype .sheet .see-city{min-width:26px;min-height:26px;padding:0!important;margin-left:0;display:inline-grid!important;place-items:center;background:none!important;border:0!important;box-shadow:none!important}
+html body #game .see-city>.lens{width:16px!important;height:16px!important;margin:0;vertical-align:middle}

@@ -393,6 +393,7 @@ export function unrestTurn(state, { say, relation, declareWar, spawnArmy } = {})
     if(parent?.rebelFactionId===rebel.id)delete parent.rebelFactionId;
     for(const k of Object.keys(state.diplomacy||{}))if(k.split('|').includes(rebel.id))delete state.diplomacy[k];
   }
+  pruneLeagues(state);
 }
 
 /** A cluster of revolting provinces becomes a new nation, and (when the war pipeline is passed in) fights a war of
@@ -493,3 +494,14 @@ export const COUNTERS = {
   rebels: ['Station troops or a garrison in the province', 'Appoint a governor there', 'Proclaim a General Amnesty', 'Proclaim Martial Law', 'Grant Regional Autonomy', 'Raise stability to 40 (every revolt ends)'],
   separatists: ['Everything that ends a revolt', 'Integrate conquered provinces (core lands never secede)', 'Raise stability above 10'],
 };
+
+/** A nation that has fallen leaves every pact, bloc and assembly; one with nobody left in it closes. Otherwise the
+ *  dead would still count in votes and trade, and a defence pact would call them to war. */
+export function pruneLeagues(state){
+  for(const [id,g] of Object.entries(state.organisations||{})){
+    const left=(g.members||[]).filter(m=>state.civilizations[m]?.alive);
+    if(left.length===(g.members||[]).length)continue;
+    if(!left.length){delete state.organisations[id];continue;}
+    g.members=left;if(g.founder&&!left.includes(g.founder))g.founder=left[0];
+  }
+}

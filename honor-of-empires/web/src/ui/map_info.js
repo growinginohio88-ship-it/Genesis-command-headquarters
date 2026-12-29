@@ -1,5 +1,7 @@
 /* Core Build 0.32: map pop-ups — tap a city, a work, a camp or a battle on the map to see its art and what it does.
  * Numbers come from the economy itself: a building's share is the territory's yield with it minus without it. */
+import { amount as goods } from '../data/real_units.js';
+import { headcount } from '../data/numbers.js';
 import { townNameIn } from '../data/interwar.js';
 import { townSites, townAt, TOWN_FOCI, TOWN_LEVELS } from '../sim/towns.js';
 import { territoryYield, cityLevelInfo, wallAgeNote, folkScale } from '../sim/effects.js';
@@ -11,7 +13,7 @@ import { MAP } from '../sim/world.js';
 import { LANDMARK_TYPES } from '../data/landmarks.js';
 
 /** Thousands of people, as every other screen shows them. */
-const people = (k) => k >= 1000 ? `${(k / 1000).toFixed(1)}M` : `${Math.round(k * 10) / 10}k`;
+const people = headcount;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const RES = [['food', 'food'], ['wood', 'wood'], ['stone', 'stone'], ['gold', 'gold'], ['research', 'research'], ['influence', 'influence'], ['manpower', 'manpower']];
 const fmt = (v) => { const a = Math.abs(v); return (v >= 0 ? '+' : '−') + (a >= 10 ? Math.round(a) : Math.round(a * 10) / 10); };
@@ -33,7 +35,7 @@ function yieldPerTurn(st, tid, without = []) {
 function shareOf(st, tid, ids) {
   try {
     const full = yieldPerTurn(st, tid), less = yieldPerTurn(st, tid, ids);
-    const parts = RES.map(([k, n]) => [n, full[k] - less[k]]).filter(([, d]) => Math.abs(d) >= 0.05).map(([n, d]) => `${fmt(d)} ${n}`);
+    const parts = RES.map(([k, n]) => [n, full[k] - less[k]]).filter(([, d]) => Math.abs(d) >= 0.05).map(([n, d]) => `${d >= 0 ? '+' : '−'}${goods(n, Math.abs(d))} ${n}`);
     return parts.join(' · ');
   } catch { return ''; }
 }
@@ -79,8 +81,8 @@ export function mapInfo(st, hit) {
       rows.push(['Population', people(t.pop * folkScale(st, t, st.civilizations[t.owner] ? t.owner : st.playerCivilizationId))]);
       try {
         const y = yieldPerTurn(st, tid);
-        rows.push(['Food / turn', `${fmt(y.food)} grown, ${fmt(y.foodNet)} spare`]);
-        for (const [k, n] of RES.slice(1)) if (Math.abs(y[k]) >= 0.05) rows.push([`${n[0].toUpperCase() + n.slice(1)} / turn`, fmt(y[k])]);
+        rows.push(['Food / turn', `${goods('food', y.food)} grown, ${goods('food', y.foodNet)} spare`]);
+        for (const [k, n] of RES.slice(1)) if (Math.abs(y[k]) >= 0.05) rows.push([`${n[0].toUpperCase() + n.slice(1)} / turn`, `${y[k] >= 0 ? '+' : '−'}${goods(k, Math.abs(y[k]))}`]);
       } catch { /* a foreign city we cannot compute */ }
       if (city.walls) { const note = wallAgeNote(city, ERA_BY_ID[st.civilizations[st.playerCivilizationId]?.eraId]?.index ?? 0); rows.push(['Walls', `level ${city.walls}${note ? ` — ${note}` : ''}`]); }
       if (city.siege) rows.push(['Siege', `under siege by ${esc(st.civilizations[city.siege.by]?.displayName ?? 'an enemy')}`]);

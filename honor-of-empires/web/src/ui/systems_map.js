@@ -29,7 +29,7 @@ export const NODES = Object.freeze([
   { id: 'stability', name: 'Stability', mark: '⚓', go: ['realm', 'stability'], value: (s, p) => nationStability(s, p) + ' of 100' },
   { id: 'corruption', name: 'Corruption', mark: '🕳', go: ['realm', 'stability'], value: (s, p) => corruptionOf(s, p) + '%' },
   { id: 'laws', name: 'Laws', mark: '📜', go: ['realm', 'laws'], value: (s, p) => (s.lawsAndDecisions?.[p]?.laws || []).length + ' in force' },
-  { id: 'faith', name: 'Faith', mark: '🕯', go: ['realm', 'faith'], value: (s, p) => s.civilizations[p].faith ? 'state faith' : 'none yet' },
+  { id: 'faith', name: 'Faith', mark: '✝', go: ['realm', 'faith'], value: (s, p) => s.civilizations[p].faith ? 'state faith' : 'none yet' },
   { id: 'influence', name: 'Influence', mark: '✶', go: ['realm', 'laws'], value: (s, p) => per(s, p, realmYield(s, p).influence) + ' a turn' },
   { id: 'research', name: 'Research', mark: '🔬', go: ['research'], value: (s, p) => n(researchPointsPerTurn(s, p, realmYield(s, p))) + ' a turn' },
   { id: 'army', name: 'Forces', mark: '⚔', go: ['military', 'army'], value: (s, p) => Object.values(s.armies || {}).filter(a => a.owner === p).length + ' in the field' },
@@ -63,13 +63,16 @@ export const LINKS = Object.freeze([
   L('research', 'clock', 1, 'Dangerous technology moves the clock', 'future.clockDrift'), L('clock', 'people', -1, 'Midnight ends every nation left on Earth', 'future.doomsday'),
 ]);
 
+/** The page is named after the subject on it: National Stability, National Treasury… */
+const TITLES = { land: 'National Territory', people: 'National Population', food: 'National Food Supply', taxes: 'National Taxes', gold: 'National Treasury', trade: 'National Trade', prices: 'National Prices', stability: 'National Stability', corruption: 'National Corruption', laws: 'National Laws', faith: 'National Faith', influence: 'National Influence', research: 'National Research', army: 'National Forces', war: 'The Nation at War', clock: 'The Doomsday Clock' };
+export const systemsTitle = ui => TITLES[ui.systemNode] || TITLES.stability;
 export function systemsHtml(ui) {
   const st = ui.st, pid = ui.s.playerId, open = NODES.filter(x => !x.when || x.when(st, pid)), ids = new Set(open.map(x => x.id));
   const at = open.find(x => x.id === ui.systemNode) || open.find(x => x.id === 'stability'), by = Object.fromEntries(open.map(x => [x.id, x]));
   const side = (list, key, title) => `<section class="sy-side" data-side="${key}"><header>${title}</header>${list.map(l => { const o = by[l[key]]; return `<button class="sy-link ${l.sign > 0 ? 'up' : 'down'}" data-a="system-node" data-id="${o.id}"><i>${o.mark}</i><span><b>${esc(o.name)}</b><small>${esc(l.text)}</small></span><em aria-label="${l.sign > 0 ? 'raises' : 'lowers'}">${l.sign > 0 ? '▲' : '▼'}</em></button>`; }).join('') || '<p class="note">Nothing directly.</p>'}</section>`;
   const into = LINKS.filter(l => l.to === at.id && ids.has(l.from)), out = LINKS.filter(l => l.from === at.id && ids.has(l.to)), rows = Math.max(into.length, out.length);
-  return `<div class="sy" data-dense="${rows > 9 ? 3 : rows > 4 ? 2 : 1}"><div class="sy-flow">${side(into, 'from', 'CHANGED BY')}
+  return `<div class="sy" data-dense="${rows > 9 ? 3 : rows > 4 ? 2 : 1}"><div class="sy-flow">${side(into, 'from', 'CAUSES')}
       <div class="sy-at"><i>${at.mark}</i><b>${esc(at.name)}</b><span>${esc(at.value(st, pid))}</span><button class="act primary" data-a="ui-go" data-panel="${at.go[0]}" data-tab="${at.go[1] || ''}">OPEN</button></div>
-      ${side(out, 'to', 'CHANGES')}</div>
+      ${side(out, 'to', 'EFFECTS')}</div>
     <div class="sy-all" role="group" aria-label="All systems">${open.map(x => `<button data-a="system-node" data-id="${x.id}" aria-pressed="${x.id === at.id}"><i>${x.mark}</i>${esc(x.name)}</button>`).join('')}</div></div>`;
 }

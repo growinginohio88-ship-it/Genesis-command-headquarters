@@ -21,8 +21,8 @@ export function corruptionPressure(s,id,admin={over:0,capacity:8},mods={},owned=
  const n=Math.max(1,land.length),rows=[];
  const push=(label,value)=>{if(value)rows.push({label,value:round(value)});};
  const gov=CORRUPTION_GOVERNMENTS[c.government]||[6,'patronage','administrative oversight'];
- push('Institutional baseline',CORRUPTION_RULES.baseline);
- push('Government vulnerability',gov[0]);
+ push('Found in every state',CORRUPTION_RULES.baseline);
+ push('Weakness of this government',gov[0]);
  push(`Size of the realm (${land.length} province${land.length===1?'':'s'})`,corruptionFromSize(n));
  push('Instability',Math.max(0,CORRUPTION_RULES.calmStability-(c.stability??CORRUPTION_RULES.calmStability)));
  push('Unintegrated lands',Math.min(14,land.reduce((x,t)=>x+Math.max(0,100-(t.integration??100)),0)/n*.18));

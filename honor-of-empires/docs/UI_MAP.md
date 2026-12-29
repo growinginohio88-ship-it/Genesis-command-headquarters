@@ -1,6 +1,6 @@
 # Interface map
 
-One source of truth: `web/src/ui/ui_map.js` (sections, pages, moved addresses) and `web/src/ui/systems_map.js` (what affects what).
+One source of truth: `web/src/ui/ui_map.js` (sections, pages, moved addresses) and `web/src/ui/systems_map.js` (National Stability: causes and effects).
 
 ## Where things are
 

@@ -27,7 +27,7 @@ const SURFACE = [
   ['#0e1c21', '#1c4a50', '#5a2622', '#15292f', '#091419', '#3f9a92', '#c9f3ec'],
   ['#071420', '#0d4a66', '#5c1f3a', '#0b2233', '#050d16', '#39d0f5', '#dcf8ff'],
 ];
-const pos = id => { const z = ZONES.get(id); if (z) return { x: z.lx ?? z.x, y: z.ly ?? z.y }; const g = geometry.byId.get(id); return g ? { x: g.lx, y: g.ly } : null; };
+const pos = id => { const z = ZONES.get(id); if (z) return { x: z.cx, y: z.cy }; const g = geometry.byId.get(id); return g ? { x: g.lx, y: g.ly } : null; };
 
 /** Which land belongs on the table. */
 function theatre(st, pid, foe) {
