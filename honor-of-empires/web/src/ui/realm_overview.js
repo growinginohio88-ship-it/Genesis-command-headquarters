@@ -1,4 +1,6 @@
 /** The front page of the realm: who you are, eight figures that matter, and the way to each. Fits one window in every age. */
+import { amount as goods } from '../data/real_units.js';
+import { headcount } from '../data/numbers.js';
 import { nationStability, realmYield, peopleOf } from '../sim/effects.js';
 import { influenceCap } from '../sim/systems.js';
 import { corruptionOf } from '../sim/corruption.js';
@@ -25,11 +27,11 @@ export function realmOverviewHtml(ui, { esc, fmt, change, pplN, portraitArt, fla
       ${tile('CORRUPTION', corr + '%', `costs ${fmt((y.corruptionLoss || 0) * pace)} gold a turn`, go('realm', 'stability'), { fill: corr, mood: corr > 40 ? 'bad' : corr > 10 ? 'fair' : 'good' })}
       ${tile('LEGACY', ordinal(stand.rank), `of ${stand.of} · ${fmt(civ.score)} points`, 'data-a="open-victory"', { mood: { ahead: 'good', level: 'fair', behind: 'bad' }[stand.mood], title: standingText(st, stand) })}
       ${tile('PEOPLE', pplN(peopleOf(st, pid)), `${lands} ${lands === 1 ? 'territory' : 'territories'}`, 'data-a="ui-go" data-panel="cities"')}
-      ${tile('TREASURY', fmt(res.gold), change((y.gold - y.upkeepGold) * pace) + ' a turn', go('economy', 'balance'))}
+      ${tile('TREASURY', goods('gold', res.gold), change((y.gold - y.upkeepGold) * pace, goods('gold', Math.abs((y.gold - y.upkeepGold) * pace))) + ' a turn', go('economy', 'balance'))}
       ${tile('INFLUENCE', fmt(res.influence), change(y.influence * pace) + ' a turn', go('realm', 'laws'), { fill: cap ? res.influence / cap * 100 : 0 })}
-      ${tile('MANPOWER', fmt(res.manpower ?? 0) + 'k', change(y.manpower * pace, fmt(Math.abs(y.manpower * pace)) + 'k') + ' a turn', more('manpower'))}
+      ${tile('MANPOWER', headcount(res.manpower ?? 0), change(y.manpower * pace, headcount(Math.abs(y.manpower * pace))) + ' a turn', more('manpower'))}
       ${tile('RESEARCH', fmt(researchPointsPerTurn(st, pid, y)), now ? esc(now.name) : '<span class="why">Nothing chosen</span>', 'data-a="ui-go" data-panel="research"', { mood: now ? '' : 'bad' })}
     </div>
-    <div class="ov-go"><button class="act primary" data-a="ui-go" data-panel="systems">WHAT AFFECTS WHAT</button><button class="act" data-a="realm-sub" data-sub="ambitions">MISSIONS</button><button class="act" data-a="realm-sub" data-sub="path">CULTURE</button><button class="act" data-a="automation-management">AUTO</button><button class="act" data-a="open-ledger" data-ltab="nation">LEDGER</button></div>
+    <div class="ov-go"><button class="act primary" data-a="ui-go" data-panel="systems">NATIONAL STABILITY</button><button class="act" data-a="realm-sub" data-sub="ambitions">MISSIONS</button><button class="act" data-a="realm-sub" data-sub="path">CULTURE</button><button class="act" data-a="automation-management">AUTO</button><button class="act" data-a="open-ledger" data-ltab="nation">LEDGER</button></div>
   </div>`;
 }

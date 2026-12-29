@@ -40,7 +40,7 @@ export function spendingPanelHtml(state, civId, ctx = {}) {
   for (const p of open) {
     const level = programmeLevel(civ, p.id), title = eraNameOf(p.names, state, civId);
     const queued = (ctx.pending || []).findLast(o => o.civId === civId && o.type === 'set_programme' && o.programmeId === p.id);
-    const words = FUNDING.map((f, i) => `${FUNDING_NAMES[i].toUpperCase()}${i ? ` · ${n(gross * f)}g` : ''}`);
+    const words = FUNDING.map((f, i) => `${FUNDING_NAMES[i].toUpperCase()}${i ? ` · ${n(gross * f)} gold` : ''}`);
     const control = (queued ? `<button class="act sm slide-undo" data-a="cancel" data-id="${esc(queued.orderId)}">UNDO</button>` : '') + `<input type="range" min="0" max="${FUNDING.length - 1}" step="1" value="${queued ? queued.level : level}" aria-label="${esc(title)} budget" data-programme="${p.id}" data-slide-text='${esc(JSON.stringify(words))}'>`;
     h += `<div class="row slide-row"><div class="main"><b>${esc(title.toUpperCase())} · ${queued ? `${FUNDING_NAMES[level].toUpperCase()} → ` : ''}<output>${esc(words[queued ? queued.level : level])}</output></b><span>${esc(level ? p.line(p.levels[level]) : `Modest: ${p.line(p.levels[1])}`)}</span></div>${control}${optionHelp(title, p.name + '.', ...FUNDING_NAMES.slice(1).map((f, i) => `${f} (${Math.round(FUNDING[i + 1] * 100)}% of income): ${p.line(p.levels[i + 1])}`), 'If the treasury runs dry, all programs close before any soldier goes unpaid.')}</div>`;
   }

@@ -42,7 +42,8 @@ export function quickSections(ui, { placeName, compactMen, wingsOf }) {
   const R = st.research?.[pid] || {}, cur = TECH_BY_ID[R.current];
   out.push({ id: 'research', label: 'Research', rows: [{ tone: cur ? 'busy' : 'idle', title: cur ? cur.name : 'Nothing chosen', sub: cur ? `${Math.min(99, Math.round(100 * (R.progress || 0) / Math.max(1, techCost(st, pid, cur))))}% done` : 'Choose a technology', attrs: 'data-quick-panel="research"' }], idle: cur ? 0 : 1 });
   forces('army', 'Armies', mine.filter(a => !isFleet(a) && !isAirGroup(a)), a => compactMen(menOf(a.units, a.hp)));
-  out.at(-1).add = ['RECRUIT', `data-a="recruit-menu" data-t="${esc(ui.player().capitalId)}"`];
+  const town = id => st.cities?.[id] && !st.cities[id].ruins && st.territories[id]?.owner === pid, base = town(ui.player().capitalId) ? ui.player().capitalId : Object.keys(st.cities || {}).filter(town).sort((a, b) => st.territories[b].pop - st.territories[a].pop)[0];
+  if (base) out.at(-1).add = ['RECRUIT', `data-a="recruit-menu" data-t="${esc(base)}"`]; // a realm may be ruled for a while from land without a city
   const fleets = mine.filter(isFleet); if (fleets.length || knows(st, pid, 'sailing')) forces('fleet', 'Navy', fleets, a => plural(unitCount(a.units), 'ship'));
   for (const [arm, label] of [['air', 'Air force'], ['drones', 'Drones']]) if (armOpen(st, pid, arm)) forces(arm, label, armForces(st, pid, arm).groups, wingsOf);
   const cities = Object.values(st.cities || {}).filter(c => !c.ruins && st.territories[c.territoryId]?.owner === pid);

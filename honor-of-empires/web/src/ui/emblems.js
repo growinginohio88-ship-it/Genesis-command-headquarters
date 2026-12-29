@@ -85,6 +85,7 @@ const ART = {
   map: p('f', 'M3 10L17 5V39L3 44Z') + p('s', 'M17 5L31 10V44L17 39Z') + p('f', 'M31 10L45 5V39L31 44Z') + p('l', 'M7 32Q12 22 20 26T38 14', 'stroke-dasharray="3 2.6"') + p('a', 'M35 9L38 12 41 9 43 11 40 14 43 17 41 19 38 16 35 19 33 17 36 14 33 11Z'),
   clock: c('f', 24, 24, 20) + c('d', 24, 24, 15.6) + p('h', 'M24 11V15M24 33V37M11 24H15M33 24H37') + p('f', 'M22.6 14H25.4V23L32 28 30.4 30.4 22.6 25Z'),
   fire: p('f', 'M25 2Q40 15 32 21Q38 20 39 14Q46 28 39 38Q34 46 24 46T9 38Q3 25 14 15Q13 24 18 24Q26 14 25 2Z') + p('a', 'M25 22Q34 31 29 36Q34 36 33 41Q29 45 24 45T14 40Q13 33 20 29Q19 34 22 34Q26 29 25 22Z'),
+  faith: p('f', 'M17.500 2Q24 5 30.500 2Q28 8 28.200 14Q35 14.200 41 11.500Q38.500 17.500 41 23.500Q35 20.800 28.200 21Q28 35 31.800 46.500Q24 43.500 16.200 46.500Q20 35 19.800 21Q13 20.800 7 23.500Q9.500 17.500 7 11.500Q13 14.200 19.800 14Q20 8 17.500 2Z') + p('s', 'M24 3.300Q27.500 3.300 30.500 2Q28 8 28.200 14Q35 14.200 41 11.500Q38.500 17.500 41 23.500Q35 20.800 28.200 21Q28 35 31.800 46.500Q28 45 24 45Z') + c('a', 24, 17.500, 4.600) + p('h', 'M20.200 5Q22 11 21.300 15M10 14.200Q15 16 21 15.500'),
   target: c('f', 24, 24, 20) + c('a', 24, 24, 15.4) + c('f', 24, 24, 10.6) + c('a', 24, 24, 6) + p('d', 'M23 2H25V10H23ZM23 38H25V46H23ZM2 23H10V25H2ZM38 23H46V25H38Z'),
   hands: p('a', 'M1 14L10 11 15 31 5 34ZM47 14L38 11 33 31 43 34Z') + p('f', 'M10 14Q18 11 24 15Q30 11 38 14L34 30Q28 38 24 38T14 30Z') + p('l', 'M24 15L18 22Q20 26 24 23L33 31M29 34L24 29M25 37L20 31'),
   bolt: p('f', 'M29 2L8 27H21L16 46 40 19H26Z') + p('s', 'M29 2L26 19H40L16 46 21 27Z', 'opacity=".6"'),
@@ -119,7 +120,7 @@ export function emblem(k, era = 'iron') {
 }
 
 /* ---------- plain signs in text become emblems ---------- */
-const SIGNS = { '⚔': 'swords', '⚓': 'anchor', '✈': 'plane', '★': 'star', '⚙': 'gear', '🏛': 'city', '👑': 'crown', '⚑': 'standard', '🛡': 'hold', '📜': 'scroll', '💰': 'coins', '🗺': 'map', '◷': 'clock', '🔥': 'fire', '🎯': 'target', '🤝': 'hands', '⚡': 'bolt', '☢': 'atom', '🚀': 'missile', '🏰': 'castle', '⬆': 'up', '🔒': 'lock', '🎖': 'medal', '⚒': 'hammer', '🔨': 'hammer', '☮': 'dove', '🌾': 'wheat', '🌍': 'globe', '🌐': 'globe', '🔭': 'lens', '📣': 'speech', '🗳': 'ballot', '🛰': 'patrol' };
+const SIGNS = { '✝': 'faith', '⚔': 'swords', '⚓': 'anchor', '✈': 'plane', '★': 'star', '⚙': 'gear', '🏛': 'city', '👑': 'crown', '⚑': 'standard', '🛡': 'hold', '📜': 'scroll', '💰': 'coins', '🗺': 'map', '◷': 'clock', '🔥': 'fire', '🎯': 'target', '🤝': 'hands', '⚡': 'bolt', '☢': 'atom', '🚀': 'missile', '🏰': 'castle', '⬆': 'up', '🔒': 'lock', '🎖': 'medal', '⚒': 'hammer', '🔨': 'hammer', '☮': 'dove', '🌾': 'wheat', '🌍': 'globe', '🌐': 'globe', '🔭': 'lens', '📣': 'speech', '🗳': 'ballot', '🛰': 'patrol' };
 const FIND = new RegExp('(' + Object.keys(SIGNS).join('|') + ')\\uFE0F?', 'u');
 const SPLIT = new RegExp('(' + Object.keys(SIGNS).join('|') + ')\\uFE0F?', 'gu');
 export function dressGlyphs(root, era) {

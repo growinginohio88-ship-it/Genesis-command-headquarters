@@ -57,27 +57,35 @@ export const realPopulation = (era, name, year = null) => { const then = REAL_PO
 const LIVABLE = { arctic: .04, desert: .3, mountains: .5, jungle: .5, woodland: .9, plains: 1 };
 /** Real people of the American states, in millions (estimates for 2025), for the ages in which the Union fills the continent. */
 const STATES = Object.fromEntries('California 39.4|Texas 31.3|Florida 23.4|New York 19.9|Pennsylvania 13.1|Illinois 12.7|Ohio 11.9|Georgia 11.2|North Carolina 11|Michigan 10.1|New Jersey 9.5|Virginia 8.8|Washington 8|Washington, D.C. 7|Arizona 7.6|Tennessee 7.2|Massachusetts 7.1|Indiana 6.9|Missouri 6.2|Wisconsin 6|Colorado 6|Minnesota 5.8|South Carolina 5.5|Alabama 5.2|Louisiana 4.6|Kentucky 4.6|Oregon 4.3|Oklahoma 4.1|Connecticut 3.7|Utah 3.5|Nevada 3.3|Iowa 3.2|Puerto Rico 3.2|Arkansas 3.1|Kansas 3|Mississippi 2.9|New Mexico 2.1|Idaho 2|Nebraska 2|West Virginia 1.8|Hawaii 1.4|New Hampshire 1.4|Maine 1.4|Montana 1.1|Rhode Island 1.1|Delaware 1.05|South Dakota .92|North Dakota .8|Alaska .74|Vermont .65|Wyoming .59|Guam .17|Kodiak .01|St. Lawrence Island .002|Nunivak .001|Unalaska .004'.split('|').map(r => { const cut = r.lastIndexOf(' '); return [r.slice(0, cut), Number(r.slice(cut + 1))]; }));
+const census = text => Object.fromEntries(text.split('|').map(r => { const cut = r.lastIndexOf(' '); return [r.slice(0, cut), Number(r.slice(cut + 1))]; }));
+/** The same states in the census of 1930, in thousands: New York, Pennsylvania and Illinois led, Florida was small. */
+const STATES_1930 = census('New York 12588|Pennsylvania 9631|Illinois 7631|Ohio 6647|Texas 5825|California 5677|Michigan 4842|Massachusetts 4250|New Jersey 4041|Missouri 3629|Indiana 3239|North Carolina 3170|Wisconsin 2939|Georgia 2908|Washington, D.C. 2119|Alabama 2646|Tennessee 2617|Kentucky 2615|Minnesota 2564|Iowa 2471|Virginia 2422|Oklahoma 2396|Louisiana 2102|Mississippi 2010|Kansas 1881|Arkansas 1854|South Carolina 1739|West Virginia 1729|Connecticut 1607|Washington 1563|Puerto Rico 1544|Florida 1468|Nebraska 1378|Colorado 1036|Oregon 954|Maine 797|South Dakota 693|Rhode Island 687|North Dakota 681|Montana 538|Utah 508|New Hampshire 465|Idaho 445|Arizona 436|New Mexico 423|Hawaii 368|Vermont 360|Delaware 238|Wyoming 226|Nevada 91|Alaska 55|Guam 19|Kodiak 2|St. Lawrence Island .5|Nunivak .3|Unalaska .3');
+/** And in the census of 1880, for the Industrial start. */
+const STATES_1880 = census('New York 5083|Pennsylvania 4283|Ohio 3198|Illinois 3078|Missouri 2168|Indiana 1978|Massachusetts 1783|Kentucky 1649|Michigan 1637|Iowa 1625|Texas 1592|Tennessee 1542|Georgia 1542|Virginia 1513|North Carolina 1400|Wisconsin 1315|Alabama 1263|Mississippi 1132|New Jersey 1131|Washington, D.C. 1113|Kansas 996|South Carolina 996|Louisiana 940|California 865|Arkansas 803|Minnesota 781|Maine 649|Connecticut 623|West Virginia 618|Nebraska 452|New Hampshire 347|Vermont 332|Rhode Island 277|Florida 269|Colorado 194|Oregon 175|Delaware 147|Utah 144|New Mexico 120|South Dakota 98|Washington 75|Nevada 62|Oklahoma 80|Arizona 40|North Dakota 37|Montana 39|Idaho 33|Wyoming 21|Alaska 33|Hawaii 81|Puerto Rico 732|Guam 9|Kodiak 2|St. Lawrence Island 1|Nunivak .5|Unalaska .5');
+/** The German lands, in millions, by the city that rules each part of the map: the Rhine and the Ruhr are as crowded as Berlin and its country. */
+const GERMANY = census('Berlin 8|Cologne 11.5|Munich 8|Magdeburg 8.5|Breslau 7.5|Hamburg 5|Frankfurt 5.5|Stuttgart 5.5|Bremen 3.5|Trier 2|Rostock 2|Königsberg 2.4|Danzig .4');
 /** Spreads a nation's people over its lands. The nation's total stays what it was. */
-function spreadPeople(state, civId, mine) {
+function spreadPeople(state, civId, mine, table = STATES) {
   const union = state.civilizations[civId]?.displayName === 'United States' && !['ancient', 'bronze', 'iron', 'medieval', 'renaissance'].includes(state.settings?.startEra ?? state.civilizations[civId].eraId);
-  const weight = (t) => union && STATES[state.cities[t.id]?.name] || Math.pow(t.pop, .7) * (LIVABLE[t.terrain ?? terr(t.id)?.terrain] ?? 1) * (state.civilizations[civId]?.capitalId === t.id ? 2.5 : 1);
+  const german = /^(German (Reich|Empire)|Federal Republic of Germany)$/.test(state.civilizations[civId]?.displayName || '');
+  const weight = (t) => german && GERMANY[state.cities[t.id]?.name] || union && table[state.cities[t.id]?.name] || Math.pow(t.pop, .7) * (LIVABLE[t.terrain ?? terr(t.id)?.terrain] ?? 1) * (state.civilizations[civId]?.capitalId === t.id ? 2.5 : 1);
   const w = mine.map(weight), all = w.reduce((a, b) => a + b, 0), people = mine.reduce((n, t) => n + t.pop * (t.folk ?? 1), 0); if (!(all > 0) || mine.length < 2) return;
   mine.forEach((t, i) => { if (t.pop > 0) t.folk = Number((people * w[i] / all / t.pop).toPrecision(3)); });
 }
 /** How densely peopled a land is belongs to the land (`folk`): it changes the number of people shown, not the
  *  land's yields or soldiers, and it stays when the land changes hands. */
 function settlePeople(state, era, year) {
-  const lands = new Map();
+  const lands = new Map(), table = era === 'industrial' ? STATES_1880 : year && year < 1950 ? STATES_1930 : STATES;
   for (const t of Object.values(state.territories)) if (t.owner) (lands.get(t.owner) ?? lands.set(t.owner, []).get(t.owner)).push(t);
   for (const [id, mine] of lands) {
     const real = realPopulation(era, state.civilizations[id]?.displayName, year), shown = peopleOf(state, id);
     if (real && shown > 0) for (const t of mine) t.folk = Number((real * 1000 / shown).toPrecision(3));
   }
   const world = WORLD_POPULATION[era];
-  if (!world) { for (const [id, mine] of lands) spreadPeople(state, id, mine); return; }
+  if (!world) { for (const [id, mine] of lands) spreadPeople(state, id, mine, table); return; }
   const shown = [...lands.keys()].reduce((n, id) => n + peopleOf(state, id), 0), folk = Number((world * 1000 / shown).toPrecision(3));
   if (shown > 0) for (const mine of lands.values()) for (const t of mine) t.folk = folk;
-  for (const [id, mine] of lands) spreadPeople(state, id, mine);
+  for (const [id, mine] of lands) spreadPeople(state, id, mine, table);
 }
 
 /* ---------- faith ---------- */

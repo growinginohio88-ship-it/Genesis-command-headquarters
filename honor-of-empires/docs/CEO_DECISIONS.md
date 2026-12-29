@@ -57,6 +57,12 @@ A short record, so that nobody has to guess later. Newest first.
 | 2026-12-28 | The top bar shows the date, the age and the turn, not how long a turn is. Goods carry their names under the picture. |
 | 2026-12-28 | Religious soldiers may exist in every age under certain circumstances: from 1800 on in a theocracy or a nation of burning faith, with modern weapons. |
 | 2026-12-28 | Held sideways, the bar shows gold, food, wood and stone at once, and every store carries its name. |
+| 2026-12-28 | Faith is shown by a polished cross: in great people, the Religion page, the systems page and faith towns. |
+| 2026-12-28 | Large numbers of people and soldiers are written 6.8M, not 6,800k. |
+| 2026-12-28 | The emblems on picture buttons are one size, centered on buttons of one size. |
+| 2026-12-28 | Stores, prices and incomes are shown in real quantities, era by era (`web/src/data/real_units.js`). Opening stores follow the size of the nation. |
+| 2026-12-28 | A city's magnifying glass is only the glass, beside the pencil and as large as it. |
+| 2026-12-28 | The page called What Affects What is National Stability (National Treasury, National Faith and so on for the other subjects). Names must say what a page is about. |
 
 ## Still open
 

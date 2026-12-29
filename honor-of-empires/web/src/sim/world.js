@@ -743,6 +743,8 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   const diff = DIFFICULTY[settings.difficulty] ?? DIFFICULTY.Classic;
   // historical starts: each nation's weight at this date (population, treasury, cities, armies, fleets)
   const realmOf = (civ) => civ.isPlayer ? (selectedRosterNation?.historical ? selectedRosterNation : null) : generated.realms?.get(civ.id) ?? null;
+  const landCount = {}; for (const id of owners.values()) landCount[id] = (landCount[id] || 0) + 1;
+  const storesFor = civ => Math.min(3, Math.max(.2, ((landCount[civ.id] || 1) / 10) ** .65)); // yards and depots: ten provinces are the measure
   const wealth = (civ) => { const r = realmOf(civ); return r ? 0.55 + 0.35 * (r.power - 1) : 1; };
   for (const civ of Object.values(state.civilizations)) {
     const bonus = 1 + (civ.isPlayer ? diff.playerBonusPct : diff.aiBonusPct) / 100;
@@ -764,7 +766,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
     // or removing the ongoing need for trade and resource extraction.
     if (start.profile) for (const [id,amount] of Object.entries(start.profile.stocks)) {
       const resource = STRATEGIC.find(r=>r.id===id);
-      if (resource && startingKnown(civ).includes(resource.reveal)) state.resources[civ.id][id]=amount;
+      if (resource && startingKnown(civ).includes(resource.reveal)) state.resources[civ.id][id]=realmOf(civ)?Math.max(1,Math.round(amount*storesFor(civ))):amount; // a great power's yards hold more than a small state's
     }
     state.research[civ.id] = { known: [...new Set(startingKnown(civ))], current: null, progress: 0 };
     state.lawsAndDecisions[civ.id] = { laws: [] };

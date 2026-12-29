@@ -60,7 +60,7 @@ import { armyAvgRank, isEncircled } from './military_xp.js';
 import { countArmiesMen, countUnitsMen, breakdownCasualties, recordBattleReport } from './battle_reports.js';
 import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { aiLawChoice, aiDecisionChoice, lapseInvalidLaws } from './laws.js';
-import { unrestTurn, taxGrowthPct, addStabilityModifier, REBEL_UNIT, occupationIntegration, occupationRecoveryMultiplier } from './administration.js';
+import { pruneLeagues, unrestTurn, taxGrowthPct, addStabilityModifier, REBEL_UNIT, occupationIntegration, occupationRecoveryMultiplier } from './administration.js';
 import { treasuryTurn, aiTreasuryOrders } from './taxation.js';
 import { withGreatPeopleIndex, seedStartingPeople, growTalent, candidateOf, careerTick, recruitCandidate, autoAppoint, aiRecruit, recordLegacy, releaseFromPost } from './great_people.js';
 import { aiSpendingOrders, programmeTurn, landPrice } from './spending.js';
@@ -2204,6 +2204,7 @@ function destroyCiv(s, civId, by) {
   for (const gp of Object.values(s.greatPeople)) if (gp.civId === civId) gp.alive = false;
   for (const k of Object.keys(s.diplomacy)) if (k.split('|').includes(civId)) delete s.diplomacy[k];
   news(s)({ kind: 'fall', text: `${c.displayName} ${c.isTribe ? 'is' : 'are'} no more${by ? `, conquered by ${s.civilizations[by].displayName}` : ''}.`, civIds: [civId, by], importance: c.isPlayer ? 3 : (c.isTribe ? 0 : 2) });
+  pruneLeagues(s);
   if (c.isPlayer) s.victoryStatus = { outcome: 'defeat', turn: s.turn + 1 };
 }
 function warScore(s, winner, loser, pts) {

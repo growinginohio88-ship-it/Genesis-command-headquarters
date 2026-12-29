@@ -13,7 +13,7 @@ import { flagSvg } from './art.js';
 import { mapActionIcon } from './map_buttons.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const men = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'm' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(Math.round(n));
+const men = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(Math.round(n));
 
 /** Why war cannot be declared at all, or true. */
 export function warOpen(ui, foe) {

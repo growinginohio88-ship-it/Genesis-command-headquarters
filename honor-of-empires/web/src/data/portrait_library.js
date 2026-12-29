@@ -101,6 +101,8 @@ export function assignPortrait(gp,civ,living=[],visible=[]){
   if(id)gp.portraitId=id;
   return id;
 }
+/** Two people of one nation who share a painting are told apart once, when a campaign begins or an older save is opened.
+ *  After that a face is for life: it must not change because someone else died or because the game was saved. */
 export function migratePortraits(state,civId=null){
   const groups=new Map();
   for(const g of Object.values(state.greatPeople||{})){
@@ -114,13 +116,14 @@ export function migratePortraits(state,civId=null){
     people.sort((a,b)=>String(a.id).localeCompare(String(b.id)));
     const allocated=[];
     for(const g of people){
-      if(g.portraitId&&allocated.some(p=>p.portraitId===g.portraitId)){
+      if(!state.facesSettled&&g.portraitId&&allocated.some(p=>p.portraitId===g.portraitId)){
         const pool=identity(g,civ).pool;
         if(pool.some(row=>!allocated.some(p=>p.portraitId===row.id)))delete g.portraitId;
       }
       assignPortrait(g,civ,allocated);allocated.push(g);
     }
   }
+  if(civId===null)state.facesSettled=true;
 }
 export function portraitDescriptor(gp,civ){
   const {group,pool}=identity(gp,civ);

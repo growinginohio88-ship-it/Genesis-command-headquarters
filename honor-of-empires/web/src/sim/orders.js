@@ -1,3 +1,4 @@
+import { headcount } from '../data/numbers.js';
 import { governmentChanged, registerSeat } from './succession.js';
 import { armsIn, sameArm, isDroneGroup, ARM_RULE } from './air_command.js';
 import { MODERNIZATION_BY_ID } from '../data/modernization.js';
@@ -459,7 +460,7 @@ function validateBody(o, state, civ, dup) {
       const n = nextCityLevel(state, o.territoryId);
       if (!n) return 'Already at the highest level';
       if (!n.techOk) return `Requires ${n.techName}`;
-      if (!n.popOk) return `Requires ${n.minPop}k population`;
+      if (!n.popOk) return `Requires ${headcount(n.minPop)} population`;
       return true;
     }
     case 'recruit': {

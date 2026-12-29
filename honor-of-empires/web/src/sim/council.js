@@ -7,6 +7,7 @@ import { cancelSeatAutomationRequests, cancelTerritoryAutomationRequests, cancel
  */
 import { COUNCIL_SEATS, COUNCIL_SEAT_BY_ID, COUNCIL_NAMES, seatTitleForEra } from '../data/council.js';
 import { ERA_BY_ID } from '../data/rules.js';
+import { assignPortrait } from '../data/portrait_library.js';
 import { armyAvgRank } from './military_xp.js';
 import { generatedPersonIdentity } from '../data/person_identity.js';
 import { activePeopleCap, tierMultiplier, cultureOfGpCiv, nationOf } from './great_people.js';
@@ -149,6 +150,7 @@ export function promoteVeteranFromArmy(state, civId, armyId, addNews) {
     turnsServed: 0,
     lifespanTurns: 45 + level * 10,
   };
+  assignPortrait(gp, civ, Object.values(state.greatPeople).filter(g => g.civId === civId && g.alive)); // his face from the first day, and for life
   state.greatPeople[id] = gp;
   if (!army.generalId) army.generalId = id;
   if (addNews) {

@@ -4,6 +4,7 @@
  * On the map: a scene where it happens (order_scenes.js), an army that sets off, aircraft that take station.
  * On the screen: one slip with the emblem of the order, what happens now, and every number it changed, green or red.
  */
+import { amount as goods } from '../data/real_units.js';
 import { terr } from '../sim/world.js';
 import { realmYield } from '../sim/effects.js';
 import { civPace } from '../sim/util.js';
@@ -12,7 +13,7 @@ import { UNIT_BY_ID, BUILDING_BY_ID, TECH_BY_ID, LAW_BY_ID, GOVERNMENTS } from '
 import { emblem } from './emblems.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const short = n => { const v = Math.abs(n); return v >= 1e6 ? +(v / 1e6).toFixed(1) + 'm' : v >= 1e4 ? +(v / 1e3).toFixed(1) + 'k' : v >= 100 ? String(Math.round(v)) : String(+v.toFixed(1)); };
+const short = n => { const v = Math.abs(n); return v >= 1e6 ? +(v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? +(v / 1e3).toFixed(1) + 'k' : v >= 100 ? String(Math.round(v)) : String(+v.toFixed(1)); };
 const NAMES = { gold: 'gold', food: 'food', wood: 'wood', stone: 'stone', influence: 'influence', manpower: 'manpower' };
 
 /** The figures a decision can move: what is in store, what comes in each turn, stability. */
@@ -24,9 +25,9 @@ export function figures(st, pid) {
 /** The differences worth showing, largest claims first: { text, good }. */
 export function changes(a, b) {
   const out = [];
-  for (const k of Object.keys(NAMES)) { const d = b.rate[k] - a.rate[k]; if (Math.abs(d) >= Math.max(.1, Math.abs(a.rate[k]) * .004)) out.push({ text: `${d > 0 ? '▲ +' : '▼ −'}${short(d)}${k === 'manpower' ? 'k' : ''} ${NAMES[k]} a turn`, good: d > 0 }); }
+  for (const k of Object.keys(NAMES)) { const d = b.rate[k] - a.rate[k]; if (Math.abs(d) >= Math.max(.1, Math.abs(a.rate[k]) * .004)) out.push({ text: `${d > 0 ? '▲ +' : '▼ −'}${goods(k, Math.abs(d))} ${NAMES[k]} a turn`, good: d > 0 }); }
   const s = b.stability - a.stability; if (Math.abs(s) >= .5) out.push({ text: `${s > 0 ? '▲ +' : '▼ −'}${short(s)} stability`, good: s > 0 });
-  for (const k of Object.keys(NAMES)) { const d = b.stock[k] - a.stock[k]; if (Math.abs(d) >= .5) out.push({ text: `${d > 0 ? '+' : '−'}${short(d)}${k === 'manpower' ? 'k' : ''} ${NAMES[k]}`, good: d > 0 }); }
+  for (const k of Object.keys(NAMES)) { const d = b.stock[k] - a.stock[k]; if (Math.abs(d) >= .5) out.push({ text: `${d > 0 ? '+' : '−'}${goods(k, Math.abs(d))} ${NAMES[k]}`, good: d > 0 }); }
   return out.slice(0, 5);
 }
 /** Which emblem, scene and place belong to an order. */

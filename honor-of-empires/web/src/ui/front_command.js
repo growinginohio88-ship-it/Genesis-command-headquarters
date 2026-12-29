@@ -16,7 +16,7 @@ import { slip } from './action_show.js';
 import { frontPowers, plannedFronts, frontOutlook, frontCandidates, frontEditOrder, sharedBorder } from '../sim/front_ops.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const men = (n) => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}m` : n >= 1000 ? `${+(n / 1000).toFixed(1)}k` : String(Math.round(n));
+const men = (n) => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${+(n / 1000).toFixed(1)}k` : String(Math.round(n));
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 /** the same arrows the map draws: a held line, ground given, a broad blow, a narrow thrust */
 const STANCE_MARK = { hold: 'M2 2h24v3H2zM4 7h4v5H4zM12 7h4v5h-4zM20 7h4v5h-4z', fallback: 'M13 1v4h13v4H13v4L2 7z', advance: 'M2 3h12V0l12 7-12 7v-3H2z', spearhead: 'M2 6h13L11 1l15 6-15 6 4-5H2z' };

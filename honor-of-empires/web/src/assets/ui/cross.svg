@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6cf"/><stop offset=".3" stop-color="#f2c550"/><stop offset=".62" stop-color="#b57a1c"/><stop offset="1" stop-color="#6e430b"/></linearGradient>
+<linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b86d8"/><stop offset=".5" stop-color="#1f3f8f"/><stop offset="1" stop-color="#0e1f52"/></linearGradient>
+<radialGradient id="r" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#ffd9cf"/><stop offset=".35" stop-color="#e0342c"/><stop offset="1" stop-color="#6a0a10"/></radialGradient>
+<radialGradient id="o"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".75"/><stop offset="1" stop-color="#ffd970" stop-opacity="0"/></radialGradient>
+</defs>
+<circle cx="32" cy="24" r="24" fill="url(#o)"/>
+<path d="M24 2.500Q32 6 40 2.500Q36.800 10 37 18.500Q45.500 18.700 53.500 15.500Q50 23.500 53.500 31.500Q45.500 28.300 37 28.500Q36.800 46 41.500 61.500Q32 57.500 22.500 61.500Q27.200 46 27 28.500Q18.500 28.300 10.500 31.500Q14 23.500 10.500 15.500Q18.500 18.700 27 18.500Q27.200 10 24 2.500Z" fill="url(#g)" stroke="#2a1704" stroke-width="2.200" stroke-linejoin="round"/>
+<path d="M28.300 7Q32 8.200 35.700 7Q34.300 13 34.500 21Q42.500 21.200 49.300 19.400Q47.900 23.500 49.300 27.600Q42.500 25.800 34.500 26Q34.300 43 37.400 56.500Q32 54.700 26.600 56.500Q29.700 43 29.500 26Q21.500 25.800 14.700 27.600Q16.100 23.500 14.700 19.400Q21.500 21.200 29.500 21Q29.700 13 28.300 7Z" fill="url(#b)" stroke="#7a4d0e" stroke-width="1"/>
+<path d="M25.600 4.200Q32 7.200 38 4.300M12.300 17.200Q19.500 19.900 28.200 19.700Q28.400 11 25.900 4.700M28.200 29.500Q28.300 45 24.400 59" fill="none" stroke="#fffbe6" stroke-width="1.100" stroke-linecap="round" opacity=".9"/>
+<circle cx="32" cy="23.500" r="6.600" fill="url(#g)" stroke="#2a1704" stroke-width="1.400"/><circle cx="32" cy="23.500" r="4.300" fill="url(#r)" stroke="#5a0a0c" stroke-width=".7"/><ellipse cx="30.500" cy="21.700" rx="1.500" ry="1" fill="#fff" opacity=".9"/>
+<path d="M47 5l1.300 3.700L52 10l-3.700 1.300L47 15l-1.300-3.700L42 10l3.700-1.300z" fill="#fffdf0"/>
+</svg>

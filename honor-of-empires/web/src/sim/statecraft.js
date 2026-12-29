@@ -1,3 +1,4 @@
+import { headcount } from '../data/numbers.js';
 import { corruptionDecisionReady,applyCorruptionDecision } from './corruption.js';
 /**
  * Build 1.1 statecraft systems: special national decisions, natural disasters with relief and foreign aid,
@@ -120,7 +121,7 @@ function strike(s, t, kind, severity, r, say, spread = false) {
   (s.disasterLosses[civId] ??= []).push({ turn: s.turn, pop: popLost });
   const great = severity >= 1.4;
   const shown = Math.round(popLost * folkScale(s, t, civId));
-  say({ kind: 'disaster', text: `${great ? 'A great disaster: ' : ''}${k.name} strikes ${mt(t)}${civ.isPlayer ? '' : ` in ${civ.displayName}`}${spread ? ', spreading from a neighbor' : ''}. ${shown >= 1 ? `${shown.toLocaleString('en-US')}k people lost.` : ''}${civ.isPlayer ? ' Proclaim Disaster Relief to repair the damage.' : ''}`, civIds: [civId], territoryId: t.id, importance: civ.isPlayer ? (great ? 3 : 2) : 0 });
+  say({ kind: 'disaster', text: `${great ? 'A great disaster: ' : ''}${k.name} strikes ${mt(t)}${civ.isPlayer ? '' : ` in ${civ.displayName}`}${spread ? ', spreading from a neighbor' : ''}. ${shown >= 1 ? `${headcount(shown)} people lost.` : ''}${civ.isPlayer ? ' Proclaim Disaster Relief to repair the damage.' : ''}`, civIds: [civId], territoryId: t.id, importance: civ.isPlayer ? (great ? 3 : 2) : 0 });
   // plague travels to neighbours unless they are quarantined, or protected by sanitation
   if (kind === 'plague' && !spread && great) {
     for (const n of terr(t.id).adj) {
@@ -146,7 +147,7 @@ function relieve(s, civId, say) {
     d.relieved = true;
   }
   const civ = s.civilizations[civId];
-  say({ kind: 'disaster', text: `Relief reaches ${lands.length} stricken land${lands.length === 1 ? '' : 's'} of ${civ.displayName}: ${Math.round(back).toLocaleString('en-US')}k people saved or resettled.`, civIds: [civId], importance: civ.isPlayer ? 2 : 0 });
+  say({ kind: 'disaster', text: `Relief reaches ${lands.length} stricken land${lands.length === 1 ? '' : 's'} of ${civ.displayName}: ${headcount(back)} people saved or resettled.`, civIds: [civId], importance: civ.isPlayer ? 2 : 0 });
 }
 function aiRelief(s, civId, say) {
   const st = s.resources[civId]; const k = eraScale(s, civId);
