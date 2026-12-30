@@ -33,7 +33,7 @@ const MEDIEVAL = { units: { trebuchet: 4, men_at_arms: 8 }, techs: ['siege_craft
 test('the besieger sees every open work as a place, with what it would change', () => {
   const g = siege('medieval', /England/, MEDIEVAL), m = g.model();
   assert.ok(m.attacking && m.sites.length); const mine = m.sites.find(x => x.id === 'breach');
-  assert.equal(mine.state, 'open'); assert.equal(mine.why, ''); assert.match(mine.changes.join(), /Walls fall in \d+ turns → <b>\d+ turns?<\/b>/);
+  assert.equal(mine.state, 'open'); assert.equal(mine.why, ''); assert.match(mine.changes.join(), /Walls fall in \d+ phases → <b>\d+ phases?<\/b>/);
   const card = siteCardHtml(mine); assert.match(card, /data-siege-work=/); assert.match(card, /gold/);
   assert.ok(m.sites.every(x => x.kind === 'work')); assert.match(raceHtml(m), /data-siege-plan="starve"/);
 });

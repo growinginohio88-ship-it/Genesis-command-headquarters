@@ -100,7 +100,7 @@ import { isVisibleToCiv } from '../sim/intelligence.js';
 import { refreshFronts, renderFrontBar, frontsSection, frontAction, startFront, showFront, setObjective, armyFrontActions, joinFront, leaveFront } from './front_command.js';
 import { frontPowers } from '../sim/front_ops.js';
 import { ERA_MOTTOS } from '../data/cultural_uniques.js';
-import { makePeace, capture, declareWar, applyPlayerAutomationPolicy, fightBattleRound, withdrawNow } from '../sim/systems.js';
+import { makePeace, capture, declareWar, applyPlayerAutomationPolicy, fightBattleRound, advanceSiege, withdrawNow } from '../sim/systems.js';
 import { TERRITORIES, MAP_WIDTH, MAP_HEIGHT } from '../data/active_map.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGIES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { tacticEligibility, tacticsFor, builtTrenchLevel } from '../sim/tactics.js';
@@ -3513,6 +3513,17 @@ export class GameUI {
     this.refresh();
     if (this.st.activeEngagements?.[key]) this.openEngagementModal(key); else this.showBattlesEnded();
   }
+  /** Fight the next phase of one siege now, by the same rules. The date stands still (sim/systems.js advanceSiege). */
+  siegePhase(tid) {
+    if (this.busy) return false;
+    const pid = this.s.playerId, seen = new Set(this.st.pendingBattleReports || []), res = this.s.commitImmediate(d => advanceSiege(d, pid, tid));
+    if (!res?.ok) { this.toast(res?.reason || 'The siege cannot go on now.', true); return false; }
+    this.refresh();
+    const fresh = (this.st.pendingBattleReports || []).some(id => !seen.has(id));
+    if (res.over) this.siegeMode?.close();
+    if (fresh) this.showBattlesEnded(); else if (res.over) this.toast('The siege is over.');
+    return !res.over;
+  }
   /** Reports of battles that ended while the turn stood still. */
   showBattlesEnded() {
     const ids = [...(this.st.pendingBattleReports || [])].filter(id => { const r = (this.st.battleReports || []).find(x => x.id === id); return r && this.canViewBattleReport(r); });
@@ -4012,7 +4023,7 @@ export function siegeBox(st, city, t) {
   const by = st.civilizations[city.siege.by];
   const hp = Math.round(city.wallHp ?? 100);
   const supplied = hasHarbor(st, t.id) && !t.blockadedBy;
-  return `<div class="sec">SIEGE</div><div class="acts"><button class="act primary" data-a="open-siege-deck" data-t="${esc(city.territoryId)}">COMMAND THE SIEGE</button></div><div class="siege-banner"><span class="siege-emblem" aria-hidden="true">⚔</span><span>BESIEGED · TURN ${city.siege.turns}</span></div><dl class="kv"><dt>BESIEGER</dt><dd class="flag-inline">${by ? flagSvg(by, 'sm') : ''}${esc(by?.displayName)}</dd>${city.walls ? `<dt>WALLS</dt><dd>${WALL_NAME[city.walls]}<div class="bar"><i style="width:${hp}%"></i></div>${hp > 0 ? `${hp}% standing` : '<span class="why">BREACHED</span>'}</dd>` : '<dt>WALLS</dt><dd>None — the city can be stormed at once</dd>'}<dt>FOOD</dt><dd>${fmt(Math.max(0, city.foodStore ?? 0))} left${supplied ? ' · supplied by sea' : t.blockadedBy ? ' · <span class="why">blockaded</span>' : ''}</dd></dl>`;
+  return `<div class="sec">SIEGE</div><div class="acts"><button class="act primary" data-a="open-siege-deck" data-t="${esc(city.territoryId)}">COMMAND THE SIEGE</button></div><div class="siege-banner"><span class="siege-emblem" aria-hidden="true">⚔</span><span>BESIEGED · PHASE ${city.siege.turns}</span></div><dl class="kv"><dt>BESIEGER</dt><dd class="flag-inline">${by ? flagSvg(by, 'sm') : ''}${esc(by?.displayName)}</dd>${city.walls ? `<dt>WALLS</dt><dd>${WALL_NAME[city.walls]}<div class="bar"><i style="width:${hp}%"></i></div>${hp > 0 ? `${hp}% standing` : '<span class="why">BREACHED</span>'}</dd>` : '<dt>WALLS</dt><dd>None — the city can be stormed at once</dd>'}<dt>FOOD</dt><dd>${fmt(Math.max(0, city.foodStore ?? 0))} left${supplied ? ' · supplied by sea' : t.blockadedBy ? ' · <span class="why">blockaded</span>' : ''}</dd></dl>`;
 }
 /** Automation state of a territory or army, as the player sees it: on (a leader runs it), pending (set this turn), or off. */
 function autoState(ui, kind, id) {
