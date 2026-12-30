@@ -228,7 +228,7 @@ export function grantArmyExperience(army, won, intensity = 1, maxGain = Infinity
  * Heal/reinforce damaged armies in friendly territory by pulling living soldiers from national manpower.
  * (1.0 manpower unit = 1,000 recruits). Dilutes veteran XP slightly if massive rookie replacements arrive.
  */
-export function reinforceArmiesFromManpower(state, menPerUnitFn, bonusRate = () => 0) {
+export function reinforceArmiesFromManpower(state, menPerUnitFn, bonusRate = () => 0, repairCost = null) {
   const holders=Object.values(state.armies||{}).map(army=>({army,owner:army.owner,satellite:false}));
   // troops resting in a city are brought back to strength by the same rules
   for(const city of Object.values(state.cities||{}))if(city.garrisonHp&&!city.ruins){
@@ -271,7 +271,13 @@ export function reinforceArmiesFromManpower(state, menPerUnitFn, bonusRate = () 
       const avail = Math.max(0, res.manpower || 0);
       if (avail <= 0.001) break;
 
-      const actualManpower = Math.min(avail, wantManpower);
+      let actualManpower = Math.min(avail, wantManpower);
+      // men come from the villages, but a tank, a ship or an aircraft is mended with gold and material
+      const bill = repairCost?.(owner, u); if (bill) {
+        const whole = n * actualManpower / (maxMen / 1000), share = Math.min(1, ...Object.entries(bill).filter(([, c]) => c > 0).map(([k, c]) => (res[k] || 0) / (c * whole)));
+        if (!(share > 0)) continue; actualManpower *= share;
+        for (const [k, c] of Object.entries(bill)) if (c > 0) res[k] = Math.max(0, Math.round((res[k] - c * whole * share) * 100) / 100);
+      }
       const actualFrac = actualManpower / (maxMen / 1000);
       res.manpower = Math.max(0, Number((avail - actualManpower).toFixed(4)));
       const nextHp = Math.min(1, Number((curHp + actualFrac).toFixed(3)));

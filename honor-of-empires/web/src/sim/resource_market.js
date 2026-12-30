@@ -1,7 +1,7 @@
 /** Offline national market: keep trade simple, protect committed orders and fuel reserves.
  * Prices are intentionally conservative initial tuning; no new currency or save schema. */
 import { STRATEGIC_BY_ID, RES } from '../data/resources.js';
-import { MARKET_PRICES, strategicPurchaseCost, buyStrategicResource } from './warfare_24.js';
+import { MARKET_PRICES, strategicPurchaseCost, buyStrategicResource, marketSupply } from './warfare_24.js';
 import { strategicIncome } from './effects.js';
 import { affordable } from './orders.js';
 
@@ -44,6 +44,8 @@ export function quoteStrategicPurchase(state, civId, id, amount = 5, pending = [
   if (!STRATEGIC_BY_ID[id]) return { ok: false, reason: 'Not a strategic resource' };
   const cap = (income ?? strategicIncome(state, civId)).cap[id];
   if ((state.resources[civId][id] || 0) + amount > cap + 1e-9) return { ok: false, reason: 'Stockpile is too full for this purchase' };
+  const supply = marketSupply(state, civId, id);
+  if (amount > supply) return { ok: false, reason: supply ? `Merchants can bring only ${supply} more for now` : 'No merchant has any to sell for now' };
   const cost = strategicPurchaseCost(state,civId,id,amount);
   const allowed = affordable(state, civId, { gold: cost }, pending);
   return allowed === true ? { ok: true, cost } : { ok: false, reason: allowed };

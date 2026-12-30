@@ -606,9 +606,14 @@ export function strategicIncome(state, civId) {
   }
   for (const r of STRATEGIC) if (r.trickle && known(r)) out[r.id] += r.trickle; // local smiths, scrap and herds
   for (const c of state.space?.[civId]?.colonies ?? []) { const y = RES.space[c.body]; if (y && c.arriveTurn <= state.turn) for (const [k, v] of Object.entries(y)) out[k] += v * c.level; }
-  const burn = {};
+  const burn = {}, idle = {}, starved = state.civilizations?.[civId]?.shortages;
   for (const a of ownedArmies(state,civId)) for (const [u, n] of Object.entries(a.units)) { const f = UNIT_BY_ID[u]?.fuel; if (f) for (const [k, v] of Object.entries(f)) burn[k] = (burn[k] || 0) + v * n; }
-  for (const c of ownedCities(state,civId)) if (!c.ruins) for (const b of c.buildings) { const f = BUILDING_BY_ID[b]?.fuel; if (f) for (const [k, v] of Object.entries(f)) burn[k] = (burn[k] || 0) + v; }
+  for (const c of ownedCities(state,civId)) if (!c.ruins) for (const b of c.buildings) {
+    const f = BUILDING_BY_ID[b]?.fuel; if (!f) continue;
+    // a works that stands idle for want of fuel burns none; `idle` is what it would need to start again
+    const into = starved && Object.keys(f).some(k => starved[k]) ? idle : burn;
+    for (const [k, v] of Object.entries(f)) into[k] = (into[k] || 0) + v;
+  }
   // Powered equipment in garrison consumes a smaller standby fuel allowance.
   for (const c of ownedCities(state,civId)) if (!c.ruins) for (const [u,n] of Object.entries(c.garrison||{})) for (const [k,v] of Object.entries(UNIT_BY_ID[u]?.fuel||{})) burn[k]=(burn[k]||0)+v*n*0.25;
   for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn)for(const [u,n] of Object.entries(col.units||{}))for(const [k,v] of Object.entries(UNIT_BY_ID[u]?.fuel||{}))burn[k]=(burn[k]||0)+v*n;
@@ -617,10 +622,11 @@ export function strategicIncome(state, civId) {
   for(const [u,n] of Object.entries(state.civilizations?.[civId]?.exile?.units||{}))for(const [k,v] of Object.entries(UNIT_BY_ID[u]?.fuel||{}))burn[k]=(burn[k]||0)+v*n*0.25;
   const burnMult = Math.max(0.3, 1 + (civMods(state, civId).fuelPct || 0) / 100);
   for (const k of Object.keys(burn)) burn[k] *= burnMult;
+  for (const k of Object.keys(idle)) idle[k] *= burnMult;
   let extraCap = 0;
   for (const c of ownedCities(state,civId)) if (!c.ruins) for (const b of c.buildings) extraCap += BUILDING_BY_ID[b]?.effects?.fuelCap || 0;
   const cap = Object.fromEntries(STRATEGIC.map(r => [r.id, RES.capBase + RES.capPerDeposit * deposits[r.id] + extraCap]));
-  return { income: out, deposits, burn, cap, works, revealed: STRATEGIC.filter(known).map(r => r.id) };
+  return { income: out, deposits, burn, idle, cap, works, revealed: STRATEGIC.filter(known).map(r => r.id) };
 }
 /** Share of each combat role in a force (by unit count; support, ships and aircraft excluded). */
 export function roleShares(units) {
@@ -929,6 +935,13 @@ export function availableUnits(state, civId) {
 function listAvailableUnits(state, civId) {
   const industry=hasIndustrialProduction(state,civId);
   return Object.values(UNIT_BY_ID).filter(u => (!u.requires || knows(state, civId, u.requires))&&industrialProductionReady(state,civId,u,industry)&&!obsoleteRecruitmentTarget(state,civId,u.id,industry)&&!holyOrderLockReason(state,civId,u.id));
+}
+/** Mending machines (30 Dec 2026): what it costs in gold and material to bring one lost tank, ship, aircraft or powered
+ *  unit back, as a share of a new one. Men on foot and on horseback need only recruits: null. */
+export const REPAIR_SHARE = 0.4;
+export function repairCost(state, civId, unitId) {
+  const u = UNIT_BY_ID[unitId]; if (!u || !(u.naval || u.air || u.role === 'armor' || requiresIndustrialProduction(u))) return null;
+  return Object.fromEntries(Object.entries(unitCost(state, civId, unitId)).filter(([k, v]) => k !== 'food' && k !== 'manpower' && v > 0).map(([k, v]) => [k, v * REPAIR_SHARE]));
 }
 export function unitCost(state, civId, unitId) {
   const u = UNIT_BY_ID[unitId];

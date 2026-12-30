@@ -2,7 +2,7 @@
 import { STRATEGIC, RES } from '../data/resources.js';
 import { SIEGE } from '../data/rules.js';
 import { strategicIncome } from './effects.js';
-import { strategicPurchaseCost, buyStrategicResource } from './warfare_24.js';
+import { strategicPurchaseCost, buyStrategicResource, marketSupply } from './warfare_24.js';
 
 export function nationalFoodCap(state, civId, pop) {
   const own = Object.values(state.territories || {}).filter(t => t.owner === civId);
@@ -46,7 +46,7 @@ export function resolveStrategicEconomy(state, addNews = () => {}) {
     const local = {}, eligible = new Set();
     for (const r of STRATEGIC) {
       const k = r.id;
-      if (!si.revealed.includes(k) && !(st[k] > 0) && !si.burn[k]) continue;
+      if (!si.revealed.includes(k) && !(st[k] > 0) && !si.burn[k] && !si.idle[k]) continue;
       eligible.add(k);
       local[k] = (st[k] || 0) + (si.income[k] || 0) - (si.burn[k] || 0);
       // Protect the nation's own fuel consumption and the existing five-unit export reserve.
@@ -81,14 +81,17 @@ export function resolveStrategicEconomy(state, addNews = () => {}) {
     const civ = state.civilizations[id], st = state.resources[id], {local, eligible, si} = plans[id];
     const was = civ.shortages || {}, short = {};
     // fuel contracts: what the machines will burn and the nation neither makes nor trades for is bought on the market
-    if (!civ.isPlayer || civ.fuelContracts) for (const [k, need] of Object.entries(si.burn)) {
-      const lack = Math.ceil(need * 2 - (local[k] ?? 0)); if (!(need > 0) || lack < 1) continue;
-      const qty = Math.min(50, lack), price = strategicPurchaseCost(state, id, k, qty); if (price > (st.gold || 0) * (civ.isPlayer ? 1 : 0.25)) continue;
+    if (!civ.isPlayer || civ.fuelContracts) for (const k of new Set([...Object.keys(si.burn), ...Object.keys(si.idle)])) {
+      const need = (si.burn[k] || 0) + (si.idle[k] || 0), lack = Math.ceil(need * 2 - (local[k] ?? 0)); if (!(need > 0) || lack < 1) continue;
+      // no more than the stores can hold, and no more than the merchants have
+      const qty = Math.min(50, lack, Math.floor(si.cap[k] - Math.max(0, local[k] ?? 0)), marketSupply(state, id, k)); if (qty < 1) continue;
+      const price = strategicPurchaseCost(state, id, k, qty); if (price > (st.gold || 0) * (civ.isPlayer ? 1 : 0.25)) continue;
       if (buyStrategicResource(state, id, k, qty).ok) local[k] = (local[k] ?? 0) + qty;
     }
     for (const k of eligible) {
       const v = local[k];
-      if (v < -1e-9) short[k] = true;
+      // idle works start again only when there is fuel to run them, not the moment the last machine stops asking
+      if (v < -1e-9 || (was[k] && v < (si.idle[k] || 0) - 1e-9)) short[k] = true;
       st[k] = Math.round(Math.min(si.cap[k], Math.max(0, v)) * 100) / 100; // preserve small standby consumption
       if (short[k] && !was[k] && civ.isPlayer) {
         const def = STRATEGIC.find(r => r.id === k);

@@ -127,6 +127,7 @@ export class Session {
     const state = createInitialState({ seed, settings: { ...settings, people }, playerName, people, homelandId, world });
     migratePortraits(state);
     const player = state.civilizations[state.playerCivilizationId];
+    player.fuelContracts = true; // missing fuel is bought from the start (MARKET page); a rich nation should not stand idle for want of a little coal
     if (state.calendarOrigin) state.calendar.step = Math.round(eraCalendarStep(state, player.id, player.eraId, paceMult(state)) * 1000) / 1000; // the HUD shows how far one turn moves the date
     return new Session(new GameCore({ initialState: state, systems: createSystems(), compareOrders }), null, { atlas: !!player.historicalRealmId });
   }
