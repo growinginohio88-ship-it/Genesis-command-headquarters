@@ -1,0 +1,134 @@
+name: Honor of Empires approved R03 audio preparation
+on:
+  push:
+    branches: [hoe/batch8-delivery-inventory]
+    paths: [.github/workflows/hoe-r03-final-audio-prep.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: HOE-R03-independent-source-auditions
+          run-id: 52861571728
+          github-token: ${{ github.token }}
+          path: sources
+      - uses: actions/download-artifact@v4
+        with:
+          name: HoE-aircraft-hit-audition
+          run-id: 52863209636
+          github-token: ${{ github.token }}
+          path: aircraft
+      - name: Prepare approved sources and outstanding arrow auditions
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
+          python3 - <<'PY'
+          import pathlib as p, subprocess as sp, urllib.request as req, html, re, json, hashlib, zipfile, io, math, array, csv, shutil
+          out=p.Path('r03-prepared');out.mkdir()
+          approved=out/'approved-source-clips';approved.mkdir()
+          auditions=out/'pending-auditions';auditions.mkdir()
+          rows=[]
+          def get(url):
+              with req.urlopen(req.Request(url,headers={'User-Agent':'GenesisEntertainment audio preparation/1.0'}),timeout=20) as r:return r.read()
+          def fetch_preview(author,id):
+              url=f'https://freesound.org/people/{author}/sounds/{id}/'
+              body=html.unescape(get(url).decode('utf-8',errors='replace')).replace('\\/','/')
+              matches=re.findall(r'https://(?:cdn|www)\.freesound\.org/(?:data/)?previews/\d+/'+str(id)+r'_\d+-(?:hq|lq)\.(?:mp3|ogg)',body)
+              assert matches,url
+              u=next((u for u in matches if '-hq.mp3' in u),matches[0])
+              path=p.Path('sources')/(str(id)+p.Path(u).suffix);path.write_bytes(get(u))
+              return path
+          def decode(path):
+              raw=sp.check_output(['ffmpeg','-v','error','-i',str(path),'-ac','1','-ar','48000','-f','f32le','-'])
+              a=array.array('f');a.frombytes(raw);return a
+          def peak(path):
+              r=sp.run(['ffmpeg','-hide_banner','-nostats','-i',str(path),'-af','volumedetect','-f','null','-'],capture_output=True,text=True,check=True)
+              return float(re.search(r'max_volume:\s*(-?[0-9.]+) dB',r.stderr)[1])
+          def make(slot,src,author,id,seconds,mode='start',pending=False,license='CC0 1.0',master=False):
+              a=decode(src);rate=48000
+              n=min(len(a),round(seconds*rate))
+              if mode=='end': start=max(0,len(a)-n)
+              elif mode=='strong':
+                  # Select the strongest contiguous interval of the requested length, with a brief lead-in.
+                  step=2400
+                  e=[sum(v*v for v in a[i:i+step]) for i in range(0,len(a),step)]
+                  k=max(1,math.ceil(n/step));total=sum(e[:k]);best=(total,0)
+                  for i in range(1,max(1,len(e)-k+1)):
+                      total+=e[i+k-1]-e[i-1]
+                      if total>best[0]:best=(total,i)
+                  start=max(0,min(len(a)-n,(best[1]-1)*step))
+              else:
+                  threshold=max(abs(x) for x in a)*.008
+                  first=next((i for i,x in enumerate(a) if abs(x)>threshold),0)
+                  start=max(0,min(len(a)-n,first-240))
+              vals=a[start:start+n];assert vals
+              fade_in=min(240,len(vals)//4);fade_out=min(4800,len(vals)//4)
+              for i in range(fade_in): vals[i]*=i/max(1,fade_in)
+              for i in range(fade_out): vals[-1-i]*=i/max(1,fade_out)
+              gain=10**(-4/20)/max(abs(x) for x in vals)
+              vals=array.array('f',(x*gain for x in vals))
+              folder=auditions if pending else approved
+              dest=folder/('sfx_'+slot+'.ogg')
+              sp.run(['ffmpeg','-v','error','-y','-f','f32le','-ar','48000','-ac','1','-i','-','-c:a','libvorbis','-b:a','96k',str(dest)],input=vals.tobytes(),check=True)
+              pk=peak(dest)
+              if pk>-2:
+                  tmp=dest.with_suffix('.tmp.ogg')
+                  sp.run(['ffmpeg','-v','error','-y','-i',str(dest),'-af',f'volume={-4-pk}dB','-c:a','libvorbis','-b:a','96k',str(tmp)],check=True)
+                  tmp.replace(dest);pk=peak(dest)
+              assert pk<=-2,(slot,pk)
+              rows.append(dict(slot=slot,source=f'https://freesound.org/people/{author}/sounds/{id}/' if id else 'Muse R02 approved finished recording',license=license,source_quality='delivered WAV' if master else 'public compressed preview',source_start_seconds=round(start/rate,3),duration_seconds=round(len(vals)/rate,3),peak_dbfs=pk,bytes=dest.stat().st_size,sha256=hashlib.sha256(dest.read_bytes()).hexdigest(),status='awaiting audition' if pending else 'source approved; edited clip pending final acceptance'))
+              print(slot,rows[-1])
+          source=p.Path('sources')
+          items=[
+          ('energy_salvo_3','BigDino1995',567308,2.5,'start','energy_salvo_3'),
+          ('field_cannon_3','Andykub',415293,2.5,'strong','field_cannon_3'),
+          ('naval_salvo_3','craigsmith',675606,4,'strong','naval_salvo_3_alt'),
+          ('trench_bombardment_2','TheBuilder15',404334,6,'strong','trench_bombardment_2'),
+          ('air_raid_siren_1','craigsmith',438696,5,'start','air_raid_siren_1'),
+          ('energy_beam_1','LPHypeR',650516,2,'strong','energy_beam_1'),
+          ('energy_beam_2','Romeo_Kaleikau',588246,2,'strong','energy_beam_2'),
+          ('ui_new_age_1','nolhananas',683770,5,'end','ui_new_age_1'),
+          ('ui_victory_1','plasterbrain',397353,4,'start','ui_victory_1'),
+          ('ui_defeat_1','ColtoBene',670313,4,'end','ui_defeat_1')]
+          for slot,author,id,dur,mode,key in items:
+              make(slot,next(source.glob(f'{key}__{id}.*')),author,id,dur,mode)
+          make('nuclear_blast_1',fetch_preview('unfa',259300),'unfa',259300,12)
+          base='https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/releases/download/hoe-batch8-sfx-replacements-r02/'
+          raw=get(base+'replacement_sounds.zip')
+          assert hashlib.sha256(raw).hexdigest()=='1c652d1dd8bc4b2d81658792e61b269c8996f8f3fe2034917eaab49fe38a39d3'
+          license_zip=get(base+'licenses_and_manifest.zip')
+          assert hashlib.sha256(license_zip).hexdigest()=='e02649b2226f4e444b9c81b20ea9232be16fb8eb737153db8407bfe6a4b8e37a'
+          with zipfile.ZipFile(io.BytesIO(license_zip)) as z:
+              name=next(x for x in z.namelist() if x.endswith('SOURCES.csv'))
+              data=z.read(name)
+              (out/'Muse-R02-SOURCES.csv').write_bytes(data)
+              for line in data.decode('utf-8-sig',errors='replace').splitlines():
+                  if 'war_cry_' in line:print('WAR_CRY_SOURCE',line)
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              for n in (1,2):
+                  slot=f'war_cry_{n}'; name=next(x for x in z.namelist() if p.Path(x).name==slot+'.wav')
+                  src=source/(slot+'.wav');src.write_bytes(z.read(name))
+                  make(slot,src,'Muse',None,3,license='See Muse R02 source register',master=True)
+          for slot,author,id in [('arrow_volley_1','copyc4t',222608),('arrow_volley_3','xtrgamr',253548)]:
+              make(slot,fetch_preview(author,id),author,id,2,'strong',pending=True,license='Attribution required; verify all underlying source credits before shipping')
+          for n in (1,2):
+              f=next(p.Path('aircraft').rglob(f'aircraft_hit_{n}.wav'))
+              shutil.copyfile(f,auditions/f'aircraft_hit_{n}.wav')
+          shutil.copyfile(next(p.Path('aircraft').rglob('CREDITS.txt')),auditions/'AIRCRAFT-CREDITS.txt')
+          assert len(list(approved.glob('*.ogg')))==13
+          assert len(list(auditions.glob('*.ogg')))==2
+          assert sum(x.stat().st_size for x in approved.glob('*.ogg'))<1000000
+          with (out/'MANIFEST.csv').open('w',newline='') as f:
+              w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
+          (out/'README.txt').write_text('13 source-approved compressed candidates, 2 new arrow clips, and 2 aircraft edits. Public previews are compressed, not full-resolution masters. Automated trimming does not constitute human listening. No files installed by this workflow. The two arrows and two aircraft hits await approval; the 13 selected sources require confirmation of final edits and provenance before release.\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HoE-R03-prepared-replacement-pack
+          path: r03-prepared
+          retention-days: 14
