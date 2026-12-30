@@ -125,6 +125,13 @@ jobs:
               'war_cry_2.wav':'source explicitly contains spoken words',
               'war_cry_1.wav':'pain vocalization, not a charging war cry',
               'ui_defeat_1.wav':'pipes and drums music rather than a short defeat cue; requires review',
+              'air_raid_siren_1.wav':'Rejected by CEO after listening; retain existing audio fallback',
+              'aircraft_hit_1.wav':'Rejected by CEO after listening; retain existing audio fallback',
+              'aircraft_hit_2.wav':'Rejected by CEO after listening; retain existing audio fallback',
+              'energy_beam_1.wav':'Rejected by CEO after listening; retain existing audio fallback',
+              'energy_beam_2.wav':'Rejected by CEO after listening; retain existing audio fallback',
+              'ui_new_age_1.wav':'Rejected by CEO after listening; retain existing audio fallback',
+              'ui_victory_1.wav':'Rejected by CEO after listening; retain existing audio fallback',
           }
           source=next((root/'report/license-documents').rglob('SOURCES.csv'))
           with source.open(encoding='utf-8-sig') as f: sources={r['output_file']:r for r in csv.DictReader(f)}
