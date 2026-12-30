@@ -1,0 +1,472 @@
+[
+  {
+    "path": "combat/bc06/miniatures/air/air_early_biplane.webp",
+    "bytes": 49588,
+    "sha256": "8880d88b9c34036838163338a0311bcd1062cef899544ee797caee7bb4cf785a"
+  },
+  {
+    "path": "combat/bc06/miniatures/air/air_early_jet.webp",
+    "bytes": 32096,
+    "sha256": "cf2adfb10368367551fa3f84344371f922af855d9499bf5d359001015464ad4c"
+  },
+  {
+    "path": "combat/bc06/miniatures/air/air_future_fighter.webp",
+    "bytes": 33444,
+    "sha256": "a8ec2f99409b4ea3e9b3010c6b4ca38a9fa46fb7f742e7b9eb04722f6f1b0b30"
+  },
+  {
+    "path": "combat/bc06/miniatures/air/air_gunship.webp",
+    "bytes": 50244,
+    "sha256": "a57fe07575d1a1edf99f09debe7908bc34acb1684e01ca7bb9f01456484f2689"
+  },
+  {
+    "path": "combat/bc06/miniatures/air/air_modern_fighter.webp",
+    "bytes": 34074,
+    "sha256": "fcd2deef69b1302bfd9d89eed0c156f7ee49840aa8138ca12441f29a5d0263e3"
+  },
+  {
+    "path": "combat/bc06/miniatures/air/air_multirole_jet.webp",
+    "bytes": 36224,
+    "sha256": "d2dea4eab7a0d5875fb7a06e753c40acf2c48232357c7ea4a14f92e60a72dfe5"
+  },
+  {
+    "path": "combat/bc06/miniatures/air/air_prop_bomber.webp",
+    "bytes": 38472,
+    "sha256": "428e4388ed7847aae1c02c9b1207732457a0534e13f3016bb57de00e86501705"
+  },
+  {
+    "path": "combat/bc06/miniatures/air/air_prop_fighter.webp",
+    "bytes": 34680,
+    "sha256": "ea6508001c53e923d6447cc248589f69c94d03e0bfc2a5f0eb7a8e80b3aa183d"
+  },
+  {
+    "path": "combat/bc06/miniatures/air/air_recon.webp",
+    "bytes": 42834,
+    "sha256": "d5f3004a1bc5d7fae5483d75b062c0b4be9ce0a8a898a9aff659497458a1f0ae"
+  },
+  {
+    "path": "combat/bc06/miniatures/air/air_stealth_bomber.webp",
+    "bytes": 37634,
+    "sha256": "036028c9d33f284dbb56a0ab7567ae625cb14035f9aca91a69e6c690b22ebce0"
+  },
+  {
+    "path": "combat/bc06/miniatures/air/air_stealth_fighter.webp",
+    "bytes": 33362,
+    "sha256": "0a851ac085de6cb97c929ece5558f16c762e81cf2f6f29e4881c0f108bbae309"
+  },
+  {
+    "path": "combat/bc06/miniatures/air/air_strategic_bomber.webp",
+    "bytes": 43960,
+    "sha256": "d0080962ed7372af6a1c766a43fab5095e3b2765eb42b820ccf3bb275b669470"
+  },
+  {
+    "path": "combat/bc06/miniatures/air/air_ucav.webp",
+    "bytes": 30416,
+    "sha256": "1e4e41ed3e8ce659c96aa9ae00433485ede23ac37fa12af13fa26d02579bbeb0"
+  },
+  {
+    "path": "combat/bc06/miniatures/air/air_zeppelin.webp",
+    "bytes": 35136,
+    "sha256": "690de4d3a651ed12996ac17fcd23ed26a6486db24ff6fcffcfa71ead26ff9243"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_ancient_bow.webp",
+    "bytes": 51172,
+    "sha256": "261c3f2c4481332af8e5f438bf7728e89755a5fc3795d669fc20aec1ab7d3a4e"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_ancient_chariot.webp",
+    "bytes": 72972,
+    "sha256": "55a08da513385855ccb3c94f2eaa26d6e2d85007540c42ca622310ac729e4ce9"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_ancient_siege.webp",
+    "bytes": 80208,
+    "sha256": "1132a812c02c763e980549f49225200c47f98ebd914ef9c9104588780e6bbea2"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_ancient_spear.webp",
+    "bytes": 48988,
+    "sha256": "f95463b2a78d31044fdbfa4cee805070ebffb3021c4a09541bceb389bc7113cf"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_ancient_support.webp",
+    "bytes": 70160,
+    "sha256": "ab88908633c12d2ba6064cfba50a0aa5aef006a0a5f9df672a76b6cd421e4b29"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_ancient_sword.webp",
+    "bytes": 52338,
+    "sha256": "669a66d5ae9e94921959bf3130d20893ad3b213b6364cac70053506626ce79fc"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_bronze_bow.webp",
+    "bytes": 49800,
+    "sha256": "6474141165da0124bf015f82602c1fa32983fab6bd9ef2b55a8eefdc1b5ba0d3"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_bronze_chariot.webp",
+    "bytes": 76728,
+    "sha256": "89e36d485df0597f48dc9b7b74582f12db32550ada988c6a16a576146aa59233"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_bronze_siege.webp",
+    "bytes": 84122,
+    "sha256": "27a0887a61bef9338ad651c7b9ba5fe2c38952af608fd3cd6a7cb98863876c66"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_bronze_spear.webp",
+    "bytes": 44714,
+    "sha256": "85e543a5a95a580691c73e9b5a0a7d78704ab5195cea2948c3eb5a9803ff0d12"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_bronze_support.webp",
+    "bytes": 69190,
+    "sha256": "ca1362a4dbbe523f6278b400c50053d98331768058a356dd2068ac5ae85ef6e5"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_bronze_sword.webp",
+    "bytes": 48278,
+    "sha256": "097e3bafd48b59d0330feffd26ea71782006a2f8ab2621d9bc32e57f060ceb95"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_future_drone.webp",
+    "bytes": 49704,
+    "sha256": "beddf402399483de3c32c6ae097c5c31ac6d7a5e3c7e8666e2341457198a693e"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_future_dug_in.webp",
+    "bytes": 45134,
+    "sha256": "ec56c01496409290a67b834b6065121847caf907151c949695d89520b9041c2d"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_future_energy_artillery.webp",
+    "bytes": 55380,
+    "sha256": "51a65d5cf3ecb4fa2a5544ee3c3272c6404910b00d74a40508c0782c165db457"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_future_hover_tank.webp",
+    "bytes": 37508,
+    "sha256": "7f0c9077183eb6c7dc52af8f942c2bd2084cc3ef941a8b86cbb564645bc6da66"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_future_infantry.webp",
+    "bytes": 50300,
+    "sha256": "8eff34eaeec1ddac0d49830150171c1bab7a5873aba0638aba0767a1fdf238ad"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_future_mech.webp",
+    "bytes": 62552,
+    "sha256": "f1d470362b8900fbc0533b0365bb2f61cbed841326fb68620e96f081460988d3"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_future_powered_infantry.webp",
+    "bytes": 60094,
+    "sha256": "3854f6e65bf912c5c12168fa88929c2a9c6563bc3820f819aa633ad84a0e8801"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_future_support.webp",
+    "bytes": 54656,
+    "sha256": "3bddaade704745f865d0e1cf6764fc0cf61d6652313ea13f5f3fa304fa2ea234"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_industrial_armor.webp",
+    "bytes": 52446,
+    "sha256": "002ea94d33e3ed4d1e0a52de8136ac316ec61cd588c74b447975acf0d0b47b32"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_industrial_artillery.webp",
+    "bytes": 48412,
+    "sha256": "42afd6bb07e7e2d720a5c32545d75317b87cb234298f0bca81141063340b963f"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_industrial_landship.webp",
+    "bytes": 48872,
+    "sha256": "118c9552a101bc1cd48890c5c62367929e017f6c5597650983bd9798cc7ce698"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_industrial_machinegun.webp",
+    "bytes": 60956,
+    "sha256": "800734a00a4d096695564c2c2d914d1ff3343cddc1b955a3d20c117c95a1fee3"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_industrial_rail_gun.webp",
+    "bytes": 46278,
+    "sha256": "5a6aa90458703e8376e3c3477f6e079607af228e527fed236b694472bc8f038b"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_industrial_rifle.webp",
+    "bytes": 47770,
+    "sha256": "4e6ba1b88b01e11a0f68948e2a00c65c31ce777bc3c01a5c4ed6edf0a8a68c4b"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_industrial_support.webp",
+    "bytes": 61468,
+    "sha256": "159dddb9d7cfca5465bd25b7dadd5b0688f8a11ffbf3eafeec3981c335894d4f"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_industrial_trench_infantry.webp",
+    "bytes": 52374,
+    "sha256": "472c21691514c08f9229cde1e184ce6c741da8438c491676fc32198084ba1b9f"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_iron_bow.webp",
+    "bytes": 50438,
+    "sha256": "1c0ea4ce7b3f934a2a721f10d65a072ed8ded88c802b1a84c67cff72bec2c20a"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_iron_cavalry.webp",
+    "bytes": 57710,
+    "sha256": "3521cb57fc84825c7ddd4894b727f914b3b608890b6496fe890a612a53847fbc"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_iron_heavy_infantry.webp",
+    "bytes": 49374,
+    "sha256": "ac38af8a13687721e5370101cb89e044d0157dead725197cbbe971bde58cd5b0"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_iron_siege.webp",
+    "bytes": 69390,
+    "sha256": "12f0544137ae7c0c77762e353bbbc439f5a8d0a79d2d8e5a3021c766548a2a52"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_iron_spear.webp",
+    "bytes": 49866,
+    "sha256": "c786610ac2967ed063be2963af48785c980a1a459b826bbdb687714254e02860"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_iron_support.webp",
+    "bytes": 65590,
+    "sha256": "cb117ccff0e2761d4b3b5947399357303b11e3b7ae040d22e21744a32fd9478a"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_medieval_cavalry.webp",
+    "bytes": 62538,
+    "sha256": "ab8ee5f166c6f709cbeaf1119fcab29bfcb7ea3bdcd87c4af34d352fd72433d3"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_medieval_crossbow.webp",
+    "bytes": 64790,
+    "sha256": "84cf541140e630d8704b0241d0117591b0b79cc40e7a2816cfc450d63cdd28f4"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_medieval_heavy_infantry.webp",
+    "bytes": 51770,
+    "sha256": "b28ba1b28c99df7fbce3a7d7747e33e93ec95ad340ec2a7c9454cdf6de552ef0"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_medieval_siege.webp",
+    "bytes": 74226,
+    "sha256": "d6468b8879838483cd2de84d2143aab288acef15b9341793a8056e8d23921dde"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_medieval_spear.webp",
+    "bytes": 40978,
+    "sha256": "25e88e665c15ad3b79a7b013aa5eda317920d5515adae29fede6bbc9302bf4a7"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_medieval_support.webp",
+    "bytes": 70262,
+    "sha256": "1f9efad2196c6ad1447a17380e5692097e5d0d61d0bbe3cbb2adc909a0aa5920"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_modern_armor.webp",
+    "bytes": 40430,
+    "sha256": "d596f7505d225032e70b379668d085ec27a3ce750372260129361d6b0b9c0cd5"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_modern_artillery.webp",
+    "bytes": 50734,
+    "sha256": "eb16bee8092e684a11a6f88a067c547650de1e00c7c429e799b8e663ee949259"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_modern_dug_in.webp",
+    "bytes": 42520,
+    "sha256": "1d579cc5cf8f4c79d36a219e640a9aec6428459e93c21de2447727631f831185"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_modern_mechanized.webp",
+    "bytes": 46150,
+    "sha256": "11efc715ada812eb9cb3f1a8b0ef651d53ce3ae6b3f078a9893a107c53a63666"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_modern_rifle.webp",
+    "bytes": 53146,
+    "sha256": "38d05b4a6884b56e4ed77c24d5eb7cd9f077476e4a28a8b3523699de9d3722d4"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_modern_special_infantry.webp",
+    "bytes": 58202,
+    "sha256": "f752f3a0dd939ea7056ec215feae0951cfc3e87b2733268b87ace9aa6ada42d7"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_modern_support.webp",
+    "bytes": 62086,
+    "sha256": "95cf0fd01b38db6041660cf91eb17623aea93e3b2506dfc2bd0422b04a619acb"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_renaissance_cannon.webp",
+    "bytes": 57712,
+    "sha256": "d7ee348f6baa7003d6327bcc7bb7e40a508ac131235859e22e89833d64fee027"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_renaissance_cavalry.webp",
+    "bytes": 60958,
+    "sha256": "45bd29780f46865cc99f8c296dcd51d51e561164f75ef7192654c4aac3806bb3"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_renaissance_musket.webp",
+    "bytes": 52962,
+    "sha256": "f72f4e2e0c69f7ed3a7a00e53dc175c1c10263eae040db59839b9b73fbc2e03f"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_renaissance_pike.webp",
+    "bytes": 35802,
+    "sha256": "ee4184970c8893734e7f3a45e9d9745bbcd5bdad6ab4dbe07db9973e28aa920d"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_renaissance_skirmisher.webp",
+    "bytes": 58808,
+    "sha256": "bc4ee4f2e45f841c32ad882020c41a4c14bdbdd0895735ac282a316a4729653e"
+  },
+  {
+    "path": "combat/bc06/miniatures/land/land_renaissance_support.webp",
+    "bytes": 78642,
+    "sha256": "21ff5fbd4ab42470108a1e443f22d30a085730848175bd444c0ae2d889264300"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_attack_sub.webp",
+    "bytes": 29400,
+    "sha256": "42a3e67d163fb0b13989aab372330ed11b559d4246046db2b9e6f6fb1ec40c96"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_battleship.webp",
+    "bytes": 44728,
+    "sha256": "162b9620cc72b34a999572839b52e6401c1582ac69e782a66d7f38dfa5ef965b"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_carrier.webp",
+    "bytes": 37842,
+    "sha256": "5a6731d80554ef8cc4b41d2a4c7fdecf2bff25a861c578ad441af79530e3fb96"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_cloaked_sub.webp",
+    "bytes": 28376,
+    "sha256": "4796595f9ea7092cd5a61284a43b54808f90506f26d5991cc4a398d72ea7a424"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_cruiser.webp",
+    "bytes": 43708,
+    "sha256": "8116b8359abe0f510942f08beca39e9709498f2c2adcd87d80d927b3af6d9995"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_destroyer.webp",
+    "bytes": 35182,
+    "sha256": "82caa37d8f7a78406a4a4991d386ab91eb5837f745b7e3dd709161816e30903f"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_early_carrier.webp",
+    "bytes": 36042,
+    "sha256": "cb9acebf9251aca901ee0af2919cc1b2f2efd7ab01dd5e09c7bd86137a093b91"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_future_surface_ship.webp",
+    "bytes": 37202,
+    "sha256": "f6cb32e36efa3921883e5fff7b023cf90f03835af01b932fdcd8ffd05758a0f4"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_galley.webp",
+    "bytes": 60460,
+    "sha256": "d5a1a0205f6bd5abc6972731d9b68f7c9d87a0a0f4b8d8c0c2bcc2820beb4ac5"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_heavy_galley.webp",
+    "bytes": 66130,
+    "sha256": "780eed60b96faa4e405c17ce58f5306fe9bfaf59767384f194302beba7114fa8"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_ironclad.webp",
+    "bytes": 40690,
+    "sha256": "3be32c0f3f7aa128b4485f37d378fc57b3fea41622fd588b6ff97f1c46f6e4be"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_laser_frigate.webp",
+    "bytes": 32160,
+    "sha256": "85be7b5d258c166a246a1050b8df7eb5242cc2e3f2a516effa2afb4bb66c1d3b"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_medieval_warship.webp",
+    "bytes": 91774,
+    "sha256": "e303beff6d4291e3f33e02cedf46c19530effc8da44e41a5f79d7c830fbccd51"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_missile_cruiser.webp",
+    "bytes": 43864,
+    "sha256": "c9f21f4be9bbdcfd5f4e6386ed7b34f8473a6178223153dbb2cfcc5e79927b51"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_railgun_cruiser.webp",
+    "bytes": 34010,
+    "sha256": "c38e562e6f132ee48741ef7ccf2d62b7e130b1197427859e553a6063d0c85e86"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_renaissance_frigate.webp",
+    "bytes": 89514,
+    "sha256": "c7606ff709cb7609a27cae5ae5dfab24f573a58944f08e94047fbc109a0c2ecf"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_ship_of_line.webp",
+    "bytes": 92828,
+    "sha256": "2f39b1977a1809ace4d566b09e3dc0f43d98a5b9842cbf9fdcaca62eb746392a"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_submarine.webp",
+    "bytes": 27874,
+    "sha256": "f0fdcda5329b1fbb214f413dc54548c9e0fdcf6f9f817b184c9deb64dcb98c64"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_supercarrier.webp",
+    "bytes": 40438,
+    "sha256": "f219ee747fecb709671462bd4ce90bec15d2c6a53058975bd97f301b65828d90"
+  },
+  {
+    "path": "combat/bc06/miniatures/naval/naval_uboat.webp",
+    "bytes": 26882,
+    "sha256": "ade60ddb59198f2039b381013ab99deca8596fc21898b5cf0b28fb9deb25aba5"
+  },
+  {
+    "path": "combat/bc06/miniatures/orbital/orbital_battlestation.webp",
+    "bytes": 49740,
+    "sha256": "ab9ac57fc896ce834ee44f83a06737c78c5e7241dd5121c61a5b80626f30a1a7"
+  },
+  {
+    "path": "combat/bc06/miniatures/orbital/orbital_capital_ship.webp",
+    "bytes": 39758,
+    "sha256": "1ad86eaebdef84d0ee2386177d47a21372c695d14d915b28975f85b2bcc7417a"
+  },
+  {
+    "path": "combat/bc06/miniatures/orbital/orbital_carrier.webp",
+    "bytes": 36564,
+    "sha256": "af8662e4c851f7065bef073038514c1a847e2601f3cf66ef6928fddac6e86be6"
+  },
+  {
+    "path": "combat/bc06/miniatures/orbital/orbital_cruiser.webp",
+    "bytes": 32124,
+    "sha256": "3f09234bccc64bc9c24c70d1fb3530234f2768cbdf3ded8da0b5e882500d551a"
+  },
+  {
+    "path": "combat/bc06/miniatures/orbital/orbital_escort.webp",
+    "bytes": 35758,
+    "sha256": "248f8defa024d4ab04eae86a8d6d83ade94e1db2cb83e0460e3426baf44e9747"
+  },
+  {
+    "path": "combat/bc06/miniatures/orbital/orbital_interceptor.webp",
+    "bytes": 30950,
+    "sha256": "e5c3d25d01212c5c195f7318edb9881f6cea91d5f9d47638fbf43fda412e4896"
+  },
+  {
+    "path": "combat/bc06/miniatures/orbital/orbital_strike_craft.webp",
+    "bytes": 32932,
+    "sha256": "c62c6f89a045f18e063a27bbc75ed373f54186251523ae36539855f449bf2fd7"
+  }
+]

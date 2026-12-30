@@ -4,7 +4,7 @@
  * what a player chooses is what he then sees.
  */
 import { UNIT_BY_ID } from '../data/rules.js';
-import { assetFor } from '../lab/bc06_assets.js';
+import { assetFor, batch8Foot } from '../lab/bc06_assets.js';
 import { tileSvg, signOf } from './military_tile.js';
 
 const HORSE = new Set(['cav', 'lightcav', 'elephant']), GUNS = new Set(['art', 'siege', 'aa', 'at']);
@@ -97,7 +97,7 @@ export function formationPicture(units, tactic, era = 'ancient', tiles = false, 
   const naval = list[0].kind === 'ship', X = b => 84 - b.x * 62, Y = b => 40 + b.y * 22, defs = new Map(), id = 'fa' + tactic + (tiles ? 't' : '');
   for (const b of list) if (!tiles && !defs.has(b.id)) {
     const u = UNIT_BY_ID[b.id], src = assetFor(naval ? 'naval' : 'land', u?.era || era, roleOf(u), b.id, { unitRole: u?.role }), [s, spots] = regiment(b.kind, form);
-    defs.set(b.id, `<g id="${id}-${b.id}">${spots.map(([x, y]) => `<svg x="${(x - s / 2).toFixed(1)}" y="${(y - s * .66).toFixed(1)}" width="${s}" height="${s}" viewBox="0 0 96 96"><image href="${src}" width="384" height="96"/></svg>`).join('')}</g>`);
+    defs.set(b.id, `<g id="${id}-${b.id}">${spots.map(([x, y]) => `<svg x="${(x - s / 2).toFixed(1)}" y="${(y - s * batch8Foot(src)).toFixed(1)}" width="${s}" height="${s}" viewBox="0 0 96 96"><image href="${src}" width="384" height="96"/></svg>`).join('')}</g>`);
   }
   const body = list.slice().sort((a, b) => a.y - b.y).map(b => tiles ? tileSvg(signOf(b.kind, UNIT_BY_ID[b.id]), color, X(b), Y(b), 19, { left: null, era }) : `<use href="#${id}-${b.id}" x="${X(b).toFixed(1)}" y="${Y(b).toFixed(1)}"/>`).join('');
   const front = list.filter(b => b.x < .12), top = Math.min(...front.map(Y)) - 9, low = Math.max(...front.map(Y)) + 8;
@@ -105,7 +105,7 @@ export function formationPicture(units, tactic, era = 'ancient', tiles = false, 
   const wear = form.wear === 'shields' ? Array.from({ length: 13 }, (_, i) => { const y = (top + 1 + (low - top) * i / 12).toFixed(1); return `<ellipse cx="94" cy="${y}" rx="1.700" ry="2.900" fill="#2c5f9b" stroke="#e6cf96" stroke-width=".55"/><circle cx="94.500" cy="${y}" r=".6" fill="#e6cf96"/>`; }).join('') : form.wear === 'spears' ? Array.from({ length: 8 }, (_, i) => `<path d="M88 ${top + 2 + (low - top) * i / 7}h19" stroke="#54381a" stroke-width="1.5"/>`).join('') : form.wear === 'trench' ? `<path d="M96 ${top - 3}l4 7l-4 7l4 7l-4 7l4 7l-4 7l4 7" fill="none" stroke="#5a4028" stroke-width="4"/>` : '';
   // The enemy: plain foot under red flags, or red tiles.
   const foe = assetFor(naval ? 'naval' : 'land', era, 'line', '', { unitRole: 'inf' }), posts = [16, 33, 50, 67], enemy = tiles ? posts.map(y => tileSvg(naval ? 'ship' : 'foot', '#a5281c', 131, y - 1.5, 17, { left: null, era })).join('')
-    : `<g id="${id}-foe">${posts.map(y => (naval ? [[0, 0, 22]] : grid(2, 4, 3.8, 3).map(p => [...p, 11.5])).map(([dx, dy, s]) => `<svg x="${(-131 - dx - s / 2).toFixed(1)}" y="${(y + dy - s * .66).toFixed(1)}" width="${s}" height="${s}" viewBox="0 0 96 96" transform="scale(-1 1)"><image href="${foe}" width="384" height="96"/></svg>`).join('') + `<path d="M134 ${y + 2}V${y - 13}" stroke="#2a1a0c" stroke-width="1"/><path d="M134 ${y - 13}h8.500v5.500h-8.500z" fill="#b3261b" stroke="#4a120b" stroke-width=".5"/>`).join('')}</g>`;
+    : `<g id="${id}-foe">${posts.map(y => (naval ? [[0, 0, 22]] : grid(2, 4, 3.8, 3).map(p => [...p, 11.5])).map(([dx, dy, s]) => `<svg x="${(-131 - dx - s / 2).toFixed(1)}" y="${(y + dy - s * batch8Foot(foe)).toFixed(1)}" width="${s}" height="${s}" viewBox="0 0 96 96" transform="scale(-1 1)"><image href="${foe}" width="384" height="96"/></svg>`).join('') + `<path d="M134 ${y + 2}V${y - 13}" stroke="#2a1a0c" stroke-width="1"/><path d="M134 ${y - 13}h8.500v5.500h-8.500z" fill="#b3261b" stroke="#4a120b" stroke-width=".5"/>`).join('')}</g>`;
   const go = { charge: arrow('M98 40H117'), advance: arrow('M98 40H112'), flank: arrow('M92 13Q138-4 146 22Q149 36 139 40') , feign: dots('M66 70H36') + arrow('M96 40H117'), volley: dots('M98 28H118') + dots('M98 40H118') + dots('M98 52H118'), skirmish: dots('M94 28Q106 16 119 27') + dots('M94 52Q106 40 119 51'), barrage: dots('M30 28Q76-8 121 24') + dots('M30 52Q76 14 121 48'), hold: '' }[form.move] || '';
   // The large picture stands on the painted battlefield of the age and the land; a small one is a sketch on the staff's map.
   const scene = ground ? `<image href="${ground}" x="-6" y="-14" width="162" height="108" preserveAspectRatio="xMidYMid slice"/><rect width="150" height="80" fill="url(#${id}-dusk)"/>` : chart ? chartOf(tactic) : '';

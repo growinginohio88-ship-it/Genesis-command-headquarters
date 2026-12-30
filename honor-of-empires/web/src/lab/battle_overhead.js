@@ -100,13 +100,13 @@ const FIGURES={
  ship:{size:66,spots:[[0,5]]},air:{size:35,spots:[[14,2],[-7,-11],[-7,15]]},bomber:{size:43,spots:[[6,2],[-12,-10]]},orbital:{size:46,spots:[[4,2],[-14,-13]]}
 };
 const STAND={line:.93,ranged:.93,support:.93,cavalry:.88,armor:.74,artillery:.78,gunship:.5,ship:.64,air:.5,bomber:.5,orbital:.5};
-function figure(domain,era,g,x,y,size,animate,dug){
+function figure(domain,era,g,x,y,size,animate,dug,damaged=false){
  const foot=STAND[g.role]??.9,flying=['air','bomber','orbital','gunship'].includes(g.role);
  let under='';
  if(g.role==='ship')under='<path d="M'+(-size*.62)+' '+(size*.09)+'Q'+(-size*.3)+' '+(-size*.02)+' '+(size*.42)+' '+(size*.02)+'Q'+(-size*.2)+' '+(size*.17)+' '+(-size*.62)+' '+(size*.2)+'Z" fill="#cfeef0" opacity=".32"/><ellipse cx="'+(size*.02)+'" cy="'+(size*.05)+'" rx="'+(size*.4)+'" ry="'+(size*.07)+'" fill="#03141d" opacity=".45"/>';
  else if(domain==='air'||g.role==='gunship')under='<ellipse cx="'+(-size*.12)+'" cy="'+(size*.95)+'" rx="'+(size*.3)+'" ry="'+(size*.1)+'" fill="#06101a" opacity=".22"/>';
  else if(!flying)under='<ellipse cx="0" cy="'+(-size*.01)+'" rx="'+(size*(['line','ranged','support'].includes(g.role)?.25:.4))+'" ry="'+(size*(['line','ranged','support'].includes(g.role)?.075:.11))+'" fill="#0b0a06" opacity=".42"/>';
- return '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')">'+under+token(domain,era,g.role,g.id,{animate,size,foot,unitRole:g.unitRole,inFiringBay:dug})+'</g>';
+ return '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')">'+under+token(domain,era,g.role,g.id,{animate,size,foot,unitRole:g.unitRole,inFiringBay:dug,damaged})+'</g>';
 }
 /** Places every detachment: ranks behind the front, guns to the rear; a garrison behind its wall, men in their trenches. */
 const FIELD_KIND={line:'foot',ranged:'shot',support:'shot',artillery:'guns',cavalry:'horse',armor:'armor',gunship:'armor'};
@@ -134,7 +134,7 @@ function formation(initial,before,after,side,domain,era,shape,front,works,order,
   const beforeReady=Math.max(0,Math.min(1,priorHp?.[g.id]??1)),afterReady=Math.max(0,Math.min(1,hp?.[g.id]??1));
   const count=(n,ready)=>n>0?Math.max(1,Math.ceil(spots.length*n/g.capacity*ready)):0,beforeN=count(g.before,beforeReady),afterN=count(g.after,afterReady),unitEra=TECH_BY_ID[UNIT_BY_ID[g.id]?.requires]?.era||UNIT_BY_ID[g.id]?.era||era;
   const dug=side==='red'&&works.trenchX[col]!==undefined;
-  const drawn=spots.map((p,q)=>({p,q})).filter(({q})=>q<Math.max(beforeN,afterN)&&(q<afterN||animate)).sort((a,b)=>a.p[1]-b.p[1]).map(({p,q})=>'<g class="'+(q>=afterN?'ov-casualty':'ov-survivor')+'" style="--delay:'+(1.4+q*.03)+'s">'+figure(domain,unitEra,g,p[0],p[1],kit.size,animate,dug)+'</g>').join('');
+  const drawn=spots.map((p,q)=>({p,q})).filter(({q})=>q<Math.max(beforeN,afterN)&&(q<afterN||animate)).sort((a,b)=>a.p[1]-b.p[1]).map(({p,q})=>'<g class="'+(q>=afterN?'ov-casualty':'ov-survivor')+'" style="--delay:'+(1.4+q*.03)+'s">'+figure(domain,unitEra,g,p[0],p[1],kit.size,animate,dug,g.after<g.before||afterReady<beforeReady)+'</g>').join('');
   const travel=dug?0:['hold','unknown'].includes(order.kind)?0:order.kind==='withdraw'?26:['fire','siege'].includes(order.kind)?6:26;
   const dx=dir*(order.kind==='withdraw'?-travel:travel)*(seafaring?.7:1),dy=order.kind==='flank'?(row<shape.rows/2?-14:14):flying?(row%2?7:-7):seafaring?(row%2?5:-5):0;
   const wide=g.role==='ship'?44:36,width=wide*g.after/g.capacity*afterReady,barY=g.role==='ship'?15:flying?22:13;
