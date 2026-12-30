@@ -101,3 +101,32 @@ The 84 retained versioned Ogg recordings are derived from Freesound sources docu
 | water_impact_1.wav | https://freesound.org/people/qubodup/sounds/442773/ | CC0 1.0 (Creative Commons 0) |
 | water_impact_2.wav | https://freesound.org/people/chris_dagorne/sounds/426075/ | CC0 1.0 (Creative Commons 0) |
 | water_impact_3.wav | https://freesound.org/people/NIkhill Kumar/sounds/320330/ | CC0 1.0 (Creative Commons 0) |
+
+## R03 staged replacement candidates
+
+11 source selections from CC0 public previews, edited and compressed; two approved Muse R02 war cries derived from their delivered WAVs. No full-resolution Freesound masters were retrieved. Do not represent preview-derived audio as original masters. Final edited clips remain subject to review.
+
+| Slot | Source | License |
+|---|---|---|
+| energy_salvo_3 | https://freesound.org/people/BigDino1995/sounds/567308/ | CC0 1.0 |
+| field_cannon_3 | https://freesound.org/people/Andykub/sounds/415293/ | CC0 1.0 |
+| naval_salvo_3 | https://freesound.org/people/craigsmith/sounds/675606/ | CC0 1.0 |
+| trench_bombardment_2 | https://freesound.org/people/TheBuilder15/sounds/404334/ | CC0 1.0 |
+| air_raid_siren_1 | https://freesound.org/people/craigsmith/sounds/438696/ | CC0 1.0 |
+| energy_beam_1 | https://freesound.org/people/LPHypeR/sounds/650516/ | CC0 1.0 |
+| energy_beam_2 | https://freesound.org/people/Romeo_Kaleikau/sounds/588246/ | CC0 1.0 |
+| ui_new_age_1 | https://freesound.org/people/nolhananas/sounds/683770/ | CC0 1.0 |
+| ui_victory_1 | https://freesound.org/people/plasterbrain/sounds/397353/ | CC0 1.0 |
+| ui_defeat_1 | https://freesound.org/people/ColtoBene/sounds/670313/ | CC0 1.0 |
+| nuclear_blast_1 | https://freesound.org/people/unfa/sounds/259300/ | CC0 1.0 |
+| war_cry_1 | Muse R02 approved finished recording | See Muse R02 source register |
+| war_cry_2 | Muse R02 approved finished recording | See Muse R02 source register |
+
+War cry component attribution (all CC0 per the delivery register; original processing noted separately):
+- war_cry_1.wav — recording — https://freesound.org/people/WelvynZPorterSamples/sounds/621374/ — 621374 — WelvynZPorterSamples — Rowdy Group Hype Yell 1 - WITH reverb.wav — CC0 1.0 — main layer - Norse/Viking GROUP army yell (tags: Norse/Viking/army/group/many/male; 382 downloads)
+- war_cry_1.wav — recording — https://freesound.org/people/craigsmith/sounds/479582/ — 479582 — craigsmith — R29-39-Chinese Screams in Battle.wav — CC0 1.0 — background battle-yell layer (vintage library battle ambience)
+- war_cry_1.wav — processing — Original production (this work order) — pitch-shifted (-3 semitones) copy of the main layer for mass/weight
+- war_cry_2.wav — recording — https://freesound.org/people/joelcarrsound/sounds/521830/ — 521830 — joelcarrsound — Middle Ages War Cry.wav — CC0 1.0 — main layer - designed group medieval war cry take 1
+- war_cry_2.wav — recording — https://freesound.org/people/joelcarrsound/sounds/521831/ — 521831 — joelcarrsound — Middle Ages War Cry 3.wav — CC0 1.0 — layer - take 3 staggered at 0.3 s
+- war_cry_2.wav — recording — https://freesound.org/people/joelcarrsound/sounds/521832/ — 521832 — joelcarrsound — Middle Ages War Cry 2.wav — CC0 1.0 — layer - take 2 staggered at 1.15 s
+- war_cry_2.wav — recording — https://freesound.org/people/WelvynZPorterSamples/sounds/621374/ — 621374 — WelvynZPorterSamples — Rowdy Group Hype Yell 1 - WITH reverb.wav — CC0 1.0 — low-level mass layer
