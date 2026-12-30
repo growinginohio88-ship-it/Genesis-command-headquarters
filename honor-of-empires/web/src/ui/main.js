@@ -324,14 +324,16 @@ function resetNationDossier() {
   $('nation-tabs').querySelector('[data-view="details"]').disabled = true; showNationView('list'); markNationRow();
   $('people-next').disabled = true;
 }
-function renderNationChoices() {
+/** The cards load a painted flag each, so the opening menu leaves them out; the nation page always asks again. */
+function renderNationChoices(cards = true) {
   const era = setup.startEra;
   $('panel-new').dataset.era=era;
   const select = nationSelect();
   select.innerHTML = nationOptionsHtml(era,setup.placement, setup.startYear); listedFor = '';
   $('featured-title').textContent = era === 'ancient' ? 'FOUNDING PEOPLES' : 'LEADING POWERS';
   document.querySelector('#nation-tabs [data-view="list"]').textContent = era === 'ancient' ? 'PEOPLES' : 'NATIONS';
-  if (era === 'ancient') {
+  if (!cards) peopleGrid.replaceChildren();
+  else if (era === 'ancient') {
     peopleGrid.innerHTML = ancientPeopleMarkup + FOUNDING_PEOPLES.map(p=>{const nations=eraNations(era,setup.placement, setup.startYear).filter(n=>n.people===p);return nations.length?'<h4 class="phase101-culture-title">Named realms · '+esc(p)+'</h4>'+nations.map(featuredCardHtml).join(''):'';}).join('');
     peopleGrid.setAttribute('aria-label', 'Founding peoples and named Ancient realms');
     $('people-stage-lede').textContent = 'Choose a founding people, or browse optional named Ancient realms.';
@@ -381,7 +383,7 @@ peopleGrid.addEventListener('click', event => {
   chooseNation(card.dataset.nationId || 'people:'+card.dataset.people);
 });
 $('people-next').addEventListener('click', () => { if (!people) return; chime(520); beginSettlement(); });
-renderNationChoices();
+renderNationChoices(false);
 
 /* ---------- settlement sequence (charter §3) ---------- */
 let game = null, settleMap = null, startingCampaign = false;

@@ -197,10 +197,13 @@ export const INFRA_DISCOUNT = 0.25;
 export const MASTERY_BUILD_DISCOUNT = 0.25;
 // Cross-lane dependencies follow existing prerequisites, related effects, and supporting disciplines.
 const SUPPORT_LANES = { economy: ['industry','science','culture','naval','military'], industry: ['science','economy','military','naval','culture'], science: ['culture','industry','economy','naval','military'], military: ['industry','science','economy','naval','culture'], naval: ['industry','science','economy','military','culture'], culture: ['science','economy','industry','military','naval'] };
-function crossLaneScore(base, candidate, byId) {
+function ancestorsOf(base, byId) {
   const ancestors = new Set();
   const visit = id => { if (ancestors.has(id)) return; ancestors.add(id); for (const r of byId[id]?.requires || []) visit(r); };
   for (const id of base.requires) visit(id);
+  return ancestors;
+}
+function crossLaneScore(base, candidate, ancestors) {
   const overlap = Object.keys(base.effects || {}).filter(k => candidate.effects?.[k] != null).length;
   const shared = candidate.requires.filter(id => ancestors.has(id)).length;
   const lane = (SUPPORT_LANES[base.branch] || []).indexOf(candidate.branch);
@@ -219,7 +222,7 @@ export function applyWebs(techs, buildings, laws) {
       if (lawOf[base.id]) node.infraLaw = lawOf[base.id];
       if ((base.column ?? 0) >= 1) {
         const cand = anchors.filter(a => a.era === base.era && a.branch !== base.branch && (a.column ?? 0) <= (base.column ?? 0) - 1).sort((a, b) => a.id.localeCompare(b.id));
-        if (cand.length) { const partner = cand.sort((a,b) => crossLaneScore(base,b,byId) - crossLaneScore(base,a,byId) || a.id.localeCompare(b.id))[0]; node.requires = [...node.requires, partner.id]; node.crossLink = partner.id; }
+        if (cand.length) { const line = ancestorsOf(base, byId), score = new Map(cand.map(c => [c, crossLaneScore(base, c, line)])); const partner = cand.sort((a,b) => score.get(b) - score.get(a) || a.id.localeCompare(b.id))[0]; node.requires = [...node.requires, partner.id]; node.crossLink = partner.id; }
       }
     }
     if (node.tier === 3 && buildingOf[base.id]) { node.needsBuilding = buildingOf[base.id]; node.masteryBuilding = buildingOf[base.id]; }
