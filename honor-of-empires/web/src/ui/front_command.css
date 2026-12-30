@@ -61,3 +61,9 @@
 .front-gauge em{font:800 10px system-ui,sans-serif}
 #game .front-gauge .p7-up{color:#8fe08a}#game .front-gauge .p7-down{color:#ff9c8c}
 @media(min-width:700px){.front-bar>.front-gauges{grid-column:2;grid-row:2;flex-wrap:nowrap}#game .front-bar>.front-forecast:has(+.front-gauges){grid-column:1;grid-row:2;align-self:center}}
+
+/* a battle on this front: one tap from the front's own bar */
+#game .front-battle{min-height:30px;padding:3px 10px;border-radius:6px;border:1px solid #ffb09c;background:#7c2419;color:#fff1dc;font:600 12px/1.2 system-ui,sans-serif;touch-action:manipulation}
+#game .front-title .front-battle b{font-size:12px;color:#ffd9a0;margin-right:3px}
+#game .hoe-combat-deck .deck-title h2{text-align:left}
+@media(max-width:400px){#game .front-tools .front-tool b{font-size:10px;letter-spacing:-.01em}#game .hoe-combat-deck .deck-footer .act{font-size:11px;letter-spacing:0;padding-left:3px;padding-right:3px}}

@@ -1499,6 +1499,28 @@ function averageCombatResolve(s, armies) {
   }
   return men ? Math.round(sum / men) : 0;
 }
+/**
+ * A trench system is taken one line at a time. The side that has the better of a round after the opening bombardment
+ * storms a line; in the lull at the end of a cycle a defender who has the upper hand takes one back. Only one line
+ * changes hands in a turn, however many phases are fought in it, so a deep system takes an offensive of several turns.
+ * A line that was stormed is wrecked: it must be dug again after the battle.
+ */
+export function fightForTrenches(s, e, level, attackerAhead) {
+  if (level > 0) e.trenchLines = Math.max(e.trenchLines || 0, level + (e.trenchesTaken || 0));
+  if (!e.trenchLines || e.trenchTurn === s.turn) return null;
+  const tile = s.territories[e.territoryId], stage = phaseStage(e.phase);
+  if (tile?.owner !== e.defenderId) return null;
+  let what = null;
+  if (attackerAhead && level > 0 && stage !== 'opening') { tile.fieldWorks.trenches = level - 1; e.trenchesTaken = (e.trenchesTaken || 0) + 1; what = 'taken'; }
+  else if (!attackerAhead && stage === 'assessment' && e.trenchesTaken > 0 && level < 3) { (tile.fieldWorks ??= {}).trenches = level + 1; e.trenchesTaken--; what = 'retaken'; }
+  if (!what) return null;
+  e.trenchTurn = s.turn;
+  if (s.civilizations[e.attackerId]?.isPlayer || s.civilizations[e.defenderId]?.isPlayer) news(s)({
+    kind: 'battle', civIds: [e.attackerId, e.defenderId], territoryId: e.territoryId, importance: 2,
+    text: `${s.civilizations[what === 'taken' ? e.attackerId : e.defenderId]?.displayName} ${what === 'taken' ? 'storms a trench line' : 'takes a trench line back'} at ${placeName(s, e.territoryId)}: ${e.trenchesTaken} of ${e.trenchLines} lost.`,
+  });
+  return what;
+}
 function finalizeEngagement(s, engagement, attackerWins, options = {}) {
   if (!engagement || engagement.resolved) return;
   const att = engagementArmies(s, engagement.attackerArmyIds);
@@ -1722,6 +1744,10 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false, now = false) 
   engagement.lastRound = { phase, attackerStrength: Math.round(aS), defenderStrength: Math.round(dS), attackerAir: sky.attacker, defenderAir: sky.defender, attackerAirPower:sky.attackerPower, defenderAirPower:sky.defenderPower, attackerUnmanned:sky.attackerUnmanned, defenderUnmanned:sky.defenderUnmanned, attackerAirMission:sky.attackerMission, defenderAirMission:sky.defenderMission, attackerOrbit:orbit.attacker, defenderOrbit:orbit.defender, attackerOrbitalPower:orbit.attackerPower, defenderOrbitalPower:orbit.defenderPower, attackerDomain: aDomain, defenderDomain: dDomain, attackerSupply: att.filter(a => !a.lowSupply).length, defenderSupply: def.filter(a => !a.lowSupply).length };
   engagement.visualCues = {naval, trenches:trenchLv, artillery:aProfile.artillery>0||dProfile.artillery>0, armor:aProfile.armor>0||dProfile.armor>0, unmanned:aProfile.unmanned>0||dProfile.unmanned>0, electronic:aProfile.network>0||dProfile.network>0, ranged:Object.keys({...au,...du}).some(id=>UNIT_BY_ID[id]?.ranged), energy:[...Object.entries(au).map(([id,n])=>[aCiv,id,n]),...Object.entries(du).map(([id,n])=>[dCiv,id,n])].some(([c,id,n])=>n>0 && /laser|plasma|railgun|ion_|antimatter/.test(id) && UNIT_BY_ID[id] && (!UNIT_BY_ID[id].requires||knows(s,c,UNIT_BY_ID[id].requires)))};
   engagement.updatedTurn = s.turn;
+  engagement.lostTotal ??= { attacker: 0, defender: 0 };
+  engagement.lostTotal.attacker += Math.max(0, attBefore - engagement.attackerRemaining);
+  engagement.lostTotal.defender += Math.max(0, defBefore - engagement.defenderRemaining);
+  const ground = naval ? null : fightForTrenches(s, engagement, trenchLv, attackerAhead);
   const plans = armies => [...new Set(armies.map(army => battlePlanOf(s, army).id))];
   const roundEntry = {
     round: engagement.rounds, turn: s.turn, phase, stage: engagement.stage, cycle: engagement.cycle,
@@ -1733,6 +1759,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false, now = false) 
     attackerAir:sky.attacker, defenderAir:sky.defender, attackerAirPower:sky.attackerPower, defenderAirPower:sky.defenderPower,
     attackerPlans: plans(att), defenderPlans: plans(def), attackerTactics: tacticIds(att), defenderTactics: tacticIds(def),
     attackerDelegated: commanded.some(a => att.includes(a)), defenderDelegated: commanded.some(a => def.includes(a)),
+    ...(ground ? { trench: ground } : {}),
   };
   if(beforeFormation)engagement.lastFormationRound={round:engagement.rounds,before:beforeFormation,after:{blue:battleFormationSnapshot(att),red:battleFormationSnapshot(def)}};
   logBattleRound(engagement, roundEntry);
