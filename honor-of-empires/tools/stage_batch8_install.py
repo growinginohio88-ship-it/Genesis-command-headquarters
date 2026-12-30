@@ -151,7 +151,7 @@ export function batch8PoseViews(url,damaged=false){return batch8Vehicle(url)?'0 
     f.write_text(s)
     f=ui/'field_formation.js'
     patch(f,"import { assetFor }","import { assetFor, batch8Foot }")
-    patch(f,"y - s * .66","y - s * batch8Foot(src)")
+    patch(f,"(y - s * .66).toFixed(1)","(y - s * batch8Foot(src)).toFixed(1)")
     patch(f,"y + dy - s * .66","y + dy - s * batch8Foot(foe)")
     # Report the visual review honestly: contact sheets reviewed as previews, in-game checks remain necessary.
     (docs/'batch8-battle-install.json').write_text(js([r for r in manifest if '/miniatures/' in r['path']])+'\n')
