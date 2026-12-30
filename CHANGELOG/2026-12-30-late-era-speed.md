@@ -8,5 +8,5 @@ Start commit: `4909a1e7f7286d6defb6ddced5d93b4f03c7f09a`, on top of pull request
 - Turns: what a set of buildings or towns does together, and how many technologies of an age are known, are added up once and kept. No result changes.
 - Measured on a computer without a graphics card at 800×360, dragging the map: Modern 5 to 6 pictures a second before, about 40 now; Future about 40 now. The turn calculation took 390 ms before and 356 ms now (Modern), 490 and 448 ms (Future). These are not phone figures.
 - 14 turns played with the old and the new code from the same start in the Ancient, Industrial, Modern and Future ages end in the same state.
-- Tests: new `tests/late_era_speed.test.mjs` (8 pass); 128 of 129 related test files pass, and `painted_people` fails without this change as well. The phone-sized browser acceptance passes. The slid and the freshly painted map were compared in Chrome when moved and tilted.
+- Tests: new `tests/late_era_speed.test.mjs` (8 pass); 128 of 129 related test files pass, and `painted_people` fails without this change as well. The phone-sized browser acceptance and the opening flow at nine screen sizes pass. The slid and the freshly painted map were compared in Chrome when moved and tilted.
 - Not tested: a physical phone (Samsung Galaxy S21 FE).
