@@ -1,15 +1,15 @@
 /* Honor of Empires: RTK13-inspired massed army art, 8 eras × 6 peoples × 3 tiers.
  * One transparent WebP atlas of original four-soldier squads; cache complete formations.
  * Atlas columns: ancient, bronze, iron, medieval, renaissance, industrial, modern, future.
- * Atlas rows: woodland, mountain, plains, coastal, desert, arctic. Cell: 112 × 112. */
+ * Atlas rows: woodland, mountain, plains, coastal, desert, arctic. Cell: 256 × 256. */
 export const ARMY_ERAS = Object.freeze(['ancient','bronze','iron','medieval','renaissance','industrial','modern','future']);
 export const ARMY_CULTURES = Object.freeze(['woodland','mountain','plains','coastal','desert','arctic']);
 export const ARMY_ATLAS_PATH = './src/assets/map_armies/hoe-army-culture-atlas.webp';
-const CELL = 112;
+const CELL = 256;
 const layouts = [
-  { width: 116, height: 116, squad: 108, rows: [1], stepX: 0, stepY: 0 },
-  { width: 182, height: 124, squad: 104, rows: [2], stepX: 70, stepY: 0 },
-  { width: 196, height: 164, squad: 102, rows: [1,2], stepX: 82, stepY: 50 }
+  { width: 232, height: 232, squad: 216, rows: [1], stepX: 0, stepY: 0 },
+  { width: 364, height: 248, squad: 208, rows: [2], stepX: 140, stepY: 0 },
+  { width: 392, height: 328, squad: 204, rows: [1,2], stepX: 164, stepY: 100 }
 ];
 /** On-screen width of an army or fleet at 7x zoom, by strength. A small town is 22 wide and a capital 31, so troops always
  *  read as smaller than the place they stand beside; both grow together as the map is brought closer. */
@@ -23,7 +23,7 @@ export function formationPlan(era, culture, tier) {
   const c = ARMY_CULTURES.indexOf(culture);
   const t = tier === 2 ? 2 : tier === 1 ? 1 : 0;
   const l = layouts[t], positions = [];
-  const startY = l.height - 4 - l.squad - (l.rows.length - 1) * l.stepY;
+  const startY = l.height - 8 - l.squad - (l.rows.length - 1) * l.stepY;
   l.rows.forEach((count, row) => {
     const startX = (l.width - l.squad - (count - 1) * l.stepX) / 2;
     for (let col = 0; col < count; col++) positions.push([startX + col*l.stepX, startY+row*l.stepY]);
@@ -46,6 +46,6 @@ export function composeArmyFormation(atlas, era, culture, tier, relation = 'frie
   // figures this small need a little more light than the full-size paintings
   if('globalCompositeOperation' in ctx){ctx.globalCompositeOperation='source-atop';ctx.fillStyle='rgba(255,232,190,.17)';ctx.fillRect(0,0,plan.width,plan.height);ctx.globalCompositeOperation='source-over';}
   canvas.spriteKey=key;canvas.isRTK13Army=true;
-  if(cache.size>=144) cache.delete(cache.keys().next().value);
+  if(cache.size>=48) cache.delete(cache.keys().next().value);
   cache.set(key,canvas);return canvas;
 }
