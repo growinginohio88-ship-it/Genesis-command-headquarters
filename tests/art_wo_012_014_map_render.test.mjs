@@ -15,7 +15,7 @@ test('new army atlas is preferred and produces all era/culture/size formations',
   const created=[];
   globalThis.Image=class {
     constructor(){created.push(this);}
-    set src(value){this._src=value;this.naturalWidth=896;this.naturalHeight=672;this.onload?.();}
+    set src(value){this._src=value;this.naturalWidth=2048;this.naturalHeight=1536;this.onload?.();}
     get src(){return this._src;}
   };
   globalThis.document={createElement(){return {getContext(){return {drawImage(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},closePath(){},fill(){}};}};}};
