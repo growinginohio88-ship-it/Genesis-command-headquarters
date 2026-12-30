@@ -312,6 +312,79 @@ export function playBattleImpact(eraId = 'ancient') {
 }
 
 /* ---------- recorded battle sounds (BC-06) ---------- */
+// Shared by campaign battles and bombardments. Populate only on demand.
+const sampleCache = new Map();
+const inflight = new Map();
+const sampleBudget = 20 * 1024 * 1024;
+let sampleBytes = 0;
+
+function loadSample(ac, url) {
+  const cached = sampleCache.get(url);
+  if (cached) {
+    sampleCache.delete(url);
+    sampleCache.set(url, cached);
+    return Promise.resolve(cached.buffer);
+  }
+  if (inflight.has(url)) return inflight.get(url);
+  const request = (async () => {
+    const response = await fetch(url);
+    if (!response.ok) throw Error('Sample unavailable');
+    const buffer = await ac.decodeAudioData(await response.arrayBuffer());
+    const bytes = buffer.length * buffer.numberOfChannels * 4;
+    if (bytes <= sampleBudget) {
+      while (sampleBytes + bytes > sampleBudget) {
+        const oldest = sampleCache.keys().next().value;
+        sampleBytes -= sampleCache.get(oldest).bytes;
+        sampleCache.delete(oldest);
+      }
+      sampleCache.set(url, { buffer, bytes });
+      sampleBytes += bytes;
+    }
+    return buffer;
+  })().finally(() => inflight.delete(url));
+  inflight.set(url, request);
+  return request;
+}
+
+function playSample(url, volume, rate, active = () => true) {
+  let stopped = false, source, gain, media;
+  const live = () => !stopped && !document.hidden && active();
+  const voice = {
+    get ended() { return stopped; },
+    pause() {
+      stopped = true;
+      if (source) { try { source.stop(); } catch {} }
+      media?.pause();
+    }
+  };
+  (async () => {
+    try {
+      const ac = getCtx();
+      if (!ac) throw Error('Web Audio unavailable');
+      const buffer = await loadSample(ac, url);
+      if (!live()) { stopped = true; return; }
+      source = ac.createBufferSource();
+      gain = ac.createGain();
+      source.buffer = buffer;
+      source.playbackRate.value = rate;
+      gain.gain.value = volume;
+      source.connect(gain);
+      gain.connect(_mix || ac.destination);
+      source.onended = () => { stopped = true; source.disconnect(); gain.disconnect(); };
+      source.start();
+    } catch {
+      if (!live()) { stopped = true; return; }
+      media = new Audio(url);
+      media.volume = volume;
+      media.preservesPitch = false;
+      media.playbackRate = rate;
+      media.onended = media.onerror = () => { stopped = true; };
+      await media.play();
+    }
+  })().catch(() => { stopped = true; });
+  return voice;
+}
+
 let voices = [], timers = [];
 export function stopRecorded() { for (const t of timers) clearTimeout(t); timers = []; for (const a of voices) { try { a.pause(); } catch {} } voices = []; }
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) stopRecorded(); });
@@ -321,9 +394,11 @@ function playRecorded(list, volume = 0.4) {
   if (document.hidden) return true;
   stopRecorded();
   let screen = null; setTimeout(() => { screen = [...document.querySelectorAll('#game .modal')].at(-1) || null; }, 0);
+  const ac = getCtx();
+  if (ac) for (const [, id] of list) loadSample(ac, sfxUrl(id)).catch(() => {});
   for (const [delay, id] of list) timers.push(setTimeout(() => {
     if (screen && !screen.isConnected) { stopRecorded(); return; }
-    const a = new Audio(sfxUrl(id)); a.volume = volume; voices.push(a); a.play().catch(() => {});
+    voices.push(playSample(sfxUrl(id), volume, 1, () => !screen || screen.isConnected));
   }, delay * 1000 + 20));
   return true;
 }
@@ -355,7 +430,9 @@ export function playShotCues(cues, wait = 0, volume = 1) {
     shotTimers = shotTimers.filter(x => x !== id); if (document.hidden) return;
     if (name[0] === '~') { try { madeSound(name, loud * volume, speed); } catch {} return; }
     shotVoices = shotVoices.filter(a => !a.ended && !a.paused); if (shotVoices.length >= MOST_SHOT_VOICES || typeof Audio === 'undefined') return;
-    const a = new Audio(sfxUrl(name).replace(/sfx_(\w+_1760)/, '$1')); a.preservesPitch = false; a.playbackRate = speed * (0.95 + Math.random() * 0.1); a.volume = Math.min(1, 0.5 * loud * volume); shotVoices.push(a); a.play().catch(() => {});
+    const url = sfxUrl(name).replace(/sfx_(\w+_1760)/, '$1');
+    const rate = speed * (0.95 + Math.random() * 0.1);
+    shotVoices.push(playSample(url, Math.min(1, 0.5 * loud * volume), rate));
   }, (wait + t) * 1000); shotTimers.push(id); }
 }
 /** Which battlefield a report describes, for its sounds. */
