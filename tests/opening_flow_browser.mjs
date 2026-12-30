@@ -182,7 +182,7 @@ try{
     });
     await page.locator('#hud-flag').click();
     await page.locator('#sheet-tabs [data-tab="people"]').click();
-    await page.locator('#talent-pool').waitFor();
+    await page.locator('#sheet-b .gpp-list').first().waitFor();
     const manage = page.locator('#sheet-b details.phase102-person').first();
     if (!(await manage.evaluate(d=>d.open))) await manage.locator('summary').click();
     assert.ok(await manage.locator('[data-a="rename"]').isVisible());
@@ -212,10 +212,9 @@ try{
     assert.deepEqual(appointment,{governor:gpId,role:'governor',assignment:targetId,queued:false},
       'real UI must immediately appoint the selected governor and update both links');
 
-    // The talent pool folds into one line until opened (master review); open it, then page.
-    if (!(await page.locator('#talent-pool').evaluate(d => d.open))) await page.locator('#talent-pool > summary').click();
-    await page.locator('[data-a="talent-page"]').filter({hasText:'NEXT'}).click();
-    const recruit = page.locator('[data-a="order"]:enabled').filter({hasText:/^RECRUIT ✶/}).first();
+    // Candidates stand on their own page of one long list.
+    await page.locator('#sheet-b [data-a="people-view"][data-view="pool"]').click();
+    const recruit = page.locator('#sheet-b .gpp-cand [data-a="order"]:enabled').filter({hasText:/^CALL ✶/}).first();
     const serial = JSON.parse(await recruit.getAttribute('data-o')).candidate;
     await recruit.click();
     // Orders are carried out when they are given: the candidate leaves the pool at once.
