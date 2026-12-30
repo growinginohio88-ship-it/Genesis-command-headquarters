@@ -12,7 +12,7 @@ import { realmYield, strategicIncome } from '../sim/effects.js';
 import { storeCap } from '../sim/systems.js';
 import { nationalFoodCap } from '../sim/resource_flow.js';
 import { marketSalePrice, quoteResourceSale, quoteStrategicPurchase, sellResource, purchaseStrategic } from '../sim/resource_market.js';
-import { strategicPurchaseCost, buyMaterials, materialsCost, MATERIALS } from '../sim/warfare_24.js';
+import { strategicPurchaseCost, marketSupply, buyMaterials, materialsCost, MATERIALS } from '../sim/warfare_24.js';
 import { corruptionOf } from '../sim/corruption.js';
 import { civPace } from '../sim/util.js';
 import { STRATEGIC, STRATEGIC_BY_ID } from '../data/resources.js';
@@ -21,7 +21,7 @@ import { phase102Resource } from './phase102_art.js';
 import { fuelContractsHtml } from './forces_panel.js';
 import { spendingPageHtml } from './option_panels.js';
 
-export const ECONOMY_TABS = [['balance', 'BALANCE'], ['market', 'MARKET'], ['taxes', 'TAXES'], ['spending', 'SPENDING'], ['trade', 'TRADE']];
+export const ECONOMY_TABS = [['balance', 'BALANCE'], ['market', 'MARKET'], ['taxes', 'TAXES'], ['spending', 'SPENDING'], ['trade', 'ROUTES']];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => (Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString('en-US');
 const signed = (v, id) => `<strong class="${v > 0.04 ? 'p7-up' : v < -0.04 ? 'p7-down' : 'p7-flat'}">${v > 0.04 ? '+' : v < -0.04 ? '−' : ''}${goods(id, Math.abs(v))}</strong>`;
@@ -97,7 +97,7 @@ function marketHtml(ui) {
   const step = desk.step(m.mode), max = desk.max(m.mode); if (m.qty == null) m.qty = Math.max(step, Math.min(mostAllowed(desk, m.mode), m.mode === 'buy' && !x.strategic ? 100 : 10)); m.qty = Math.max(step, Math.min(max, Math.round(m.qty / step) * step));
   return `<div class="mk"><div class="mk-goods" role="group" aria-label="Goods">${stores.map(s => `<button class="ec-tile${s.short ? ' short' : ''}" data-a="market-pick" data-res="${s.id}" aria-pressed="${s.id === m.id}">${marked(s.id)}<b>${goods(s.id, s.have)}</b><small>${signed(s.net, s.id)}</small></button>`).join('')}</div>
     <section class="mk-desk"><header>${icon(x.id)}<div><b>${esc(nameOf(x.id))}</b><small>${x.short ? '<span class="why">SHORTAGE</span> · ' : ''}store holds ${goods(x.id, x.cap)} ${UNIT_OF[x.id] || ''}</small></div><div class="mk-mode" role="group" aria-label="Buy or sell">${['buy', 'sell'].map(k => `<button data-a="market-mode" data-mode="${k}" aria-pressed="${m.mode === k}" ${desk.modes.includes(k) ? '' : 'disabled'}>${k.toUpperCase()}</button>`).join('')}</div></header>
-      <label class="mk-qty"><span>Amount <output>${goods(x.id, m.qty)}</output></span><input type="range" data-market-qty min="${step}" max="${max}" step="${step}" value="${m.qty}" aria-label="Amount of ${esc(nameOf(x.id))}"></label>
+      <label class="mk-qty"><span>${x.strategic && m.mode === 'buy' ? `Merchants have ${goods(x.id, marketSupply(st, pid, x.id))}` : 'Amount'} <output>${goods(x.id, m.qty)}</output></span><input type="range" data-market-qty min="${step}" max="${max}" step="${step}" value="${m.qty}" aria-label="Amount of ${esc(nameOf(x.id))}"></label>
       <div class="mk-out">${dealHtml(ui, x, desk, m)}</div>${fuelContractsHtml(st, pid)}</section></div>`;
 }
 /** Only the numbers change while the slider moves, so the finger keeps hold of it. */

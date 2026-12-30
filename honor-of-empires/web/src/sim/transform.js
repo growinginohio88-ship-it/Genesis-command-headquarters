@@ -242,5 +242,15 @@ export function peopleOfLand(t) {
 export function transformationEffects(state, civId) {
   const cur = currentNode(state, civId);
   if (!cur) return null;
-  return cur === AI_EMPIRE.id ? AI_EMPIRE.effects : TRANSFORMATION_BY_ID[cur]?.effects ?? null;
+  const now = effectsOfForm(cur), past = heritageForms(state, civId); if (!past.length) return now;
+  const out = { ...now }; for (const id of past) for (const [k, v] of Object.entries(effectsOfForm(id) || {})) if (typeof v === 'number' && v) out[k] = Math.round(((out[k] || 0) + v * HERITAGE.share) * 1000) / 1000;
+  return out;
+}
+const effectsOfForm = id => id === AI_EMPIRE.id ? AI_EMPIRE.effects : TRANSFORMATION_BY_ID[id]?.effects ?? null;
+/** Heritage (30 Dec 2026): a nation that evolves takes on new strengths and keeps a part of the old: a quarter of the
+ *  bonuses of each of its last two forms. Before this the old ones vanished, and an evolution could leave a nation weaker. */
+export const HERITAGE = { share: 0.25, forms: 2 };
+export function heritageForms(state, civId) {
+  const rec = state.nationTransformations?.[civId]; if (!rec?.current) return [];
+  return [...new Set((rec.history || []).map(h => h.id))].filter(id => id !== rec.current && effectsOfForm(id)).slice(-HERITAGE.forms);
 }

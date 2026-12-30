@@ -5,7 +5,8 @@
  *  - Industrial & Modern 3-Choice Military Doctrines (Grand Battleplan / Blitzkrieg / Superior Firepower)
  *  - 1-Tap Strategic Resource Market (buy Iron, Coal, Oil, Uranium, Helium-3, etc. for Gold)
  */
-import { STRATEGIC_BY_ID } from '../data/resources.js';
+import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
+import { terr } from './world.js';
 import { UNIT_BY_ID } from '../data/rules.js';
 
 export const AIR_MISSIONS = {
@@ -251,6 +252,19 @@ export function strategicPurchaseCost(state,civId,id,amount=5) {
   for(let i=0;i<amount;i++)cost+=Math.ceil(base*Math.min(3,1+Math.floor((used+i)/5)*0.12));
   return cost;
 }
+/** What the merchants can bring a nation in five turns: a little from smiths and scrap, and more for every deposit
+ *  that other living nations hold. Nobody sells what nobody digs. (30 Dec 2026) */
+export const MARKET_SUPPLY = { base: 10, perDeposit: 10, most: 150 };
+const foreignDeposits = new WeakMap();
+function depositsAbroad(state, civId, id) {
+  let c = foreignDeposits.get(state); if (!c || c.turn !== state.turn) foreignDeposits.set(state, c = { turn: state.turn, n: new Map() });
+  if (!c.n.has(id)) { const by = {}; let all = 0; for (const t of Object.values(state.territories || {})) if (t.owner && state.civilizations?.[t.owner]?.alive) { const n = depositsOf(terr(t.id)).filter(x => x === id).length; if (n) { by[t.owner] = (by[t.owner] || 0) + n; all += n; } } c.n.set(id, { all, by }); }
+  const { all, by } = c.n.get(id); return all - (by[civId] || 0);
+}
+export function marketSupply(state, civId, id) {
+  const sold = marketWindow(state, civId, id).reduce((n, r) => n + r.qty, 0);
+  return Math.max(0, Math.min(MARKET_SUPPLY.most, MARKET_SUPPLY.base + MARKET_SUPPLY.perDeposit * depositsAbroad(state, civId, id)) - sold);
+}
 export function buyStrategicResource(state, civId, resId, amount = 5) {
   const civ = state.civilizations?.[civId];
   const st = state.resources?.[civId];
@@ -259,7 +273,8 @@ export function buyStrategicResource(state, civId, resId, amount = 5) {
   if (!state.research?.[civId]?.known?.includes('currency')) return { ok: false, reason: 'Requires technology: Currency' };
   if (!state.research?.[civId]?.known?.includes(def.reveal)) return {ok:false,reason:'Resource has not been discovered'};
   if (!Number.isInteger(amount)||amount<1||amount>50)return {ok:false,reason:'Choose 1–50 units'};
-  const qty=amount;
+  const qty=amount,supply=marketSupply(state,civId,resId);
+  if(qty>supply)return {ok:false,reason:supply?`Merchants can bring only ${supply} more ${def.name.toLowerCase()} for now`:`No merchant has ${def.name.toLowerCase()} to sell for now`};
   const cost = strategicPurchaseCost(state,civId,resId,qty);
   if ((st.gold || 0) < cost) return { ok: false, reason: `Need ${cost} gold (have ${Math.floor(st.gold || 0)})` };
   st.gold = Math.round((st.gold - cost) * 10) / 10;

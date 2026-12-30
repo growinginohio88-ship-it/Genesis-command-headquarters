@@ -148,7 +148,7 @@ export const PAGE_HELP = Object.freeze({
   'diplomacy:war': page('War & Peace', 'Every war you are in, and everyone you could fight.',
     ['Look at the war score: the side with more can ask for more.', 'MAKE PEACE opens the talks. You can demand, or offer something.', 'DECLARE WAR shows who is stronger and who would help them, before you decide.'],
     'After a peace a truce holds for some turns, and nobody may attack.'),
-  'diplomacy:trade': page('Trade', 'Your trade routes, and the nations that would open another.',
+  'diplomacy:trade': page('Trade Deals', 'Your trade routes, and the nations that would open another.',
     ['See what your routes earn each turn.', 'OFFER TRADE asks a nation at once.'],
     'Markets, a harbor and Trade Networks let you have more routes.'),
   'diplomacy:orgs': page('World Organizations', 'Clubs of nations that defend, trade or keep the peace together.',

@@ -183,9 +183,12 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
   }
 
   const achieved = paths.find(p => p.won) || null;
-  const grade = legacy >= 900 ? 'S' : legacy >= 550 ? 'A' : legacy >= 250 ? 'B' : 'C';
+  const grade = campaignGrade(legacy - legacyStart);
   return { paths, achieved, legacy, grade, owned, builtWonders };
 }
+
+/** The grade weighs the Legacy made in play: a nation that opens in a later age begins with thousands, and they earn it nothing. */
+export const campaignGrade = earned => earned >= 900 ? 'S' : earned >= 550 ? 'A' : earned >= 250 ? 'B' : 'C';
 
 /** The War for the Isles is won by land or by submission: 75% of all provinces, or every rival conquered or sworn to you. */
 function islesProgress(state, civId, cache) {
@@ -199,7 +202,7 @@ function islesProgress(state, civId, cache) {
     { id: 'isles_crown', name: 'Crown of the Isles', icon: '♛', pct: owned >= goal ? 100 : Math.min(99, Math.round(owned / goal * 100)), detail: `${owned} of the ${goal} provinces you need, out of ${all.length}`, won: owned >= goal },
     { id: 'isles_overlord', name: 'High King', icon: '⚔', pct: !free.length && !answers ? 100 : Math.min(99, Math.round(subdued / Math.max(1, others.length) * 100)), detail: answers ? 'Win your own freedom first: a vassal cannot be High King' : `${subdued} of ${others.length} rivals conquered or sworn to you`, won: owned > 0 && !free.length && !answers },
   ];
-  return { paths, achieved: paths.find(p => p.won) || null, legacy, grade: legacy >= 900 ? 'S' : legacy >= 550 ? 'A' : legacy >= 250 ? 'B' : 'C', owned, builtWonders: 0 };
+  return { paths, achieved: paths.find(p => p.won) || null, legacy, grade: campaignGrade(legacy - (state.civilizations?.[civId]?.victoryStart?.legacy || 0)), owned, builtWonders: 0 };
 }
 
 /** The first nation to meet a victory condition this turn: the player is checked first, then rivals in id order. */
