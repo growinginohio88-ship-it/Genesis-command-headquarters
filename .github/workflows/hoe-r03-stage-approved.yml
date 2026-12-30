@@ -1,0 +1,90 @@
+name: Honor of Empires R03 replacement integration staging
+on:
+  push:
+    branches: [hoe/batch8-delivery-inventory]
+    paths: [.github/workflows/hoe-r03-stage-approved.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 80c6ef475f17a3a73877e6e4f6b7185ab9e5cfb3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: HoE-R03-prepared-replacement-pack
+          run-id: 52863828289
+          github-token: ${{ github.token }}
+          path: "${{ runner.temp }}/replacement"
+      - name: Install reviewed source selections into isolated candidate branch
+        env:
+          PACK: ${{ runner.temp }}/replacement
+        run: |
+          set -euo pipefail
+          git switch -c hoe/batch8-install-sounds-r03
+          python3 - <<'PY'
+          import pathlib as P, csv, json, hashlib, shutil, os
+          pack=P.Path(os.environ['PACK'])
+          project=P.Path('honor-of-empires')
+          media=project/'web/src/assets/combat/bc06/sfx'
+          manifest=project/'web/src/lab/batch8_sound_manifest.js'
+          docs=project/'docs/art-manifests'
+          slots=set('nuclear_blast_1 energy_salvo_3 field_cannon_3 naval_salvo_3 trench_bombardment_2 air_raid_siren_1 energy_beam_1 energy_beam_2 ui_new_age_1 ui_victory_1 ui_defeat_1 war_cry_1 war_cry_2'.split())
+          pending=set('arrow_volley_1 arrow_volley_3 aircraft_hit_1 aircraft_hit_2'.split())
+          version=json.loads(manifest.read_text().split('Object.freeze(',1)[1].rsplit(');',1)[0])
+          assert sum(map(len,version.values()))==84
+          rows=[r for r in csv.DictReader((pack/'MANIFEST.csv').open()) if r['slot'] in slots]
+          assert {r['slot'] for r in rows}==slots and len(rows)==13
+          for r in rows:
+              slot=r['slot'];src=pack/'approved-source-clips'/('sfx_'+slot+'.ogg')
+              assert src.read_bytes()[:4]==b'OggS' and hashlib.sha256(src.read_bytes()).hexdigest()==r['sha256']
+              assert src.stat().st_size==int(r['bytes']) and float(r['peak_dbfs'])<=-2
+              name,n=slot.rsplit('_',1);n=int(n)
+              assert n not in version.get(name,[])
+              dest=media/src.name;assert not dest.exists()
+              shutil.copyfile(src,dest)
+              version.setdefault(name,[]).append(n);version[name].sort()
+          assert sum(map(len,version.values()))==97
+          for slot in pending:assert not (media/('sfx_'+slot+'.ogg')).exists()
+          total=sum((media/f'sfx_{name}_{n}.ogg').stat().st_size for name,nums in version.items() for n in nums)
+          assert total<=4500000,total
+          manifest.write_text('// Batch 8 R03 candidate: 97 installed versions. Four missing slots preserve legacy fallback.\nexport const installedBatch8Sounds = Object.freeze('+json.dumps(dict(sorted(version.items())),indent=2)+');\n')
+          old=docs/'batch8-sound-replacement-slots.json'
+          rejected=json.loads(old.read_text())
+          assert set(rejected)=={s+'.wav' for s in slots|pending}
+          old.write_text(json.dumps({k:v for k,v in rejected.items() if k.removesuffix('.wav') in pending},indent=2)+'\n')
+          with (docs/'batch8-r03-source-preparation.csv').open('w',newline='') as f:
+              writer=csv.DictWriter(f,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
+          with (pack/'Muse-R02-SOURCES.csv').open(encoding='utf-8-sig') as f:
+              original=list(csv.reader(f))
+          war=[r for r in original[1:] if r[0] in ['war_cry_1.wav','war_cry_2.wav']]
+          assert len(war)>=6
+          with (docs/'batch8-r03-war-cry-sources.csv').open('w',newline='') as f:csv.writer(f).writerows([original[0]]+war)
+          license=media.parent/'LICENSES.md'
+          text=license.read_text()+'\n## R03 staged replacement candidates\n\n11 source selections from CC0 public previews, edited and compressed; two approved Muse R02 war cries derived from their delivered WAVs. No full-resolution Freesound masters were retrieved. Do not represent preview-derived audio as original masters. Final edited clips remain subject to review.\n\n| Slot | Source | License |\n|---|---|---|\n'
+          for r in rows:
+              text+='| '+r['slot']+' | '+r['source']+' | '+r['license']+' |\n'
+          text+='\nWar cry component attribution (all CC0 per the delivery register; original processing noted separately):\n'
+          for r in war:text+='- '+' — '.join(x for x in r if x)+'\n'
+          license.write_text(text)
+          test=P.Path('tests/batch8_installed_media.test.mjs')
+          t=test.read_text().replace('assert.equal(count,84);','assert.equal(count,97);').replace('all seventeen original rejected versions are absent from the installed manifest','the four unresolved versions are absent from the installed manifest')
+          import re
+          t,n=re.subn(r"const excluded=\[[^\n]*\];","const excluded=['arrow_volley_1','arrow_volley_3','aircraft_hit_1','aircraft_hit_2'];",t,count=1);assert n==1
+          test.write_text(t)
+          print('INSTALLED_CANDIDATE_COUNT=97', 'TOTAL_SFX_BYTES='+str(total))
+          PY
+          node --experimental-default-type=module --test tests/batch8_sounds.test.mjs tests/batch8_sound_variants.test.mjs tests/batch8_installed_media.test.mjs tests/bombardment.test.mjs
+          git config user.name 'Genesis asset integration'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add honor-of-empires tests
+          git commit -m "HoE: stage 13 R03 source-approved replacement clips; retain four pending slots"
+          git push origin HEAD:refs/heads/hoe/batch8-install-sounds-r03
+          echo "STAGED_COMMIT=$(git rev-parse HEAD)"
