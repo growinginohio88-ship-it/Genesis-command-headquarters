@@ -4,6 +4,7 @@ A short record, so that nobody has to guess later. Newest first.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-30 | Evolution follows culture, and it branches. China cannot become the Roman Empire; the Picts become Scotland, and then the Scottish Empire or Great Britain. The list stays large, historical and fictional, and the player's choices pick the branch. See `web/src/data/nation_lines.js`. |
 | 2026-12-27 | The game is free with one Premium purchase of $2.99. Free: the tutorial, 4500 BC and 1200, to the end. Ads only when the player asks for one, for a small gift of gold. See `MONETIZATION.md`. |
 | 2026-12-27 | The resource bar shows one number for each store, green while it grows and red while it shrinks. The amounts per turn are in the ledger, one tap away. |
 | 2026-12-27 | The package limit is 150 MB, not 100 MB. The extra room goes into better art, music and more. |
