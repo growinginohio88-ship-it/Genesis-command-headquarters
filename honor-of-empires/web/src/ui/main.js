@@ -424,16 +424,18 @@ function beginSettlement() {
       const reserved=pv.world.deferredStart?pv.eligible:(pv.world.playerTerritories||pv.eligible);
       settleMap.setCampaignPreview({owners:pv.world.owners,civs:pv.world.civs,playerTerritories:pv.world.playerTerritories||[],era:settings.startEra});
       settleMap.highlight=new Set(pv.eligible);settleMap.dimOthers=false;
-      const score=id=>terr(id).fertility*terr(id).pop*(terr(id).coastal?1.15:1);
-      const ranked=pv.eligible.slice().sort((a,b)=>score(b)-score(a));
+      const {rankHomelands}=await import('../sim/founding.js');
+      // a named realm is sent to its real home; a founding people may begin anywhere
+      const nation=eraNations(settings.startEra,settings.placement,settings.startYear).find(n=>n.id===settings.selectedNationId);
+      const {ranked,count:close,near}=rankHomelands(pv.eligible,nation,settings.placement);pv.near=near;
       // the recommended capital is the one that opens best, measured by the game's own economy
       try{
         const [{Session},{capitalIncome,startScore}]=await Promise.all([import('../sim/session.js'),import('../sim/founding.js')]);
         const first=ranked[0],base=Session.newGame({settings:pv.world.deferredStart?{...settings,homelandId:first}:settings,people,playerName:'Preview',homelandId:first,seed:pv.seed,world:pv.world.deferredStart?undefined:pv.world}).state,pid=base.playerCivilizationId;
         pv.incomeOf=id=>(pv.incomes??=new Map()).get(id)??(pv.incomes.set(id,capitalIncome(base,pid,id)),pv.incomes.get(id));
-        const tried=ranked.slice(0,14).sort((a,b)=>startScore(pv.incomeOf(b))-startScore(pv.incomeOf(a)));ranked.splice(0,tried.length,...tried);
+        const tried=ranked.slice(0,close).sort((a,b)=>startScore(pv.incomeOf(b))-startScore(pv.incomeOf(a)));ranked.splice(0,tried.length,...tried);
       }catch(error){console.warn('Capital preview unavailable',error);}
-      pv.best=ranked[0];pv.good=new Set(ranked.slice(0,Math.min(3,ranked.length)));settleMap.good=pv.good;
+      pv.best=ranked[0];pv.good=new Set(ranked.slice(0,Math.min(3,close)));settleMap.good=pv.good;
       const realmName=$('nation-name').value.trim()||setup.selectedNationName||defaultName(people);
       const count=pv.world.startingCount||pv.world.playerTerritories?.length||1;
       const head=document.createElement('header');head.id='opening-map-header';
@@ -464,7 +466,7 @@ function onSettleTap(tid,cands,pv,settings){
   document.querySelector('#settle-card')?.remove();
   const card=document.createElement('section');card.id='settle-card';card.className='opening-confirm';
   const count=pv.world.startingCount||pv.world.playerTerritories?.length||1;
-  const label=pv.best===tid?'RECOMMENDED CAPITAL':'SELECTED CAPITAL';
+  const label=pv.best===tid?(pv.near?'RECOMMENDED · NEAR YOUR REAL HOME':'RECOMMENDED CAPITAL'):'SELECTED CAPITAL';
   card.innerHTML='<div class="opening-confirm-info"><span class="opening-kicker">'+label+'</span><h3>'+esc(t.name)+'</h3><p>'+esc(t.terrain[0].toUpperCase()+t.terrain.slice(1))+(t.coastal?' · Coastal':'')+' · Fertility '+esc(t.fertility)+'</p><span class="opening-confirm-hint">'+(count>1?'Tap a highlighted territory to choose your capital.':'Drag or pinch to inspect the map.')+'</span></div><button class="act primary" id="opening-start">'+(count>1?'CONFIRM REALM':'SETTLE HERE')+'</button>';
   if(pv.incomeOf){
     const y=pv.incomeOf(tid),sign=n=>(n>=0?'+':'−')+Math.abs(n).toFixed(1),[word,why]=startWord(y),box=document.createElement('p');

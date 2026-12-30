@@ -31,7 +31,7 @@ export function openProblemReport({session,makeSave}={}) {
   const m=document.createElement('div'); m.className='modal beta-report-modal';
   const card=document.createElement('div'); card.className='card'; m.append(card);
   card.innerHTML='<h2>REPORT A PROBLEM</h2><p class="note">Describe what happened. Nothing is sent automatically. Save the report and optionally your campaign, then share them with the beta coordinator.</p><p class="note" data-build></p><label>What happened?<textarea rows="5" style="width:100%" data-description placeholder="What were you doing? What did you expect?"></textarea></label><label style="display:block"><input type="checkbox" data-logs checked> Include recent error messages and stack traces</label><div class="acts"><button class="act primary" data-report>EXPORT REPORT</button><button class="act" data-save>EXPORT CAMPAIGN</button><button class="act" data-close>CLOSE</button></div><p class="note" role="status" data-status></p>';
-  card.querySelector('[data-build]').textContent=BUILD_INFO.label;
+  card.querySelector('[data-build]').textContent=BUILD_INFO.label+(/^[0-9a-f]{12}/.test(BUILD_INFO.revision)?' · '+BUILD_INFO.revision.slice(0,12):'');
   const status=card.querySelector('[data-status]'); const save=card.querySelector('[data-save]'); save.hidden=!makeSave;
   const safeName=()=>new Date().toISOString().replace(/[^0-9]/g,'').slice(0,14);
   card.querySelector('[data-report]').onclick=async()=>{try{

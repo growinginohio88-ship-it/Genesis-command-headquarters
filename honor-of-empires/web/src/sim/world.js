@@ -85,7 +85,7 @@ const HISTORIC_WEIGHT = (t) => {
 };
 
 /** Approximate geographic homeland anchor for a roster nation. Used for AI capitals and player start choices. */
-function geoDistanceDegrees(lon1, lat1, lon2, lat2) {
+export function geoDistanceDegrees(lon1, lat1, lon2, lat2) {
   let dLon = Math.abs(lon1 - lon2) % 360;
   if (dLon > 180) dLon = 360 - dLon;
   dLon *= Math.cos(((lat1 + lat2) / 2) * Math.PI / 180);
