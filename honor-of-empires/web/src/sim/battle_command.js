@@ -1,8 +1,8 @@
 /**
  * Honor of Empires R10 — battle command between phases (TACTICAL-WO-001).
  *
- * There is one battle engine for every era and domain (systems.js fieldBattle, one round per campaign
- * turn). This module covers what happens between its rounds:
+ * There is one battle engine for every era and domain (systems.js fieldBattle). A battle fights one round when
+ * a turn passes, or as many as its commander orders on the spot (fightBattleRound). This module covers what happens between its rounds:
  * - who gives the orders: the player, or each army's general;
  * - what a general orders for the coming phase;
  * - how the phase weighs each army;
