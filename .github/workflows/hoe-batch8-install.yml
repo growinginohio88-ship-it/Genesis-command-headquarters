@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [sounds, battle, map]
+        part: [battle]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -46,6 +46,9 @@ jobs:
           git commit -m "HoE Batch 8: install ${PART} candidates for integration review"
           git push origin "HEAD:refs/heads/$branch"
           echo "STAGED_BRANCH=$branch STAGED_COMMIT=$(git rev-parse HEAD)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Run targeted tests without changing acceptance thresholds
         env:
           PART: ${{ matrix.part }}
