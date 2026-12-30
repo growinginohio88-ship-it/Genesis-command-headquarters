@@ -66,6 +66,19 @@ function castFor(folk,era,group,presentation){
  }
  suited.set(key,out);return out;
 }
+/** Faces for a nation whose own pool is used up: the same look, sex and dress from the ages next door, nearest first.
+ *  They are taken only when every fitting face of the age is already on somebody alive, before any face is shown twice. */
+const spares=new Map();
+function spareFor(folk,era,group,presentation,pool){
+ const key=[folk,era,group,presentation].join('|');if(spares.has(key))return spares.get(key);
+ const i=PORTRAIT_ERAS.indexOf(era),seen=new Set(pool.map(r=>r.id)),out=[];
+ for(const step of [1,2]){
+  const rows=[PORTRAIT_ERAS[i+step],PORTRAIT_ERAS[i-step]].filter(e=>e&&(PORTRAIT_ERAS.indexOf(e)>4)===(i>4))
+   .flatMap(e=>castFor(folk,e,group,presentation)||(looksOf(folk)?[]:pools.get(e+'|'+group+'|'+presentation)||[])).filter(r=>!seen.has(r.id)&&seen.add(r.id)&&Math.abs(PORTRAIT_ERAS.indexOf(r.era)-i)<=2);
+  if(rows.length)out.push(rows);
+ }
+ spares.set(key,out);return out;
+}
 function identity(gp,civ) {
  const culture=gp?.cultureId||civ?.cultureId||'';
  const name=gp?.portraitName??gp?.name??'';
@@ -78,17 +91,19 @@ function identity(gp,civ) {
  const presentation=legend?.presentation||gp?.portraitPresentation||presentationForName(culture,name)||(hash(gp?.id||gp?.serial||name)%5===0?'female':'male');
  const group=legend?.artGroup||portraitGroup(gp,civ);
  const safe=PORTRAIT_ERAS.includes(era)?era:'ancient';
- return {group,era:safe,presentation,exact,pool:exact?[exact]:(castFor(folkOf(gp,civ),safe,group,presentation)||pools.get(safe+'|'+group+'|'+presentation)||[])};
+ const folk=exact?null:folkOf(gp,civ),pool=exact?[exact]:(castFor(folk,safe,group,presentation)||pools.get(safe+'|'+group+'|'+presentation)||[]);
+ return {group,era:safe,presentation,exact,pool,spare:exact?[]:spareFor(folk,safe,group,presentation,pool)};
 }
 export function choosePortrait(gp,civ,living=[],visible=[]) {
-  const {pool}=identity(gp,civ);
+  const {pool,spare}=identity(gp,civ);
   if(!pool.length)return null;
-  if(pool.some(r=>r.id===gp?.portraitId))return gp.portraitId;
+  if([pool,...spare].some(rows=>rows.some(r=>r.id===gp?.portraitId)))return gp.portraitId;
   const own=new Map(),other=new Map();
   for(const g of living)if(g.alive!==false&&g.id!==gp.id&&g.portraitId)own.set(g.portraitId,(own.get(g.portraitId)||0)+1);
   for(const g of visible)if(g.alive!==false&&g.id!==gp.id&&g.civId!==gp.civId&&g.portraitId)other.set(g.portraitId,(other.get(g.portraitId)||0)+1);
   const seed=String(gp.portraitSeed??gp.id??gp.serial??gp.name)+'|'+String(gp.civId||'');
-  return pool.slice().sort((a,b)=>(own.get(a.id)||0)-(own.get(b.id)||0)||(other.get(a.id)||0)-(other.get(b.id)||0)||hash(seed+a.id)-hash(seed+b.id)||a.id.localeCompare(b.id))[0].id;
+  const open=[pool,...spare].find(rows=>rows.some(r=>!own.has(r.id)))||pool.concat(...spare);
+  return open.slice().sort((a,b)=>(own.get(a.id)||0)-(own.get(b.id)||0)||(other.get(a.id)||0)-(other.get(b.id)||0)||hash(seed+a.id)-hash(seed+b.id)||a.id.localeCompare(b.id))[0].id;
 }
 export function assignPortrait(gp,civ,living=[],visible=[]){
   if(!gp)return null;
@@ -117,8 +132,8 @@ export function migratePortraits(state,civId=null){
     const allocated=[];
     for(const g of people){
       if(!state.facesSettled&&g.portraitId&&allocated.some(p=>p.portraitId===g.portraitId)){
-        const pool=identity(g,civ).pool;
-        if(pool.some(row=>!allocated.some(p=>p.portraitId===row.id)))delete g.portraitId;
+        const {pool,spare}=identity(g,civ);
+        if(pool.concat(...spare).some(row=>!allocated.some(p=>p.portraitId===row.id)))delete g.portraitId;
       }
       assignPortrait(g,civ,allocated);allocated.push(g);
     }
@@ -126,7 +141,7 @@ export function migratePortraits(state,civId=null){
   if(civId===null)state.facesSettled=true;
 }
 export function portraitDescriptor(gp,civ){
-  const {group,pool}=identity(gp,civ);
+  const {group,pool:first,spare}=identity(gp,civ),pool=first.concat(...spare);
   const id=pool.some(r=>r.id===gp?.portraitId)?gp.portraitId:choosePortrait(gp||{},civ);
   const row=byId.get(id);
   return {src:row?'./src/assets/great_people/'+row.file:'./src/assets/great_people/vacant.svg',group,faceIdx:row?pool.indexOf(row)+1:0,variant:0,uniqueIndex:row?hash(row.id):0,style:'',named:!!row?.named,artGap:!row};

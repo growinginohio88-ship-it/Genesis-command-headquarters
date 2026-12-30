@@ -149,6 +149,6 @@ if (process.env.HOE_COMPACT_MEDIA === '1') {
 }
 let revision = 'local-unverified';
 try { revision = execFileSync('git',['rev-parse','HEAD'],{cwd:nativeRoot,encoding:'utf8'}).trim(); } catch {}
-const build = { version: process.env.VERSION_NAME || '1.1', code: process.env.VERSION_CODE || '3', revision, label: `v${process.env.VERSION_NAME || '1.1'} (${process.env.VERSION_CODE || '3'}) · ${revision.slice(0,12)}` };
+const build = { version: process.env.VERSION_NAME || '1.1', code: process.env.VERSION_CODE || '3', revision, label: `Version ${String(process.env.VERSION_NAME || '1.1').replace(/-/g, ' ').replace(/\b[a-z]/g, c => c.toUpperCase())} · build ${process.env.VERSION_CODE || '3'}` };
 await writeFile(path.join(destination,'src/ui/build_info.js'), 'export const BUILD_INFO = '+JSON.stringify(build)+';\n');
 console.log(`Prepared offline web assets: ${source} -> ${destination}`);

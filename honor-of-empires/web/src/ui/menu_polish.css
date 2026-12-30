@@ -143,7 +143,7 @@ body.no-motion #game.opening-enter .modal:has(.opening-intro){animation:none;}
 #stage .premium-ribbon{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:40px;margin-top:10px;padding:6px 14px;border:0;border-block:1px solid #e7c779;background:linear-gradient(90deg,transparent,#5d1420e0 18%,#7a1c2a 50%,#5d1420e0 82%,transparent);color:#fbe9bd;font:600 .92rem/1.2 var(--serif);cursor:pointer}
 #stage .premium-ribbon[hidden]{display:none}
 #stage .premium-ribbon b{font:700 .86rem/1 "Cinzel","HOE Caps",serif;letter-spacing:.14em;color:#ffdf8f}
-#panel-new .cs-eras button.locked::after{content:"PREMIUM";position:absolute;z-index:3;top:0;right:0;padding:3px 6px 3px 8px;background:#7a1c2a;color:#ffe3a0;font:700 9.5px/1 "Cinzel","HOE Caps",serif;letter-spacing:.06em;clip-path:polygon(0 0,100% 0,100% 100%,7px 100%)}
+#panel-new .cs-eras button.locked::after{content:"PREMIUM";position:absolute;z-index:3;top:0;right:0;padding:3px 6px 3px 8px;background:#7a1c2a;color:#ffe3a0;font:700 10px/1 "Cinzel","HOE Caps",serif;letter-spacing:.06em;clip-path:polygon(0 0,100% 0,100% 100%,7px 100%)}
 html body #panel-new #setup-next.locked{color:#2a1503!important;text-shadow:none!important;white-space:nowrap}
 #panel-premium{padding:0;overflow:auto;max-width:760px}
 #panel-premium .pr-art{display:grid;grid-template-columns:repeat(5,1fr);height:clamp(110px,24vh,190px);overflow:hidden;border-bottom:2px solid #c9a45a}

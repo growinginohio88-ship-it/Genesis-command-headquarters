@@ -27,9 +27,9 @@ html body #game .cp-arms button{min-width:0;overflow:hidden}
  html body #game.imperial-prototype .hud-top .time{gap:2px}
  html body #game.imperial-prototype .hud-top .time .tbtn{width:31px;min-width:31px;height:34px;min-height:34px}
  html body #game.imperial-prototype .hud-top :is(.hud-flag-btn,.hud-standing){height:32px}
- html body #game.imperial-prototype .hud-top .date>span{font-size:9px!important;letter-spacing:-.1px!important;max-width:36vw!important;overflow:hidden;text-overflow:ellipsis}
+ html body #game.imperial-prototype .hud-top .date>span{font-size:10px!important;letter-spacing:-.1px!important;max-width:36vw!important;overflow:hidden;text-overflow:ellipsis}
  html body #game.imperial-prototype .hud-top #res .phase7-res-open{min-width:18px}
- html body #game.imperial-prototype .hud-nav .nav .nl{font-size:9.2px!important;letter-spacing:-.35px!important}
+ html body #game.imperial-prototype .hud-nav .nav .nl{font-size:10px!important;letter-spacing:-.35px!important}
  html body #game.imperial-prototype .sheet.page #sheet-tabs button span{font-size:10px!important}
  html body #game .fit-strip>.nt-bar.nt-bar{flex-wrap:wrap!important}html body #game .fit-strip>.nt-bar.nt-bar input{flex:1 1 100%!important;min-height:38px}
  /* who you are: name on one line, age and people below, the government underneath */
@@ -41,7 +41,7 @@ html body #game .cp-arms button{min-width:0;overflow:hidden}
 }
 @media (orientation:portrait) and (max-width:372px){
  html body #game.imperial-prototype .hud-top .time .tbtn{width:28px;min-width:28px}
- html body #game.imperial-prototype .hud-nav .nav .nl{font-size:9px!important;letter-spacing:-.4px!important}
+ html body #game.imperial-prototype .hud-nav .nav .nl{font-size:10px!important;letter-spacing:-.4px!important}
 }
 
 /* ---- phone held sideways ---- */
@@ -51,7 +51,7 @@ html body #game .cp-arms button{min-width:0;overflow:hidden}
  html body #game.imperial-prototype:has(.sheet.open.page) .hud-top .date{display:block!important;order:0;flex:none;padding:0}
  html body #game.imperial-prototype:has(.sheet.open.page) .hud-top .date>span{display:none}
  html body #game.imperial-prototype:has(.sheet.open.page) .hud-top .date>b{font-size:13px}
- html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .phase7-res-chip small{display:inline!important;font-size:9.5px!important;margin-left:1px}
+ html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .phase7-res-chip small{display:inline!important;font-size:10px!important;margin-left:1px}
  html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .phase7-res-chip{gap:3px;padding:0 3px!important}
  html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .phase7-res-chip :is(b,small){letter-spacing:0!important}
  html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .phase7-res-chip b{font-size:11.5px!important}
@@ -288,7 +288,7 @@ html body #game.imperial-prototype .hud-top #res .phase7-res-menu b{margin-left:
 html body #game.imperial-prototype .hud-top #res .phase7-res-chip{display:grid!important;grid-template-columns:auto auto;grid-template-rows:auto auto;place-content:center;align-items:center;column-gap:6px;row-gap:1px;height:32px;min-height:32px!important;position:relative}
 html body #game.imperial-prototype .hud-top #res .phase7-res-chip .phase101-res-mark{grid-area:1/1/3/2;position:static;transform:none;display:grid;place-items:center}
 html body #game.imperial-prototype .hud-top #res .phase7-res-chip b{grid-area:1/2;padding:0;text-align:left}
-html body #game.imperial-prototype .hud-top #res .res-word{grid-area:2/2;font:600 9.5px/1 system-ui,sans-serif;letter-spacing:.02em;color:#e9d9b4;text-align:left;white-space:nowrap;text-shadow:0 1px 2px #000}
+html body #game.imperial-prototype .hud-top #res .res-word{grid-area:2/2;font:600 10px/1 system-ui,sans-serif;letter-spacing:.02em;color:#e9d9b4;text-align:left;white-space:nowrap;text-shadow:0 1px 2px #000}
 html body #game.imperial-prototype .hud-top #res :is(.phase7-res-open,.phase7-res-group){height:32px}
 html body #game.imperial-prototype .hud-top #res .res-wide{display:none}
 @media (orientation:landscape){
@@ -299,7 +299,7 @@ html body #game.imperial-prototype .hud-top #res .res-wide{display:none}
 @media (orientation:portrait) and (max-width:700px){
  html body #game.imperial-prototype .hud-top #res .phase7-res-chip{column-gap:3px}
  html body #game.imperial-prototype .hud-top #res .phase7-res-chip b{font-size:13.5px!important}
- html body #game.imperial-prototype .hud-top #res .res-word{font-size:9px}
+ html body #game.imperial-prototype .hud-top #res .res-word{font-size:10px}
 }
 @media (orientation:landscape) and (max-height:560px){html body #game.imperial-prototype .hud-top #res .phase7-res-menu{display:grid;grid-template-columns:1fr 1fr;max-height:none;right:0;left:auto}}
 
@@ -336,8 +336,8 @@ html body #game .phase7-square.act:has(>.hammer:only-child){min-width:0;width:38
 @media (orientation:landscape) and (max-height:480px){#game .gift{margin:5px 0 0;padding:5px 10px}#game .ec-tile .ec-res :is(img,i){width:22px;height:22px;line-height:22px}}
 /* the column with the list button needs room for the longest name */
 @media (orientation:landscape){html body #game.imperial-prototype .hud-top #res{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.4fr) minmax(0,1.15fr) minmax(0,1fr)}}
-@media (orientation:portrait) and (max-width:700px){html body #game.imperial-prototype .hud-top #res{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,.95fr)}html body #game.imperial-prototype .hud-top #res .phase7-res-group .phase7-res-chip{padding:0!important}html body #game.imperial-prototype .hud-top #res .phase7-res-group .res-word{font-size:8.5px;letter-spacing:0}}
-@media (orientation:portrait) and (max-width:385px){html body #game.imperial-prototype .hud-top #res{grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,1.2fr) minmax(0,1.12fr) minmax(0,1fr)}html body #game.imperial-prototype .hud-top #res .phase7-res-chip{padding:0!important;column-gap:2px}html body #game.imperial-prototype .hud-top #res .phase7-res-chip b{font-size:12.5px!important}html body #game.imperial-prototype .hud-top #res .res-word,html body #game.imperial-prototype .hud-top #res .phase7-res-group .res-word{font-size:8px;letter-spacing:-.01em}html body #game.imperial-prototype .hud-top #res .phase101-res-mark :is(img,svg){width:14px!important;height:14px!important}}
+@media (orientation:portrait) and (max-width:700px){html body #game.imperial-prototype .hud-top #res{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,.95fr)}html body #game.imperial-prototype .hud-top #res .phase7-res-group .phase7-res-chip{padding:0!important}html body #game.imperial-prototype .hud-top #res .phase7-res-group .res-word{font-size:10px;letter-spacing:0}}
+@media (orientation:portrait) and (max-width:385px){html body #game.imperial-prototype .hud-top #res{grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,1.2fr) minmax(0,1.12fr) minmax(0,1fr)}html body #game.imperial-prototype .hud-top #res .phase7-res-chip{padding:0!important;column-gap:2px}html body #game.imperial-prototype .hud-top #res .phase7-res-chip b{font-size:12.5px!important}html body #game.imperial-prototype .hud-top #res .res-word,html body #game.imperial-prototype .hud-top #res .phase7-res-group .res-word{font-size:10px;letter-spacing:-.01em}html body #game.imperial-prototype .hud-top #res .phase101-res-mark :is(img,svg){width:14px!important;height:14px!important}}
 /* ---- small phones held upright (and the free game's banner): the government page keeps every button readable ---- */
 @media (orientation:portrait) and (max-height:830px){
  html body #game .gh{gap:5px;grid-template-rows:auto minmax(0,1fr) auto!important}
@@ -352,7 +352,7 @@ html body #game .phase7-square.act:has(>.hammer:only-child){min-width:0;width:38
 }
 /* the capital's sign never pushes the city's name off its row */
 @media (orientation:portrait) and (max-width:400px){html body #game.imperial-prototype .sheet.page #sheet-b .phase7-city-row b .pill{font-size:0!important;letter-spacing:0;margin-left:2px;padding:0 5px;line-height:18px}#game .phase7-city-row b .pill::after{content:"★";font-size:12px}}
-@media (orientation:portrait) and (max-width:372px){html body #game.imperial-prototype .hud-nav .nav{padding-inline:0!important}html body #game.imperial-prototype .hud-nav .nav .nl{font-size:8.6px!important;letter-spacing:-.5px!important}}
+@media (orientation:portrait) and (max-width:372px){html body #game.imperial-prototype .hud-nav .nav{padding-inline:0!important}html body #game.imperial-prototype .hud-nav .nav .nl{font-size:9.4px!important;letter-spacing:-.55px!important}}
 @media (orientation:portrait) and (max-height:740px){html body #game.imperial-prototype .sy .sy-link small{white-space:nowrap!important}html body #game .gh-moods{display:none}}
 @media (orientation:landscape) and (max-height:430px){
  html.ad-on body #game .gh-moods{display:none}html.ad-on body #game .gh-heirs span{display:none}html.ad-on body #game .gh-heirs img{width:26px;height:28px}
@@ -375,3 +375,7 @@ html body #game .ctabs button>:is(.hammer,svg.em){display:inline-block;width:20p
 /* a city's magnifying glass: only the glass, beside the pencil and as large as it */
 html body #game.imperial-prototype .sheet .see-city{min-width:26px;min-height:26px;padding:0!important;margin-left:0;display:inline-grid!important;place-items:center;background:none!important;border:0!important;box-shadow:none!important}
 html body #game .see-city>.lens{width:16px!important;height:16px!important;margin:0;vertical-align:middle}
+/* no word on a button is smaller than 10 pixels, so the longest names get the room instead */
+@media (orientation:portrait) and (max-width:385px){html body #game.imperial-prototype .hud-top #res{grid-template-columns:minmax(0,.98fr) minmax(0,1.2fr) minmax(0,1.12fr) minmax(0,1.3fr) minmax(0,1.16fr)}html body #game.imperial-prototype .hud-top #res .res-word{letter-spacing:-.035em}}
+@media (orientation:landscape) and (max-height:480px){html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res{grid-template-columns:repeat(4,minmax(0,.94fr)) minmax(0,1.34fr) minmax(0,1.22fr) minmax(0,1.12fr)}html body #game.imperial-prototype:has(.sheet.open.page) .hud-top #res .res-word{letter-spacing:-.02em}html body #game .cp:is([data-arms="7"],[data-arms="8"],[data-arms="9"],[data-arms="10"],[data-arms="11"]) .cp-arms{width:172px!important}html body #game .cp:is([data-arms="7"],[data-arms="8"],[data-arms="9"],[data-arms="10"],[data-arms="11"]) .cp-arms button{font-size:10.5px!important;gap:3px!important;letter-spacing:0}html body #game .cp:is([data-arms="7"],[data-arms="8"],[data-arms="9"],[data-arms="10"],[data-arms="11"]) .cp-arms button :is(.em,img.wt-ico){width:20px;height:20px}}
+@media (orientation:portrait) and (max-width:480px){html body #game.imperial-prototype .sheet.page #sheet-tabs button[data-tab]{flex:1 1 auto!important}}

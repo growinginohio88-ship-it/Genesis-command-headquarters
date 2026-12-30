@@ -186,7 +186,7 @@ html body #game.imperial-prototype .hud-nav .nav[aria-pressed="true"]{text-shado
 /* 10. Portrait: sheets reach the bottom rail */
 @media (orientation:portrait){
  html body #game.imperial-prototype .sheet.open:not([data-snap]){height:calc(100% - var(--hud-b,54px) - var(--v5-nav-height) - 12px)}
- html body #game.imperial-prototype .hud-top .res small,html body #game.imperial-prototype .hud-top .chip small{font-size:9.5px}
+ html body #game.imperial-prototype .hud-top .res small,html body #game.imperial-prototype .hud-top .chip small{font-size:10px}
  html body #game.imperial-prototype .hud-nav .nav{font-size:10px}
 }
 /* 6–8. Landscape phones: more room for content */
@@ -279,7 +279,7 @@ html body #game.imperial-prototype .modal .card:not(.hoe-event-modal) :is(.act,h
  html body #game.imperial-prototype .sheet .sheet-h{padding-left:78px;min-height:46px}
  html body #game.imperial-prototype .sheet .sheet-h h3{font-size:clamp(18px,5.6vw,26px)!important;letter-spacing:calc(var(--v6-head-track) * .6)}
  html body #game.imperial-prototype .sheet.open:not([data-snap]){height:calc(100% - var(--hud-b,54px) - var(--v5-nav-height) - 12px)!important}
- html body #game.imperial-prototype .hud-nav .nav{font-size:9px!important;letter-spacing:0}
+ html body #game.imperial-prototype .hud-nav .nav{font-size:10px!important;letter-spacing:0}
 }
 html body #game.imperial-prototype .modal .card:not(.hoe-event-modal) :is(.eng-phase-step,.eng-phase-brief) :is(b,small,span){color:inherit}
 html body #game.imperial-prototype .modal .card:not(.hoe-event-modal) .eng-phase-step:not(.current){color:#e8e0cc}
