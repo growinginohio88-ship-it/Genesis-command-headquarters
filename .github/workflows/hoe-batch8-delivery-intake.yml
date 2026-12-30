@@ -92,3 +92,95 @@ jobs:
           path: ${{ runner.temp }}/hoe-intake/report
           if-no-files-found: error
           retention-days: 7
+      - name: Convert assets within game budgets
+        run: |
+          /usr/bin/python3 - <<'PY'
+          import collections,csv,hashlib,json,os,pathlib,subprocess
+          from PIL import Image,ImageDraw
+          P=pathlib.Path
+          root=P(os.environ['RUNNER_TEMP'])/'hoe-intake'
+          stage=root/'game-ready'; review=root/'review'; review.mkdir(exist_ok=True)
+          media=root/'media'; game=P('honor-of-empires/web/src/assets')
+          with (root/'report/batch8-delivery.csv').open() as f: rows=list(csv.DictReader(f))
+          assert len(rows)==525 and all(r['status']=='pending review' for r in rows)
+          def budget(images,limit):
+              for q in (88,82,76,70,64,58,50,42):
+                  for p,im in images:
+                      p.parent.mkdir(parents=True,exist_ok=True)
+                      im.save(p,'WEBP',quality=q,method=5,alpha_quality=100)
+                  size=sum(p.stat().st_size for p,_ in images)
+                  if size<=limit:return q,size
+              raise ValueError('Image budget exceeded')
+          sound=stage/'combat/bc06/sfx'; sound.mkdir(parents=True)
+          masters=sorted((media/'01_sounds.zip').glob('*.wav'))
+          for bitrate in ('96k','80k'):
+              for p in masters:
+                  subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-i',str(p),'-af','loudnorm=I=-21:LRA=7:TP=-3','-ar','48000','-ac','1','-c:a','libvorbis','-b:a',bitrate,str(sound/('sfx_'+p.stem+'.ogg'))],check=True)
+              sb=sum(p.stat().st_size for p in sound.glob('*.ogg'))
+              if sb<=4500000:break
+          assert sb<=4500000 and len(list(sound.glob('*.ogg')))==101
+          units=collections.defaultdict(dict)
+          for p in (media/'02_battle_units.zip').glob('*.png'):
+              stem,pose=p.stem.rsplit('_',1);units[stem][int(pose)]=p
+          assert len(units)==94
+          strips=[]
+          for stem,poses in sorted(units.items()):
+              assert set(poses)=={1,2,3,4}
+              frames=[Image.open(poses[i]).convert('RGBA') for i in range(1,5)]
+              boxes=[im.getchannel('A').getbbox() for im in frames]; assert all(boxes)
+              box=(min(b[0] for b in boxes),min(b[1] for b in boxes),max(b[2] for b in boxes),max(b[3] for b in boxes))
+              w,h=box[2]-box[0],box[3]-box[1]; scale=min(244/w,232/h)
+              wh=(max(1,round(w*scale)),max(1,round(h*scale)))
+              domain=stem.split('_',1)[0]
+              original=game/'combat/bc06/miniatures'/domain/(stem+'.webp')
+              assert original.is_file(),original
+              sheet=Image.new('RGBA',(1024,256))
+              for i,im in enumerate(frames):
+                  tile=im.crop(box).resize(wh,Image.Resampling.LANCZOS)
+                  y=243-wh[1] if domain=='land' else (256-wh[1])//2
+                  sheet.alpha_composite(tile,(256*i+(256-wh[0])//2,y))
+              strips.append((stage/'combat/bc06/miniatures'/domain/(stem+'.webp'),sheet))
+          uq,ub=budget(strips,6000000)
+          old=Image.open(game/'map_armies/hoe-army-culture-atlas.webp').convert('RGBA')
+          assert old.size in [(896,672),(2048,1536)]; cell=old.width//8
+          atlas=Image.new('RGBA',(2048,1536))
+          for row,people in enumerate('woodland mountain plains coastal desert arctic'.split()):
+              for col,era in enumerate('ancient bronze iron medieval renaissance industrial modern future'.split()):
+                  im=Image.open(media/'03_map_armies'/f'map_army_{era}_{people}.png').convert('RGBA')
+                  box=im.getchannel('A').getbbox()
+                  ob=old.crop((col*cell,row*cell,(col+1)*cell,(row+1)*cell)).getchannel('A').getbbox()
+                  assert box and ob
+                  x0,y0,x1,y1=[round(v*256/cell) for v in ob]
+                  crop=im.crop(box); scale=min((x1-x0)/crop.width,(y1-y0)/crop.height)
+                  tile=crop.resize((max(1,round(crop.width*scale)),max(1,round(crop.height*scale))),Image.Resampling.LANCZOS)
+                  atlas.alpha_composite(tile,(col*256+(x0+x1-tile.width)//2,row*256+y1-tile.height))
+          mq,mb=budget([(stage/'map_armies/hoe-army-culture-atlas.webp',atlas)],2000000)
+          for domain in ('land','naval','air','orbital'):
+              subset=[(p,im) for p,im in strips if p.parent.name==domain]
+              contact=Image.new('RGB',(640,100*len(subset)),(37,42,48)); d=ImageDraw.Draw(contact)
+              for i,(p,im) in enumerate(subset):
+                  d.text((6,100*i+3),p.stem,fill='white')
+                  thumb=im.resize((320,80),Image.Resampling.LANCZOS)
+                  contact.paste(thumb,(220,100*i+14),thumb)
+              contact.save(review/(domain+'-all-poses.png'))
+          atlas.save(review/'map-army-atlas.png')
+          manifest=[{'path':str(p.relative_to(stage)),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(stage.rglob('*')) if p.is_file()]
+          (review/'candidate-manifest.json').write_text(json.dumps(manifest,indent=2))
+          summary=dict(sounds=101,sound_bytes=sb,unit_strips=94,unit_bytes=ub,unit_quality=uq,map_armies=48,map_bytes=mb,map_quality=mq,total_bytes=sb+ub+mb)
+          print('GAME_READY_CANDIDATE',json.dumps(summary))
+          (review/'candidate-summary.json').write_text(json.dumps(summary,indent=2))
+          for p in sorted((root/'report/license-documents').rglob('*')):
+              if p.is_file():
+                  print('DELIVERY_DOCUMENT',p.relative_to(root/'report'),p.stat().st_size)
+                  if p.name.lower() in ('credits.md','naming_finding.md','readme.md','license.md','licence.md'):
+                      print(p.read_text(errors='replace')[:5000])
+          PY
+      - name: Upload candidate binaries and visual review evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: hoe-batch8-game-ready-candidates
+          path: |
+            ${{ runner.temp }}/hoe-intake/game-ready
+            ${{ runner.temp }}/hoe-intake/review
+          if-no-files-found: error
+          retention-days: 14
