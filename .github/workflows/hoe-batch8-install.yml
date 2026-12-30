@@ -1,0 +1,59 @@
+name: Honor of Empires Batch 8 install branches
+on:
+  push:
+    branches: [hoe/batch8-delivery-inventory]
+    paths: [.github/workflows/hoe-batch8-install.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  stage:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [sounds, battle, map]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: intake
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f72e701e60f6b123feaf06b3ec4547a2c1ba5bcc
+          path: game
+      - uses: actions/download-artifact@v4
+        with:
+          name: hoe-batch8-game-ready-candidates
+          run-id: 52846011718
+          github-token: ${{ github.token }}
+          path: candidates
+      - name: Stage integration and record binary commit
+        env:
+          PART: ${{ matrix.part }}
+        working-directory: game
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = f72e701e60f6b123feaf06b3ec4547a2c1ba5bcc
+          branch="hoe/batch8-install-${PART}-r02"
+          git switch -c "$branch"
+          python3 ../intake/honor-of-empires/tools/stage_batch8_install.py ../candidates "$PART"
+          git config user.name 'Genesis asset integration'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add honor-of-empires tests
+          git diff --cached --stat
+          git commit -m "HoE Batch 8: install ${PART} candidates for integration review"
+          git push origin "HEAD:refs/heads/$branch"
+          echo "STAGED_BRANCH=$branch STAGED_COMMIT=$(git rev-parse HEAD)"
+      - name: Run targeted tests without changing acceptance thresholds
+        env:
+          PART: ${{ matrix.part }}
+        working-directory: game
+        run: |
+          case "$PART" in
+            sounds) node --experimental-default-type=module --test tests/batch8_sounds.test.mjs tests/batch8_sound_variants.test.mjs tests/batch8_installed_media.test.mjs tests/bombardment.test.mjs ;;
+            battle) node --experimental-default-type=module --test tests/alpha11_art_audit.test.mjs tests/batch8_pose_selection.test.mjs ;;
+            map) node --experimental-default-type=module --test tests/art_wo_012_014_map_render.test.mjs ;;
+            *) exit 1 ;;
+          esac
