@@ -112,13 +112,46 @@ jobs:
                   if size<=limit:return q,size
               raise ValueError('Image budget exceeded')
           sound=stage/'combat/bc06/sfx'; sound.mkdir(parents=True)
-          masters=sorted((media/'01_sounds.zip').glob('*.wav'))
+          # Reject clearly unsuitable sources based on the delivered per-file metadata.
+          # This is not a claim to have heard the remaining recordings.
+          rejected={
+              'arrow_volley_1.wav':'Red Arrows aircraft flyover, not arrows',
+              'arrow_volley_3.wav':'Red Arrows jet flyover, not arrows',
+              'nuclear_blast_1.wav':'jumping on a wooden plate, not a nuclear blast',
+              'energy_salvo_3.wav':'house falling, not an energy weapon',
+              'field_cannon_3.wav':'charge-up and fire effect, not a historical cannon',
+              'naval_salvo_3.wav':'sci-fi pulse cannon, not a naval gun',
+              'trench_bombardment_2.wav':'source explicitly contains spoken fire commands',
+              'war_cry_2.wav':'source explicitly contains spoken words',
+              'war_cry_1.wav':'pain vocalization, not a charging war cry',
+              'ui_defeat_1.wav':'pipes and drums music rather than a short defeat cue; requires review',
+          }
+          source=next((root/'report/license-documents').rglob('SOURCES.csv'))
+          with source.open(encoding='utf-8-sig') as f: sources={r['output_file']:r for r in csv.DictReader(f)}
+          assert len(sources)==101
+          assert all('CC0 1.0' in r['licence'] and r['public_repo_storage'].startswith('allowed') for r in sources.values())
+          for row in rows:
+              name=row['file_name']
+              if name in sources:
+                  info=sources[name]
+                  row['source']=info['source_url']
+                  row['licence']=info['licence']
+                  if name in rejected: row['status']='rejected';row['reason']=rejected[name]
+                  else: row['reason']='CC0 documented; listening and loop checks pending'
+              else:
+                  row['source']='Muse media image generation (Muse Power)'
+                  row['licence']='Original AI artwork; commercial use as documented by delivery credits'
+                  row['reason']='Visual orientation and pose review pending'
+          with (review/'batch8-delivery-reviewed.csv').open('w',newline='') as f:
+              writer=csv.DictWriter(f,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
+          (review/'rejected-sounds.json').write_text(json.dumps(rejected,indent=2))
+          masters=[p for p in sorted((media/'01_sounds.zip').glob('*.wav')) if p.name not in rejected]
           for bitrate in ('96k','80k'):
               for p in masters:
                   subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-i',str(p),'-af','loudnorm=I=-21:LRA=7:TP=-3','-ar','48000','-ac','1','-c:a','libvorbis','-b:a',bitrate,str(sound/('sfx_'+p.stem+'.ogg'))],check=True)
               sb=sum(p.stat().st_size for p in sound.glob('*.ogg'))
               if sb<=4500000:break
-          assert sb<=4500000 and len(list(sound.glob('*.ogg')))==101
+          assert sb<=4500000 and len(list(sound.glob('*.ogg')))==len(masters)
           units=collections.defaultdict(dict)
           for p in (media/'02_battle_units.zip').glob('*.png'):
               stem,pose=p.stem.rsplit('_',1);units[stem][int(pose)]=p
@@ -146,7 +179,7 @@ jobs:
           atlas=Image.new('RGBA',(2048,1536))
           for row,people in enumerate('woodland mountain plains coastal desert arctic'.split()):
               for col,era in enumerate('ancient bronze iron medieval renaissance industrial modern future'.split()):
-                  im=Image.open(media/'03_map_armies'/f'map_army_{era}_{people}.png').convert('RGBA')
+                  im=Image.open(media/'03_map_armies.zip'/f'map_army_{era}_{people}.png').convert('RGBA')
                   box=im.getchannel('A').getbbox()
                   ob=old.crop((col*cell,row*cell,(col+1)*cell,(row+1)*cell)).getchannel('A').getbbox()
                   assert box and ob
@@ -166,7 +199,7 @@ jobs:
           atlas.save(review/'map-army-atlas.png')
           manifest=[{'path':str(p.relative_to(stage)),'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(stage.rglob('*')) if p.is_file()]
           (review/'candidate-manifest.json').write_text(json.dumps(manifest,indent=2))
-          summary=dict(sounds=101,sound_bytes=sb,unit_strips=94,unit_bytes=ub,unit_quality=uq,map_armies=48,map_bytes=mb,map_quality=mq,total_bytes=sb+ub+mb)
+          summary=dict(sounds=len(masters),rejected_sounds=len(rejected),sound_bytes=sb,unit_strips=94,unit_bytes=ub,unit_quality=uq,map_armies=48,map_bytes=mb,map_quality=mq,total_bytes=sb+ub+mb)
           print('GAME_READY_CANDIDATE',json.dumps(summary))
           (review/'candidate-summary.json').write_text(json.dumps(summary,indent=2))
           for p in sorted((root/'report/license-documents').rglob('*')):
