@@ -12,7 +12,7 @@ import { addOpinion, opinionOf } from './opinion.js';
 import { ERA_BY_ID } from '../data/rules.js';
 import { DISASTER_SHIELD } from '../data/expansion_11.js';
 import { terr } from './world.js';
-import { civMods, capacity, knows, folkScale, populationScaleForCiv, isFleet } from './effects.js';
+import { civMods, capacity, knows, folkScale, isFleet } from './effects.js';
 import { isZone } from './sea.js';
 
 const eraIdx = (s, civId) => ERA_BY_ID[s.civilizations?.[civId]?.eraId]?.index ?? 0;
@@ -189,7 +189,8 @@ function aidOnDisaster(s, civId, say) {
 /** Battle deaths thin the nation's population (spread over its lands by population). */
 export function casualtiesToPopulation(s, civId, kia) {
   const civ = s.civilizations?.[civId]; if (!civ || !kia) return;
-  const lands = owned(s, civId); const total = lands.reduce((a, t) => a + t.pop, 0); if (!total) return;
-  const lossIdx = kia / 1000 / populationScaleForCiv(s, civId);
-  for (const t of lands) t.pop = Math.max(Math.min(0.3, t.pop), t.pop - lossIdx * t.pop / total);
+  // the dead are counted against the people who really live there, so a thousand killed is a thousand fewer
+  const lands = owned(s, civId); const people = lands.reduce((a, t) => a + t.pop * folkScale(s, t, civId), 0); if (!people) return;
+  const share = kia / 1000 / people;
+  for (const t of lands) t.pop = Math.max(Math.min(0.3, t.pop), t.pop * (1 - share));
 }

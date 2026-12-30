@@ -7,7 +7,7 @@ import { corruptionEffects } from './corruption.js';
 import { ADMIN, ADMIN_GOVERNMENT, ADMIN_TECHS, TAX, TAX_TOLERANCE_TECHS, TAX_TOLERANCE_GOVERNMENT, UNREST, REBELS, SEPARATISTS, STABILITY_MODS } from '../data/administration.js';
 import { ERA_BY_ID, GOVERNMENT_BY_ID, UNIT_BY_ID } from '../data/rules.js';
 import { ownership, stillMemo, isStill } from './still.js';
-import { sharingMods, civMods, territoryMods, knows, unitCount, faithUnrest } from './effects.js';
+import { changeRuler, sharingMods, civMods, territoryMods, knows, unitCount, faithUnrest } from './effects.js';
 import { terr, makeCiv } from './world.js';
 import { releaseFromPost } from './great_people.js';
 import { tariffEffects, titheStability, taxesOf } from './taxation.js';
@@ -426,7 +426,7 @@ function secede(state, civ, ripe, { say, relation, declareWar, spawnArmy }) {
     const t = state.territories[tid];
     bands += rebelStrength(t);
     const gp = t.governorId && state.greatPeople?.[t.governorId]; if (gp) releaseFromPost(state, gp);
-    t.owner = id; t.governorId = null; t.automation = true; t.priorities = null; t.integration = 100; t.colony = undefined; delete t.revoltRisk;
+    changeRuler(state, t, id); t.governorId = null; t.automation = true; t.priorities = null; t.integration = 100; t.colony = undefined; delete t.revoltRisk;
     const rebelArmyId = t.revolt?.armyId; // rebels already in the field fight on for the new nation
     if (rebelArmyId && state.armies[rebelArmyId]) { state.armies[rebelArmyId].owner = id; inField += Object.values(state.armies[rebelArmyId].units || {}).reduce((n, k) => n + k, 0); }
     delete t.revolt;

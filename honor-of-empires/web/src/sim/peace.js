@@ -9,6 +9,8 @@ import { ISLES_HOMAGE } from '../data/isles_campaign.js';
 import { peaceCostFactor, warGoalOf } from './war_goals.js';
 import { willingToSettle } from './peace_policy.js';
 import { claimOn } from './claims.js';
+import { setGarrison } from './military_xp.js';
+import { changeRuler } from './effects.js';
 
 export const PEACE_CLAUSES = {
   reparations: { id: 'reparations', name: 'War Reparations', cost: 15, text: '5% of the enemy treasury paid to you each turn for 10 turns.' },
@@ -177,8 +179,8 @@ export function executePeaceDeal(state, proposerId, targetId, deal = {}, makePea
       captureFn(state, t, proposerId, 'occupy', null);
       t.integration = Math.max(t.integration || 0, 60); // ceded by treaty, not taken by storm
     } else {
-      t.owner = proposerId; t.integration = Math.max(t.integration || 0, 60); t.governorId = null; t.automation = !pCiv?.isPlayer;
-      if (state.cities?.[tid]) { state.cities[tid].siege = null; state.cities[tid].garrison = {}; }
+      changeRuler(state, t, proposerId); t.integration = Math.max(t.integration || 0, 60); t.governorId = null; t.automation = !pCiv?.isPlayer;
+      if (state.cities?.[tid]) { state.cities[tid].siege = null; setGarrison(state.cities[tid]); }
       if (state.production?.[tid]) state.production[tid] = { queue: [] };
     }
   }

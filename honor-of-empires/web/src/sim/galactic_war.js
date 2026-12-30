@@ -112,7 +112,7 @@ export function orbitalPower(state, civId) {
     for (const a of Object.values(state.armies || {})) addUnits(a.owner, a.units,a.hp);
     for (const city of Object.values(state.cities || {})) {
       const ow = state.territories?.[city.territoryId]?.owner;
-      if (ow) addUnits(ow, city.garrison);
+      if (ow) addUnits(ow, city.garrison, city.garrisonHp);
     }
     for (const [id, sp] of Object.entries(state.space || {})) {
       if (!hasTech(state,id,'orbital_mechanics')) continue;
@@ -151,7 +151,7 @@ export function orbitalFleetPower(state, civId) {
   };
   for (const army of Object.values(state.armies || {})) if (army.owner === civId) add(army.units, army.hp, army.xp);
   for (const city of Object.values(state.cities || {})) {
-    if (state.territories?.[city.territoryId]?.owner === civId) add(city.garrison);
+    if (state.territories?.[city.territoryId]?.owner === civId) add(city.garrison, city.garrisonHp, city.garrisonXp);
   }
   for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn)add(col.units,col.hp,col.xp);
   if (doctrine?.effects?.navalPct) power *= 1 + doctrine.effects.navalPct / 100;

@@ -9,6 +9,7 @@ import { siegeWorksOpen, siegeAnswersOpen, siegeWorkCost, siegeAnswerCost, siege
 import { SIEGE_WORK_BY_ID, SIEGE_ANSWER_BY_ID } from '../data/siege_works.js';
 import { SIEGE, UNIT_BY_ID, ERA_BY_ID } from '../data/rules.js';
 import { countArmiesMen } from '../sim/battle_reports.js';
+import { garrisonForce } from '../sim/military_xp.js';
 import { isFleet, isAirGroup, armySpeed } from '../sim/effects.js';
 import { findPath } from '../sim/orders.js';
 import { terr } from '../sim/world.js';
@@ -66,7 +67,7 @@ export function siegeModel(s, tid, civId, { pending = [], probe = () => true } =
   return { tid, civId, city, t, siege, attacking, armies, relief, walled, wall: walled ? walls : null, breached, plan, out, storm, sites, storming, queued, stormOrder, now: siegeOutlook(s, tid),
     stage: storming ? 3 : breached ? 2 : siege.turns <= 1 && walls >= 100 ? 0 : 1,
     canPlan: attacking && walled && walls > 0 && knows(s, civId, SIEGE.planTech), plans: Object.entries(SIEGE.plans).map(([id, p]) => ({ id, ...p, out: siegeOutlook(altered(base, tid, { plan: id }), tid) })),
-    men: countArmiesMen(armies), garrison: countArmiesMen([{ units: city.garrison || {} }]) };
+    men: countArmiesMen(armies), garrison: countArmiesMen([garrisonForce(city)]) };
 }
 /** What a site would change, in the terms of this siege: turns, odds and men. */
 function changesOf(id, form, { out, compare, siege, city }) {

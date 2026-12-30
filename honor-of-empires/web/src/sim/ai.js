@@ -45,6 +45,7 @@ import { pickWarGoal, warGoalOf, goalHeld } from './war_goals.js';
 import { willingToSettle } from './peace_policy.js';
 import { temperOf } from './temperament.js';
 import { grossGold } from './spending.js';
+import { garrisonForce } from './military_xp.js';
 import { frontPowers, frontOutlook } from './front_ops.js';
 const capitalOfAI = (s, civId) => { const c = s.civilizations[civId]; return c?.capitalId && s.territories[c.capitalId]?.owner === civId ? c.capitalId : Object.values(s.territories).find(t => t.owner === civId)?.id; };
 
@@ -220,7 +221,7 @@ function power(s, civId, idx = null) {
   const armies = idx ? (idx.armiesByOwner.get(civId) || []) : Object.values(s.armies).filter(a => a.owner === civId);
   const cities = idx ? (idx.citiesByOwner.get(civId) || []) : Object.values(s.cities).filter(c => s.territories[c.territoryId]?.owner === civId);
   for (const a of armies) if (!isFleet(a) && !isAirGroup(a)) p += unitsStrength(s, civId, a.units, { attacking: true, army:a });
-  for (const c of cities) p += unitsStrength(s, civId, c.garrison, { attacking: false }) * 0.5;
+  for (const c of cities) p += unitsStrength(s, civId, c.garrison, { attacking: false, health: garrisonForce(c) }) * 0.5;
   return p;
 }
 /** What an observer can know of a nation's strength: sighted armies and garrisons in full, hidden garrisons
@@ -229,7 +230,7 @@ export function knownPower(s, civId, observerId, idx = null) {
   if (civId === observerId) return power(s, civId, idx);
   let p = 0;
   for (const a of (idx ? (idx.armiesByOwner.get(civId) || []) : Object.values(s.armies))) if (a.owner === civId && !isFleet(a) && !isAirGroup(a) && isVisibleToCiv(s, observerId, a.territoryId)) p += unitsStrength(s, civId, a.units, { attacking: true, army:a });
-  for (const c of (idx ? (idx.citiesByOwner.get(civId) || []) : Object.values(s.cities))) if (s.territories[c.territoryId]?.owner === civId) p += unitsStrength(s, civId, isVisibleToCiv(s, observerId, c.territoryId) ? c.garrison : guessGarrison(s, c.territoryId), { attacking: false }) * 0.5;
+  for (const c of (idx ? (idx.citiesByOwner.get(civId) || []) : Object.values(s.cities))) if (s.territories[c.territoryId]?.owner === civId) p += unitsStrength(s, civId, isVisibleToCiv(s, observerId, c.territoryId) ? c.garrison : guessGarrison(s, c.territoryId), { attacking: false, health: isVisibleToCiv(s, observerId, c.territoryId) ? garrisonForce(c) : undefined }) * 0.5;
   return p;
 }
 const guessGarrison = (s, tid) => ({ militia: Math.max(1, Math.round((s.territories[tid]?.pop || 1) / 8)) });
@@ -250,7 +251,7 @@ function canTakeGround(s, id, enemyId, mine, armiesByOwner, armiesByTerr, nerve 
 }
 function seenDefence(s, observerId, t, armiesByTerr = null) {
   const city = s.cities[t.id], seen = isVisibleToCiv(s, observerId, t.id);
-  let d = unitsStrength(s, t.owner, seen ? (city?.garrison || {}) : city ? guessGarrison(s, t.id) : {}, { attacking: false, terrainId: t.id, walls: effectiveWalls(city, { era: ERA_BY_ID[s.civilizations[observerId]?.eraId]?.index ?? 0 }) });
+  let d = unitsStrength(s, t.owner, seen ? (city?.garrison || {}) : city ? guessGarrison(s, t.id) : {}, { attacking: false, health: seen ? garrisonForce(city) : undefined, terrainId: t.id, walls: effectiveWalls(city, { era: ERA_BY_ID[s.civilizations[observerId]?.eraId]?.index ?? 0 }) });
   // The townspeople fight too, as they do when the storm comes (stormForces in systems.js). Forgetting them sent army after army to be thrown back.
   if (city && !city.ruins) d = (d + unitsStrength(s, t.owner, { militia: Math.max(1, Math.round((t.pop || 1) / 6)) }, { attacking: false }) * 0.5 + 1 + (city.level || 1)) * 1.1;
   if (seen) {
@@ -1009,7 +1010,7 @@ export function planAI(s, expectedTurn) {
               // R10c: raid only fresh, lightly defended visible land; strong garrisons and
               // devastated provinces are poor plunder targets. Otherwise pursue conquest.
               const garrison = s.cities[best.id]?.garrison || {};
-              const guard = unitsStrength(s, best.owner, garrison, { attacking: false, terrainId: best.id });
+              const guard = unitsStrength(s, best.owner, garrison, { attacking: false, terrainId: best.id, health: garrisonForce(s.cities[best.id]) });
               const mountedGuard = Object.entries(garrison).reduce((sum, [uid, n]) => sum + ((UNIT_BY_ID[uid]?.mounted || UNIT_BY_ID[uid]?.role === 'lightcav') ? n : 0), 0) / Math.max(1, unitCount(garrison));
               const raidSuitable = (best.devastation || 0) < 35 && guard * (0.6 + 0.8 * mountedGuard) < myStr * 0.45 && !a.lowSupply && (a.morale ?? 100) >= 45;
               emit({ type: 'army_move', armyId: a.id, targetId: best.id, stance: raidSuitable && jitter(a.id) < 0.15 * T.raid * (financialStress ? 1.6 : 1) ? 'raid' : 'attack', fate: fateOf(best) }); moveIssued = true;
@@ -1027,7 +1028,7 @@ export function planAI(s, expectedTurn) {
       if (!city?.siege || city.siege.by !== id || a.order?.assault || a.order?.targetId !== a.territoryId) continue;
       const t = s.territories[a.territoryId];
       const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true, vs: city.garrison });
-      const def = unitsStrength(s, t.owner, city.garrison, { attacking: false, terrainId: t.id, walls: effectiveWalls(city, a.units), vs: a.units }) + 1 + city.level + t.pop / 12;
+      const def = unitsStrength(s, t.owner, city.garrison, { attacking: false, terrainId: t.id, walls: effectiveWalls(city, a.units), vs: a.units, health: garrisonForce(city) }) + 1 + city.level + t.pop / 12;
       if ((city.wallHp ?? 100) <= 25 ? myStr > def * 1.1 : myStr * 0.75 > def * 1.6) emit({ type: 'assault', armyId: a.id });
     }
     // seafaring: a few galleys for coastal realms; fleets blockade enemy ports in war and guard home waters in peace
@@ -1278,7 +1279,7 @@ export function planAI(s, expectedTurn) {
       const all=ownForces.filter(x=>x.territoryId===ht.id&&!isFleet(x)&&!isAirGroup(x)&&x.order?.targetId===ht.id);
       const join=(o)=>all.reduce((n,x)=>n+unitsStrength(s,id,x.units,{attacking:true,siege:true,...o}),0),mix={};
       for(const x of all)for(const [u,k] of Object.entries(x.units))mix[u]=(mix[u]||0)+k;
-      const def=unitsStrength(s,ht.owner,here.garrison,{attacking:false,terrainId:ht.id,walls:effectiveWalls(here,mix),vs:mix})+1+here.level+ht.pop/12,storm=join({vs:here.garrison});
+      const def=unitsStrength(s,ht.owner,here.garrison,{attacking:false,terrainId:ht.id,walls:effectiveWalls(here,mix),vs:mix,health:garrisonForce(here)})+1+here.level+ht.pop/12,storm=join({vs:here.garrison});
       if(((here.wallHp??100)<=25?storm>def*1.1*odds:storm*0.75>def*1.6*odds)&&emit({type:'assault',armyId:a.id}))stormed.add(ht.id);
     }
     // Strength already on its way to a place, so that one town does not draw the whole army while others lie open.
@@ -1290,7 +1291,7 @@ export function planAI(s, expectedTurn) {
     const relieving=new Set();
     for(const t of mineT.filter(t=>s.cities[t.id]?.siege&&enemies.includes(s.cities[t.id].siege.by)).sort((x,y)=>(y.id===civ.capitalId)-(x.id===civ.capitalId)||y.pop-x.pop||x.id.localeCompare(y.id))){
       const need=foeAt(t.id)*1.1*odds,free=ledLand.filter(a=>!relieving.has(a.id)&&a.territoryId!==t.id&&!stormed.has(a.territoryId)&&(!a.order||t.id===civ.capitalId&&s.territories[a.territoryId]?.owner!==id&&a.order.targetId===a.territoryId)&&span(a.territoryId,t.id)<=90).sort((x,y)=>span(x.territoryId,t.id)-span(y.territoryId,t.id)||x.id.localeCompare(y.id));
-      let have=(sent.get(t.id)||0)+unitsStrength(s,id,s.cities[t.id].garrison||{},{attacking:true})*0.5;if(have>=need&&sent.get(t.id))continue;
+      let have=(sent.get(t.id)||0)+unitsStrength(s,id,s.cities[t.id].garrison||{},{attacking:true,health:garrisonForce(s.cities[t.id])})*0.5;if(have>=need&&sent.get(t.id))continue;
       const pick=[];for(const a of free){if(have>=need&&pick.length)break;if(!cachedPath(id,a.territoryId,t.id,'attack'))continue;pick.push(a);have+=str(a);}
       if(have>=need)for(const a of pick)if(emit({type:'army_move',armyId:a.id,targetId:t.id,stance:'attack',fate:'occupy'})){relieving.add(a.id);send(t.id,str(a));}
     }

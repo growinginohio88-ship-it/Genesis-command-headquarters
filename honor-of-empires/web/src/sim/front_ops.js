@@ -18,6 +18,7 @@ import { unitsStrength, knows, isFleet, isAirGroup, effectiveWalls, armySpeed } 
 import { atWar, findPath } from './orders.js';
 import { isVisibleToCiv } from './intelligence.js';
 import { formationLed } from './duties.js';
+import { garrisonForce } from './military_xp.js';
 import { frontCommander, frontSectorAssignment, releaseFrontCommander } from './command_structure.js';
 
 export const FRONT_STANCES = ['hold', 'fallback', 'advance', 'spearhead'];
@@ -77,7 +78,7 @@ export function frontSituation(state, front, fronts = Object.values(state.fronts
   const estimate = new Map(enemyLine.map(tid => {
     const t = state.territories[tid], visible = isVisibleToCiv(state, front.owner, tid), city = visible ? state.cities[tid] : null;
     let d = 1 + (visible ? (t.pop || 0) : (terr(tid)?.pop || 0)) / 12;
-    if (city) d += unitsStrength(state, t.owner, city.garrison || {}, { attacking: false, terrainId: tid, walls: effectiveWalls(city, { era: ERA_BY_ID[state.civilizations[front.owner]?.eraId]?.index ?? 0 }) });
+    if (city) d += unitsStrength(state, t.owner, city.garrison || {}, { attacking: false, health: garrisonForce(city), terrainId: tid, walls: effectiveWalls(city, { era: ERA_BY_ID[state.civilizations[front.owner]?.eraId]?.index ?? 0 }) });
     const open = (seen.get(tid) || []).reduce((n, x) => n + unitsStrength(state, x.owner, x.units, { attacking: false, terrainId: tid }), 0);
     field.set(tid, open);
     return [tid, d + open];

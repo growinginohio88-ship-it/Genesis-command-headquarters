@@ -39,7 +39,7 @@ import { canSetProgramme, setProgramme, overtimePrice, canRushWork, rushWork, wo
 import { townOrderCost, validateTownOrder, applyTownOrder } from './towns.js';
 import { WONDER_BY_ID, validateWonderOrder, startWonder } from './wonders.js';
 import { validateEventChoice, applyEventChoice, registerOrderApi } from './events.js';
-import { EQUIP_TIERS, cityEquipTier, cityStartRank, transferArmyUnitProgression } from './military_xp.js';
+import { EQUIP_TIERS, cityEquipTier, cityStartRank, transferArmyUnitProgression, addToArmy, addToGarrison, takeFromGarrison, setGarrison } from './military_xp.js';
 import { COUNCIL_SEAT_BY_ID, isSeatUnlocked, assignCouncilSeat, promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { recruitCost, canGainGreatPerson, clergyPosts } from './great_people.js';
 import { officeCommands, officeRunsCities, formationLed } from './duties.js';
@@ -193,17 +193,16 @@ export function affordable(state, civId, cost, pending = [], excludeId) {
 }
 
 /* ---------- validation (pure) ---------- */
+/** An army locked in battle keeps its shape until the battle ends or it retreats. */
+const inActiveBattle = (state, armyId) => Object.values(state.activeEngagements || {}).some(e => (e.attackerArmyIds || []).includes(armyId) || (e.defenderArmyIds || []).includes(armyId));
+const BATTLE_LOCK = 'This army is in battle: fight on or retreat first';
 const ownsT = (state, civId, tid) => state.territories[tid]?.owner === civId;
 // Training completes in the city first. Attach only if the intended army remains eligible.
 export function attachTrainedRecruits(state, civId, territoryId, armyId, unitId, count) {
   const a=state.armies[armyId];
   if(!a || a.territoryId!==territoryId || validateOrder({type:'reinforce_army',civId,armyId,unitId,count,orderId:'training',expectedTurn:state.turn},state)!==true) return false;
-  const g=state.cities[territoryId].garrison, old=a.units[unitId]||0;
-  a.hp??={}; a.xp??={};
-  a.hp[unitId]=(old*(a.hp[unitId]??1)+count)/(old+count);
-  a.xp[unitId]=old*(a.xp[unitId]??0)/(old+count);
-  a.units[unitId]=old+count; g[unitId]-=count;
-  if(g[unitId]<=0)delete g[unitId];
+  const from=takeFromGarrison(state.cities[territoryId],unitId,count);
+  addToArmy(a,unitId,count,from.hp,from.xp);
   return true;
 }
 export function validateOrder(o, state, pending = []) {
@@ -535,13 +534,14 @@ function validateBody(o, state, civ, dup) {
       if(reserved+n>(c.garrison[o.unitId]||0))return 'These trained units are already reserved';
       units[o.unitId]=(units[o.unitId]||0)+n;
       if(!isFleet(a)&&(combatUnitCount(units)>maxArmyUnits(state,o.civId).cap||supportUnitCount(units)>maxSupportUnits(state,o.civId))) return 'Army organization capacity reached';
-      if(Object.values(state.activeEngagements||{}).some(e=>[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].includes(a.id))) return 'Cannot reinforce during an active battle';
+      if(inActiveBattle(state,a.id)) return 'Cannot reinforce during an active battle';
       return true;
     }
-    case 'garrison_army': { const a = state.armies[o.armyId]; if (!a || a.owner !== o.civId) return 'Unknown army'; if (a.levyUntil) return 'Levies go home when their service ends'; if (!ownsT(state, o.civId, a.territoryId) || !state.cities[a.territoryId] || state.cities[a.territoryId].ruins) return 'Army must be in one of your cities'; return true; }
+    case 'garrison_army': { const a = state.armies[o.armyId]; if (!a || a.owner !== o.civId) return 'Unknown army'; if (a.levyUntil) return 'Levies go home when their service ends'; if (!ownsT(state, o.civId, a.territoryId) || !state.cities[a.territoryId] || state.cities[a.territoryId].ruins) return 'Army must be in one of your cities'; if (inActiveBattle(state, a.id)) return BATTLE_LOCK; return true; }
     case 'split_army': {
       const a = state.armies[o.armyId];
       if (!a || a.owner !== o.civId) return 'Unknown army';
+      if (inActiveBattle(state, a.id)) return BATTLE_LOCK;
       if (dup(p => p.armyId === o.armyId)) return 'Already splitting this army this turn';
       if (isFleet(a)) return 'Fleets are reorganized in port';
       if(isAirGroup(a))return 'Air groups are reorganized at their base';
@@ -565,6 +565,7 @@ function validateBody(o, state, civ, dup) {
       const a = state.armies[o.armyId], b = state.armies[o.intoArmyId];
       if (!a || !b || a.owner !== o.civId || b.owner !== o.civId || a.id === b.id) return 'Unknown army';
       if (a.territoryId !== b.territoryId) return 'Armies must share a territory';
+      if (inActiveBattle(state, a.id) || inActiveBattle(state, b.id)) return BATTLE_LOCK;
       if (armsIn({ ...a.units, ...b.units }).length > 1) return ARM_RULE;
       if (!isFleet(a)) {
         const { cap, label, unitWord } = maxArmyUnits(state, o.civId);
@@ -584,7 +585,7 @@ function validateBody(o, state, civ, dup) {
       if (a.order?.assault) return 'Already storming';
       return dup(p => p.armyId === o.armyId) ? 'Already ordered' : true;
     }
-    case 'disband': { const a = state.armies[o.armyId]; return a && a.owner === o.civId ? true : 'Unknown army'; }
+    case 'disband': { const a = state.armies[o.armyId]; return !a || a.owner !== o.civId ? 'Unknown army' : inActiveBattle(state, a.id) ? BATTLE_LOCK : true; }
     case 'army_stop': { const a = state.armies[o.armyId]; return a && a.owner === o.civId ? true : 'Unknown army'; }
     case 'army_move': {
       const a = state.armies[o.armyId];
@@ -922,7 +923,7 @@ export function applyOrder(state, o, ctx) {
       t.owner = o.civId; t.cultureId = cultureOfCiv(civ, terr(o.territoryId)); t.integration = 100; t.unsettledYears = 0; t.automation = !civ.isPlayer;
       if (!state.cities[o.territoryId]) createCity(state, o.territoryId, 1);
       else { const c = state.cities[o.territoryId]; if (c.ruins) { c.ruins = false; c.level = 1; c.buildings = []; } }
-      state.cities[o.territoryId].garrison = { militia: 1 };
+      setGarrison(state.cities[o.territoryId], { militia: 1 });
       if (terr(o.territoryId).adj.some(n => state.territories[n].owner === o.civId && state.territories[n].colony)) t.colony = o.civId; // settling out from a colony
       ctx.news({ kind: 'settle', text: `${civ.displayName} settles ${terr(o.territoryId).name}.`, civIds: [o.civId], territoryId: o.territoryId, importance: civ.isPlayer ? 2 : 0 });
       break;
@@ -933,7 +934,7 @@ export function applyOrder(state, o, ctx) {
       if (civ.faith) setFaithWhole(t, civ.faith); // settlers bring their faith
       if (!state.cities[o.territoryId]) createCity(state, o.territoryId, 1);
       else { const c = state.cities[o.territoryId]; if (c.ruins) { c.ruins = false; c.level = 1; c.buildings = []; } }
-      state.cities[o.territoryId].garrison = { militia: 1 };
+      setGarrison(state.cities[o.territoryId], { militia: 1 });
       ctx.news({ kind: 'settle', text: `${civ.displayName} found${civ.isPlayer ? '' : 's'} a colony at ${terr(o.territoryId).name}.`, civIds: [o.civId], territoryId: o.territoryId, importance: civ.isPlayer ? 3 : 1 });
       break;
     }
@@ -961,7 +962,7 @@ export function applyOrder(state, o, ctx) {
       state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'upgrade', id: 'city_level', level: n.level, yearsLeft: 20, totalYears: 20 }); break; }
     case 'recruit': {
       const u = UNIT_BY_ID[o.unitId];
-      if (u.years === 0) { const g = state.cities[o.territoryId].garrison; g[o.unitId] = (g[o.unitId] || 0) + (o.count || 1); if(o.toArmyId)attachTrainedRecruits(state,o.civId,o.territoryId,o.toArmyId,o.unitId,o.count||1); }
+      if (u.years === 0) { addToGarrison(state.cities[o.territoryId], o.unitId, o.count || 1); if(o.toArmyId)attachTrainedRecruits(state,o.civId,o.territoryId,o.toArmyId,o.unitId,o.count||1); }
       else state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'unit', id: o.unitId, count: o.count || 1, yearsLeft: militaryProductionWork(u,o.count||1), totalYears: militaryProductionWork(u,o.count||1), ...(o.toArmyId?{toArmyId:o.toArmyId,recruitOwner:o.civId}:{}) });
       break;
     }
@@ -969,28 +970,25 @@ export function applyOrder(state, o, ctx) {
       const units = o.armyId ? state.armies[o.armyId].units : state.cities[o.territoryId].garrison;
       const to = upgradeTarget(state, o.civId, o.unitId).id; const n = Math.min(units[o.unitId], o.count || Infinity);
       if (o.armyId) transferArmyUnitProgression(state.armies[o.armyId], o.unitId, to, n);
-      else { units[to] = (units[to] || 0) + n; units[o.unitId] -= n; if (units[o.unitId] <= 0) delete units[o.unitId]; }
+      else { const city = state.cities[o.territoryId], was = takeFromGarrison(city, o.unitId, n); addToGarrison(city, to, n, was.hp, was.xp); }
       break;
     }
     case 'rebuild_ruins': { const c = state.cities[o.territoryId]; c.ruins = false; c.level = 1; c.buildings = []; c.damage = 0; c.foodStore = 20; c.garrison = c.garrison || {}; break; }
     case 'form_army': {
-      const g = state.cities[o.territoryId].garrison;
-      for (const [u, n] of Object.entries(o.units)) { g[u] -= n; if (g[u] <= 0) delete g[u]; }
+      const _hp = {}, _xp = {}, _rk = cityStartRank(state, o.territoryId);
+      for (const [u, n] of Object.entries(o.units)) { const was = takeFromGarrison(state.cities[o.territoryId], u, n); _hp[u] = was.hp; if (was.xp || _rk) _xp[u] = Math.max(was.xp, _rk); }
       const id = `army-${String(state.meta.nextIds.army++).padStart(4, '0')}`;
       const fleet = isFleet({units:o.units}),air=isAirGroup({units:o.units}),drones=isDroneGroup({units:o.units});
       const count = Object.values(state.armies).filter(a => a.owner === o.civId && isFleet(a) === fleet && isAirGroup(a)===air && isDroneGroup(a)===drones).length + 1;
-      const _eq = cityEquipTier(state, o.civId, o.territoryId); const _rk = cityStartRank(state, o.territoryId); const _hp = Object.fromEntries(Object.keys(o.units).map(k => [k, 1])); const _xp = _rk ? Object.fromEntries(Object.keys(o.units).map(k => [k, _rk])) : {}; state.armies[id] = { id, owner: o.civId, territoryId: o.territoryId, units: { ...o.units }, hp: _hp, xp: _xp, equip: { w: _eq, a: _eq }, generalId: null, order: null, name: o.name || (fleet ? `Fleet ${count}` : drones ? `Drone Group ${count}` : air ? `Air Group ${count}` : `Army ${count}`) };
+      const _eq = cityEquipTier(state, o.civId, o.territoryId); state.armies[id] = { id, owner: o.civId, territoryId: o.territoryId, units: { ...o.units }, hp: _hp, xp: _xp, equip: { w: _eq, a: _eq }, generalId: null, order: null, name: o.name || (fleet ? `Fleet ${count}` : drones ? `Drone Group ${count}` : air ? `Air Group ${count}` : `Army ${count}`) };
       break;
     }
     case 'reinforce_army': {
-      const a=state.armies[o.armyId],g=state.cities[a.territoryId].garrison,u=o.unitId,n=o.count,old=a.units[u]||0;
-      a.hp??={};a.xp??={};
-      a.hp[u]=(old*(a.hp[u]??1)+n)/(old+n);
-      a.xp[u]=old*(a.xp[u]??0)/(old+n);
-      a.units[u]=old+n;g[u]-=n;if(g[u]<=0)delete g[u];
+      const a=state.armies[o.armyId],from=takeFromGarrison(state.cities[a.territoryId],o.unitId,o.count);
+      addToArmy(a,o.unitId,o.count,from.hp,from.xp);
       break;
     }
-    case 'garrison_army': { const a = state.armies[o.armyId]; const g = state.cities[a.territoryId].garrison; for (const [u, n] of Object.entries(a.units)) g[u] = (g[u] || 0) + n; releaseGeneral(state, a); delete state.armies[o.armyId]; break; }
+    case 'garrison_army': { const a = state.armies[o.armyId]; for (const [u, n] of Object.entries(a.units)) addToGarrison(state.cities[a.territoryId], u, n, a.hp?.[u] ?? 1, a.xp?.[u] ?? 0); releaseGeneral(state, a); delete state.armies[o.armyId]; break; }
     case 'split_army': {
       const a = state.armies[o.armyId];
       const req = o.units || {};
@@ -1012,11 +1010,7 @@ export function applyOrder(state, o, ctx) {
     }
     case 'merge_armies': {
       const a = state.armies[o.armyId], b = state.armies[o.intoArmyId];
-      for (const [u, n] of Object.entries(a.units)) {
-        b.units[u] = (b.units[u] || 0) + n;
-        if (a.hp?.[u] != null && b.hp) b.hp[u] = b.hp[u] != null ? Math.min(1, (b.hp[u] + a.hp[u]) / 2) : a.hp[u];
-        if (a.xp?.[u] != null && b.xp) b.xp[u] = Math.max(b.xp[u] || 0, a.xp[u]);
-      }
+      for (const [u, n] of Object.entries(a.units)) addToArmy(b, u, n, a.hp?.[u] ?? 1, a.xp?.[u] ?? 0);
       // A commander may have died or been removed after the AI queued its merge.
       if (b.generalId && !state.greatPeople?.[b.generalId]?.alive) b.generalId = null;
       const mergingGeneral = state.greatPeople?.[a.generalId];
