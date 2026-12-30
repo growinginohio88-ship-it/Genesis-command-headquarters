@@ -51,10 +51,14 @@ export function assetFor(domain,era,role,id='',visual={}){
  }
  return root+'miniatures/'+domain+'/'+domain+'_'+name+'.webp';
 }
-/** One figure from a miniature sheet, standing with its feet on 0,0 (foot = how far down the picture they are). */
+/** Batch 8 land art is grounded at 243/256; naval/air/orbital art is centered. */
+export const batch8Foot=url=>url.includes('/miniatures/land/')?243/256:.5;
+export function batch8Vehicle(url){return !url.includes('/miniatures/land/')||/(?:chariot|siege|cannon|artillery|rail_gun|armor|landship|mechanized|hover_tank|mech|drone|support)\.webp$/.test(url);}
+export function batch8PoseViews(url,damaged=false){return batch8Vehicle(url)?'0 0 96 96;96 0 96 96;192 0 96 96;'+(damaged?'288':'0')+' 0 96 96':'0 0 96 96;96 0 96 96;192 0 96 96;288 0 96 96';}
+/** One figure from a miniature sheet, standing with its feet on 0,0. */
 export function token(domain,era,role,id,visual={}){
- const url=assetFor(domain,era,role,id,visual),size=visual.size||(domain==='naval'?20:['air','orbital'].includes(domain)?17:13),foot=visual.foot??.5;
- return '<svg class="bc06-token" x="'+(-size/2)+'" y="'+(-size*foot).toFixed(2)+'" width="'+size+'" height="'+size+'" viewBox="0 0 96 96" overflow="hidden">'+(visual.animate&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'<animate attributeName="viewBox" values="0 0 96 96;96 0 96 96;192 0 96 96;288 0 96 96" calcMode="discrete" dur="0.5s" repeatCount="8"/>':'')+'<image href="'+url+'" width="384" height="96"/></svg>';
+ const url=assetFor(domain,era,role,id,visual),size=visual.size||(domain==='naval'?20:['air','orbital'].includes(domain)?17:13),foot=batch8Foot(url);
+ return '<svg class="bc06-token" x="'+(-size/2)+'" y="'+(-size*foot).toFixed(2)+'" width="'+size+'" height="'+size+'" viewBox="0 0 96 96" overflow="hidden">'+(visual.animate&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'<animate attributeName="viewBox" values="'+batch8PoseViews(url,visual.damaged===true)+'" calcMode="discrete" dur="0.5s" repeatCount="8"/>':'')+'<image href="'+url+'" width="384" height="96"/></svg>';
 }
 export function symbol(role,id='',domain='land'){const s=domain==='orbital'?'orbital':role==='ship'?/carrier/.test(id)?'carrier':/submarine/.test(id)?'submarine':'fleet':role==='air'?/drone|ucav/.test(id)?'drone':'fighter':role==='bomber'?'bomber':role==='ranged'?'ranged':role==='gunship'?'fighter':role==='line'?/spear|pike/.test(id)?'spearmen':'infantry':role;return '<image href="'+root+'symbols/sym_'+s+'.svg" x="-8" y="-10" width="16" height="16"/>';}
 export const sfxUrl=id=>root+'sfx/sfx_'+id+'.ogg';

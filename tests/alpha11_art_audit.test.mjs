@@ -15,7 +15,7 @@ test('Alpha 1.1 Muse manifest: all 158 exact binaries, no duplicates',()=>{
  const rows=readFileSync(new URL('../honor-of-empires/docs/art-manifests/alpha11-art-manifest.csv',import.meta.url),'utf8').trim().split(/\r?\n/).slice(1);
  assert.equal(rows.length,158);const seen=new Set();let total=0;
  for(const row of rows){const [p,w,h,bytes,sha]=row.split(',');const path=p.startsWith('grounds/')?'combat/backgrounds/'+p.slice(8):'combat/bc06/'+p;const b=readFileSync(new URL(path,root));assert.equal(b.length,+bytes,path);assert.equal(hash(b),sha,path);assert.ok(!seen.has(sha),path);seen.add(sha);total+=b.length;}
- assert.equal(total,7802984);
+ assert.equal(total,11417940);
 });
 test('every background selection resolves and ordinary plains retain era-specific art',()=>{
  for(const e of eras){assert.ok(combatBackground('land',e,'plains').endsWith('/bg_land_'+e+'.webp'));for(const d of ['land','naval','air','orbital','siege','trench'])for(const t of [undefined,'plains','forest','desert','arctic','coastal','mountains'])for(const port of [false,true])exists(combatBackground(d,e,t,port));}
