@@ -61,8 +61,8 @@ const ODDS = { strong: ['STRONG', 'strong'], even: ['EVEN', 'about even'], weak:
 function worksText(st, line) {
   if (!line.length) return 'none';
   const lv = line.map(t => st.territories[t]?.fieldWorks?.trenches || 0), any = line.filter(t => { const f = st.territories[t]?.fieldWorks || {}; return f.trenches || f.star_redoubt || f.earthworks || f.laser_bunker || f.watchtower; }).length;
-  if (Math.min(...lv) > 0) return `trenches Lv ${Math.min(...lv)}`;
-  return any ? `${any} of ${line.length} built` : 'none built';
+  if (Math.min(...lv) > 0) return `trench Lv ${Math.min(...lv)}`;
+  return any ? `${any} of ${line.length}` : 'none';
 }
 
 /** Orders of one front. `attr(action)` supplies the attributes the host page listens for. */
@@ -75,12 +75,12 @@ export function frontControls(ui, v, attr) {
     + `<div class="front-tools">${pw.objective ? tool('objective', 'OBJECTIVE', goal) : ''}${tool('armies', 'ARMIES', String(v.armies.length))}${worksKnown(st, v.owner).length ? tool('defences', 'DEFENSES', worksText(st, o.line)) : ''}${v.isNew || v.trenchLine ? '' : tool('officer', 'OFFICER', frontCommander(st, st.fronts[v.id])?.name || 'vacant')}${v.closing ? tool('undo', 'KEEP', 'undo') : tool('disband', v.isNew ? 'CANCEL' : 'DISBAND', v.isNew ? 'undo' : v.trenchLine ? 'line' : 'group')}</div>`;
 }
 const worksKnown = (st, pid) => FRONT_WORKS.filter(id => knows(st, pid, FIELD_WORK_BY_ID[id].requires));
-export function frontTitle(ui, v) {
+export function frontTitle(ui, v, battles = '') {
   const st = ui.st, o = v.outlook, foe = st.civilizations[v.enemy]?.displayName || 'Unknown';
   const count = v.armies.reduce((n, id) => n + (st.armies[id] ? armyPersonnel(st.armies[id], true) : 0), 0);
   const odds = !v.trenchLine && o.war && v.armies.length && o.odds !== 'none' ? `<span class="front-odds ${o.odds}" title="Strength against the weakest point: ${o.best.toFixed(1)} to 1. Attacks start at ${FRONT.advanceRatio} to 1.">${ODDS[o.odds][0]}</span>` : '';
   const loss = v.isNew || v.trenchLine || !v.armies.length ? 0 : Math.round((1 - frontCommandMultiplier(st, st.armies[v.armies[0]])) * 100);
-  return `<div class="front-title"><b>${esc(v.name)}</b><span>vs ${esc(foe)}</span><span>${plural(v.armies.length, 'army', 'armies')} · ${men(count)} men</span>${odds}${loss > 0 ? `<span class="front-loss" title="One staff can lead ${frontCommandCapacity(st, st.fronts[v.id])} armies well. Appoint an OFFICER or split the group.">Command stretched −${loss}%</span>` : ''}${v.queued.length ? '<span class="pill queued">FROM THIS TURN</span>' : ''}</div><p class="front-forecast">${esc(frontForecast(st, v))}</p>${frontGauges(ui, v)}`;
+  return `<div class="front-title"><b>${esc(v.name)}</b><span>vs ${esc(foe)}</span><span>${plural(v.armies.length, 'army', 'armies')} · ${men(count)} men</span>${odds}${loss > 0 ? `<span class="front-loss" title="One staff can lead ${frontCommandCapacity(st, st.fronts[v.id])} armies well. Appoint an OFFICER or split the group.">Command stretched −${loss}%</span>` : ''}${v.queued.length ? '<span class="pill queued">FROM THIS TURN</span>' : ''}${battles}</div><p class="front-forecast">${esc(frontForecast(st, v))}</p>${frontGauges(ui, v)}`;
 }
 /** Both sides at a glance: strength against strength, then organisation, supply and the staff plan. */
 function frontGauges(ui, v) {
@@ -95,13 +95,20 @@ function frontGauges(ui, v) {
     + '</div>';
 }
 
+/** Battles being fought on this front: each opens from the bar, with the ground it has gained so far. */
+export function frontBattles(st, v) {
+  const lands = new Set([...v.outlook.line, ...v.outlook.enemyLine, ...v.armies.map(id => st.armies[id]?.territoryId)]);
+  return Object.values(st.activeEngagements || {}).filter(e => !e.naval && lands.has(e.territoryId) && [e.attackerId, e.defenderId].includes(v.owner) && [e.attackerId, e.defenderId].includes(v.enemy));
+}
+const battleRow = (ui, v) => frontBattles(ui.st, v).slice(0, 3).map(e => `<button class="front-battle" data-mc="front:battle|${esc(e.key)}" data-id="${esc(v.id)}"><b>BATTLE</b> ${esc(placeOf(ui.st, e.territoryId))}${e.trenchLines ? ` · ${e.trenchesTaken || 0} of ${plural(e.trenchLines, 'trench line')} taken` : ''}</button>`).join('');
+
 /** The bar on the map. */
 export function renderFrontBar(ui) {
   const v = frontView(ui, ui.mapCommand?.id);
   if (!v) { ui.clearMapCommand(); return; }
   ui.mcOverlay.hidden = false; ui.mcOverlay.dataset.era = ui.player().eraId;
   ui.mcArch.innerHTML = ''; ui.mcArch.hidden = true; ui.map.selectedFront = v.id; ui.map.invalidate();
-  ui.mcBar.innerHTML = `<div class="front-bar">${frontTitle(ui, v)}${frontControls(ui, v, a => `data-mc="front:${a}" data-id="${esc(v.id)}"`)}</div>`;
+  ui.mcBar.innerHTML = `<div class="front-bar">${frontTitle(ui, v, battleRow(ui, v))}${frontControls(ui, v, a => `data-mc="front:${a}" data-id="${esc(v.id)}"`)}</div>`;
 }
 
 /** The section on the Military page. */
@@ -210,9 +217,9 @@ export function openFrontDefences(ui, v) {
   c.addEventListener('click', e => {
     if (e.target.closest('[data-do]')) { c.remove(); return; }
     const b = e.target.closest('[data-work]'); if (!b || b.disabled) return;
-    const line = frontOutlook(ui.st, v, ui.frontViews).line, r = ui.s.commitImmediate(d => buildFrontWorks(d, ui.s.playerId, line, b.dataset.work));
+    const line = frontOutlook(ui.st, v, ui.frontViews).line, before = new Map(line.map(t => [t, ui.st.territories[t]?.fieldWorks?.[b.dataset.work] || 0])), r = ui.s.commitImmediate(d => buildFrontWorks(d, ui.s.playerId, line, b.dataset.work));
     ui.toast(r?.ok ? r.summary : r?.reason || 'Cannot build here.', !r?.ok);
-    if (r?.ok) { ui.playCue?.('build', ui.player().eraId); ui.refresh(); }
+    if (r?.ok) { const dug = line.filter(t => (ui.st.territories[t]?.fieldWorks?.[b.dataset.work] || 0) > (before.get(t) || 0)); if (b.dataset.work === 'trenches' && dug.length) ui.map.showDigging(dug, before.get(dug[0]) || 0); for (const t of dug.slice(0, 5)) ui.map.playScene('dig', t); ui.playCue?.('build', ui.player().eraId); ui.refresh(); }
     draw();
   });
   ui.root.append(c);
@@ -235,8 +242,16 @@ export function setObjective(ui, frontId, tid) {
   ui.toast(`Objective: ${placeOf(ui.st, tid)}.${now.stance === 'hold' || now.stance === 'fallback' ? ' Press ADVANCE to attack toward it.' : ' ' + frontForecast(ui.st, now)}`);
 }
 
+/** With a front's orders open, a tap on that enemy's land makes it the objective. True when the tap was an order. */
+export function tapObjective(ui, tid) {
+  const v = ui.mapCommand?.kind === 'front' && frontView(ui, ui.mapCommand.id);
+  if (!v || !tid || v.closing || !frontPowers(ui.st, v.owner).objective || ui.st.territories[tid]?.owner !== v.enemy || !ui.map.isExplored(tid) || v.outlook.objectiveId === tid) return false;
+  setObjective(ui, v.id, tid); return true;
+}
+
 export function frontAction(ui, action, id) {
   const v = frontView(ui, id); if (!v) { ui.clearMapCommand(); return; }
+  if (action.startsWith('battle|')) { ui.openEngagementModal(action.slice(7)); return; }
   if (action.startsWith('stance:')) {
     const stance = action.slice(7); if (stance === v.stance) { ui.toast(STANCE_HELP[stance]); return; }
     editFront(ui, v, { stance }); return;

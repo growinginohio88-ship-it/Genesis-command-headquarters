@@ -8,6 +8,7 @@
  */
 import { townNameIn } from '../data/interwar.js';
 import { lookOf } from './era_look.js';
+import { joinBorder, smoothLine, trenchRuns, badgePlace } from './front_lines.js';
 import { frontArrows, thrusts, drawThrust, planLabel } from './battle_plans.js';
 import { drawScene, drawAmbient, SCENE_LIFE } from './order_scenes.js';
 import { drawSwords } from './emblems.js';
@@ -340,7 +341,7 @@ export class MapView {
       if (this.handDraw) { this.noteDrawCost(t - this.handDraw); this.handDraw = 0; }
       // marching armies and new plans are part of the painting: on a slow device they move in fewer, larger steps
       const due=!this.slowDraw||t-(this.paintedAt||0)>Math.min(500,2.5*(this.drawCost||0));
-      if(this.planBorn&&due)this.dirty=true;
+      if((this.planBorn||this.digBorn)&&due)this.dirty=true;
       if(this.marchAnimations?.size){for(const [id,m] of this.marchAnimations)if(t>=m.end||!this.fxOn())this.marchAnimations.delete(id);if(due||!this.marchAnimations.size)this.dirty=true;}
       if (this.gliding && !this.dirty) this.glideFrame(t);
       if (this.dirty) { this.dirty = false; this.paintedAt = t; if (this.gliding || this.marchAnimations?.size) this.handDraw = t; beginDepthFrame(6); this.draw(); this.fxDirty = true; if (depthPending() && !(this.gliding && this.slowDraw)) this.dirty = true; }
@@ -350,7 +351,7 @@ export class MapView {
         const dt = this.lastFx ? Math.min(0.1, (t - this.lastFx) / 1000) : 0.016;
         this.lastFx = t; this.fxDirty = false; this.drawFx(dt, t);
       }
-      if (this.dirty || this.gliding || this.fxDirty || this.animating(t) || this.marchAnimations?.size || this.planBorn) this.scheduleFrame();
+      if (this.dirty || this.gliding || this.fxDirty || this.animating(t) || this.marchAnimations?.size || this.planBorn || this.digBorn) this.scheduleFrame();
     });
   }
   invalidate() { this.dirty = true; this.scheduleFrame(); }
@@ -1528,6 +1529,25 @@ export class MapView {
       ctx.beginPath(); for (const pts of ferries) pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); ctx.restore();
     }
   }
+  /** The borders at war joined into whole lines, in map units (front_lines.js). Kept until the game or the fronts change. */
+  frontLines(st, pid, enemies, views) {
+    const sig = views.map(v => v.id + v.enemy + v.outlook.line.join()).join('|') + '/' + [...enemies].join(), c = this.frontLineCache;
+    if (c && c.st === st && c.sig === sig) return c;
+    const assigned = new Map(); for (const v of views) for (const id of v.outlook.line) assigned.set(id + '|' + v.enemy, v);
+    const loose = [], held = new Map(views.map(v => [v.id, []]));
+    for (const t of Object.values(st.territories)) {
+      if (t.owner !== pid) continue; const g = GEO.byId.get(t.id); if (!g) continue;
+      for (const [ax, ay, bx, by, other] of g.edges) {
+        const o = other && st.territories[other]?.owner; if (!o || o === pid) continue;
+        const v = assigned.get(t.id + '|' + o); if (!v && !enemies.has(o)) continue;
+        const f = GEO.byId.get(other); (v ? held.get(v.id) : loose).push({ ax, ay, bx, by, tid: t.id, foe: other, own: { x: g.lx, y: g.ly }, other: { x: f?.lx ?? g.lx, y: f?.ly ?? g.ly } });
+      }
+    }
+    return this.frontLineCache = { st, sig, loose: joinBorder(loose), held: new Map([...held].map(([id, segs]) => [id, joinBorder(segs)])) };
+  }
+  /** New trenches are drawn as they are dug, from one end of the line to the other. */
+  showDigging(tids, level) { this.digSite = { tids: new Set(tids), level }; this.digBorn = performance.now(); this.invalidate(); }
+  digGrow() { if (!this.digBorn || !this.fxOn()) return 1; const u = (performance.now() - this.digBorn) / 2200; if (u >= 1) { this.digBorn = 0; return 1; } return Math.max(.05, u); }
   /** Front lines (Hearts of Iron style). Every border where you are at war is drawn; borders held by a front take the
    *  colour of its orders: gold holds, blue falls back, red advances with teeth, orange spearheads. A trench line is
    *  earth-coloured with its barbs. Trenches appear along the line only where they have been built. */
@@ -1538,52 +1558,40 @@ export class MapView {
     const views = (this.frontViews || Object.values(st.fronts || {}).filter(f => f.owner === pid).map(f => ({ ...f, outlook: { line: f.line || [], attacking: 0 } }))).filter(v => !v.closing);
     this.frontMarks = [];
     if (!enemies.size && !views.length) return;
-    const assigned = new Map(); for (const v of views) for (const id of v.outlook.line) assigned.set(id + '|' + v.enemy, v);
-    const loose = [], held = new Map(views.map(v => [v.id, []]));
-    for (const t of Object.values(st.territories)) {
-      if (t.owner !== pid) continue; const g = GEO.byId.get(t.id); if (!g) continue;
-      for (const [ax, ay, bx, by, other] of g.edges) {
-        const o = other && st.territories[other]?.owner; if (!o || o === pid) continue;
-        const v = assigned.get(t.id + '|' + o); if (!v && !enemies.has(o)) continue;
-        const A = this.toScreenFlat(ax, ay), B = this.toScreenFlat(bx, by);
-        if (Math.max(A.x, B.x) < -10 || Math.min(A.x, B.x) > this.CW + 10 || Math.max(A.y, B.y) < -10 || Math.min(A.y, B.y) > this.CH + 10) continue;
-        const len = Math.hypot(B.x - A.x, B.y - A.y) || 1, own = this.toScreenFlat(g.lx, g.ly);
-        let nx = -(B.y - A.y) / len, ny = (B.x - A.x) / len; if (((A.x + B.x) / 2 - own.x) * nx + ((A.y + B.y) / 2 - own.y) * ny < 0) { nx = -nx; ny = -ny; }   // points at the enemy
-        (v ? held.get(v.id) : loose).push({ A, B, len, nx, ny, tid: t.id });
-      }
-    }
+    const zoom = Math.min(1.5, Math.max(0.8, spriteZoomFactor(this.cam.z))), lines = this.frontLines(st, pid, enemies, views), scale = this.scale();
+    // a line that crosses the edge of the map stays in one piece: each point follows the one before it
+    const onScreen = l => { let last = null, at = null; return l.pts.map(p => { at = last ? { x: at.x + wrapMapDeltaX(last.x, p.x) * scale, y: at.y + (p.y - last.y) * scale } : this.toScreenFlat(p.x, p.y); last = p; return at; }); };
+    const shown = l => onScreen(l).some(q => q.x > -20 && q.x < this.CW + 20 && q.y > -20 && q.y < this.CH + 20);
+    const smooth = l => smoothLine({ ...l, pts: onScreen(l) }, p => p, { step: 4, soft: this.cam.z < 3 ? 2 : 3 });
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const stroke = (segs, color, width, dash = [], shift = 0) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.beginPath(); for (const q of segs) { ctx.moveTo(q.A.x + q.nx * shift, q.A.y + q.ny * shift); ctx.lineTo(q.B.x + q.nx * shift, q.B.y + q.ny * shift); } ctx.stroke(); ctx.setLineDash([]); };
-    if (loose.length) { stroke(loose, 'rgba(15,10,8,.7)', 5); stroke(loose, '#b8342b', 2.6, [5, 4]); }
-    const zoom = Math.min(1.5, Math.max(0.8, spriteZoomFactor(this.cam.z)));
+    const stroke = (runs, color, width, dash = []) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.beginPath(); for (const r of runs) r.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke(); ctx.setLineDash([]); };
+    const loose = lines.loose.filter(shown).map(smooth); if (loose.length) { stroke(loose, 'rgba(15,10,8,.7)', 5); stroke(loose, '#b8342b', 2.6, [5, 4]); }
+    const depth = tid => st.territories[tid]?.fieldWorks?.trenches || 0, digging = this.digGrow();
     for (const v of views) {
-      const segs = held.get(v.id); if (!segs?.length) continue;
+      const runs = (lines.held.get(v.id) || []).filter(shown).map(smooth).filter(r => r.length > 1); if (!runs.length) continue;
       const look = v.trenchLine ? FRONT_LOOK.trench : FRONT_LOOK[v.stance] || FRONT_LOOK.hold, sel = this.selectedFront === v.id;
-      // built trenches: one dug line behind the front for each level
+      // built trenches, one dug line for each level: ours behind the front, theirs (where we can see them) before it
+      const dug = (shift, has, grow, theirs) => { const t = runs.flatMap(r => trenchRuns(r, shift, has, { bay: 9 * zoom, depth: 1.7 * zoom, grow })); if (!t.length) return; stroke(t, 'rgba(30,20,12,.95)', 4.2 * zoom); stroke(t, theirs ? '#c98672' : '#d3b27c', 1.3 * zoom); };
       for (let level = 0; level < 3; level++) {
-        const dug = segs.filter(q => (st.territories[q.tid]?.fieldWorks?.trenches || 0) > level);
-        if (!dug.length) continue; const at = -(6 + level * 4) * zoom;
-        stroke(dug, 'rgba(40,28,18,.85)', 3.4 * zoom, [], at); stroke(dug, '#c8aa79', 1.2 * zoom, [3 * zoom, 2 * zoom], at);
+        const at = (8 + level * 7) * zoom, isNew = q => this.digSite?.tids.has(q.tid) && level === this.digSite.level;
+        dug(-at, q => depth(q.tid) > level && !(digging < 1 && isNew(q)), 1);
+        if (digging < 1) dug(-at, q => depth(q.tid) > level && isNew(q), digging);
+        dug(at, q => depth(q.foe) > level && this.isVisible(q.foe), 1, true);
       }
-      if (sel) stroke(segs, 'rgba(255,248,214,.55)', 11 * zoom);
-      stroke(segs, 'rgba(15,10,8,.78)', 6.5 * zoom); stroke(segs, look.color, 3.4 * zoom, look.dash || []);
+      if (sel) stroke(runs, 'rgba(255,248,214,.55)', 11 * zoom);
+      stroke(runs, 'rgba(15,10,8,.82)', 6.5 * zoom); stroke(runs, look.color, 3.4 * zoom, look.dash || []);
       if (look.barbs || look.teeth) {
         ctx.fillStyle = look.color; ctx.strokeStyle = look.color; ctx.lineWidth = 1.6 * zoom; ctx.beginPath();
-        const step = (look.teeth ? 15 : 9) * zoom, tall = (look.teeth || look.barbs) * zoom; let carry = step / 2;
-        for (const q of segs) {
-          const dx = (q.B.x - q.A.x) / q.len, dy = (q.B.y - q.A.y) / q.len; let d = carry;
-          for (; d < q.len; d += step) {
-            const x = q.A.x + dx * d, y = q.A.y + dy * d;
-            if (look.teeth) { ctx.moveTo(x - dx * 4.5 * zoom, y - dy * 4.5 * zoom); ctx.lineTo(x + dx * 4.5 * zoom, y + dy * 4.5 * zoom); ctx.lineTo(x + q.nx * tall, y + q.ny * tall); ctx.closePath(); }
-            else { ctx.moveTo(x, y); ctx.lineTo(x + q.nx * tall, y + q.ny * tall); }
-          }
-          carry = d - q.len;
+        const step = (look.teeth ? 16 : 9) * zoom, tall = (look.teeth || look.barbs) * zoom, half = 4.5 * zoom;
+        for (const r of runs) for (let d = step / 2; d < r.at(-1).d; d += step) {
+          const q = r[Math.min(r.length - 1, Math.round(d / 4))], dx = -q.ny * half, dy = q.nx * half;
+          if (look.teeth) { ctx.moveTo(q.x - dx, q.y - dy); ctx.lineTo(q.x + dx, q.y + dy); ctx.lineTo(q.x + q.nx * tall, q.y + q.ny * tall); ctx.closePath(); }
+          else { ctx.moveTo(q.x, q.y); ctx.lineTo(q.x + q.nx * tall, q.y + q.ny * tall); }
         }
         if (look.teeth) ctx.fill(); else ctx.stroke();
       }
-      const cx = segs.reduce((n, q) => n + (q.A.x + q.B.x) / 2, 0) / segs.length, cy = segs.reduce((n, q) => n + (q.A.y + q.B.y) / 2, 0) / segs.length;
-      const mid = segs.map(q => ({ x: (q.A.x + q.B.x) / 2, y: (q.A.y + q.B.y) / 2, nx: q.nx, ny: q.ny })).sort((p, q) => Math.hypot(p.x - cx, p.y - cy) - Math.hypot(q.x - cx, q.y - cy))[0];
-      this.frontMarks.push({ v, x: mid.x, y: mid.y, nx: mid.nx, ny: mid.ny, color: look.color, sel });
+      const main = runs.slice().sort((p, q) => q.length - p.length)[0], mid = main[Math.floor(main.length / 2)];
+      this.frontMarks.push({ v, pts: main, x: mid.x, y: mid.y, nx: mid.nx, ny: mid.ny, color: look.color, sel });
     }
     // what the front will do, as a staff would draw it (battle_plans.js)
     const grow = this.planGrow(), at = tid => { const g = GEO.byId.get(tid); return g ? this.toScreenFlat(g.lx, g.ly) : null; };
@@ -1617,10 +1625,11 @@ export class MapView {
   drawFrontBadges(ctx) {
     if (!this.frontMarks?.length || this.isTargeting?.()) return;
     ctx.save(); ctx.font = '700 11px system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; const placed = [];
+    const taken = [...this.hits.filter(h => h.info.kind === 'city').map(h => ({ x: h.x, y: h.y, r: Math.max(16, h.r) })), ...this.badges];
     for (const m of this.frontMarks) {
+      if (m.sel) continue; // its orders are open: the bar already names it
       const name = m.v.name.replace(/^Army Group /, 'AG '), w = ctx.measureText(name).width + 28, h = 20;
-      let x = Math.max(w / 2 + 4, Math.min(this.CW - w / 2 - 4, m.x - m.nx * (w * 0.5 * Math.abs(m.nx) + 22))), y = Math.max(h, Math.min(this.CH - h, m.y - m.ny * 34));
-      for (let i = 0; i < 6 && placed.some(p => Math.abs(p.x - x) < (p.w + w) / 2 && Math.abs(p.y - y) < h + 2); i++) y += h + 3;
+      const { x, y } = badgePlace(m.pts, w, h, { CW: this.CW, CH: this.CH, taken, placed });
       placed.push({ x, y, w });
       ctx.fillStyle = 'rgba(18,14,10,.9)'; ctx.strokeStyle = m.color; ctx.lineWidth = m.sel ? 2.4 : 1.5; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 5); ctx.fill(); ctx.stroke();
       const ix = x - w / 2 + 11; ctx.fillStyle = m.color; ctx.strokeStyle = m.color; ctx.lineWidth = 2; ctx.beginPath();
