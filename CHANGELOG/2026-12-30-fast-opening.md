@@ -13,7 +13,13 @@ time. Earlier builds froze there for 3 to 6 seconds. The whole wait was drawing,
 - Technology links are worked out about ten times faster at the start. The 702 technologies are unchanged.
 
 Measured on a computer without a graphics card: time to draw the menu fell from about 0.81 to 0.45 seconds, and the
-longest single step from about 0.32 to 0.13 seconds. Not yet timed on a physical phone.
+longest single step from about 0.32 to 0.13 seconds.
 
-Files: index.html, main.js, menu_polish.css, campaign_setup.css, tech_tiers.js, menu_velvet.webp,
+On the test emulator, with Android finished starting up, the longest pause of the opening fell from 0.64 to 0.47
+seconds (one recording of each version). The pauses of 3 to 8 seconds only appeared when the game was launched seconds
+after the emulator itself started, while Android was still busy; this change alone did not shorten those. The launch
+test now waits 45 seconds before the first launch. It still fails on any freeze of 5 seconds. Not yet timed on a
+physical phone.
+
+Files: build-honor-apk.yml, index.html, main.js, menu_polish.css, campaign_setup.css, tech_tiers.js, menu_velvet.webp,
 tests/fast_opening.test.mjs. No version, signing or release change.
