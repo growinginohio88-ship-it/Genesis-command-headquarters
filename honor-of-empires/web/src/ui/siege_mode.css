@@ -110,7 +110,7 @@ html body #game .siege-deck .sg-plan b{font:700 13px/1.15 Georgia,serif;color:#f
 html body #game .siege-deck .sg-plan.on{border-color:#fff3c4;background:#5a4418;box-shadow:inset 0 0 0 1px #f0c75a}html body #game .siege-deck .sg-plan.on i{color:#ffe08a}
 
 /* orders along the bottom */
-html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck .deck-footer{grid-template-columns:1fr 1.3fr 1.5fr}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck .deck-footer{grid-template-columns:1fr 1.2fr 1.1fr 1.4fr}
 html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck .deck-footer .act{min-height:46px;font-size:13px;font-weight:700}
 html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck .deck-footer .act small{display:block;font:500 11.5px/1.2 system-ui,sans-serif;letter-spacing:0;text-transform:none;color:inherit;opacity:.95}
 html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck .act.on{box-shadow:inset 0 0 0 2px #ffe9ab}
@@ -188,3 +188,5 @@ html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck .act:
  html body #game .siege-deck .sg-lower{flex-basis:206px}
  html body #game .siege-deck .sg-card[data-at=right]{right:214px}
 }
+/* four stages and the count of phases share one narrow line */
+@media (orientation:portrait) and (max-width:480px){html body #game .siege-deck .sg-stages li{padding:1px 1px 1px 9px;font-size:10px;letter-spacing:-.02em}html body #game .siege-deck .sg-stages li+li::before{left:1px;width:4px;height:4px}html body #game .siege-deck [data-siege-stage]>span{font-size:11px;letter-spacing:0;white-space:nowrap}}

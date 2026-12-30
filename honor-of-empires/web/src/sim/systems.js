@@ -1396,6 +1396,7 @@ function militaryUpdates(s) {
     const attackerId = besiegers[0].owner;
     const raiders = besiegers.filter(a => a.order.stance === 'raid');
     if (raiders.length === besiegers.length) { raid(s, t, raiders, r); continue; }
+    if (city?.siege?.by === attackerId && city.siege.phaseTurn === s.turn) continue; // phases were already fought on this turn
     siegeTurn(s, t, city, besiegers.filter(a => a.owner === attackerId && a.order.stance === 'attack'), r);
   }
   // remove empty armies, then close engagements interrupted by withdrawal or peace
@@ -1888,6 +1889,33 @@ export function fightBattleRound(s, civId, key) {
   saveRng(s, r);
   return { ok: true, over: !s.activeEngagements[key], rounds: e.rounds };
 }
+/** The armies that carry on the siege of a city, or why it cannot go on now. */
+function siegeToLead(s, civId, tid) {
+  const t = s.territories?.[tid], city = s.cities?.[tid], by = city?.siege?.by;
+  if (!by || !t?.owner) return { reason: 'That siege is over.' };
+  if (by !== civId && t.owner !== civId) return { reason: 'That siege is not yours to lead.' };
+  const here = Object.values(s.armies).filter(a => a.territoryId === tid && !isFleet(a) && !isAirGroup(a) && unitCount(a.units) > 0);
+  if (here.some(a => a.owner === t.owner || allied(s, a.owner, t.owner)) || here.some(a => atWar(s, a.owner, by))) return { reason: 'A relief army holds the field. Beat it first.' };
+  const besiegers = here.filter(a => a.owner === by && atWar(s, a.owner, t.owner) && a.order?.stance === 'attack' && a.order.targetId === tid);
+  return besiegers.length ? { t, city, by, besiegers } : { reason: 'The besieging army has no orders to take this city.' };
+}
+/** Fight the next phase of one siege now: the other side answers first, then walls, food and camp wear on by the rules
+ *  of the turn. The date, incomes and every other army stand still. */
+export function advanceSiege(s, civId, tid) {
+  const { t, city, by, besiegers, reason } = siegeToLead(s, civId, tid); if (!city) return { ok: false, reason };
+  const rival = by === civId ? t.owner : by, r = rngOf(s);
+  AIRMAP = airBases(s); city.siege.phaseTurn = s.turn;
+  if (!s.civilizations[rival]?.isPlayer) {
+    for (const x of aiSiegeOrders(s, rival, id => siegeOutlook(s, id), tid)) { const o = { ...x, civId: rival, orderId: `phase-${s.turn}-${tid}-${city.siege.turns}`, expectedTurn: s.turn }; if (validateOrder(o, s, []) === true) applyOrder(s, o, orderContext(s, news(s))); }
+    if (rival === by && !besiegers.some(a => a.order.assault) && (stormOutlook(s, tid)?.chance ?? 0) >= 0.9) besiegers[0].order.assault = true;
+  }
+  siegeTurn(s, t, city, besiegers, r);
+  for (const a of Object.values(s.armies)) if (!unitCount(a.units)) { releaseGeneral(s, a); delete s.armies[a.id]; }
+  if (city.siege && !Object.values(s.armies).some(a => a.owner === by && a.territoryId === tid && !isFleet(a) && !isAirGroup(a))) city.siege = null;
+  pruneActiveEngagements(s); clearStaleOrders(s);
+  AIRMAP = airBases(s); saveRng(s, r);
+  return { ok: true, over: !city.siege, taken: t.owner === by };
+}
 /** A retreat from a battle happens when it is ordered. */
 export function withdrawNow(s, civId, armyId) {
   const e = Object.values(s.activeEngagements || {}).find(x => [...x.attackerArmyIds, ...x.defenderArmyIds].includes(armyId) && s.armies[armyId]?.territoryId === x.territoryId);
@@ -2030,13 +2058,15 @@ function stormForces(s, t, city, besiegers, standing) {
   const aS = armyGroupStrength(s, att, besiegers, { attacking: true, siege: true, vs: garrison, vsCivId: t.owner, openCity: overrun || !city.walls }) * (standing && !opened ? 1 - (1 - SIEGE.stormPenalty) * (1 - works.storm) : 1) * sky.attacker * orbit.attacker * combatReadinessMultiplier(s, besiegers);
   return { levy, aS, gS, need: (city.walls || 0) > 0 && !overrun ? (standing ? 1 : 0.9) : 1.1 };
 }
+/** Several phases may be fought on one campaign turn: each has its own luck. */
+const phaseMark = (s, city) => city?.siege?.phaseTurn === s.turn ? ':' + city.siege.turns : '';
 /** Commanders share the danger of their soldiers. Whose army is destroyed may die with it; a hard victory can cost a commander too. */
 function fallenCommanders(s, armies, { won, share, tid }) {
   const out = [], seen = new Set();
   for (const a of armies) for (const id of [a.generalId, ...(a.juniorIds || [])]) {
     const gp = id && s.greatPeople?.[id]; if (!gp?.alive || seen.has(id)) continue; seen.add(id);
     const p = (won ? share > .35 ? .05 : .01 : share >= .85 ? .4 : share >= .5 ? .2 : share >= .3 ? .07 : .02) * (id === a.generalId ? 1 : .6);
-    if (hashString(`fallen:${s.rngSeed ?? s.meta?.seed ?? 0}:${s.turn}:${tid}:${id}`) % 10000 / 10000 >= p) continue;
+    if (hashString(`fallen:${s.rngSeed ?? s.meta?.seed ?? 0}:${s.turn}:${tid}:${id}${phaseMark(s, s.cities?.[tid])}`) % 10000 / 10000 >= p) continue;
     const civ = s.civilizations[gp.civId]; retireGreatPerson(s, gp, true); gp.fellAt = tid;
     if (civ) civ.renown = (civ.renown || 0) + 4 * Math.max(1, gp.commanderRank || 1); // a commander who dies at the head of his men is remembered
     out.push({ name: gp.name, civId: gp.civId, rank: gp.commanderRank || 1 });
@@ -2066,18 +2096,22 @@ export function stormOutlook(s, tid) {
  *    storm the walls at any time — at a heavy disadvantage until they are breached — or wait for
  *    starvation or the breach.
  */
+/** The campaign time a siege has taken. Its phases may pass faster than the calendar. */
+const siegeSpan = (s, city) => { const n = city.siege.since == null ? city.siege.turns : Math.max(1, s.turn - city.siege.since + 1); return { durationTurns: n, durationYears: Math.max(0, (n - 1) * yearsPerTurn(s.calendar?.eraId || 'ancient')) }; };
+/** News of a siege remembers its phase, for the diary on the siege screen. */
+const siegeNews = (s, city) => { const say = news(s); return item => say(item.kind === 'siege' && city?.siege ? { ...item, phase: Math.max(1, city.siege.turns) } : item); };
 export function siegeTurn(s, t, city, besiegers, r) {
   if (!besiegers.length) return;
   const y = years(s, t.owner) / paceMult(s); // siege stores and walls count real campaign time, not World Pace
   const att = besiegers[0].owner;
   const au = merge(besiegers);
   if (!city || city.ruins) { capture(s, t, att, besiegers[0].order.fate, r); return; }
-  const say = news(s); const involved = s.civilizations[att].isPlayer || s.civilizations[t.owner].isPlayer;
+  const say = siegeNews(s, city); const involved = s.civilizations[att].isPlayer || s.civilizations[t.owner].isPlayer;
   const overrun = wallsOverrun(city, au);
   const walled = (city.walls || 0) > 0 && !overrun;
   const standing = walled && (city.wallHp ?? 100) > 0;
   if (!city.siege || city.siege.by !== att) {
-    city.siege = { by: att, turns: 0, walled };
+    city.siege = { by: att, turns: 0, walled, since: s.turn };
     if (walled) say({ kind: 'siege', text: `${s.civilizations[att].displayName} lays siege to ${city.name}.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 2 : 0 });
   }
   if (overrun && !city.siege.turns) say({ kind: 'siege', text: `The old walls of ${city.name} cannot stop these weapons: ${s.civilizations[att].displayName} attacks the city itself.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 2 : 0 });
@@ -2096,7 +2130,7 @@ export function siegeTurn(s, t, city, besiegers, r) {
     const { levy, aS, gS, need } = stormForces(s, t, city, besiegers, standing);
     const attDep = countArmiesMen(besiegers), defDep = countArmiesMen([garrisonForce(city)]) + countUnitsMen(levy);
     const aRoll = aS * r.range(...STORM_ROLL), dRoll = gS * need;
-    const siegeDuration = { durationTurns: city.siege.turns, durationYears: Math.max(0, (city.siege.turns - 1) * yearsPerTurn(s.calendar?.eraId || 'ancient')) };
+    const siegeDuration = { ...siegeSpan(s, city) };
     if (aRoll > dRoll) {
       const aLoss = stormLoss(true, standing ? 'walls' : 'open', aS / Math.max(0.01, gS * need));
       for (const a of besiegers) { applyArmyCasualties(a, aLoss); applyCombatOutcome(s, a, { casualtyShare: aLoss, won: true }); }
@@ -2158,7 +2192,7 @@ export function siegeTurn(s, t, city, besiegers, r) {
       territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: true,
       attStats, defStats,
       ratio: 0.3, attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: 'Starved Into Surrender', encircled: true,
-      durationTurns: city.siege.turns, durationYears: Math.max(0, (city.siege.turns - 1) * yearsPerTurn(s.calendar?.eraId || 'ancient')),
+      ...siegeSpan(s, city),
     });
     stormXp(s, besiegers, true); siegeDeeds(s, { besiegers, tid: t.id, how: 'starved' }, say);
     setGarrison(city);
@@ -2169,12 +2203,12 @@ export function siegeTurn(s, t, city, besiegers, r) {
 }
 /** The besieged city answers: walls repaired, or a sally against the siege works. */
 function siegeAnswer(s, civId, tid, id) {
-  const city = s.cities[tid], f = formOf(s, civId, SIEGE_ANSWER_BY_ID[id]), by = city.siege.by, say = news(s);
+  const city = s.cities[tid], f = formOf(s, civId, SIEGE_ANSWER_BY_ID[id]), by = city.siege.by, say = siegeNews(s, city);
   const seen = s.civilizations[by]?.isPlayer || s.civilizations[civId]?.isPlayer ? 2 : 0;
-  (city.siege.answered ??= {})[id] = s.turn;
+  (city.siege.answeredAt ??= {})[id] = city.siege.turns;
   if (id === 'repair') { city.wallHp = Math.min(100, (city.wallHp ?? 100) + f.effect.wall); say({ kind: 'siege', text: `${f.name}: the walls of ${city.name} stand at ${Math.round(city.wallHp)}%.`, civIds: [by, civId], territoryId: tid, importance: seen }); return; }
   garrisonCasualties(city, f.effect.loss);
-  const r = createRng(hashString(`sally:${s.rngSeed ?? s.meta?.seed ?? 0}:${s.turn}:${tid}`)), built = Object.keys(city.siege.works || {}).sort();
+  const r = createRng(hashString(`sally:${s.rngSeed ?? s.meta?.seed ?? 0}:${s.turn}:${tid}${phaseMark(s, city)}`)), built = Object.keys(city.siege.works || {}).sort();
   const hit = built.length && r.chance(f.effect.sally) ? built[r.int(built.length)] : null, name = hit && SIEGE_WORK_BY_ID[hit].ages[city.siege.works[hit] - 1].name;
   if (hit) delete city.siege.works[hit];
   say({ kind: 'siege', text: hit ? `${f.name} at ${city.name}: ${name} destroyed.` : `${f.name} at ${city.name} is driven back.`, civIds: [by, civId], territoryId: tid, importance: seen });

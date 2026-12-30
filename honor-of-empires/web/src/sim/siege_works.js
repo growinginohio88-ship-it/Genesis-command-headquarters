@@ -35,7 +35,7 @@ export function canSiegeAnswer(s, civId, tid, id) {
   if (id === 'repair' && (city.wallHp ?? 100) >= 100) return 'The walls are whole';
   if (id === 'sally' && !Object.keys(city.siege.works || {}).length) return 'The enemy has built no siege works';
   if (id === 'sally' && !Object.values(city.garrison || {}).some(n => n > 0)) return 'There is no garrison to sally';
-  const last = city.siege.answered?.[id]; if (last != null && s.turn - last < w.wait) return `Ready again in ${last + w.wait - s.turn} turn${last + w.wait - s.turn === 1 ? '' : 's'}`;
+  const last = city.siege.answeredAt?.[id], left = last == null ? 0 : last + w.wait - city.siege.turns; if (left > 0) return `Ready again in ${left} phase${left === 1 ? '' : 's'}`;
   return true;
 }
 export function applySiegeWork(s, civId, tid, workId) { const city = s.cities[tid], f = formOf(s, civId, SIEGE_WORK_BY_ID[workId]); (city.siege.works ??= {})[workId] = f.tier; return f; }
@@ -55,20 +55,20 @@ export function siegeEffectText(e) {
   if (e.eat) out.push(`food runs out ${p(e.eat)} faster`);
   if (e.sea) out.push(`stops ${p(e.sea)} of supply by sea`);
   if (e.camp) out.push(`${p(e.camp)} fewer losses in camp`);
-  if (e.burn) out.push(`garrison loses ${p(e.burn)} a turn`);
+  if (e.burn) out.push(`garrison loses ${p(e.burn)} a phase`);
   if (e.daze) out.push(`fights ${p(e.daze)} weaker in a storm`);
-  if (e.gate) out.push(`${p(e.gate)} chance each turn that a gate opens`);
+  if (e.gate) out.push(`${p(e.gate)} chance each phase that a gate opens`);
   if (e.wall) out.push(`walls +${e.wall}%`);
   if (e.sally) out.push(`${p(e.sally)} chance to destroy one siege work`);
   if (e.loss) out.push(`costs ${p(e.loss)} of the garrison`);
   const t = out.join(', '); return t ? t[0].toUpperCase() + t.slice(1) + '.' : '';
 }
 /** What a computer nation orders in its sieges this turn: one work or answer in each, if it can spare the money. */
-export function aiSiegeOrders(s, civId, outlook) {
+export function aiSiegeOrders(s, civId, outlook, only = null) {
   const st = s.resources[civId] || {}, out = [], purse = { ...st };
   const pays = (cost, times) => Object.entries(cost).every(([k, v]) => (purse[k] || 0) >= v * (k === 'gold' ? times : 1.3)) && (Object.entries(cost).forEach(([k, v]) => { purse[k] -= v; }), true);
   for (const [tid, city] of Object.entries(s.cities || {})) {
-    if (!city.siege) continue;
+    if (!city.siege || (only && tid !== only)) continue;
     if (city.siege.by === civId) {
       if (city.siege.turns < 1) continue;
       const o = outlook(tid); if (!o || Math.min(o.wallTurns || 0, o.foodTurns) <= 2) continue;
