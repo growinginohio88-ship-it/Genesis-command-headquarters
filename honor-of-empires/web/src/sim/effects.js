@@ -261,13 +261,25 @@ function computeCivMods(state, civId) {
   return m;
 }
 
+/** What a set of buildings does together. The same set always does the same, so each is added up once. */
+const _buildingSets = new Map();
+function buildingEffects(buildings, short) {
+  let key = buildings.join(); if (short) for (const k in short) if (short[k]) key += '|' + k;
+  let sum = _buildingSets.get(key);
+  if (!sum) {
+    sum = {};
+    for (const b of buildings) { const d = BUILDING_BY_ID[b]; if (short && d?.fuel && Object.keys(d.fuel).some(k => short[k])) continue; add(sum, d?.effects); } // a factory without coal stands idle
+    if (_buildingSets.size > 6000) _buildingSets.clear();
+    _buildingSets.set(key, sum);
+  }
+  return { ...sum };
+}
 /** Territory modifiers: buildings, governor, natural landmark. */
 export function territoryMods(state, tid) {
-  const m = {};
   const city = state.cities[tid];
   const t = state.territories[tid];
   const short = t?.owner ? state.civilizations[t.owner]?.shortages : null;
-  if (city && !city.ruins) for (const b of city.buildings) { const d = BUILDING_BY_ID[b]; if (short && d?.fuel && Object.keys(d.fuel).some(k => short[k])) continue; add(m, d?.effects); } // a factory without coal stands idle
+  const m = city && !city.ruins ? buildingEffects(city.buildings, short) : {};
   if (t?.governorId) { const gp = state.greatPeople[t.governorId]; if (gp) { add(m, scaledTraitEffects(gp, 'governor')); const known = deedLandEffects(gp); if (known) add(m, known); } }
   if (t?.faithInstitution) add(m, INSTITUTIONS[t.faithInstitution.kind]?.effects); // R07: monastery, madrasa, vihara…
   const lm = t?.owner && LANDMARK_BY_TID.get(tid); if (lm) add(m, LANDMARK_TYPES[lm.type].effects);   // a natural landmark (0.35)
@@ -846,14 +858,14 @@ export function availableBuildings(state, tid, pending = []) {
   if(!city||city.ruins||!t?.owner)return [];
   const queued=new Set([...(state.production?.[tid]?.queue??[]).filter(q=>q.kind==='building').map(q=>q.id),...pending.filter(o=>o.type==='build'&&o.territoryId===tid&&o.civId===t.owner).map(o=>o.buildingId)]);
   const built=new Set(city.buildings||[]);
-  const projected=projectedBuildings(state,tid,pending);
+  const projected=projectedBuildings(state,tid,pending),standing=[...built,...queued];
   const slots=cityLevelInfo(city.level).slots;
   const used=buildingSlotCount(projected);
   const {BUILDINGS}=BUILDINGS_REF;
   return BUILDINGS.filter(b=>{
     if(built.has(b.id)||queued.has(b.id))return false;
-    if([...built,...queued].some(id=>buildingReplaces(id,b.id)))return false;
     if(b.requires&&!knows(state,t.owner,b.requires))return false;
+    if(standing.some(id=>buildingReplaces(id,b.id)))return false;
     if(b.coastal&&!terr(tid)?.coastal)return false;
     if(b.replaces){
       if([...queued].some(id=>buildingReplaces(b.id,id)))return false;

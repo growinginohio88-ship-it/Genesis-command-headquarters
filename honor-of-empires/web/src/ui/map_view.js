@@ -237,6 +237,19 @@ export function nationBorderModel(ownerOf, edges = GEO.edges) {
   return { byOwner, dividers };
 }
 
+/** The part of the national borders that is in view, as paths: per realm the lands that touch its border and their outline. */
+export function bordersInView({ byOwner, dividers }, vis, ownerOf, newPath = () => new Path2D()) {
+  const seen = new Set(vis.map(g => g.id)), inView = e => seen.has(e[4]) || seen.has(e[5]), realms = new Map();
+  const trace = (path, [ax, ay, bx, by]) => { path.moveTo(ax, ay); path.lineTo(bx, by); };
+  for (const [o, list] of byOwner) {
+    let r = null; const lands = new Set();
+    for (const e of list) for (const id of [e[4], e[5]]) if (id && seen.has(id) && ownerOf(id) === o) { r ??= { edge: newPath(), land: newPath() }; if (!lands.has(id)) { lands.add(id); r.land.addPath(GEO.byId.get(id).path); } trace(r.edge, e); }
+    if (r) realms.set(o, r);
+  }
+  const line = newPath(); for (const e of dividers) if (inView(e)) trace(line, e);
+  return { realms, line };
+}
+
 /** Viewport query over the shared geometry grid; preserves canonical draw order. */
 export function visibleGeometry(x0, x1, y0, y1) {
   const { grid, CELL, list, rank } = GEO;
@@ -267,6 +280,14 @@ function drawLaunchSite(ctx, x, y, k, tier) {
   else { ctx.save(); ctx.rotate(tier ? -.75 : -.62); ctx.fillStyle = '#2c2d28'; ctx.fillRect(-7, .6, 15, 1.6); ctx.fillStyle = '#e9e5d6'; ctx.fillRect(-6, -2, 12, 2.6); ctx.fillStyle = '#c8452f'; ctx.beginPath(); ctx.moveTo(6, -2); ctx.lineTo(9.6, -.7); ctx.lineTo(6, .6); ctx.fill(); ctx.fillRect(-6, -3.2, 2, 5); ctx.restore(); if (tier) { ctx.fillStyle = '#56603f'; ctx.fillRect(-7, -.6, 11, 3); ctx.fillStyle = '#20211d'; for (const w of [-5, -1, 3]) { ctx.beginPath(); ctx.arc(w, 2.8, 1.3, 0, Math.PI * 2); ctx.fill(); } } }
   ctx.restore();
 }
+/** Pixels painted beyond each side of the screen while the finished picture slides under the finger. */
+const GLIDE_SPARE = 72;
+/** Where a picture drawn from one camera belongs under another, and whether it still covers the whole screen. */
+export function glideOf(drawn, cam, scale, W, H) {
+  const k = scale / drawn.s, dx = wrapMapDeltaX(cam.x, drawn.x) * scale, dy = (drawn.y - cam.y) * scale;
+  const covers = k < 1.5 && k > 0.6 && (W / 2 + drawn.ox) * k >= W / 2 + Math.abs(dx) - .5 && (H / 2 + drawn.oy) * k >= H / 2 + dy - .5 && (H / 2 + drawn.ob) * k >= H / 2 - dy - .5;
+  return { k, dx, dy, covers };
+}
 export class MapView {
   /** Stop the render loop and release observers/listeners (call when leaving a campaign). */
   destroy() {
@@ -290,8 +311,8 @@ export class MapView {
     for (const g of GEO.list) g.path = new Path2D(g.d);
     for (const z of ZGEO) z.path = new Path2D(z.d);
     this.zonePick = false;
-    this.onTerrain = () => this.invalidate(); terrainListeners.add(this.onTerrain); terrain();
-    this.offSpriteLoad = onSpriteLoad(() => this.invalidate());
+    this.onTerrain = () => this.artArrived(); terrainListeners.add(this.onTerrain); terrain();
+    this.offSpriteLoad = onSpriteLoad(() => this.artArrived());
     this.cam = { x: 1000, y: 260, z: 1.2 };
     this.mode = 'political';
     this.state = null; this.pending = []; this.intel = null; this.visSet = null; this.expSet = null;
@@ -316,19 +337,50 @@ export class MapView {
     this.raf = requestAnimationFrame(t => {
       this.raf = null;
       if (this.dead) return;
-      if(this.planBorn)this.dirty=true;
-      if(this.marchAnimations?.size){for(const [id,m] of this.marchAnimations)if(t>=m.end||!this.fxOn())this.marchAnimations.delete(id);this.dirty=true;}
-      if (this.dirty) { this.dirty = false; beginDepthFrame(6); this.draw(); this.fxDirty = true; if (depthPending()) this.dirty = true; }
+      if (this.handDraw) { this.noteDrawCost(t - this.handDraw); this.handDraw = 0; }
+      // marching armies and new plans are part of the painting: on a slow device they move in fewer, larger steps
+      const due=!this.slowDraw||t-(this.paintedAt||0)>Math.min(500,2.5*(this.drawCost||0));
+      if(this.planBorn&&due)this.dirty=true;
+      if(this.marchAnimations?.size){for(const [id,m] of this.marchAnimations)if(t>=m.end||!this.fxOn())this.marchAnimations.delete(id);if(due||!this.marchAnimations.size)this.dirty=true;}
+      if (this.gliding && !this.dirty) this.glideFrame(t);
+      if (this.dirty) { this.dirty = false; this.paintedAt = t; if (this.gliding || this.marchAnimations?.size) this.handDraw = t; beginDepthFrame(6); this.draw(); this.fxDirty = true; if (depthPending() && !(this.gliding && this.slowDraw)) this.dirty = true; }
       // Keep the main map asleep when static; only moving effects request another frame.
       const moving = this.animating(t);
-      if (this.fxDirty || (moving && t - this.lastFx > (this.fxAirPatrols?.length ? 15 : 32))) {   // aircraft move at 60 fps for smoothness
+      if (!this.glided && (this.fxDirty || (moving && t - this.lastFx > (this.fxAirPatrols?.length && !this.slowDraw ? 15 : 32)))) {   // aircraft move at 60 fps for smoothness
         const dt = this.lastFx ? Math.min(0.1, (t - this.lastFx) / 1000) : 0.016;
         this.lastFx = t; this.fxDirty = false; this.drawFx(dt, t);
       }
-      if (this.dirty || this.fxDirty || this.animating(t) || this.marchAnimations?.size || this.planBorn) this.scheduleFrame();
+      if (this.dirty || this.gliding || this.fxDirty || this.animating(t) || this.marchAnimations?.size || this.planBorn) this.scheduleFrame();
     });
   }
   invalidate() { this.dirty = true; this.scheduleFrame(); }
+  /**
+   * The camera is moved by hand. A quick device repaints the map every frame as always. Where that is too slow, the
+   * finished picture (drawn a little larger than the screen) slides and grows with the finger instead, and the map is
+   * painted again only when its edge would show, when the zoom has changed much, or when the hand rests.
+   */
+  moveByHand() {
+    this.handStill = 0; this.handAt = performance.now(); this.gliding = true;
+    if (!this.slowDraw || !this.drawn) this.dirty = true;
+    this.scheduleFrame();
+  }
+  noteDrawCost(ms) {
+    if (!(ms > 0)) return;
+    ms = Math.min(ms, 400); this.drawCost = this.drawCost == null ? ms : this.drawCost * 0.6 + ms * 0.4;
+    if (this.drawCost > 27) this.slowDraw = true; else if (this.drawCost < 18) this.slowDraw = false;
+  }
+  glideFrame(t) {
+    if (++this.handStill > 3 && t - this.handAt > 160) { this.settle(); return; }
+    const g = glideOf(this.drawn, this.cam, this.scale(), this.W, this.H);
+    // an edge about to show asks for a new painting, but on a very slow device never faster than it can keep up with
+    if (!g.covers && t - this.paintedAt > Math.min(700, 2.5 * (this.drawCost || 0))) { this.dirty = true; return; }
+    this.glided = true;
+    for (const c of [this.canvas, this.fxc]) { c.style.transformOrigin = `${this.W / 2 + this.ox}px ${this.H / 2 + this.oy}px`; c.style.transform = `translate(${g.dx.toFixed(2)}px,${g.dy.toFixed(2)}px) scale(${g.k.toFixed(4)})`; }
+  }
+  /** A picture finished loading: paint it in now, or when the hand rests. */
+  artArrived() { if (!(this.gliding && this.slowDraw)) this.invalidate(); }
+  /** The hand has let go: paint the map where it now stands. */
+  settle() { if (!this.gliding) return; this.gliding = false; this.invalidate(); }
   invalidateFx() { this.fxDirty = true; this.scheduleFrame(); }
   resize() {
     const r = this.host.getBoundingClientRect();
@@ -347,9 +399,10 @@ export class MapView {
     return { ox: q(Math.max(0, W / (2 * k) - W / 2), 32), oy: q(Math.max(0, -(Oty + v)), 48) };
   }
   sizeCanvas(force) {
-    const { ox, oy } = this.tiltPad();
-    if (!force && ox === this.ox && oy === this.oy) return;
-    this.ox = ox; this.oy = oy; this.CW = this.W + 2 * ox; this.CH = this.H + oy;
+    const pad = this.tiltPad(), spare = this.gliding && this.slowDraw, side = spare ? GLIDE_SPARE : 0;
+    const ox = Math.max(pad.ox, side), oy = Math.max(pad.oy, side), ob = side;
+    if (!force && ox === this.ox && oy === this.oy && ob === this.ob) return;
+    this.ox = ox; this.oy = oy; this.ob = ob; this.CW = this.W + 2 * ox; this.CH = this.H + oy + ob;
     const c = this.canvas;
     c.width = Math.round(this.CW * this.dpr); c.height = Math.round(this.CH * this.dpr);
     c.style.width = this.CW + 'px'; c.style.height = this.CH + 'px'; c.style.left = -ox + 'px'; c.style.top = -oy + 'px';
@@ -664,7 +717,7 @@ export class MapView {
       if (ptr.size === 1 && start) {
         const dx = e.clientX - start.x, dy = e.clientY - start.y;
         if (Math.abs(dx) + Math.abs(dy) > 7) moved = true;
-        if (moved) { const s = this.scale(); const k = 1 / Math.cos(this.tilt() * Math.PI / 180); this.cam.x = start.cam.x - dx / s; this.cam.y = start.cam.y - dy / s * k; this.clamp(); this.invalidate(); }
+        if (moved) { const s = this.scale(); const k = 1 / Math.cos(this.tilt() * Math.PI / 180); this.cam.x = start.cam.x - dx / s; this.cam.y = start.cam.y - dy / s * k; this.clamp(); this.moveByHand(); }
       } else if (ptr.size === 2 && pinch) {
         const [a, b] = [...ptr.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
         const r = this.host.getBoundingClientRect(); const cx = (a.x + b.x) / 2 - r.left, cy = (a.y + b.y) / 2 - r.top;
@@ -675,9 +728,9 @@ export class MapView {
       const wasSingle = ptr.size === 1; ptr.delete(e.pointerId);
       if (ptr.size < 2) pinch = null;
       if (wasSingle && !moved && start) { const r = this.host.getBoundingClientRect(); this.handleTap(e.clientX - r.left, e.clientY - r.top); }
-      if (ptr.size === 0) start = null; else if (ptr.size === 1) { const p = [...ptr.values()][0]; start = { x: p.x, y: p.y, cam: { ...this.cam } }; }
+      if (ptr.size === 0) { start = null; this.settle(); } else if (ptr.size === 1) { const p = [...ptr.values()][0]; start = { x: p.x, y: p.y, cam: { ...this.cam } }; }
     };
-    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', e => { ptr.delete(e.pointerId); pinch = null; start = null; });
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', e => { ptr.delete(e.pointerId); pinch = null; start = null; this.settle(); });
     el.addEventListener('wheel', e => { e.preventDefault(); const r = this.host.getBoundingClientRect(); this.zoomAround(e.clientX - r.left, e.clientY - r.top, this.cam.z * Math.exp(-e.deltaY * 0.0016)); }, { passive: false });
   }
   zoomAround(sx, sy, z) {
@@ -685,7 +738,7 @@ export class MapView {
     this.cam.z = Math.max(1, Math.min(MAX_ZOOM, z));
     this.clamp();
     const after = this.toMap(sx, sy);
-    this.cam.x += wrapMapDeltaX(after.x, before.x); this.cam.y += before.y - after.y; this.clamp(); this.invalidate();
+    this.cam.x += wrapMapDeltaX(after.x, before.x); this.cam.y += before.y - after.y; this.clamp(); this.moveByHand();
     this.onZoomChange?.(this.cam.z);
   }
   setZoom(z) { this.zoomAround(this.W / 2, this.H / 2, z); }
@@ -805,6 +858,8 @@ export class MapView {
     const tilt = this.tilt();
     this.sizeCanvas();
     const CW = this.CW, CH = this.CH;
+    this.drawn = { x: this.cam.x, y: this.cam.y, s, ox: this.ox, oy: this.oy, ob: this.ob || 0 };
+    if (this.glided) { this.glided = false; this.canvas.style.transform = this.fxc.style.transform = ''; }
     this.wrap.style.transform = tilt > 0.1 ? `perspective(${PERSPECTIVE}px) rotateX(${tilt.toFixed(2)}deg)` : '';
     this.fog.style.opacity = String(Math.min(1, tilt / MAX_TILT));
     const tx = W / 2 - this.cam.x * s + this.ox, ty = H / 2 - this.cam.y * s + this.oy;
@@ -1189,30 +1244,24 @@ export class MapView {
     let c = this.borderCache, stale = !c || c.preview !== preview;
     for (let k = 0; k < list.length; k++) { const o = owner(list[k].id) || null; if (sig[k] !== o) { sig[k] = o; stale = true; } }
     if (stale) {
-      const { byOwner, dividers } = nationBorderModel(id => sig[GEO.rank.get(id)]);
-      const realms = new Map();
-      for (const [o, es] of byOwner) {
-        const edge = new Path2D(); for (const [ax, ay, bx, by] of es) { edge.moveTo(ax, ay); edge.lineTo(bx, by); }
-        realms.set(o, { edge, land: null, ids: [] });
-      }
-      for (let k = 0; k < list.length; k++) { const r = sig[k] && realms.get(sig[k]); if (r) r.ids.push(list[k]); }
-      const line = new Path2D(); for (const [ax, ay, bx, by] of dividers) { line.moveTo(ax, ay); line.lineTo(bx, by); }
-      c = this.borderCache = { preview, realms, line };
+      c = this.borderCache = { preview, model: nationBorderModel(id => sig[GEO.rank.get(id)]), look: 0, view: null };
     }
-    const seen = new Set(); for (const g of vis) { const o = sig[GEO.rank.get(g.id)]; if (o) seen.add(o); }
+    // Only what is in view is outlined, and only lands that touch a border are clipped to: a realm of a hundred lands
+    // costs no more than the stretch of its border on the screen. Kept until other lands come into view.
+    let look = vis.length; for (const g of vis) look = (Math.imul(look, 31) + GEO.rank.get(g.id) + 1) | 0;
+    if (!c.view || c.look !== look) { c.look = look; c.view = bordersInView(c.model, vis, id => sig[GEO.rank.get(id)]); }
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const off of wrapOffsets) {
       ctx.save(); if (off) ctx.translate(off, 0);
       // each realm's colour band sits inside its own land only (clipped), so it never bleeds into a neighbour or the sea
-      for (const o of seen) {
-        const civ = civs[o], r = c.realms.get(o); if (!civ || !r) continue;
-        if (!r.land) { r.land = new Path2D(); for (const g of r.ids) r.land.addPath(g.path); }
+      for (const [o, r] of c.view.realms) {
+        const civ = civs[o]; if (!civ) continue;
         ctx.save(); ctx.clip(r.land);
         ctx.strokeStyle = civ.isPlayer ? 'rgba(250,236,180,.95)' : hsl(civ.color, -28, .95); ctx.lineWidth = 3.2 / s;
         ctx.stroke(r.edge); ctx.restore();
       }
       // one crisp dark line along every national boundary and owned coast, drawn once
-      ctx.strokeStyle = 'rgba(12,10,8,.88)'; ctx.lineWidth = 0.9 / s; ctx.stroke(c.line);
+      ctx.strokeStyle = 'rgba(12,10,8,.88)'; ctx.lineWidth = 0.9 / s; ctx.stroke(c.view.line);
       ctx.restore();
     }
   }
