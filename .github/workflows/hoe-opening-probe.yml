@@ -9,6 +9,11 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [old, new, blank]
+        n: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - name: APK variants
@@ -30,11 +35,11 @@ jobs:
           disk-size: 6G
           disable-animations: true
           emulator-options: -no-window -gpu software -feature -Vulkan -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none -memory 2048 -cores 2
-          script: bash .github/probe/run.sh
+          script: bash .github/probe/run.sh ${{ matrix.v }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: probe
+          name: probe-${{ matrix.v }}-${{ matrix.n }}
           path: |
             log_*.txt
             shot_*.png

@@ -1,11 +1,7 @@
 #!/bin/bash
-A=com.honorofempires.game; sleep 60
-adb uninstall $A >/dev/null 2>&1
-for r in 1 2 3 4 5 6; do for v in old new; do
- adb install -r -d v_$v.apk >/dev/null; adb shell pm clear $A >/dev/null; sleep 4; adb logcat -c
- if [ $r = 6 ] && { [ $v = new ] || [ $v = old ]; }; then adb shell "perfetto -o /data/misc/perfetto-traces/$v.pftrace -t 14s -b 64mb sched freq gfx view webview am dalvik" >/dev/null 2>&1 & sleep 1; fi
- adb shell monkey -p $A -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 13
- adb logcat -d -v threadtime > log_${v}_$r.txt; [ $r = 1 ] && adb exec-out screencap -p > shot_$v.png
- adb shell am force-stop $A
-done; done
-sleep 3; adb root; sleep 3; for v in new old; do adb pull /data/misc/perfetto-traces/$v.pftrace . ; done; exit 0
+A=com.honorofempires.game; v=$1; sleep 45
+adb install -r v_$v.apk >/dev/null; adb logcat -c
+adb shell "perfetto -o /data/misc/perfetto-traces/t.pftrace -t 18s -b 64mb sched freq gfx view webview am dalvik" >/dev/null 2>&1 &
+sleep 1; adb shell monkey -p $A -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 21
+adb logcat -d -v threadtime > log_$v.txt; adb exec-out screencap -p > shot_$v.png
+adb root; sleep 3; adb pull /data/misc/perfetto-traces/t.pftrace $v.pftrace; exit 0
