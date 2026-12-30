@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Genesis Compute Link 0.1 — short trusted-LAN browser CPU benchmark."""
-import argparse, ipaddress, json, secrets, threading, time, uuid
+import argparse, ipaddress, json, secrets, threading, time, uuid, socket, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PAGE = r"""<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -84,8 +84,19 @@ class State:
         return out
 
 def main():
-    parser=argparse.ArgumentParser(); parser.add_argument("--ip",required=True,help="Laptop's private IPv4 address"); parser.add_argument("--port",type=int,default=8765); parser.add_argument("--rounds",type=int,default=12000000); parser.add_argument("--jobs",type=int,default=48); args=parser.parse_args()
-    ip=ipaddress.ip_address(args.ip)
+    parser=argparse.ArgumentParser(); parser.add_argument("--ip",help="Laptop's private IPv4 address"); parser.add_argument("--open-browser",action="store_true"); parser.add_argument("--port",type=int,default=8765); parser.add_argument("--rounds",type=int,default=12000000); parser.add_argument("--jobs",type=int,default=48); args=parser.parse_args()
+    if not args.ip:
+        suggested=""
+        try:
+            with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as probe:
+                probe.connect(("192.0.2.1",9))  # Route lookup only; no data sent.
+                candidate=ipaddress.ip_address(probe.getsockname()[0])
+                if any(candidate in ipaddress.ip_network(n) for n in ("10.0.0.0/8","172.16.0.0/12","192.168.0.0/16")): suggested=str(candidate)
+        except OSError: pass
+        print("Use a trusted private Wi-Fi network only. Check ipconfig if the suggested IP is not your Wi-Fi adapter.")
+        args.ip=input("Laptop private IPv4 address"+(" ["+suggested+"]" if suggested else "")+": ").strip() or suggested
+    try: ip=ipaddress.ip_address(args.ip)
+    except ValueError: parser.error("enter a valid private IPv4 address")
     if ip.version!=4 or not (ip.is_loopback or any(ip in ipaddress.ip_network(n) for n in ("10.0.0.0/8","172.16.0.0/12","192.168.0.0/16"))): parser.error("use a private LAN IPv4 address")
     if not 100000<=args.rounds<=50000000 or not 4<=args.jobs<=100: parser.error("rounds or jobs outside safe test bounds")
     token=secrets.token_urlsafe(24); admin_key=secrets.token_urlsafe(24); state=State(args.rounds,args.jobs)
@@ -112,6 +123,9 @@ def main():
     print("Laptop only (keep private): "+base+"&admin="+admin_key,flush=True)
     print("Phone URL: "+base,flush=True)
     print("Trusted private Wi-Fi only; no port forwarding. Ctrl+C stops server.",flush=True)
+    if args.open_browser:
+        try: webbrowser.open(base+"&admin="+admin_key)
+        except Exception: print("Open the printed laptop URL manually.",flush=True)
     try: server.serve_forever()
     except KeyboardInterrupt: pass
     finally: server.server_close()
