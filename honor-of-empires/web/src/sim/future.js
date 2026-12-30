@@ -10,11 +10,12 @@ import { knownInEra, hasResearchInfrastructure } from './research.js';
 import { DOCTRINE_GROUP_OF, DOCTRINE_EXTRA_MULT, INFRA_DISCOUNT } from '../data/tech_tiers.js';
 import { TECH_BY_ID, UNIT_BY_ID, ERAS, ERA_BY_ID, START_YEAR } from '../data/rules.js';
 import { TECH_YEAR, AHEAD_OF_TIME } from '../data/tech_dates.js';
-import { knows, civMods, withModsCache, unitCost, unitManpower, obsoleteRecruitmentTarget } from './effects.js';
+import { changeRuler, knows, civMods, withModsCache, unitCost, unitManpower, obsoleteRecruitmentTarget } from './effects.js';
 import { withLegacyCache } from './legacy_score.js';
 import { terr, makeCiv } from './world.js';
 import { pairKey, clamp, toSigned, releaseGeneral } from './util.js';
 import { addOpinion, boundOpinion } from './opinion.js';
+import { applyArmyCasualties, garrisonCasualties, setGarrison } from './military_xp.js';
 import { RETURN_ORDERS } from '../data/return_to_earth.js';
 import { returnCost, validateReturn, applyReturn, advanceExiles } from './exile.js';
 
@@ -447,10 +448,10 @@ function strike(s, tid, weapon, news, by = null) {
   if (city && !city.ruins) {
     city.damage = Math.min(100, (city.damage || 0) + 80 * m);
     const lose = Math.round(city.buildings.length * 0.5 * m); city.buildings.splice(0, lose);
-    if (city.garrison) for (const u of Object.keys(city.garrison)) { city.garrison[u] = Math.floor(city.garrison[u] * (1 - DOOM.strike.armyLoss * m)); if (city.garrison[u] <= 0) delete city.garrison[u]; }
+    garrisonCasualties(city, DOOM.strike.armyLoss * m);
     if (city.damage >= 100 && m === 1) { city.ruins = true; city.buildings = []; city.walls = 0; }
   }
-  for (const a of Object.values(s.armies)) if (a.territoryId === tid) for (const u of Object.keys(a.units)) { a.units[u] = Math.floor(a.units[u] * (1 - DOOM.strike.armyLoss * m)); if (a.units[u] <= 0) delete a.units[u]; }
+  for (const a of Object.values(s.armies)) if (a.territoryId === tid) applyArmyCasualties(a, DOOM.strike.armyLoss * m);
   for (const a of Object.values(s.armies)) if (a.territoryId === tid && !Object.keys(a.units).length) { releaseGeneral(s, a); delete s.armies[a.id]; }
   const who = by ? s.civilizations[by] : null;
   const what = weapon === 'orbital_bombardment' ? 'Kinetic rods fall from orbit on' : weapon === 'atomic' ? 'A nuclear warhead strikes' : 'A fusion warhead strikes';
@@ -682,8 +683,8 @@ function uprising(s, origin, r, news, { spawnArmy }) {
   for (const tid of take) {
     const t = s.territories[tid];
     if (t.governorId && s.greatPeople[t.governorId]) { s.greatPeople[t.governorId].role = 'none'; s.greatPeople[t.governorId].assignment = null; }
-    t.owner = id; t.integration = 100; t.governorId = null; t.automation = true; t.colony = undefined;
-    const city = s.cities[tid]; if (city) { city.siege = null; city.garrison = { hover_tank: 1, drone_swarm: 1 }; s.production[tid] = { queue: [] }; }
+    changeRuler(s, t, id); t.integration = 100; t.governorId = null; t.automation = true; t.colony = undefined;
+    const city = s.cities[tid]; if (city) { city.siege = null; setGarrison(city, { hover_tank: 1, drone_swarm: 1 }); s.production[tid] = { queue: [] }; }
   }
   for (const a of Object.values(s.armies)) if (a.owner === origin && take.includes(a.territoryId)) a.order = null;
   const best = (ids) => ids.find(u => UNIT_BY_ID[u] && s.research[id].known.includes(UNIT_BY_ID[u].requires)) ?? ids[ids.length - 1];
@@ -704,7 +705,7 @@ function extinction(s, news, destroyCiv) {
       for (const t of lands) { t.pop = Math.max(0.3, t.pop * ex.survivorPop); t.devastation = Math.max(t.devastation || 0, ex.survivorDevastation); if (s.cities[t.id]) s.cities[t.id].damage = Math.max(s.cities[t.id].damage || 0, 60); }
       for (const a of Object.values(s.armies)) if (a.owner === c.id) for (const u of Object.keys(a.units)) a.units[u] = Math.max(1, Math.floor(a.units[u] / 2));
     } else {
-      for (const t of lands) { t.owner = null; t.pop = Math.max(0.3, t.pop * 0.1); t.devastation = 100; t.governorId = null; const city = s.cities[t.id]; if (city) { city.ruins = true; city.buildings = []; city.walls = 0; city.garrison = {}; city.siege = null; } }
+      for (const t of lands) { t.owner = null; t.pop = Math.max(0.3, t.pop * 0.1); t.devastation = 100; t.governorId = null; const city = s.cities[t.id]; if (city) { city.ruins = true; city.buildings = []; city.walls = 0; setGarrison(city); city.siege = null; } }
       destroyCiv(s, c.id, null);
     }
   }

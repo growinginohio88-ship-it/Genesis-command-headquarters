@@ -134,7 +134,7 @@ import { flagSvg, portraitArt, unitCardArt, techSquareArt, buildingCardArt, eraB
 import { WONDERS, WONDER_BY_ID, wondersOf, validateWonderOrder, wonderAtTerritory, wonderCrews } from '../sim/wonders.js';
 import { councilDefFor, councilNameFor, councilSeatTitle, governmentSeats } from '../sim/government_councils.js';
 import { COUNCIL_SEATS, councilOf, isSeatUnlocked, gpLevel, maxGreatPeopleCap } from '../sim/council.js';
-import { EQUIP_TIERS, rankInfo, cityEquipTier, armyHealthPct, armyAvgRank, eraWarfareBonus, isEncircled } from '../sim/military_xp.js';
+import { EQUIP_TIERS, rankInfo, cityEquipTier, armyHealthPct, armyAvgRank, eraWarfareBonus, isEncircled, garrisonForce } from '../sim/military_xp.js';
 import { STRATEGIC, STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { eraMusic, applyMusicPrefs } from './music.js';
 import { DOOM, DOOM_TRACKS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, minutesToMidnight, futureTechCost, roman } from '../data/future.js';
@@ -142,10 +142,12 @@ import { researchPath, validateResearchPlan, techEraAvailable, breakthroughShort
 import { researchPaceMultiplier, researchPointsPerTurn } from '../sim/research_pace.js';
 import { nationalFoodCap } from '../sim/resource_flow.js';
 import { doomOf, spaceOf, trackHolders, clockDrift, strikeWeapon, hasLaunchComplex, offWorld, techCost, techYear, aheadOfTime, KNOWN_STEP, naturalColonyGrowthTurn, COLONY_UNITS, colonyCapacity, colonyExpeditionCandidates } from '../sim/future.js';
-import { strategicIncome, spaceYield, roleShares, supportOf, counterMult, overmatchProfile, overmatchMult, folkScale, peopleOf, unitManpower } from '../sim/effects.js';
+import { strategicIncome, spaceYield, roleShares, supportOf, counterMult, overmatchProfile, overmatchMult, folkScale, densityOf, peopleOf, unitManpower } from '../sim/effects.js';
 import { returnOptions, RETURN_EVENT_TITLES } from '../sim/exile.js';
 /** Population shown as real people: each era lets the same land hold far more (see data/expansion_11.js). */
 const pplN = headcount;
+/** A garrison that has taken losses says so. */
+const garrisonStrength = (city) => { const pct = city?.garrisonHp && unitCount(city.garrison) ? Math.round(armyHealthPct(garrisonForce(city))) : 100; return pct < 100 ? ` (${pct}% strength)` : ''; };
 const scaleOf = (st, t) => folkScale(st, t, t?.owner && st.civilizations[t.owner] ? t.owner : st.playerCivilizationId);
 const ppl = (st, t) => pplN(t.pop * scaleOf(st, t));
 import { TOWN_FOCI, TOWN_LEVELS, TOWN_MAX_LEVEL, townSites, townsOf, townAt, townSlots, townLevelCap, townEffects, townNeeds, foundTownCost, upgradeTownCost } from '../sim/towns.js';
@@ -1455,7 +1457,7 @@ export class GameUI {
     this._lastRecruitUnits = units;
     const city=st.cities[tid];
     const defenses=availableBuildings(st,tid).filter(b=>b.effects?.walls).map(b=>{const o={type:'build',territoryId:tid,buildingId:b.id};const ok=this.probe(o);return '<div class="row"><div class="main"><b>'+esc(b.name)+'</b><span class="cost">'+costText(BUILDING_BY_ID[b.id] ? buildingCostFor(this.st, this.s.playerId, b.id, tid) : b.cost)+'</span></div><button class="act" data-a="order" data-o=\''+esc(JSON.stringify(o))+'\' '+(ok===true?'':'disabled')+'><i class="hammer" role="img" aria-label="Build"></i></button></div>';}).join('');
-    const garrison='<div class="sec">GARRISON &amp; DEFENSES</div><p class="note">'+esc(unitList(city.garrison||{})||'No trained forces')+' · '+esc(WALL_NAME[city.walls]||'No walls')+esc((n=>n?' ('+n+')':'')(wallAgeNote(city,ERA_BY_ID[this.player()?.eraId]?.index??0)))+'</p><div class="acts"><button class="act" data-a="form-menu" data-t="'+esc(tid)+'">RAISE ARMY</button>'+(Object.keys(city.garrison||{}).some(u=>city.garrison[u]>0&&UNIT_BY_ID[u]?.naval)?'<button class="act" data-a="fleet-menu" data-t="'+esc(tid)+'">RAISE FLEET</button>':'')+'</div>'+defenses;
+    const garrison='<div class="sec">GARRISON &amp; DEFENSES</div><p class="note">'+esc(unitList(city.garrison||{})||'No trained forces')+garrisonStrength(city)+' · '+esc(WALL_NAME[city.walls]||'No walls')+esc((n=>n?' ('+n+')':'')(wallAgeNote(city,ERA_BY_ID[this.player()?.eraId]?.index??0)))+'</p><div class="acts"><button class="act" data-a="form-menu" data-t="'+esc(tid)+'">RAISE ARMY</button>'+(Object.keys(city.garrison||{}).some(u=>city.garrison[u]>0&&UNIT_BY_ID[u]?.naval)?'<button class="act" data-a="fleet-menu" data-t="'+esc(tid)+'">RAISE FLEET</button>':'')+'</div>'+defenses;
     return cityTabs(tid, 'recruit') + (this.recruitDestination?'':garrison) + industryHelp + this.vTrainingQueue(tid) + (this.recruitDestination?'':'<div class="sec">RECRUIT</div>') + toolsHtml + pillsHtml + `<div class="phase6-recruit-list" id="rec-cards">${this.vRecruitCardsHtml(tid, units)}</div>`;
   }
   updateRecruitQuantity(input) {
@@ -2427,7 +2429,7 @@ export class GameUI {
   vCities() {
     const st=this.st,pid=this.s.playerId;
     const territories=Object.values(st.territories).filter(t=>t.owner===pid);
-    const list=territories.filter(t=>st.cities[t.id]).sort((a,b)=>b.pop*(b.folk??1)-a.pop*(a.folk??1));
+    const list=territories.filter(t=>st.cities[t.id]).sort((a,b)=>b.pop*densityOf(b)-a.pop*densityOf(a));
     this.expandedCities ||= new Set();
     let h='<div class="phase7-territory-overview" data-strip>'+[['Territories',territories.length],['Cities',list.filter(t=>!st.cities[t.id].ruins).length],['Towns',list.reduce((n,t)=>n+townsOf(st,t.id).length,0)],['Population',pplN(peopleOf(st,pid))]].map(([label,value])=>'<div><b>'+value+'</b><small>'+label+'</small></div>').join('')+'</div>';
     h+=list.map(t=>{const c=st.cities[t.id],q=st.production[t.id]?.queue[0],gov=t.governorId?st.greatPeople[t.governorId]:null,open=this.expandedCities.has(t.id),towns=townsOf(st,t.id),sites=townSites(t.id);
@@ -2504,7 +2506,7 @@ export class GameUI {
     const ground=armies.filter(a=>!isFleet(a)&&!isAirGroup(a));
     h += '<div class="sec">ARMIES</div>'+(ground.map(militaryRow).join('')||'<p class="note">No field armies. Recruit in a city, then Raise Army from its garrison.</p>');
     const fleetHtml='<div class="acts"><button class="act primary" data-a="upgrade-all-armies" data-domain="fleet">REFIT OLD SHIPS</button><button class="act" data-a="open-armory">ARMORY</button><button class="act" data-a="automation-management">AUTO</button></div>'+(armies.filter(isFleet).map(militaryRow).join('')||'<p class="note">No fleets. Build ships at a Harbor, then Raise Fleet.</p>');
-    h += `<div class="sec">GARRISONS</div>` + Object.values(st.territories).filter(t => t.owner === pid).map(t => { const c = st.cities[t.id]; const hasShip = Object.entries(c?.garrison || {}).some(([u, n]) => n > 0 && UNIT_BY_ID[u]?.naval); return unitCount(c?.garrison) ? `<div class="row one-line"><div class="main"><b>${esc(c.name.toUpperCase())}</b><span>${unitList(c.garrison)}${c.walls ? ` · walls ${c.walls}` : ''}</span></div><button class="act" data-a="recruit-menu" data-t="${t.id}">RECRUIT</button><button class="act" data-a="form-menu" data-t="${t.id}">RAISE ARMY</button>${hasShip ? `<button class="act" data-a="fleet-menu" data-t="${t.id}">RAISE FLEET</button>` : ''}</div>` : ''; }).join('');
+    h += `<div class="sec">GARRISONS</div>` + Object.values(st.territories).filter(t => t.owner === pid).map(t => { const c = st.cities[t.id]; const hasShip = Object.entries(c?.garrison || {}).some(([u, n]) => n > 0 && UNIT_BY_ID[u]?.naval); return unitCount(c?.garrison) ? `<div class="row one-line"><div class="main"><b>${esc(c.name.toUpperCase())}</b><span>${unitList(c.garrison)}${garrisonStrength(c)}${c.walls ? ` · walls ${c.walls}` : ''}</span></div><button class="act" data-a="recruit-menu" data-t="${t.id}">RECRUIT</button><button class="act" data-a="form-menu" data-t="${t.id}">RAISE ARMY</button>${hasShip ? `<button class="act" data-a="fleet-menu" data-t="${t.id}">RAISE FLEET</button>` : ''}</div>` : ''; }).join('');
     const recentBats = (st.battleReports || []).filter(br => this.canViewBattleReport(br)).slice(0, 8);
 
     if (recentBats.length) {

@@ -332,10 +332,28 @@ export function beginDemographicTransition(state, civId, nextEra) {
   civ.demographicTransition = { eraId: nextEra, startTurn: Number(state.turn) || 0, turns, fromPopulation, fromManpower };
 }
 /** People (thousands) one unit of population stands for in a land: its nation's age, and how densely peopled it is. */
-export const folkScale = (state, t, civId = t?.owner) => populationScaleForCiv(state, civId) * (t?.folk ?? 1);
+export const folkScale = (state, t, civId = t?.owner) => populationScaleForCiv(state, civId) * densityOf(t);
+/** How crowded a land is beside its nation's average: its own density, and what is left of the change of rulers. */
+export const densityOf = (t) => (t?.folk ?? 1) * (t?.newRule ?? 1);
+/** A land passes to another nation. The same people live there the day after: when the two nations count people by
+ *  different ages, `newRule` carries the difference. The land's yields do not change with it. */
+export function changeRuler(state, t, newOwner) {
+  const from = t.owner, before = from && state.civilizations?.[from] ? populationScaleForCiv(state, from) : 0;
+  t.owner = newOwner;
+  const after = newOwner && state.civilizations?.[newOwner] ? populationScaleForCiv(state, newOwner) : 0;
+  if (!(before > 0) || !(after > 0) || before === after) return;
+  t.newRule = (t.newRule ?? 1) * before / after;
+  if (Math.abs(t.newRule - 1) < 1e-6) delete t.newRule;
+}
+/** Under new rulers a land slowly grows, or thins out, to the numbers their age can feed: 2% a turn. */
+export function settlePeopleUnderRuler(t) {
+  if (t.newRule == null) return;
+  t.newRule = t.newRule < 1 ? Math.min(1, t.newRule * 1.02) : Math.max(1, t.newRule / 1.02);
+  if (t.newRule === 1) delete t.newRule;
+}
 /** Real people (thousands) in a nation. */
 export function peopleOf(state, civId) {
-  let n = popOf(state, civId); for (const t of Object.values(state.territories)) if (t.owner === civId && t.folk != null) n += t.pop * (t.folk - 1);
+  let n = popOf(state, civId); for (const t of Object.values(state.territories)) if (t.owner === civId && (t.folk != null || t.newRule != null)) n += t.pop * (densityOf(t) - 1);
   return n * populationScaleForCiv(state, civId);
 }
 /** Manpower (thousands of men) one regiment or division costs: its men for land units, its crew for ships and aircraft. */
@@ -467,14 +485,15 @@ function computeRealmYield(state, civId) {
   // R06: unrest below 40 stability costs up to 20% of gold, research and influence (martial law halves it)
   tot.tithe = titheGold(_civ, tot.pop); tot.gold += tot.tithe; // R06b: the church tax
   const infl = inflationLoss(_civ); if (infl) { tot.inflationLoss = infl; tot.gold *= 1 - infl; tot.trade *= 1-infl; } // R06b: inflation eats gold income
-  tot.lawUpkeep = lawUpkeep(state, civId); if (tot.lawUpkeep) tot.influence = Math.max(0, tot.influence - tot.lawUpkeep); // R06b: laws cost influence
+  tot.lawUpkeep = lawUpkeep(state, civId); tot.influence -= tot.lawUpkeep || 0; // R06b: laws cost influence, from the store when the year's income is not enough
   const unrest = unrestLoss(state, civId);
-  if (unrest) { tot.unrestLoss = unrest; tot.gold *= 1 - unrest; tot.trade *= 1-unrest; tot.research *= 1 - unrest; tot.influence *= 1 - unrest; }
+  const earned = tot.influence > 0; // unrest and corruption take from what is earned; they do not make laws cheaper
+  if (unrest) { tot.unrestLoss = unrest; tot.gold *= 1 - unrest; tot.trade *= 1-unrest; tot.research *= 1 - unrest; if (earned) tot.influence *= 1 - unrest; }
   const integrity=corruptionEffects(state,civId);
   const leakedTrade=Math.max(0,Math.min(tot.trade,tot.gold))*integrity.trade;
   const leakedGold=Math.min(Math.max(0,tot.gold),Math.max(0,tot.gold-tot.trade)*integrity.gold+leakedTrade);
   tot.trade-=leakedTrade;tot.gold-=leakedGold;tot.corruptionLoss=leakedGold;
-  tot.research*=1-integrity.research;tot.influence*=1-integrity.influence;
+  tot.research*=1-integrity.research;if(earned)tot.influence*=1-integrity.influence;
   const upkeepMult = 1 + (cm.upkeepPct || 0) / 100; // discounts were already taken one after another (stackUpkeep)
   for (const a of ownedArmies(state,civId)) addUpkeep(tot, a.units, upkeepMult);
   for (const c of ownedCities(state,civId)) addUpkeep(tot, c.garrison, upkeepMult * 0.6);
@@ -675,7 +694,7 @@ export function unitsStrength(state, civId, units, options = {}) {
   if (!options.naval) return sideStrength(state, civId, units, options);
   return (sideStrength(state, civId, units, { ...options, attacking: true }) + sideStrength(state, civId, units, { ...options, attacking: false })) / 2;
 }
-function sideStrength(state, civId, units, { attacking, terrainId = null, walls = 0, general = null, siege = false, vsMounted = false, naval = false, air = false, vs = null, battleTerrain = null, army = null, vsCivId = null, breach = 0, openCity = false } = {}) {
+function sideStrength(state, civId, units, { attacking, terrainId = null, walls = 0, general = null, siege = false, vsMounted = false, naval = false, air = false, vs = null, battleTerrain = null, army = null, vsCivId = null, breach = 0, openCity = false, health = army } = {}) { // health: the hp and xp records of troops who are not an army, such as a garrison
   const cm = civMods(state, civId);
   const civ = state.civilizations[civId];
   const vsShares = vs ? roleShares(vs) : null;
@@ -692,10 +711,10 @@ function sideStrength(state, civId, units, { attacking, terrainId = null, walls 
     const d = UNIT_BY_ID[u]; if (!d || n <= 0) continue;
     if (!!d.naval !== naval) continue; // galleys fight at sea, soldiers on land
     if (!!d.air !== air) continue;     // aircraft fight for the skies (air superiority), not in the line
-    const hpFrac = army?.hp?.[u] ?? 1;
+    const hpFrac = health?.hp?.[u] ?? 1;
     let v = (attacking ? d.attack : d.defense) * n * Math.max(0.05, Math.min(1, hpFrac));
     if (eqTier > 0) v *= eqMultiplier;
-    const rk = Math.min(9, Math.floor(army?.xp?.[u] || 0));
+    const rk = Math.min(9, Math.floor(health?.xp?.[u] || 0));
     if (rk > 0) v *= 1 + (rk * RANK_BONUS_PCT) / 100;
     const uu = uniqueUnitFor(state, civId, u);
     if (uu) {

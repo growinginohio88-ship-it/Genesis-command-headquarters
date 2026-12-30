@@ -168,6 +168,50 @@ export function applyArmyCasualties(army, share) {
   }
 }
 
+/* ---------- Garrisons keep their health and experience ----------
+ * city.garrison counts units. city.garrisonHp and city.garrisonXp hold what is left of them, by unit type;
+ * a type that is not listed is at full strength and untried, so saves from before these fields still load. */
+/** A garrison in the shape of an army, sharing its records. */
+export const garrisonForce = (city) => ({ units: city?.garrison || {}, hp: city?.garrisonHp || {}, xp: city?.garrisonXp || {} });
+const blend = (oldN, oldV, n, v) => (oldN * oldV + n * v) / (oldN + n);
+function setGarrisonRecord(city, u, hp, xp) {
+  const put = (key, v, plain) => { if (Math.abs(v - plain) > 1e-9) (city[key] ??= {})[u] = v; else if (city[key]) { delete city[key][u]; if (!Object.keys(city[key]).length) delete city[key]; } };
+  put('garrisonHp', hp, 1); put('garrisonXp', xp, 0);
+}
+/** Units march into a city. Those already there keep their losses; the average is weighted by numbers. */
+export function addToGarrison(city, u, n, hp = 1, xp = 0) {
+  if (!(n > 0)) return;
+  city.garrison ??= {};
+  const old = Math.max(0, city.garrison[u] || 0);
+  setGarrisonRecord(city, u, blend(old, city.garrisonHp?.[u] ?? 1, n, hp), blend(old, city.garrisonXp?.[u] ?? 0, n, xp));
+  city.garrison[u] = old + n;
+}
+/** Units leave a city with the health and experience they had there. */
+export function takeFromGarrison(city, u, n) {
+  const out = { hp: city.garrisonHp?.[u] ?? 1, xp: city.garrisonXp?.[u] ?? 0 };
+  city.garrison[u] = (city.garrison[u] || 0) - n;
+  if (city.garrison[u] <= 0) { delete city.garrison[u]; setGarrisonRecord(city, u, 1, 0); }
+  return out;
+}
+/** A new garrison, or none at all: nothing of the old one is left. */
+export function setGarrison(city, units = {}) { city.garrison = units; delete city.garrisonHp; delete city.garrisonXp; }
+/** Losses fall on a garrison as they do on an army: men first, whole units only when nobody is left. */
+export function garrisonCasualties(city, share) {
+  if (!city?.garrison) return;
+  const force = garrisonForce(city);
+  applyArmyCasualties(force, share);
+  for (const u of new Set([...Object.keys(force.units), ...Object.keys(force.hp), ...Object.keys(force.xp)])) setGarrisonRecord(city, u, force.units[u] ? force.hp[u] ?? 1 : 1, force.units[u] ? force.xp[u] ?? 0 : 0);
+}
+/** Units join others of their kind in an army. Health and experience are averaged by numbers, so nobody is raised or lost. */
+export function addToArmy(army, u, n, hp = 1, xp = 0) {
+  if (!(n > 0)) return;
+  army.hp ??= {}; army.xp ??= {};
+  const old = Math.max(0, army.units[u] || 0);
+  army.hp[u] = blend(old, army.hp[u] ?? 1, n, hp);
+  army.xp[u] = blend(old, army.xp[u] ?? 0, n, xp);
+  army.units[u] = old + n;
+}
+
 /** Grant combat experience (Rome: Total War 0–9 chevrons) to surviving regiments in an army. */
 export function grantArmyExperience(army, won, intensity = 1, maxGain = Infinity) {
   if (!army?.units) return;
@@ -186,12 +230,18 @@ export function grantArmyExperience(army, won, intensity = 1, maxGain = Infinity
  */
 export function reinforceArmiesFromManpower(state, menPerUnitFn, bonusRate = () => 0) {
   const holders=Object.values(state.armies||{}).map(army=>({army,owner:army.owner,satellite:false}));
+  // troops resting in a city are brought back to strength by the same rules
+  for(const city of Object.values(state.cities||{}))if(city.garrisonHp&&!city.ruins){
+    const owner=state.territories?.[city.territoryId]?.owner;
+    if(owner)holders.push({army:{...garrisonForce(city),territoryId:city.territoryId,owner},owner,satellite:false,city});
+  }
   for(const [owner,space] of Object.entries(state.space||{})){
     if(!state.civilizations?.[owner]?.alive||!state.research?.[owner]?.known?.includes('orbital_mechanics'))continue;
     for(const col of space.colonies||[])if(col.arriveTurn<=state.turn&&col.level>=2)holders.push({army:col,owner,satellite:true});
   }
   for (const {army,owner,satellite} of holders) {
     if (!army?.hp || !army.units) continue;
+    if (state.civilizations?.[owner]?.unpaidTurn === state.turn) continue; // nobody enlists with a nation that cannot pay its troops
     const t = state.territories?.[army.territoryId];
     if (!satellite&&(!t || t.owner !== owner || !isArmyInSupply(state,army))) continue;
     const city = state.cities?.[army.territoryId];
@@ -235,6 +285,7 @@ export function reinforceArmiesFromManpower(state, menPerUnitFn, bonusRate = () 
       army.hp[u] = nextHp;
     }
   }
+  for (const {army,city} of holders) if (city) for (const u of Object.keys(army.units)) setGarrisonRecord(city, u, army.hp[u] >= 0.999 ? 1 : army.hp[u] ?? 1, army.xp[u] ?? 0);
 }
 
 /**

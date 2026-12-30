@@ -13,6 +13,7 @@ import { actionCooldownReason, markActionUsed } from './action_limits.js';
 import { shiftFaith, shareOf, faithUnityShares, faithShares } from './faith_shares.js';
 import { CLERGY_LADDERS, FAITH_HEADS, HEAD_POWERS, MISSIONARY_FAITHS, SHARES, INSTITUTIONS, REL_ACTIONS } from '../data/religion_r07.js';
 import { terr } from './world.js';
+import { addToGarrison } from './military_xp.js';
 import { addStabilityModifier } from './administration.js';
 import { addOpinion, boundOpinion } from './opinion.js';
 import { claimsOf } from './claims.js';
@@ -240,8 +241,7 @@ function religiousAction(state, civId, action, payload = {}, newsFn = null, opts
     const civEra = ERA_BY_ID[civ.eraId]?.index ?? 0;
     if (unitEra > civEra) return { ok: false, reason: 'Your civilization has not reached the era required for this Holy Order.' };
     res.influence -= 15; res.gold -= ord.gold;
-    capCity.garrison ??= {};
-    capCity.garrison[ord.id] = (capCity.garrison[ord.id] || 0) + ord.count;
+    addToGarrison(capCity, ord.id, ord.count);
     return { ok: true, summary: `Mustered ${ord.count}× ${ord.name} in ${capCity.name}!` };
   }
 
