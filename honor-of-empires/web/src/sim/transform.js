@@ -1,7 +1,8 @@
 import { unionPeoples } from '../data/nation_names.js';
 import { culturalUniqueFor, nationalEquipmentFor, NATIONAL_EQUIPMENT } from '../data/cultural_uniques.js';
 /** Nation Transformations: availability and application. */
-import { TRANSFORMATIONS, TRANSFORMATION_BY_ID, AI_EMPIRE, resolveUniqueUnit } from '../data/transformations.js';
+import { TRANSFORMATIONS, TRANSFORMATION_BY_ID, AI_EMPIRE, resolveUniqueUnit, leadsTo } from '../data/transformations.js';
+import { cultureLeads, culturesOfRealm } from '../data/nation_lines.js';
 import { ROSTER } from '../data/roster.js';
 import { TECH_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, BUILDING_BY_ID, DECISION_BY_ID, ERAS } from '../data/rules.js';
 import { terr } from './world.js';
@@ -13,7 +14,6 @@ export function homelandDistance(node, place) {
   const r = Math.PI / 180, a = at[1] * r, b = place.lat * r;
   return Math.acos(Math.min(1, Math.max(-1, Math.sin(a) * Math.sin(b) + Math.cos(a) * Math.cos(b) * Math.cos((at[0] - place.lon) * r)))) / r;
 }
-const NEAR_HOME = 40, FEWEST_KIN = 1; // a nation of history becomes one of its own part of the world
 
 export const currentNode = (state, civId) => state.nationTransformations?.[civId]?.current ?? null;
 
@@ -28,7 +28,43 @@ export function pathPosition(state, civId) {
   return { id: node?.id ?? 'root', tier: opened, node, opened: true };
 }
 
-/** All tree nodes for a civ's people, with availability and the reasons any are blocked. */
+/**
+ * The cultures a nation belongs to (data/nation_lines.js). The last nation of history it was decides; a what-if nation
+ * without a culture of its own keeps the one before it. null: a people that has not yet become any nation of history.
+ */
+export function nationCultures(state, civId) {
+  const civ = state.civilizations[civId], ownCulture = (n) => n && !n.keepsCulture ? n.cultureLines : null;
+  const steps = state.nationTransformations?.[civId]?.history || [];
+  for (let i = steps.length - 1; i >= 0; i--) { const own = ownCulture(TRANSFORMATION_BY_ID[steps[i].id]); if (own) return own; }
+  const born = NODE_OF_ROSTER.get(civ?.nationId) ?? NODE_OF_ROSTER.get(civ?.rosterId);
+  if (ownCulture(born)) return born.cultureLines;
+  if (!civ?.historicalRealmId) return null;
+  const name = civ.homeName || civ.displayName;
+  return ownCulture(TRANSFORMATIONS.find(n => n.name === name)) ?? culturesOfRealm(name);
+}
+
+/** What a step would open afterwards, by name: nations of the next age that belong to its culture. */
+export function leadsOnTo(node, cultures) {
+  const kept = node.keepsCulture ? cultures : node.cultureLines;
+  return kept ? TRANSFORMATIONS.filter(n => !n.keepsCulture && leadsTo(node, n, kept)) : [];
+}
+
+/** Every nation that can still be reached, age by age, along the cultures open to this nation. */
+export function nationsAhead(state, civId) {
+  const at = pathPosition(state, civId), civ = state.civilizations[civId];
+  const lines = new Set([civ.people, ...(at.node ? [at.node.people] : [])]);
+  const start = nationCultures(state, civId), reached = new Set();
+  // a nation keeps every culture it could have reached, because a what-if step may carry it over an age
+  const open = start && new Set(start);
+  for (let tier = at.tier + 1; tier <= 7; tier++) {
+    const here = TRANSFORMATIONS.filter(n => n.tier === tier && !n.retired && !n.ancientCulture && (n.cultureLines ? (open ? cultureLeads([...open], n) || (n.offshoot && n.from.some(id => reached.has(id))) : lines.has(n.people)) : lines.has(n.people)));
+    for (const n of here) reached.add(n.id);
+    for (const n of here) if (!n.keepsCulture) for (const c of n.cultureLines || []) open?.add(c);
+  }
+  return reached;
+}
+
+/** All tree nodes for a civ's people and culture, with availability and the reasons any are blocked. */
 export function transformOptions(state, civId) {
   const civ = state.civilizations[civId];
   if (!civ?.people) return [];
@@ -37,21 +73,22 @@ export function transformOptions(state, civId) {
   const lines = new Set([civ.people, ...(at.node ? [at.node.people] : [])]);
   const LD = state.lawsAndDecisions[civId] || {};
   const decreed = Object.keys(LD.lastUsed || {}); // every decision this nation has ever made
-  // an Ancient culture (tier 0, roster) is still the people's root for what follows
-  const curKey = TRANSFORMATION_BY_ID[cur]?.ancientCulture ? 'root' : cur;
+  const cultures = nationCultures(state, civId), here = at.node ? { ...at.node, tier: curTier } : { id: cur, tier: curTier, people: civ.people };
   const capital = civ.capitalId ? terr(civ.capitalId) : null;
   const known = new Set(state.research[civId]?.known ?? []);
   const owned = Object.values(state.territories).filter(t => t.owner === civId);
   const buildingCount = (b) => owned.filter(t => state.cities[t.id]?.buildings.includes(b)).length;
   const laws = state.lawsAndDecisions[civId]?.laws ?? [];
   const adopted = civ.adoptedPeoples || [];
-  const options = TRANSFORMATIONS.filter(n => (lines.has(n.people) || adopted.includes(n.people)) && (!n.retired || n.id === cur)).map(n => {
+  // a nation of history belongs to its culture, whatever land it lies on; an invented one without a culture belongs to its people
+  const mine = (n) => lines.has(n.people) || (cultures && n.cultureLines && (cultureLeads(cultures, n) || leadsTo(here, n, cultures)));
+  const options = TRANSFORMATIONS.filter(n => (mine(n) || (adopted.includes(n.people) && !n.cultureLines)) && (!n.retired || n.id === cur)).map(n => {
     const reasons = [];
-    // an adopted people's tree (Terrain Assimilation) is entered at your current tier: tier-1 nations sideways, tier-2 from any nation
-    const foreign = !lines.has(n.people);
-    const isNext = n.ancientCulture ? cur === 'root' && !foreign : foreign ? (n.tier === curTier + 1 || (n.tier === 1 && curTier === 1)) : at.opened ? n.tier === curTier + 1 && (!n.offshoot || n.from.includes(curKey)) : n.from.includes(curKey) || (n.tier === curTier + 1 && !n.offshoot && n.people !== at.node?.people && curTier > 0);
+    // the what-if nations of an adopted people (Terrain Assimilation) are entered at your current tier: tier-1 nations sideways, tier-2 from any nation
+    const foreign = !mine(n);
+    const isNext = n.ancientCulture ? cur === 'root' && !foreign : foreign ? (n.tier === curTier + 1 || (n.tier === 1 && curTier === 1)) : n.offshoot ? leadsTo(here, n, cultures) : n.tier === curTier + 1 && (cultures || !n.cultureLines || lines.has(n.people)) && cultureLeads(cultures, n);
     if (n.locked) reasons.push('Arrives in a later era');
-    if (!isNext) reasons.push(n.ancientCulture ? (cur === 'root' ? 'Another people\'s culture' : 'Your people already took an Ancient identity') : n.offshoot ? `Splits off from ${n.from.map(f => TRANSFORMATION_BY_ID[f]?.name).filter(Boolean).slice(0, 2).join(' or ')}` : n.tier <= curTier ? 'Another path was taken' : 'Follows an earlier transformation');
+    if (!isNext) reasons.push(n.ancientCulture ? (cur === 'root' ? 'Another people\'s culture' : 'Your people already took an Ancient identity') : n.tier === curTier + 1 && !cultureLeads(cultures, n) ? 'Belongs to another culture' : n.offshoot ? `Splits off from ${n.from.map(f => TRANSFORMATION_BY_ID[f]?.name).filter(Boolean).slice(0, 2).join(' or ')}` : n.tier <= curTier ? 'Another path was taken' : 'Follows an earlier transformation');
     if (n.cultures && !(capital && n.cultures.includes(capital.cultureId))) reasons.push('Your capital is outside this people\'s homeland');
     const r = n.requires || {}, goals = [], goal = (done, text) => { goals.push({ done: !!done, text }); if (!done) reasons.push(`Requires ${text}`); };
     for (const tech of r.techs || []) goal(known.has(tech), TECH_BY_ID[tech]?.name ?? tech);
@@ -64,10 +101,6 @@ export function transformOptions(state, civId) {
     if ((state.resources[civId]?.influence ?? 0) < n.cost.influence) reasons.push(`Costs ${n.cost.influence} influence`);
     return { node: n, isNext, available: reasons.length === 0, reasons, goals, adopted: foreign, far: homelandDistance(n, capital) };
   });
-  if (at.opened || civ.historicalRealmId) {
-    const kin = options.filter(o => o.isNext && o.far > 0).sort((a, b) => a.far - b.far), heir = (o) => o.node.heirOf?.includes(at.node?.name);
-    kin.forEach((o, i) => { if (o.far > NEAR_HOME && i >= FEWEST_KIN && !heir(o)) { o.isNext = o.available = false; o.reasons.push('Belongs to another part of the world'); } });
-  }
   return options;
 }
 

@@ -1,6 +1,6 @@
 /**
  * What-if nations: invented branches that stand beside the historical ones in every people's path, Bronze Age to Modern.
- * They follow any nation of the age before. Each asks for one or two choices that make it what it is (a government, a law, a decision), never a list of errands.
+ * They follow any nation of the age before, except for a few that belong to certain cultures (WHAT_IF_CULTURES in nation_lines.js). Each asks for one or two choices that make it what it is (a government, a law, a decision), never a list of errands.
  * (The Future age is invented from end to end: those nations come from the roster and carry the same mark.)
  * F(tier, name, ability of nation_bonuses.js, requirement, flag, colour, story)
  */
@@ -76,6 +76,7 @@ export const FICTIONAL_NATIONS = {
     F(3, 'Federated Emirates', 'silk_road', rule('feudal_monarchy', 'open_markets'), 'White field with a red tower', '#c46f4d', 'Seven cities keep their own princes and share one market and one army.'),
     F(4, 'Sultanate of the Arts', 'temple_builders', act('monumental_capital', 'royal_arts_patronage'), 'Blue field with a white crescent', '#3d7ba0', 'Architects, glassmakers and poets make its capital the city every envoy asks to be sent to.'),
     F(4, 'Gunpowder Emirate', 'siege', act('fortify_frontier', 'standing_army'), 'Red field with a black cannon', '#8f3a32', 'A frontier governor buys foundries instead of horses and declares himself free.'),
+    F(4, 'Republic of the Canals', 'canals', act('canal_project', 'local_autonomy'), 'White field with a blue river', '#4f8f9a', 'The engineers who share out the water are asked, one drought at a time, to share out everything else.'),
     F(5, 'Trans-Desert Railway State', 'industry', act('railway_network'), 'Gold field with a black wheel', '#b58a34', 'The caravans become expresses, and the oasis inns become cities.'),
     F(5, 'Constitutional Emirates', 'tolerance', rule('constitutional_monarchy', 'bill_of_rights'), 'White field with a green crescent', '#4b8f6b', 'The emirs sign away half their power to keep the other half for good.'),
     F(6, 'Solar Republic of the Sands', 'clean_energy', rule('democratic_republic', 'mixed_economy'), 'Blue field with a gold sun', '#d09a2f', 'Oil money builds the mirror fields, so the country is still rich when the oil runs out.'),

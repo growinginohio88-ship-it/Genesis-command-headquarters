@@ -112,7 +112,7 @@ import { greatPeoplePageHtml, candidatesForPost, emptyPosts, ratingChips } from 
 import { pageHelpFor, PAGE_HELP } from './page_help.js';
 import { availableWarGoals, diplomaticView } from '../sim/diplomacy_depth.js';
 import { TRAIT_BY_ID, CULTURE_BY_ID } from '../data/cultures.js';
-import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
+import { TRANSFORMATIONS, TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { uniqueUnitFor, nationUniqueUnit } from '../sim/transform.js';
 import { terr, MAP, pushNews } from '../sim/world.js';
 import { campaignHistoryOf } from '../sim/campaign_history.js';
@@ -124,7 +124,8 @@ import { amount as goods, setRealUnits, columnOf, UNIT_OF } from '../data/real_u
 import { influenceCap, manpowerCap, storeCap, overlordOf, vassalsOf, leviesFor } from '../sim/systems.js';
 import { upgradeTarget, frontOf, colonyCluster as colonyClusterUI, validateOrder, findPath, findFleetPath, fleetTargetHostile, friendlyPort, atWar, allied, canEnter, neighbors, orderCost, committed, applyOrder } from '../sim/orders.js';
 import { isZone, pointOf, zonesOf, fleetNeighbors, fleetLiftPersonnel, usedLiftPersonnel, placeName } from '../sim/sea.js';
-import { transformOptions, currentNode, pathPosition } from '../sim/transform.js';
+import { transformOptions, currentNode, pathPosition, nationCultures, leadsOnTo, nationsAhead } from '../sim/transform.js';
+import { cultureLabel } from '../data/nation_lines.js';
 import { yearLabel, fromSigned, paceOf, yearsPerTurn, calendarYears, pairKey, civPace } from '../sim/util.js';
 import { ROLES, COUNTER } from '../data/combat.js';
 import { AMBITIONS, ambitionState, legacyOf, HANDBOOK, HANDBOOK_BY_ID, topicForPanel, COACH } from './extras.js';
@@ -2402,22 +2403,25 @@ export class GameUI {
     const steps = st.nationTransformations?.[pid]?.history || [];
     const chain = [steps[0]?.from, ...steps.map(x => TRANSFORMATION_BY_ID[x.id]?.name || 'Empire')].filter(Boolean);
     let h = `<div class="path-now"><div class="path-flag">${flagSvg(civ, 'lg')}</div><div><small>${esc(civ.historicalRealmId ? peopleLabel(civ) : civ.people)} · ${AGE[at.tier]}</small><b>${esc(civ.displayName)}</b><span>${chain.length > 1 ? chain.map(esc).join(' → ') : 'Your nation has not changed its form yet.'}</span></div></div>`;
+    const cultures = nationCultures(st, pid);
+    h += `<p class="note">${cultures ? `Culture: <b>${esc(cultureLabel(cultures))}</b>. Your culture decides which nations of history you can become, and your choices decide which one you do.` : 'Your people has no nation of history yet. The first one you become decides your culture, and so what follows.'}</p>`;
     if (A) h += `<p class="note">Most of your land lies in ${esc(A.people)} country. After 15 turns there (${A.turns} so far) you can adopt their ways under Laws.</p>`;
     if (ad.length) h += `<p class="note">Adopted ways: ${esc(ad.join(', '))}.</p>`;
     const next = opts.filter(o => o.isNext), tiers = [...new Set(next.map(o => o.node.tier))].sort((a, b) => a - b);
     if (!next.length) return h + '<p class="note">Your nation has reached the end of its path.</p>';
     h += `<div class="path-filter" role="group" aria-label="Which nations to show">${[['all', 'All'], ['history', 'Historical'], ['whatif', 'What if']].map(([k, l]) => `<button class="act ${view === k ? 'primary' : ''}" aria-pressed="${view === k}" data-a="path-view" data-v="${k}">${l}</button>`).join('')}</div>`;
     const heir = (o) => o.node.heirOf?.includes(at.node?.name) ? 1 : 0;
+    const onward = (n) => { const l = n.tier < 7 ? leadsOnTo(n, cultures).map(x => x.name) : []; return l.length ? `<div class="note"><b>Leads to:</b> ${esc(l.slice(0, 6).join(', '))}${l.length > 6 ? ` and ${l.length - 6} more` : ''}</div>` : ''; };
     const near = (o) => o.goals.filter(g => !g.done).length;
     const card = (o) => {
       const n = o.node;
-      return `<div class="node ${o.available ? 'open' : ''}"><b class="flag-inline">${flagSvg(n, 'md')}${esc(n.name.toUpperCase())}</b> <span class="pill ${n.fictional ? 'whatif' : ''}">${n.fictional ? 'WHAT IF' : 'HISTORICAL'}</span>${n.offshoot ? ' <span class="pill">OFFSHOOT</span>' : ''}${o.adopted ? ` <span class="pill">${esc(n.people.replace(' People', '').toUpperCase())} WAYS</span>` : ''}<div class="note">${esc(n.fictional ? n.history || '' : n.text)}</div><div class="cost">${esc(n.ability)}: ${fx(n.effects)}${n.uniqueUnit && n.rosterName ? ` · Own unit: ${esc(n.uniqueUnit.name)}` : ''}</div><ul class="path-goals">${o.goals.map(g => `<li class="${g.done ? 'done' : ''}">${g.done ? '✓' : '○'} ${esc(g.text[0].toUpperCase() + g.text.slice(1))}</li>`).join('')}</ul>${!n.fictional && n.history && !/ \+ |\btiles\b/.test(n.history) ? `<details><summary>History</summary><p class="note">${esc(n.history)}</p></details>` : ''}<div class="acts"><button class="act ${o.available ? 'primary' : ''}" data-a="transform" data-n="${n.id}" ${o.available ? '' : `disabled title="${esc(o.reasons[0] || '')}"`}>Become ${esc(n.name)} · ✶${n.cost.influence}</button></div></div>`;
+      return `<div class="node ${o.available ? 'open' : ''}"><b class="flag-inline">${flagSvg(n, 'md')}${esc(n.name.toUpperCase())}</b> <span class="pill ${n.fictional ? 'whatif' : ''}">${n.fictional ? 'WHAT IF' : 'HISTORICAL'}</span>${n.offshoot ? ' <span class="pill">OFFSHOOT</span>' : ''}${o.adopted ? ` <span class="pill">${esc(n.people.replace(' People', '').toUpperCase())} WAYS</span>` : ''}<div class="note">${esc(n.fictional ? n.history || '' : n.text)}</div><div class="cost">${esc(n.ability)}: ${fx(n.effects)}${n.uniqueUnit && n.rosterName ? ` · Own unit: ${esc(n.uniqueUnit.name)}` : ''}</div><ul class="path-goals">${o.goals.map(g => `<li class="${g.done ? 'done' : ''}">${g.done ? '✓' : '○'} ${esc(g.text[0].toUpperCase() + g.text.slice(1))}</li>`).join('')}</ul>${onward(n)}${!n.fictional && n.history && !/ \+ |\btiles\b/.test(n.history) ? `<details><summary>History</summary><p class="note">${esc(n.history)}</p></details>` : ''}<div class="acts"><button class="act ${o.available ? 'primary' : ''}" data-a="transform" data-n="${n.id}" ${o.available ? '' : `disabled title="${esc(o.reasons[0] || '')}"`}>Become ${esc(n.name)} · ✶${n.cost.influence}</button></div></div>`;
     };
     for (const tier of tiers) {
-      const list = next.filter(o => o.node.tier === tier && (view === 'all' || (view === 'whatif') === !!o.node.fictional)).sort((a, b) => heir(b) - heir(a) || near(a) - near(b) || a.far - b.far);
+      const list = next.filter(o => o.node.tier === tier && (view === 'all' || (view === 'whatif') === !!o.node.fictional)).sort((a, b) => heir(b) - heir(a) || !!a.node.keepsCulture - !!b.node.keepsCulture || near(a) - near(b) || a.far - b.far);
       h += `<div class="tier">${AGE[tier].toUpperCase()} · CHOOSE ONE</div>${list.length ? `<div class="tree path-grid">${list.map(card).join('')}</div>` : '<p class="note">No nation of this kind here.</p>'}`;
     }
-    const last = Math.max(...tiers), later = opts.filter(o => o.node.tier > last && (!(at.opened || civ.historicalRealmId) || o.far <= 40) && !o.adopted && (view === 'all' || (view === 'whatif') === !!o.node.fictional));
+    const last = Math.max(...tiers), ahead = nationsAhead(st, pid), later = TRANSFORMATIONS.filter(n => ahead.has(n.id)).map(node => ({ node })).filter(o => o.node.tier > last && (view === 'all' || (view === 'whatif') === !!o.node.fictional));
     if (later.length) h += `<details class="path-later"><summary>Later ages (${later.length} nations)</summary>${[...new Set(later.map(o => o.node.tier))].sort((a, b) => a - b).map(t => `<p class="note"><b>${AGE[t]}:</b> ${later.filter(o => o.node.tier === t).map(o => esc(o.node.name)).join(', ')}</p>`).join('')}</details>`;
     return h;
   }

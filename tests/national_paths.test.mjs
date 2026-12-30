@@ -4,11 +4,12 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TRANSFORMATIONS } from '../honor-of-empires/web/src/data/transformations.js';
+import { TRANSFORMATIONS, leadsTo, CULTURE_NATIONS_MISSING } from '../honor-of-empires/web/src/data/transformations.js';
+import { CULTURE_LINES, LINE_NATIONS, culturesOfRealm } from '../honor-of-empires/web/src/data/nation_lines.js';
 import { FICTIONAL_NATIONS } from '../honor-of-empires/web/src/data/fictional_nations.js';
 import { ABILITIES } from '../honor-of-empires/web/src/data/nation_bonuses.js';
 import { TECH_BY_ID, ERA_BY_ID, ERAS, LAW_BY_ID, DECISION_BY_ID, GOVERNMENT_BY_ID, BUILDING_BY_ID, PEOPLES } from '../honor-of-empires/web/src/data/rules.js';
-import { transformOptions, pathPosition, applyTransformation, canTransform } from '../honor-of-empires/web/src/sim/transform.js';
+import { transformOptions, pathPosition, applyTransformation, canTransform, nationCultures, nationsAhead } from '../honor-of-empires/web/src/sim/transform.js';
 import { historicalRealms, generateHistoricalWorld } from '../honor-of-empires/web/src/sim/world.js';
 import { Session } from '../honor-of-empires/web/src/sim/session.js';
 
@@ -71,14 +72,15 @@ test('a campaign that opens in a later age evolves from that age, not from the B
     const s = later(era, find), index = ERAS.findIndex(e => e.id === era), next = transformOptions(s.state, s.playerId).filter(o => o.isNext);
     assert.equal(pathPosition(s.state, s.playerId).tier, index, era);
     assert.ok(next.length >= 3, `${era}: ${next.length} choices`);
-    assert.deepEqual([...new Set(next.map(o => o.node.tier))], [index + 1], era);
+    assert.ok(next.some(o => o.node.tier === index + 1), era);
+    assert.deepEqual(next.filter(o => o.node.tier !== index + 1 && !o.node.offshoot).map(o => o.node.name), [], era); // an offshoot may break away within the age
   }
 });
 
 test('one nation can walk the whole path through technology, law, government and decision', () => {
   for (const wantFiction of [false, true]) for (const people of Object.keys(PEOPLES)) {
     const s = later('bronze', n => n.power >= 4), st = structuredClone(s.state), id = s.playerId;
-    st.settings.startEra = 'ancient'; Object.assign(st.civilizations[id], { people, foundingLands: 1 });
+    st.settings.startEra = 'ancient'; Object.assign(st.civilizations[id], { people, foundingLands: 1, nationId: null, rosterId: null, historicalRealmId: null }); // a people with no history yet
     st.resources[id].influence = 1e6;
     for (let tier = 1; tier <= 7; tier++) {
       const step = transformOptions(st, id).filter(o => o.isNext && o.node.tier === tier).sort((a, b) => (!!b.node.fictional === wantFiction) - (!!a.node.fictional === wantFiction))[0];
@@ -95,16 +97,87 @@ test('one nation can walk the whole path through technology, law, government and
   }
 });
 
-test('a nation of history evolves into nations of its own part of the world, or into a what-if nation', () => {
-  const s = later('modern', n => n.name === 'United States'), next = transformOptions(s.state, s.playerId).filter(o => o.isNext).map(o => o.node.name);
-  assert.ok(next.includes('Sol Concordance (Americas)') && next.includes('Lunar Charter Republic'), next.join(', '));
-  assert.ok(!next.includes('Neo-Mongol Void-Horde') && !next.includes('Celestial Sino-Steppe Mandate'), next.join(', '));
+/** Every nation that can ever follow this one, through nations of history and what-if nations alike. */
+const byName = (name) => live.find(n => n.name === name);
+function everReached(name) {
+  const seen = new Set(), queue = [[byName(name), byName(name).cultureLines]];
+  while (queue.length) {
+    const [a, cultures] = queue.pop(), key = a.id + '|' + cultures; if (seen.has(key)) continue; seen.add(key);
+    for (const b of live) if (leadsTo(a, b, cultures)) queue.push([b, b.keepsCulture ? cultures : b.cultureLines]);
+  }
+  return new Set([...seen].map(k => live.find(n => n.id === k.split('|')[0]).name));
+}
+
+test('every nation of history has a culture, and every culture names real nations', () => {
+  assert.deepEqual(CULTURE_NATIONS_MISSING, []);
+  assert.deepEqual(live.filter(n => !n.fictional && !n.cultureLines).map(n => n.name), []);
+  for (const [id, line] of Object.entries(CULTURE_LINES)) for (const f of line.from) assert.ok(CULTURE_LINES[f.id], `${id} from ${f.id}`);
+  assert.equal(new Set(live.map(n => n.name)).size, live.length, 'no two nations share a name');
+  for (const f of LINE_NATIONS) assert.ok(ABILITIES[f.ability] && f.story.length > 30 && /^#[0-9a-f]{6}$/.test(f.color), f.name);
 });
 
-test('the rule of its own part of the world still holds after a nation has changed its form', () => {
-  const s = later('medieval', n => n.name === 'Kingdom of France'), id = s.playerId;
-  const st = structuredClone(s.state), first = transformOptions(st, id).filter(o => o.isNext && !o.node.fictional)[0].node;
-  st.nationTransformations[id] = { current: first.id, history: [{ id: first.id, from: 'Kingdom of France' }] };
-  const next = transformOptions(st, id).filter(o => o.isNext && o.far > 0).sort((a, b) => a.far - b.far);
-  assert.ok(next.length >= 1); assert.ok(next.slice(1).every(o => o.far <= 40), next.map(o => `${o.node.name} ${Math.round(o.far)}`).join(', '));
+test('every nation can be reached, and offers a real choice of what to become', () => {
+  const bad = [];
+  for (const n of live) {
+    if (n.tier > 1 && !live.some(a => leadsTo(a, n))) bad.push(`nothing leads to ${n.name}`);
+    if (n.tier > 0 && n.tier < 7 && live.filter(b => leadsTo(n, b)).length < 2) bad.push(`${n.name} has no choice`);
+    if (n.tier < 7 && !n.keepsCulture && ![...everReached(n.name)].some(x => x !== n.name && !byName(x).keepsCulture)) bad.push(`${n.name} leaves its culture for good`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('the Picts can become Scotland, and Scotland the Scottish Empire or Great Britain', () => {
+  const next = (name) => live.filter(b => leadsTo(byName(name), b)).map(b => b.name);
+  assert.ok(next('Picts').includes('Kingdom of Alba') && next('Picts').includes('Scots'));
+  assert.ok(next('Kingdom of Alba').includes('Kingdom of Scotland'));
+  assert.ok(next('Kingdom of Scotland').includes('Scottish Empire') && next('Kingdom of Scotland').includes('Great Britain'));
+  assert.ok(!next('Kingdom of Scotland').includes('Commonwealth of England'));
+  assert.ok(next('Great Britain').includes('British Empire') && !next('Scottish Empire').includes('British Empire'), 'the two roads part');
+  assert.notDeepEqual(byName('Scottish Empire').requires, byName('Great Britain').requires, 'the choice decides which');
+});
+
+test('no culture turns into a stranger to it', () => {
+  for (const [from, never] of [
+    ['Shang', ['Roman Republic', 'Roman Empire', 'Mongol Empire', 'Great Britain', 'Empire of Japan', 'United States']],
+    ['Roman Republic', ['Mongol Empire', 'Ming Dynasty', 'Kingdom of Scotland', 'Ottoman Empire', 'Göktürk Khaganate']],
+    ['Picts', ['Inca Empire', 'Ottoman Empire', 'Roman Empire', 'Swiss Confederation']],
+    ['Maya', ['Kingdom of France', 'Kingdom of Kongo', 'Russian Federation']],
+    ['Zulu Kingdom', ['Italian Republic', "People's Republic of China"]],
+    ['Egyptians', ['Republic of India', 'Mughal Empire']],
+  ]) { const all = everReached(from); for (const name of never) { assert.ok(byName(name), name); assert.ok(!all.has(name), `${from} → ${name}`); } }
+});
+
+test('every realm of every dated start knows its culture', () => {
+  const lost = [];
+  for (const [era, year] of [['bronze'], ['iron'], ['medieval'], ['renaissance'], ['industrial'], ['modern', 1930], ['modern', 2026], ['future']])
+    for (const r of historicalRealms(era, year)) {
+      const node = TRANSFORMATIONS.find(n => n.id === r.id || (r.rosterId && n.rosterId === r.rosterId) || n.name === r.name), c = node?.cultureLines || culturesOfRealm(r.name);
+      if (!c?.length || !c.every(id => CULTURE_LINES[id])) lost.push(`${era}: ${r.name}`);
+      const tier = ERAS.findIndex(e => e.id === era), next = tier < 7 && c ? live.filter(n => leadsTo({ id: node?.id, tier, people: r.people }, n, c)) : null;
+      if (next && next.length < 2) lost.push(`${era}: ${r.name} has ${next.length} paths`);
+    }
+  assert.deepEqual(lost, []);
+});
+
+test('a dated start follows its culture in the game itself, wherever its capital lies', () => {
+  const usa = later('modern', n => n.name === 'United States'), names = transformOptions(usa.state, usa.playerId).filter(o => o.isNext).map(o => o.node.name);
+  assert.ok(names.includes('Sol Concordance (Americas)') && names.includes('Lunar Charter Republic'), names.join(', '));
+  assert.ok(!names.includes('Neo-Mongol Void-Horde') && !names.includes('Celestial Sino-Steppe Mandate'), names.join(', '));
+
+  const s = later('medieval', n => n.name === 'Kingdom of Scotland'), id = s.playerId, st = structuredClone(s.state);
+  st.civilizations[id].capitalId = historicalRealms('medieval').find(r => r.name === 'Song Dynasty').capitalId;
+  const next = transformOptions(st, id).filter(o => o.isNext).map(o => o.node.name);
+  assert.ok(next.includes('Scottish Empire') && next.includes('Great Britain'), next.join(', '));
+  assert.ok(!next.includes('Ming Dynasty') && !next.includes('Ottoman Empire'), next.join(', '));
+  assert.notEqual(canTransform(st, id, byName('Ming Dynasty').id), true);
+});
+
+test('a what-if step does not change the culture of a nation', () => {
+  const s = later('medieval', n => n.name === 'Kingdom of Scotland'), id = s.playerId, st = structuredClone(s.state), step = byName('Perpetual Neutral League');
+  const before = nationCultures(st, id), ahead = nationsAhead(st, id);
+  assert.ok(ahead.has(byName('Republic of Scotland').id) && !ahead.has(byName('Roman Federation').id));
+  st.nationTransformations[id] = { current: step.id, history: [{ id: step.id, from: 'Kingdom of Scotland' }] };
+  assert.deepEqual(nationCultures(st, id), before);
+  const next = transformOptions(st, id).filter(o => o.isNext).map(o => o.node.name);
+  assert.ok(next.includes('Caledonian Commonwealth') && next.includes('Scottish Overseas Dominion') && !next.includes('Kingdom of Italy (Risorgimento)'), next.join(', '));
 });
