@@ -126,7 +126,19 @@ elif args.part=='battle':
     for r in rows:
         if r['filename'].startswith('miniatures/'):
             p=bc/r['filename'];r.update(width='1024',height='256',bytes=str(p.stat().st_size),pivot_x='128',pivot_y='243' if '/land/' in r['filename'] else '128',source='Muse image generation (Muse Power)',notes='Batch 8 shared crop; four 256x256 poses; damage pose gated by actual loss');count+=1
-    assert count==94
+    # The legacy BC06 manifest lists 76 strips; the exact binary audit lists all 94.
+    # Add the later canonical units rather than silently leaving them undocumented.
+    existing={r['filename'] for r in rows}
+    assert count==76
+    for p in files:
+        filename='miniatures/'+p.parent.name+'/'+p.name
+        if filename in existing:continue
+        domain=p.parent.name
+        ident=p.stem
+        stem=ident.removeprefix(domain+'_')
+        era,role=stem.split('_',1) if domain=='land' else ('',stem)
+        rows.append(dict(asset_id=ident,domain=domain,era=era,role=role,filename=filename,format='webp',width='1024',height='256',frames='4',fps='8',loop='yes',pivot_x='128',pivot_y='243' if domain=='land' else '128',bytes=str(p.stat().st_size),source='Muse image generation (Muse Power)',license='Original AI artwork — Genesis Entertainment, Muse delivery credits',status='NEW',notes='Batch 8 shared crop; four 256x256 poses; damage pose gated by actual loss'))
+    assert sum(r['filename'].startswith('miniatures/') for r in rows)==94
     with mf.open('w',newline='') as f:
         w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
     # Conservative vehicle classification: damage pose never appears for healthy groups.
