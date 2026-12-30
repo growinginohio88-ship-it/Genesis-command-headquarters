@@ -12,12 +12,18 @@ import { LEGEND_MANIFEST } from './legend_manifest.js';
 
 export const GP_BALANCE = {
   poolTargets: { ancient: 20, bronze: 30, iron: 45, medieval: 60, renaissance: 80, industrial: 110, modern: 150, future: 200 },
+  // the player's own pool: a larger choice from the first turn, and more again for a large nation
+  playerPoolTargets: { ancient: 40, bronze: 55, iron: 75, medieval: 95, renaissance: 120, industrial: 150, modern: 190, future: 240 },
+  playerStartingPool: 40, // or half of what the age allows, if that is more
+   poolPerCity: 1, poolFreeCities: 10, poolCityMax: 60,
   startingPool: 12,            // candidates waiting at the start of a campaign
   startingPeople: [5, 8],      // basic people already in service at the start (min, max)
   reserveSlots: 3,             // unassigned people a nation may keep beyond its posts
-  maxGovernorPosts: 24,        // governors count toward posts up to this many
+  reservePerCities: 5,         // and one more in reserve for every five cities
+  // every city counts as a governor's post: a large nation may fill them all
   maxGeneralPosts: 20,
-  recruitBase: 40, recruitPerLiving: 6, recruitPerTier: 15, recruitLegendary: 60,
+  recruitBase: 40, recruitPerLiving: 6, recruitLivingMax: 20, // the price stops rising after this many people
+  recruitPerTier: 15, recruitLegendary: 60,
   xpPerTurn: 1, xpTraitMatch: 0.5, xpReserve: 0.25,
   tierXp: [0, 12, 30, 55, 90],  // career tier thresholds (tier 1..5)
   tierEffect: 0.12,             // each tier above 1 adds 12% to a person's trait and seat effects

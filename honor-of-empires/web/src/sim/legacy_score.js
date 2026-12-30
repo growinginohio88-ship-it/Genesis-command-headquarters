@@ -1,4 +1,5 @@
 import { unitsStrength } from './effects.js';
+import { garrisonForce } from './military_xp.js';
 import { WONDER_BY_ID } from '../data/wonders.js';
 
 /** Canonical military power used by the Legacy score and strategic evaluation. */
@@ -10,7 +11,7 @@ export function armyPower(state, civId) {
   }
   for (const city of Object.values(state.cities || {})) {
     if (state.territories?.[city.territoryId]?.owner === civId && hasUnits(city.garrison)) {
-      power += unitsStrength(state, civId, city.garrison, { attacking: false }) * 0.5;
+      power += unitsStrength(state, civId, city.garrison, { attacking: false, health: garrisonForce(city) }) * 0.5;
     }
   }
   return power;
@@ -66,9 +67,9 @@ export function legacyScores(state, onlyId = null) {
   for (const city of Object.values(state.cities || {})) {
     const owner = state.territories?.[city.territoryId]?.owner; const r = owner != null && row(owner); if (!r) continue;
     r.dev += (city.buildings?.length || 0) * 3 + (city.level || 1) * 5;
-    if (hasUnits(city.garrison)) garrisons.push([r, owner, city.garrison]);
+    if (hasUnits(city.garrison)) garrisons.push([r, owner, garrisonForce(city)]);
   }
-  for (const [r, owner, g] of garrisons) r.power += unitsStrength(state, owner, g, { attacking: false }) * 0.5; // after every field army, as armyPower adds them
+  for (const [r, owner, g] of garrisons) r.power += unitsStrength(state, owner, g.units, { attacking: false, health: g }) * 0.5; // after every field army, as armyPower adds them
   for (const g of Object.values(state.greatPeople || {})) { const r = g?.civId != null && row(g.civId); if (r) r.gp++; }
   for (const b of state.historicBattles || []) { const r = b?.winnerId != null && row(b.winnerId); if (r) r.wins++; }
   for (const [wonderId, record] of Object.entries(state.wonders?.built || {})) {

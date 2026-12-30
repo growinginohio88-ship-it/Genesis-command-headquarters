@@ -85,13 +85,19 @@ export function townNeeds(town) {
   return n;
 }
 /** All the towns of a territory together: { mods, needs }. */
+const _townSets = new Map(); // the same towns always do the same: worked out once for each set of kinds and sizes
 export function territoryTownEffects(state, tid) {
+  const towns = townsOf(state, tid); let key = '';
+  for (const t of towns) key += t.focus + t.level + ',';
+  const kept = _townSets.get(key); if (kept) return kept;
   const mods = {}, needs = {};
-  for (const t of townsOf(state, tid)) {
+  for (const t of towns) {
     for (const [k, v] of Object.entries(townEffects(t))) mods[k] = (mods[k] || 0) + v;
     for (const [k, v] of Object.entries(townNeeds(t))) needs[k] = (needs[k] || 0) + v;
   }
-  return { mods, needs };
+  const all = Object.freeze({ mods: Object.freeze(mods), needs: Object.freeze(needs) });
+  if (_townSets.size > 4000) _townSets.clear();
+  _townSets.set(key, all); return all;
 }
 export function townTradeRoutes(state, civId) {
   let n = 0;
