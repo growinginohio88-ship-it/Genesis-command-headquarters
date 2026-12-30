@@ -108,8 +108,10 @@ display_bounds={"cards":(480,480),"tech":(256,256),"events":(800,800),
                 "wonders":(640,640),"combat":(768,768)}
 for folder,bounds in display_bounds.items():
     for p in sorted((ASSETS/folder).rglob("*.webp")):
+        # Four-pose strips share one coordinate system. Compress without resizing.
+        miniature = p.is_relative_to(ASSETS/"combat/bc06/miniatures")
         compact_still(p,min_bytes=12000 if LAB else 3000,
-                      bounds=None if LAB else bounds,
+                      bounds=None if LAB or miniature else bounds,
                       quality=71 if LAB else 76,avif_q=50 if LAB else (44 if folder=="events" else 50))
 # Display-sized copies of individually addressed city panoramas and cultural
 # banners. Preserve every image, its aspect ratio and runtime path; never resize atlases.
