@@ -1238,6 +1238,14 @@ export function buildAiFieldWorks(s) {
 }
 /** Computer nations use their guns, ships and missiles too (bombardment.js). */
 export function aiBombardments(s) { return aiStrikes(s, (civId, tid) => isVisibleToCiv(s, civId, tid), news(s)); }
+/** CEO: armies that move into each other must fight. True while an enemy force stands on the same ground (or,
+ *  for fleets, in the same waters). Whoever marched first, neither side may walk on past the other: only a
+ *  retreat leaves before the battle is fought. */
+function facesEnemy(s, a, neighbours) {
+  if (!unitCount(a.units)) return false;
+  for (const x of neighbours) if (x !== a && x.territoryId === a.territoryId && s.armies[x.id] && unitCount(x.units) && atWar(s, a.owner, x.owner)) return true;
+  return false;
+}
 /** One turn's march of one army, fleet or wing. */
 function marchOne(s, a, { engagedIds, occ, place, moveTo }) {
   if (!s.armies[a.id] || !a.order) return;
@@ -1258,6 +1266,7 @@ function marchOne(s, a, { engagedIds, occ, place, moveTo }) {
     if (!isFleet(a)) { occ.get(before)?.delete(a); if (s.armies[a.id]) place(a, a.territoryId); }
     return;
   }
+  if (a.order.stance !== 'retreat' && facesEnemy(s, a, isFleet(a) ? Object.values(s.armies).filter(isFleet) : occ.get(a.territoryId) || [])) return;
   if (isFleet(a)) { moveFleet(s, a); return; }
   const path = findPath(s, a.owner, a.territoryId, a.order.targetId, a.order.stance === 'retreat' ? 'move' : a.order.stance);
   if (!path) { a.order = null; return; }
