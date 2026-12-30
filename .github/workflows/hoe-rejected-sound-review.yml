@@ -1,0 +1,35 @@
+name: Honor of Empires rejected sounds listening pack
+on:
+  push:
+    branches: [hoe/batch8-delivery-inventory]
+    paths: [.github/workflows/hoe-rejected-sound-review.yml]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download and extract ten original recordings
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 -o sounds.zip https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/releases/download/hoe-sounds-battle-sprites-2026-12-29/01_sounds.zip
+          echo 'bad9cfe5da1a6a1fba535f180d1ee62c45f5704ea29b7d14b3c9889aa6cfae62  sounds.zip' | sha256sum -c
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          names=set('arrow_volley_1 arrow_volley_3 nuclear_blast_1 energy_salvo_3 field_cannon_3 naval_salvo_3 trench_bombardment_2 war_cry_1 war_cry_2 ui_defeat_1'.split())
+          folder=Path('listening-pack');folder.mkdir()
+          with zipfile.ZipFile('sounds.zip') as z:
+              for entry in z.infolist():
+                  p=Path(entry.filename)
+                  if p.suffix.lower()=='.wav' and p.stem in names:
+                      (folder/p.name).write_bytes(z.read(entry))
+                      names.remove(p.stem)
+          assert not names,names
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Honor-of-Empires-10-sounds-to-review
+          path: listening-pack/
+          retention-days: 14
