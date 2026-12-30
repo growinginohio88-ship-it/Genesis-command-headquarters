@@ -13,7 +13,8 @@
  */
 
 import { UNIT_BY_ID, TECH_BY_ID, ERAS } from "../data/rules.js";
-import { cues, sfxUrl } from "../lab/bc06_assets.js";
+import { cues } from "../lab/bc06_assets.js";
+import { pickBatch8Sound } from "../lab/batch8_sound_variants.js";
 
 let _ac = null;
 let _mix = null;
@@ -346,7 +347,7 @@ function loadSample(ac, url) {
   return request;
 }
 
-function playSample(url, volume, rate, active = () => true) {
+function playSample(url, volume, rate, active = () => true, fallback = null, procedural = null) {
   let stopped = false, source, gain, media;
   const live = () => !stopped && !document.hidden && active();
   const voice = {
@@ -361,7 +362,7 @@ function playSample(url, volume, rate, active = () => true) {
     try {
       const ac = getCtx();
       if (!ac) throw Error('Web Audio unavailable');
-      const buffer = await loadSample(ac, url);
+      const buffer = await loadSample(ac, url).catch(error => { if (fallback) return loadSample(ac, fallback); throw error; });
       if (!live()) { stopped = true; return; }
       source = ac.createBufferSource();
       gain = ac.createGain();
@@ -374,7 +375,8 @@ function playSample(url, volume, rate, active = () => true) {
       source.start();
     } catch {
       if (!live()) { stopped = true; return; }
-      media = new Audio(url);
+      if (procedural) { procedural(); stopped = true; return; }
+      media = new Audio(fallback || url);
       media.volume = volume;
       media.preservesPitch = false;
       media.playbackRate = rate;
@@ -395,10 +397,11 @@ function playRecorded(list, volume = 0.4) {
   stopRecorded();
   let screen = null; setTimeout(() => { screen = [...document.querySelectorAll('#game .modal')].at(-1) || null; }, 0);
   const ac = getCtx();
-  if (ac) for (const [, id] of list) loadSample(ac, sfxUrl(id)).catch(() => {});
-  for (const [delay, id] of list) timers.push(setTimeout(() => {
+  const selected = list.map(([delay, id]) => [delay, pickBatch8Sound(id)]);
+  if (ac) for (const [, choice] of selected) if(choice.url) loadSample(ac, choice.url).catch(() => {});
+  for (const [delay, choice] of selected) timers.push(setTimeout(() => {
     if (screen && !screen.isConnected) { stopRecorded(); return; }
-    voices.push(playSample(sfxUrl(id), volume, 1, () => !screen || screen.isConnected));
+    if (choice.url) voices.push(playSample(choice.url, volume, 1, () => !screen || screen.isConnected, choice.fallback));
   }, delay * 1000 + 20));
   return true;
 }
@@ -428,11 +431,11 @@ export function playShotCues(cues, wait = 0, volume = 1) {
   if (typeof document === 'undefined' || document.hidden) return;
   for (const [t, name, loud, speed] of cues) { const id = setTimeout(() => {
     shotTimers = shotTimers.filter(x => x !== id); if (document.hidden) return;
-    if (name[0] === '~') { try { madeSound(name, loud * volume, speed); } catch {} return; }
+    const choice = pickBatch8Sound(name);
+    if (name[0] === '~' && !choice.url) { try { madeSound(name, loud * volume, speed); } catch {} return; }
     shotVoices = shotVoices.filter(a => !a.ended && !a.paused); if (shotVoices.length >= MOST_SHOT_VOICES || typeof Audio === 'undefined') return;
-    const url = sfxUrl(name).replace(/sfx_(\w+_1760)/, '$1');
-    const rate = speed * (0.95 + Math.random() * 0.1);
-    shotVoices.push(playSample(url, Math.min(1, 0.5 * loud * volume), rate));
+    const rate = (choice.version === null ? speed : 1) * (0.95 + Math.random() * 0.1);
+    if (choice.url) shotVoices.push(playSample(choice.url, Math.min(1, 0.5 * loud * volume), rate, () => true, choice.fallback, name[0] === '~' ? () => madeSound(name, loud * volume, speed) : null));
   }, (wait + t) * 1000); shotTimers.push(id); }
 }
 /** Which battlefield a report describes, for its sounds. */

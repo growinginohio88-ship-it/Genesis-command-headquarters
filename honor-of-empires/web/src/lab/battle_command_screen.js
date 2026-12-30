@@ -1,7 +1,8 @@
 import { airSuperiorityCap, orbitalSupremacyCap, modernizationsOf } from '../sim/modernization.js';
 
 import {renderOverheadField} from './battle_overhead.js';
-import {cues,sfxUrl,commandUrl} from './bc06_assets.js';
+import {cues,commandUrl} from './bc06_assets.js';
+import {pickBatch8Sound} from './batch8_sound_variants.js';
 import {blueRedReport,forceSnapshot,isSortieDomain} from './battle_lab_results.js';
 import {ERA_BY_ID,UNIT_BY_ID} from '../data/rules.js';
 import {BATTLE_PHASES,combatPhases,sharedCombatProfile} from '../sim/combat_operations.js';
@@ -143,7 +144,7 @@ export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
  function playSounds(){
   if(!soundOn)return;stopSounds();const row=latest();if(!row||(!row.report&&isSortieDomain(lab.domain)))return;
   const hit=Object.values(row.losses||{}).some(x=>x.round>0||x.effectiveDamage>0);
-  for(const [delay,id] of cues(lab.domain,lab.era,hit)){const a=new Audio(sfxUrl(id));a.volume=.35;bc06Audio.push(a);bc06Timers.push(setTimeout(()=>{if(soundOn&&playing)a.play().catch(()=>{});},delay*1000));}
+  for(const [delay,id] of cues(lab.domain,lab.era,hit)){const choice=pickBatch8Sound(id);if(!choice.url)continue;const a=new Audio(choice.url);a.volume=.35;bc06Audio.push(a);bc06Timers.push(setTimeout(()=>{if(soundOn&&playing)a.play().catch(()=>{if(choice.fallback&&soundOn&&playing){a.src=choice.fallback;a.play().catch(()=>{});}});},delay*1000));}
  }
  function finishPlayback(){cancelAnimationFrame(frame);stopSounds();playing=false;animateRound=false;render();}
  function playback(){
