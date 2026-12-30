@@ -1,0 +1,57 @@
+name: Honor of Empires Batch 8 sound peak correction
+on:
+  push:
+    branches: [hoe/batch8-delivery-inventory]
+    paths: [.github/workflows/hoe-batch8-sound-levels.yml]
+permissions:
+  contents: write
+jobs:
+  normalize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: hoe/batch8-install-sounds-r02
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - name: Correct peaks on retained originals without changing source selection
+        run: |
+          test "$(git rev-parse HEAD)" = 13b6cac4ef8b12b1434f65011cbc8999ffe57ec3
+          set -euo pipefail
+          cd honor-of-empires/web/src/assets/combat/bc06/sfx
+          python3 - <<'PY'
+          import pathlib,subprocess,re
+          files=sorted(pathlib.Path('.').glob('sfx_*_[1-9].ogg'))
+          # Exact reviewed version names; do not touch existing non-Batch-8 sounds.
+          import json
+          manifest=pathlib.Path('../../../../lab/batch8_sound_manifest.js').read_text()
+          versions=json.loads(manifest.split('Object.freeze(',1)[1].rsplit(');',1)[0])
+          files=[pathlib.Path(f'sfx_{name}_{n}.ogg') for name,nums in versions.items() for n in nums]
+          assert len(files)==84
+          def peak(p):
+              r=subprocess.run(['ffmpeg','-hide_banner','-nostats','-i',str(p),'-af','volumedetect','-f','null','-'],capture_output=True,text=True,check=True)
+              return float(re.search(r'max_volume:\s*(-?[0-9.]+) dB',r.stderr)[1])
+          for p in files:
+              before=peak(p)
+              if before>-2:
+                  temp=p.with_name(p.stem+'.tmp.ogg')
+                  subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-i',str(p),'-af',f'volume={-4-before}dB','-c:a','libvorbis','-b:a','96k',str(temp)],check=True)
+                  after=peak(temp)
+                  assert after<=-2,(p,before,after)
+                  temp.replace(p)
+                  print(p,before,after)
+          assert all(peak(p)<=-2 for p in files)
+          assert sum(p.stat().st_size for p in files)<=4500000
+          PY
+      - name: Commit corrected levels to the sound integration branch
+        run: |
+          git config user.name 'Genesis asset integration'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add honor-of-empires/web/src/assets/combat/bc06/sfx
+          git commit -m "HoE Batch 8: enforce -2 dB peak ceiling after Ogg encode"
+          git push origin HEAD:refs/heads/hoe/batch8-install-sounds-r02
+      - name: Test actual versioned sounds
+        run: node --experimental-default-type=module --test tests/batch8_sounds.test.mjs tests/batch8_sound_variants.test.mjs tests/batch8_installed_media.test.mjs tests/bombardment.test.mjs
