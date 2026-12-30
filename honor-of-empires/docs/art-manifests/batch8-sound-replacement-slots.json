@@ -1,0 +1,19 @@
+{
+  "arrow_volley_1.wav": "Red Arrows aircraft flyover, not arrows",
+  "arrow_volley_3.wav": "Red Arrows jet flyover, not arrows",
+  "nuclear_blast_1.wav": "jumping on a wooden plate, not a nuclear blast",
+  "energy_salvo_3.wav": "house falling, not an energy weapon",
+  "field_cannon_3.wav": "charge-up and fire effect, not a historical cannon",
+  "naval_salvo_3.wav": "sci-fi pulse cannon, not a naval gun",
+  "trench_bombardment_2.wav": "source explicitly contains spoken fire commands",
+  "war_cry_2.wav": "source explicitly contains spoken words",
+  "war_cry_1.wav": "pain vocalization, not a charging war cry",
+  "ui_defeat_1.wav": "pipes and drums music rather than a short defeat cue; requires review",
+  "air_raid_siren_1.wav": "Rejected by CEO after listening; retain existing audio fallback",
+  "aircraft_hit_1.wav": "Rejected by CEO after listening; retain existing audio fallback",
+  "aircraft_hit_2.wav": "Rejected by CEO after listening; retain existing audio fallback",
+  "energy_beam_1.wav": "Rejected by CEO after listening; retain existing audio fallback",
+  "energy_beam_2.wav": "Rejected by CEO after listening; retain existing audio fallback",
+  "ui_new_age_1.wav": "Rejected by CEO after listening; retain existing audio fallback",
+  "ui_victory_1.wav": "Rejected by CEO after listening; retain existing audio fallback"
+}

@@ -27,7 +27,7 @@ test('map shots share a decode, cap pending voices, cancel late samples and fall
     requests++;
     return new Promise(resolve => { complete = () => resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(4) }); });
   };
-  const shot = [0, 'rifle_burst', 1, 1];
+  const shot = [0, 'aircraft_hit', 1, 1];
   playShotCues(Array(20).fill(shot));
   await wait(20);
   assert.equal(requests, 1);
@@ -39,14 +39,14 @@ test('map shots share a decode, cap pending voices, cancel late samples and fall
   await wait(20);
   assert.equal(requests, 1);
   assert.equal(starts, 15);
-  playShotCues([[0, 'water_impact', 1, 1]]);
+  playShotCues([[0, 'energy_beam', 1, 1]]);
   await wait(20);
   stopShots();
   complete();
   await wait(10);
   assert.equal(starts, 15);
   globalThis.fetch = async () => ({ ok: false });
-  playShotCues([[0, 'artillery_fire', 1, 1]]);
+  playShotCues([[0, 'warning', 1, 1]]);
   await wait(20);
   assert.equal(fallback, 1);
   globalThis.document.hidden = true;
