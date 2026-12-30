@@ -14,7 +14,7 @@ import { pushNews } from './world.js';
 const ONCE = {
   hire_company: () => 'company', take_loan: () => 'loan', rush_work: o => 'rush:' + o.territoryId, rush_wonder: o => 'wonder:' + o.wonderId,
   siege_work: o => `work:${o.territoryId}:${o.workId}`, siege_answer: o => `answer:${o.territoryId}:${o.answerId}`, covert_op: o => 'spy:' + o.targetCivId,
-  integrate: o => 'integrate:' + o.territoryId, seek_great_person: o => 'seek:' + (o.candidate ?? ''),
+  integrate: o => 'integrate:' + o.territoryId, seek_great_person: o => o.candidate != null ? 'seek:' + o.candidate : null,
   diplomacy: o => /^propose_|demand_|royal_|gift_|denounce|invite_/.test(o.action) ? `envoy:${o.targetCivId}:${o.action}` : null,
   set_government: () => 'government', transform: () => 'transform',
 };

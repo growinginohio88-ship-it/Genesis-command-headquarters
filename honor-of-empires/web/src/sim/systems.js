@@ -62,7 +62,7 @@ import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { aiLawChoice, aiDecisionChoice, lapseInvalidLaws } from './laws.js';
 import { pruneLeagues, unrestTurn, taxGrowthPct, addStabilityModifier, REBEL_UNIT, occupationIntegration, occupationRecoveryMultiplier } from './administration.js';
 import { treasuryTurn, aiTreasuryOrders } from './taxation.js';
-import { withGreatPeopleIndex, seedStartingPeople, growTalent, candidateOf, careerTick, recruitCandidate, autoAppoint, aiRecruit, recordLegacy, releaseFromPost } from './great_people.js';
+import { withGreatPeopleIndex, seedStartingPeople, growTalent, candidateOf, careerTick, recruitCandidate, autoAppoint, appointGovernors, aiRecruit, recordLegacy, releaseFromPost } from './great_people.js';
 import { aiSpendingOrders, programmeTurn, landPrice } from './spending.js';
 import { siegeWorkEffects, aiSiegeOrders, formOf } from './siege_works.js';
 import { SIEGE_ANSWER_BY_ID, SIEGE_WORK_BY_ID } from '../data/siege_works.js';
@@ -787,7 +787,13 @@ function greatPeopleTurn(s) {
   for (const id of civIds(s)) {
     const c = s.civilizations[id]; if (c.isTribe) continue;
     if (!c.isPlayer) { aiRecruit(s, id); autoAppoint(s, id); }
-    else if (c.gpAutomation) autoAppoint(s, id);
+    else {
+      if (c.gpAutomation) autoAppoint(s, id);
+      if (c.leaderPicksGovernors && s.greatPeople?.[c.leaderGpId]?.alive) {
+        const made = appointGovernors(s, id);
+        if (made.length) news(s)({ kind: 'greatperson', text: `${s.greatPeople[c.leaderGpId].name} appoints ${made.length === 1 ? `${made[0][0].name} governor of ${s.cities[made[0][1].id]?.name || 'a city'}` : `${made.length} governors`}.`, civIds: [id], importance: 1 });
+      }
+    }
   }
   applyPlayerAutomationPolicy(s);
 }

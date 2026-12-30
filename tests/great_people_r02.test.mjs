@@ -11,7 +11,7 @@ import { TRANSFORMATIONS } from '../honor-of-empires/web/src/data/transformation
 import { GP_BALANCE, CULTURE_NAMES, HISTORICAL_TRAIT_BY_NAME, normalizeFigureName, historicalTraitFor, TRACK_OF_TRAIT } from '../honor-of-empires/web/src/data/great_people.js';
 import { talentOf, listCandidates, poolTarget, canGainGreatPerson, activePeopleCap, careerTier, careerRankTitle, careerTick, growTalent, seedStartingPeople, recruitCandidate, tierMultiplier } from '../honor-of-empires/web/src/sim/great_people.js';
 import { maxGreatPeopleCap } from '../honor-of-empires/web/src/sim/council.js';
-import { greatPeoplePanelHtml } from '../honor-of-empires/web/src/ui/statecraft_panels.js';
+import { greatPeoplePageHtml } from '../honor-of-empires/web/src/ui/great_people_page.js';
 
 function newSession(era = 'ancient', seed = 4242) {
   const opts = { difficulty: 'Classic', aiDensity: 'Low', aiMix: 'Balanced Mix', naturalDisasters: true, wondersEnabled: true, pace: 'Standard', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', customFlagMotif: '', customTraits: [], startEra: era, selectedNationId: null, people: 'Woodland People', seed };
@@ -20,7 +20,7 @@ function newSession(era = 'ancient', seed = 4242) {
 }
 const alive = (st, id) => Object.values(st.greatPeople).filter(g => g.civId === id && g.alive);
 
-test('player starts with 8–10 unassigned people and 20 candidates; AI starts with 5–8 people', () => {
+test('player starts with 8–10 unassigned people and 40 candidates; AI starts with 5–8 people', () => {
   const s = newSession();
   const st = s.state;
   for (const civ of Object.values(st.civilizations).filter(c => c.alive && !c.isTribe)) {
@@ -31,7 +31,7 @@ test('player starts with 8–10 unassigned people and 20 candidates; AI starts w
     if (civ.isPlayer) {
       assert.ok(people.every(g=>g.role==='none'&&g.assignment==null),'player chooses every initial appointment');
       assert.ok(Object.values(st.armies).filter(a=>a.owner===civ.id).every(a=>!a.generalId));
-      assert.equal(talentOf(st,civ.id).pool.length,20);
+      assert.equal(talentOf(st,civ.id).pool.length,40);
     } else assert.ok(people.some(g => g.role === 'leader'), 'AI ruler has an adviser');
     assert.ok(talentOf(st, civ.id).pool.length >= GP_BALANCE.startingPool);
   }
@@ -44,9 +44,10 @@ test('pool targets follow the CEO era table and the pool never exceeds its targe
   for (let i = 0; i < 80; i++) growTalent(st, pid, 5);
   assert.equal(talentOf(st, pid).pool.length, poolTarget(st, pid));
   st.civilizations[pid].eraId = 'future';
-  assert.equal(poolTarget(st, pid), 200);
+  assert.equal(poolTarget(st, pid), 240);
+  assert.equal(poolTarget(st, Object.keys(st.civilizations).find(id => id !== pid && !st.civilizations[id].isTribe)), 20, 'rivals keep the era table');
   for (let i = 0; i < 400; i++) growTalent(st, pid, 5);
-  assert.ok(talentOf(st, pid).pool.length <= 200 && talentOf(st, pid).pool.length > 100);
+  assert.ok(talentOf(st, pid).pool.length <= 240 && talentOf(st, pid).pool.length > 100);
 });
 
 test('one cap governs seek, natural recruitment and battlefield promotion', () => {
@@ -137,16 +138,15 @@ test('older saves without a talent pool are seeded on their next turn', async ()
   assert.ok(alive(session.state, pid).length >= 5);
 });
 
-test('the statecraft panel renders people, the pool and recruit orders', () => {
-  const s = newSession();
-  const html = greatPeoplePanelHtml(s.state, s.playerId, { probe: () => true });
-  assert.match(html, /TALENT POOL/);
-  assert.match(html, /seek_great_person/);
-  assert.doesNotMatch(html, /COURT AUTOMATION/);
-  for(const label of ['Statecraft','Military','Education','Faith']) assert.ok(html.includes(label));
+test('the Great People page shows ratings in words, empty posts and people to call', () => {
+  const s = newSession(), page = view => greatPeoplePageHtml(s.state, s.playerId, { view });
+  for (const label of ['Statecraft', 'Military', 'Education', 'Faith']) assert.ok(page('serving').includes(label));
+  assert.match(page('serving'), /<i>strong<\/i>/); assert.match(page('serving'), /<i>weak<\/i>/);
+  assert.match(page('posts'), /set_governor_choice/); assert.match(page('posts'), /gp-fill/);
+  assert.match(page('pool'), /seek_great_person/);
 });
 
-test('Realm pages the whole candidate pool and dispatches the chosen recruit', async () => {
+test('Realm lists the whole candidate pool on one page and dispatches the chosen recruit', async () => {
   const { GameUI } = await import('../honor-of-empires/web/src/ui/game_ui.js');
   const session = newSession('future');
   const pid = session.playerId;
@@ -165,14 +165,13 @@ test('Realm pages the whole candidate pool and dispatches the chosen recruit', a
   const click = (dataset) => ui.onSheetClick({ target: { closest: () => ({ dataset }) } });
   const ids = new Set();
   let recruit;
-  for (let page = 0; page < 17; page++) {
-    click({ a: 'talent-page', page: String(page) });
-    assert.match(ui.html, /data-a="gp-position" data-role="governor" data-gp="/);
-    assert.match(ui.html, /data-a="rename"/);
-    for (const [, json] of ui.html.matchAll(/data-o='([^']+)'/g)) {
-      const order = JSON.parse(json.replaceAll('&quot;', '"'));
-      if (order.type === 'seek_great_person') { ids.add(order.candidate); recruit = order; }
-    }
+  click({ a: 'people-view', view: 'serving' });
+  assert.match(ui.html, /data-a="gp-position" data-role="governor" data-gp="/);
+  assert.match(ui.html, /data-a="rename"/);
+  click({ a: 'people-view', view: 'pool' });
+  for (const [, json] of ui.html.matchAll(/data-o='([^']+)'/g)) {
+    const order = JSON.parse(json.replaceAll('&quot;', '"'));
+    if (order.type === 'seek_great_person') { ids.add(order.candidate); recruit = order; }
   }
   assert.equal(ids.size, 200);
   click({ a: 'order', o: JSON.stringify(recruit) });
@@ -186,7 +185,7 @@ test('the court opens on a restored pre-pool save before the next turn', () => {
   delete envelope.committedState.talent;
   const restored = Session.fromEnvelope(envelope).session;
   const pid = restored.playerId;
-  assert.match(greatPeoplePanelHtml(restored.state, pid), /TALENT POOL · 0/);
+  assert.match(greatPeoplePageHtml(restored.state, pid, { view: 'pool' }), /CANDIDATES <b>0\//);
   assert.match(String(validateOrder({ type: 'seek_great_person', civId: pid, orderId: 'probe', expectedTurn: restored.state.turn }, restored.state, [])), /candidates/);
   assert.equal(restored.state.talent, undefined);
 });

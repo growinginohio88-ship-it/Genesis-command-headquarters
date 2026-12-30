@@ -27,7 +27,7 @@ import { watchFacts } from './facts.js';
 import { eventFacts, eventIcon, governmentHallHtml, onGovernmentClick, showCourt } from './government_hall.js';
 import { phase102Banner, phase102Emblem, phase102Header, phase102Resource } from './phase102_art.js';
 import { bottomNavEmblem } from './bottom_nav_emblems.js';
-import { canGainGreatPerson, recruitCandidate } from '../sim/great_people.js';
+import { canGainGreatPerson, recruitCandidate, postFit, byFit, postNeeds } from '../sim/great_people.js';
 import { nationStanding, standingText, place as ordinal } from './standing.js';
 import { SECTIONS, ECONOMY_MARK, routePage, railIcon } from './ui_map.js';
 import { PageFit } from './page_fit.js';
@@ -106,8 +106,9 @@ import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGIES, IDEOLOGY_BY_ID } from '..
 import { tacticEligibility, tacticsFor, builtTrenchLevel } from '../sim/tactics.js';
 import { decisionsByCategory, lawsByCategory } from '../sim/laws.js';
 import { overtimeRowHtml, wonderOvertimeHtml, landSaleHtml, provinceSaleHtml, canalPanelHtml } from './option_panels.js';
-import { greatPeoplePanelHtml, greatPeopleHelpHtml, decisionsPanelHtml, lawsPanelHtml, stabilityPanelHtml, treasuryPanelHtml, religionPanelHtml, diplomacyPanelHtml, espionagePanelHtml } from './statecraft_panels.js';
+import { greatPeopleHelpHtml, decisionsPanelHtml, lawsPanelHtml, stabilityPanelHtml, treasuryPanelHtml, religionPanelHtml, diplomacyPanelHtml, espionagePanelHtml } from './statecraft_panels.js';
 import { optionHelp, helpHtml, readGuide } from './option_help.js';
+import { greatPeoplePageHtml, candidatesForPost, emptyPosts, ratingChips } from './great_people_page.js';
 import { pageHelpFor, PAGE_HELP } from './page_help.js';
 import { availableWarGoals, diplomaticView } from '../sim/diplomacy_depth.js';
 import { TRAIT_BY_ID, CULTURE_BY_ID } from '../data/cultures.js';
@@ -1227,7 +1228,6 @@ export class GameUI {
     const [title, html] = fn.call(this); this.renderPhase102Header?.(); if (p === 'research' && this.root.querySelector('.tpop-bg')) this.showTechPop(this.selTech);
     const sc = this.$('sheet-b').querySelector('[data-scroll="tree"]'); const keep = sc ? [sc.scrollLeft,sc.scrollTop] : null; const keepTab = this.tab.research;
     this.$('sheet-title').textContent = title; this.$('sheet-title').classList?.toggle('long', title.length > 11); this.$('sheet-title').classList?.toggle('longer', title.length > 18); this.$('sheet-b').innerHTML = html; dressCommandRoom(this);
-    const pool = this.$('sheet-b').querySelector?.('#talent-pool'); if (pool?.addEventListener) pool.addEventListener('toggle', () => { this.talentPoolOpen = pool.open; });
     const sc2 = this.$('sheet-b').querySelector('[data-scroll="tree"]');
     if (sc2) { if (keep != null && keepTab === this.treeTab) {sc2.scrollLeft=keep[0];sc2.scrollTop=keep[1];} else {const n=sc2.querySelector('.tc.current')||sc2.querySelector('.tc.open');if(n){const p=n.closest('.phase6-tech-node')||n;const z=this.techZoom||1;sc2.scrollLeft=Math.max(0,p.offsetLeft*z-40);sc2.scrollTop=Math.max(0,p.offsetTop*z-20);}} this.treeTab = this.tab.research;
       // Two-finger zoom stays local to the tech graph; single-finger scrolling remains native.
@@ -2146,12 +2146,7 @@ export class GameUI {
     else if (tab === 'people') {
       const gps = Object.values(st.greatPeople).filter(g => g.civId === pid && g.alive);
       if (this.pickLeader) h = this.vPickLeader(gps);
-      else h = greatPeoplePanelHtml(st, pid, {
-        probe: order => this.probe(order),
-        portraitArt,
-        page: this.talentPage || 0,
-        poolOpen: !!this.talentPoolOpen,
-      });
+      else h = greatPeoplePageHtml(st, pid, { portraitArt, view: this.peopleView, sort: this.peopleSort });
     }
     return ['Realm', subNav + (tab==='people'?this.campaignPageHtml('people',h):h)];
   }
@@ -2846,13 +2841,11 @@ export class GameUI {
       return;
     }
     if (a === 'news-turn') { this.newsIssueTurn = Number(b.dataset.nt); this.renderSheet(); return; }
-    if (a === 'talent-page') {
-      this.talentPage = Number(b.dataset.page); this.talentPoolOpen = true;
-      this.renderSheet();
-      this.root.querySelector('#talent-pool')?.scrollIntoView({ block: 'nearest' });
-      return;
-    }
-    if(a==='gp-position'){const pid=this.s.playerId,gpId=b.dataset.gp,role=b.dataset.role,g=st.greatPeople[gpId];if(!g?.alive||g.civId!==pid)return;let entries=[];if(role==='council'){entries=[...COUNCIL_SEATS,...governmentSeats(this.player().government)].filter(s=>isSeatUnlocked(st,pid,s)&&!councilOf(st,pid)[s.id]).map(s=>[s.id,councilSeatTitle(st,pid,s.id),{type:'assign_council',seatId:s.id,gpId}]);}else if(role==='general'){entries=Object.values(st.armies||{}).filter(a=>a.owner===pid&&!a.generalId).map(a=>[a.id,a.name,{type:'assign_gp',gpId,role,targetId:a.id}]);}else if(role==='governor'){entries=Object.values(st.territories||{}).filter(t=>t.owner===pid&&!t.governorId&&st.cities[t.id]&&!st.cities[t.id].ruins).map(t=>[t.id,st.cities[t.id].name,{type:'assign_gp',gpId,role,targetId:t.id}]);}else if(role==='clergy'){entries=Object.values(st.territories||{}).filter(t=>t.owner===pid&&st.cities[t.id]&&!st.cities[t.id].ruins&&(t.id===this.player().capitalId||!Object.values(st.greatPeople).some(x=>x.alive&&x.role==='clergy'&&x.assignment===t.id))).map(t=>[t.id,st.cities[t.id].name,{type:'assign_gp',gpId,role,targetId:t.id}]);}entries=entries.filter(x=>this.probe(x[2])===true);if(!entries.length){this.toast('No free post fits this person.',true);return;}this.chooserList('Appoint '+g.name,entries.map(([id,label])=>[id,label]),id=>{const entry=entries.find(x=>x[0]===id);if(entry)this.order(entry[2]);},true,'Search positions');return;}
+    if (a === 'people-view') { this.peopleView = b.dataset.view; this.renderSheet(); this.$('sheet-b').scrollTop = 0; return; }
+    if (a === 'gp-fill') { const list = emptyPosts(st, this.s.playerId).filter(p => p.person); let n = 0; this.s.batch(() => { for (const p of list) if (this.s.order(p.order).accepted) n++; }); this.toast(`${n} of ${list.length} posts filled.`, n < list.length); this.renderSheet(); this.renderHud(); return; }
+    if (a === 'gp-pick') { this.pickFor(b.dataset.kind, b.dataset.id); return; }
+    if (a === 'gp-call') { this.callAndAppoint(Number(b.dataset.serial), b.dataset.kind, b.dataset.id); return; }
+    if(a==='gp-position'){const pid=this.s.playerId,gpId=b.dataset.gp,role=b.dataset.role,g=st.greatPeople[gpId];if(!g?.alive||g.civId!==pid)return;let entries=[];if(role==='any'){this.chooserList('Post for '+g.name,emptyPosts(st,pid).map(p=>({p,o:{...p.order,gpId}})).filter(x=>this.probe(x.o)===true).map(x=>({...x,fit:postFit(g,x.p.needs)})).sort((x,y)=>y.fit-x.fit).map(x=>[JSON.stringify(x.o),x.p.name]),v=>this.order(JSON.parse(v)),true,'Search positions');return;}if(role==='council'){entries=[...COUNCIL_SEATS,...governmentSeats(this.player().government)].filter(s=>isSeatUnlocked(st,pid,s)&&!councilOf(st,pid)[s.id]).map(s=>[s.id,councilSeatTitle(st,pid,s.id),{type:'assign_council',seatId:s.id,gpId}]);}else if(role==='general'){entries=Object.values(st.armies||{}).filter(a=>a.owner===pid&&!a.generalId).map(a=>[a.id,a.name,{type:'assign_gp',gpId,role,targetId:a.id}]);}else if(role==='governor'){entries=Object.values(st.territories||{}).filter(t=>t.owner===pid&&!t.governorId&&st.cities[t.id]&&!st.cities[t.id].ruins).map(t=>[t.id,st.cities[t.id].name,{type:'assign_gp',gpId,role,targetId:t.id}]);}else if(role==='clergy'){entries=Object.values(st.territories||{}).filter(t=>t.owner===pid&&st.cities[t.id]&&!st.cities[t.id].ruins&&(t.id===this.player().capitalId||!Object.values(st.greatPeople).some(x=>x.alive&&x.role==='clergy'&&x.assignment===t.id))).map(t=>[t.id,st.cities[t.id].name,{type:'assign_gp',gpId,role,targetId:t.id}]);}entries=entries.filter(x=>this.probe(x[2])===true);if(!entries.length){this.toast('No free post fits this person.',true);return;}this.chooserList('Appoint '+g.name,entries.map(([id,label])=>[id,label]),id=>{const entry=entries.find(x=>x[0]===id);if(entry)this.order(entry[2]);},true,'Search positions');return;}
     if(a==='council-seat'){this.councilDesk=b.dataset.seat;this.pickLeader={kind:'council',id:b.dataset.seat,from:'realm',returnRealm:'council',appointmentOnly:true};this.tab.realm='people';this.openPanel('realm');return;}
     if (a === 'realm-sub') { this.tab.realm = b.dataset.sub; this.openPanel('realm'); return; }
     if (a === 'open-engagement') { this.openEngagementModal(b.dataset.key); return; }
@@ -3078,6 +3071,7 @@ export class GameUI {
     if (t.matches('[data-policy-category]')) { this.tab[t.dataset.policyCategory + 'Category'] = t.value; this.renderSheet(); return; }
     if (t.matches('[data-pr]')) { const tid = t.dataset.t; const cur = { ...(this.st.territories[tid].priorities || this.player().automationDefaults) }; cur[t.dataset.pr] = Number(t.value); for (const p of this.s.pending) if (p.type === 'set_automation' && p.territoryId === tid) this.s.cancel(p.orderId); this.order({ type: 'set_automation', territoryId: tid, enabled: this.st.territories[tid].automation===true, priorities: cur }); }
     if (t.matches('[data-fate]')) this.fate = t.value;
+    if (t.matches('[data-people-sort]')) { this.peopleSort = t.value; this.renderSheet(); }
   }
   // keep sub-views fresh after order changes
   get panelIsCity() { return this.panel === 'cityview'; }
@@ -3107,10 +3101,26 @@ export class GameUI {
     const role=P.kind==='terr'?'governor':P.kind==='council'?'council':'general';
     const current=role==='governor'?st.territories[P.id]?.governorId:role==='council'?councilOf(st,pid)[P.id]:st.armies[P.id]?.generalId;
     const orderFor=g=>role==='council'?{type:'assign_council',seatId:P.id,gpId:g.id}:{type:'assign_gp',gpId:g.id,role,targetId:P.id};
-    let h='<div class="pick" data-strip><b>APPOINT '+esc(this.pickName()||role)+'</b><button class="act" data-a="pick-cancel">CANCEL</button>'+(current?'<button class="act" data-a="pick-relieve">RELIEVE</button>':'')+'</div>';
-    const eligible=gps.filter(g=>g.role==='none'||g.id===current);
-    if(!eligible.length)return h+'<p class="note">Nobody is free for this post.</p><div class="acts"><button class="act primary" data-a="order" data-o=\''+JSON.stringify({type:'seek_great_person'})+'\'>SEEK A GREAT PERSON</button></div>';
-    return h+eligible.map(g=>{const T=TRAIT_BY_ID[g.trait]||{},v=this.probe(orderFor(g));return '<div class="row gp-row phase102-picker"><div class="gp-frame"><img src="'+portraitArt(g,this.player())+'" alt="" loading="lazy"></div><div class="main"><b>'+esc(g.name)+'</b><span>'+esc(T.name||g.trait||'')+'</span>'+(role==='general'?personRankDisplay(g,this.player(),militaryBranch(st.armies[P.id],UNIT_BY_ID),'commander'):'')+attributeCards(g,role==='general'?'military':role==='governor'?'statecraft':seatAttribute([...COUNCIL_SEATS,...governmentSeats(this.player().government)].find(s=>s.id===P.id)))+'</div>'+(g.id===current?'<span class="pill">CURRENT</span>':'<button class="act primary" data-a="pick-leader" data-gp="'+esc(g.id)+'" '+(v===true?'':'disabled')+'>APPOINT</button>')+'</div>';}).join('');
+    let h='<div class="pick" data-strip><b>'+(role==='governor'?'GOVERNOR OF ':role==='general'?'COMMANDER OF ':'APPOINT ')+esc(this.pickName()||role)+'</b><button class="act" data-a="pick-cancel">CANCEL</button>'+(current?'<button class="act" data-a="pick-relieve">RELIEVE</button>':'')+'</div>';
+    const needs=postNeeds(st,pid,role,P.id),eligible=gps.filter(g=>!g.role||g.role==='none'||g.id===current).sort((x,y)=>(y.id===current)-(x.id===current)||byFit(needs)(x,y)),best=eligible.find(g=>g.id!==current);
+    if(!eligible.length)h+='<p class="note">Nobody is free for this post. You can call somebody new.</p>';
+    h+='<div class="gpp-list">'+eligible.map(g=>{const T=TRAIT_BY_ID[g.trait]||{},v=this.probe(orderFor(g));return '<div class="gpp-card gpp-pick phase102-picker"><span class="gpp-face"><img src="'+portraitArt(g,this.player())+'" alt="" loading="lazy"></span><div class="main"><b>'+esc(g.name)+(g===best?' <span class="pill ally">BEST FOR THIS POST</span>':'')+'</b><small>'+esc(T.name||g.trait||'')+'</small>'+(role==='general'?personRankDisplay(g,this.player(),militaryBranch(st.armies[P.id],UNIT_BY_ID),'commander'):'')+'</div>'+(g.id===current?'<span class="pill">CURRENT</span>':'<button class="act primary" data-a="pick-leader" data-gp="'+esc(g.id)+'" '+(v===true?'':'disabled')+'>APPOINT</button>')+ratingChips(g,needs.key)+'</div>';}).join('')+'</div>';
+    return h+candidatesForPost(st,pid,role,P.id);
+  }
+  /** Open the list of people for one empty post, and come back to Great People afterwards. */
+  pickFor(kind, id) {
+    this.pickLeader = { kind: kind === 'governor' ? 'terr' : kind === 'general' ? 'army' : 'council', id, from: 'realm', returnRealm: 'people', appointmentOnly: true };
+    this.renderSheet(); this.$('sheet-b').scrollTop = 0;
+  }
+  /** Call a candidate and give them the post in one step. */
+  callAndAppoint(serial, kind, id) {
+    const pid = this.s.playerId, before = new Set(Object.keys(this.st.greatPeople || {}));
+    const r = this.s.order({ type: 'seek_great_person', candidate: serial });
+    if (!r.accepted) { this.toast(r.reason || 'Cannot call this person.', true); return; }
+    const gp = Object.values(this.st.greatPeople).find(g => g.civId === pid && g.alive && !before.has(g.id));
+    if (!gp) { this.toast('They will join you when the turn ends.'); this.renderSheet(); return; }
+    const done = kind === 'council' ? this.order({ type: 'assign_council', seatId: id, gpId: gp.id }) : this.order({ type: 'assign_gp', gpId: gp.id, role: kind, targetId: id });
+    if (this.pickLeader && done.accepted && this.pickLeader.appointmentOnly) this.endPick(); else { this.renderSheet(); this.renderHud(); }
   }
   applyAccess() {
     const sz = this.prefs.textSize || 0; document.documentElement.classList.toggle('text-lg', sz === 1); document.documentElement.classList.toggle('text-xl', sz === 2);

@@ -22,7 +22,7 @@ import { COUNCIL_SEATS } from '../data/council.js';
 import { isSeatUnlocked } from '../sim/council.js';
 import { councilDefFor, councilNameFor, councilSeatTitle, unlockedGovernmentSeats, governmentSeats } from '../sim/government_councils.js';
 import { lawCapacity, canEnactLaw, lawsByCategory, decisionsByCategory } from '../sim/laws.js';
-import { listCandidates, postsOf, talentSources, poolTarget, careerRankTitle, careerProgress, recruitCost, activePeopleCap } from '../sim/great_people.js';
+import { postsOf, talentSources } from '../sim/great_people.js';
 import { stabilityBreakdown, unrestLoss, restlessnessCauses, rebelStrength, canSecede, COUNTERS } from '../sim/administration.js';
 import { UNREST, REBELS, SEPARATISTS, TAX } from '../data/administration.js';
 import { terr } from '../sim/world.js';
@@ -56,36 +56,6 @@ export function greatPeopleHelpHtml(state,civId){
   const list=(rows,num)=>`<dl class="kv">${rows.filter(r=>r.value>0).map(r=>`<dt>${esc(firstUp(r.label))}</dt><dd>${num(r.value)}</dd>`).join('')}</dl>`;
   return `<h4>Posts you can fill</h4>${list(posts.rows,v=>v)}<p>New council seats, armies, cities and temples open more posts.</p><h4>How fast new people appear</h4>${list(src.rows,v=>v.toFixed(2))}<p>Real people from history are rare.</p><h4>Growing in office</h4><p>Everybody learns while they serve, faster in a post that suits them. There are five levels, and each one makes their bonus ${Math.round(GP_BALANCE.tierEffect*100)}% stronger.</p>`;
 }
-/** R02 — talent pool, people in service, careers, posts and automation. */
-export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 0, poolOpen = false } = {}) {
-  const civ = state.civilizations[civId];
-  const people = Object.values(state.greatPeople || {}).filter(g => g.civId === civId && g.alive);
-  const cap = activePeopleCap(state, civId);
-  const cands = listCandidates(state, civId).sort((a, b) => (b.historical - a.historical) || (b.tier - a.tier) || a.serial - b.serial);
-  const pageSize = 12;
-  const pages = Math.max(1, Math.ceil(cands.length / pageSize));
-  const currentPage = Math.min(pages - 1, Math.max(0, Math.floor(page) || 0));
-  let h = `<div class="sec">GREAT PEOPLE · ${people.length}/${cap} IN SERVICE</div>`;
-  for (const g of people.sort((a,b)=>(b.tier||1)-(a.tier||1)||a.name.localeCompare(b.name))) {
-    const p=careerProgress(g),trait=TRAIT_BY_ID[g.trait]||{},where=g.role==='none'||!g.role?'Reserve':g.role==='governor'?(state.cities[g.assignment]?.name||g.assignment):g.role==='general'?(state.armies[g.assignment]?.name||'Commander'):g.role==='council'?'Council: '+g.assignment:g.role;
-    const stats=attributeCards(g);
-    h+='<details class="phase102-person"><summary><div class="gp-frame sm">'+(portraitArt?'<img src="'+portraitArt(g,civ)+'" alt="" loading="lazy">':'')+'</div><div class="main"><b>'+esc(g.name)+(g.historical?' ★':'')+'</b><small>'+esc(trait.name||g.trait)+' · '+esc(where)+' · Tier '+p.tier+'/5</small>'+(['general','junior_commander','front_commander'].includes(g.role)?personRankDisplay(g,civ,militaryBranch(state.armies?.[g.assignment],UNIT_BY_ID)):'')+'<div class="phase102-gp-stats">'+stats+'</div></div></summary>'+deedList(g)+'<div class="acts"><button class="act" data-a="gp-position" data-role="council" data-gp="'+esc(g.id)+'">COUNCILLOR</button><button class="act" data-a="gp-position" data-role="clergy" data-gp="'+esc(g.id)+'">CLERGY</button><button class="act" data-a="gp-position" data-role="general" data-gp="'+esc(g.id)+'">COMMANDER</button><button class="act" data-a="gp-position" data-role="governor" data-gp="'+esc(g.id)+'">GOVERNOR</button>'+orderBtn({type:'assign_gp',gpId:g.id,role:'none'},'RELIEVE',probe)+'<button class="act named" data-a="rename" data-kind="gp" data-id="'+esc(g.id)+'">RENAME</button></div></details>';
-  }
-  // Review: the pool folds into one line (with its count) so the panel fits a phone screen; paging keeps it open.
-  h += `<details class="tactic-group" id="talent-pool" ${poolOpen || currentPage > 0 ? 'open' : ''}><summary>TALENT POOL · ${cands.length}/${poolTarget(state, civId)} CANDIDATES${people.length >= cap ? ' · COURT FULL' : ''}</summary>`;
-  if (pages > 1) {
-    h += `<div class="acts"><button class="act" data-a="talent-page" data-page="${currentPage - 1}" ${currentPage === 0 ? 'disabled' : ''}>PREVIOUS</button>
-      <span>Page ${currentPage + 1} of ${pages}</span>
-      <button class="act" data-a="talent-page" data-page="${currentPage + 1}" ${currentPage + 1 === pages ? 'disabled' : ''}>NEXT</button></div>`;
-  }
-  if (!cands.length) h += '<p class="note">Advance a turn for new candidates.</p>';
-  for (const c of cands.slice(currentPage * pageSize, (currentPage + 1) * pageSize)) {
-    const t = TRAIT_BY_ID[c.trait];
-    h += `<div class="row"><div class="main"><b>${esc(c.name)}${c.historical ? ' <span class="pill">LEGENDARY</span>' : ''}</b><span>${esc(t?.name || c.trait)} · starts at career tier ${c.tier}</span><span class="cost">Governor: ${fx(t?.governor)} · General: ${fx(t?.general)} · Adviser: ${fx(t?.leader)}</span></div>${orderBtn({ type: 'seek_great_person', candidate: c.serial }, `RECRUIT ✶${recruitCost(state, civId, c.serial)}`, probe)}</div>`;
-  }
-  return h + '</details>';
-}
-
 /** R03 — the government's own council: function seats under their government titles, plus the unique seats. */
 export function governmentCouncilPanelHtml(state, civId, { probe } = {}) {
   const civ = state.civilizations[civId];

@@ -1,0 +1,31 @@
+/* Great People: one long page, readable at 360 pixels (great_people_page.js) */
+#game .gpp-bar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;padding:6px 0;margin-bottom:4px;background:#e9e2d0}
+#game .gpp-tabs{display:flex;gap:4px;flex:1 1 auto}
+html body #game .gpp-tabs button{all:unset;box-sizing:border-box;flex:1 1 auto;min-height:40px;display:grid;place-content:center;text-align:center;padding:2px 8px;border-radius:6px;border:1px solid #9c8352;background:#fffaf0;color:#33241a;font-size:12.5px;font-weight:700;line-height:1.15;cursor:pointer;touch-action:manipulation}
+html body #game .gpp-tabs button b{font-size:12px;font-weight:600}
+html body #game .gpp-tabs button[aria-selected=true]{background:#21384d;border-color:#c79a45;color:#fff3d6}
+html body #game .gpp-tabs button:focus-visible{outline:2px solid #1c5c96;outline-offset:2px}
+#game .gpp-sort{display:flex;align-items:center;gap:6px;font-size:13px;color:#33241a}#game .gpp-sort select{min-height:40px;font:inherit;font-size:14px}
+#game .gpp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:6px;align-items:start}
+html body #game .sheet.page #sheet-b .gpp-list>*{margin:0}
+#game .gpp-card{background:#f8eed8;color:#2c2015;border:1px solid #b89a68;border-radius:6px;padding:6px;content-visibility:auto;contain-intrinsic-size:auto 100px}
+#game .gpp-card.free{border-left:4px solid #2f6b3a}
+html body #game .gpp-card summary,#game .gpp-cand{display:grid;grid-template-columns:auto 1fr auto;gap:5px 8px;align-items:center;cursor:pointer;list-style:none}
+#game .gpp-pick{display:grid;grid-template-columns:auto 1fr auto;gap:5px 8px;align-items:center}#game .gpp-cand{grid-template-columns:1fr auto;cursor:default}
+#game .gpp-card summary::-webkit-details-marker{display:none}
+#game .gpp-face{width:38px;height:46px;border-radius:4px;overflow:hidden;border:1px solid #6e5a37}#game .gpp-face img{width:100%;height:100%;object-fit:cover;display:block}
+html body #game .gpp-card .main{min-width:0}html body #game .gpp-card .main>b{font-size:15px;line-height:1.2;display:block}html body #game .gpp-card .main>small{font-size:12.5px;line-height:1.3;display:block;color:#4b3827}
+#game .gpp-card .act{margin:0;min-height:40px}
+#game .gpp-rates{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:2px}
+#game .gpp-rate{display:grid;grid-template-columns:18px auto;gap:0 4px;justify-content:center;align-items:center;padding:2px;border-radius:5px;border:1px solid;color:#1d1a14}
+#game .gpp-rate img{width:18px;height:18px;object-fit:contain}#game .gpp-rate b{font-size:14px;line-height:1.1}
+#game .gpp-rate i{grid-column:1/-1;font-style:normal;font-size:11.5px;line-height:1.15;font-weight:700;text-align:center;text-transform:capitalize}
+#game .gpp-rate.strong{background:#dcefd9;border-color:#2f6b3a}#game .gpp-rate.strong i{color:#1f5129}
+#game .gpp-rate.moderate{background:#fbf0cf;border-color:#a37b1d}#game .gpp-rate.moderate i{color:#6b4e0c}
+#game .gpp-rate.weak{background:#f3dcd6;border-color:#a35445}#game .gpp-rate.weak i{color:#82301f}
+#game .gpp-rate.focus{box-shadow:0 0 0 2px #21384d}
+#game .gpp-word{font-style:normal;font-weight:700}#game .gpp-word.strong{color:#1f5129}#game .gpp-word.moderate{color:#6b4e0c}#game .gpp-word.weak{color:#82301f}
+html body #game .gpp-post{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center}html body #game .gpp-post .act{margin:0;min-height:40px}
+html body #game .sheet .pick[data-strip]:has(~.gpp-list){display:flex;flex-direction:row;align-items:center;gap:8px;padding:6px 10px;margin-bottom:6px;position:sticky;top:0;z-index:3}html body #game .sheet .pick[data-strip]:has(~.gpp-list)>b{flex:1;min-width:0;font-size:15px}html body #game .sheet .pick[data-strip]:has(~.gpp-list) .act{margin:0;min-height:40px}
+/* a held-upright phone gives the room of the picture to the list */
+@media(max-width:600px){#game #sheet-b:has(.gpp,.gpp-list) :is(.phase102-hero,.phase102-banner,.v6-banner){display:none}#game .gpp-sort{flex:1 1 100%;justify-content:flex-end}}

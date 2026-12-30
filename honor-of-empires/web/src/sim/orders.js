@@ -41,7 +41,7 @@ import { WONDER_BY_ID, validateWonderOrder, startWonder } from './wonders.js';
 import { validateEventChoice, applyEventChoice, registerOrderApi } from './events.js';
 import { EQUIP_TIERS, cityEquipTier, cityStartRank, transferArmyUnitProgression, addToArmy, addToGarrison, takeFromGarrison, setGarrison } from './military_xp.js';
 import { COUNCIL_SEAT_BY_ID, isSeatUnlocked, assignCouncilSeat, promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
-import { recruitCost, canGainGreatPerson, clergyPosts } from './great_people.js';
+import { recruitCost, canGainGreatPerson, clergyPosts, appointGovernors } from './great_people.js';
 import { officeCommands, officeRunsCities, formationLed } from './duties.js';
 import { seatDef, remapCouncilOnGovernmentChange, councilSeatTitle } from './government_councils.js';
 import { canEnactLaw, applyLawToggle, lawsReplacedBy, lawCapacity, lapseInvalidLaws } from './laws.js';
@@ -65,7 +65,7 @@ export function grossGoldPerTurn(state, civId) { return Math.max(0, realmYield(s
 
 const PHASE = {
   diplomacy: 0, covert_op: 0, peace_deal: 0, accept_offer: 0, decline_offer: 0,
-  research: 1, set_faith: 1, set_ideology: 1, found_org: 1, join_org: 1, leave_org: 1, set_tax: 1, set_tax_exemption: 1, take_loan: 1, repay_loan: 1, set_government: 1, toggle_law: 1, assign_gp: 1, assign_council: 1, promote_officer: 1, set_automation: 1, set_army_auto: 1, rename: 1, customize_banner: 1, resolve_event: 0, build_wonder: 2, transform: 1, decision: 1, seek_great_person: 1, set_gp_automation: 1, integrate: 2,
+  research: 1, set_faith: 1, set_ideology: 1, found_org: 1, join_org: 1, leave_org: 1, set_tax: 1, set_tax_exemption: 1, take_loan: 1, repay_loan: 1, set_government: 1, toggle_law: 1, assign_gp: 1, assign_council: 1, promote_officer: 1, set_automation: 1, set_army_auto: 1, rename: 1, customize_banner: 1, resolve_event: 0, build_wonder: 2, transform: 1, decision: 1, seek_great_person: 1, set_gp_automation: 1, set_governor_choice: 1, integrate: 2,
   settle: 2, colonize: 2, charter_colony: 2, build: 2, build_road: 2, build_rail: 2, cancel_queue: 2, upgrade_city: 2, recruit: 2, upgrade_units: 2, rearm_army: 2, modernize: 2, rebuild_ruins: 2,
   form_army: 3, reinforce_army: 3, split_army: 3, create_front: 3, set_front: 3, attach_air_group: 3, disband_front: 3, garrison_army: 3, merge_armies: 3, disband: 3, set_tactic: 3, set_bomb_target: 3, army_move: 4, army_stop: 4, assault: 4, siege_plan: 4,
 };
@@ -319,14 +319,15 @@ function validateBody(o, state, civ, dup) {
     }
     case 'integrate': { const t = state.territories[o.territoryId]; if (!ownsT(state, o.civId, o.territoryId)) return 'Not your territory'; if ((t.integration ?? 100) >= 100) return 'Already fully integrated'; if (dup(p => p.territoryId === o.territoryId)) return 'Already ordered this turn'; return true; }
     case 'seek_great_person': {
-      if (dup(() => true)) return 'Already recruiting one this turn';
+      if (dup(p => (p.candidate ?? null) === (o.candidate ?? null) && p.candidate != null)) return 'Already called this turn';
       const pool = state.talent?.[o.civId]?.pool || [];
       if (!pool.length) return 'No candidates in your talent pool yet. Population, schools, temples and learning bring more.';
       if (o.candidate != null && !pool.includes(o.candidate)) return 'That candidate is no longer available';
-      if (!canGainGreatPerson(state, o.civId)) return `Every post is filled (${maxGreatPeopleCap(state, o.civId)} people in service). Unlock a council seat, raise an army, found a city or release someone first.`;
+      if (!canGainGreatPerson(state, o.civId, dup.orders?.filter(p => p.type === 'seek_great_person' && p.civId === o.civId && p.orderId !== o.orderId).length || 0)) return `Every post is filled (${maxGreatPeopleCap(state, o.civId)} people in service). Unlock a council seat, raise an army, found a city or release someone first.`;
       return true;
     }
     case 'set_gp_automation': return true;
+    case 'set_governor_choice': return !o.enabled || state.greatPeople?.[civ.leaderGpId]?.alive ? true : 'Your nation has no leader yet. Appoint one first.';
     case 'canal_passage': return canSetPassage(state, o.civId, o.canalId, o.policy);
     case 'decision': {
       const d = DECISION_BY_ID[o.decisionId]; if (!d || d.hidden) return 'Unknown decision';
@@ -901,6 +902,7 @@ export function applyOrder(state, o, ctx) {
     case 'seek_great_person': ctx.spawnGreatPerson(o.civId, o.candidate ?? null); break;
     case 'canal_passage': setPassage(state, o.civId, o.canalId, o.policy, ctx.news); break;
     case 'set_gp_automation': civ.gpAutomation = !!o.enabled; break;
+    case 'set_governor_choice': civ.leaderPicksGovernors = !!o.enabled; if (o.enabled) appointGovernors(state, o.civId); break;
     case 'decision': {
       const d = DECISION_BY_ID[o.decisionId]; const LD = state.lawsAndDecisions[o.civId];
       LD.lastUsed = LD.lastUsed || {}; LD.lastUsed[d.id] = state.turn;
