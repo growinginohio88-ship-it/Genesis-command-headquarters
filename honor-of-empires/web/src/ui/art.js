@@ -617,37 +617,37 @@ const PEOPLE_DOSSIERS = {
   'Woodland People': {
     subtitle: 'Masters of Forest, Timber & Ambush',
     imgs: [`${A}units/celt.webp`, `${A}units/jaguar.webp`, `${A}buildings/granary.webp`],
-    paths: ['Celts', 'Gauls', 'Franks', 'England', 'Maya', 'Iroquois', 'Japan'],
+    paths: ['Gauls', 'Franks', 'England', 'Germany', 'Russia', 'Maya', 'Iroquois'],
     badges: ['Woodland Home', 'Fast Timber', 'Ambush Tactics'],
   },
   'Mountain People': {
     subtitle: 'Fortress Builders & Highland Warriors',
     imgs: [`${A}units/hoplite.webp`, `${A}buildings/citadel.webp`, `${A}units/legionary.webp`],
-    paths: ['Rome', 'Sparta', 'Hittites', 'Persia', 'Inca', 'Ethiopia', 'Scotland'],
+    paths: ['Scotland', 'Hittites', 'Persia', 'Tibet', 'Korea', 'Inca', 'Ethiopia'],
     badges: ['Highland Defense', 'Stone & Iron', 'Citadel Lore'],
   },
   'Plains People': {
     subtitle: 'Horse Lords, Breadbaskets & Continental Empires',
     imgs: [`${A}units/horse_archer.webp`, `${A}units/winged_hussar.webp`, `${A}great_people/gp_medieval_plains_m01.webp`],
-    paths: ['Mongols', 'Scythians', 'Poland', 'Russia', 'China', 'France', 'United States'],
+    paths: ['Rome', 'Italy', 'China', 'Scythians', 'Mongols', 'Kazakhstan'],
     badges: ['Rapid Growth', 'Cavalry Traditions', 'Open Fronts'],
   },
   'Coastal People': {
     subtitle: 'Navigators, Sea-Traders & Maritime Republics',
     imgs: [`${A}ships/trireme.webp`, `${A}buildings/harbor.webp`, `${A}keyart/citadel.webp`],
-    paths: ['Athens', 'Phoenicia', 'Carthage', 'Venice', 'Portugal', 'Britain', 'Netherlands'],
+    paths: ['Greece', 'Byzantium', 'Phoenicia', 'Carthage', 'Spain', 'Japan', 'Hawaii'],
     badges: ['Naval Supremacy', 'Harbor Wealth', 'Overseas Trade'],
   },
   'Desert People': {
     subtitle: 'Oasis Kingdoms, Caravan Routes & Scholars',
     imgs: [`${A}units/nubian_archer.webp`, `${A}units/mamluk.webp`, `${A}great_people/gp_ancient_desert_m01.webp`],
-    paths: ['Egypt', 'Kush', 'Sumer', 'Babylon', 'Arabia', 'Ottomans', 'Mali'],
+    paths: ['Egypt', 'Kush', 'Babylon', 'Arabia', 'Morocco', 'Mali', 'India'],
     badges: ['Caravan Gold', 'Desert Endurance', 'Ancient Wisdom'],
   },
   'Arctic People': {
     subtitle: 'Hardy Seafarers & Iron-Willed Northerners',
     imgs: [`${A}units/viking.webp`, `${A}great_people/gp_medieval_arctic_m01.webp`, `${A}ships/caravel.webp`],
-    paths: ['Norse', 'Sweden', 'Norway', 'Novgorod', 'Inuit', 'Finland', 'Canada'],
+    paths: ['Vikings', 'Sweden', 'Norway', 'Finland', 'Inuit', 'Siberia'],
     badges: ['Winter Attrition', 'Coastal Raiders', 'Unbroken Will'],
   },
 };

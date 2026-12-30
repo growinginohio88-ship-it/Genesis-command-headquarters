@@ -1,24 +1,24 @@
 import { canonicalLegendName } from './legend_catalog.js';
 import { ABILITIES, abilityFor, scaleAbility } from './nation_bonuses.js';
 import { FICTIONAL_NATIONS, FUTURE_NATIONS } from './fictional_nations.js';
+import { LINE_NATIONS, FORK_GOALS, WHAT_IF_CULTURES, CULTURE_LINES, culturesOfNation, cultureLeads } from './nation_lines.js';
 /**
  * Nation Transformations (CEO request, 2026-11-25).
  * Each of the six starting peoples evolves through technology and decisions:
  *   tier 0  people (chosen at New Game)
- *   tier 1  nation      — Bronze Age; region decides which nations are open
+ *   tier 1  nation      — Bronze Age; the first nation of history a people becomes fixes its culture
  *   tier 2  empire / branch culture — Iron Age plus decisions (government, laws, size, faith)
  *   tier 3  later eras  — shown in the tree, locked until those eras are built
- * Location never gates a branch (CEO decision, 2026-11-25): any branch of a people's tree is
- * open anywhere. The player's laws, decisions, government, technology and buildings decide
- * which branches they qualify for, in the style of Age of History. Each people also has an
- * unconditional fallback branch.
+ * Culture limits the paths (CEO decision, 2026-12-30): a nation evolves along its own culture (nation_lines.js),
+ * so China cannot become Rome. The player's laws, decisions, government, technology and buildings pick between the
+ * branches. Location by itself still gates nothing (2026-11-25). What-if nations stand beside the historical ones.
  * A transformation keeps territory, population, armies and research; its effects REPLACE
  * the previous tier's effects (the people's base effects always remain).
  * Data only — Gemini and Muse can extend it without code changes.
  */
 import { ROSTER } from './roster.js';
 import { UNIT_ARCHETYPES } from './registry.js';
-import { UNIT_BY_ID, TECH_BY_ID } from './rules.js';
+import { UNIT_BY_ID, TECH_BY_ID, ERAS, GOVERNMENT_BY_ID } from './rules.js';
 
 const N = (id, name, tier, people, from, cultures, requires, effects, text, extra = {}) =>
   ({ id, name, tier, people, from, cultures, requires, effects, text, cost: { influence: tier === 1 ? 20 : 40 }, ...extra });
@@ -153,8 +153,8 @@ for (const n of TRANSFORMATIONS) {
 /* ── Gemini's roster (255 nations, master bundle) ─────────────────────────────
  * Tier by era: 0 Ancient cultures (a tribe's first identity), 1 Bronze, 2 Iron, 3 Medieval,
  * 4 Renaissance, 5–7 Industrial/Modern/Future.
- * Roster nations that are the same as a hand-made node merge into it. New nations open from any
- * nation of the previous tier of the same people; offshoots open only from their parent.
+ * Roster nations that are the same as a hand-made node merge into it. The `from` lists made below are loose; the culture
+ * lines at the end of this file replace them. Offshoots open only from their parent and what follows it.
  * Location never gates a nation (CEO): the roster's evolution triggers are shown as history. */
 const TIER_GATE = {
   0: { techs: [], minTerritories: 2 }, 1: { techs: ['bronze_working'], minTerritories: 3 }, 2: { techs: ['iron_working'], minTerritories: 6 },
@@ -268,6 +268,13 @@ for (const [people, list] of Object.entries(FICTIONAL_NATIONS)) for (const f of 
     requires: { ...f.requires, techs: [...gate.techs], minTerritories: gate.minTerritories }, effects: {}, text: '', cost: { influence: f.tier === 1 ? 20 : 40 }, flag: f.flag, color: f.color, history: f.story, abilityOf: f.ability, fictional: true });
   for (const x of TRANSFORMATIONS) if (x.tier === f.tier + 1 && x.people === people && !x.offshoot && !x.fictional) x.from.push(id);
 }
+/* The nations of nation_lines.js that complete the cultures: some of history, some what-if. */
+const slug = (name) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+for (const f of LINE_NATIONS) {
+  const gate = TIER_GATE[f.tier];
+  TRANSFORMATIONS.push({ id: 'line_' + slug(f.name), name: f.name, tier: f.tier, people: f.people, from: [], cultures: null, requires: { ...f.requires, techs: [...gate.techs], minTerritories: gate.minTerritories },
+    effects: {}, text: '', cost: { influence: f.tier === 1 ? 20 : 40 }, flag: f.flag, color: f.color, history: f.story, abilityOf: f.ability, fictional: f.fictional });
+}
 for (const n of TRANSFORMATIONS) if (n.tier === 7 || n.name === 'Woodland / Cascadia Bio-Bloc') n.fictional = true;
 for (const n of TRANSFORMATIONS) if (FUTURE_NATIONS[n.name]) [n.history, n.heirOf] = FUTURE_NATIONS[n.name];
 /* national abilities (nation_bonuses.js): one named, historical ability per nation, scaled to its era's budget */
@@ -281,6 +288,34 @@ for (const n of TRANSFORMATIONS) {
 }
 /* Medieval fallbacks accept any tier-2 empire of the same people. */
 for (const n of TRANSFORMATIONS) if (n.tier === 3 && !n.from.length) n.from = TRANSFORMATIONS.filter(x => x.tier === 2 && x.people === n.people).map(x => x.id);
+/* ── Culture decides what follows what ── */
+const NEW_FRANCE = TRANSFORMATIONS.find(n => n.name === 'New France');
+Object.assign(NEW_FRANCE, { offshoot: true, offshootOfName: 'Kingdom of France (Bourbon)' }); // founded overseas, like the Thirteen Colonies
+const eraOfTech = (t) => ERAS.findIndex(e => e.id === TECH_BY_ID[t]?.era);
+for (const n of TRANSFORMATIONS) {
+  const own = culturesOfNation(n.name);
+  n.cultureLines = own || WHAT_IF_CULTURES[n.name] || null;
+  n.keepsCulture = !own; // a what-if nation of no single culture: whoever takes it stays what it was
+  if (n.retired) continue;
+  if (FORK_GOALS[n.name]) { n.requires = { ...n.requires, laws: [], government: undefined, ...FORK_GOALS[n.name] }; continue; }
+  // a nation of history that asks for no choice yet asks for the government it really had
+  const r = n.requires || {}, chosen = r.government || r.laws?.length || r.decisions?.length || Object.keys(r.buildings || {}).length;
+  const gov = !chosen && n.tier > 0 && n.bundleGov && Object.values(GOVERNMENT_BY_ID).find(g => g.bundle === n.bundleGov);
+  if (gov && (!gov.eras || gov.eras.includes(ERAS[n.tier].id)) && (!gov.requires || eraOfTech(gov.requires) <= n.tier)) n.requires = { ...r, government: gov.id };
+}
+/** Does the first nation lead to the second? One age on along a shared or following culture; an offshoot also in the same age as its parent. */
+export function leadsTo(a, b, cultures = a.cultureLines) {
+  if (b.retired || b.ancientCulture) return false;
+  if (b.offshoot) return b.from.includes(a.id) || (b.tier === a.tier + 1 && !!cultures?.some(c => b.cultureLines.includes(c)));
+  return b.tier === a.tier + 1 && (b.cultureLines || a.people === b.people) && cultureLeads(cultures, b);
+}
+for (const n of TRANSFORMATIONS) if (n.offshoot && !n.retired) {
+  const parent = TRANSFORMATIONS.find(x => x.name === n.offshootOfName || x.rosterName === n.offshootOfName) ?? TRANSFORMATIONS.find(x => x.id === idOfName(n.offshootOfName));
+  // the parent itself, and the nations of the parent's own culture that stand between the two in time
+  n.from = [parent.id, ...TRANSFORMATIONS.filter(x => !x.retired && !x.fictional && !x.offshoot && x !== n && x.tier > parent.tier && x.tier <= n.tier && x.cultureLines?.some(c => parent.cultureLines.includes(c))).map(x => x.id)];
+}
+for (const n of TRANSFORMATIONS) if (!n.offshoot && !n.retired && n.tier > 1) n.from = TRANSFORMATIONS.filter(x => x.tier === n.tier - 1 && leadsTo(x, n)).map(x => x.id);
+export const CULTURE_NATIONS_MISSING = Object.values(CULTURE_LINES).flatMap(l => l.nations).filter(name => !TRANSFORMATIONS.some(n => n.name === name && !n.retired));
 export const TRANSFORMATION_BY_ID = Object.fromEntries(TRANSFORMATIONS.map(t => [t.id, t]));
 /** Colonial offshoots name chartered colonial nations (New Spain, Thirteen Colonies, Gran Colombia…). */
 export const COLONIAL_NAMES = TRANSFORMATIONS.filter(n => n.offshoot && /colon|new spain|viceroyalty|gran colombia/i.test(n.name + ' ' + (n.history || ''))).map(n => ({ parent: n.from[0], name: n.name }));
