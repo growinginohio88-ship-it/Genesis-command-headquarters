@@ -1567,7 +1567,7 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
   if (s.activeEngagements) delete s.activeEngagements[engagement.key];
 }
 /** A battle advances one campaign round at a time; the operation persists until collapse or withdrawal. */
-function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
+function fieldBattle(s, tid, attInput, defInput, r, naval = false, now = false) {
   let att = attInput.slice(), def = defInput.slice();
   let aCiv = att[0].owner, dCiv = def[0].owner;
   const key = engagementKey(tid, naval, aCiv, dCiv);
@@ -1603,7 +1603,10 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const activeDef = engagementArmies(s, engagement.defenderArmyIds).filter(a => a.territoryId === tid && unitCount(a.units) > 0);
   if (!activeAtt.length || !activeDef.length) return;
   att = activeAtt; def = activeDef;
-  if (engagement.lastAdvancedTurn === s.turn) return;
+  // A battle fights one round when a turn passes, unless its commander already fought it on this turn. Rounds
+  // ordered on the spot (fightBattleRound) have no limit; what belongs to the turn itself happens only once.
+  const again = engagement.lastAdvancedTurn === s.turn;
+  if (again && !now) return;
   // Retain participating equipment before losses for truthful audiovisual reports.
   engagement.soundUnitIds = [...new Set([...(engagement.soundUnitIds || []), ...[...att, ...def].flatMap(a => Object.keys(a.units || {}).filter(id => a.units[id] > 0))])];
   // R10: research sets the battle's phase profile (the more advanced side's applies), the era sets its
@@ -1667,9 +1670,9 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
       if(army.generalId&&!trainedCommanders.has(army.generalId)){grantCommanderExperience(s,army,!attackerAhead,dTraining);trainedCommanders.add(army.generalId);}
     }
   }
-  battleAirDefence(s, tid, aCiv, dCiv); battleAirDefence(s, tid, dCiv, aCiv);
+  if (!again) { battleAirDefence(s, tid, aCiv, dCiv); battleAirDefence(s, tid, dCiv, aCiv); }
   engagement.rounds++;
-  engagement.elapsedYears = Number(engagement.elapsedYears || 0) + yearsPerTurn(s.calendar?.eraId || s.civilizations[aCiv]?.eraId || 'ancient');
+  if (!again) engagement.elapsedYears = Number(engagement.elapsedYears || 0) + yearsPerTurn(s.calendar?.eraId || s.civilizations[aCiv]?.eraId || 'ancient');
   engagement.lastAdvancedTurn = s.turn;
   engagement.lastRatio = ratio;
   engagement.lastAttackerAhead = attackerAhead;
@@ -1794,20 +1797,20 @@ function recordEngagementStalemate(s, engagement, status = 'mutual_withdrawal') 
     kind: engagement.naval ? 'navy' : 'battle',
     text: (status === 'ceasefire' ? 'A ceasefire ends fighting at ' : engagement.naval ? 'Both fleets disengage near ' : 'Both armies disengage at ') +
       placeName(s, engagement.territoryId) + ' after ' + (engagement.rounds || 0) +
-      ' campaign turns. No decisive victory was achieved.',
+      (engagement.rounds === 1 ? ' round' : ' rounds') + ' of fighting. No decisive victory was achieved.',
     civIds: [engagement.attackerId, engagement.defenderId],
     territoryId: engagement.territoryId, importance: 1,
   });
 }
 /** Close engagements when a side voluntarily withdraws, is destroyed, or peace ends the fighting. */
-function pruneActiveEngagements(s) {
+function pruneActiveEngagements(s, only = null) {
   for (const engagement of Object.values(s.activeEngagements || {})) {
+    if (only && engagement.key !== only) continue;
     if (!atWar(s, engagement.attackerId, engagement.defenderId)) {
       recordEngagementStalemate(s, engagement, 'ceasefire');
       delete s.activeEngagements[engagement.key];
       continue;
     }
-    if (engagement.lastAdvancedTurn === s.turn && engagement.status === "active") continue;
     const att = engagementArmies(s, engagement.attackerArmyIds);
     const def = engagementArmies(s, engagement.defenderArmyIds);
     const attHere = att.filter(a => a.territoryId === engagement.territoryId && unitCount(a.units) > 0);
@@ -1824,6 +1827,48 @@ function pruneActiveEngagements(s) {
     }
     else { recordEngagementStalemate(s, engagement, 'mutual_withdrawal'); delete s.activeEngagements[engagement.key]; }
   }
+}
+/* ---------- battles on their own clock (CEO, 29 December 2026) ---------- */
+/** The battle `civId` may lead, or why not. */
+function battleToLead(s, civId, key) {
+  const e = s.activeEngagements?.[key];
+  if (!e || e.status !== 'active') return { reason: 'That battle is over.' };
+  if (e.attackerId !== civId && e.defenderId !== civId) return { reason: 'That battle is not yours to lead.' };
+  return { e };
+}
+/** Carry out the retreat orders given in one battle, and close it if one side has left. */
+function withdrawFrom(s, e) {
+  const ids = [...e.attackerArmyIds, ...e.defenderArmyIds], occ = new Map(), place = (a, tid) => { if (!occ.has(tid)) occ.set(tid, new Set()); occ.get(tid).add(a); };
+  for (const a of Object.values(s.armies)) if (!isFleet(a) && !isAirGroup(a)) place(a, a.territoryId);
+  const engagedIds = new Set(ids.filter(id => s.armies[id]?.territoryId === e.territoryId));
+  for (const id of ids) { const a = s.armies[id]; if (a?.order?.stance === 'retreat' && engagedIds.has(id)) marchOne(s, a, { engagedIds, occ, place, moveTo: () => {} }); }
+  pruneActiveEngagements(s, e.key);
+}
+/** Battle phases do not use up campaign turns: fight the next round of one battle now, on land or at sea. The
+ *  rules are those of the turn. Only this battle moves on; the rest of the world waits. */
+export function fightBattleRound(s, civId, key) {
+  const { e, reason } = battleToLead(s, civId, key); if (!e) return { ok: false, reason };
+  const r = rngOf(s), tid = e.territoryId;
+  if (e.lastAdvancedTurn !== s.turn) FLAK_TOLL = new Map();
+  AIRMAP = airBases(s);
+  withdrawFrom(s, e);
+  const side = id => Object.values(s.armies).filter(a => a.owner === id && a.territoryId === tid && isFleet(a) === !!e.naval && !isAirGroup(a) && unitCount(a.units) > 0);
+  if (s.activeEngagements[key]) {
+    const att = side(e.attackerId), def = side(e.defenderId);
+    if (att.length && def.length) fieldBattle(s, tid, att, def, r, !!e.naval, true);
+    for (const id of [...e.attackerArmyIds, ...e.defenderArmyIds]) { const a = s.armies[id]; if (a && !unitCount(a.units)) { releaseGeneral(s, a); delete s.armies[id]; } }
+    pruneActiveEngagements(s, key);
+  }
+  AIRMAP = airBases(s);
+  saveRng(s, r);
+  return { ok: true, over: !s.activeEngagements[key], rounds: e.rounds };
+}
+/** A retreat from a battle happens when it is ordered. */
+export function withdrawNow(s, civId, armyId) {
+  const e = Object.values(s.activeEngagements || {}).find(x => [...x.attackerArmyIds, ...x.defenderArmyIds].includes(armyId) && s.armies[armyId]?.territoryId === x.territoryId);
+  if (!e || s.armies[armyId].owner !== civId) return false;
+  const from = e.territoryId; withdrawFrom(s, e);
+  return s.armies[armyId]?.territoryId !== from;
 }
 /* ---------- Medieval: commanded battles ---------- */
 const shareOf = (units, pred) => { let n = 0, k = 0; for (const [u, c] of Object.entries(units)) { n += c; if (pred(UNIT_BY_ID[u] || {})) k += c; } return n ? k / n : 0; };
