@@ -1,0 +1,94 @@
+name: Honor of Empires Batch 8 delivery intake
+on:
+  push:
+    branches: [hoe/batch8-delivery-inventory]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install media inspection tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg python3-pil
+      - name: Download immutable delivery and verify hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hoe-intake/archives" "$RUNNER_TEMP/hoe-intake/media" "$RUNNER_TEMP/hoe-intake/report"
+          cd "$RUNNER_TEMP/hoe-intake/archives"
+          base=https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/releases/download/hoe-sounds-battle-sprites-2026-12-29
+          for name in 01_sounds.zip 02_battle_units.zip 03_map_armies.zip licenses_and_manifest.zip; do
+            curl --fail --location --retry 3 --proto '=https' --output "$name" "$base/$name"
+          done
+          sha256sum -c <<'CHECKSUMS'
+          bad9cfe5da1a6a1fba535f180d1ee62c45f5704ea29b7d14b3c9889aa6cfae62  01_sounds.zip
+          8ce59c9351a598c4d5aa213ecf3263d3501110b188ea0de5c9b9625e4d5618e3  02_battle_units.zip
+          0be534ee4c41aa0e2998ae70c00ff1504a0b61c070c3db395a8fdf032b0f6690  03_map_armies.zip
+          a68b84e1576d579a4f7123f8233e2ffd27e096d2a2858a1f92ed90ea5f50dca3  licenses_and_manifest.zip
+          CHECKSUMS
+          sha256sum *.zip > ../report/archive-sha256.txt
+      - name: Safely inventory media and documentation
+        run: |
+          python3 - <<'PY'
+          import os, zipfile, pathlib, shutil, json
+          root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'hoe-intake'
+          summary = {}
+          for archive, suffix, target in [
+              ('01_sounds.zip', '.wav', 101),
+              ('02_battle_units.zip', '.png', 376),
+              ('03_map_armies.zip', '.png', 48),
+              ('licenses_and_manifest.zip', None, None)]:
+              with zipfile.ZipFile(root/'archives'/archive) as z:
+                  entries = [i for i in z.infolist() if not i.is_dir()]
+                  if sum(i.file_size for i in entries) > 1024**3:
+                      raise ValueError('Unexpected expanded size')
+                  seen = set()
+                  media = 0
+                  for i in entries:
+                      p = pathlib.PurePosixPath(i.filename)
+                      if p.is_absolute() or '..' in p.parts or '\\' in i.filename:
+                          raise ValueError('Unsafe archive path')
+                      ext = p.suffix.lower()
+                      if ext == suffix:
+                          out = root/'media'/archive/p.name
+                          media += 1
+                      elif ext in {'.md', '.txt', '.csv', '.json'}:
+                          out = root/'report'/'license-documents'/archive/p
+                      else:
+                          continue
+                      if out in seen:
+                          raise ValueError('Duplicate file path')
+                      seen.add(out)
+                      out.parent.mkdir(parents=True, exist_ok=True)
+                      with z.open(i) as src, out.open('wb') as dest:
+                          shutil.copyfileobj(src, dest)
+                  summary[archive] = {'entries': len(entries), 'media': media, 'expected_media': target}
+          (root/'report'/'archive-inventory.json').write_text(json.dumps(summary, indent=2))
+          print(json.dumps(summary, indent=2))
+          PY
+      - name: Inspect against the ordered filenames and media requirements
+        run: |
+          /usr/bin/python3 honor-of-empires/tools/check_batch8_delivery.py "$RUNNER_TEMP/hoe-intake/media" "$RUNNER_TEMP/hoe-intake/report/batch8-delivery.csv"
+          python3 - <<'PY'
+          import csv, collections, pathlib, os
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'hoe-intake'/'report'/'batch8-delivery.csv'
+          with p.open() as f:
+              counts=collections.Counter(row['status'] for row in csv.DictReader(f))
+          print(counts)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('## Automated delivery inventory (not visual, listening, or license approval)\n')
+              for k,v in counts.items(): f.write(f'- {k}: {v}\n')
+          PY
+      - name: Upload inspection report only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hoe-batch8-delivery-review
+          path: ${{ runner.temp }}/hoe-intake/report
+          if-no-files-found: error
+          retention-days: 7
