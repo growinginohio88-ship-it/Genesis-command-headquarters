@@ -145,6 +145,12 @@ export const PAGE_HELP = Object.freeze({
   'diplomacy:nation': page('Bilateral Relations', 'Your relations with this nation, and everything you can offer or demand.',
     ['Check what they think of you.', 'Make an offer. They answer at once.', 'A gift warms them up. A claim gives you a good reason for war.'],
     'Trade needs little friendship. An alliance needs an opinion of 35, or 20 after a royal marriage.'),
+  'diplomacy:war': page('War & Peace', 'Every war you are in, and everyone you could fight.',
+    ['Look at the war score: the side with more can ask for more.', 'MAKE PEACE opens the talks. You can demand, or offer something.', 'DECLARE WAR shows who is stronger and who would help them, before you decide.'],
+    'After a peace a truce holds for some turns, and nobody may attack.'),
+  'diplomacy:trade': page('Trade', 'Your trade routes, and the nations that would open another.',
+    ['See what your routes earn each turn.', 'OFFER TRADE asks a nation at once.'],
+    'Markets, a harbor and Trade Networks let you have more routes.'),
   'diplomacy:orgs': page('World Organizations', 'Clubs of nations that defend, trade or keep the peace together.',
     ['See who belongs to each one.', 'Join one, or found your own and invite others.'],
     'Members of a Defense Pact fight beside each other. Attacking a member of the World Assembly makes many enemies.'),
@@ -179,7 +185,7 @@ export function pageHelpFor(panel, tabs = {}, context = {}) {
   if (panel === 'cityview') key = 'cityview:' + (context.cityPage || 'build');
   else if (panel === 'army' && context.foreign) key = 'army:foreign';
   else if (panel === 'army' && tabs.army === 'orders' && ['fleet', 'air', 'drones'].includes(context.domain)) key = 'army:' + context.domain + ':orders';
-  else if (panel === 'diplomacy' && context.selectedNation && (!tabs.diplomacy || tabs.diplomacy === 'all')) key = 'diplomacy:nation';
+  else if (panel === 'diplomacy' && context.selectedNation && (!tabs.diplomacy || ['all', 'war', 'trade'].includes(tabs.diplomacy))) key = 'diplomacy:nation';
   else if (defaults[panel]) key = panel + ':' + (tabs[panel] || defaults[panel]);
   const entry = PAGE_HELP[key]; if (!entry) return null;
   return { key, ...entry };

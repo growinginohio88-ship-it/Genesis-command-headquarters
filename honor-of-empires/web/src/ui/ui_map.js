@@ -16,7 +16,7 @@ export const SECTIONS = Object.freeze([
   { id: 'military', label: 'MILITARY', pages: ['command', 'army', 'fleet', 'air', 'drones', 'strategy'] },
   { id: 'cities', label: 'CITIES', pages: [] },
   { id: 'research', label: 'TECH', pages: [] },
-  { id: 'diplomacy', label: 'DIPLOMACY', pages: ['all', 'orgs', 'offers', 'doomsday'] },
+  { id: 'diplomacy', label: 'DIPLOMACY', pages: ['all', 'war', 'trade', 'orgs', 'offers', 'doomsday'] },
 ]);
 
 /** Where a page lives now, for every address used before the reorganisation. */
@@ -46,7 +46,7 @@ const P = {
   command: '<path d="M4 20 18 6M15 3l6 6M9 21l-6-6"/>', army: '<path d="M12 3 4 6v6c0 5 3 8 8 9 5-1 8-4 8-9V6z"/>', fleet: '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M5 13c0 5 3 8 7 8s7-3 7-8M8 11h8"/>',
   air: '<path d="M12 3v18M12 9l9 5M12 9l-9 5M12 18l4 3M12 18l-4 3"/>', drones: '<circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="m8 8 8 8M16 8l-8 8"/>',
   strategy: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/>', all: '<path d="M5 21V4M5 5h13l-3 4 3 4H5"/>', orgs: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c4 5 4 13 0 18M12 3c-4 5-4 13 0 18"/>',
-  offers: '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>', doomsday: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/>', front: '<path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/>', battles: '<path d="m4 4 16 16M20 4 4 20"/>', mine: '<path d="M5 21V4h13l-3 4 3 4H5"/>', world: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>',
+  war: '<path d="M4 4l13 13M20 4 7 17M14 20l6-6M4 14l6 6"/>', offers: '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>', doomsday: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/>', front: '<path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/>', battles: '<path d="m4 4 16 16M20 4 4 20"/>', mine: '<path d="M5 21V4h13l-3 4 3 4H5"/>', world: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>',
   formation: '<path d="M4 5h5v5H4zM4 14h5v5H4zM12 9.500h5v5h-5zM19 6v12"/>', roster: '<path d="M4 6h16M4 12h16M4 18h16"/>', cmd: '<path d="M12 4v5M5 20v-5h14v5M12 9v6"/><circle cx="12" cy="4" r="2"/>', orders: '<path d="M5 12h14M13 6l6 6-6 6"/>',
 };
 /** The engraved emblem of each page (emblems.js); the thin sign is only a stand-in. */
