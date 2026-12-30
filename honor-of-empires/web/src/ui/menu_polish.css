@@ -1,6 +1,6 @@
 /* Original Muse menu polish. Scoped to title and campaign setup; no simulation changes. */
 #stage {isolation:isolate;}
-#stage::before {content:"";position:absolute;inset:-2%;z-index:0;pointer-events:none;background:url("../assets/ui/menu_velvet.svg") center/100% 100% no-repeat;transform-origin:50% 0;animation:hoe-velvet-drift 16s ease-in-out infinite alternate;}
+#stage::before {content:"";position:absolute;inset:-2%;z-index:0;pointer-events:none;background:url("../assets/ui/menu_velvet.webp") center/100% 100% no-repeat;transform-origin:50% 0;animation:hoe-velvet-drift 16s ease-in-out 4s infinite alternate backwards;}
 @keyframes hoe-velvet-drift {from{transform:translateX(-.35%) scale(1.015);}to{transform:translateX(.35%) scale(1.025);}}
 body.no-motion #stage::before,body:has(#game:not([hidden])) #stage::before,body:has(.scrim.open) #stage::before {animation:none;}
 @media(prefers-reduced-motion:reduce){#stage::before{animation:none;}}

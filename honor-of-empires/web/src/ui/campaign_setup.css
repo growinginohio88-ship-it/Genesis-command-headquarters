@@ -7,7 +7,7 @@
   --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px);
   position:fixed; inset:0; flex-direction:column; width:auto; max-width:none; max-height:none; margin:0; padding:0; overflow:hidden; border:0; box-shadow:none;
   color:var(--text); font:500 15px/1.35 var(--serif);
-  background:linear-gradient(180deg,#0a1836e0,#050b19f2 60%),url("../assets/ui/menu_velvet.svg") center/cover,#060d1d;
+  background:linear-gradient(180deg,#0a1836e0,#050b19f2 60%),url("../assets/ui/menu_velvet.webp") center/cover,#060d1d;
   animation:cs-in .24s ease-out both;
 }
 #panel-new.open{display:flex}

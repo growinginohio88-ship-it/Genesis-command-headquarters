@@ -202,9 +202,8 @@ body::before {
       /* entrance */
       @keyframes rise{ from{ opacity:0; transform:translateY(14px);} to{ opacity:1; transform:none;} }
       .rise{ animation:rise .55s cubic-bezier(.2,.7,.3,1) both; }
-      nav.menu .plaque:nth-child(1){ animation-delay:.05s } nav.menu .plaque:nth-child(2){ animation-delay:.12s }
-      nav.menu .plaque:nth-child(3){ animation-delay:.19s } nav.menu .plaque:nth-child(4){ animation-delay:.26s }
-      nav.menu .plaque:nth-child(5){ animation-delay:.33s } nav.menu .plaque:nth-child(6){ animation-delay:.40s }
+      /* the script after the menu lets the buttons in one frame at a time: drawing all of them at once froze slow phones */
+      .rise.wait{ visibility:hidden; animation:none; }
       body.no-motion *, body.no-motion *::before, body.no-motion *::after{ animation:none !important; transition:none !important; }
       @media (prefers-reduced-motion: reduce){
         *, *::before, *::after{ animation:none !important; transition:none !important; }
@@ -563,49 +562,49 @@ body::before {
 
       <div class="menu-wrap">
         <nav class="menu" aria-label="Main menu">
-          <button class="plaque primary rise" data-open="panel-new">
+          <button class="plaque primary rise wait" data-open="panel-new">
             <span class="plaque-in">
               <svg class="sprig" aria-hidden="true"><use href="#laurel"/></svg>
               <span class="lbl">NEW CAMPAIGN</span>
               <svg class="sprig r" aria-hidden="true"><use href="#laurel"/></svg>
             </span>
           </button>
-          <button class="plaque rise" data-open="panel-isles">
+          <button class="plaque rise wait" data-open="panel-isles">
             <span class="plaque-in">
               <svg class="sprig" aria-hidden="true"><use href="#laurel"/></svg>
               <span class="lbl">THE WAR FOR THE ISLES<span class="sub">Tutorial · Britain and Ireland, 1300</span></span>
               <svg class="sprig r" aria-hidden="true"><use href="#laurel"/></svg>
             </span>
           </button>
-          <button class="plaque rise" id="btn-continue" data-open="panel-continue">
+          <button class="plaque rise wait" id="btn-continue" data-open="panel-continue">
             <span class="plaque-in">
               <svg class="sprig" aria-hidden="true"><use href="#laurel"/></svg>
               <span class="lbl">CONTINUE<span class="sub" id="continue-sub" hidden></span></span>
               <svg class="sprig r" aria-hidden="true"><use href="#laurel"/></svg>
             </span>
           </button>
-          <button class="plaque rise" data-open="panel-load">
+          <button class="plaque rise wait" data-open="panel-load">
             <span class="plaque-in">
               <svg class="sprig" aria-hidden="true"><use href="#laurel"/></svg>
               <span class="lbl">LOAD GAME</span>
               <svg class="sprig r" aria-hidden="true"><use href="#laurel"/></svg>
             </span>
           </button>
-          <button class="plaque rise" data-open="panel-settings">
+          <button class="plaque rise wait" data-open="panel-settings">
             <span class="plaque-in">
               <svg class="sprig" aria-hidden="true"><use href="#laurel"/></svg>
               <span class="lbl">SETTINGS</span>
               <svg class="sprig r" aria-hidden="true"><use href="#laurel"/></svg>
             </span>
           </button>
-          <button class="plaque rise" data-open="panel-encyclopedia">
+          <button class="plaque rise wait" data-open="panel-encyclopedia">
             <span class="plaque-in">
               <svg class="sprig" aria-hidden="true"><use href="#laurel"/></svg>
               <span class="lbl">ENCYCLOPEDIA</span>
               <svg class="sprig r" aria-hidden="true"><use href="#laurel"/></svg>
             </span>
           </button>
-          <button class="plaque rise" data-open="panel-exit">
+          <button class="plaque rise wait" data-open="panel-exit">
             <span class="plaque-in">
               <svg class="sprig" aria-hidden="true"><use href="#laurel"/></svg>
               <span class="lbl">EXIT</span>
@@ -613,6 +612,7 @@ body::before {
             </span>
           </button>
         </nav>
+        <script>{const wait=[...document.querySelectorAll('nav.menu .wait')];const next=()=>{const b=wait.shift();if(!b)return;b.classList.remove('wait');requestAnimationFrame(()=>setTimeout(next,30));};requestAnimationFrame(()=>setTimeout(next,0));}</script>
         <button class="premium-ribbon" id="premium-ribbon" hidden></button>
         <p class="menu-note" id="menu-note" role="status"></p>
       </div>

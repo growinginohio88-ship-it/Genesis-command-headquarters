@@ -260,6 +260,8 @@ jobs:
           emulator-options: -no-window -gpu software -feature -Vulkan -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none -memory 2048 -cores 2
           script: |
             adb install -r HonorOfEmpires-1.1-final-alpha-test.apk
+            # Android is still starting its own services when the emulator reports ready; let it finish, as on a phone in use.
+            sleep 45
             adb logcat -c
             (adb logcat -v threadtime > logcat.txt 2>&1 &)
             adb shell monkey -p com.honorofempires.game -c android.intent.category.LAUNCHER 1
