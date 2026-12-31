@@ -101,8 +101,8 @@ jobs:
           t=P.Path('tests/batch8_sounds.test.mjs');s=t.read_text().replace("const shot = [0, 'aircraft_hit', 1, 1];","const shot = [0, 'tank_engine', 1, 1];").replace("[[0, 'energy_beam', 1, 1]]","[[0, 'sea_ambience', 1, 1]]");t.write_text(s)
           # Connect outcome-only cues to actual campaign outcomes, preserving other triumph notifications.
           f=p/'web/src/ui/game_ui.js';s=f.read_text()
-          assert s.count("showVictoryFinale(vp) {\n    this.playCue('triumph');")==1
-          s=s.replace("showVictoryFinale(vp) {\n    this.playCue('triumph');","showVictoryFinale(vp) {\n    this.playCue('victory');")
+          assert s.count("showVictoryFinale(vp) {\n    this.setPlay(0);\n    this.playCue('triumph');")==1
+          s=s.replace("showVictoryFinale(vp) {\n    this.setPlay(0);\n    this.playCue('triumph');","showVictoryFinale(vp) {\n    this.setPlay(0);\n    this.playCue('victory');")
           assert s.count('showRivalVictory(rec) {')==1
           s=s.replace('showRivalVictory(rec) {',"showRivalVictory(rec) {\n    this.playCue('defeat');");f.write_text(s)
           (docs/'batch8-final-integration.md').write_text('# Batch 8 final audio candidate\n\nCEO instruction Integrate, December 30, 2026. 101 versioned recordings, 50 types; '+str(total)+' bytes. Approved four final auditions and 13 prior replacements used; original rejected files not restored. CC BY credits added to both credits screens through shared panel. Legacy fallbacks retained. Preview-derived sources identified; source-master quality and human listening are not independently certified. Android acceptance required before merge.\n')
