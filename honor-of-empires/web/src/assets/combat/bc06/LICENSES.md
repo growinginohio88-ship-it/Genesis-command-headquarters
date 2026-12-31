@@ -130,3 +130,14 @@ War cry component attribution (all CC0 per the delivery register; original proce
 - war_cry_2.wav — recording — https://freesound.org/people/joelcarrsound/sounds/521831/ — 521831 — joelcarrsound — Middle Ages War Cry 3.wav — CC0 1.0 — layer - take 3 staggered at 0.3 s
 - war_cry_2.wav — recording — https://freesound.org/people/joelcarrsound/sounds/521832/ — 521832 — joelcarrsound — Middle Ages War Cry 2.wav — CC0 1.0 — layer - take 2 staggered at 1.15 s
 - war_cry_2.wav — recording — https://freesound.org/people/WelvynZPorterSamples/sounds/621374/ — 621374 — WelvynZPorterSamples — Rowdy Group Hype Yell 1 - WITH reverb.wav — CC0 1.0 — low-level mass layer
+
+## Final approved arrow and aircraft effects
+
+All four were approved for integration by CEO on December 30, 2026. Derived from publicly offered compressed previews; modified by trimming, mixing, mono conversion, fades, gain and Ogg encoding. Aircraft cues also include original synthesized damage tails. No lossless Freesound masters retrieved.
+
+- Archers-shooting.wav by copyc4t: https://freesound.org/s/222608/ — CC BY 4.0; components: Anton (https://freesound.org/s/54/, CC BY), qubodup (https://freesound.org/s/60030/, CC0), Benboncan (https://freesound.org/s/85019/, CC BY).
+- ARCHERY.wav by xtrgamr: https://freesound.org/s/253548/ — CC BY 4.0
+- Fast Collision by qubodup: https://freesound.org/s/332056/ — CC0 1.0; based on Parrot AR drone 2.0 take off, flight and landing, CC0 at download
+- Plane crash / Mid-air collision by vatkac: https://freesound.org/s/861876/ — CC BY 4.0; original source page includes component credits. Components are CC0 per author.
+
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ ; CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/ . No endorsement implied.

@@ -1,14 +1,20 @@
-// Batch 8 R03 candidate: 97 installed versions. Four missing slots preserve legacy fallback.
+// CEO-approved Batch 8 installation: all 101 versions; legacy fallbacks retained.
 export const installedBatch8Sounds = Object.freeze({
   "air_raid_siren": [
     1
+  ],
+  "aircraft_hit": [
+    1,
+    2
   ],
   "army_march": [
     1,
     2
   ],
   "arrow_volley": [
-    2
+    1,
+    2,
+    3
   ],
   "artillery_fire": [
     1,

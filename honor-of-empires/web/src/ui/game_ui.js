@@ -2212,6 +2212,7 @@ export class GameUI {
   }
   /** Build 2.0: Grand Campaign Victory Finale Modal playing victory_exodus.mp4! */
   showRivalVictory(rec) {
+    this.playCue('defeat');
     this.setPlay(0);
     const st = this.st, rival = st.civilizations[rec.civId];
     const html = `<div class="modal-banner defeat-banner" role="img" aria-label="A rival triumphs"><span aria-hidden="true">⚑</span></div>
@@ -2226,7 +2227,7 @@ export class GameUI {
   }
   showVictoryFinale(vp) {
     this.setPlay(0);
-    this.playCue('triumph');
+    this.playCue('victory');
     const st = this.st, civ = this.player();
     const clip=['exodus','ascension'].includes(vp.achieved.id)?'victory_exodus':civ.eraId==='medieval'?'heroic_victory':null;
     const useVictoryVideo=clip&&videoAllowed(this.prefs,reducedMotion());
