@@ -1,0 +1,117 @@
+name: Honor of Empires final 101 sound integration
+on:
+  push:
+    branches: [hoe/batch8-delivery-inventory]
+    paths: [.github/workflows/hoe-batch8-install-final.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5e2e5c6e501b41f616b8f5d6442a21b8d20e84d1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: HoE-R03-prepared-replacement-pack
+          run-id: 52863828289
+          github-token: ${{ github.token }}
+          path: "${{ runner.temp }}/pack"
+      - name: Install the four CEO-approved final candidates, preserve source credit, verify every installed file
+        env:
+          PACK: ${{ runner.temp }}/pack
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
+          git switch -c hoe/batch8-install-sounds-final
+          python3 - <<'PY'
+          import pathlib as P,csv,json,hashlib,shutil,os,re,subprocess as sp
+          p=P.Path('honor-of-empires'); pack=P.Path(os.environ['PACK']); media=p/'web/src/assets/combat/bc06/sfx'; lab=p/'web/src/lab'; docs=p/'docs/art-manifests'
+          manifest=lab/'batch8_sound_manifest.js'
+          installed=json.loads(manifest.read_text().split('Object.freeze(',1)[1].rsplit(');',1)[0])
+          assert sum(map(len,installed.values()))==97
+          rows=list(csv.DictReader((pack/'MANIFEST.csv').open()))
+          final=['arrow_volley_1','arrow_volley_3','aircraft_hit_1','aircraft_hit_2']
+          new=[]
+          for slot in final:
+              dest=media/('sfx_'+slot+'.ogg');assert not dest.exists()
+              if slot.startswith('arrow'):
+                  src=pack/'pending-auditions'/dest.name
+                  row=next(r for r in rows if r['slot']==slot)
+                  assert hashlib.sha256(src.read_bytes()).hexdigest()==row['sha256']
+                  shutil.copyfile(src,dest)
+                  source=row['source'];license='CC BY 4.0'
+                  edit='Selected approved public preview; trimmed, mono, gain and fades, Ogg encode'
+              else:
+                  src=pack/'pending-auditions'/(slot+'.wav')
+                  assert src.exists()
+                  sp.run(['ffmpeg','-nostdin','-v','error','-y','-i',str(src),'-c:a','libvorbis','-b:a','96k',str(dest)],check=True)
+                  source='https://freesound.org/s/332056/' if slot.endswith('_1') else 'https://freesound.org/s/861876/; https://freesound.org/s/332056/'
+                  license='CC0 1.0' if slot.endswith('_1') else 'CC BY 4.0; CC0 1.0'
+                  edit='Approved edited audition WAV from public previews with original synthesized engine tail; encoded Ogg'
+              def peak(f):
+                  r=sp.run(['ffmpeg','-hide_banner','-nostats','-i',str(f),'-af','volumedetect','-f','null','-'],capture_output=True,text=True,check=True)
+                  return float(re.search(r'max_volume:\s*(-?[0-9.]+) dB',r.stderr)[1])
+              pk=peak(dest)
+              if pk>-2:
+                  tmp=dest.with_suffix('.tmp.ogg')
+                  sp.run(['ffmpeg','-nostdin','-v','error','-y','-i',str(dest),'-af',f'volume={-4-pk}dB','-c:a','libvorbis','-b:a','96k',str(tmp)],check=True);tmp.replace(dest);pk=peak(dest)
+              assert pk<=-2 and dest.read_bytes()[:4]==b'OggS'
+              name,n=slot.rsplit('_',1);n=int(n);assert n not in installed.get(name,[])
+              installed.setdefault(name,[]).append(n);installed[name].sort()
+              new.append(dict(slot=slot,source=source,license=license,edit=edit,bytes=dest.stat().st_size,peak_dbfs=pk,sha256=hashlib.sha256(dest.read_bytes()).hexdigest()))
+          assert sum(map(len,installed.values()))==101 and len(installed)==50
+          total=0
+          for name,nums in installed.items():
+              for n in nums:
+                  f=media/f'sfx_{name}_{n}.ogg';assert f.read_bytes()[:4]==b'OggS' and peak(f)<=-2,f
+                  total+=f.stat().st_size
+          assert total<=4500000,total
+          manifest.write_text('// CEO-approved Batch 8 installation: all 101 versions; legacy fallbacks retained.\nexport const installedBatch8Sounds = Object.freeze('+json.dumps(dict(sorted(installed.items())),indent=2)+');\n')
+          (docs/'batch8-sound-replacement-slots.json').write_text('{}\n')
+          with (docs/'batch8-final-four-sources.csv').open('w',newline='') as f:
+              w=csv.DictWriter(f,fieldnames=list(new[0]));w.writeheader();w.writerows(new)
+          # CC BY attribution includes authors, source, license, modification and underlying sources.
+          attribution=[
+          ('Archers-shooting.wav','copyc4t','https://freesound.org/s/222608/','CC BY 4.0; components: Anton (https://freesound.org/s/54/, CC BY), qubodup (https://freesound.org/s/60030/, CC0), Benboncan (https://freesound.org/s/85019/, CC BY).'),
+          ('ARCHERY.wav','xtrgamr','https://freesound.org/s/253548/','CC BY 4.0'),
+          ('Fast Collision','qubodup','https://freesound.org/s/332056/','CC0 1.0; based on Parrot AR drone 2.0 take off, flight and landing, CC0 at download'),
+          ('Plane crash / Mid-air collision','vatkac','https://freesound.org/s/861876/','CC BY 4.0; original source page includes component credits. Components are CC0 per author.')]
+          text='\n## Final approved arrow and aircraft effects\n\nAll four were approved for integration by CEO on December 30, 2026. Derived from publicly offered compressed previews; modified by trimming, mixing, mono conversion, fades, gain and Ogg encoding. Aircraft cues also include original synthesized damage tails. No lossless Freesound masters retrieved.\n\n'
+          for title,author,url,lic in attribution:text+=f'- {title} by {author}: {url} — {lic}\n'
+          text+='\nCC BY 4.0: https://creativecommons.org/licenses/by/4.0/ ; CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/ . No endorsement implied.\n'
+          licenses=media.parent/'LICENSES.md';licenses.write_text(licenses.read_text()+text)
+          index=p/'web/index.html';s=index.read_text()
+          assert s.count('<div class="credits">')==1
+          # Accessible in both title-screen credits and in-game credits.
+          import html
+          credit='<p><b>Batch 8 sound effects — third-party credits</b><br>Edited, mixed, trimmed and converted to Ogg by Genesis Entertainment. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> / <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>.</p>'
+          for title,author,url,lic in attribution:credit+='<p><a href="'+html.escape(url)+'">'+html.escape(title)+'</a> — '+html.escape(author)+' — '+html.escape(lic)+'</p>'
+          credit+='<p><a href="src/assets/combat/bc06/LICENSES.md">Full sound credits and source records</a></p>'
+          index.write_text(s.replace('<div class="credits">','<div class="credits">'+credit))
+          t=P.Path('tests/batch8_installed_media.test.mjs');s=t.read_text().replace('assert.equal(count,97);','assert.equal(count,101);').replace('the four unresolved versions are absent from the installed manifest','all 50 sound types have their complete version sets').replace("const excluded=['arrow_volley_1','arrow_volley_3','aircraft_hit_1','aircraft_hit_2'];","const excluded=['arrow_volley_1','arrow_volley_3','aircraft_hit_1','aircraft_hit_2'];\n for(const [name,spec] of Object.entries(BATCH8_SOUND_SPEC))assert.deepEqual(installedBatch8Sounds[name],Array.from({length:spec.versions},(_,i)=>i+1),name);").replace('assert.ok(!(installedBatch8Sounds[name]||[]).includes(v),slot);','assert.ok((installedBatch8Sounds[name]||[]).includes(v),slot);').replace("assert.ok(!existsSync(new URL('sfx_'+slot+'.ogg',dir)),slot);","assert.ok(existsSync(new URL('sfx_'+slot+'.ogg',dir)),slot);")
+          t.write_text(s)
+          # A one-version cue still tests shared decoding; use independent selector tests for rotation.
+          t=P.Path('tests/batch8_sounds.test.mjs');s=t.read_text().replace("const shot = [0, 'aircraft_hit', 1, 1];","const shot = [0, 'tank_engine', 1, 1];").replace("[[0, 'energy_beam', 1, 1]]","[[0, 'sea_ambience', 1, 1]]");t.write_text(s)
+          # Connect outcome-only cues to actual campaign outcomes, preserving other triumph notifications.
+          f=p/'web/src/ui/game_ui.js';s=f.read_text()
+          assert s.count("showVictoryFinale(vp) {\n    this.playCue('triumph');")==1
+          s=s.replace("showVictoryFinale(vp) {\n    this.playCue('triumph');","showVictoryFinale(vp) {\n    this.playCue('victory');")
+          assert s.count('showRivalVictory(rec) {')==1
+          s=s.replace('showRivalVictory(rec) {',"showRivalVictory(rec) {\n    this.playCue('defeat');");f.write_text(s)
+          (docs/'batch8-final-integration.md').write_text('# Batch 8 final audio candidate\n\nCEO instruction Integrate, December 30, 2026. 101 versioned recordings, 50 types; '+str(total)+' bytes. Approved four final auditions and 13 prior replacements used; original rejected files not restored. CC BY credits added to both credits screens through shared panel. Legacy fallbacks retained. Preview-derived sources identified; source-master quality and human listening are not independently certified. Android acceptance required before merge.\n')
+          print('FINAL_SFX_COUNT=101 TOTAL_SFX_BYTES='+str(total))
+          PY
+          node --experimental-default-type=module --test tests/batch8_sounds.test.mjs tests/batch8_sound_variants.test.mjs tests/batch8_installed_media.test.mjs tests/bombardment.test.mjs
+          git config user.name 'Genesis asset integration'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add honor-of-empires tests
+          git commit -m "HoE: integrate final four approved sounds and complete 101-version manifest"
+          git push origin HEAD:refs/heads/hoe/batch8-install-sounds-final
+          echo "FINAL_COMMIT=$(git rev-parse HEAD)"
