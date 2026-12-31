@@ -1,0 +1,117 @@
+name: Plant Recon 0.3.3 release verification
+on:
+  push:
+    branches: [plant-recon/release-0.3.3]
+    paths: ['projects/PLANT_RECON/android/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON
+      - name: Require the actual Round 5 release source
+        working-directory: projects/PLANT_RECON/android
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,pathlib
+          expected = """
+          app/build.gradle.kts 431eaa6af6
+          PlantPhotos.kt f0b8761c82
+          AdPlacement.kt f2f3792436
+          AdsManager.kt b6887f322a
+          NetworkMonitor.kt 30712312a4
+          PlantReconBanner.kt 90cdd4819d
+          PremiumManager.kt 6c5ab3abd6
+          EverydayModel.kt 16bd7fb2c9
+          Components.kt 7a24c9a78f
+          PlantReconRoot.kt 264de17754
+          Tiles.kt 08e1c566e2
+          BrowseScreens.kt 936358f255
+          IdentifyScreens.kt a536350507
+          PlantHealthScreen.kt 338e1b34a2
+          PremiumScreens.kt 0b09a07331
+          PremiumWelcomeDialog.kt cb7b6d1d62
+          SettingsScreens.kt df5239b68f
+          ReferencePhotoClarity.kt aa52913f43
+          EverydayHead.kt 53f363a40d
+          EverydayRecognizer.kt 52904ef0ac
+          GuardEvaluation.kt 3ee29426d2
+          HazardPhotoReview.kt cf6d2c1c1e
+          Recognition.kt e60ad2cb9d
+          ReconGuard.kt 29e39c4340
+          Safety.kt 69ed6f5e06
+          """
+          failed=[]
+          for name, expected_hash in (x.split() for x in expected.splitlines() if x.strip()):
+              paths=[pathlib.Path(name)] if '/' in name else list(pathlib.Path('.').rglob(name))
+              def matches(p):
+                  if not p.is_file(): return False
+                  b=p.read_bytes()
+                  return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest().startswith(expected_hash)
+              if not any(matches(p) for p in paths): failed.append(name)
+          if failed: raise SystemExit("Round 5 source staging incomplete: "+", ".join(failed))
+          PY
+          grep -Eq 'versionCode = 7' app/build.gradle.kts
+          grep -Eq 'versionName = "0.3.3"' app/build.gradle.kts
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-pr027-app-assets
+          path: ${{ runner.temp }}/plant-assets
+          run-id: 51838667510
+          github-token: ${{ github.token }}
+      - name: Verify assets against exact 0.3.2 release
+        shell: bash
+        run: |
+          root="$(find "$RUNNER_TEMP/plant-assets" -name everyday_head.bin -print -quit)"
+          test -n "$root"
+          root="$(dirname "$(dirname "$root")")"
+          cd "$root"
+          sha256sum -c <<'SUM'
+          300856397ae843d238b3aa2f1dec73bafc626f827724fd0d0b02fc40a864ac87  db/db.properties
+          3a710e2492a86ce2cf08ff0f9010b547725c0d408c73357239620adc603f9d41  db/plant_recon_content.db
+          4b82214e22e505be4e0f40b7981d5967c210ea7ab4b0752b05f9a1c21a91c823  everyday/embedder.tflite
+          9a2e3e228c699ae11166669a518309dbb3c7cc02a6df199aaf16d9bc42aa9f1c  everyday/everyday.json
+          46b3d7f72d45d2ea0d1aa4862edb5654fc9e4bef853a32b8d24773f198b14e66  everyday/everyday_head.bin
+          5c048694301dafc302aade15b047b3a343b532759547acf79a4e33b81577d9a7  everyday/labels.txt
+          6201d6ab5aacaffe02bd38496002f7c6f32f65cf29f6c570da4fd776eafcaecb  photos/plants.pack
+          19a539203a80b3396dfbe468b0f0e69f49830770c023349fa549932543db3c8f  photos/plants.tsv
+          SUM
+          echo "PHOTO_ID_ASSETS=$root" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Android SDK
+        run: test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager "platforms;android-36"
+      - name: Compile and verify release configuration
+        working-directory: projects/PLANT_RECON/android
+        run: ./gradlew --no-daemon -PphotoIdAssets="$PHOTO_ID_ASSETS" -PplantReconProductionAds=false :engine:test :app:testReleaseUnitTest :app:lintRelease :app:bundleRelease :app:assembleRelease
+      - name: Verify packaged release assets
+        working-directory: projects/PLANT_RECON/android
+        run: |
+          python3 - <<'PY'
+          import os,pathlib,hashlib,zipfile
+          root=pathlib.Path(os.environ['PHOTO_ID_ASSETS'])
+          aab=pathlib.Path('app/build/outputs/bundle/release/app-release.aab')
+          with zipfile.ZipFile(aab) as z:
+              for name in ('db/db.properties','db/plant_recon_content.db','everyday/embedder.tflite','everyday/everyday.json','everyday/everyday_head.bin','everyday/labels.txt','photos/plants.pack','photos/plants.tsv'):
+                  assert hashlib.sha256(z.read('base/assets/'+name)).digest()==hashlib.sha256((root/name).read_bytes()).digest(), name
+              assert not any(n.startswith('base/assets/research') for n in z.namelist())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-0.3.3-unsigned-verification
+          path: |
+            projects/PLANT_RECON/android/app/build/outputs/bundle/release/
+            projects/PLANT_RECON/android/app/build/outputs/apk/release/
+            projects/PLANT_RECON/android/app/build/reports/
+            projects/PLANT_RECON/android/engine/build/test-results/
+          if-no-files-found: error
