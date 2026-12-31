@@ -1,0 +1,134 @@
+name: Hive native build gates
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - compute-link/gcl-001-prototype
+    paths:
+      - 'compute-link/native-build/**'
+      - '.github/workflows/hive-native-build.yml'
+permissions:
+  contents: read
+concurrency:
+  group: hive-native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    name: Windows x64 EXE and installer smoke
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: compute-link/native-build
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Extract and verify exact source
+        shell: pwsh
+        run: |
+          python -c "import base64,hashlib,io,pathlib,zipfile; b=base64.b64decode(pathlib.Path('compute-link/native-build/Hive_0.9.25_Source.zip.b64').read_bytes()); assert hashlib.sha256(b).hexdigest()=='0f576c91fe0bdcd74693b4ef27330ef343982e5c030904dc1e34d3055a5ed08b'; z=zipfile.ZipFile(io.BytesIO(b)); assert z.testzip() is None; z.extractall('hive-src')"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Set-Location 'hive-src/The Hive'
+          python verify_source.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run installer and shortcut smoke
+        working-directory: hive-src/The Hive
+        shell: pwsh
+        run: |
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File native-gates/windows-install.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package unsigned Windows executable
+        working-directory: hive-src/The Hive
+        shell: pwsh
+        run: |
+          python -m pip install pyinstaller==6.12.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m PyInstaller --noconfirm --clean --onefile --console --name TheHive --add-data "index.html;." --add-data "app.js;." --add-data "worker.js;." --add-data "gpu.js;." --add-data "gradle_local_cache.init.gradle;." compute_link.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path dist/TheHive.exe)) { throw 'EXE missing' }
+      - name: Test bundled executable and local dashboard
+        working-directory: hive-src/The Hive
+        shell: pwsh
+        run: |
+          $report = & .\dist\TheHive.exe --doctor --json | Out-String
+          if ($LASTEXITCODE -ne 0) { throw 'EXE doctor failed' }
+          $report | Write-Host
+          $parsed = $report | ConvertFrom-Json
+          if (!$parsed.core_ready -or $parsed.version -ne '0.9.25') { throw 'EXE readiness/version mismatch' }
+          @'
+          import subprocess, time, urllib.request, socket
+          with socket.socket() as sock:
+              sock.bind(("127.0.0.1", 0))
+              port = sock.getsockname()[1]
+          p = subprocess.Popen(["dist/TheHive.exe", "--port", str(port), "--no-browser"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+          try:
+              for attempt in range(50):
+                  if p.poll() is not None: raise RuntimeError("Hive EXE exited early")
+                  try:
+                      with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=1) as r:
+                          assert r.status == 200 and b"Hive" in r.read()
+                      break
+                  except OSError:
+                      time.sleep(.4)
+              else: raise RuntimeError("Dashboard did not respond")
+          finally:
+              p.terminate()
+              try: p.wait(timeout=10)
+              except subprocess.TimeoutExpired: p.kill(); p.wait()
+          print("EXE local-only dashboard smoke passed")
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $sha = (Get-FileHash dist/TheHive.exe -Algorithm SHA256).Hash.ToLower()
+          "$sha  TheHive.exe" | Set-Content -Encoding ascii dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TheHive-0.9.25-Windows-x64-unsigned
+          path: |
+            hive-src/The Hive/dist/TheHive.exe
+            hive-src/The Hive/dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+  android:
+    name: Android SDK 35 debug APK
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: compute-link/native-build
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Extract and verify exact source
+        shell: bash
+        run: |
+          python -c "import base64,hashlib,io,pathlib,zipfile; b=base64.b64decode(pathlib.Path('compute-link/native-build/Hive_0.9.25_Source.zip.b64').read_bytes()); assert hashlib.sha256(b).hexdigest()=='0f576c91fe0bdcd74693b4ef27330ef343982e5c030904dc1e34d3055a5ed08b'; z=zipfile.ZipFile(io.BytesIO(b)); assert z.testzip() is None; z.extractall('hive-src')"
+          cd 'hive-src/The Hive'
+          python verify_source.py
+      - name: Ensure SDK platform and build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Compile real Android Activities and build debug APK
+        working-directory: hive-src/The Hive
+        run: bash native-gates/android-debug.sh
+      - name: Record APK integrity
+        working-directory: hive-src/The Hive/android/app/build/outputs/apk/debug
+        run: sha256sum app-debug.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TheHive-0.9.25-Android-debug
+          path: |
+            hive-src/The Hive/android/app/build/outputs/apk/debug/app-debug.apk
+            hive-src/The Hive/android/app/build/outputs/apk/debug/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
