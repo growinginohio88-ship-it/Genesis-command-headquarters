@@ -1,11 +1,20 @@
-// Batch 8: approved partial delivery. Missing slots deliberately use legacy fallback.
+// CEO-approved Batch 8 installation: all 101 versions; legacy fallbacks retained.
 export const installedBatch8Sounds = Object.freeze({
+  "air_raid_siren": [
+    1
+  ],
+  "aircraft_hit": [
+    1,
+    2
+  ],
   "army_march": [
     1,
     2
   ],
   "arrow_volley": [
-    2
+    1,
+    2,
+    3
   ],
   "artillery_fire": [
     1,
@@ -34,9 +43,14 @@ export const installedBatch8Sounds = Object.freeze({
   "drone_swarm": [
     1
   ],
-  "energy_salvo": [
+  "energy_beam": [
     1,
     2
+  ],
+  "energy_salvo": [
+    1,
+    2,
+    3
   ],
   "explosion_large": [
     1,
@@ -51,7 +65,8 @@ export const installedBatch8Sounds = Object.freeze({
   ],
   "field_cannon": [
     1,
-    2
+    2,
+    3
   ],
   "flak_burst": [
     1,
@@ -88,7 +103,11 @@ export const installedBatch8Sounds = Object.freeze({
   ],
   "naval_salvo": [
     1,
-    2
+    2,
+    3
+  ],
+  "nuclear_blast": [
+    1
   ],
   "orbital_engine": [
     1
@@ -141,6 +160,13 @@ export const installedBatch8Sounds = Object.freeze({
     1
   ],
   "trench_bombardment": [
+    1,
+    2
+  ],
+  "ui_defeat": [
+    1
+  ],
+  "ui_new_age": [
     1
   ],
   "ui_recruit_air": [
@@ -155,7 +181,14 @@ export const installedBatch8Sounds = Object.freeze({
   "ui_recruit_ship": [
     1
   ],
+  "ui_victory": [
+    1
+  ],
   "wall_breach": [
+    1,
+    2
+  ],
+  "war_cry": [
     1,
     2
   ],
