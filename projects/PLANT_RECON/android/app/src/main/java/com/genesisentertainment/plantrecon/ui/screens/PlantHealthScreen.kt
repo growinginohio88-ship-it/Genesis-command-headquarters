@@ -217,7 +217,6 @@ private fun Causes(signs: Set<PlantSign>, soil: SoilFeel, likes: GrowingNeeds?, 
     causes.forEachIndexed { i, cause ->
         CauseCard(cause, if (i == 0 && clear) "Fits best" else null, open == cause.problem.id) { open = if (open == cause.problem.id) "" else cause.problem.id }
     }
-    SmallPrint("Possible causes to check, not a diagnosis.")
     likes?.let { NeedsStrip(it) }
     QuietButton("Change what I picked", onChange, Modifier.fillMaxWidth())
     ExpandablePanel("Before you spray", "Bees, food plants and labels") {

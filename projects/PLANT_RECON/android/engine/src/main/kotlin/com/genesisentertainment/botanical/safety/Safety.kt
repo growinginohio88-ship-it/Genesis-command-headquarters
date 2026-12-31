@@ -110,9 +110,49 @@ enum class NoticeKind {
     NO_HAZARD_FOUND_IS_NOT_SAFE,
     UNCERTAIN_IDENTIFICATION,
     UNREVIEWED_DATA,
+    /** The danger check raised an alarm without naming a plant. */
+    POSSIBLE_HAZARD,
 }
 
-data class SafetyNotice(val level: NoticeLevel, val kind: NoticeKind, val message: String, val relatedTaxon: TaxonId? = null)
+data class SafetyNotice(val level: NoticeLevel, val kind: NoticeKind, val message: String, val relatedTaxon: TaxonId? = null, val severity: Severity? = null)
+
+/** Labels are about documented hazards, never a claim that a plant is safe. */
+val Severity.displayLabel: String get() = when (this) {
+    Severity.LOW -> "Mild hazard / irritation"
+    Severity.MODERATE -> "Moderate hazard"
+    Severity.SEVERE -> "Serious hazard"
+    Severity.POTENTIALLY_FATAL -> "Potentially deadly"
+}
+
+fun Hazard.affectedLabel(): String = affected.sortedBy { it.ordinal }.joinToString(", ") { it.dbValue }.ifBlank { "group not specified" }
+
+fun SafetyProfile?.displayLabel(): String = when (this?.status) {
+    HazardStatus.DOCUMENTED_HAZARDS -> this.maxSeverity?.displayLabel ?: "Hazard details unavailable"
+    HazardStatus.NO_HAZARD_FOUND_IN_REVIEWED_SOURCES -> "No hazards found in reviewed sources; not a safety guarantee"
+    else -> "Safety not assessed"
+}
+
+private fun Hazard.described(): String = "${severity.displayLabel} (${affectedLabel()}): $summary"
+
+/** What is known about the plant itself. The other kinds only say what the app does not know or cannot promise. */
+private val PLANT_FACTS = setOf(
+    NoticeKind.WILD_MUSHROOM, NoticeKind.DOCUMENTED_HAZARD, NoticeKind.GROUP_HAZARD, NoticeKind.DANGEROUS_LOOKALIKE,
+    NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE, NoticeKind.POSSIBLE_HAZARD,
+)
+
+/**
+ * The notices worth a place on the screen (owner decision, 2026-12-29): real dangers, without general disclaimers.
+ * An alarm that names no plant is dropped when a named danger or the [dangerPanel] above the result already says it.
+ */
+fun List<SafetyNotice>.forDisplay(dangerPanel: Boolean = false): List<SafetyNotice> {
+    val facts = filter { it.kind in PLANT_FACTS }
+    fun general(n: SafetyNotice) = n.relatedTaxon == null && n.kind != NoticeKind.WILD_MUSHROOM
+    // A named mild/moderate record must not hide an independent danger alarm.
+    val said = dangerPanel || facts.any { !general(it) && it.kind in setOf(NoticeKind.DOCUMENTED_HAZARD, NoticeKind.GROUP_HAZARD, NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE) && it.level == NoticeLevel.CRITICAL }
+    val alarms = facts.filter(::general)
+    val strongest = alarms.minByOrNull { it.level.ordinal }
+    return facts.filter { !general(it) || (!said && it == strongest) }
+}
 
 /**
  * Converts records + recognition uncertainty into ordered notices. Safety notices are free,
@@ -142,18 +182,18 @@ class SafetyAdvisor(private val taxonomy: TaxonomyRepository, private val safety
             ))
         }
         val (primary, others, uncertain) = when (outcome) {
-            is RecognitionOutcome.Identified -> Triple(outcome.primary, outcome.alternatives, outcome.strength != com.genesisentertainment.botanical.recognition.MatchStrength.CLOSE_MATCH)
+            is RecognitionOutcome.Identified -> Triple(outcome.primary, outcome.alternatives.filter { it.rawScore >= outcome.strength.warningShare }, outcome.strength != com.genesisentertainment.botanical.recognition.MatchStrength.CLOSE_MATCH)
             is RecognitionOutcome.GroupLevel -> Triple(null, outcome.contributors, true)
             is RecognitionOutcome.Inconclusive -> Triple(null, outcome.possibilities, true)
             else -> return emptyList()
         }
         val out = ArrayList<SafetyNotice>()
-        primary?.let { out += profileNotices(it.taxonId, isPrimary = true) }
+        primary?.let { out += profileNotices(it.taxonId, isPrimary = true, possibleMatch = uncertain) }
         if (outcome is RecognitionOutcome.GroupLevel) {
             val g = outcome.group
             safety.safetyFor(g.id)?.takeIf { it.status == HazardStatus.DOCUMENTED_HAZARDS }?.hazards?.forEach { h ->
                 val level = if (h.severity.rank >= Severity.SEVERE.rank) NoticeLevel.CRITICAL else NoticeLevel.WARNING
-                out += SafetyNotice(level, NoticeKind.GROUP_HAZARD, "${g.scientificName} includes dangerous species: ${h.summary}", g.id)
+                out += SafetyNotice(level, NoticeKind.GROUP_HAZARD, "Related group ${g.scientificName} includes species with this hazard; not a species-level confirmation. ${h.described()}", g.id, h.severity)
             }
             out += inheritedNotices(g.id, g.displayName)
         }
@@ -171,7 +211,7 @@ class SafetyAdvisor(private val taxonomy: TaxonomyRepository, private val safety
         return sort(out.distinctBy { Triple(it.kind, it.relatedTaxon, it.message) })
     }
 
-    private fun profileNotices(id: TaxonId, isPrimary: Boolean): List<SafetyNotice> {
+    private fun profileNotices(id: TaxonId, isPrimary: Boolean, possibleMatch: Boolean = false): List<SafetyNotice> {
         val name = taxonomy.taxon(id)?.displayName ?: id.value
         val p = safety.safetyFor(id)
         val out = ArrayList<SafetyNotice>()
@@ -192,7 +232,7 @@ class SafetyAdvisor(private val taxonomy: TaxonomyRepository, private val safety
             )
             HazardStatus.DOCUMENTED_HAZARDS -> for (h in p!!.hazards) {
                 val level = if (h.severity.rank >= Severity.SEVERE.rank) NoticeLevel.CRITICAL else NoticeLevel.WARNING
-                out += SafetyNotice(level, NoticeKind.DOCUMENTED_HAZARD, "$name: ${h.summary}", id)
+                out += SafetyNotice(level, NoticeKind.DOCUMENTED_HAZARD, "${if (possibleMatch) "If this match is correct: " else ""}$name: ${h.described()}", id, h.severity)
             }
         }
         if (p?.status == HazardStatus.NO_HAZARD_FOUND_IN_REVIEWED_SOURCES) out += inheritedNotices(id, name)
@@ -222,14 +262,14 @@ class SafetyAdvisor(private val taxonomy: TaxonomyRepository, private val safety
             if (worst.severity.rank < Severity.SEVERE.rank) return emptyList()
             return listOf(
                 SafetyNotice(NoticeLevel.CRITICAL, NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE,
-                    "This could also be $name, which is dangerous: ${worst.summary}", c.taxonId),
+                    "Possible match: $name has a documented hazard if correctly identified. ${worst.described()}", c.taxonId, worst.severity),
             )
         }
         val (group, worst) = inheritedHazard(c.taxonId) ?: return emptyList()
         if (worst.severity.rank < Severity.SEVERE.rank) return emptyList()
         return listOf(
             SafetyNotice(NoticeLevel.CRITICAL, NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE,
-                "This could also be $name, a member of ${group.scientificName}, which includes dangerous species: ${worst.summary}", c.taxonId),
+                "Possible match: $name belongs to ${group.scientificName}, a group with dangerous species. This is not a confirmed hazard for $name. ${worst.described()}", c.taxonId, worst.severity),
         )
     }
 
@@ -249,13 +289,13 @@ class SafetyAdvisor(private val taxonomy: TaxonomyRepository, private val safety
         val level = if (worst.severity.rank >= Severity.SEVERE.rank) NoticeLevel.CRITICAL else NoticeLevel.WARNING
         return listOf(
             SafetyNotice(level, NoticeKind.GROUP_HAZARD,
-                "$name belongs to ${group.scientificName}, a group that includes dangerous species: ${worst.summary}", group.id),
+                "Related group warning: $name belongs to ${group.scientificName}, which includes species with this hazard. This is not confirmation for $name. ${worst.described()}", group.id, worst.severity),
         )
     }
 
     private fun wildMushroom() = SafetyNotice(
         NoticeLevel.CRITICAL, NoticeKind.WILD_MUSHROOM,
-        "Never eat a wild mushroom based on an app. Deadly species can look like edible ones; cooking does not make them safe.",
+        "Some deadly mushrooms look just like edible ones, and cooking does not make them safe. Never eat a wild mushroom from a photo match.",
     )
 
     private fun doNotConsume() = SafetyNotice(

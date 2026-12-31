@@ -120,7 +120,7 @@ class PlantReconUiNavigationTest {
         compose.onNodeWithText("Privacy policy").performScrollTo().performClick()
         // Use a sentence unique to the expanded policy rather than the settings summary.
         compose.onNodeWithText(
-            "The free Lite version shows a small anchored adaptive banner at the bottom of eligible pages.",
+            "The free Lite version shows a banner at the bottom of eligible pages",
             substring = true,
         ).performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
@@ -138,16 +138,6 @@ class PlantReconUiNavigationTest {
     private fun waitFor(matcher: SemanticsMatcher) {
         compose.waitUntil(20_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
-    }
-
-    @Test
-    fun browseHelpExplainsCatalogLimits() {
-        openTab("Encyclopedia")
-        compose.onNode(hasText("Encyclopedia") and isHeading()).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Help about About the field guide").performClick()
-        compose.onNodeWithText("About the field guide").assertIsDisplayed()
-        compose.onNodeWithText("Got it").performClick()
-        compose.onNode(hasText("Encyclopedia") and isHeading()).assertIsDisplayed()
     }
 
     @Test
@@ -187,6 +177,6 @@ class PlantReconUiNavigationTest {
         compose.waitUntil(20_000) { compose.onAllNodes(hasText("Safety")).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
         compose.onNodeWithText("Toxicodendron radicans").assertIsDisplayed()
-        compose.onNodeWithText("Photo ID supported").assertDoesNotExist()
+        compose.onNodeWithText("Photo ID").assertDoesNotExist()
     }
 }

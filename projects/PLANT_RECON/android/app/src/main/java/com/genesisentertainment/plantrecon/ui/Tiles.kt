@@ -122,12 +122,8 @@ private fun GrowingNeeds.tiles() = listOfNotNull(
 
 /** What a plant likes and dislikes, for gardeners. USDA levels are estimates, so the card says so. */
 @Composable
-fun NeedsCard(needs: GrowingNeeds?) {
+fun NeedsCard(needs: GrowingNeeds) {
     SectionCard("Growing needs", icon = icon(R.drawable.ic_feed)) {
-        if (needs == null) {
-            Muted("We don't have reliable growing information for this plant yet.")
-            return@SectionCard
-        }
         TileGrid(needs.tiles())
         ChipGroup("Avoid", needs.dislikes, Icons.Filled.Close, Hue.DANGER)
         ChipGroup("Handles well", needs.copesWith, Icons.Filled.Check)

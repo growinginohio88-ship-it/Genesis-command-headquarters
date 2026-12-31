@@ -6,8 +6,8 @@ import org.junit.Test
 class PurchaseSignatureVerifierTest {
     @Test
     fun refusesToUnlockFromAnUnverifiedLocalCache() {
-        // CI deliberately has no Play license key. A local Premium flag or plausible JSON
-        // must never grant access until the signed purchase can be verified.
+        // A local Premium flag or plausible JSON must never grant access without a purchase
+        // that Google Play signed.
         val payload = """{"packageName":"com.genesisentertainment.plantrecon","productId":"plant_recon_premium","purchaseToken":"fake-token"}"""
 
         assertFalse(

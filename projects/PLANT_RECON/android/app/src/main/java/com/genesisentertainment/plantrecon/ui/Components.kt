@@ -31,13 +31,11 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,6 +80,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.genesisentertainment.botanical.safety.NoticeLevel
 import com.genesisentertainment.botanical.safety.SafetyNotice
+import com.genesisentertainment.botanical.safety.Severity
 import com.genesisentertainment.plantrecon.R
 import com.genesisentertainment.plantrecon.ui.theme.Brand
 
@@ -230,7 +229,7 @@ enum class Tone { MATCH, DANGER, UNSURE }
 
 /** The answer, first and largest. */
 @Composable
-fun Verdict(eyebrow: String, title: String, subtitle: String? = null, tone: Tone = Tone.MATCH, scientific: Boolean = false) {
+fun Verdict(eyebrow: String, title: String, subtitle: String? = null, tone: Tone = Tone.MATCH, scientific: Boolean = false, chance: String? = null) {
     val shape = MaterialTheme.shapes.large
     val colors = MaterialTheme.colorScheme
     val content = if (tone == Tone.UNSURE) colors.onTertiaryContainer else Color(0xFFFDF6E0)
@@ -247,25 +246,7 @@ fun Verdict(eyebrow: String, title: String, subtitle: String? = null, tone: Tone
         Text(eyebrow, style = MaterialTheme.typography.labelMedium, color = content.copy(alpha = 0.85f), textAlign = TextAlign.Center)
         Text(title, style = MaterialTheme.typography.headlineMedium, color = content, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite })
         if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, fontStyle = if (scientific) FontStyle.Italic else FontStyle.Normal, color = content.copy(alpha = 0.92f), textAlign = TextAlign.Center)
-    }
-}
-
-/** Small, reusable help control. The dialog is available without leaving the current screen. */
-@Composable
-fun InfoHelpButton(title: String, message: String) {
-    var showHelp by remember { mutableStateOf(false) }
-    IconButton(onClick = { showHelp = true }) {
-        Icon(Icons.Filled.Info, contentDescription = "Help about $title", tint = MaterialTheme.colorScheme.primary)
-    }
-    if (showHelp) {
-        AlertDialog(
-            onDismissRequest = { showHelp = false },
-            title = { Text(title) },
-            text = { Text(message) },
-            confirmButton = {
-                TextButton(onClick = { showHelp = false }) { Text("Got it") }
-            },
-        )
+        if (chance != null) Text(chance, Modifier.clip(CircleShape).background(Brand.gold).padding(horizontal = 16.dp, vertical = 5.dp), style = MaterialTheme.typography.titleLarge, color = Color(0xFF2A2006))
     }
 }
 
@@ -445,14 +426,16 @@ private fun NoticeRow(n: SafetyNotice) {
         }
         return
     }
-    val bg = if (critical) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer
-    val fg = if (critical) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onTertiaryContainer
+    val mild = !critical && n.severity == Severity.LOW
+    val groupOnly = n.kind == com.genesisentertainment.botanical.safety.NoticeKind.GROUP_HAZARD
+    val bg = if (critical && !groupOnly) MaterialTheme.colorScheme.errorContainer else if (mild) Hue.SUN.color().copy(alpha = 0.12f) else MaterialTheme.colorScheme.tertiaryContainer
+    val fg = if (critical && !groupOnly) MaterialTheme.colorScheme.onErrorContainer else if (mild) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onTertiaryContainer
     Surface(color = bg, contentColor = fg, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
-            Icon(Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(if (mild) Icons.Filled.Info else Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             Text(
-                (if (critical) "Danger: " else "") + n.message,
+                (if (critical && n.kind == com.genesisentertainment.botanical.safety.NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE) "Possible danger: " else if (critical && n.kind == com.genesisentertainment.botanical.safety.NoticeKind.GROUP_HAZARD) "" else if (critical) "Danger: " else "") + n.message,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (critical) FontWeight.SemiBold else FontWeight.Normal,
             )

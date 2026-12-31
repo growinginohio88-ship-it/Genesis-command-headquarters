@@ -3,11 +3,10 @@ package com.genesisentertainment.botanical.recognition
 import com.genesisentertainment.botanical.evidence.EvidenceBundle
 import com.genesisentertainment.botanical.evidence.EvidenceImage
 import com.genesisentertainment.botanical.evidence.ImageQualityAnalyzer
+import com.genesisentertainment.botanical.evidence.QualityIssue
 import com.genesisentertainment.botanical.evidence.RgbImage
 import com.genesisentertainment.botanical.taxonomy.LabelMap
 import com.genesisentertainment.botanical.taxonomy.LabelTarget
-import com.genesisentertainment.botanical.taxonomy.Rank
-import com.genesisentertainment.botanical.taxonomy.TaxonomyRepository
 
 /** Image network: one square photo in, a [EverydayHead.DIM]-number description out. */
 interface PhotoEmbedder : AutoCloseable {
@@ -17,17 +16,16 @@ interface PhotoEmbedder : AutoCloseable {
 }
 
 /**
- * The 336 px recognizer. It names a species only above the tuned threshold; when the species is unclear but the genus
- * is not, it answers with the genus ("some kind of oak"); otherwise it offers up to five possibilities. Recon Guard's danger check runs on every photo the network can read, including photos
- * the organism gate rejects, and its result always reaches [GuardedRecognizer].
+ * The 336 px recognizer. It always answers with its most likely species and the runners-up, each with its share of the
+ * probability (owner decision, 2026-12-29). Above the tuned threshold the answer is a [MatchStrength.CLOSE_MATCH], below
+ * it a [MatchStrength.POSSIBLE_MATCH]. Only a blank photo or one that clearly shows no plant gets no species. Recon Guard's
+ * danger check runs on every photo the network can read, and its result always reaches [GuardedRecognizer].
  */
 class EverydayRecognizer(
     private val embedder: PhotoEmbedder,
     private val head: EverydayHead,
     private val labels: LabelMap,
     override val modelInfo: ModelInfo,
-    /** Looks up the genus page. Without it there are no genus answers. */
-    private val taxonomy: TaxonomyRepository? = null,
     private val quality: ImageQualityAnalyzer = ImageQualityAnalyzer(),
     /** Current month (1 to 12), used offline to favour plants seen at this time of year. */
     private val month: () -> Int? = { null },
@@ -52,65 +50,58 @@ class EverydayRecognizer(
     private fun scan(mode: ScanMode, images: List<EvidenceImage>, location: GeoPoint?, month: Int?): ScanReport {
         val start = clock()
         val checks = images.map { quality.analyze(it.image) }
-        val clear = images.zip(checks).filter { it.second.usable }.map { it.first.image }
+        // A poor photo still gets an answer when there is no better one. A blank one, such as a covered lens, does not.
+        val sharp = images.zip(checks).filter { it.second.usable }.map { it.first.image }
+        val clear = sharp.ifEmpty { images.zip(checks).filter { QualityIssue.LOW_CONTRAST !in it.second.issues }.map { it.first.image } }
         // A repeat of the same shot is not independent evidence.
         val views = DeepFusion.distinctIndices(clear).map { clear[it] }
         fun report(o: RecognitionOutcome, evidence: ScanGuardEvidence? = null) =
             ScanReport(mode, o, checks, modelInfo, clock() - start, guardEvidence = evidence)
         if (views.isEmpty()) return report(RecognitionOutcome.InsufficientEvidence(checks.flatMap { it.issues }.filter { it.blocking }.toSet()))
-        if (mode == ScanMode.DEEP && views.size < 2) return report(RecognitionOutcome.DeepScanUnavailable("Add at least two different, clear photos."))
-        val readings = try {
-            views.map { head.read(embedder.embed(it), location, month) }
-        } catch (_: Exception) {
-            return report(RecognitionOutcome.Inconclusive(emptyList()), ScanGuardEvidence(null, null, null, SpecialistState.UNAVAILABLE))
+        // One failed view must not discard a successful view's danger signal. A partial
+        // scan may suggest a species, but cannot promote it to a close match.
+        val readings = views.mapNotNull { view ->
+            try { head.read(embedder.embed(view), location, month) } catch (_: Exception) { null }
         }
-        val outcome = decide(readings)
-        return report(outcome, guard(readings, outcome))
+        if (readings.isEmpty()) return report(RecognitionOutcome.Inconclusive(emptyList()),
+            ScanGuardEvidence(null, null, null, SpecialistState.UNAVAILABLE))
+        val incomplete = readings.size != views.size
+        val outcome = decide(readings, sharp.isNotEmpty() && !incomplete)
+        val evidence = guard(readings, outcome)
+        return report(outcome, if (incomplete) evidence.copy(sharedState = SpecialistState.UNAVAILABLE) else evidence)
     }
 
     private fun candidate(i: Int, score: Float) = Candidate((labels.entries[i].target as LabelTarget.TaxonLabel).taxonId, score)
 
-    private fun decide(readings: List<EverydayHead.Reading>): RecognitionOutcome {
+    private fun decide(all: List<EverydayHead.Reading>, sharp: Boolean): RecognitionOutcome {
         val n = head.speciesCount
+        // A view without a plant in it says nothing about which plant the other views show.
+        val readings = all.filter { it.kind != OrganismKind.NON_TARGET }.ifEmpty { all }
         val kinds = readings.map { it.kind }
-        if (kinds.all { it == OrganismKind.NON_TARGET }) return RecognitionOutcome.NotAPlant
-        if (kinds.any { it == OrganismKind.NON_TARGET }) return RecognitionOutcome.Inconclusive(emptyList())
         val p = FloatArray(n + 2)
         for (r in readings) for (i in p.indices) p[i] += r.located[i] / readings.size
         val ranked = (0 until n).sortedByDescending { p[it] }.take(5)
         val top = ranked.first()
+        val nonPlant = p[n + 1]
+        val rejected = kinds.all { it == OrganismKind.NON_TARGET } && nonPlant >= p[top]
+        if (rejected || kinds.all { it == OrganismKind.UNKNOWN } && nonPlant >= NOT_A_PLANT_MIN) return RecognitionOutcome.NotAPlant
         val tops = readings.map { r -> (0 until n).maxByOrNull { r.located[it] }!! to r }
         // Two photos that each point firmly at a different species probably show two plants.
         val firm = tops.filter { (i, r) -> r.located[i] >= head.speciesMin }.map { it.first }.distinct()
-        val sure = p[top] >= head.speciesMin && p[n] < head.unknownMax && p[n + 1] < head.nonPlantMax &&
+        val sure = sharp && readings.size == all.size && p[top] >= head.speciesMin && p[n] < head.unknownMax && nonPlant < head.nonPlantMax &&
             kinds.all { it == head.kindOf(top) } && firm.size <= 1
-        if (sure) {
-            return RecognitionOutcome.Identified(candidate(top, p[top]), MatchStrength.CLOSE_MATCH,
-                ranked.drop(1).filter { p[it] >= ALTERNATIVE_MIN }.take(3).map { candidate(it, p[it]) })
-        }
-        val byGenus = HashMap<Int, Float>()
-        for (i in 0 until n) byGenus.merge(head.genusOf(i), p[i], Float::plus)
-        val (genus, share) = byGenus.maxByOrNull { it.value }!!
-        val members = (0 until n).filter { head.genusOf(it) == genus }.sortedByDescending { p[it] }
-        if (share >= head.genusMin && p[n] < head.genusUnknownMax && p[n + 1] < head.nonPlantMax &&
-            kinds.all { it == head.kindOf(members.first()) } && firm.all { head.genusOf(it) == genus }) {
-            val group = taxonomy?.ancestorAt(candidate(members.first(), 0f).taxonId, Rank.GENUS)
-            if (group != null) return RecognitionOutcome.GroupLevel(group, members.filter { p[it] >= POSSIBILITY_MIN }.take(4).map { candidate(it, p[it]) })
-        }
-        if (p[n + 1] >= p[top] || kinds.all { it == OrganismKind.UNKNOWN } && p[top] < POSSIBILITY_MIN) return RecognitionOutcome.Inconclusive(emptyList())
-        return RecognitionOutcome.Inconclusive(ranked.filter { p[it] >= POSSIBILITY_MIN }.map { candidate(it, p[it]) })
+        val strength = if (sure) MatchStrength.CLOSE_MATCH else MatchStrength.POSSIBLE_MATCH
+        // The runners-up are always there to compare. Any further species is kept only for its danger warning.
+        val others = ranked.drop(1).take(if (sure) 3 else 4).filterIndexed { i, s -> i < SHOWN_ALTERNATIVES || p[s] >= strength.warningShare }
+        return RecognitionOutcome.Identified(candidate(top, p[top]), strength, others.map { candidate(it, p[it]) })
     }
 
     /**
      * One photo above the danger threshold is enough; another photo can never cancel it. A lower-level alarm warns beside
-     * the name; a strong one keeps a harmless name back. The name of a dangerous plant is itself the warning.
+     * the name; a strong one puts the danger warning above a harmless name. The name of a dangerous plant is itself the warning.
      */
     private fun guard(readings: List<EverydayHead.Reading>, outcome: RecognitionOutcome): ScanGuardEvidence {
-        val named = when (outcome) {
-            is RecognitionOutcome.Identified -> outcome.primary.taxonId
-            is RecognitionOutcome.GroupLevel -> outcome.contributors.firstOrNull()?.taxonId
-            else -> null
-        }
+        val named = outcome.matches.firstOrNull()?.taxonId
         val hold = readings.any(head::holdsBack) &&
             (0 until head.speciesCount).none { head.isSevere(it) && candidate(it, 0f).taxonId == named }
         val alarming = readings.filter(head::warns)
@@ -122,10 +113,10 @@ class EverydayRecognizer(
     }
 
     companion object {
-        /** Shown as "could also be" beside a named species. */
-        const val ALTERNATIVE_MIN = .03f
-        /** Shown in the list of possibilities when no species is named. */
-        const val POSSIBILITY_MIN = .02f
+        /** The second and third choices are part of every answer. */
+        const val SHOWN_ALTERNATIVES = 2
+        /** From here on, a photo the organism gate cannot place is taken to show no plant. */
+        const val NOT_A_PLANT_MIN = .5f
         /** A dangerous species is named in the warning only when it holds a real share of the probability. */
         const val SUSPECT_MIN = .05f
     }

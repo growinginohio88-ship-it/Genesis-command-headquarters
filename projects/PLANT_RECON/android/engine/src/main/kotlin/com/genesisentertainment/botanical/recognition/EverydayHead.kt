@@ -100,7 +100,7 @@ class EverydayHead private constructor(
             return FloatArray(base.size) { if (it < speciesCount) species[it] * known else base[it] }
         }
         val near = location?.let(::placeScores)
-        val time = month?.let { season[it - 1] }
+        val time = month?.takeIf { it in 1..12 }?.let { season[it - 1] }
         val plain = posterior { 0f }
         val located = posterior { (near?.get(it) ?: 0f) * placeWeight + (time?.get(it) ?: 0f) * monthWeight + common[it] * commonWeight }
         return Reading(located, plain, gate(embedding), location != null)

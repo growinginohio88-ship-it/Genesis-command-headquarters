@@ -3,6 +3,7 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.PathSensitive
@@ -15,17 +16,18 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Google Play testing only: -PplayTestAssets=DIR puts the finished photo ID and plant photos
-// (everyday/, photos/ and the matching db/) in the release build. They remain outside this public repository.
-val playTestAssets: File? = providers.gradleProperty("playTestAssets").orNull?.let(::File)
+// The complete app is built with -PphotoIdAssets=DIR, which adds the finished photo ID and plant photos
+// (everyday/, photos/ and the matching db/). They remain outside this public repository, so a release
+// built without it has no photo ID and must not go to Google Play.
+val photoIdAssets: File? = providers.gradleProperty("photoIdAssets").orNull?.let(::File)
 
-// Plant Recon production AdMob IDs supplied by the owner. Debug builds always use Google's demo
-// units. Release builds use the owner's real units by default because closed testing is the live
-// monetized rollout. Set -PplantReconProductionAds=false only for an explicitly isolated test release.
-// Register developer devices as AdMob test devices before inspecting live-unit ads; never click ads.
-val productionAdMobAppId = "ca-app-pub-7877504044311288~7843603362"
-val productionBannerAdUnitId = "ca-app-pub-7877504044311288/8586315720"
-val productionInterstitialAdUnitId = "ca-app-pub-7877504044311288/9308728275"
+// The owner's AdMob IDs live in gradle.properties. Debug builds always use Google's demo units.
+// Release builds use the owner's units unless -PplantReconProductionAds=false, which is for copies
+// installed by hand: tapping your own live ads can get an AdMob account suspended.
+fun adId(name: String): String = providers.gradleProperty(name).orNull?.trim().orEmpty()
+val productionAdMobAppId = adId("plantReconAdMobAppId")
+val productionBannerAdUnitId = adId("plantReconBannerAdUnitId")
+val productionInterstitialAdUnitId = adId("plantReconInterstitialAdUnitId")
 val testAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
 val testBannerAdUnitId = "ca-app-pub-3940256099942544/9214589741"
 val testInterstitialAdUnitId = "ca-app-pub-3940256099942544/1033173712"
@@ -34,6 +36,12 @@ val useProductionAds = providers.gradleProperty("plantReconProductionAds")
 val releaseAdMobAppId = if (useProductionAds) productionAdMobAppId else testAdMobAppId
 val releaseBannerAdUnitId = if (useProductionAds) productionBannerAdUnitId else testBannerAdUnitId
 val releaseInterstitialAdUnitId = if (useProductionAds) productionInterstitialAdUnitId else testInterstitialAdUnitId
+// Explicit local-only opt-in for instrumentation against the actual release recognizer.
+// Never use this debug-signed build to update a user's Play installation.
+val localGuardBenchmark = providers.gradleProperty("plantReconTestBuild").orNull == "true"
+if (localGuardBenchmark) {
+    require(!useProductionAds && photoIdAssets != null) { "Guard benchmark requires photoIdAssets and sample ads" }
+}
 val playLicenseKey = providers.gradleProperty("plantReconPlayLicenseKey").orElse("").get()
 
 // GMA Next-Gen replaces the legacy Ads SDK; exclude legacy artifacts if a transitive dependency adds them.
@@ -50,18 +58,20 @@ android {
         applicationId = "com.genesisentertainment.plantrecon"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.3.1"
+        versionCode = 7
+        versionName = "0.3.3"
         manifestPlaceholders["admobAppId"] = testAdMobAppId
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
         buildConfigField("String", "BANNER_AD_UNIT_ID", "\"$testBannerAdUnitId\"")
         buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$testInterstitialAdUnitId\"")
         buildConfigField("String", "PLAY_LICENSE_KEY", "\"$playLicenseKey\"")
-        buildConfigField("boolean", "PHOTO_ID_TEST", "false")
+        buildConfigField("boolean", "PHOTO_ID", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // LiteRT ships native code; limit to ABIs we test. Play splits per ABI from the AAB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
+
+    if (localGuardBenchmark) testBuildType = "release"
 
     buildTypes {
         debug {
@@ -75,11 +85,10 @@ android {
             buildConfigField("String", "ADMOB_APP_ID", "\"$releaseAdMobAppId\"")
             buildConfigField("String", "BANNER_AD_UNIT_ID", "\"$releaseBannerAdUnitId\"")
             buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$releaseInterstitialAdUnitId\"")
+            // Normal release remains unsigned; use temporary debug signing only for the explicit local diagnostic.
+            if (localGuardBenchmark) signingConfig = signingConfigs.getByName("debug")
             // Unsigned in CI; signing is configured outside Git (see docs/BUILD_AND_TEST.md).
-            if (playTestAssets != null) {
-                versionNameSuffix = "-test"
-                buildConfigField("boolean", "PHOTO_ID_TEST", "true")
-            }
+            if (photoIdAssets != null) buildConfigField("boolean", "PHOTO_ID", "true")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -126,6 +135,18 @@ abstract class PrepareReleaseCatalogAssets : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val catalogDirectory: DirectoryProperty
 
+    // Gradle must invalidate the task when the external photo/model files change,
+    // not only when the catalog DB changes. Optional for catalog-only builds.
+    @get:Optional
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val everydayDirectory: DirectoryProperty
+
+    @get:Optional
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val photosDirectory: DirectoryProperty
+
     @get:OutputDirectory
     abstract val outputDirectory: DirectoryProperty
 
@@ -144,17 +165,28 @@ abstract class PrepareReleaseCatalogAssets : DefaultTask() {
         for (name in listOf("plant_recon_content.db", "db.properties")) {
             input.resolve(name).copyTo(dest.resolve(name))
         }
-        if (withPhotoId.get()) for (name in listOf("everyday/everyday.json", "photos/plants.pack")) {
-            val folder = input.resolveSibling(name).parentFile
-            check(folder.resolve(name.substringAfter('/')).isFile) { "$name missing" }
-            folder.copyRecursively(out.resolve(folder.name))
+        if (withPhotoId.get()) {
+            val everyday = everydayDirectory.get().asFile
+            val photos = photosDirectory.get().asFile
+            for (name in listOf("everyday.json", "embedder.tflite", "everyday_head.bin", "labels.txt")) {
+                check(everyday.resolve(name).isFile) { "everyday/$name missing" }
+            }
+            for (name in listOf("plants.pack", "plants.tsv")) {
+                check(photos.resolve(name).isFile) { "photos/$name missing" }
+            }
+            check(everyday.copyRecursively(out.resolve("everyday")))
+            check(photos.copyRecursively(out.resolve("photos")))
         }
     }
 }
 
 val prepareReleaseCatalogAssets by tasks.registering(PrepareReleaseCatalogAssets::class) {
-    val folder = playTestAssets
+    val folder = photoIdAssets
     if (folder == null) catalogDirectory.set(layout.projectDirectory.dir("src/debug/assets/db")) else catalogDirectory.set(folder.resolve("db"))
+    if (folder != null) {
+        everydayDirectory.set(folder.resolve("everyday"))
+        photosDirectory.set(folder.resolve("photos"))
+    }
     withPhotoId.set(folder != null)
     outputDirectory.set(layout.buildDirectory.dir("generated/release-assets"))
 }

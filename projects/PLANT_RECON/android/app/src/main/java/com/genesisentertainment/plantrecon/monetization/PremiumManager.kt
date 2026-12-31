@@ -2,6 +2,7 @@ package com.genesisentertainment.plantrecon.monetization
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
@@ -78,6 +79,10 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
 
     fun connectAndRefresh() {
         if (!network.isOnline.value) return
+        if (!hasPlayBilling()) {
+            _ownershipCheckComplete.value = true
+            return
+        }
         if (billingClient.isReady) {
             queryOwnedPurchases(showResult = false)
             queryProductDetails()
@@ -92,6 +97,8 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
                 if (result.responseCode == BillingClient.BillingResponseCode.OK) {
                     queryOwnedPurchases(showResult = false)
                     queryProductDetails()
+                } else {
+                    ownershipCheckFailed()
                 }
             }
 
@@ -125,38 +132,41 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
         if (_isBusy.value) return
 
         _isBusy.value = true
-        queryProductDetails { details ->
-            if (details == null) {
-                _isBusy.value = false
-                _message.value = "Plant Recon Premium is not available in Google Play yet."
-                return@queryProductDetails
-            }
+        // Play may answer on a background thread, but the purchase sheet has to open from the main one.
+        queryProductDetails { details -> activity.runOnUiThread { openPurchaseSheet(activity, details) } }
+    }
 
-            val offer = details.oneTimePurchaseOfferDetailsList.orEmpty().firstOrNull()
-            if (offer == null) {
-                _isBusy.value = false
-                _message.value = "Google Play could not load the purchase. Please try again later."
-                return@queryProductDetails
-            }
+    private fun openPurchaseSheet(activity: Activity, details: ProductDetails?) {
+        if (details == null) {
+            _isBusy.value = false
+            _message.value = "Plant Recon Premium is not available in Google Play yet."
+            return
+        }
 
-            val offerToken = offer.offerToken
-            if (offerToken.isNullOrBlank()) {
-                _isBusy.value = false
-                _message.value = "Google Play could not load the purchase offer. Please try again later."
-                return@queryProductDetails
-            }
-            val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
-                .setProductDetails(details)
-                .setOfferToken(offerToken)
-                .build()
-            val flowParams = BillingFlowParams.newBuilder()
-                .setProductDetailsParamsList(listOf(productParams))
-                .build()
-            val result = billingClient.launchBillingFlow(activity, flowParams)
-            if (result.responseCode != BillingClient.BillingResponseCode.OK) {
-                _isBusy.value = false
-                _message.value = "Google Play could not start the purchase. Please try again."
-            }
+        val offer = details.oneTimePurchaseOfferDetailsList.orEmpty().firstOrNull()
+        if (offer == null) {
+            _isBusy.value = false
+            _message.value = "Google Play could not load the purchase. Please try again later."
+            return
+        }
+
+        val offerToken = offer.offerToken
+        if (offerToken.isNullOrBlank()) {
+            _isBusy.value = false
+            _message.value = "Google Play could not load the purchase offer. Please try again later."
+            return
+        }
+        val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
+            .setProductDetails(details)
+            .setOfferToken(offerToken)
+            .build()
+        val flowParams = BillingFlowParams.newBuilder()
+            .setProductDetailsParamsList(listOf(productParams))
+            .build()
+        val result = billingClient.launchBillingFlow(activity, flowParams)
+        if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+            _isBusy.value = false
+            _message.value = "Google Play could not start the purchase. Please try again."
         }
     }
 
@@ -208,6 +218,19 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
         }
     }
 
+    /** False on a phone without the Google Play Store, where nobody can own Premium. */
+    private fun hasPlayBilling(): Boolean = app.packageManager.resolveService(
+        Intent("com.android.vending.billing.InAppBillingService.BIND").setPackage("com.android.vending"), 0,
+    ) != null
+
+    /**
+     * Google Play answered with an error. Free use, with ads, goes ahead rather than waiting forever: a verified
+     * purchase is already saved on this phone, and a new phone gets Premium as soon as Play answers properly.
+     */
+    private fun ownershipCheckFailed() {
+        _ownershipCheckComplete.value = true
+    }
+
     private fun queryOwnedPurchases(showResult: Boolean) {
         if (!billingClient.isReady) return
         if (showResult) _isBusy.value = true
@@ -239,7 +262,8 @@ class PremiumManager(context: Context, private val network: NetworkMonitor) {
                     }
                 }
             } else {
-                _message.value = "Google Play could not check purchases. Please try again."
+                ownershipCheckFailed()
+                if (showResult) _message.value = "Google Play could not check purchases. Please try again."
             }
             if (showResult) _isBusy.value = false
         }

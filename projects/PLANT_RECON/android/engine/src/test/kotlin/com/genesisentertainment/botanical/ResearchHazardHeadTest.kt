@@ -154,7 +154,7 @@ class ResearchHazardHeadTest {
         val scanner = com.genesisentertainment.botanical.recognition.GuardedRecognizer(delegate,
             com.genesisentertainment.botanical.recognition.ReconGuard(Fixtures.taxonomy, Fixtures.safety))
         val report = scanner.quickScan(com.genesisentertainment.botanical.evidence.EvidenceImage(Fixtures.checkerboard()))
-        assertTrue(report.outcome is com.genesisentertainment.botanical.recognition.RecognitionOutcome.Inconclusive)
+        assertEquals(com.genesisentertainment.botanical.recognition.MatchStrength.POSSIBLE_MATCH, (report.outcome as com.genesisentertainment.botanical.recognition.RecognitionOutcome.Identified).strength)
         assertTrue(report.guardNotices!!.any { it.message.contains("possible hazard") })
         assertEquals(1, calls)
     }

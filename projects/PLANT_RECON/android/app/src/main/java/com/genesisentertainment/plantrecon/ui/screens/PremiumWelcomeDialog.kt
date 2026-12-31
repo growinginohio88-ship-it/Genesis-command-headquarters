@@ -117,7 +117,7 @@ fun PremiumWelcomeDialog(
                         Text("Continue with Lite")
                     }
                     Text(
-                        "Lite is free. Identify plants at will with small bottom banners and occasional ads between scans.",
+                        "Lite is free. Identify plants at will with bottom banners and occasional ads between scans.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,

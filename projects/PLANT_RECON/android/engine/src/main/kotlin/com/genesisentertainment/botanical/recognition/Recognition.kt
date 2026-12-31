@@ -16,20 +16,27 @@ import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 enum class ScanMode { QUICK, DEEP }
 
-/** Qualitative strength. Deliberately coarse: raw scores are not calibrated probabilities. */
-enum class MatchStrength { CLOSE_MATCH, POSSIBLE_MATCH }
+/**
+ * How firm an answer is. A dangerous runner-up is warned about once its share of the probability reaches [warningShare];
+ * these are the shares the danger warnings were measured with (training/train_roster2.py, ALTERNATIVE and POSSIBILITY).
+ */
+enum class MatchStrength(val warningShare: Float) { CLOSE_MATCH(.03f), POSSIBLE_MATCH(.02f) }
 
 enum class RegionNote { RECORDED_IN_REGION, NOT_RECORDED_IN_REGION, UNKNOWN }
 
 data class Candidate(
     val taxonId: TaxonId,
-    /** Internal only. Never format this as a percentage or "confidence" in UI. */
+    /** The model's probability for this species, 0 to 1, with its temperature fitted on held-out photos. */
     val rawScore: Float,
     val regionNote: RegionNote = RegionNote.UNKNOWN,
-)
+) {
+    /** The chance as people read it. Never 100%, and never a bare zero for a plant that is listed. */
+    val chance: String get() = (rawScore * 100).roundToInt().let { if (it < 1) "Under 1%" else "${min(it, 99)}%" }
+}
 
 sealed interface RecognitionOutcome {
     data class Identified(val primary: Candidate, val strength: MatchStrength, val alternatives: List<Candidate>) : RecognitionOutcome
@@ -52,6 +59,18 @@ sealed interface RecognitionOutcome {
     data class DeepScanUnavailable(val detail: String) : RecognitionOutcome
 }
 
+/** Only a close species-level match is a successful identification for monetization. */
+val RecognitionOutcome.isAcceptedIdentification: Boolean get() =
+    this is RecognitionOutcome.Identified && strength == MatchStrength.CLOSE_MATCH
+
+/** Every plant an answer offers, most likely first. */
+val RecognitionOutcome.matches: List<Candidate> get() = when (this) {
+    is RecognitionOutcome.Identified -> listOf(primary) + alternatives
+    is RecognitionOutcome.GroupLevel -> contributors
+    is RecognitionOutcome.Inconclusive -> possibilities
+    else -> emptyList()
+}
+
 data class ScanReport(
     val mode: ScanMode,
     val outcome: RecognitionOutcome,
@@ -60,7 +79,7 @@ data class ScanReport(
     val inferenceMillis: Long?,
     /** Evidence that was received but is not yet used in scoring (e.g. manual traits). */
     val unusedEvidence: List<String> = emptyList(),
-    /** Internal research evidence, never exposed as percentages. */
+    /** Internal evidence for the danger check. */
     val guardEvidence: ScanGuardEvidence? = null,
     val guardNotices: List<com.genesisentertainment.botanical.safety.SafetyNotice>? = null,
     val guardHazardSignal: Boolean = false,
@@ -329,7 +348,7 @@ class EngineRecognizer private constructor(
             return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start,
                 unused + "Photos do not appear to show the same supported organism. Try one specimen at a time.", guardEvidence = ScanGuardEvidence.merge(evidence))
         }
-        for (i in sum.indices) sum[i] /= usable.size
+        for (i in sum.indices) sum[i] /= usable.size.toFloat()
         val elapsed = clock() - start
         val outcome = annotate(checkKingdom(policy.decide(sum, m), kinds.firstOrNull()), bundle.context.regionCode)
         return ScanReport(ScanMode.DEEP, outcome, reports, m.info, elapsed, unused,

@@ -3,11 +3,7 @@ package com.genesisentertainment.botanical.recognition
 import com.genesisentertainment.botanical.evidence.EvidenceBundle
 import com.genesisentertainment.botanical.evidence.EvidenceImage
 import com.genesisentertainment.botanical.evidence.RgbImage
-import com.genesisentertainment.botanical.taxonomy.InMemoryTaxonomy
-import com.genesisentertainment.botanical.taxonomy.Kingdom
 import com.genesisentertainment.botanical.taxonomy.LabelMap
-import com.genesisentertainment.botanical.taxonomy.Rank
-import com.genesisentertainment.botanical.taxonomy.Taxon
 import com.genesisentertainment.botanical.taxonomy.TaxonId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -73,15 +69,11 @@ class EverydayRecognizerTest {
         (0 until 24).joinToString("") { "$it\tSpecies $it\ttaxon:s$it\n" } + "24\tunsupported\tunsupported\n25\tnonplant\tnonplant:other\n")
     private val info = ModelInfo("t", "1", "t", "test", false, locationPrior = true)
 
-    /** Species 0 to 23 sit in the genera the synthetic model was written with. */
-    private val taxonomy = InMemoryTaxonomy((0 until 24).map { head.genusOf(it) }.distinct().map { Taxon(TaxonId("genus$it"), "Genus $it", Rank.GENUS, Kingdom.PLANTAE, null, null) } +
-        (0 until 24).map { Taxon(TaxonId("s$it"), "Species $it", Rank.SPECIES, Kingdom.PLANTAE, TaxonId("genus${head.genusOf(it)}"), null) })
-
     /** Photos carry their description in the first pixel, so each test picks what the network "sees". */
-    private fun recognizer(seen: List<FloatArray>, pages: InMemoryTaxonomy? = null) = EverydayRecognizer(object : PhotoEmbedder {
+    private fun recognizer(seen: List<FloatArray>) = EverydayRecognizer(object : PhotoEmbedder {
         override val runtimeName = "test"
         override fun embed(image: RgbImage) = seen[image.argb[0] and 0xFF]
-    }, head, labels, info, pages, month = { 6 })
+    }, head, labels, info, month = { 6 })
 
     private fun photo(k: Int): EvidenceImage {
         val random = java.util.Random(k.toLong())
@@ -103,31 +95,60 @@ class EverydayRecognizerTest {
     private fun sure(r: EverydayHead.Reading, top: Int) = r.located[top] >= head.speciesMin && r.kind == head.kindOf(top) &&
         r.located[24] < head.unknownMax && r.located[25] < head.nonPlantMax
 
-    @Test fun namesASpeciesOnlyAboveTheThresholdAndOfTheRightKingdom() {
+    @Test fun isFirmOnlyAboveTheThresholdAndForTheRightKingdom() {
         val good = find { r, t -> sure(r, t) && !head.warns(r) }
         val named = recognizer(listOf(good)).quickScan(photo(0))
         val top = (0 until 24).maxByOrNull { head.read(good, null, 6).located[it] }!!
         assertEquals("s$top", (named.outcome as RecognitionOutcome.Identified).primary.taxonId.value)
+        assertEquals(MatchStrength.CLOSE_MATCH, answer(good).strength)
         assertFalse(named.guardEvidence!!.sharedHazard!!.aggregateHazardAlert)
         val weak = find { r, t -> r.located[t] < head.speciesMin && r.located[t] > r.located[25] && r.kind == OrganismKind.PLANT }
-        val list = recognizer(listOf(weak)).quickScan(photo(0)).outcome as RecognitionOutcome.Inconclusive
-        assertTrue(list.possibilities.size in 1..5)
+        assertEquals(MatchStrength.POSSIBLE_MATCH, answer(weak).strength)
         val fungus = find { r, t -> r.located[t] >= head.speciesMin && r.kind != OrganismKind.UNKNOWN && r.kind != OrganismKind.NON_TARGET && r.kind != head.kindOf(t) }
-        assertTrue(recognizer(listOf(fungus)).quickScan(photo(0)).outcome is RecognitionOutcome.Inconclusive)
+        assertEquals(MatchStrength.POSSIBLE_MATCH, answer(fungus).strength)
     }
 
-    private fun genusShare(r: EverydayHead.Reading, genus: Int) = (0 until 24).filter { head.genusOf(it) == genus }.map { r.located[it] }.sum()
+    private fun answer(x: FloatArray) = recognizer(listOf(x)).quickScan(photo(0)).outcome as RecognitionOutcome.Identified
 
-    @Test fun answersWithTheGenusWhenOnlyTheSpeciesIsUnclear() {
-        val oak = find { r, t -> !sure(r, t) && genusShare(r, head.genusOf(t)) >= head.genusMin + .01f && r.kind == head.kindOf(t) &&
-            r.located[24] < head.genusUnknownMax && r.located[25] < head.nonPlantMax && r.located[t] < head.speciesMin }
-        val r = head.read(oak, null, 6)
-        val top = (0 until 24).maxByOrNull { r.located[it] }!!
-        val answer = recognizer(listOf(oak), taxonomy).quickScan(photo(0)).outcome as RecognitionOutcome.GroupLevel
-        assertEquals("genus${head.genusOf(top)}", answer.group.id.value)
-        assertEquals("s$top", answer.contributors.first().taxonId.value)
-        assertTrue(answer.contributors.all { head.genusOf(it.taxonId.value.drop(1).toInt()) == head.genusOf(top) })
-        assertTrue(recognizer(listOf(oak)).quickScan(photo(0)).outcome is RecognitionOutcome.Inconclusive)
+    @Test fun everyPlantPhotoGetsItsThreeMostLikelySpeciesWithTheirChances() {
+        val random = java.util.Random(9)
+        var weak = 0
+        repeat(500) {
+            val base = cases[it % cases.size].x
+            val x = FloatArray(base.size) { i -> base[i] + (random.nextGaussian() * 2).toFloat() }
+            val r = head.read(x, null, 6)
+            if (r.kind != OrganismKind.PLANT && r.kind != OrganismKind.FUNGUS_OR_LICHEN) return@repeat
+            val order = (0 until 24).sortedByDescending { i -> r.located[i] }
+            val shown = answer(x).matches
+            assertEquals(order.take(3).map { i -> "s$i" }, shown.take(3).map { c -> c.taxonId.value })
+            for ((c, i) in shown.zip(order)) assertEquals(r.located[i], c.rawScore, 0f)
+            if (r.located[order[0]] < .3f) weak++
+        }
+        assertTrue("must include photos the model is unsure about", weak > 0)
+    }
+
+    @Test fun chancesReadAsWholePercentages() {
+        fun chance(p: Float) = Candidate(TaxonId("s0"), p).chance
+        assertEquals(listOf("99%", "62%", "1%", "Under 1%", "Under 1%"), listOf(.9999f, .617f, .0051f, .004f, 0f).map(::chance))
+    }
+
+    @Test fun aBlurryPhotoIsAnsweredButNeverFirmlyAndABlankOneIsNot() {
+        val good = find { r, t -> sure(r, t) }
+        val blurry = EvidenceImage(RgbImage(320, 320, IntArray(320 * 320) { val v = 60 + (it % 320) / 3; (0xFF shl 24) or (v shl 16) or (v shl 8) or v }.also { it[0] = it[0] and 0xFF.inv() }))
+        val report = recognizer(listOf(good)).quickScan(blurry)
+        assertFalse(report.quality.single().usable)
+        assertEquals(MatchStrength.POSSIBLE_MATCH, (report.outcome as RecognitionOutcome.Identified).strength)
+        val blank = EvidenceImage(RgbImage(320, 320, IntArray(320 * 320) { 0xFF000000.toInt() }))
+        assertTrue(recognizer(listOf(good)).quickScan(blank).outcome is RecognitionOutcome.InsufficientEvidence)
+    }
+
+    @Test fun aViewWithoutThePlantDoesNotHideTheAnswer() {
+        val good = find { r, t -> sure(r, t) }
+        val other = find { r, t -> r.kind == OrganismKind.NON_TARGET && r.located[25] >= r.located[t] }
+        assertEquals(RecognitionOutcome.NotAPlant, recognizer(listOf(other)).quickScan(photo(0)).outcome)
+        val both = recognizer(listOf(good, other)).deepScan(EvidenceBundle(listOf(photo(0), photo(1)))).outcome as RecognitionOutcome.Identified
+        assertEquals(answer(good).primary, both.primary)
+        assertEquals(MatchStrength.POSSIBLE_MATCH, both.strength)
     }
 
     @Test fun onlyAStrongAlarmHoldsAHarmlessName() {
@@ -138,7 +159,7 @@ class EverydayRecognizerTest {
     }
 
     @Test fun dangerCheckRunsOnRejectedPhotosAndSecondPhotosNeverCancelIt() {
-        val rejected = find { r, _ -> r.kind == OrganismKind.NON_TARGET && head.warns(r) }
+        val rejected = find { r, t -> r.kind == OrganismKind.NON_TARGET && r.located[25] >= r.located[t] && head.warns(r) }
         val report = recognizer(listOf(rejected)).quickScan(photo(0))
         assertEquals(RecognitionOutcome.NotAPlant, report.outcome)
         assertTrue(report.guardEvidence!!.sharedHazard!!.aggregateHazardAlert)
@@ -151,7 +172,7 @@ class EverydayRecognizerTest {
 
     @Test fun repeatedPhotosAreNotASecondView() {
         val x = cases[0].x
-        assertTrue(recognizer(listOf(x)).deepScan(EvidenceBundle(listOf(photo(0), photo(0)))).outcome is RecognitionOutcome.DeepScanUnavailable)
+        assertEquals(recognizer(listOf(x)).quickScan(photo(0)).outcome, recognizer(listOf(x)).deepScan(EvidenceBundle(listOf(photo(0), photo(0)))).outcome)
     }
 
     @Test fun aFailedNetworkNeverGuesses() {

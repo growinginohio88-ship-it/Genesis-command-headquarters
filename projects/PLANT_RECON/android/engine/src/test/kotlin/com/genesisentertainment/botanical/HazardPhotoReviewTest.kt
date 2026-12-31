@@ -24,14 +24,14 @@ class HazardPhotoReviewTest {
     @Test fun possibleHazardRequestsTwoThenStopsWithoutErasingWarning() {
         val (one, first) = HazardPhotoReview().update(scan(toxic, listOf(notice), strong = false), 1) { true }
         assertEquals(HazardPhotoAction.ASK_SECOND, one.action)
-        assertTrue(first.outcome is RecognitionOutcome.Inconclusive)
+        assertEquals(toxic, first.outcome.matches.first().taxonId)
         val (repeat, _) = one.update(scan(other), 1) { false }
         assertEquals(HazardPhotoAction.ASK_SECOND, repeat.action)
         val (two, _) = repeat.update(scan(other), 2) { false }
         assertEquals(HazardPhotoAction.ASK_THIRD, two.action)
         val (three, last) = two.update(scan(other), 3) { false }
         assertEquals(HazardPhotoAction.WARN_STOP, three.action)
-        assertTrue(last.outcome is RecognitionOutcome.Inconclusive)
+        assertEquals(MatchStrength.POSSIBLE_MATCH, (last.outcome as RecognitionOutcome.Identified).strength)
         assertTrue(last.guardNotices!!.contains(notice))
     }
     @Test fun aDangerousNameIsKeptAsTheWarningAndNotOverturnedLater() {
@@ -39,8 +39,8 @@ class HazardPhotoReviewTest {
             val (state, report) = HazardPhotoReview().update(scan(toxic, listOf(notice), research = research), 1) { false }
             assertEquals(HazardPhotoAction.NAMED_HAZARD, state.action)
             assertTrue(report.outcome is RecognitionOutcome.Identified)
-            // A later harmless-looking answer is never shown as a match.
-            assertTrue(state.update(scan(other), 2) { false }.second.outcome is RecognitionOutcome.Inconclusive)
+            // A later harmless-looking answer is never shown as a firm match.
+            assertEquals(MatchStrength.POSSIBLE_MATCH, (state.update(scan(other), 2) { false }.second.outcome as RecognitionOutcome.Identified).strength)
         }
         assertEquals(HazardPhotoAction.NAMED_HAZARD,
             HazardPhotoReview().update(scan(toxic, listOf(notice), research = true), 1) { true }.first.action)
@@ -49,7 +49,7 @@ class HazardPhotoReviewTest {
         val group = RecognitionOutcome.GroupLevel(Fixtures.taxonomy.taxon(TaxonId("amanita"))!!, listOf(Candidate(TaxonId("amanita_ocreata"), .4f)))
         val warning = SafetyNotice(NoticeLevel.CRITICAL, NoticeKind.GROUP_HAZARD, "Amanita includes dangerous species", TaxonId("amanita"))
         val (state, report) = HazardPhotoReview().update(scan(other).copy(outcome = group, guardNotices = listOf(warning)), 1) { false }
-        assertEquals(HazardPhotoAction.NAMED_HAZARD, state.action)
+        assertEquals(HazardPhotoAction.RELATED_GROUP_HAZARD, state.action)
         assertEquals(group, report.outcome)
     }
     @Test fun milderHazardsLookalikesAndMushroomAdviceDoNotStartAReview() {
@@ -64,6 +64,7 @@ class HazardPhotoReviewTest {
     @Test fun alarmWithoutANameStartsTheReviewAndNormalMatchDoesNot() {
         val list = scan(other, signal = true).copy(outcome = RecognitionOutcome.Inconclusive(listOf(Candidate(other, .4f))))
         assertEquals(HazardPhotoAction.ASK_SECOND, HazardPhotoReview().update(list, 1) { false }.first.action)
+        assertEquals(HazardPhotoAction.ASK_SECOND, HazardPhotoReview().update(scan(other, strong = false, signal = true), 1) { false }.first.action)
         // Recon Guard decided this name may stay; its warning is already among the notices.
         assertEquals(HazardPhotoAction.NORMAL, HazardPhotoReview().update(scan(other, signal = true), 1) { false }.first.action)
         assertEquals(HazardPhotoAction.NORMAL, HazardPhotoReview().update(scan(other), 1) { false }.first.action)

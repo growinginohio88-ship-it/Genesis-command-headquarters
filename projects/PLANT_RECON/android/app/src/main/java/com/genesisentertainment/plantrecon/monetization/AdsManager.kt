@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import com.genesisentertainment.plantrecon.BuildConfig
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
@@ -52,6 +53,10 @@ class AdsManager(
     private val _adsReady = MutableStateFlow(false)
     val adsReady = _adsReady.asStateFlow()
 
+    /** The user finished the consent step without allowing ads, so no page should hold space for one. */
+    private val _consentRefused = MutableStateFlow(false)
+    val consentRefused = _consentRefused.asStateFlow()
+
     private val _pendingInterstitial = MutableStateFlow(false)
     val pendingInterstitial = _pendingInterstitial.asStateFlow()
 
@@ -63,6 +68,7 @@ class AdsManager(
     private var adLoading = false
     private var loadGeneration = 0
     private var interstitialAd: InterstitialAd? = null
+    private var interstitialLoadedAt = 0L
     private var lastActivity: WeakReference<Activity>? = null
 
     init {
@@ -133,6 +139,7 @@ class AdsManager(
                     consentRequestInFlight = false
                     updatePrivacyOptionsRequirement()
                     consentReady = consentInformation.canRequestAds()
+                    _consentRefused.value = !consentReady
                     if (consentReady) initializeAds() else _adsReady.value = false
                 }
             },
@@ -156,6 +163,7 @@ class AdsManager(
         UserMessagingPlatform.showPrivacyOptionsForm(activity) {
             updatePrivacyOptionsRequirement()
             consentReady = consentInformation.canRequestAds()
+            _consentRefused.value = !consentReady
             if (consentReady) initializeAds() else {
                 _adsReady.value = false
                 discardPendingInterstitial()
@@ -179,6 +187,8 @@ class AdsManager(
             discardPendingInterstitial()
         }
         preferences.edit().putInt(KEY_ONLINE_COUNT, frequency.onlineSuccessesSinceLastAd).apply()
+        // An earlier load may have failed or expired; try again while the user reads the result.
+        loadInterstitial()
         return showOnNextTransition
     }
 
@@ -195,9 +205,10 @@ class AdsManager(
             discardPendingInterstitial()
             return false
         }
-        val ready = interstitialAd
+        val ready = interstitialAd?.takeUnless { interstitialExpired() }
         if (ready == null) {
             discardPendingInterstitial()
+            loadInterstitial()
             return false
         }
 
@@ -271,7 +282,11 @@ class AdsManager(
         }
     }
 
+    /** Google stops paying for an interstitial an hour after it was loaded. */
+    private fun interstitialExpired() = SystemClock.elapsedRealtime() - interstitialLoadedAt >= INTERSTITIAL_LIFETIME_MS
+
     private fun loadInterstitial() {
+        if (interstitialAd != null && interstitialExpired()) interstitialAd = null
         if (!sdkInitialized || premium.isPremium.value || !premium.ownershipCheckComplete.value || !network.isOnline.value ||
             !network.hasValidatedInternetNow() || !canRequestAdsNow() || BuildConfig.INTERSTITIAL_AD_UNIT_ID.isBlank() ||
             adLoading || interstitialAd != null
@@ -289,6 +304,7 @@ class AdsManager(
                                 premium.ownershipCheckComplete.value && canRequestAdsNow()
                             ) {
                                 interstitialAd = ad
+                                interstitialLoadedAt = SystemClock.elapsedRealtime()
                             }
                             adLoading = false
                         }
@@ -343,5 +359,6 @@ class AdsManager(
 
     companion object {
         private const val KEY_ONLINE_COUNT = "online_identifications_since_ad"
+        private const val INTERSTITIAL_LIFETIME_MS = 55 * 60 * 1000L
     }
 }
