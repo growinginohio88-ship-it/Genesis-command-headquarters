@@ -65,8 +65,11 @@ class HazardPhotoReviewTest {
         val list = scan(other, signal = true).copy(outcome = RecognitionOutcome.Inconclusive(listOf(Candidate(other, .4f))))
         assertEquals(HazardPhotoAction.ASK_SECOND, HazardPhotoReview().update(list, 1) { false }.first.action)
         assertEquals(HazardPhotoAction.ASK_SECOND, HazardPhotoReview().update(scan(other, strong = false, signal = true), 1) { false }.first.action)
-        // Recon Guard decided this name may stay; its warning is already among the notices.
-        assertEquals(HazardPhotoAction.NORMAL, HazardPhotoReview().update(scan(other, signal = true), 1) { false }.first.action)
+        // A model alarm is not cancelled by a close name when the catalog has no corresponding hazard.
+        val (review, report) = HazardPhotoReview().update(scan(other, signal = true), 1) { false }
+        assertEquals(HazardPhotoAction.ASK_SECOND, review.action)
+        assertEquals(MatchStrength.POSSIBLE_MATCH, (report.outcome as RecognitionOutcome.Identified).strength)
+        assertTrue(report.guardNotices!!.any { it.kind == NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE })
         assertEquals(HazardPhotoAction.NORMAL, HazardPhotoReview().update(scan(other), 1) { false }.first.action)
     }
 }
