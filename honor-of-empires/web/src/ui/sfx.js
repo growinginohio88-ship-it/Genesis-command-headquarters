@@ -212,6 +212,11 @@ export function playBattleSfx(eraId = 'ancient', report = null) {
 
 /** Unique troop recruitment sound (adapts to branch & era!) */
 export function playRecruitSfx(eraId = 'ancient', unitDef = null) {
+  const recorded=unitDef?.naval?'ui_recruit_ship':unitDef?.air?'ui_recruit_air':['ancient','bronze','iron','medieval','renaissance'].includes(eraId)?'ui_recruit_early':'ui_recruit_modern';
+  if(playAcceptedCue(recorded,()=>playRecruitProcedural(eraId,unitDef)))return;
+  return playRecruitProcedural(eraId,unitDef);
+}
+function playRecruitProcedural(eraId,unitDef){
   const ac = getCtx(); if (!ac) return;
   if (unitDef?.naval) {
     // Naval: brass ship bell clang + water splash
@@ -387,6 +392,11 @@ function playSample(url, volume, rate, active = () => true, fallback = null, pro
   return voice;
 }
 
+// For new UI-only cues the old procedural function is the fallback, not a nonexistent legacy file.
+function playAcceptedCue(id,fallback,volume=.35){
+  const choice=pickBatch8Sound(id);if(choice.version===null||typeof document==='undefined'||document.hidden||typeof Audio==='undefined')return false;
+  playSample(choice.url,volume,1,()=>true,null,fallback);return true;
+}
 let voices = [], timers = [];
 export function stopRecorded() { for (const t of timers) clearTimeout(t); timers = []; for (const a of voices) { try { a.pause(); } catch {} } voices = []; }
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) stopRecorded(); });
@@ -465,6 +475,10 @@ export function dispatchSfx(tier = 'tap', eraId = 'ancient', extra = null) {
     case 'march': return playMarchSfx();
     case 'turn': return playTurnSfx();
     case 'war': {
+      if(playAcceptedCue('war_horn',()=>dispatchSfx('war_legacy',eraId,extra)))return;
+      return dispatchSfx('war_legacy',eraId,extra);
+    }
+    case 'war_legacy': {
       const ac = getCtx(); if (!ac) return;
       tone(ac, { type: 'sawtooth', f0: 118, f1: 74, t: 0, dur: 0.62, gain: 0.13, attack: 0.04 });
       tone(ac, { type: 'sawtooth', f0: 177, f1: 110, t: 0.04, dur: 0.56, gain: 0.07, attack: 0.05 });
@@ -478,6 +492,10 @@ export function dispatchSfx(tier = 'tap', eraId = 'ancient', extra = null) {
       return;
     }
     case 'era': {
+      if(playAcceptedCue('ui_new_age',()=>dispatchSfx('era_legacy',eraId,extra)))return;
+      return dispatchSfx('era_legacy',eraId,extra);
+    }
+    case 'era_legacy': {
       // A new age: low horn swell under a rising open-fifth chord, bigger than the everyday triumph.
       const ac = getCtx(); if (!ac) return;
       const late = ['industrial','modern','future'].includes(eraId);
@@ -487,6 +505,8 @@ export function dispatchSfx(tier = 'tap', eraId = 'ancient', extra = null) {
       if (!late) noiseBurst(ac, { t: 0.35, dur: 0.5, gain: 0.05, filter: 'lowpass', freq: 220, q: 0.8 });   // timpani roll under the chord
       return;
     }
+    case 'victory': return playAcceptedCue('ui_victory',()=>dispatchSfx('triumph',eraId,extra))||dispatchSfx('triumph',eraId,extra);
+    case 'defeat': return playAcceptedCue('ui_defeat',()=>playBattleImpact(eraId))||playBattleImpact(eraId);
     case 'triumph': {
       const ac = getCtx(); if (!ac) return;
       [330, 440, 554.37, 659.25].forEach((f, i) => {
