@@ -123,7 +123,7 @@ class LocalStorageSaveRepository {
     this.storage = storage; this.durable = false; this.persistenceRetained = false; this.storageVerified = false; this.fallbackReason = cause?.message || 'IndexedDB unavailable';
     for (const [legacy, id] of [['auto','autosave:1'],['1','manual:1'],['2','manual:2'],['3','manual:3']]) {
       const old = storage.getItem(SAVE_PREFIX + legacy), key = this.key(id);
-      if (old != null && storage.getItem(key) == null) storage.setItem(key, old);
+      if (old != null && storage.getItem(key) == null && !storage.getItem(key + ':legacyDeleted')) storage.setItem(key, old);
     }
   }
   key(id) { return SAVE_PREFIX + 'repo_' + id.replace(/[^a-z0-9:_-]/gi, '_'); }
@@ -133,7 +133,7 @@ class LocalStorageSaveRepository {
     let env;
     try { env = validatePayload(payloadText); } catch { return { id, kind: id.startsWith('manual:') ? 'manual' : 'autosave', corrupt: true, payloadText, savedAt: '' }; }
     const record = makeRecord(id, id.startsWith('manual:') ? 'manual' : 'autosave', payloadText, env, await checksum(payloadText));
-    record.savedAt = this.storage.getItem(this.key(id) + ':savedAt') || record.savedAt;
+    record.savedAt = this.storage.getItem(this.key(id) + ':savedAt') || env.savedAt || '';
     record.metadata.displayName = this.storage.getItem(this.key(id) + ':displayName') || null;
     return record;
   }
@@ -240,6 +240,10 @@ class LocalStorageSaveRepository {
   }
   async deleteRecord(id) {
     if (!AUTOSAVE_IDS.includes(id) && !MANUAL_IDS.includes(id)) throw new Error('Only ordinary save slots can be deleted');
+    const legacy = id === 'autosave:1' ? 'auto' : LEGACY_MANUAL.find(slot => id === 'manual:' + slot);
+    if (legacy && this.storage.getItem(SAVE_PREFIX + legacy) != null) {
+      this.storage.setItem(this.key(id) + ':legacyDeleted', '1');
+    }
     this.storage.removeItem(this.key(id));
     this.storage.removeItem(this.key(id) + ':savedAt');
     this.storage.removeItem(this.key(id) + ':displayName');
@@ -262,6 +266,11 @@ class LocalStorageSaveRepository {
       this.storage.setItem(key, String(payloadText).trim());
       if (this.storage.getItem(key) !== String(payloadText).trim()) throw new Error('Imported save verification failed');
       validatePayload(this.storage.getItem(key));
+      if (this.storage.getItem(key + ':displayName')) {
+        let previousCampaign;
+        try { previousCampaign = metadataFor(decodeStoredSave(previous)).campaignId; } catch {}
+        if (!previousCampaign || previousCampaign !== metadataFor(env).campaignId) this.storage.removeItem(key + ':displayName');
+      }
     } catch (error) {
       try { if (previous == null) this.storage.removeItem(key); else this.storage.setItem(key, previous); } catch {}
       try { if (previousTime == null) this.storage.removeItem(timeKey); else this.storage.setItem(timeKey, previousTime); } catch {}
@@ -420,7 +429,13 @@ export class SaveRepository {
     const tx = this.db.transaction('saves', 'readwrite');
     const done = transactionDone(tx);
     const store = tx.objectStore('saves');
-    const record = { ...current, metadata: { ...(current.metadata || {}), displayName: name }, revision: (current.revision || 0) + 1 };
+    // The checksum was verified outside this transaction. Do not write an obsolete snapshot.
+    const latest = await requestResult(store.get(id));
+    if (!latest || latest.revision !== current.revision || latest.payloadText !== current.payloadText) {
+      await done;
+      throw new Error('Save slot changed while renaming. Reopen it and try again.');
+    }
+    const record = { ...latest, metadata: { ...latest.metadata, displayName: name }, revision: (latest.revision || 0) + 1 };
     store.put(record);
     await done;
     return record;
@@ -522,6 +537,7 @@ export class SaveRepository {
       try {
         const env = validatePayload(raw);
         const id = slot === 'auto' ? 'autosave:1' : 'manual:' + (LEGACY_MANUAL.indexOf(String(slot)) + 1);
+        if (storage.getItem(SAVE_PREFIX + 'repo_' + id + ':legacyDeleted')) continue;
         const existing = await this.getRecord(id);
         if (!existing) {
           const candidate = await this.stage(id, slot === 'auto' ? 'autosave' : 'manual', raw, env);

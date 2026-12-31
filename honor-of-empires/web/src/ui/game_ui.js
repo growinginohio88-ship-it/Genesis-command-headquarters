@@ -1,3 +1,4 @@
+import { applyOrientation } from './orientation.js';
 import { townNameIn } from '../data/interwar.js';
 import { lookFromState } from './era_look.js';
 import { Thinking } from '../sim/thinking.js';
@@ -63,7 +64,7 @@ import { OP_STANCES } from '../data/sandbox_traits.js';
 import { GALACTIC_DOCTRINES, GALACTIC_OPS, orbitalPower, hasOrbitalSupremacy, hasActivePlanetaryShield, galacticOpCost, galacticOpEligibility, setGalacticDoctrine, executeGalacticOp } from '../sim/galactic_war.js';
 import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, setAirMission, setIndustrialDoctrine, availableLandDoctrines } from '../sim/warfare_24.js';
 import { TECH_SYSTEM_UNLOCKS } from '../data/tech_unlocks.js';
-import { dispatchSfx, playShotCues, stopShots } from './sfx.js';
+import { dispatchSfx, playShotCues, stopActionSfx } from './sfx.js';
 import { forceBar, rankBadgeSrc, rankDisplay, personRankDisplay, officerRankTitle, commanderRankFromGp } from './rank_badges.js';
 import { maxJuniorCommanders, maxArmyUnits, maxSupportUnits, organizationCapabilities, armySizeTier, assignJuniorCommander, removeJuniorCommander, intelTierFor, formationLabel, recruitFormation, commandGroups, armyPersonnel, officerForceShare, frontCommander, frontCommandCapacity, recruitDisplayName } from '../sim/command_structure.js';
 import { renderNewspaperHtml } from './newspaper.js';
@@ -272,7 +273,7 @@ export class GameUI {
     const draw = stage => { const bar = this.$('turn-stage'); if (bar && this.busy) bar.textContent = TURN_STAGE[stage] || ''; return new Promise(res => typeof requestAnimationFrame === 'function' && !document.hidden ? requestAnimationFrame(() => setTimeout(res, 0)) : setTimeout(res, 0)); };
     this.s.thinkAhead?.({ thinking: typeof Worker === 'undefined' || small ? null : new Thinking(campaignOf(this.st)), pause: stage => this.busy && TURN_STAGE[stage] ? draw(stage) : null });
   }
-  destroy() { setRealUnits(null); this.s.thinkAhead?.({}); this.stopResume(); this.advisor?.destroy(); this.fit?.destroy(); this._hudObserver?.disconnect(); window.removeEventListener('resize', this._placeHud); if (window.__ui === this) delete window.__ui; if (window.__mapView === this.map) delete window.__mapView; document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); stopShots(); this.map?.destroy(); this.root.innerHTML = ''; }
+  destroy() { setRealUnits(null); this.s.thinkAhead?.({}); this.stopResume(); this.advisor?.destroy(); this.fit?.destroy(); this._hudObserver?.disconnect(); window.removeEventListener('resize', this._placeHud); if (window.__ui === this) delete window.__ui; if (window.__mapView === this.map) delete window.__mapView; document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); stopActionSfx(); this.map?.destroy(); this.root.innerHTML = ''; }
   /** Build 4.1: Android hardware Back button & Escape handler inside active campaign. */
   handleBack() {
     const modals = this.root.querySelectorAll('.modal');
@@ -3941,9 +3942,7 @@ export class GameUI {
     } else if (k === 'orient') {
       const modes = ['auto', 'landscape', 'portrait']; const next = modes[(modes.indexOf(P.orient || 'auto') + 1) % 3];
       P.orient = next; p.textContent = next.toUpperCase();
-      document.documentElement.classList.toggle('force-portrait', next === 'portrait'); document.documentElement.classList.toggle('force-landscape', next === 'landscape');
-      if (screen.orientation?.lock && next !== 'auto') screen.orientation.lock(next).catch(() => {}); else if (screen.orientation?.unlock && next === 'auto') { try { screen.orientation.unlock(); } catch { } }
-      window.dispatchEvent(new Event('resize'));
+      applyOrientation(next);
     } else if (k === 'text') { P.textSize = ((P.textSize || 0) + 1) % 3; p.textContent = ['NORMAL', 'LARGE', 'LARGER'][P.textSize]; this.applyAccess(); }
     else if (k === 'cinematics') { P.cinematics = P.cinematics === false; p.textContent = onOff(P.cinematics !== false); }
     else if (k === 'motion') { P.motion = !P.motion; p.textContent = onOff(P.motion); this.applyAccess(); }
@@ -3952,7 +3951,7 @@ export class GameUI {
     else if (k === 'battleView') { this.setBattleView(P.battleView === 'tiles' ? 'soldiers' : 'tiles'); p.textContent = P.battleView === 'tiles' ? 'MILITARY TILES' : 'SOLDIERS'; }
     else if (k === 'buzz') { P.vibration = P.vibration === false; p.textContent = onOff(P.vibration !== false); buzz(P, 'clash'); }
     else if (k === 'tilt') { this.map.tiltOn = !this.map.tiltOn; P.tilt = this.map.tiltOn; this.map.dirty = true; p.textContent = onOff(this.map.tiltOn); }
-    else if (k === 'sfx') { P.sfx = P.sfx === false; p.textContent = onOff(P.sfx !== false); }
+    else if (k === 'sfx') { P.sfx = P.sfx === false; if (!P.sfx) stopActionSfx(); p.textContent = onOff(P.sfx !== false); }
     else if (k === 'basicCounters') { P.basicCounters = !P.basicCounters; this.map.basicCounters = P.basicCounters; this.map.dirty = true; p.textContent = P.basicCounters ? 'BASIC (FAST)' : 'ILLUSTRATED'; }
     else if (k === 'accessibleColors') { P.accessibleColors = !P.accessibleColors; p.textContent = onOff(P.accessibleColors); this.applyAccess(); }
     else if (k === 'turnReports') { P.turnReports = P.turnReports === false; p.textContent = onOff(P.turnReports !== false); }

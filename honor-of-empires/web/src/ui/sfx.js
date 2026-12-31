@@ -19,11 +19,23 @@ import { pickBatch8Sound } from "../lab/batch8_sound_variants.js";
 let _ac = null;
 let _mix = null;
 let _noiseBuf = null;
-// Never play or resume sounds while the application is backgrounded.
+// Cancel queued and audible effects together on mute, campaign exit or backgrounding.
+let uiVoices = [];
+export function stopActionSfx() {
+  stopRecorded();
+  stopShots();
+  for (const voice of uiVoices) voice.pause();
+  uiVoices = [];
+  // Procedural notes can already be scheduled on this context's clock.
+  if (_ac) {
+    _ac.close?.().catch(() => {});
+    _ac = null;
+    _mix = null;
+    _noiseBuf = null;
+  }
+}
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
-  if (!_ac) return;
-  if (document.hidden) _ac.suspend().catch(() => {});
-  // Resume on the next audible user/game action, respecting autoplay restrictions.
+  if (document.hidden) stopActionSfx();
 });
 
 function getCtx() {
@@ -395,11 +407,12 @@ function playSample(url, volume, rate, active = () => true, fallback = null, pro
 // For new UI-only cues the old procedural function is the fallback, not a nonexistent legacy file.
 function playAcceptedCue(id,fallback,volume=.35){
   const choice=pickBatch8Sound(id);if(choice.version===null||typeof document==='undefined'||document.hidden||typeof Audio==='undefined')return false;
-  playSample(choice.url,volume,1,()=>true,null,fallback);return true;
+  uiVoices = uiVoices.filter(voice => !voice.ended);
+  uiVoices.push(playSample(choice.url, volume, 1, () => true, null, fallback));
+  return true;
 }
 let voices = [], timers = [];
 export function stopRecorded() { for (const t of timers) clearTimeout(t); timers = []; for (const a of voices) { try { a.pause(); } catch {} } voices = []; }
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) stopRecorded(); });
 /** Play a list of [seconds, sound]. A closed battle screen stops its sounds. Returns false where recordings cannot play. */
 function playRecorded(list, volume = 0.4) {
   if (typeof Audio === 'undefined' || typeof document === 'undefined') return false;
@@ -418,7 +431,6 @@ function playRecorded(list, volume = 0.4) {
 /* ---------- bombardment on the map (bombard_fx.js, shotCues) ---------- */
 const MOST_SHOT_VOICES = 14; let shotVoices = [], shotTimers = [];
 export function stopShots() { for (const t of shotTimers) clearTimeout(t); shotTimers = []; for (const a of shotVoices) { try { a.pause(); } catch {} } shotVoices = []; }
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) stopShots(); });
 /** A steady motor for `dur` seconds: buzzing propellers or the hum of machines. */
 function motor(ac, freqs, dur, gain, type, cutoff, wobble) {
   const now = ac.currentTime, out = ac.createGain(), flt = ac.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = cutoff;

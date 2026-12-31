@@ -1,3 +1,4 @@
+import { applyOrientation } from './orientation.js';
 import { BUILD_INFO, installErrorCapture, openProblemReport, exportTextFile } from './beta_support.js';
 import { featuredNations, eraNations, nationOptionsHtml, nationListHtml, plainText, featuredCardHtml, nationHeadFactsHtml, peopleHeadFactsHtml, nationMapImage, nationDossierHtml, foundingDossierHtml, foundingFlagHtml, FOUNDING_PEOPLES, foundingCardHtml } from './nation_selection.js';
 import { traitSeal } from './phase101_art.js';
@@ -420,7 +421,7 @@ function beginSettlement() {
         loading=false;closePanels();return;
       }
       const root=$('game');root.hidden=false;root.classList.add('opening-map');root.innerHTML='<div class="map-host" id="settle-host"></div><div class="toasts" id="settle-toasts"></div>';
-      applyOrientation();
+      applyOrientation(prefs.orient);
       settleMap=new MapView($('settle-host'),{onTap:(tid,cands)=>onSettleTap(tid,cands,pv,settings)});
       settleMap.tiltOn=false;settleMap.setFxMode('minimal');
       const reserved=pv.world.deferredStart?pv.eligible:(pv.world.playerTerritories||pv.eligible);
@@ -528,7 +529,7 @@ async function launch(session, fresh) {
   game?.destroy();
   game = new GameUI(root, session, { storage, saveRepository: repository, prefs, onExitToMenu: exitToMenu, onLoadSlot: loadSlot });
   import('./ui_v6.js').then(m => m.installV6(root)).catch(() => {});
-  applyOrientation();
+  applyOrientation(prefs.orient);
   root.classList.remove('opening-map');
   if (fresh) {
     const active=game,st=session.state,civ=st.civilizations[session.playerId],cap=civ.capitalId;
@@ -544,7 +545,12 @@ async function launch(session, fresh) {
     if(prefs.motion||matchMedia('(prefers-reduced-motion: reduce)').matches)show();else requestAnimationFrame(show);
   } else game.advisor.resume();
 }
-function exitToMenu() { $('sw-music')?.setAttribute('aria-pressed', String(!!prefs.music)); if ($('music-vol')) { $('music-vol').value = String(prefs.musicVol ?? 25); $('music-vol').dispatchEvent(new Event('input')); } menuMusic(); game?.destroy(); game = null; const root = $('game'); root.innerHTML = ''; root.classList.remove('opening-map','opening-enter'); root.hidden = true; if (IS_ISLES) { location.reload(); return; } refreshMenu(); }
+function exitToMenu() {
+  for (const [id, key] of [['sw-sfx','sfx'], ['sw-mapfx','mapFx'], ['sw-motion','motion']]) {
+    $(id)?.setAttribute('aria-pressed', String(!!prefs[key]));
+  }
+  document.querySelectorAll('#orient-seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.orient === prefs.orient)));
+  $('sw-music')?.setAttribute('aria-pressed', String(!!prefs.music)); if ($('music-vol')) { $('music-vol').value = String(prefs.musicVol ?? 25); $('music-vol').dispatchEvent(new Event('input')); } menuMusic(); game?.destroy(); game = null; const root = $('game'); root.innerHTML = ''; root.classList.remove('opening-map','opening-enter'); root.hidden = true; if (IS_ISLES) { location.reload(); return; } refreshMenu(); }
 
 /* ---------- continue / load ---------- */
 function slotLabel(record) {
@@ -670,18 +676,7 @@ wireSwitch('sw-music', 'music', () => applyMusicPrefs(prefs));
   }
 }
 document.body.classList.toggle('no-motion', !!prefs.motion);
-document.querySelectorAll('#orient-seg button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.orient === prefs.orient)); b.addEventListener('click', () => { document.querySelectorAll('#orient-seg button').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); prefs.orient = b.dataset.orient; prefs.save(); applyOrientation(); chime(); }); });
-function applyOrientation() {
-  document.documentElement.classList.toggle('force-portrait', prefs.orient === 'portrait');
-  document.documentElement.classList.toggle('force-landscape', prefs.orient === 'landscape');
-  const nativeOrientation = window.Capacitor?.Plugins?.HoeExport?.setOrientation;
-  if (nativeOrientation) { window.Capacitor.Plugins.HoeExport.setOrientation({mode:prefs.orient}).catch(console.warn); window.dispatchEvent(new Event('resize')); return; }
-  const lock = screen.orientation?.lock;
-  if (lock && prefs.orient !== 'auto') screen.orientation.lock(prefs.orient).catch(() => { /* browsers allow locking only in full screen or an installed app */ });
-  else if (screen.orientation?.unlock && prefs.orient === 'auto') { try { screen.orientation.unlock(); } catch { } }
-  window.dispatchEvent(new Event('resize'));
-}
-
+document.querySelectorAll('#orient-seg button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.orient === prefs.orient)); b.addEventListener('click', () => { document.querySelectorAll('#orient-seg button').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); prefs.orient = b.dataset.orient; prefs.save(); applyOrientation(prefs.orient); chime(); }); });
 /* ---------- exit ---------- */
 $('exit-btn')?.addEventListener('click', () => { closePanels(); $('farewell').classList.add('open'); });
 $('return-btn')?.addEventListener('click', () => { $('farewell').classList.remove('open'); chime(); });
@@ -689,7 +684,7 @@ $('return-btn')?.addEventListener('click', () => { $('farewell').classList.remov
 function toast(text) { const h = $('settle-toasts') || ($('game').hidden ? $('menu-note') : $('game')); if (h?.id === 'menu-note') { h.textContent = text; clearTimeout(toast.t); toast.t = setTimeout(() => { if (h.textContent === text) h.textContent = ''; }, 3200); return; } if ([...h.children].some(c => c.textContent === text)) return; const t = document.createElement('div'); t.className = 'toast'; t.textContent = text; h.append(t); setTimeout(() => t.remove(), 2800); while (h.children.length > 2) h.firstChild.remove(); }
 function chooser(ids, fn) { const c = document.createElement('div'); c.className = 'chooser'; c.style.left = '50%'; c.style.top = '30%'; c.style.transform = 'translateX(-50%)'; c.innerHTML = '<div class="hdr">WHICH TERRITORY?</div>' + ids.map(id => `<button data-id="${id}">${esc(terr(id).name)}</button>`).join(''); c.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; c.remove(); fn(b.dataset.id); }); $('game').append(c); }
 
-applyOrientation();
+applyOrientation(prefs.orient);
 applyMusicPrefs(prefs); menuMusic();
 // Warm the save repository after the menu's first paint; Continue/Load can also initialize it on demand.
 const warmSaveRepository = () => getSaveRepository().then(refreshMenu).catch(error => console.warn('Save repository initialization failed', error));

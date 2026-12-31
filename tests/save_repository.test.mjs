@@ -216,6 +216,55 @@ await test('Saving the same campaign again keeps the name the player gave the sl
   }
 });
 
+await test('Deleting a legacy fallback slot survives reopening and later IndexedDB availability', async () => {
+  const payload = JSON.stringify(makeSession(106).envelope());
+  const storage = memoryStorage({[SAVE_PREFIX+'2']:payload});
+  const options = {indexedDB:null, legacyStorage:storage};
+  const repo = await openSaveRepository(options);
+  assert.ok(await repo.getRecord('manual:2'));
+  await repo.deleteRecord('manual:2');
+  const reopened = await openSaveRepository(options);
+  assert.equal(await reopened.getRecord('manual:2'), null);
+  const durable = await openSaveRepository({...options,indexedDB:new FakeIndexedDB()});
+  assert.equal(await durable.getRecord('manual:2'), null);
+  assert.equal(storage.getItem(SAVE_PREFIX+'2'), payload);
+});
+
+await test('Import preserves a slot name only for the same campaign in fallback storage', async () => {
+  const repo = await openSaveRepository({indexedDB:null, legacyStorage:memoryStorage()});
+  const first = makeSession(101), second = makeSession(102);
+  await repo.saveManual(1, first);
+  await repo.renameManual(1, 'First realm');
+  await repo.importManual(1, JSON.stringify(first.envelope()), {overwrite:true});
+  assert.equal((await repo.getRecord('manual:1')).metadata.displayName, 'First realm');
+  await repo.importManual(1, JSON.stringify(second.envelope()), {overwrite:true});
+  assert.equal((await repo.getRecord('manual:1')).metadata.displayName, null);
+});
+
+await test('A migrated fallback autosave keeps its date when Continue chooses the newest slot', async () => {
+  const old = makeSession(103).envelope();
+  old.savedAt = '2020-01-01T00:00:00.000Z';
+  const storage = memoryStorage({[SAVE_PREFIX+'auto']:JSON.stringify(old)});
+  const repo = await openSaveRepository({indexedDB:null, legacyStorage:storage});
+  assert.equal((await repo.getRecord('autosave:1')).savedAt, old.savedAt);
+  storage.setItem(repo.key('autosave-cursor'), '1');
+  await repo.saveAutosave(makeSession(104));
+  assert.equal((await repo.latestAutosave()).id, 'autosave:2');
+});
+
+await test('Renaming an IndexedDB slot cannot restore a concurrently deleted save', async () => {
+  const repo = await openSaveRepository({indexedDB:new FakeIndexedDB(), legacyStorage:memoryStorage()});
+  await repo.saveManual(1, makeSession(105));
+  const get = repo.getRecord.bind(repo);
+  repo.getRecord = async id => {
+    const snapshot = await get(id);
+    await repo.deleteRecord(id);
+    return snapshot;
+  };
+  await assert.rejects(repo.renameManual(1, 'Old name'), /changed|not found/i);
+  assert.equal(await get('manual:1'), null);
+});
+
 await test('Corrupt or tampered repository payloads fail closed',async()=>{
   const indexedDB=new FakeIndexedDB();
   const repo=await openSaveRepository({indexedDB,legacyStorage:memoryStorage()});
