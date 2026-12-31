@@ -116,6 +116,7 @@ jobs:
           python -c "import base64,hashlib,io,pathlib,zipfile; b=base64.b64decode(pathlib.Path('compute-link/native-build/Hive_0.9.25_Source.zip.b64').read_bytes()); assert hashlib.sha256(b).hexdigest()=='0f576c91fe0bdcd74693b4ef27330ef343982e5c030904dc1e34d3055a5ed08b'; z=zipfile.ZipFile(io.BytesIO(b)); assert z.testzip() is None; z.extractall('hive-src')"
           cd 'hive-src/The Hive'
           python verify_source.py
+      - uses: android-actions/setup-android@v3
       - name: Ensure SDK platform and build tools
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Compile real Android Activities and build debug APK
