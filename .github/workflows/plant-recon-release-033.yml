@@ -2,7 +2,7 @@ name: Plant Recon 0.3.3 release verification
 on:
   push:
     branches: [plant-recon/release-0.3.3]
-    paths: ['projects/PLANT_RECON/android/**']
+    paths: ['projects/PLANT_RECON/android/**', '.github/workflows/plant-recon-release-033.yml', 'projects/PLANT_RECON/tools/prepare_guard_photo_benchmark.py', 'projects/PLANT_RECON/tools/run_guard_benchmark.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -62,16 +62,24 @@ jobs:
           grep -Eq 'versionName = "0.3.3"' app/build.gradle.kts
       - uses: actions/download-artifact@v4
         with:
-          name: plant-recon-pr027-app-assets
-          path: ${{ runner.temp }}/plant-assets
-          run-id: 51838667510
+          name: plant-recon-photo-id-test-phone-apk
+          path: ${{ runner.temp }}/plant-base
+          run-id: 52446638645
           github-token: ${{ github.token }}
       - name: Verify assets against exact 0.3.2 release
         shell: bash
         run: |
-          root="$(find "$RUNNER_TEMP/plant-assets" -name everyday_head.bin -print -quit)"
-          test -n "$root"
-          root="$(dirname "$(dirname "$root")")"
+          root="$RUNNER_TEMP/plant-assets"
+          export root
+          python3 - <<'PY'
+          import os,pathlib,zipfile
+          apk=pathlib.Path(os.environ['RUNNER_TEMP'])/'plant-base'/'Plant-Recon-0.3.2-test-phone.apk'
+          root=pathlib.Path(os.environ['root'])
+          with zipfile.ZipFile(apk) as z:
+              for rel in ('db/db.properties','db/plant_recon_content.db','everyday/embedder.tflite','everyday/everyday.json','everyday/everyday_head.bin','everyday/labels.txt','photos/plants.pack','photos/plants.tsv'):
+                  p=root/rel; p.parent.mkdir(parents=True,exist_ok=True)
+                  p.write_bytes(z.read('assets/'+rel))
+          PY
           cd "$root"
           sha256sum -c <<'SUM'
           300856397ae843d238b3aa2f1dec73bafc626f827724fd0d0b02fc40a864ac87  db/db.properties
@@ -93,7 +101,7 @@ jobs:
         run: test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager "platforms;android-36"
       - name: Compile and verify release configuration
         working-directory: projects/PLANT_RECON/android
-        run: ./gradlew --no-daemon -PphotoIdAssets="$PHOTO_ID_ASSETS" -PplantReconProductionAds=false :engine:test :app:testReleaseUnitTest :app:lintRelease :app:bundleRelease :app:assembleRelease
+        run: ./gradlew --no-daemon -PphotoIdAssets="$PHOTO_ID_ASSETS" -PplantReconProductionAds=true :engine:test :app:testReleaseUnitTest :app:lintRelease :app:bundleRelease :app:assembleRelease
       - name: Verify packaged release assets
         working-directory: projects/PLANT_RECON/android
         run: |
