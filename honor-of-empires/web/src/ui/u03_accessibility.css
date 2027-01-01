@@ -1,0 +1,69 @@
+/* HOE-U03: no new HUD anchors; keep the map-first six-tab layout and existing rail. */
+html #game.imperial-prototype{--v5-nav-height:calc(45px + var(--nav-foot,0px))}
+html body #game.imperial-prototype .hud-nav .nav{height:44px!important;min-height:44px!important;min-width:0;justify-content:center!important}
+html body #game.imperial-prototype .hud-nav .nav .nl{font-size:11px!important;line-height:13px!important;letter-spacing:0!important}
+html body #game.imperial-prototype .sheet.page #sheet-tabs{overflow:hidden!important;min-width:0}
+html body #game.imperial-prototype .sheet.page #sheet-tabs button[data-tab]{font-size:11px!important;white-space:normal!important;line-height:1.15!important;min-width:0!important;min-height:44px!important;max-height:48px!important;padding:3px 4px!important}
+html body #game.imperial-prototype .sheet.page #sheet-tabs button>span{white-space:normal!important;overflow-wrap:anywhere;overflow:visible!important;text-overflow:clip!important}
+#game .u03-rail-select{display:none;min-width:0;max-width:100%;box-sizing:border-box}
+#game .u03-rail-select span{font-size:11px;font-weight:700;color:#f3e2b8}
+#game .u03-rail-select select{display:block;width:100%;min-width:0;max-width:100%;min-height:44px;font-size:13px;color:#291d0f;background:#fff4d8;border:1px solid #a68a4c;border-radius:5px;padding:4px}
+/* Crowded portrait and landscape: keep the selector in the SAME rail, not an offscreen strip. */
+@media (orientation:landscape) and (max-height:560px){
+ html body #game.imperial-prototype .sheet.page #sheet-tabs:is([data-tab-count="5"],[data-tab-count="6"],[data-tab-count="7"],[data-tab-count="8"],[data-tab-count="9"])>button[data-tab]{display:none!important}
+ html body #game.imperial-prototype .sheet.page #sheet-tabs:is([data-tab-count="5"],[data-tab-count="6"],[data-tab-count="7"],[data-tab-count="8"],[data-tab-count="9"])>.u03-rail-select{display:grid!important;gap:4px;width:100%;padding:4px}
+}
+@media (orientation:portrait) and (max-width:700px){
+ html body #game.imperial-prototype .sheet.page #sheet-tabs[data-tab-count]{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:3px;overflow:hidden!important}
+ html body #game.imperial-prototype .sheet.page #sheet-tabs:is([data-tab-count="7"],[data-tab-count="8"],[data-tab-count="9"]){grid-template-columns:repeat(4,minmax(0,1fr))}
+ html body #game.imperial-prototype .sheet.page #sheet-tabs button[data-tab]{max-height:none!important;min-height:44px!important;height:auto!important;font-size:11px!important;justify-content:center!important}
+}
+/* Text stays readable; only explicit lists/details/trees scroll, not horizontal core content. */
+html body #game .fit-strip>:is(.phase102-law-categories,.rec-pills,.rec-tools,.nt-bar){flex-wrap:wrap!important;overflow:hidden!important;min-width:0}
+html body #game .fit-strip .nt-bar input{flex:1 1 150px;min-height:44px!important}
+html body #game .fit-strip :is(button,select){min-height:36px!important;max-width:100%;white-space:normal!important}
+html body #game .fit-flow{overflow:hidden!important;touch-action:pan-y}
+html body #game .sheet-b :is(.u03-advice,.u03-briefing,.u03-faith-status,.u03-facts,.u03-shortcuts){min-width:0;max-width:100%;overflow-wrap:anywhere;box-sizing:border-box}
+html body #game .sheet-b :is(.u03-advice,.u03-briefing,.u03-faith-status) p{font-size:14px!important;line-height:1.4!important;margin:4px 0}
+html body #game .sheet-b .u03-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:4px 0}
+html body #game .sheet-b .u03-facts>div{border:1px solid #b08d57;border-radius:6px;padding:7px;background:#fff8e6;color:#302413;display:grid;gap:3px;break-inside:avoid}
+html body #game .sheet-b .u03-facts b{font-size:20px;line-height:1.15}
+html body #game .sheet-b .u03-facts small{font-size:13px}
+html body #game.imperial-prototype .sheet.page #sheet-b :is(.u03-shortcuts,.u03-briefing,.fit-back,.u03-faith-status) .act{min-height:44px!important;font-size:12px!important;line-height:1.2!important;white-space:normal!important;max-width:100%}
+html body #game.imperial-prototype .sheet.page #sheet-b :is([data-a="spy-open"],[data-a="hire-officer"],[data-a="formation-choice"],[data-a="return-officer"],[data-a="council-matter"]){min-height:44px!important;white-space:normal!important;line-height:1.2!important;font-size:12px!important}
+html body #game .u03-shortcuts{display:flex;flex-wrap:wrap;gap:6px}
+html body #game .u03-briefing{border:1px solid #a68a4c;background:#f9ecd0;color:#302413;padding:8px;border-radius:7px;margin:7px 0}
+html body #game .u03-briefing h3{font-size:16px;margin:0 0 6px}
+html body #game .u03-advice{border-inline-start:4px solid #526b7e;padding:6px 8px;margin:6px 0;background:#fff8e5;border-radius:4px}
+html body #game .u03-advice.l3{border-inline-start-color:#982f21}.u03-advice.l2{border-inline-start-color:#a57a24}
+html body #game .u03-faith-heading{display:flex;align-items:center;gap:10px;min-width:0;padding:4px 0 8px}
+html body #game .u03-faith-heading>div{display:grid;gap:3px;min-width:0}
+html body #game .u03-faith-heading b{font-size:17px;line-height:1.25;white-space:normal}
+html body #game .u03-faith-mark{width:25px;height:25px;color:#8a5f23;flex:none;vertical-align:middle;margin-right:4px}
+html body #game .u03-faith-heading .u03-faith-mark{width:48px;height:48px;margin:0;border:1px solid #b3935e;border-radius:7px;background:linear-gradient(#fff4d4,#dbb97e);padding:5px}
+html body #game .u03-unity{height:9px;border-radius:5px;background:#dbcfb7;overflow:hidden;margin:7px 0}
+html body #game .u03-unity i{display:block;height:100%;background:#426a43}
+html body #game .sheet button:focus-visible,html body #game .sheet select:focus-visible,html body #game .hud-nav button:focus-visible{outline:2px solid #e0ad43!important;outline-offset:-2px}
+html body #game .sheet :is(#sheet-help,#sheet-x,.fit-pager button){min-width:40px!important;min-height:40px!important;touch-action:manipulation}
+html body #game .sheet .fit-pager{flex-shrink:0}
+html body #game .sheet .gpp-tabs{flex-wrap:wrap;overflow:hidden}
+html body #game .sheet .gpp-tabs button,html body #game .sheet .gpp-card .act{min-height:44px!important}
+/* In-place faith cards use existing era header art. No lateral scrolling or overflow of labels. */
+html body #game .u03-faith-status{break-inside:auto!important}
+html body #game .u03-faith-status .acts{flex-wrap:wrap}
+
+html body #game .u03-faith-banner{width:100%;height:68px;object-fit:cover;border-radius:5px;margin-bottom:6px;display:block}
+html body #game .chooser-options button,html body #game .chooser>button,html body #game .sheet :is([data-a="faith-choice"],[data-a="rel-act"]){min-height:44px!important;white-space:normal!important}
+/* Keep all six labels readable at 360 CSS pixels without changing their order/anchors. */
+@media (orientation:portrait) and (max-width:430px){
+ html body #game.imperial-prototype .hud-nav{padding-inline:3px!important;gap:2px!important}
+ html body #game.imperial-prototype .hud-nav .nav{padding-inline:1px!important;gap:1px!important}
+ html body #game.imperial-prototype .hud-nav .nav .nl{font-family:system-ui,sans-serif!important;font-size:9.5px!important;font-weight:700!important;letter-spacing:0!important;max-width:100%;white-space:nowrap!important;overflow:visible!important}
+ html body #game.imperial-prototype .sheet.page #sheet-tabs button[data-tab]>span{font-size:10px!important;overflow-wrap:normal;word-break:normal;hyphens:none}
+}
+@media (orientation:landscape) and (max-height:380px){
+ html body #game.imperial-prototype .sheet.page #sheet-tabs[data-tab-count="4"]>button[data-tab]{display:none!important}
+ html body #game.imperial-prototype .sheet.page #sheet-tabs[data-tab-count="4"]>.u03-rail-select{display:grid!important;gap:4px;width:100%;padding:4px}
+}
+/* The high-frequency order buttons use the same minimum touch height as section navigation. */
+html body #game.imperial-prototype .sheet.page #sheet-b :is(.phase6-recruit-row,.works-row,.u03-advice,.u03-shortcuts) .act,html body #game.imperial-prototype .sheet.page #sheet-b :is([data-a="phase6-recruit"],[data-a="faith-choice"],[data-a="rel-act"]){min-height:44px!important;touch-action:manipulation}

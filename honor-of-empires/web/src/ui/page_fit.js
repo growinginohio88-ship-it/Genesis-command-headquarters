@@ -29,6 +29,7 @@ export class PageFit {
     this.obs.observe(this.body, this.watch);
     if (typeof ResizeObserver !== 'undefined') { this.size = new ResizeObserver(() => { const s = this.body.clientWidth + 'x' + this.body.clientHeight; if (s !== this.last) { this.last = s; this.run(true); } }); this.size.observe(this.body); }
     this.body.addEventListener('toggle', () => this.measure(), true);
+    this.body.addEventListener('focusin',e=>{if(this.flow?.contains(e.target)||this.groups.some(g=>g.flow.contains(e.target)))this.reveal(e.target);});
     this.body.addEventListener('load', () => { clearTimeout(this.t); this.t = setTimeout(() => this.measure(), 60); }, true);
     this.chips.addEventListener('click', e => { const b = e.target.closest('[data-part]'); if (b) this.show(Number(b.dataset.part), 0); });
     this.chips.addEventListener('change', e => { if (e.target.matches('select')) this.show(Number(e.target.value), 0); });
@@ -164,7 +165,7 @@ export class PageFit {
   }
   count(n) {
     this.pager.hidden = n < 2; this.foot.hidden = n < SLIDER_FROM;
-    if (n >= 2) this.pager.innerHTML = `<button type="button" data-leaf="-1" aria-label="Previous leaf" ${this.leaf ? '' : 'disabled'}>‹</button><span>${this.leaf + 1}/${n}</span><button type="button" data-leaf="1" aria-label="Next leaf" ${this.leaf < n - 1 ? '' : 'disabled'}>›</button>`;
+    if (n >= 2) this.pager.innerHTML = `<button type="button" data-leaf="-1" aria-label="Previous page" ${this.leaf ? '' : 'disabled'}>‹</button><span aria-live="polite" aria-label="Page ${this.leaf + 1} of ${n}">${this.leaf + 1}/${n}</span><button type="button" data-leaf="1" aria-label="Next page" ${this.leaf < n - 1 ? '' : 'disabled'}>›</button>`;
     // the arrows take room from the buttons: fold those once more if they no longer fit
     if (this.groups.length > 1 && this.chips.scrollWidth > this.chips.clientWidth + 2) { this.fold(); const pick = this.chips.querySelector('select'); if (pick) pick.value = String(this.at); }
     if (n >= SLIDER_FROM) { const r = this.foot.querySelector('input'); r.max = String(n - 1); r.value = String(this.leaf); }

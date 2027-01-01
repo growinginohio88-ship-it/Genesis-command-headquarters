@@ -151,6 +151,14 @@ function planOf(ui, x, id) {
   if (id === 'missiles') return fire('missiles', { weapon: newest(missilesOf(st, pid), m.missile)?.id, limit: m.missiles });
   return { moves: standing };
 }
+/** Overview has no order-generating controls; the existing operations page retains all commands. */
+export function militaryInformationHtml(ui) {
+  const st=ui.st,pid=ui.s.playerId,civ=st.civilizations[pid],f=forcesFacing(st,pid,null),foes=warFoes(st,pid).filter(x=>x.war);
+  const armies=Object.values(st.armies||{}).filter(a=>a.owner===pid), engaged=Object.values(st.activeEngagements||{}).filter(e=>[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].some(id=>st.armies[id]?.owner===pid));
+  const go=(panel,tab,label)=>`<button class="act" data-a="ui-go" data-panel="${panel}" data-tab="${tab}">${label}</button>`;
+  return `<div class="sec">MILITARY INFORMATION</div><div class="u03-facts"><div><small>Field strength</small><b>${big(f.us.men)}</b></div><div><small>Formations</small><b>${armies.length}</b></div><div><small>Wars</small><b>${foes.length}</b></div><div><small>Active battles</small><b>${engaged.length}</b></div></div>
+  <p class="note">${foes.length?'At war with '+foes.map(x=>esc(st.civilizations[x.id]?.displayName||x.id)).join(', '):'Your nation is at peace.'} Select an area to manage forces or view details.</p><div class="sec">GO TO</div><div class="acts u03-shortcuts">${go('military','army','ARMIES')}${armsOpen(st,pid).sea||armies.some(isFleet)?go('military','fleet','FLEET'):''}${go('military','strategy','STRATEGY &amp; REPORTS')}${go('diplomacy','war','WAR &amp; PEACE')}${go('military','operations','OPERATIONAL ORDERS')}${go('realm','council','DELEGATION')}</div>`;
+}
 export function warTableHtml(ui) {
   const x = setup(ui), { st, pid, m, foes, foe, war, arms } = x, civ = st.civilizations[pid], era = x.era = civ.eraId, [title, line] = WAR_AGES[era] || WAR_AGES.modern, f = forcesFacing(st, pid, foe), list = armsHere(x), now = list.includes(m.arm) ? m.arm : war && list.includes('front') ? 'front' : 'land', them = foe ? st.civilizations[foe] : null, total = f.us.men + f.them.men || 1;
   m.now = now;

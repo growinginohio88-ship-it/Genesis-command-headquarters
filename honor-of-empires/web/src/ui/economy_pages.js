@@ -21,7 +21,7 @@ import { phase102Resource } from './phase102_art.js';
 import { fuelContractsHtml } from './forces_panel.js';
 import { spendingPageHtml } from './option_panels.js';
 
-export const ECONOMY_TABS = [['balance', 'BALANCE'], ['market', 'MARKET'], ['taxes', 'TAXES'], ['spending', 'SPENDING'], ['trade', 'ROUTES']];
+export const ECONOMY_TABS = [['balance', 'BALANCE'], ['market', 'MARKET'], ['taxes', 'TAXES'], ['spending', 'SPENDING'], ['trade', 'TRADE ROUTES']];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => (Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString('en-US');
 const signed = (v, id) => `<strong class="${v > 0.04 ? 'p7-up' : v < -0.04 ? 'p7-down' : 'p7-flat'}">${v > 0.04 ? '+' : v < -0.04 ? '−' : ''}${goods(id, Math.abs(v))}</strong>`;
