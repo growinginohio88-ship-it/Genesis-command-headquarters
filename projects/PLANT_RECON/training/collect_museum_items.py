@@ -30,11 +30,12 @@ def main():
     for category in ("Socks","Stockings","Shoes","Boots"):
         count=0
         try:
-            query=urllib.parse.urlencode(dict(q=category,title="true",hasImages="true",departmentId=8))
-            hits=json.loads(get(BASE+"v1/search?"+query,4000000))
+            query=urllib.parse.urlencode(dict(q=category[:-1],hasImages="true",departmentId=8,limit=100,offset=0))
+            # Met retired v1/search on 2026-10-01; use the paginated successor.
+            hits=json.loads(get(BASE+"v1.1/search?"+query,4000000))
             if not isinstance(hits,dict) or "objectIDs" not in hits:raise ValueError("unexpected Met search response")
             print("search",category,"total",hits.get("total"),flush=True)
-            for oid in (hits.get("objectIDs") or [])[:60]:
+            for oid in (hits.get("objectIDs") or [])[:100]:
                 if count>=10:break
                 if oid in seen:continue
                 seen.add(oid)
