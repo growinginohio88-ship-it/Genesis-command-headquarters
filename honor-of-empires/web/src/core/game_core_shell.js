@@ -31,6 +31,7 @@ export function createCampaignState({ campaignId, rngState = "seed-pending", pla
 }
 
 const clone = value => structuredClone(value);
+const monotonicNow=()=>globalThis.performance?.now?.()??Date.now();
 
 function deepFreeze(value) {
   if (value && typeof value === "object" && !Object.isFrozen(value)) {
@@ -65,6 +66,10 @@ export class GameCore {
   #nextSequence = 1;
   #inFlight = false;
   #diagnostics = [];
+  #activeTiming=null;
+  #lastTurnTiming=null;
+  #diagnostic(entry){this.#diagnostics.push(entry);if(this.#diagnostics.length>400)this.#diagnostics.splice(0,this.#diagnostics.length-400);}
+  getTurnPerformance(){return this.#lastTurnTiming?clone(this.#lastTurnTiming):null;}
   #systems;
   #compareOrders;
   #onCommitted;
@@ -95,7 +100,7 @@ export class GameCore {
 
   dispatchOrder(order) {
     const diagnostic = (reason) => {
-      this.#diagnostics.push({ type: "order-rejected", reason, orderId: order?.orderId ?? null, timestamp: new Date().toISOString() });
+      this.#diagnostic({ type: "order-rejected", reason, orderId: order?.orderId ?? null, timestamp: new Date().toISOString() });
       return { accepted: false, reason };
     };
     if (this.#inFlight) return diagnostic("Orders cannot be changed while a turn is in progress");
@@ -109,7 +114,7 @@ export class GameCore {
     const validate = this.#systems.validateOrder;
     if (validate) {
       // Validators are pure readers, so they receive frozen views instead of fresh clones.
-      const result = validate(deepFreeze(clone(order)), this.#frozenState(), deepFreeze(clone(this.#pendingOrders)));
+      const result = validate(deepFreeze(clone(order)), this.#frozenState(), this.getSnapshot().pendingOrders);
       if (result !== true) return diagnostic(typeof result === "string" ? result : "Initial order validation failed");
     }
     this.#pendingOrders.push({ ...clone(order), submittedSequence: this.#nextSequence++ });
@@ -119,7 +124,7 @@ export class GameCore {
 
   cancelOrder(orderId) {
     if (this.#inFlight) {
-      this.#diagnostics.push({ type: "order-cancel-rejected", reason: "Orders cannot be changed while a turn is in progress", orderId: orderId ?? null, timestamp: new Date().toISOString() });
+      this.#diagnostic({ type: "order-cancel-rejected", reason: "Orders cannot be changed while a turn is in progress", orderId: orderId ?? null, timestamp: new Date().toISOString() });
       return { cancelled: false, reason: "Orders cannot be changed while a turn is in progress" };
     }
     const index = this.#pendingOrders.findIndex(order => order.orderId === orderId);
@@ -150,20 +155,24 @@ export class GameCore {
 
   async advanceTurn() {
     if (this.#inFlight) {
-      this.#diagnostics.push({ type: "single-flight-rejection", reason: "Turn advancement already in progress", timestamp: new Date().toISOString() });
+      this.#diagnostic({ type: "single-flight-rejection", reason: "Turn advancement already in progress", timestamp: new Date().toISOString() });
       return { advanced: false, reason: "Turn advancement already in progress" };
     }
     this.#inFlight = true;
     const startingState = { turn: this.#committed.turn }; // only the turn number is needed (a full clone cost ~5% of every turn)
-    const working = clone(this.#committed);
-    const preResolutionSnapshot = this.#frozenState();
-    const queuedPlayerOrders = clone(this.#pendingOrders);
+    const start=monotonicNow(),timing={turn:startingState.turn+1,stages:{},committed:false};this.#activeTiming=timing;
     try {
+      const working = clone(this.#committed);
+      const preResolutionSnapshot = this.#frozenState();
+      const queuedPlayerOrders = clone(this.#pendingOrders);
+      timing.stages.clone=monotonicNow()-start;
       await this.#run("revalidatePlayerOrders", working, queuedPlayerOrders, preResolutionSnapshot);
+      const planStart=monotonicNow();
       const early = this.#plan ? await this.#plan(this.#committed) : null;
       const aiOrders = Array.isArray(early) ? early : this.#systems.planAI
         ? await this.#systems.planAI(preResolutionSnapshot, { expectedTurn: this.#committed.turn })
         : [];
+      timing.stages.planOrWait=monotonicNow()-planStart;const validateStart=monotonicNow();
       const validatedAIOrders = [];
       // Production validators explicitly declare nation-local pending-order semantics.
       // Generic GameCore clients keep the full queue contract unless they opt in.
@@ -176,15 +185,15 @@ export class GameCore {
       const playerOrderIds = new Set(queuedPlayerOrders.map(order => order.orderId));
       for (const order of aiOrders ?? []) {
         if (!order || typeof order.orderId !== "string" || !order.orderId) {
-          this.#diagnostics.push({ type: "ai-order-dropped", reason: "AI order requires orderId", timestamp: new Date().toISOString(), turn: startingState.turn });
+          this.#diagnostic({ type: "ai-order-dropped", reason: "AI order requires orderId", timestamp: new Date().toISOString(), turn: startingState.turn });
           continue;
         }
         if (order.expectedTurn !== this.#committed.turn) {
-          this.#diagnostics.push({ type: "ai-order-dropped", reason: "AI order expectedTurn mismatch", orderId: order.orderId, timestamp: new Date().toISOString(), turn: startingState.turn });
+          this.#diagnostic({ type: "ai-order-dropped", reason: "AI order expectedTurn mismatch", orderId: order.orderId, timestamp: new Date().toISOString(), turn: startingState.turn });
           continue;
         }
         if (seenOrderIds.has(order.orderId)) {
-          this.#diagnostics.push({ type: "ai-order-dropped", reason: `Duplicate orderId: ${order.orderId}`, orderId: order.orderId, timestamp: new Date().toISOString(), turn: startingState.turn });
+          this.#diagnostic({ type: "ai-order-dropped", reason: `Duplicate orderId: ${order.orderId}`, orderId: order.orderId, timestamp: new Date().toISOString(), turn: startingState.turn });
           continue;
         }
         // Frozen snapshot shared across AI validations (pure readers); avoids one full clone per order.
@@ -192,7 +201,7 @@ export class GameCore {
           ? this.#systems.validateOrder(order, preResolutionSnapshot, localValidation ? localOrders(order.civId) : [...allPending])
           : true;
         if (result !== true) {
-          this.#diagnostics.push({ type: "ai-order-dropped", reason: typeof result === "string" ? result : "AI order validation failed", orderId: order.orderId, timestamp: new Date().toISOString(), turn: startingState.turn });
+          this.#diagnostic({ type: "ai-order-dropped", reason: typeof result === "string" ? result : "AI order validation failed", orderId: order.orderId, timestamp: new Date().toISOString(), turn: startingState.turn });
           continue;
         }
         seenOrderIds.add(order.orderId);
@@ -208,7 +217,7 @@ export class GameCore {
           : true;
         if (result !== true) {
           if (!playerOrderIds.has(order.orderId)) {
-            this.#diagnostics.push({ type: "ai-order-dropped", reason: typeof result === "string" ? result : `Order revalidation failed: ${order.orderId}`, orderId: order.orderId, timestamp: new Date().toISOString(), turn: startingState.turn });
+            this.#diagnostic({ type: "ai-order-dropped", reason: typeof result === "string" ? result : `Order revalidation failed: ${order.orderId}`, orderId: order.orderId, timestamp: new Date().toISOString(), turn: startingState.turn });
             continue;
           }
           throw new Error(typeof result === "string" ? result : `Order revalidation failed: ${order.orderId}`);
@@ -217,6 +226,7 @@ export class GameCore {
       }
       // This comparator is an explicit dependency; its policy is not frozen here.
       combined.sort(this.#compareOrders);
+      timing.orders=combined.length;timing.stages.validateAndSort=monotonicNow()-validateStart;
       const ledger = this.#systems.economyAndUpkeep ? beginTurnLedger(working) : null;
       await this.#run("resolveOrders", working, combined, preResolutionSnapshot);
       recordTurnStage(ledger,working,'orders');
@@ -225,6 +235,7 @@ export class GameCore {
       }
       if(ledger)working.lastResourceLedger=finishTurnLedger(ledger,working,startingState.turn+1);
 
+      const finalizeStart=monotonicNow();
       working.turn = startingState.turn + 1;
       working.meta.lastCommittedTurn = working.turn;
       preserveCampaignHistory(this.#committed, working);
@@ -242,21 +253,24 @@ export class GameCore {
 
       // Atomic in-memory commit: replace the committed reference only here.
       this.#committed = deepFreeze(working);
+      timing.committed=true;timing.stages.finalize=monotonicNow()-finalizeStart;
       this.#pendingOrders = [];
       this.#snapshotCache = null;
+      const notifyStart=monotonicNow();
       try {
         await this.#onCommitted(this.#committed);
       } catch (error) {
         // Persistence notification is post-commit; it cannot roll back a committed turn.
-        this.#diagnostics.push({ type: "save-notification-failed", reason: String(error?.message ?? error), timestamp: new Date().toISOString(), turn: this.#committed.turn });
+        this.#diagnostic({ type: "save-notification-failed", reason: String(error?.message ?? error), timestamp: new Date().toISOString(), turn: this.#committed.turn });
       }
+      timing.stages.commitNotification=monotonicNow()-notifyStart;
       return { advanced: true, turn: this.#committed.turn, report: this.#committed.lastTurnReport };
     } catch (error) {
-      this.#diagnostics.push({ type: "turn-aborted", reason: String(error?.message ?? error), timestamp: new Date().toISOString(), turn: startingState.turn });
+      this.#diagnostic({ type: "turn-aborted", reason: String(error?.message ?? error), timestamp: new Date().toISOString(), turn: startingState.turn });
       return { advanced: false, reason: String(error?.message ?? error), turn: this.#committed.turn };
     } finally {
       this.#inFlight = false;
-      if (this.#diagnostics.length > 400) this.#diagnostics.splice(0, this.#diagnostics.length - 400); // bounded log
+      timing.totalMs=monotonicNow()-start;this.#lastTurnTiming=timing;this.#activeTiming=null;
     }
   }
 
@@ -264,8 +278,9 @@ export class GameCore {
     const system = this.#systems[name];
     if (!system) return;
     if (this.#pause) await this.#pause(name);
-    const result = await system(working, ...args);
-    if (result !== undefined && result !== true) throw new Error(typeof result === "string" ? result : `${name} failed`);
+    const start=monotonicNow();
+    try {const result=await system(working,...args);if(result!==undefined&&result!==true)throw new Error(typeof result==='string'?result:`${name} failed`);}
+    finally{if(this.#activeTiming)this.#activeTiming.stages[name]=(this.#activeTiming.stages[name]||0)+monotonicNow()-start;}
   }
 }
 

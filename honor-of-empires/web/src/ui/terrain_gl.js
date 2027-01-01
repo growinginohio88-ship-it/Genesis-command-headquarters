@@ -78,6 +78,7 @@ vec3 detailH(vec2 p, float mount){
 }
 void main(){
   vec2 p = uOrigin + vPix * uUpp;
+  p.x = mod(p.x, ${f1(MAP_WIDTH)}); // same periodic world as the wrapped province geometry
   vec4 D = data(p);
   vec4 S = shadeTex(p);
   float sd = (S.a * 255.0 - 128.0) / 16.0;
@@ -165,7 +166,16 @@ export class TerrainGL {
     this.ready = false; this.canvas = document.createElement('canvas');
     const gl = this.gl = this.canvas.getContext('webgl', { premultipliedAlpha: false, antialias: false, preserveDrawingBuffer: false })
       || this.canvas.getContext('experimental-webgl');
+    this.onReady = onReady; this.generation = 0;
     if (!gl) return;
+    this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.ready = false; this.generation++; this.onReady?.(); });
+    this.canvas.addEventListener('webglcontextrestored', () => this.initialize());
+    this.initialize();
+  }
+  initialize() {
+    const gl=this.gl, generation=++this.generation;
+    this.ready=false;
+    if(!gl||gl.isContextLost())return;
     try {
       const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
       const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
@@ -175,32 +185,37 @@ export class TerrainGL {
       const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
       this.u = Object.fromEntries(['uShade', 'uData', 'uOrigin', 'uUpp', 'uPass', 'uDetail', 'uRes', 'uRise'].map(n => [n, gl.getUniformLocation(pr, n)]));
       gl.uniform1i(this.u.uShade, 0); gl.uniform1i(this.u.uData, 1);
-    } catch (e) { console.warn('terrain shader unavailable', e); this.gl = null; return; }
+    } catch (e) { console.warn('terrain shader unavailable', e); this.onReady?.(); return; }
     let left = 2;
     const load = (unit, file) => {
       const img = new Image();
+      img.onerror=()=>{if(generation===this.generation){this.ready=false;this.generation++;this.onReady?.();}};
       img.onload = () => {
+        if(generation!==this.generation||gl.isContextLost())return;
+        try {
         const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        if (--left === 0) { this.ready = !gl.isContextLost(); onReady?.(); }
+        if(gl.getError()!==gl.NO_ERROR)throw new Error('Terrain texture upload failed');
+        if (--left === 0) { this.ready = !gl.isContextLost(); this.onReady?.(); }
+        }catch(e){this.ready=false;this.generation++;console.warn('Terrain texture unavailable',e);this.onReady?.();}
       };
       img.src = new URL('../data/' + file, import.meta.url).href;
     };
     load(0, TERRAIN_FILES[0]); load(1, TERRAIN_FILES[1]);
-    this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ready = false; });
   }
   /** Render one pass for a view: w×h pixels, top-left at world (x0, y0), `upp` world units per pixel. */
   render(pass, w, h, x0, y0, upp, detail, rise = 0) {
-    const gl = this.gl; if (!this.ready || !gl) return null;
+    const gl = this.gl; if (!this.ready || !gl || gl.isContextLost()) return null;
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
+    if(gl.drawingBufferWidth!==w||gl.drawingBufferHeight!==h||gl.isContextLost())return null;
     gl.viewport(0, 0, w, h);
     gl.uniform2f(this.u.uRes, w, h); gl.uniform2f(this.u.uOrigin, x0, y0); gl.uniform1f(this.u.uUpp, upp);
     gl.uniform1f(this.u.uPass, pass); gl.uniform1f(this.u.uDetail, detail); gl.uniform1f(this.u.uRise, rise);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    return this.canvas;
+    return gl.isContextLost()?null:this.canvas;
   }
 }
 export const PASS = { SEA: 0, LAND: 1, SHADE: 2 };

@@ -70,7 +70,9 @@ import { drawMarkerOutline } from './sprite_depth.js';
 import { armyMarkerWidth } from './army_formations.js';
 import { flagSvg, portraitArt } from './art.js';
 const commanderCache=new Map();
-const mapFlagCache=new Map(), DOT_FLAG_ZOOM=4.6; // below this only capitals and the selected city fly a flag
+const mapFlagCache=new Map(), DOT_FLAG_ZOOM=4.6;
+// Keep decoded flags bounded without dropping active downloads.
+function trimMapFlags(){for(const [k,v] of mapFlagCache){if(mapFlagCache.size<=512)break;if(v.pic||v.failed)mapFlagCache.delete(k);}} // below this only capitals and the selected city fly a flag
 import { cityStatuses, armyStatuses, STATUS } from './map_status.js';
 import { LANDMARKS } from '../data/landmarks.js';
 /* painted terrain (Core Build 0.16): one shared WebGL painter; a plain relief image only if WebGL is missing */
@@ -296,6 +298,9 @@ export class MapView {
   destroy() {
     this.dead = true; if (this.raf !== null) cancelAnimationFrame(this.raf); this.raf = null; this.ro?.disconnect();
     for (const [tgt, ev, fn] of this.envHandlers || []) tgt.removeEventListener(ev, fn);
+    for(const entry of this.flagCache?.values()||[])entry.owners?.delete(this);
+    for(const entry of mapFlagCache.values())entry.owners?.delete(this);
+    this.flagCache?.clear();
     this.envHandlers = []; this.offSpriteLoad?.(); this.offSpriteLoad = null; terrainListeners.delete(this.onTerrain); this.host.replaceChildren?.();
   }
   constructor(host, { onTap, onArmyTap, onBattleTap, onZoomChange, onCityOpen, isTargeting, onBeforeTap, onShot } = {}) {
@@ -325,6 +330,7 @@ export class MapView {
     this.onTap = onTap; this.onBeforeTap=onBeforeTap; this.onCityOpen = onCityOpen; this.isTargeting = isTargeting; this.cityFocus = null; this.onArmyTap = onArmyTap; this.onBattleTap = onBattleTap; this.onZoomChange = onZoomChange;
     this.battleMarkers = []; this.activeBattleMarkers = []; this.basicCounters = false;   // Release 1.0: historic battle markers, basic counters option
     this.dirty = true; this.badges = []; this.hits = []; this.raf = null; this.lastFx = 0;
+    this.paintSamples=[];this.frameSamples=[];this.coverageRepaints=0;
     this.pop = document.createElement('div'); this.pop.className = 'map-pop'; this.pop.hidden = true; host.append(this.pop);
     for (const ev of ['pointerdown', 'pointerup', 'wheel']) this.pop.addEventListener(ev, e => e.stopPropagation());
     this.tiltOn = true;
@@ -340,22 +346,25 @@ export class MapView {
     this.raf = requestAnimationFrame(t => {
       this.raf = null;
       if (this.dead) return;
+      if(this.lastScheduledFrame!=null){this.frameSamples.push(t-this.lastScheduledFrame);if(this.frameSamples.length>240)this.frameSamples.shift();}
+      this.lastScheduledFrame=t;
       if (this.handDraw) { this.noteDrawCost(t - this.handDraw); this.handDraw = 0; }
       // marching armies and new plans are part of the painting: on a slow device they move in fewer, larger steps
       const due=!this.slowDraw||t-(this.paintedAt||0)>Math.min(500,2.5*(this.drawCost||0));
       if((this.planBorn||this.digBorn)&&due)this.dirty=true;
       if(this.marchAnimations?.size){for(const [id,m] of this.marchAnimations)if(t>=m.end||!this.fxOn())this.marchAnimations.delete(id);if(due||!this.marchAnimations.size)this.dirty=true;}
       if (this.gliding && !this.dirty) this.glideFrame(t);
-      if (this.dirty) { this.dirty = false; this.paintedAt = t; if (this.gliding || this.marchAnimations?.size) this.handDraw = t; beginDepthFrame(6); this.draw(); this.fxDirty = true; if (depthPending() && !(this.gliding && this.slowDraw)) this.dirty = true; }
+      if (this.dirty) { this.dirty = false; this.paintedAt = t; if (this.gliding || this.marchAnimations?.size) this.handDraw = t; beginDepthFrame(6); const paintStart=performance.now(); this.draw(); this.paintSamples.push(performance.now()-paintStart);if(this.paintSamples.length>240)this.paintSamples.shift(); this.fxDirty = true; if (depthPending() && !(this.gliding && this.slowDraw)) this.dirty = true; }
       // Keep the main map asleep when static; only moving effects request another frame.
       const moving = this.animating(t);
       if (!this.glided && (this.fxDirty || (moving && t - this.lastFx > (this.fxAirPatrols?.length && !this.slowDraw ? 15 : 32)))) {   // aircraft move at 60 fps for smoothness
         const dt = this.lastFx ? Math.min(0.1, (t - this.lastFx) / 1000) : 0.016;
         this.lastFx = t; this.fxDirty = false; this.drawFx(dt, t);
       }
-      if (this.dirty || this.gliding || this.fxDirty || this.animating(t) || this.marchAnimations?.size || this.planBorn || this.digBorn) this.scheduleFrame();
+      if (this.dirty || this.gliding || this.fxDirty || this.animating(t) || this.marchAnimations?.size || this.planBorn || this.digBorn) this.scheduleFrame();else this.lastScheduledFrame=null;
     });
   }
+  performanceSummary(){const stats=a=>{const v=[...a].sort((x,y)=>x-y);return {count:v.length,median:v[Math.floor((v.length-1)*.5)]??null,p95:v[Math.floor((v.length-1)*.95)]??null,max:v.at(-1)??null};};return {paintMs:stats(this.paintSamples),frameIntervalMs:stats(this.frameSamples),coverageRepaints:this.coverageRepaints,decodedFlags:mapFlagCache.size};}
   invalidate() { this.dirty = true; this.scheduleFrame(); }
   /**
    * The camera is moved by hand. A quick device repaints the map every frame as always. Where that is too slow, the
@@ -375,8 +384,9 @@ export class MapView {
   glideFrame(t) {
     if (++this.handStill > 3 && t - this.handAt > 160) { this.settle(); return; }
     const g = glideOf(this.drawn, this.cam, this.scale(), this.W, this.H);
-    // an edge about to show asks for a new painting, but on a very slow device never faster than it can keep up with
-    if (!g.covers && t - this.paintedAt > Math.min(700, 2.5 * (this.drawCost || 0))) { this.dirty = true; return; }
+    // Never slide a painted frame far enough to expose an unpainted viewport.
+    // scheduleFrame paints immediately below, in the same animation callback.
+    if (!g.covers) { this.coverageRepaints++; this.dirty = true; return; }
     this.glided = true;
     for (const c of [this.canvas, this.fxc]) { c.style.transformOrigin = `${this.W / 2 + this.ox}px ${this.H / 2 + this.oy}px`; c.style.transform = `translate(${g.dx.toFixed(2)}px,${g.dy.toFixed(2)}px) scale(${g.k.toFixed(4)})`; }
   }
@@ -389,7 +399,9 @@ export class MapView {
     const r = this.host.getBoundingClientRect();
     this.W = Math.max(1, r.width); this.H = Math.max(1, r.height);
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.ox = 0; this.oy = 0; this.sizeCanvas(true);
+    // Resizing a canvas clears it. Defer allocation until the replacement is painted.
+    if(!this.drawn)this.sizeCanvas(true);else this.resizePending=true;
+    this.gliding=false;
     this.clamp(); this.invalidate();
   }
   /** Tilted, the far part of the flat canvas shrinks toward the middle, so the canvas is drawn larger than the screen
@@ -438,7 +450,7 @@ export class MapView {
     }
     this.takeShots(state); this.bornPlans(prior, state);
     this.state = state; this.pending = pending;
-    if(this.cityFocus&&(!state?.cities?.[this.cityFocus]||state?.territories?.[this.cityFocus]?.owner!==state?.playerCivilizationId))this.clearCityFocus(); this.statusCache = new Map(); this.flagCache = new Map(); this.invalidate();
+    if(this.cityFocus&&(!state?.cities?.[this.cityFocus]||state?.territories?.[this.cityFocus]?.owner!==state?.playerCivilizationId))this.clearCityFocus(); if(state!==prior){this.statusCache = new Map();for(const entry of this.flagCache.values())entry.owners?.delete(this);this.flagCache = new Map();} this.invalidate();
     if (state && state.turn !== this.lastTurn) { const first = this.lastTurn == null; this.lastTurn = state.turn; if (!first) this.onNewTurn(state); }
   }
   /** Map effects: 'full' (animated) or 'minimal' (still; pop-ups only). Reduce Motion also keeps the map still. */
@@ -859,7 +871,7 @@ export class MapView {
   draw() {
     const ctx = this.ctx, W = this.W, H = this.H, dpr = this.dpr, s = this.scale(), z = this.cam.z;
     const tilt = this.tilt();
-    this.sizeCanvas();
+    this.sizeCanvas(this.resizePending);this.resizePending=false;
     const CW = this.CW, CH = this.CH;
     this.drawn = { x: this.cam.x, y: this.cam.y, s, ox: this.ox, oy: this.oy, ob: this.ob || 0 };
     if (this.glided) { this.glided = false; this.canvas.style.transform = this.fxc.style.transform = ''; }
@@ -909,24 +921,25 @@ export class MapView {
     // painted land, clipped to the territory outlines so the coasts stay crisp
     let land = null;
     if (td > 0) { land = new Path2D(); for (const g of vis) for (const off of wrapOffsets) land.addPath(g.path, off ? new DOMMatrix().translate(off, 0) : new DOMMatrix()); }
+    let landPainted=false;
     if (gl && td > 0) {
       const img = glView(PASS.LAND, td);
-      ctx.save(); ctx.clip(land); ctx.setTransform(1, 0, 0, 1, 0, 0); for (const off of wrapOffsets) ctx.drawImage(img, off * s * dpr, 0, CW * dpr, CH * dpr); ctx.restore();
+      if(img){ctx.save(); ctx.clip(land); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(img, 0, 0, CW * dpr, CH * dpr); ctx.restore();landPainted=true;}
     }
     // map-mode colours: solid when zoomed out; a wash over the painted land when zoomed in.
     // Terrain mode shows each territory's terrain colour, then only the painting (no colours, no borders).
     for (const g of vis) {
       const owned = !!this.knownTerritory(g.id)?.owner;
-      const a = terrainMode ? 1 - td : 1 - td * (this.mode === 'political' ? (owned ? 0.58 : 0.9) : 0.5);
+      const a = !landPainted ? 1 : terrainMode ? 1 - td : 1 - td * (this.mode === 'political' ? (owned ? 0.58 : 0.9) : 0.5);
       if (a <= 0.01) continue;
-      ctx.globalAlpha = (gl && td > 0) || !td ? a : 1;
+      ctx.globalAlpha = a;
       ctx.fillStyle = this.fillFor(g, tz); for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.fill(g.path); ctx.restore(); }
     }
     ctx.globalAlpha = 1;
     // relief laid over the map-mode colours, so mountains and valleys read in every mode once zoomed in
     if (td > 0 && !terrainMode) {
       ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = td;
-      if (gl) { const img = glView(PASS.SHADE, td); ctx.clip(land); ctx.setTransform(1, 0, 0, 1, 0, 0); for (const off of wrapOffsets) ctx.drawImage(img, off * s * dpr, 0, CW * dpr, CH * dpr); }
+      if (gl) { const img = glView(PASS.SHADE, td); if(img){ctx.clip(land); ctx.setTransform(1, 0, 0, 1, 0, 0);ctx.drawImage(img, 0, 0, CW * dpr, CH * dpr);} }
       else if (shadeReady) { ctx.clip(land); for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.drawImage(SHADE_IMG, 0, 0, MAP_WIDTH, MAP_HEIGHT); ctx.restore(); } }
       ctx.restore();
     } else if (td > 0 && terrainMode && !gl && shadeReady) {
@@ -934,7 +947,7 @@ export class MapView {
     }
     // province borders (terrain mode drops them as the painting takes over)
     ctx.lineJoin = 'round';
-    const pb = terrainMode ? 0.55 * (1 - td) : 0.55;
+    const pb = terrainMode && landPainted ? 0.55 * (1 - td) : 0.55;
     if (z > 1.6 && pb > 0.02) { ctx.strokeStyle = `rgba(20,28,36,${pb})`; ctx.lineWidth = Math.max(0.35 / s, 0.25); for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); for (const g of vis) ctx.stroke(g.path); ctx.restore(); } }
     // rivers: the great rivers first, the smaller ones as you zoom in
     for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); this.drawRivers(ctx, s, vx0 - off, vy0, vx1 - off, vy1, td); ctx.restore(); }
@@ -1801,18 +1814,21 @@ export class MapView {
     if (!civ) return null;
     let entry = this.flagCache.get(civ.id); if (entry) return entry;
     const markup = flagSvg(civ, 'sm'); entry = markup && mapFlagCache.get(markup);
+    if(entry){mapFlagCache.delete(markup);mapFlagCache.set(markup,entry);}
     if (markup && !entry) {
       const svg = markup.match(/<svg[\s\S]*?<\/svg>/)?.[0]; entry = { pic: null, owners: new Set() }; mapFlagCache.set(markup, entry);
       if (svg) {
         const img = new Image(), external = svg.match(/<image[^>]*href="([^"]+)"/), made = entry;
         img.onload = () => {
           const c = document.createElement('canvas'); c.width = 96; c.height = 64; const g = c.getContext('2d');
-          g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, 96, 64); made.pic = c; for (const v of made.owners) v.invalidate(); made.owners.clear();
+          g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, 96, 64); made.pic = c; for (const v of made.owners) if(!v.dead)v.invalidate(); made.owners.clear();trimMapFlags();
         };
+        img.onerror=()=>{made.failed=true;for(const v of made.owners)if(!v.dead)v.invalidate();made.owners.clear();trimMapFlags();};
         img.src = external ? external[1] : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="64" '));
-      }
+      }else entry.failed=true;
+      trimMapFlags();
     }
-    if (entry && !entry.pic) entry.owners.add(this);
+    if (entry && !entry.pic && !entry.failed && !this.dead) entry.owners.add(this);
     if (entry) this.flagCache.set(civ.id, entry);
     return entry;
   }

@@ -48,7 +48,8 @@ test('every object sprite on the map is drawn through the semi-3D path', async (
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../../honor-of-empires/web/src/ui/map_view.js', import.meta.url), 'utf8');
   for (const call of ['resourceNodeSprite', 'improvementSprites', "sprite('vfx_landmarks'", 'battleSprite', 'aircraftSprite', 'bridgeSprite', 'fleetSprite', 'armySprite', 'citySprite', 'townArtImages']) assert.ok(src.includes(call), call);
-  assert.equal((src.match(/drawDepthSprite\(ctx/g) || []).length, 6, 'nodes, works, landmarks, battles, aircraft, towns');
+  assert.equal((src.match(/drawDepthSprite\(ctx/g) || []).length, 5, 'nodes, works, landmarks, aircraft, towns');
+  assert.ok(src.includes('completed result, never a new clash effect'), 'completed battles use the U10 result marker, not a live sprite');
   assert.ok(src.includes('drawImage(depthSprite(img)'), 'cities shaded');
   // nothing hangs in the air: every ground object gets a contact shadow measured from its own picture just before it is drawn
   for (const line of src.split('\n').filter(l => l.includes('drawDepthSprite(ctx') && !l.includes('sa > 0'))) assert.ok(line.includes('drawFooting(ctx'), line.trim().slice(0, 120));

@@ -160,15 +160,21 @@ function sheetImage(sheet) {
   return rec.ready ? rec.img : null;
 }
 const FILES = new Map();
+const FILE_COUNT_LIMIT=384,FILE_PIXEL_LIMIT=32*1024*1024;let filePixels=0;
+// Account decoded image dimensions (an RGBA estimate), not compressed WebP bytes.
+// Never discard a pending request; keep the just-decoded image for its next draw.
+function trimFiles(keep){for(const [key,rec] of FILES){if(FILES.size<=FILE_COUNT_LIMIT&&filePixels<=FILE_PIXEL_LIMIT)break;if(rec===keep||!(rec.ready||rec.failed))continue;filePixels-=rec.pixels||0;FILES.delete(key);}}
+export function mapSpriteCacheStats(){return {files:FILES.size,decodedPixels:filePixels,decodedBytesEstimate:filePixels*4,medals:MEDALS.size,medalPixels};}
 function fileSprite(path) {
   if(!path)return null;
   let rec = FILES.get(path);
+  if(rec){FILES.delete(path);FILES.set(path,rec);}
   if (!rec) {
     const img = new Image(); rec = { img, ready: false }; img.spriteKey = path;
-    img.onload = () => { rec.ready = true; notifySpriteLoad(); };
-    img.onerror = () => { rec.failed = true; console.warn('Map artwork failed to decode:',path); notifySpriteLoad(); };
+    img.onload = () => { if(!rec.ready){rec.ready=true;rec.pixels=(img.naturalWidth||img.width)*(img.naturalHeight||img.height);filePixels+=rec.pixels;}trimFiles(rec);notifySpriteLoad(); };
+    img.onerror = () => { rec.failed = true; trimFiles(rec);console.warn('Map artwork failed to decode:',path); notifySpriteLoad(); };
     FILES.set(path, rec);
-    if (isPhase8PackPath(path)) phase8SpriteURL(path).then(url=>{if(url)img.src=url;else{rec.failed=true;console.warn('Map artwork pack failed to load:',path);notifySpriteLoad();}});
+    if (isPhase8PackPath(path)) phase8SpriteURL(path).then(url=>{if(url)img.src=url;else{rec.failed=true;trimFiles(rec);console.warn('Map artwork pack failed to load:',path);notifySpriteLoad();}});
     else img.src = path;
   }
   return rec.ready ? rec.img : null;
@@ -447,12 +453,12 @@ export function emblemPalette(rel, civColorCss) {
 
 /* ---------- detailed icons ---------- */
 const MEDALS = new Map();
+let medalPixels=0;const MAX_MEDAL_PIXELS=4*1024*1024;
 /** A round, framed icon cut from the sprite art: what the thing looks like, readable from a distance. */
 export function medallion(img, r, ring = '#e6c26e', capital = false) {
   const R = Math.max(4, Math.round(r)), dpr = Math.min(2, globalThis.devicePixelRatio || 1);
   const key = `${img.spriteKey}|${ring}|${R}|${capital ? 1 : 0}|${dpr}`;
-  let c = MEDALS.get(key); if (c) return c;
-  if (MEDALS.size > 1500) MEDALS.clear();
+  let c = MEDALS.get(key); if (c){MEDALS.delete(key);MEDALS.set(key,c);return c;}
   const pad = capital ? 3 : 2, S = (R + pad) * 2;
   c = document.createElement('canvas'); c.width = Math.ceil(S * dpr); c.height = Math.ceil(S * dpr);
   const g = c.getContext('2d'); g.scale(dpr, dpr);
@@ -471,7 +477,8 @@ export function medallion(img, r, ring = '#e6c26e', capital = false) {
   g.lineWidth = 1.3; g.strokeStyle = ring; g.beginPath(); g.arc(cx, cy, R + 0.6, 0, 7); g.stroke();
   if (capital) { g.lineWidth = 1.2; g.strokeStyle = '#f7e3a1'; g.beginPath(); g.arc(cx, cy, R + 2.4, 0, 7); g.stroke(); }
   c.css = S;   // its size in CSS pixels (the bitmap is drawn at device resolution)
-  MEDALS.set(key, c);
+  MEDALS.set(key,c);medalPixels+=c.width*c.height;
+  while((medalPixels>MAX_MEDAL_PIXELS||MEDALS.size>1500)&&MEDALS.size>1){const oldest=MEDALS.keys().next().value,old=MEDALS.get(oldest);medalPixels-=old.width*old.height;MEDALS.delete(oldest);}
   return c;
 }
 /** Draw a medallion centred on (x, y) at its true size (0.35: high-density phones drew them twice as large). */

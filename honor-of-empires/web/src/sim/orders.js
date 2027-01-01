@@ -807,18 +807,28 @@ export function neighbors(state, civId, tid) {
  *  and passing through enemy land is allowed only when at war. Returns [from, ..., to] or null. */
 export function findPath(state, civId, from, to, stance = 'move') {
   if (from === to) return [from];
-  // Never choose a shorter sea crossing over a valid overland route.
-  // Naval lift is only needed if no accessible land path exists.
+  // Diplomacy and sailing permissions cannot change during this synchronous search.
+  // Cache by owner (not by province), preserving the exact BFS ordering.
+  const access=new Map(), attack=stance==='attack'||stance==='raid';
+  const entry=tid=>{
+    const owner=state.territories[tid]?.owner;
+    let e=access.get(owner);
+    if(!e){const allowed=canEnter(state,civId,tid);e={allowed,hostile:allowed&&atWar(state,civId,owner)};access.set(owner,e);}
+    return e;
+  };
+  const target=entry(to);
+  if(!target.allowed||target.hostile&&!attack)return null;
+  // Prefer a valid land route; derive maritime permissions only if it fails.
   const search=(allowSea)=>{
+    const sea=allowSea?{range:voyageRange(state,civId),deep:canSailDeep(state,civId),links:canalLinks(state,civId)}:null;
     const prev = new Map([[from, null]]), q = [from];
     for(let i=0;i<q.length;i++){
-      const x=q[i], adjacent=allowSea?neighbors(state,civId,x):(terr(x)?.adj||[]);
+      const x=q[i], land=terr(x)?.adj||[], adjacent=sea?[...land,...voyageTargets(x,sea.range,sea.deep,sea.links)]:land;
       for(const n of adjacent){
-        if(prev.has(n)||!canEnter(state,civId,n))continue;
-        const hostile=atWar(state,civId,state.territories[n]?.owner);
-        // Ordinary movement may flank through accessible land, not enemy-owned land.
-        if(hostile&&stance!=='attack'&&stance!=='raid')continue;
-        if(hostile&&stance==='raid'&&n!==to&&state.cities[n]&&!state.cities[n].ruins)continue;
+        if(prev.has(n))continue;
+        const e=entry(n);
+        if(!e.allowed||e.hostile&&!attack)continue;
+        if(e.hostile&&stance==='raid'&&n!==to&&state.cities[n]&&!state.cities[n].ruins)continue;
         prev.set(n,x);
         if(n===to){const path=[n];let c=x;while(c){path.unshift(c);c=prev.get(c);}return path;}
         q.push(n);

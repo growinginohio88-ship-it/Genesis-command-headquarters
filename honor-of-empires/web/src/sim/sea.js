@@ -117,9 +117,10 @@ const CANAL_POINT = Object.fromEntries(CANALS.map(c => { const [la, lo] = c.way[
 
 /** Coastal territories reachable from tid by a voyage of at most `range` zones (geography only, cached). */
 const voyageCache = new Map();
+const VOYAGE_CACHE_LIMIT=4096;
 export function voyageTargets(tid, range, deep, links = null) {
   const key = `${tid}|${range}|${deep ? 1 : 0}|${links?.key || ''}`;
-  if (voyageCache.has(key)) return voyageCache.get(key);
+  if (voyageCache.has(key)){const hit=voyageCache.get(key);voyageCache.delete(key);voyageCache.set(key,hit);return hit;}
   const out = new Set();
   const start = zonesOf(tid).filter(z => zoneOk(ZONES.get(z), deep));
   const dist = new Map(start.map(z => [z, 1])); const q = [...start];
@@ -131,6 +132,7 @@ export function voyageTargets(tid, range, deep, links = null) {
   }
   const list = [...out];
   voyageCache.set(key, list);
+  if(voyageCache.size>VOYAGE_CACHE_LIMIT)voyageCache.delete(voyageCache.keys().next().value);
   return list;
 }
 /** Zone path for a voyage from a to b avoiding blocked zones; null if none within range. */

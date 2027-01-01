@@ -26,14 +26,14 @@ function norm(v) { const l = Math.hypot(v.x, v.y, v.z) || 1; return { x: v.x / l
 function keyOf(v) { return `${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}`; }
 
 export function spriteDepthMode() { return mode; }
-export function setSpriteDepthMode(m) { if (!DEPTH_MODES.includes(m) || m === mode) return false; mode = m; version++; return true; }
+export function setSpriteDepthMode(m) { if (!DEPTH_MODES.includes(m) || m === mode) return false; mode = m; version++; resetLightingCache(); return true; }
 export function spriteSun() { return sun; }
 /** Move the sun: azimuth in degrees (0 = from screen-right, 90 = from screen-bottom, 225 = from the north-west) and elevation in degrees. */
 export function setSpriteSun(azimuthDeg = 225, elevationDeg = 28.7) {
   const a = azimuthDeg * Math.PI / 180, e = elevationDeg * Math.PI / 180;
-  sun = norm({ x: Math.cos(a) * Math.cos(e), y: Math.sin(a) * Math.cos(e), z: Math.sin(e) }); sunKey = keyOf(sun); version++;
+  sun = norm({ x: Math.cos(a) * Math.cos(e), y: Math.sin(a) * Math.cos(e), z: Math.sin(e) }); sunKey = keyOf(sun); version++; resetLightingCache();
 }
-export function resetSpriteSun() { sun = norm(DEFAULT_SUN); sunKey = keyOf(sun); version++; }
+export function resetSpriteSun() { sun = norm(DEFAULT_SUN); sunKey = keyOf(sun); version++; resetLightingCache(); }
 /** Changes whenever the mode or sun changes, so callers can key their own caches on it. */
 export function spriteDepthKey() { return `${mode}|${sunKey}`; }
 export function spriteDepthVersion() { return version; }
@@ -171,6 +171,8 @@ export function castShadow(img, groundY, opts = {}) {
 // sprites can never share an entry, and nothing is kept alive once a source sprite is dropped.
 let SHADED = new WeakMap(), SHADOWS = new WeakMap(), CROPS = new WeakMap();
 function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+// Lighting changes invalidate obsolete derived canvases; crop cache remains valid.
+function resetLightingCache(){SHADED=new WeakMap();SHADOWS=new WeakMap();}
 function slot(map, src) { let m = map.get(src); if (!m) { m = new Map(); map.set(src, m); } return m; }
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -247,6 +249,7 @@ let SILHOUETTES = new WeakMap();
 export function silhouetteSprite(src) {
   if (!usable(src)) return null;
   let c = SILHOUETTES.get(src); if (c) return c;
+  if(overBudget())return null;
   c = canvasOf(src.width, src.height); const ctx = c.getContext('2d'); if (!ctx) return null;
   ctx.drawImage(src, 0, 0); ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = 'rgb(14,11,18)'; ctx.fillRect(0, 0, c.width, c.height);
   SILHOUETTES.set(src, c); return c;
