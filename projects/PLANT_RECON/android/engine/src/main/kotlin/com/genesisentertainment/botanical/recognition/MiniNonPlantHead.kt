@@ -40,19 +40,20 @@ class MiniNonPlantHead private constructor(
 
     companion object {
         const val DIM = 768
+        const val MAX_HIDDEN = 256
         const val FILE_BYTES = 20 + DIM * 12
         private val MAGIC = "PRNP0001".toByteArray(Charsets.US_ASCII)
         private val COMPACT_MAGIC = "PRNP0002".toByteArray(Charsets.US_ASCII)
 
         fun parse(bytes: ByteArray): MiniNonPlantHead {
-            require(bytes.size >= 20) { "mini gate file length" }
+            require(bytes.size in 20..(24 + 4 * (2 * DIM + DIM * MAX_HIDDEN + 2 * MAX_HIDDEN))) { "mini gate file length" }
             val f = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
             val magic = ByteArray(8).also { f.get(it) }
             val compact = magic.contentEquals(COMPACT_MAGIC)
             require(compact || magic.contentEquals(MAGIC)) { "mini gate header" }
             require(f.int == DIM) { "mini gate dimension" }
             val hidden = if (compact) f.int else 0
-            if (compact) require(hidden in 1..32) { "mini gate hidden dimension" }
+            if (compact) require(hidden in 1..MAX_HIDDEN) { "mini gate hidden dimension" }
             val expected = if (compact) 24 + 4 * (2 * DIM + DIM * hidden + 2 * hidden) else FILE_BYTES
             require(bytes.size == expected) { "mini gate file length" }
             val threshold = f.float.toDouble()
