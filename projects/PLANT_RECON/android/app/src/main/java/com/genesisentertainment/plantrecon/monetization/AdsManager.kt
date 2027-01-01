@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import com.genesisentertainment.plantrecon.BuildConfig
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
@@ -135,15 +136,22 @@ class AdsManager(
             parameters,
             {
                 consentRequestAttempted = true
-                UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
+                UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { formError ->
                     consentRequestInFlight = false
                     updatePrivacyOptionsRequirement()
                     consentReady = consentInformation.canRequestAds()
-                    _consentRefused.value = !consentReady
+                    // A failed form is not a refusal. Let the next foreground
+                    // resume retry instead of disabling ads for this entire launch.
+                    _consentRefused.value = formError == null && !consentReady
+                    if (formError != null) {
+                        Log.w(TAG, "Consent form failed: $formError")
+                        if (!consentReady) consentRequestAttempted = false
+                    }
                     if (consentReady) initializeAds() else _adsReady.value = false
                 }
             },
-            {
+            { error ->
+                Log.w(TAG, "Consent update failed: $error")
                 consentRequestInFlight = false
                 updatePrivacyOptionsRequirement()
                 consentReady = consentInformation.canRequestAds()
@@ -273,7 +281,8 @@ class AdsManager(
                         if (_adsReady.value) loadInterstitial()
                     }
                 }
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                Log.w(TAG, "Ad SDK initialization failed", error)
                 mainHandler.post {
                     sdkInitializing = false
                     _adsReady.value = false
@@ -312,6 +321,7 @@ class AdsManager(
                 }
 
                 override fun onAdFailedToLoad(adError: LoadAdError) {
+                    Log.w(TAG, "Interstitial load failed: $adError")
                     mainHandler.post {
                         if (generation == loadGeneration) {
                             interstitialAd = null
@@ -358,6 +368,7 @@ class AdsManager(
     }
 
     companion object {
+        private const val TAG = "PlantReconAds"
         private const val KEY_ONLINE_COUNT = "online_identifications_since_ad"
         private const val INTERSTITIAL_LIFETIME_MS = 55 * 60 * 1000L
     }
