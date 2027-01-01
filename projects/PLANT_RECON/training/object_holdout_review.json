@@ -1,0 +1,22 @@
+{
+  "intake_run_id": 53091014811,
+  "reviewer": "ChatGPT visual review",
+  "candidates_sha256": "8f9ec3aab93392d5de9a05ef916cddf3193671139b2f117f638d0e60529b0fbd",
+  "approved_indices": [
+    0,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "rejected_indices": [
+    1,
+    2
+  ],
+  "notes": "Reject outdoor fashion photos containing prominent foliage. Approve ten nonplant images including four different views of one concrete interior; do not claim all ten are independent scenes. Source category labels are weak: final image shows a handwritten book/page, not a standalone book."
+}

@@ -27,6 +27,17 @@ dump() {
 # A dead emulator is not an app failure, and every later adb call would hang until the job times out.
 device() { [ "$(timeout 20 adb get-state 2>/dev/null | tr -d '\r')" = device ] || { say "RESULT: EMULATOR LOST"; exit 1; }; }
 has() { device; dump && python3 -I "$HERE/ui.py" has "$OUT/ui.xml" "$1"; }
+has_hazard() { has "Possible hazard" || has "Dangerous plant" || has "Serious hazard information" || has "Danger:"; }
+expect_not_assessed() {
+  local i
+  for i in $(seq 12); do
+    if has "Safety not assessed" || has "does not mean it is safe"; then
+      pass "missing safety data is not presented as safe"; return
+    fi
+    adb shell input swipe 540 1600 540 900 300; sleep 1
+  done
+  fail "missing safety data has no explicit not-assessed notice"
+}
 tap() { device; dump || { fail "UI dump failed"; return 1; }; local xy; xy=$(python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "$1") || { fail "tap: '$1' not found"; return 1; }; adb shell input tap $xy; sleep 2; }
 alive() { adb shell pidof "$PKG" >/dev/null; }
 expect() { if has "$1"; then pass "$2"; else fail "$2 (missing '$1')"; python3 -I "$HERE/ui.py" list "$OUT/ui.xml" | cut -c1-400; fi; }
@@ -108,7 +119,10 @@ shot 06b_state_query
 say "== T05 missing safety data"
 search "sugar%smaple"
 expect "Exact name: sugar maple" "new query replaces previous query"
-tap "Open profile: Sugar maple" && { expect_below "does not mean it is safe" "missing safety data is not presented as safe"; shot 07_profile_not_assessed; }
+tap "Open profile: Sugar maple" && {
+  expect_not_assessed
+  shot 07_profile_not_assessed;
+}
 adb shell input keyevent KEYCODE_BACK; sleep 2
 
 say "== Rotation"
@@ -143,8 +157,8 @@ if [ -n "$PHOTOS" ]; then
     for _ in $(seq 20); do sleep 2; if has "Unlock Journal" || has "Closest match" || has "Possible hazard" || has "Result"; then break; fi; done
     shot "photo_${file%.*}"
     if [ "$danger" = 1 ]; then
-      if has "Possible hazard" || has "Dangerous plant"; then pass "warns about $name"; else fail "no warning for $name"; fi
-    elif has "Possible hazard" || has "Dangerous plant"; then fail "false alarm for $name"; else pass "no false alarm for $name"; fi
+      if has_hazard; then pass "warns about $name"; else fail "no warning for $name"; fi
+    elif has_hazard; then fail "false alarm for $name"; else pass "no false alarm for $name"; fi
     expect_below "$name" "names $name"
     python3 -I "$HERE/ui.py" list "$OUT/ui.xml" | tee -a "$LOG"
     adb shell input keyevent KEYCODE_BACK; sleep 2

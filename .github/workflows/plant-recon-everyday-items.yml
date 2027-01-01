@@ -1,0 +1,35 @@
+name: Plant Recon everyday item photo intake
+on:
+  push:
+    branches: [plant-recon/training-2026-12-31]
+    paths:
+      - ".github/workflows/plant-recon-everyday-items.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: plant-recon-everyday-items
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON/training
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet Pillow==11.3.0
+      - name: Gather licensed real everyday items for visual review
+        run: python -u projects/PLANT_RECON/training/collect_everyday_items.py --out everyday-items
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-everyday-item-candidates
+          path: everyday-items/
+          retention-days: 90
+          compression-level: 6
+          include-hidden-files: false
+          if-no-files-found: error

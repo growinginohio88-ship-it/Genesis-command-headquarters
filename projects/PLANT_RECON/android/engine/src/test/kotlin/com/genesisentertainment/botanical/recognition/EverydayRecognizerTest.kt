@@ -70,10 +70,10 @@ class EverydayRecognizerTest {
     private val info = ModelInfo("t", "1", "t", "test", false, locationPrior = true)
 
     /** Photos carry their description in the first pixel, so each test picks what the network "sees". */
-    private fun recognizer(seen: List<FloatArray>) = EverydayRecognizer(object : PhotoEmbedder {
+    private fun recognizer(seen: List<FloatArray>, auxiliary: MiniNonPlantHead? = null, onEmbed: () -> Unit = {}) = EverydayRecognizer(object : PhotoEmbedder {
         override val runtimeName = "test"
-        override fun embed(image: RgbImage) = seen[image.argb[0] and 0xFF]
-    }, head, labels, info, month = { 6 })
+        override fun embed(image: RgbImage): FloatArray { onEmbed(); return seen[image.argb[0] and 0xFF] }
+    }, head, labels, info, month = { 6 }, nonPlantHead = auxiliary)
 
     private fun photo(k: Int): EvidenceImage {
         val random = java.util.Random(k.toLong())
@@ -199,6 +199,61 @@ class EverydayRecognizerTest {
         val both = recognizer(listOf(danger, calm)).deepScan(EvidenceBundle(listOf(photo(0), photo(1))))
         assertTrue(both.guardEvidence!!.sharedHazard!!.aggregateHazardAlert)
         assertTrue(both.guardEvidence!!.sharedHazard!!.candidates.isNotEmpty())
+    }
+
+    private fun rejectingAuxiliary(): MiniNonPlantHead {
+        val f = java.nio.ByteBuffer.allocate(MiniNonPlantHead.FILE_BYTES).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        f.put("PRNP0001".toByteArray(Charsets.US_ASCII))
+        f.putInt(768).putFloat(.7f).putFloat(10f)
+        repeat(768) { f.putFloat(0f) }
+        repeat(768) { f.putFloat(1f) }
+        repeat(768) { f.putFloat(0f) }
+        return MiniNonPlantHead.parse(f.array())
+    }
+
+    @Test fun auxiliaryCannotEraseBotanicalEvidenceOrPromoteConfidence() {
+        val good = find { r, t -> sure(r, t) && !head.warns(r) }
+        var calls = 0
+        val report = recognizer(listOf(good), rejectingAuxiliary()) { calls++ }.quickScan(photo(0))
+        val named = report.outcome as RecognitionOutcome.Identified
+        assertEquals(answer(good).primary, named.primary)
+        assertEquals(MatchStrength.POSSIBLE_MATCH, named.strength)
+        assertEquals(1, calls)
+    }
+
+    @Test fun auxiliaryRejectsUnknownWithoutHazard() {
+        val x = find { r, _ -> r.kind == OrganismKind.UNKNOWN && r.located[25] < .5f && !head.warns(r) }
+        assertTrue(recognizer(listOf(x)).quickScan(photo(0)).outcome is RecognitionOutcome.Identified)
+        assertEquals(RecognitionOutcome.NotAPlant, recognizer(listOf(x), rejectingAuxiliary()).quickScan(photo(0)).outcome)
+    }
+
+    @Test fun positiveHazardSurvivesAuxiliaryAndMixedViews() {
+        val danger = find { r, _ -> r.kind == OrganismKind.PLANT && head.warns(r) }
+        val other = find { r, _ -> r.kind == OrganismKind.NON_TARGET && !head.warns(r) }
+        val report = recognizer(listOf(danger, other), rejectingAuxiliary()).deepScan(EvidenceBundle(listOf(photo(0), photo(1))))
+        assertTrue(report.guardEvidence!!.sharedHazard!!.aggregateHazardAlert)
+        assertTrue(report.outcome is RecognitionOutcome.Identified)
+    }
+
+    @Test fun sharpViewDoesNotEraseBlurryHazardEvidence() {
+        val calm = find { r, t -> sure(r, t) && !head.warns(r) }
+        val danger = find { r, _ -> r.kind == OrganismKind.PLANT && head.warns(r) }
+        val blurry = EvidenceImage(RgbImage(320, 320, IntArray(320 * 320) { val v = 60 + (it % 320) / 3; (0xFF shl 24) or (v shl 16) or (v shl 8) or v }.also { it[0] = (it[0] and 0xFF.inv()) or 1 }))
+        var calls = 0
+        val report = recognizer(listOf(calm, danger), null) { calls++ }.deepScan(EvidenceBundle(listOf(photo(0), blurry)))
+        assertFalse(report.quality[1].usable)
+        assertEquals(2, calls)
+        assertTrue(report.guardEvidence!!.sharedHazard!!.aggregateHazardAlert)
+    }
+
+    @Test fun objectMajorityDoesNotDiluteAnotherBotanicalView() {
+        val plant = reading(OrganismKind.PLANT, .85f, .05f)
+        val objectView = reading(OrganismKind.UNKNOWN, .05f, .90f)
+        val r = recognizer(emptyList())
+        val single = r.decide(listOf(plant), true) as RecognitionOutcome.Identified
+        val mixed = r.decide(listOf(plant, objectView), true) as RecognitionOutcome.Identified
+        assertEquals(single.primary, mixed.primary)
+        assertEquals(MatchStrength.POSSIBLE_MATCH, mixed.strength)
     }
 
     @Test fun repeatedPhotosAreNotASecondView() {

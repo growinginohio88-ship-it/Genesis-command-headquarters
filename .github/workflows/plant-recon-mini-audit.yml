@@ -1,0 +1,162 @@
+name: Plant Recon mini filter safety and phone audit
+on:
+  push:
+    branches: [plant-recon/training-2026-12-31]
+    paths:
+      - ".github/workflows/plant-recon-mini-audit.yml"
+      - "projects/PLANT_RECON/training/runs/mini-audit.txt"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-mini-safety-audit
+  cancel-in-progress: false
+env:
+  T: projects/PLANT_RECON/training
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install --quiet numpy pillow "ai-edge-litert==2.1.6"
+          pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - name: Portable model format regressions
+        run: |
+          python -m py_compile $T/mini_gate_format.py $T/audit_mini_gate.py
+          python $T/test_mini_gate_format.py
+          python $T/audit_mini_gate.py --help
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-mini-everyday-nonplant-candidate
+          path: mini-source
+          run-id: 53078122114
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-reviewed-everyday-object-features
+          path: objects
+          run-id: 53078122114
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-everyday-item-candidates
+          path: intake
+          run-id: 53076928022
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-expanded-training-additions
+          path: additions
+          run-id: 53075244045
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-pr027-focus-manifest
+          path: focus
+          run-id: 51734059036
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 'plant-recon-pr027-e336-*'
+          path: emb1
+          run-id: 51734059036
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-roster2
+          path: roster2
+          run-id: 52054102762
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 'plant-recon-roster2-e336-*'
+          path: emb2
+          run-id: 52054102762
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-roster3
+          path: roster3
+          run-id: 52056358868
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 'plant-recon-roster3-e336-*'
+          path: emb3
+          run-id: 52056358868
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 'plant-recon-pr027-phone-val-*'
+          path: phone
+          run-id: 51754341409
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-pr027-embedder
+          path: phone-model
+          run-id: 51754341409
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-app-assets
+          path: shipping-assets
+          run-id: 52127362684
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Frozen-weight botanical protection and exact phone-graph evaluation
+        run: |
+          M="$(dirname "$(find manifest -name images.csv | head -1)")"
+          python -u $T/audit_mini_gate.py --roster roster3 --more roster2 additions objects \
+            --registry projects/PLANT_RECON/data/safety/na_hazards.json --manifest "$M" --focus focus \
+            --embeddings emb1 emb2 emb3 additions objects --candidate mini-source --phone phone \
+            --phone-model phone-model --shipping shipping-assets --objects objects --intake intake --out mini-audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-mini-phone-audit
+          path: mini-audit
+          retention-days: 90
+          if-no-files-found: warn
+  native-parity:
+    needs: audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      MINI_GATE_PARITY_DIR: ${{ github.workspace }}/mini-parity
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON/android
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-mini-phone-audit
+          path: mini-parity
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Engine regressions and actual trained-head Python/Kotlin parity
+        working-directory: projects/PLANT_RECON/android
+        run: bash gradlew --no-daemon :engine:test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-mini-native-parity
+          path: projects/PLANT_RECON/android/engine/build/reports/tests
+          retention-days: 90
+          if-no-files-found: warn

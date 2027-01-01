@@ -1,0 +1,208 @@
+name: Plant Recon expanded training and mini nonplant gate
+on:
+  push:
+    branches: [plant-recon/training-2026-12-31]
+    paths:
+      - ".github/workflows/plant-recon-training-round.yml"
+      - "projects/PLANT_RECON/training/runs/expanded-20261231.txt"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-expanded-20261231
+  cancel-in-progress: false
+env:
+  T: projects/PLANT_RECON/training
+  R: projects/PLANT_RECON/data/safety/na_hazards.json
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install --quiet numpy pillow
+          pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - name: Validate training changes and split isolation
+        run: |
+          python -m py_compile $T/prepare_training_round.py $T/mini_nonplant_gate.py $T/train_roster2.py $T/compare_training_round.py
+          python $T/test_training_round.py
+          python $T/test_photo_rights.py
+          python $T/test_train_roster2.py > regression.log 2>&1 || { tail -c 8000 regression.log; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-training-round-regressions
+          path: regression.log
+          retention-days: 30
+  prepare:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON/training
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install --quiet numpy pillow
+          pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-pr027-focus-manifest
+          path: focus
+          run-id: 51734059036
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Embed original screen layouts and licensed train-only plant variations
+        run: |
+          M="$(dirname "$(find manifest -name images.csv | head -1)")"
+          python -u $T/prepare_training_round.py --manifest "$M" --focus focus --out additions
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-expanded-training-additions
+          path: additions
+          retention-days: 90
+          if-no-files-found: error
+  learn:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install --quiet numpy pillow
+          pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-expanded-training-additions
+          path: additions
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-pr027-focus-manifest
+          path: focus
+          run-id: 51734059036
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-pr027-e336-*
+          path: emb1
+          run-id: 51734059036
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-roster2
+          path: roster2
+          run-id: 52054102762
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-roster2-e336-*
+          path: emb2
+          run-id: 52054102762
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-roster3
+          path: roster3
+          run-id: 52056358868
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-roster3-e336-*
+          path: emb3
+          run-id: 52056358868
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-photo-id
+          path: baseline
+          run-id: 52127362684
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Record exact inputs, verify paired class roster and original training rights
+        run: |
+          M="$(dirname "$(find manifest -name images.csv | head -1)")"
+          python $T/photo_rights.py --manifest "$M" --focus focus --roster2 roster2 --roster3 roster3 --credits training-credits.txt --write > training-rights.json
+          python - <<'PY'
+          import csv, glob, hashlib, json, pathlib
+          c=json.load(open("baseline/config.json"))
+          rows=list(csv.DictReader(open("roster3/classes.csv")))
+          assert len(rows)==c["species"]==12816
+          assert hashlib.sha256(pathlib.Path("baseline/head.pt").read_bytes()).hexdigest()==c["head_sha256"]
+          report={}
+          for root in ("manifest","focus","roster2","roster3","baseline","additions","emb1","emb2","emb3"):
+              for name in sorted(glob.glob(root+"/**/*",recursive=True)):
+                  p=pathlib.Path(name)
+                  if p.is_file() and p.suffix in (".csv",".json",".npz",".pt"):
+                      h=hashlib.sha256()
+                      with p.open("rb") as f:
+                          for b in iter(lambda:f.read(1048576),b""):h.update(b)
+                      report[name]=dict(bytes=p.stat().st_size,sha256=h.hexdigest())
+          pathlib.Path("input-manifest.json").write_text(json.dumps(report,indent=2))
+          PY
+      - name: Train tiny nonplant classifier using the shared image features
+        run: |
+          M="$(dirname "$(find manifest -name images.csv | head -1)")"
+          python -u $T/mini_nonplant_gate.py --roster roster3 --more roster2 additions --registry "$R" --manifest "$M" --focus focus --embeddings emb1 emb2 emb3 additions --out mini
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-mini-nonplant-candidate
+          path: mini
+          retention-days: 90
+          if-no-files-found: error
+      - name: Continue species training and retrain the organism gate
+        run: |
+          M="$(dirname "$(find manifest -name images.csv | head -1)")"
+          python -u $T/train_roster2.py train --roster roster3 --more roster2 additions --registry "$R" --genera baseline/genera.csv --manifest "$M" --focus focus --embeddings emb1 emb2 emb3 additions --resume baseline --epochs 24 --minutes 180 --hidden 3072 --rank 512 --power .5 --out candidate
+          cp baseline/genera.csv candidate/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-expanded-head-candidate
+          path: |
+            candidate/
+            input-manifest.json
+            training-rights.json
+            training-credits.txt
+          retention-days: 90
+          if-no-files-found: warn
+      - name: Evaluate the frozen baseline and candidate on the same validation B
+        run: |
+          M="$(dirname "$(find manifest -name images.csv | head -1)")"
+          python -u $T/train_roster2.py evaluate --roster roster3 --more roster2 additions --registry "$R" --genera baseline/genera.csv --manifest "$M" --focus focus --embeddings emb1 emb2 emb3 additions --candidate baseline --out baseline-eval
+          python -u $T/train_roster2.py evaluate --roster roster3 --more roster2 additions --registry "$R" --genera baseline/genera.csv --manifest "$M" --focus focus --embeddings emb1 emb2 emb3 additions --candidate candidate --out candidate-eval
+          python $T/compare_training_round.py --baseline baseline-eval/evaluate.json --candidate candidate-eval/evaluate.json --out comparison.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-expanded-training-comparison
+          path: |
+            baseline-eval/
+            candidate-eval/
+            comparison.json
+          retention-days: 90
+          if-no-files-found: warn

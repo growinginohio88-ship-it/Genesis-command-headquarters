@@ -97,6 +97,28 @@ class PackageAudit(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("Actual unsigned package audit", self.report.read_text())
 
+    def test_complete_device_download_ceiling(self):
+        self.csv.write_text("synthetic,194000000,195000000\n")
+        r = self.run_report()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.csv.write_text("synthetic,194000000,195000001\n")
+        r = self.run_report()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("FAIL over 195 MB ceiling", self.report.read_text())
+
+    def test_complete_distribution_files_over_ceiling_rejected(self):
+        for path in (self.apk, self.aab):
+            with self.subTest(path=path):
+                original = path.read_bytes()
+                try:
+                    with path.open("r+b") as stream:
+                        stream.truncate(195000001)
+                    r = self.run_report()
+                    self.assertNotEqual(r.returncode, 0)
+                    self.assertIn("exceeds 195 MB complete app ceiling", r.stderr)
+                finally:
+                    path.write_bytes(original)
+
     def test_wrong_catalog_bytes_rejected(self):
         self.archive(self.aab, "base/assets/", db=b"wrong")
         r = self.run_report()

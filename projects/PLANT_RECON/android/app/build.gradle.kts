@@ -42,6 +42,8 @@ val localGuardBenchmark = providers.gradleProperty("plantReconTestBuild").orNull
 if (localGuardBenchmark) {
     require(!useProductionAds && photoIdAssets != null) { "Guard benchmark requires photoIdAssets and sample ads" }
 }
+val unifiedResearch = providers.gradleProperty("plantReconUnifiedResearch").orNull == "true"
+require(!unifiedResearch || localGuardBenchmark) { "Unified research requires the local-only benchmark build" }
 val playLicenseKey = providers.gradleProperty("plantReconPlayLicenseKey").orElse("").get()
 
 // GMA Next-Gen replaces the legacy Ads SDK; exclude legacy artifacts if a transitive dependency adds them.
@@ -66,6 +68,7 @@ android {
         buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$testInterstitialAdUnitId\"")
         buildConfigField("String", "PLAY_LICENSE_KEY", "\"$playLicenseKey\"")
         buildConfigField("boolean", "PHOTO_ID", "false")
+        buildConfigField("boolean", "UNIFIED_RESEARCH", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // LiteRT ships native code; limit to ABIs we test. Play splits per ABI from the AAB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
@@ -89,6 +92,7 @@ android {
             if (localGuardBenchmark) signingConfig = signingConfigs.getByName("debug")
             // Unsigned in CI; signing is configured outside Git (see docs/BUILD_AND_TEST.md).
             if (photoIdAssets != null) buildConfigField("boolean", "PHOTO_ID", "true")
+            if (unifiedResearch) buildConfigField("boolean", "UNIFIED_RESEARCH", "true")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -153,6 +157,9 @@ abstract class PrepareReleaseCatalogAssets : DefaultTask() {
     @get:Input
     abstract val withPhotoId: Property<Boolean>
 
+    @get:Input
+    abstract val withUnifiedResearch: Property<Boolean>
+
     @TaskAction
     fun prepare() {
         val input = catalogDirectory.get().asFile
@@ -174,6 +181,9 @@ abstract class PrepareReleaseCatalogAssets : DefaultTask() {
             for (name in listOf("plants.pack", "plants.tsv")) {
                 check(photos.resolve(name).isFile) { "photos/$name missing" }
             }
+            val auxiliary = everyday.resolve("mini_nonplant_gate.bin")
+            val auxiliaryMeta = everyday.resolve("mini_gate_metadata.json")
+            check(if (withUnifiedResearch.get()) auxiliary.isFile && auxiliaryMeta.isFile else !auxiliary.exists() && !auxiliaryMeta.exists()) { "Auxiliary research assets require the explicit local-only benchmark flag" }
             check(everyday.copyRecursively(out.resolve("everyday")))
             check(photos.copyRecursively(out.resolve("photos")))
         }
@@ -188,6 +198,7 @@ val prepareReleaseCatalogAssets by tasks.registering(PrepareReleaseCatalogAssets
         photosDirectory.set(folder.resolve("photos"))
     }
     withPhotoId.set(folder != null)
+    withUnifiedResearch.set(unifiedResearch)
     outputDirectory.set(layout.buildDirectory.dir("generated/release-assets"))
 }
 androidComponents {

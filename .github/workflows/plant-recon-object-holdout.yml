@@ -1,0 +1,42 @@
+name: Plant Recon independent object check
+on:
+  push:
+    branches: [plant-recon/training-2026-12-31]
+    paths: [".github/workflows/plant-recon-object-holdout.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON/training
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet Pillow==11.3.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-everyday-item-candidates
+          path: prior
+          run-id: 53076928022
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-object-extension-review
+          path: extension
+          run-id: 53090113640
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Collect unseen validation photos excluding all prior authors and near duplicates
+        run: python -u projects/PLANT_RECON/training/collect_object_holdout.py --prior prior extension --out holdout
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-independent-object-review
+          path: holdout/
+          retention-days: 90
+          if-no-files-found: error

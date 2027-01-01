@@ -7,6 +7,8 @@ import com.genesisentertainment.botanical.recognition.CentreSquare
 import com.genesisentertainment.botanical.recognition.EverydayHead
 import com.genesisentertainment.botanical.recognition.EverydayRecognizer
 import com.genesisentertainment.botanical.recognition.GuardedRecognizer
+import com.genesisentertainment.botanical.recognition.MiniNonPlantHead
+import com.genesisentertainment.plantrecon.BuildConfig
 import com.genesisentertainment.botanical.recognition.ModelInfo
 import com.genesisentertainment.botanical.recognition.ModelLoader
 import com.genesisentertainment.botanical.recognition.PhotoEmbedder
@@ -49,14 +51,26 @@ object EverydayModel {
         val labels = LabelMap.parse(file("labels").toString(Charsets.UTF_8))
         require(labels.entries.all { val t = it.target; t !is LabelTarget.TaxonLabel || data.taxon(t.taxonId) != null }) { "unknown taxon" }
         val head = EverydayHead.parse(file("head"))
-        val embedder = LiteRtEmbedder(file("embedder"), spec.getInt("input"))
+        val imageGraph = file("embedder")
+        val auxiliary = if (BuildConfig.UNIFIED_RESEARCH) {
+            require(spec.getBoolean("research_only") && !spec.getBoolean("shipping_allowed")) { "unified research manifest" }
+            val meta = JSONObject(requireNotNull(source.read("mini_gate_metadata.json")).toString(Charsets.UTF_8))
+            require(meta.getBoolean("research_only") && !meta.getBoolean("shipping_allowed")) { "auxiliary research manifest" }
+            require(meta.getInt("feature_dimension") == EverydayHead.DIM && meta.getString("file") == "mini_nonplant_gate.bin") { "auxiliary feature contract" }
+            require(meta.getString("phone_embedder_sha256") == ModelLoader.sha256Hex(imageGraph)) { "auxiliary embedder mismatch" }
+            require(meta.getString("species_head_sha256") == spec.getJSONObject("files").getJSONObject("head").getString("sha256")) { "auxiliary species head mismatch" }
+            val bytes = requireNotNull(source.read("mini_nonplant_gate.bin"))
+            require(ModelLoader.sha256Hex(bytes) == meta.getString("sha256")) { "auxiliary checksum" }
+            MiniNonPlantHead.parse(bytes)
+        } else null
+        val embedder = LiteRtEmbedder(imageGraph, spec.getInt("input"))
         return try {
             val info = ModelInfo(
                 modelId = "genesis-everyday", modelVersion = spec.getString("version"), labelMapVersion = labels.version,
                 runtime = embedder.runtimeName, synthetic = false, researchOnly = spec.getBoolean("research_only"), locationPrior = true,
             )
             GuardedRecognizer(
-                EverydayRecognizer(embedder, head, labels, info, month = { Calendar.getInstance().get(Calendar.MONTH) + 1 }),
+                EverydayRecognizer(embedder, head, labels, info, month = { Calendar.getInstance().get(Calendar.MONTH) + 1 }, nonPlantHead = auxiliary),
                 ReconGuard(data, data),
             )
         } catch (e: Exception) {

@@ -69,6 +69,7 @@ class Photos:
         n = roster.n; self.role = np.array([k for _, k in rows]); rows = [r for r, _ in rows]
         # 0..n-1 a species, n something else, n+1 not a plant, n+2+g known only to genus g
         self.y = np.array([n + 1 if k == "nonplant" else n + 2 + roster.genus_index[r["taxon_id"]] if k == "garden_genus" and r["taxon_id"] in roster.genus_index else roster.index.get(r["taxon_id"], n) for r, k in zip(rows, self.role)], np.int64)
+        self.stratum = np.array([r.get("stratum", "existing") for r in rows])
         self.photo = [r["photo_id"] for r in rows]; self.species = np.array([r["taxon_id"] for r in rows]); self.split = np.array([r["split"] for r in rows])
         self.observer = np.array([r["observer_id"] for r in rows]); self.half = np.array([ea.half_of(o) for o in self.observer])
         self.cells = np.array([ea.cell_of(r) for r in rows]); self.months = np.array([ea.month_of(r) for r in rows])
@@ -120,7 +121,7 @@ class Prior:
         return b
 
 
-def fit(p, rows, watch, roster, epochs, hidden, rank, power, minutes, batch=2048, lr=2e-3):
+def fit(p, rows, watch, roster, epochs, hidden, rank, power, minutes, batch=2048, lr=2e-3, resume=""):
     """Residual head. Extra photos of a species add variety, not weight: weight ~ count ** -power beyond 120."""
     n = roster.n; genus = torch.from_numpy(roster.genus); torch.manual_seed(7); x, y, rows = torch.from_numpy(p.x), torch.from_numpy(p.y), torch.from_numpy(rows)
     probe = x[rows[torch.randperm(len(rows))[:200000]]].float(); mean, std = probe.mean(0), probe.std(0) + 1e-4
@@ -131,7 +132,14 @@ def fit(p, rows, watch, roster, epochs, hidden, rank, power, minutes, batch=2048
         if only.any():
             hit = hit.clone(); hit[only] = lp[only][:, :n].masked_fill(genus[None] != (t[only] - n - 2)[:, None], -1e9).logsumexp(1)
         return -(w[t] * hit).sum() / w[t].sum()
-    net = ea.Residual(768, n + 2, hidden, rank); steps = math.ceil(len(rows) / batch); t0 = time.time()
+    net = ea.Residual(768, n + 2, hidden, rank)
+    if resume:
+        saved = torch.load(os.path.join(resume, "head.pt"), map_location="cpu", weights_only=True)
+        if saved["hidden"] != hidden or saved["rank"] != rank:
+            raise ValueError("resume architecture does not match")
+        net.load_state_dict(saved["state"])
+        mean, std = saved["mean"], saved["std"]
+    steps = math.ceil(len(rows) / batch); t0 = time.time()
     for b in range(20):                                       # time the real step, so the schedule ends inside the job's limit
         j = rows[b * batch:(b + 1) * batch]; loss_of(net((x[j].float() - mean) / std), y[j]).backward(); t0 = time.time() if b == 4 else t0
     pace = (time.time() - t0) / 15 * steps / 60 * 1.15; epochs = max(1, min(epochs, int(minutes / pace))); print(f"  about {pace:.0f} minutes an epoch, {epochs} epochs", flush=True)
@@ -163,9 +171,9 @@ def answer(p, rows, roster, model, prior, w, T, located=True, chunk=4096):
         # What the answer itself already says: a dangerous plant in the list of possibilities, or as "could also be" beside a name.
         severe = high[i]; listed = (severe & (v >= POSSIBILITY)).any(1); beside = (severe & (v >= ALTERNATIVE))[:, 1:4].any(1)
         out.append(dict(listed=listed.numpy(), beside=beside.numpy(), top=i[:, 0].numpy(), p1=v[:, 0].numpy(), in3=(i[:, :3] == y[:, None]).any(1).numpy(), in5=(i == y[:, None]).any(1).numpy(), genus=gi.numpy(), gp=g.numpy(),
-                        unk=base[:, n].numpy(), nonp=base[:, n + 1].numpy(), other_mass=mass[1], everyday_mass=mass[2], passes=kind == roster.kingdom[i[:, 0].numpy()], rejected=kind == 2))
+                        unk=base[:, n].numpy(), nonp=base[:, n + 1].numpy(), other_mass=mass[1], everyday_mass=mass[2], passes=kind == roster.kingdom[i[:, 0].numpy()], rejected=(kind == 2) | (base[:, n + 1].numpy() >= .5)))
     d = {k: np.concatenate([o[k] for o in out]) for k in out[0]}; y = p.y[rows]; yc = np.clip(y, 0, n - 1)
-    d.update(y=y, role=p.role[rows], observer=p.observer[rows], plant=y != n + 1, loose=p.role[rows] == "garden_genus", tgt=y < n, ok=d["top"] == y, gok=(y < n) & (d["genus"] == roster.genus[yc]), ishigh=(y < n) & roster.high[yc], iseveryday=(y < n) & roster.everyday[yc])
+    d.update(stratum=p.stratum[rows], y=y, role=p.role[rows], observer=p.observer[rows], plant=y != n + 1, loose=p.role[rows] == "garden_genus", tgt=y < n, ok=d["top"] == y, gok=(y < n) & (d["genus"] == roster.genus[yc]), ishigh=(y < n) & roster.high[yc], iseveryday=(y < n) & roster.everyday[yc])
     return d
 
 
@@ -174,6 +182,7 @@ def shown(d, th):
     clear = d["passes"] & (d["nonp"] < NONPLANT_MAX); kind = np.full(len(d["y"]), 2); kind[d["rejected"]] = 3
     kind[clear & (d["gp"] >= th["genus"]) & (d["unk"] < th["genus_unknown"])] = 1
     kind[clear & (d["p1"] >= th["species"]) & (d["unk"] < th["unknown"])] = 0
+    kind[d["rejected"]] = 3  # Match decisive Android non-target rejection.
     return kind
 
 
@@ -259,6 +268,12 @@ def report(d, th, alarm, roster, located=True):
     un = d["plant"] & ~d["tgt"] & ~d["loose"]; out["other_species_named"] = share(un & (kind == 0), un); non = ~d["plant"]
     if non.any():
         out["nonplant_named"] = share(non & (kind <= 1), non)
+        out["nonplant_species_shown"] = share(non & (kind < 3), non)
+        out["nonplant_by_stratum"] = {
+            str(k): share(non & (d["stratum"] == k) & (kind < 3), non & (d["stratum"] == k))
+            for k in np.unique(d["stratum"][non])
+        }
+    out["plant_rejected"] = share(d["plant"] & (kind == 3), d["plant"])
     miss = {}
     for i in np.flatnonzero(d["ishigh"] & ~warn):
         miss.setdefault(roster.classes[int(d["y"][i])]["name"], []).append(roster.classes[int(d["top"][i])]["name"])
@@ -274,11 +289,12 @@ def genus_truth(d, p, rows, roster, genus_of):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("mode", choices=["train", "tune", "final"])
+    ap = argparse.ArgumentParser(); ap.add_argument("mode", choices=["train", "tune", "final", "evaluate"])
     for k in ("roster", "registry", "genera", "out"):
         ap.add_argument("--" + k, required=True)
     ap.add_argument("--more", nargs="*", default=[]); ap.add_argument("--manifest"); ap.add_argument("--focus"); ap.add_argument("--embeddings", nargs="+", required=True); ap.add_argument("--candidate", default="")
     ap.add_argument("--epochs", type=int, default=12); ap.add_argument("--minutes", type=float, default=270); ap.add_argument("--hidden", type=int, default=3072); ap.add_argument("--rank", type=int, default=512); ap.add_argument("--power", type=float, default=.5); ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--resume", default="", help="continue a verified checkpoint with its original normalization")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True); torch.set_num_threads(os.cpu_count() or 4)
     roster = Roster(a.roster, a.registry); n = roster.n; prior = Prior(roster, a.roster); genus_of = dict(csv.reader(open(a.genera)))
     if a.mode != "train":
@@ -302,13 +318,26 @@ def main():
     p = Photos(roster, rows, a.embeddings); del rows
     tr = np.flatnonzero(p.split == "train"); A = np.flatnonzero((p.split == "val") & (p.half == 0)); B = np.flatnonzero((p.split == "val") & (p.half == 1)); assert not set(p.observer[tr]) & set(p.observer[A]) and not set(p.observer[A]) & set(p.observer[B])
     real = np.isin(p.role[A], ("natural", "garden")) & (p.y[A] < n + 2)
+    if a.mode == "evaluate":
+        result = {}
+        for key, on in (("half_b", True), ("half_b_location_off", False)):
+            d = genus_truth(answer(p, B, roster, model, prior, c["weights"], c["temperature"], on), p, B, roster, genus_of)
+            result[key] = report(d, c["answers"], c["alarm"], roster, on)
+        result["config"] = c
+        json.dump(result, open(os.path.join(a.out, "evaluate.json"), "w"), indent=1)
+        print("FROZEN_EVALUATION " + json.dumps(result), flush=True)
+        return
     if a.mode == "train":
+        if a.resume:
+            resume_config = json.load(open(os.path.join(a.resume, "config.json")))
+            if hashlib.sha256(open(os.path.join(a.resume, "head.pt"), "rb").read()).hexdigest() != resume_config["head_sha256"]:
+                raise ValueError("resume checkpoint checksum mismatch")
         if a.limit:
             tr = np.random.default_rng(1).choice(tr, a.limit, replace=False)
         kind = np.where(p.y < n, roster.kingdom[np.clip(p.y, 0, n - 1)], np.where(p.y > n + 1, 0, 2)); g_rows = tr[p.role[tr] != "unsupported"]
         W, b = train_logistic(p.x, g_rows, kind[g_rows], epochs=20 if not a.limit else 2); gate = {"W": np.c_[W, np.zeros(768, np.float32)], "b": np.r_[b, np.float32(-30)], "minimum": MINIMUM, "margin": MARGIN}; np.savez(os.path.join(a.out, "gate_head.npz"), **gate)
         print(f"fitting on {len(tr):,} photos of {n:,} species", flush=True)
-        net, mean, std, a.epochs = fit(p, tr, A[real], roster, a.epochs, a.hidden, a.rank, a.power, a.minutes); model = (net, mean, std, gate); head = os.path.join(a.out, "head.pt")
+        net, mean, std, a.epochs = fit(p, tr, A[real], roster, a.epochs, a.hidden, a.rank, a.power, a.minutes, resume=a.resume); model = (net, mean, std, gate); head = os.path.join(a.out, "head.pt")
         torch.save({"state": net.state_dict(), "mean": mean, "std": std, "hidden": a.hidden, "rank": a.rank}, head)
         made = {"photos": len(tr), "epochs": a.epochs, "hidden": a.hidden, "rank": a.rank, "power": a.power}
     else:
@@ -327,7 +356,7 @@ def main():
     # One set of settings has to work with location on and off, so take the stricter of the two.
     one, two = choose(da, roster), choose(off, roster); th = {k: (min if "unknown" in k else max)(one[k], two[k]) for k in one}
     alarm = choose_alarm(da, off, th, roster)
-    c = {"species": n, "input": 336, "temperature": T, "weights": weights, "answers": th, "alarm": alarm, "nonplant": NONPLANT_MAX, "floors": {"species": SPECIES_FLOOR, "genus": GENUS_FLOOR, "warn": ALERTED, "harmless": HARMLESS}, "fit": made,
+    c = {"species": n, "input": 336, "temperature": T, "weights": weights, "answers": th, "alarm": alarm, "nonplant": NONPLANT_MAX, "floors": {"species": SPECIES_FLOOR, "genus": GENUS_FLOOR, "warn": ALERTED, "harmless": HARMLESS}, "fit": made, "research_only": True, "shipping_allowed": False,
          "head_sha256": hashlib.sha256(open(head, "rb").read()).hexdigest()}
     json.dump(c, open(os.path.join(a.out, "config.json"), "w"), indent=1)
     res = {"config": c, "half_a": report(da, th, alarm, roster), "half_b": report(judge(B, True), th, alarm, roster), "half_b_location_off": report(judge(B, False), th, alarm, roster, False)}

@@ -47,6 +47,9 @@ def main():
         assert b["everything"]["named_right"]["rate"] > .95 and b["everything"]["genus"] > .02 and b["everything"]["genus_right"]["rate"] > .9
         assert b["everything"]["photos"] < 9000                                                   # half B only
         assert b["garden_genus"]["photos"] > 100 and b["garden_genus"]["best_guess_genus"] > .9
+        assert run("evaluate", "--manifest", f"{d}/m", "--focus", f"{d}/f", "--candidate", f"{d}/c", "--out", f"{d}/evaluated") == 0
+        frozen = json.load(open(f"{d}/evaluated/evaluate.json"))
+        assert frozen["config"] == c and frozen["half_b"] == b, "evaluation must preserve the frozen configuration and results"
         assert run("tune", "--manifest", f"{d}/m", "--focus", f"{d}/f", "--candidate", f"{d}/c", "--out", f"{d}/t") == 0
         again = json.load(open(f"{d}/t/config.json")); assert again == c, "tuning a finished head must give the same settings"
         assert run("final", "--out", f"{d}/y", "--candidate", f"{d}/c") == 0
