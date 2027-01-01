@@ -98,7 +98,33 @@ export class NationalAdvisor {
  get level(){return advisorLevel(this.ui.prefs.advisorLevel);}
  art(){const era=this.ui.player()?.eraId;const [fallback,accent]=ADVISOR_ART[era]||ADVISOR_ART.ancient;return {era:ADVISOR_ART[era]?era:'ancient',fallback,accent};}
  portrait(view='face'){const civ=this.ui.player();const {era}=this.art();const src=advisorAsset(civ,view);return '<img src="'+src+'" data-advisor-source="'+src+'" alt="National advisor" data-advisor-fallback="./src/assets/great_people/gp_'+era+'_'+advisorCulture(civ)+'_f01.webp">';}
- cleanPortrait(img){if(img.dataset.cleaned||!img.naturalWidth||img.dataset.failed)return;img.dataset.cleaned='1';img.dataset.source=img.getAttribute('src');this.portraitCache ||= new Map();const key=img.getAttribute('src');if(this.portraitCache.has(key)){const cached=this.portraitCache.get(key);if(cached)img.src=cached;return;}try{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);const data=x.getImageData(0,0,c.width,c.height),a=data.data;const changed=defringeAdvisor(a,c.width,c.height);if(changed){x.putImageData(data,0,0);const cleaned=c.toDataURL('image/png');this.portraitCache.set(key,cleaned);img.src=cleaned;}else this.portraitCache.set(key,null);}catch(e){/* preserve original portrait if pixel access is unavailable */}}
+ async cleanPortrait(img) {
+  if (img.dataset.cleaned || !img.naturalWidth || img.dataset.failed) return;
+  img.dataset.cleaned = '1';
+  const key = img.getAttribute('src');
+  img.dataset.source = key;
+  this.portraitCache ||= new Map();
+  try {
+   if (!this.portraitCache.has(key)) {
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d', {willReadFrequently:true});
+    ctx.drawImage(img, 0, 0);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const changed = defringeAdvisor(pixels.data, canvas.width, canvas.height);
+    if (changed) ctx.putImageData(pixels, 0, 0);
+    this.portraitCache.set(key, changed ? canvas.toDataURL('image/png') : null);
+   }
+   const cleaned = this.portraitCache.get(key);
+   if (!cleaned) return;
+   // Keep the loaded portrait visible while its transparent-edge replacement decodes.
+   const replacement = img.cloneNode(false);
+   replacement.src = cleaned;
+   await replacement.decode();
+   if (img.isConnected && img.getAttribute('src') === key) img.replaceWith(replacement);
+  } catch { /* Keep the original when canvas access or image decoding is unavailable. */ }
+ }
  bindPortrait(host){const img=host.querySelector('[data-advisor-fallback]');if(img){img.addEventListener('load',()=>this.cleanPortrait(img));if(img.complete&&img.naturalWidth)this.cleanPortrait(img);img.addEventListener('error',()=>{if(!img.dataset.failed){img.dataset.failed='1';img.src=img.dataset.advisorFallback;}else img.hidden=true;});if(img.complete&&!img.naturalWidth){if(img.getAttribute('src')===img.dataset.advisorFallback)img.hidden=true;else {img.dataset.failed='1';img.src=img.dataset.advisorFallback;}}}}
  persist(){this.ui.s.advisorProgress=this.progress;}
  setLevel(v){this.ui.prefs.advisorLevel=advisorLevel(v);this.ui.prefs.save?.();if(v==='off'||v==='milestones'&&this.kind==='founding')this.close();}
