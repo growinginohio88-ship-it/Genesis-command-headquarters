@@ -1,0 +1,114 @@
+name: Plant Recon everyday item nonplant training
+on:
+  push:
+    branches: [plant-recon/training-2026-12-31]
+    paths:
+      - ".github/workflows/plant-recon-everyday-train.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-everyday-mini-training
+  cancel-in-progress: false
+env:
+  T: projects/PLANT_RECON/training
+  R: projects/PLANT_RECON/data/safety/na_hazards.json
+jobs:
+  fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install --quiet numpy pillow
+          pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - name: Check licenses, splits and training source
+        run: |
+          python -m py_compile $T/collect_everyday_items.py $T/embed_everyday_items.py $T/mini_nonplant_gate.py $T/wait_training_additions.py
+          python $T/test_everyday_items.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-everyday-item-candidates
+          path: everyday-items
+          run-id: 53076928022
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Embed visually approved everyday items with their original source and license
+        run: python -u $T/embed_everyday_items.py --intake everyday-items --review $T/everyday_item_visual_review.json --out objects
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-reviewed-everyday-object-features
+          path: objects
+          retention-days: 90
+          if-no-files-found: error
+      - name: Reuse original screen and plant features when ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -u $T/wait_training_additions.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-expanded-training-additions
+          path: additions
+          run-id: 53075244045
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-training-manifest
+          path: manifest
+          run-id: 50721460481
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-pr027-focus-manifest
+          path: focus
+          run-id: 51734059036
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-pr027-e336-*
+          path: emb1
+          run-id: 51734059036
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-roster2
+          path: roster2
+          run-id: 52054102762
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-roster2-e336-*
+          path: emb2
+          run-id: 52054102762
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-roster3
+          path: roster3
+          run-id: 52056358868
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plant-recon-roster3-e336-*
+          path: emb3
+          run-id: 52056358868
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Train mini classifier on plants, screens and approved real everyday items
+        run: |
+          M="$(dirname "$(find manifest -name images.csv | head -1)")"
+          python -u $T/mini_nonplant_gate.py --roster roster3 --more roster2 additions objects --registry "$R" --manifest "$M" --focus focus --embeddings emb1 emb2 emb3 additions objects --out mini-everyday
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-mini-everyday-nonplant-candidate
+          path: |
+            mini-everyday/
+            objects/preparation.json
+            objects/visual-review.json
+          retention-days: 90
+          if-no-files-found: warn

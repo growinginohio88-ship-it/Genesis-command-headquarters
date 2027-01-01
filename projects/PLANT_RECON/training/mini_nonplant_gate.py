@@ -44,12 +44,19 @@ def main():
     net = torch.nn.Linear(768, 1)
     optimizer = torch.optim.AdamW(net.parameters(), lr=.003, weight_decay=.001)
     positive_weight = torch.tensor(float((y[train] == 0).sum() / y[train].sum()))
+    # Keep the small real-object strata useful beside the much larger animal corpus.
+    counts = {str(k): int(((p.stratum[train] == k) & (y[train] == 1)).sum()) for k in np.unique(p.stratum[train][y[train] == 1])}
+    sample_weight = np.ones(len(y), np.float32)
+    for key, count in counts.items():
+        sample_weight[(p.stratum == key) & (y == 1)] = np.clip(float(y[train].sum()) / (len(counts) * count), .25, 30.)
     for epoch in range(12):
         order = rng.permutation(train)
         for at in range(0, len(order), 4096):
             j = order[at:at+4096]
             x = torch.from_numpy((p.x[j].astype(np.float32) - mean) / std)
-            loss = F.binary_cross_entropy_with_logits(net(x).squeeze(1), torch.from_numpy(y[j]), pos_weight=positive_weight)
+            losses = F.binary_cross_entropy_with_logits(net(x).squeeze(1), torch.from_numpy(y[j]), pos_weight=positive_weight, reduction="none")
+            weights = torch.from_numpy(sample_weight[j])
+            loss = (losses * weights).sum() / weights.sum()
             optimizer.zero_grad(set_to_none=True); loss.backward(); optimizer.step()
         print("mini gate epoch", epoch + 1, "loss", float(loss), flush=True)
     def predict(rows):
@@ -68,7 +75,8 @@ def main():
         count = int(mask.sum())
         return dict(n=count, rejected=int((mask & rejected).sum()), rate=float(rejected[mask].mean()) if count else None)
     report = dict(research_only=True, shipping_allowed=False, kind="linear_nonplant_gate_on_shared_768_features",
-        train_rows=len(train), calibration="validation A only; botanical rejection target <=0.5%",
+        train_rows=len(train), nonplant_train_strata=counts, weighting="inverse nonplant stratum frequency capped at 30x; train counts only",
+        calibration="validation A only; botanical rejection target <=0.5%",
         threshold=threshold, validation_b=dict(botanical=metric(y[B] == 0), nonplant=metric(y[B] == 1)),
         strata={str(k):metric((p.stratum[B] == k) & (y[B] == 1)) for k in np.unique(p.stratum[B][y[B] == 1])},
         limitation="Synthetic-screen results do not establish real-screen or real-inanimate accuracy.")
