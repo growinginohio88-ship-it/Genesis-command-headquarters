@@ -30,8 +30,10 @@ def main():
     for category in ("Socks","Stockings","Shoes","Boots"):
         count=0
         try:
-            query=urllib.parse.urlencode(dict(q=category,title="true",hasImages="true",departmentId=8,limit=60,offset=0))
-            hits=json.loads(get(BASE+"v1.1/search?"+query,2000000))
+            query=urllib.parse.urlencode(dict(q=category,title="true",hasImages="true",departmentId=8))
+            hits=json.loads(get(BASE+"v1/search?"+query,4000000))
+            if not isinstance(hits,dict) or "objectIDs" not in hits:raise ValueError("unexpected Met search response")
+            print("search",category,"total",hits.get("total"),flush=True)
             for oid in (hits.get("objectIDs") or [])[:60]:
                 if count>=10:break
                 if oid in seen:continue
@@ -56,7 +58,9 @@ def main():
                         path=path,review="pending",partition="train_only_extension",training_allowed=False,test_allowed=False))
                     count+=1;time.sleep(.3)
                 except Exception as exc:errors.append(dict(object_id=oid,error=type(exc).__name__+": "+str(exc)[:160]))
-        except Exception as exc:errors.append(dict(category=category,error=type(exc).__name__+": "+str(exc)[:160]))
+        except Exception as exc:
+            errors.append(dict(category=category,error=type(exc).__name__+": "+str(exc)[:160]))
+            print("search failure",category,type(exc).__name__,str(exc)[:160],flush=True)
         print("category",category,"candidates",count,flush=True)
     for index,r in enumerate(rows):r["review_index"]=index
     (out/"candidates.json").write_text(json.dumps(rows,indent=2))
@@ -70,5 +74,7 @@ def main():
             draw.text((x+4,y+234),f"{start+cell:03d} "+r["id"]+" "+r["category"][:16],fill="black")
             draw.text((x+4,y+250),"train; CC0-1.0",fill="black")
         path=out/f"contact_{start//12:02d}.jpg";page.save(path,quality=88);print("CONTACT_SHEET "+base64.b64encode(path.read_bytes()).decode(),flush=True)
-    if len(rows)<8:raise SystemExit("Insufficient public-domain costume photos; do not fit.")
+    if len(rows)<8:
+        print("INTAKE_ERRORS "+json.dumps(errors[:20]),flush=True)
+        raise SystemExit("Insufficient public-domain costume photos; do not fit.")
 if __name__=="__main__":main()
