@@ -1,5 +1,5 @@
 import { deedList } from './deeds_ui.js';
-import { UNIT_BY_ID } from '../data/rules.js';
+import { UNIT_BY_ID, ASSIMILATION } from '../data/rules.js';
 import { personRankDisplay } from './rank_badges.js';
 import { militaryBranch } from '../data/military_ranks.js';
 import { attributeCards } from './phase104_art.js';
@@ -110,7 +110,9 @@ export function decisionsPanelHtml(state, civId, { probe, category = null } = {}
       const o = { type: 'decision', decisionId: d.id };
       const v = probe ? probe(o) : true;
       const last = LD.lastUsed?.[d.id];
-      h += `<div class="row phase102-law-card ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name)}</b><span>${esc(d.text||'')}</span><span class="cost">${esc(costLine(orderCost(state,{...o,civId})))} · ${d.project ? ((LD.projects || []).includes(d.id) ? 'great work, built' : 'great work, built once') : d.canal ? 'great work, built once' : `cooldown ${shortDuration(state, d.cooldown)} turns`}${last != null && !d.project && !d.canal ? ` · last used turn ${last}` : ''}</span></div>${orderBtn(o, 'PROCLAIM', probe)}${optionHelp(d.name, d.text, v !== true && v)}</div>`;
+      const duration = d.adoptWays ? ASSIMILATION.turns : d.turns;
+      const detail = duration ? (d.text||'').replace(new RegExp('\\b'+duration+' turns?\\b','g'), shortDuration(state,duration)+' turns') : d.text;
+      h += `<div class="row phase102-law-card ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name)}</b><span>${esc(detail||'')}</span><span class="cost">${esc(costLine(orderCost(state,{...o,civId})))} · ${d.project ? ((LD.projects || []).includes(d.id) ? 'great work, built' : 'great work, built once') : d.canal ? 'great work, built once' : `cooldown ${shortDuration(state, d.cooldown)} turns`}${last != null && !d.project && !d.canal ? ` · last used turn ${last}` : ''}</span></div>${orderBtn(o, 'PROCLAIM', probe)}${optionHelp(d.name, detail, v !== true && v)}</div>`;
     }
   }
   return h;
@@ -225,7 +227,7 @@ export function religionPanelHtml(state, civId) {
     h += `<div class="sec">PROVINCES OF MANY FAITHS</div>`;
     for (const { t, sh } of mixed) {
       const mix = Object.entries(sh).sort((a, b) => b[1] - a[1]).map(([id, v]) => `${esc(FAITH_BY_ID[id]?.name ?? id)} ${Math.round(v * 100)}%`).join(' · ');
-      h += `<div class="row"><div class="main"><b>${esc(name(t.id).toUpperCase())}</b><span>${mix}</span>${t.mission ? `<span class="cost">Mission at work until turn ${t.mission.until}</span>` : ''}</div>${missionTargetOk(state, civId, t.id) === true ? act('send_mission', 'MISSION', t.id, REL_ACTIONS.send_mission.text) : ''}</div>`;
+      h += `<div class="row"><div class="main"><b>${esc(name(t.id).toUpperCase())}</b><span>${mix}</span>${t.mission ? `<span class="cost">Mission at work until turn ${t.mission.until}</span>` : ''}</div>${missionTargetOk(state, civId, t.id) === true ? act('send_mission', 'MISSION', t.id, REL_ACTIONS.send_mission.text.replace('6% of its people a turn',`${6 * REL_ACTIONS.send_mission.turns / shortDuration(state,REL_ACTIONS.send_mission.turns)}% of its people a turn`).replace('8 turns',`${shortDuration(state,REL_ACTIONS.send_mission.turns)} turns`)) : ''}</div>`;
     }
   }
   const kind = institutionKindFor(civ.faith);
