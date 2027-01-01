@@ -59,7 +59,10 @@ export function researchPointsPerTurn(state, civId, realm, median = medianResear
     const opening = Math.max(.10, Math.min(1.25,Math.max(8,breadth-inherited)/Math.max(1,breadth-reference)));
     const modernOpening=era==='modern' && state.settings?.startEra==='modern' ? (Number(state.settings?.startYear)===1930 ? 1.13 : inherited>=45 ? .8 : 1) : 1;
     const developedOpening=state.settings?.placement==='Realistic' && state.settings?.startEra===era && inherited>=35 ? ({iron:.84,renaissance:.88,industrial:.72}[era]??1) : 1;
-    return Math.max(.1, developedOpening * modernOpening * (SHORT_RP[era] || SHORT_RP.ancient) * (SHORT_RESEARCH_TUNING[era] ?? 1) * opening * investment * population * researchPaceMultiplier(state,civId,median));
+    // An established realm arrives with more infrastructure and knowledge than a fresh sandbox opening.
+    // Calibrate this workload separately; investment can still earn an early breakthrough.
+    const established = entry?.earnedEntry ? ({iron:.92,medieval:.92,industrial:.92}[era] ?? 1) : 1;
+    return Math.max(.1, established * developedOpening * modernOpening * (SHORT_RP[era] || SHORT_RP.ancient) * (SHORT_RESEARCH_TUNING[era] ?? 1) * opening * investment * population * researchPaceMultiplier(state,civId,median));
   }
   const calibration = ERA_RP_CALIBRATION[era] ?? 1;
   return Math.max(0.1,(ERA_BASE_COST[era] || ERA_BASE_COST.ancient) / 5 * calibration * quality * population * researchPaceMultiplier(state,civId,median) * paceMult(state));

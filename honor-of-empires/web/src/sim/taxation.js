@@ -1,3 +1,4 @@
+import { shortDuration, shortEconomyMultiplier } from './util.js';
 /**
  * R06b — Land tax, tariffs and tithe; exemptions; loans; inflation; law upkeep. Data in data/taxation.js.
  * Stability from taxes is listed in the R06 breakdown (sim/administration.js); gold effects are applied in
@@ -98,7 +99,7 @@ export function loanLimit(state, civId, grossPerTurn) {
   const civ = state.civilizations[civId];
   const owed = civ?.debt?.owed || 0;
   const income = Math.max(0, Number(grossPerTurn) || 0);
-  return Math.max(0, Math.floor((income * LOANS.maxTurnsOfIncome - owed) / (1 + loanRate(state, civId))));
+  return Math.max(0, Math.floor((income * shortDuration(state, LOANS.maxTurnsOfIncome) - owed) / (1 + loanRate(state, civId))));
 }
 export function canTakeLoan(state, civId, amount, grossPerTurn) {
   const civ = state.civilizations[civId];
@@ -117,9 +118,9 @@ export function takeLoan(state, civId, amount, grossPerTurn) {
   const owedNew = Math.round(amount * (1 + loanRate(state, civId)));
   const d = civ.debt || { owed: 0, turnsLeft: 0 };
   d.interestRemaining = Math.max(0, d.interestRemaining || 0) + owedNew - amount;
-  d.owed = (d.owed || 0) + owedNew; d.turnsLeft = LOANS.term; d.perTurn = Math.ceil(d.owed / d.turnsLeft);
+  d.owed = (d.owed || 0) + owedNew; d.turnsLeft = shortDuration(state, LOANS.term); d.perTurn = Math.ceil(d.owed / d.turnsLeft);
   civ.debt = d; st.gold = (st.gold || 0) + amount;
-  const turnsOfIncome = amount / Math.max(10, grossPerTurn || 0);
+  const turnsOfIncome = amount / Math.max(10, (grossPerTurn || 0) / shortEconomyMultiplier(state));
   civ.inflation = Math.min(INFLATION.max, inflationOf(civ) + turnsOfIncome * LOANS.inflationPerTurnsOfIncome);
   return true;
 }
@@ -130,7 +131,7 @@ export function consolidateDebt(state, civId) {
   // Legacy saves have no trustworthy interest/principal split. Do not invent forgiveness.
   const discount = d.refinanced ? 0 : Math.floor(Math.min(d.owed, Math.max(0, d.interestRemaining || 0)) / 2);
   d.owed -= discount; d.interestRemaining = Math.max(0, (d.interestRemaining || 0) - discount);
-  d.refinanced = true; d.turnsLeft = LOANS.term; d.perTurn = Math.ceil(d.owed / d.turnsLeft);
+  d.refinanced = true; d.turnsLeft = shortDuration(state, LOANS.term); d.perTurn = Math.ceil(d.owed / d.turnsLeft);
   return true;
 }
 
@@ -146,11 +147,11 @@ export function treasuryTurn(state, civId, grossPerTurn, { say, addStabilityModi
     if (!d.restructured && stock < normalDue) {
       const penalty = Math.ceil(d.owed * LOANS.restructuringPenalty);
       d.owed += penalty; d.restructured = true;
-      d.turnsLeft = LOANS.term * 2; d.perTurn = Math.ceil(d.owed / d.turnsLeft);
-      civ.creditBanUntil = now + LOANS.creditBan;
-      addStabilityModifier?.(state, civId, { id: 'loan_default', label: "Default on the state's loans", amount: LOANS.defaultStability, turns: LOANS.defaultTurns, fade: true });
+      d.turnsLeft = shortDuration(state, LOANS.term * 2); d.perTurn = Math.ceil(d.owed / d.turnsLeft);
+      civ.creditBanUntil = now + shortDuration(state, LOANS.creditBan);
+      addStabilityModifier?.(state, civId, { id: 'loan_default', label: "Default on the state's loans", amount: LOANS.defaultStability, turns: shortDuration(state, LOANS.defaultTurns), fade: true });
       civ.inflation = Math.min(INFLATION.max, inflationOf(civ) + 5);
-      say?.({ kind: 'economy', text: `${civ.displayName}: debt restructured; ${d.owed} gold remains owed. No new credit for ${LOANS.creditBan} turns.`, civIds: [civId], importance: civ.isPlayer ? 3 : 0 });
+      say?.({ kind: 'economy', text: `${civ.displayName}: debt restructured; ${d.owed} gold remains owed. No new credit for ${shortDuration(state, LOANS.creditBan)} turns.`, civIds: [civId], importance: civ.isPlayer ? 3 : 0 });
     }
     const income = Math.max(0, Number(grossPerTurn) || 0);
     const budget = d.restructured ? Math.floor(income * LOANS.restructuringIncomeShare) : normalDue;
@@ -169,8 +170,8 @@ export function treasuryTurn(state, civId, grossPerTurn, { say, addStabilityModi
   }
   // inflation: idle hoards push prices up; it decays every turn, faster with banking
   let inf = inflationOf(civ);
-  const hoard = (grossPerTurn || 0) > 0 && (st.gold || 0) > grossPerTurn * INFLATION.hoardTurns;
-  if (hoard) { inf += INFLATION.hoardRise; st.gold -= (st.gold - grossPerTurn * INFLATION.hoardTurns) * INFLATION.hoardWaste; }
+  const hoard = (grossPerTurn || 0) > 0 && (st.gold || 0) > grossPerTurn * shortDuration(state, INFLATION.hoardTurns);
+  if (hoard) { inf += INFLATION.hoardRise; st.gold -= (st.gold - grossPerTurn * shortDuration(state, INFLATION.hoardTurns)) * INFLATION.hoardWaste; }
   inf = Math.max(0, inf - inflationDecay(state, civId));
   civ.inflation = inf ? round1(Math.min(INFLATION.max, inf)) : undefined;
   if (!civ.inflation) delete civ.inflation;

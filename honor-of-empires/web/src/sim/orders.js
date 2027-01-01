@@ -25,7 +25,7 @@ import { tacticEligibility } from './tactics.js';
 import { tooEarlyFor } from '../data/interwar.js';
 import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, holyOrderLockReason, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canalLinks, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors, navalZoneBlocker, activeNavalFleet, fleetLiftPersonnel, armyLiftPersonnel, isEscortFleet } from './sea.js';
-import { pairKey, civPace, releaseGeneral } from './util.js';
+import { pairKey, civPace, releaseGeneral, shortDuration } from './util.js';
 import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed, infrastructureShortfall, buildingCostFor } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
@@ -334,13 +334,13 @@ function validateBody(o, state, civ, dup) {
       if (d.requires && !knows(state, o.civId, d.requires)) return `Requires ${TECH_BY_ID[d.requires].name}`;
       if (d.until && ERA_BY_ID[civ.eraId]?.index >= ERA_BY_ID[d.until].index) return 'A custom of older ages';
       const last = state.lawsAndDecisions[o.civId]?.lastUsed?.[d.id];
-      if (last != null && state.turn - last < d.cooldown) return `Available again on turn ${last + d.cooldown}`;
+      if (last != null && state.turn - last < shortDuration(state, d.cooldown)) return `Available again on turn ${last + shortDuration(state, d.cooldown)}`;
       if (d.adoptWays) {
         const A = civ.assimilation;
         if (!civ.people) return 'Only peoples on a Nation Path can adopt new ways';
         if (!A?.people) return 'Hold at least half of your integrated land in another people\'s terrain';
         if ((civ.adoptedPeoples || []).includes(A.people)) return `You already follow the ways of the ${A.people}`;
-        if (A.turns < ASSIMILATION.turns) return `${A.people} lands: ${A.turns} of ${ASSIMILATION.turns} turns held`;
+        if (A.turns < shortDuration(state, ASSIMILATION.turns)) return `${A.people} lands: ${A.turns} of ${shortDuration(state, ASSIMILATION.turns)} turns held`;
       }
       { const why = checkProject(state, o.civId, d); if (why !== true) return why; } // R04b: great works once, drives need a surplus
       if (d.special) { const why = checkDecisionSpecial(state, o.civId, d); if (why !== true) return why; }
@@ -906,10 +906,10 @@ export function applyOrder(state, o, ctx) {
     case 'decision': {
       const d = DECISION_BY_ID[o.decisionId]; const LD = state.lawsAndDecisions[o.civId];
       LD.lastUsed = LD.lastUsed || {}; LD.lastUsed[d.id] = state.turn;
-      if (d.turns) { LD.active = (LD.active || []).filter(x => x.until > state.turn && x.id !== d.id); LD.active.push({ id: d.id, until: state.turn + d.turns }); }
+      if (d.turns) { LD.active = (LD.active || []).filter(x => x.until > state.turn && x.id !== d.id); LD.active.push({ id: d.id, until: state.turn + shortDuration(state, d.turns) }); }
       if (d.adoptWays && civ.assimilation?.people) { civ.adoptedPeoples = [...(civ.adoptedPeoples || []), civ.assimilation.people];
         ctx.news({ kind: 'transformation', text: `${civ.displayName} adopt the ways of the ${civ.assimilation.people}. A new Nation Path opens.`, civIds: [civ.id], importance: 3 }); }
-      if (d.levies) ctx.raiseLevies(o.civId, d.turns);
+      if (d.levies) ctx.raiseLevies(o.civId, shortDuration(state, d.turns));
       if (d.deterrent) { civ.nuclear = true; ctx.news({ kind: 'diplomacy', text: `${civ.displayName} now hold${civ.isPlayer ? '' : 's'} a nuclear deterrent.`, civIds: [civ.id], importance: 3, public: true }); }
       if (d.instant?.manpowerPct) { let pop = 0; for (const t of Object.values(state.territories)) if (t.owner === o.civId) pop += t.pop; state.resources[o.civId].manpower += pop * BALANCE.manpowerCapShare * manpowerFactorForCiv(state, o.civId) * d.instant.manpowerPct / 100; }
       for (const r of ['wood', 'stone', 'food', 'gold']) if (d.instant?.[r]) state.resources[o.civId][r] += Math.round(d.instant[r] * (d.scaleByEra ? eraScale(state, o.civId) : 1));

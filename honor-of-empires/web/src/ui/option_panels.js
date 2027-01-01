@@ -1,3 +1,4 @@
+import { shortDuration } from '../sim/util.js';
 /**
  * Panels for the choices added on 22 December 2026: spending programmes, overtime, hired companies, buying land
  * and the sea canals. Each builder takes the state, the player's id and { probe, pending } and returns HTML; the
@@ -46,7 +47,7 @@ export function spendingPanelHtml(state, civId, ctx = {}) {
   }
   if (knows(state, civId, COMPANIES.requires)) {
     const offer = companyOffer(state, civId), o = { type: 'hire_company' };
-    if (offer) h += `<div class="sec">SOLDIERS FOR HIRE</div><div class="row"><div class="main"><b>${esc(offer.name.toUpperCase())}${pill(o, ctx)}</b><span>${offer.count}× ${esc(UNIT_BY_ID[offer.unitId]?.name)}, already seasoned (rank ${COMPANIES.rank}). They gather at your capital.</span><span class="cost">${n(offer.price)} gold, no manpower</span>${whyNot(o, ctx)}</div>${button(o, 'HIRE', ctx, 'primary')}${optionHelp(offer.name, 'Soldiers for gold. They need no manpower and no special resources from you.', `One company every ${COMPANIES.cooldown} turns.`, 'You then pay them every turn, like your own soldiers.')}</div>`;
+    if (offer) h += `<div class="sec">SOLDIERS FOR HIRE</div><div class="row"><div class="main"><b>${esc(offer.name.toUpperCase())}${pill(o, ctx)}</b><span>${offer.count}× ${esc(UNIT_BY_ID[offer.unitId]?.name)}, already seasoned (rank ${COMPANIES.rank}). They gather at your capital.</span><span class="cost">${n(offer.price)} gold, no manpower</span>${whyNot(o, ctx)}</div>${button(o, 'HIRE', ctx, 'primary')}${optionHelp(offer.name, 'Soldiers for gold. They need no manpower and no special resources from you.', `One company every ${shortDuration(state, COMPANIES.cooldown)} turns.`, 'You then pay them every turn, like your own soldiers.')}</div>`;
   }
   return h;
 }
