@@ -20,7 +20,9 @@ jobs:
       ORG_GRADLE_PROJECT_plantReconAdMobAppId: "ca-app-pub-7877504044311288~7843603362"
       ORG_GRADLE_PROJECT_plantReconBannerAdUnitId: "ca-app-pub-7877504044311288/8586315720"
       ORG_GRADLE_PROJECT_plantReconInterstitialAdUnitId: "ca-app-pub-7877504044311288/9308728275"
-      ORG_GRADLE_PROJECT_plantReconPlayLicenseKey: ${{ secrets.PLANT_RECON_PLAY_LICENSE_KEY }}
+      # Public RSA purchase-verification key recovered from the 0.3.3 private source backup.
+      # This is the public key embedded in the Android client, NOT a signing or upload secret.
+      ORG_GRADLE_PROJECT_plantReconPlayLicenseKey: "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyXSzwKlShMrz8zjDoNqpkRmjp+ej1P0jAduZ6oyBPhev761u920uvgTLFaq7gND1Tjd2nG3cqr8KofsWOa+8Os6zeco2a3V5Qdv+bq+BFmI8XHb+9El6nE72u2NZ7W1sxAUemERRQYCzSp7yMont+lpZgmSmDg0Osgb2JbGNY/5D0E9nCdihPPLzAIdoeOmUkyJ+JCFSIi4J7nKdOgPyHfyJq0Gh3YH6XdvYUglAJ8gaml+ch/54m5R4CkqrDEmMhHpi+FDhzG7T4GgX82agCQAMGzhTtB9bC9Xbt8ttQ2JAaiqXmDJpDID8tDhU0wVnrqFTKeObEDC+YY+jaUjlPQIDAQAB"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -91,10 +93,11 @@ jobs:
                           assert z.namelist().count(name)==1,name
                           assert z.read(name)==f.read_bytes(),name
                   dex=b"".join(z.read(n) for n in z.namelist() if n.endswith(".dex"))
-                  for var in ("ORG_GRADLE_PROJECT_plantReconBannerAdUnitId","ORG_GRADLE_PROJECT_plantReconInterstitialAdUnitId"):
+                  for var in ("ORG_GRADLE_PROJECT_plantReconBannerAdUnitId","ORG_GRADLE_PROJECT_plantReconInterstitialAdUnitId","ORG_GRADLE_PROJECT_plantReconPlayLicenseKey"):
                       assert os.environ[var].encode() in dex,var
                   assert not any(n.upper().startswith("META-INF/") and n.upper().endswith((".RSA",".DSA",".EC")) for n in z.namelist()),"unexpected signature"
               result["files"].append({"name":p.name,"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()})
+          assert result["billing_public_key_configured"],"missing Play public billing key"
           assert len(result["files"])==2
           (root/"BUILD-RECORD.json").write_text(json.dumps(result,indent=2)+"\n")
           print(json.dumps(result,indent=2))
