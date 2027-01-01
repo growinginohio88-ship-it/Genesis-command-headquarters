@@ -42,8 +42,20 @@ val localGuardBenchmark = providers.gradleProperty("plantReconTestBuild").orNull
 if (localGuardBenchmark) {
     require(!useProductionAds && photoIdAssets != null) { "Guard benchmark requires photoIdAssets and sample ads" }
 }
-val unifiedResearch = providers.gradleProperty("plantReconUnifiedResearch").orNull == "true"
-require(!unifiedResearch || localGuardBenchmark) { "Unified research requires the local-only benchmark build" }
+// Explicit, unsigned packaging rehearsal of the exact tested unified candidate.
+// It remains research-only, not a promotion to shipping eligibility.
+val unifiedStaging = providers.gradleProperty("plantReconUnifiedStaging").orNull == "true"
+require(!unifiedStaging || (photoIdAssets != null && useProductionAds && !localGuardBenchmark)) {
+    "Unified staging requires full external assets, production ad configuration and no temporary test signing"
+}
+val unifiedResearch = providers.gradleProperty("plantReconUnifiedResearch").orNull == "true" || unifiedStaging
+require(!unifiedResearch || localGuardBenchmark || unifiedStaging) { "Unified research requires local benchmark or explicit unsigned staging" }
+if (unifiedStaging) {
+    require(productionAdMobAppId.matches(Regex("ca-app-pub-[0-9]+~[0-9]+")) && productionAdMobAppId != testAdMobAppId) { "Production AdMob app ID missing" }
+    require(productionBannerAdUnitId.matches(Regex("ca-app-pub-[0-9]+/[0-9]+")) && productionBannerAdUnitId != testBannerAdUnitId) { "Production banner ID missing" }
+    require(productionInterstitialAdUnitId.matches(Regex("ca-app-pub-[0-9]+/[0-9]+")) && productionInterstitialAdUnitId != testInterstitialAdUnitId) { "Production interstitial ID missing" }
+    require(productionBannerAdUnitId != productionInterstitialAdUnitId) { "Ad units must be distinct" }
+}
 val playLicenseKey = providers.gradleProperty("plantReconPlayLicenseKey").orElse("").get()
 
 // GMA Next-Gen replaces the legacy Ads SDK; exclude legacy artifacts if a transitive dependency adds them.
@@ -60,8 +72,8 @@ android {
         applicationId = "com.genesisentertainment.plantrecon"
         minSdk = 24
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.3.3"
+        versionCode = 8
+        versionName = "0.3.4"
         manifestPlaceholders["admobAppId"] = testAdMobAppId
         buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
         buildConfigField("String", "BANNER_AD_UNIT_ID", "\"$testBannerAdUnitId\"")
@@ -183,7 +195,7 @@ abstract class PrepareReleaseCatalogAssets : DefaultTask() {
             }
             val auxiliary = everyday.resolve("mini_nonplant_gate.bin")
             val auxiliaryMeta = everyday.resolve("mini_gate_metadata.json")
-            check(if (withUnifiedResearch.get()) auxiliary.isFile && auxiliaryMeta.isFile else !auxiliary.exists() && !auxiliaryMeta.exists()) { "Auxiliary research assets require the explicit local-only benchmark flag" }
+            check(if (withUnifiedResearch.get()) auxiliary.isFile && auxiliaryMeta.isFile else !auxiliary.exists() && !auxiliaryMeta.exists()) { "Auxiliary research assets require explicit benchmark or unsigned staging mode" }
             check(everyday.copyRecursively(out.resolve("everyday")))
             check(photos.copyRecursively(out.resolve("photos")))
         }
