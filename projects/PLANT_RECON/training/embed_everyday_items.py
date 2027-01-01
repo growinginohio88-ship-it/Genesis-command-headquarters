@@ -13,7 +13,11 @@ def main():
     root=Path(a.intake);review=json.loads(Path(a.review).read_text());rows=json.loads((root/"candidates.json").read_text())
     assert review["intake_run_id"]==53076928022 and review["reviewer"]=="ChatGPT visual review"
     accepted=set(review["approved_ids"]);rejected=set(review["rejected_ids"]);assert not accepted&rejected
-    assert accepted|rejected=={r["id"] for r in rows}, "every candidate must have a review decision"
+    expected={r["id"] for r in rows}
+    if accepted|rejected != expected:
+        print("REVIEW_ID_DIFF "+json.dumps(dict(unreviewed=[{"id":r["id"],"title":r["title"],"category":r["category"]} for r in rows if r["id"] not in accepted|rejected],
+            unknown=sorted((accepted|rejected)-expected))),flush=True)
+        raise AssertionError("every candidate must have a review decision")
     chosen=[r for r in rows if r["id"] in accepted];assert len(chosen)>=24
     groups={}
     for r in chosen:
