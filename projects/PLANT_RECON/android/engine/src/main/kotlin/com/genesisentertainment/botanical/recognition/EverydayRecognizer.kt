@@ -30,6 +30,8 @@ class EverydayRecognizer(
     /** Current month (1 to 12), used offline to favour plants seen at this time of year. */
     private val month: () -> Int? = { null },
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Optional, separately validated head sharing the exact same image embedding. */
+    private val nonPlantHead: MiniNonPlantHead? = null,
 ) : BotanicalRecognizer {
     override val unavailable: RecognitionOutcome.ModelUnavailable? = null
 
@@ -61,14 +63,44 @@ class EverydayRecognizer(
         // One failed view must not discard a successful view's danger signal. A partial
         // scan may suggest a species, but cannot promote it to a close match.
         val readings = views.mapNotNull { view ->
-            try { head.read(embedder.embed(view), location, month) } catch (_: Exception) { null }
+            try {
+                val embedding = embedder.embed(view)
+                val reading = head.read(embedding, location, month)
+                // Never let an auxiliary failure erase the original reading or its hazard evidence.
+                val auxiliary = nonPlantHead?.let { model ->
+                    runCatching { model.shouldReject(embedding, head.warns(reading) || head.holdsBack(reading)) }.getOrNull()
+                }
+                ViewReading(reading, auxiliary)
+            } catch (_: Exception) { null }
         }
         if (readings.isEmpty()) return report(RecognitionOutcome.Inconclusive(emptyList()),
             ScanGuardEvidence(null, null, null, SpecialistState.UNAVAILABLE))
         val incomplete = readings.size != views.size
-        val outcome = decide(readings, sharp.isNotEmpty() && !incomplete)
-        val evidence = guard(readings, outcome)
+        val auxiliaryFailed = nonPlantHead != null && readings.any { it.auxiliaryReject == null }
+        val outcome = decideIntegrated(readings, sharp.isNotEmpty() && !incomplete && !auxiliaryFailed)
+        val evidence = guard(readings.map { it.primary }, outcome)
         return report(outcome, if (incomplete) evidence.copy(sharedState = SpecialistState.UNAVAILABLE) else evidence)
+    }
+
+    internal data class ViewReading(val primary: EverydayHead.Reading, val auxiliaryReject: Boolean?)
+
+    /**
+     * The shared-feature head can veto weak object-like views, but cannot overrule
+     * a firm botanical match or a positive danger signal. Disagreement lowers
+     * confidence; auxiliary scores are never averaged into species probabilities.
+     * Original readings always reach the separate hazard aggregation.
+     */
+    internal fun decideIntegrated(views: List<ViewReading>, sharp: Boolean): RecognitionOutcome {
+        val retained = views.filter { view ->
+            val r = view.primary
+            val top = (0 until head.speciesCount).maxByOrNull { r.located[it] }!!
+            val firmBotanical = r.kind == head.kindOf(top) && r.located[top] >= head.speciesMin &&
+                r.located[head.speciesCount] < head.unknownMax &&
+                r.located[head.speciesCount + 1] < head.nonPlantMax
+            view.auxiliaryReject != true || firmBotanical || head.warns(r) || head.holdsBack(r)
+        }
+        if (retained.isEmpty()) return RecognitionOutcome.NotAPlant
+        return decide(retained.map { it.primary }, sharp && views.none { it.auxiliaryReject == true })
     }
 
     private fun candidate(i: Int, score: Float) = Candidate((labels.entries[i].target as LabelTarget.TaxonLabel).taxonId, score)
