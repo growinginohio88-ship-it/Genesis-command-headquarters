@@ -1,3 +1,4 @@
+import { enrichFoundingDrawing } from './founding_flag_detail.js';
 /** Approved fictional founding banners, adapted from the CEO's six-banner concept.
  * Flat textile vector artwork (360×240 logical units) for crisp 3:2 flags at map scale.
  * No external images, embedded fonts, filters, or document-global SVG IDs. */
@@ -42,14 +43,19 @@ function border(kind,ink){
  const side=kind==='steps'?path('M12 8H32V35H21V63H32V91H21V119H32V147H21V175H32V203H21V232H12Z',ink):kind==='scroll'?Array.from({length:4},(_,i)=>line(`M28 ${16+i*56}Q9 ${23+i*56} 18 ${39+i*56}Q34 ${51+i*56} 25 ${58+i*56}`,ink,6)).join(''):Array.from({length:4},(_,i)=>kind==='braid'?line(`M15 ${9+i*56}L30 ${30+i*56} 15 ${51+i*56}M30 ${9+i*56}L15 ${30+i*56} 30 ${51+i*56}`,ink,4):kind==='chevrons'?line(`M14 ${11+i*56}L30 ${30+i*56} 14 ${49+i*56}`,ink,5):line(`M22 ${9+i*56}L32 ${30+i*56} 22 ${51+i*56} 12 ${30+i*56}Z`,ink,4)).join('');
  return rect(0,0,360,6,ink)+rect(0,234,360,6,ink)+rect(0,0,5,240,ink)+rect(355,0,5,240,ink)+side+mirror(side);
 }
-export function foundingFlagDrawing(people){
+const drawings=new Map(); // at most twelve immutable culture/detail variants
+export function foundingFlagDrawing(people,detailed=false){
  if(!Object.hasOwn(DESIGNS,people))return '';
+ const key=people+'|'+(detailed?'large':'compact');
+ if(drawings.has(key))return drawings.get(key);
  const [field,ink,style,charge]=DESIGNS[people];
- return `<g transform="scale(.1)">${rect(0,0,360,240,field)}${border(style,ink)}${charge()}${path('M0 6H12L24 234H0ZM339 6H352L360 234H348Z','#000',' opacity=".10"')}</g>`;
+ const base=`<g transform="scale(.1)">${rect(0,0,360,240,field)}${border(style,ink)}${charge()}${path('M0 6H12L24 234H0ZM339 6H352L360 234H348Z','#000',' opacity=".10"')}</g>`;
+ const drawing=detailed?enrichFoundingDrawing(people,base):base;
+ drawings.set(key,drawing);return drawing;
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function foundingFlagMarkup(people,size='lg',name=people){
- const drawing=foundingFlagDrawing(people);if(!drawing)return '';
+ const drawing=foundingFlagDrawing(people,size==='lg');if(!drawing)return '';
  return `<span class="hoe-flag ${esc(size)}" title="${esc(name)}" data-founding-flag="${esc(people)}"><svg viewBox="0 0 36 24" aria-hidden="true">${drawing}</svg></span>`;
 }
 /** Only an unnamed-by-roster founding player realm gets this default. Other
