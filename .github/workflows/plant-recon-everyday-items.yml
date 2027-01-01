@@ -31,4 +31,5 @@ jobs:
           path: everyday-items/
           retention-days: 90
           compression-level: 6
+          include-hidden-files: false
           if-no-files-found: error

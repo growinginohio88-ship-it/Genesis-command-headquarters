@@ -72,9 +72,9 @@ def main():
                 fid=str(page.get("pageid",""));info=(page.get("imageinfo") or [{}])[0];meta=info.get("extmetadata",{})
                 license=license_for(meta);author=value(meta,"Artist");credit=value(meta,"Credit")
                 if not fid or fid in ids or not license or not author or info.get("mime") not in ("image/jpeg","image/png"):continue
-                if credit.casefold() not in ("own work","own work by uploader") or value(meta,"Restrictions"):continue
+                if not credit or value(meta,"Restrictions"):continue
                 text=" ".join((page.get("title",""),value(meta,"ImageDescription"),json.dumps(meta))).casefold()
-                if any(word in text for word in ("inaturalist","flickr","illustration","diagram","drawing","scan of","screenshot")):continue
+                if any(word in text for word in ("inaturalist","illustration","diagram","drawing","scan of","screenshot")):continue
                 url=info.get("thumburl") or info.get("url","")
                 try:
                     raw=get(url,6000000)
@@ -87,7 +87,7 @@ def main():
                     name=f"images/{fid}.jpg";image.save(out/name,quality=94)
                     rows.append(dict(id=fid,photo_id=str(-3000000-int(fid)),category=category,title=page.get("title",""),
                         source=info.get("descriptionurl",""),media_url=info.get("url",""),license=license[0],license_url=license[1],
-                        photographer=author,credit=credit,observer_id=group,split=split_for_author(group),
+                        photographer=author,credit=credit,rights_evidence="Explicit per-file Commons license and attribution; original-source claims retained for review",observer_id=group,split=split_for_author(group),
                         sha256=digest,normalized_sha256=normalized,path=name,review="pending",
                         training_allowed=False,test_allowed=False))
                     hashes.update((digest,normalized));ids.add(fid);accepted+=1
