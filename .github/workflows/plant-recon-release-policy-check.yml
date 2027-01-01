@@ -1,0 +1,30 @@
+name: Plant Recon release asset policy checks
+on:
+  push:
+    branches: [plant-recon/training-2026-12-31]
+    paths:
+      - "projects/PLANT_RECON/tools/test_release_model_policy.py"
+      - ".github/workflows/plant-recon-release-policy-check.yml"
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Release isolation and exact CI property
+        run: |
+          python -I projects/PLANT_RECON/tools/test_release_model_policy.py
+          python - <<'PY'
+          from pathlib import Path
+          text=Path(".github/workflows/plant-recon.yml").read_text()
+          assert '-PphotoIdAssets="$GITHUB_WORKSPACE/plant-recon-playtest-assets" -PplantReconProductionAds=false' in text
+          assert "-PplayTestAssets=" not in text
+          assert "Plant-Recon-0.3.1-test-phone.apk" not in text
+          PY

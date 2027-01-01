@@ -147,9 +147,9 @@ jobs:
         working-directory: projects/PLANT_RECON/android
         run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
 
-      - name: Release AAB and APK (unsigned, photo-ID test switch)
+      - name: Release AAB and APK (unsigned, external photo assets and sample ads)
         working-directory: projects/PLANT_RECON/android
-        run: ./gradlew --no-daemon -PplayTestAssets="$GITHUB_WORKSPACE/plant-recon-playtest-assets" :app:bundleRelease :app:assembleRelease
+        run: ./gradlew --no-daemon -PphotoIdAssets="$GITHUB_WORKSPACE/plant-recon-playtest-assets" -PplantReconProductionAds=false :app:bundleRelease :app:assembleRelease
 
       - name: Permission audit (network only for optional ads and Play Billing)
         working-directory: projects/PLANT_RECON/android
@@ -222,9 +222,9 @@ jobs:
             --ks="$KEY" --ks-pass=pass:android --ks-key-alias=test --key-pass=pass:android
           mkdir -p app/build/outputs/apk/test
           unzip -p "$RUNNER_TEMP/plant-recon-test.apks" universal.apk \
-            > app/build/outputs/apk/test/Plant-Recon-0.3.1-test-phone.apk
-          test -s app/build/outputs/apk/test/Plant-Recon-0.3.1-test-phone.apk
-          sha256sum app/build/outputs/apk/test/Plant-Recon-0.3.1-test-phone.apk
+            > app/build/outputs/apk/test/Plant-Recon-ci-photo-id.apk
+          test -s app/build/outputs/apk/test/Plant-Recon-ci-photo-id.apk
+          sha256sum app/build/outputs/apk/test/Plant-Recon-ci-photo-id.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -234,7 +234,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: plant-recon-photo-id-test-phone-apk
-          path: projects/PLANT_RECON/android/app/build/outputs/apk/test/Plant-Recon-0.3.1-test-phone.apk
+          path: projects/PLANT_RECON/android/app/build/outputs/apk/test/Plant-Recon-ci-photo-id.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -275,7 +275,7 @@ jobs:
           disk-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
-          script: bash projects/PLANT_RECON/tools/smoke_test.sh apk/Plant-Recon-0.3.1-test-phone.apk smoke prior-test-assets/photos
+          script: bash projects/PLANT_RECON/tools/smoke_test.sh apk/Plant-Recon-ci-photo-id.apk smoke prior-test-assets/photos
       - uses: actions/upload-artifact@v4
         if: always()
         with:
