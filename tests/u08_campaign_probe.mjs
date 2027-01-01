@@ -7,8 +7,10 @@ import {TECHS} from '../honor-of-empires/web/src/data/rules.js';
 import {SPACE_BODIES,MEGAPROJECTS,DOOM_TRACKS} from '../honor-of-empires/web/src/data/future.js';
 import {researchPath,validateResearchPlan} from '../honor-of-empires/web/src/sim/research.js';
 import {evaluateVictoryProgress} from '../honor-of-empires/web/src/sim/victory.js';
-import {allianceEligibility} from '../honor-of-empires/web/src/sim/opinion.js';
+import {allianceEligibility,opinionOf} from '../honor-of-empires/web/src/sim/opinion.js';
 import {pairKey} from '../honor-of-empires/web/src/sim/util.js';
+import {hasLaunchComplex} from '../honor-of-empires/web/src/sim/future.js';
+import {availableBuildings} from '../honor-of-empires/web/src/sim/effects.js';
 import {transformOptions} from '../honor-of-empires/web/src/sim/transform.js';
 const [era='future',name='Sol Concordance',mode='short',strategy='peaceful',length='150',seedStr='20270120']=process.argv.slice(2), seed=Number(seedStr);
 const nation=historicalRealms(era,era==='modern'?2026:null).find(n=>n.name===name),people=nation?.people||(name.endsWith('People')?name:'Woodland People');
@@ -23,7 +25,8 @@ for(let i=1;i<=Number(length);i++){
  // Player follows a deliberate research path. Other orders are produced by the existing strategy on a copy, never granting assets.
  if(!R.current){const goals=c.eraId==='future'?['lunar_industry','fusion_drive','nanofabrication','terraforming','hyperspace_navigation','antimatter_power','mind_uploading','dyson_swarm',...Object.values(DOOM_TRACKS).map(x=>x.counter),'future_tech']:TECHS.filter(t=>t.era===c.eraId&&t.breakthrough&&t.advancesTo).map(t=>t.id);
  for(const g of goals){if(R.known.includes(g)&&g!=='future_tech')continue;const path=researchPath(s,id,g);if(validateResearchPlan(s,id,g,path)&&submit({type:'research',techId:g,path:true}))break;}}
- if(c.eraId==='future'){
+ if(c.eraId==='future'&&strategy!=='diplomatic'){
+  if(!hasLaunchComplex(s,id)&&!Object.values(s.production).some(p=>p.queue?.some(q=>q.id==='launch_complex'))){for(const city of Object.values(s.cities)){if(s.territories[city.territoryId]?.owner===id&&availableBuildings(s,city.territoryId,game.pending).some(b=>b.id==='launch_complex')&&submit({type:'build',territoryId:city.territoryId,buildingId:'launch_complex'}))break;}}
   const sp=s.space?.[id]||{colonies:[],done:[]};
   if(!sp.project)for(const proj of (strategy==='space'?[...MEGAPROJECTS].sort((a,b)=>['generation_ark','space_elevator','orbital_ring','global_mind','dyson_swarm'].indexOf(a.id)-['generation_ark','space_elevator','orbital_ring','global_mind','dyson_swarm'].indexOf(b.id)):MEGAPROJECTS)){if(!sp.done.includes(proj.id)&&proj.requires.every(t=>R.known.includes(t))&&submit({type:'build_megaproject',projectId:proj.id}))break;}
   for(const body of SPACE_BODIES)if(!sp.colonies.some(x=>x.body===body.id)&&R.known.includes(body.requires)&&submit({type:'launch_colony',bodyId:body.id}))break;
@@ -31,10 +34,13 @@ for(let i=1;i<=Number(length);i++){
  }
  for(const offer of c.offers||[])if(['peace','alliance','trade','org','intelligence'].includes(offer.kind))submit({type:'accept_offer',offerId:offer.id});
  for(const other of Object.values(s.civilizations))if(other.alive&&!other.isTribe&&other.id!==id&&allianceEligibility(s,other.id,id)===true&&s.resources[id].influence>30){submit({type:'diplomacy',action:'propose_alliance',targetCivId:other.id});break;}
+ if(strategy==='diplomatic'){
+  for(const other of Object.values(s.civilizations).filter(x=>x.alive&&!x.isTribe&&x.id!==id)){const r=s.diplomacy[pairKey(id,other.id)];if(r?.status!=='peace')continue;const opinion=opinionOf(s,other.id,id);if(allianceEligibility(s,other.id,id)===true){submit({type:'diplomacy',action:'propose_alliance',targetCivId:other.id});continue;}if(!r.trade&&opinion>=-10)submit({type:'diplomacy',action:'propose_trade',targetCivId:other.id});else if(opinion>=-15&&!r.mapExchange)submit({type:'diplomacy',action:'propose_map_exchange',targetCivId:other.id});else if(r.trade&&opinion>=10&&!r.intelligenceSharing)submit({type:'diplomacy',action:'propose_intelligence_sharing',targetCivId:other.id});else if(r.trade&&opinion<35&&s.resources[id].gold>400&&(r.views?.[other.id]?.gifts||0)<10)submit({type:'diplomacy',action:'gift_gold',targetCivId:other.id,amount:225});}
+ }
  // When advancing peacefully, choose eligible national identities as available.
  const form=transformOptions(s,id).filter(o=>o.available).sort((a,b)=>b.node.tier-a.node.tier||a.node.id.localeCompare(b.node.id))[0];if(form)submit({type:'transform',nodeId:form.node.id});
  // Focused space strategy preserves the treasury for space projects; normal AI opponents remain active.
- if(strategy!=='space'){
+ if(!['space','diplomatic'].includes(strategy)){
  const view=structuredClone(s);view.civilizations[id].isPlayer=false;view.civilizations[id].ai={aggression:strategy==='military'?.87:.25,expansion:.8,lastWarTurn:-99};
  for(const o of planAI(view,s.turn+1)){if(o.civId!==id||['research','transform','launch_colony','develop_colony','build_megaproject','wmd_strike','orbital_strike','nuclear_strike','bombardment'].includes(o.type)||(strategy!=='military'&&o.type==='diplomacy'&&o.action==='declare_war'))continue;if(o.type==='diplomacy'&&o.action==='propose_alliance'&&game.pending.some(x=>x.type==='diplomacy'&&x.targetCivId===o.targetCivId))continue;const {orderId,expectedTurn,civId,...order}=o;submit(order);}}
  const r=await game.endTurn();assert.ok(r.advanced,r.reason);turns++;const n=game.state,nc=n.civilizations[id];if(nc.eraId!==lastEra){eraTurns[nc.eraId]=n.turn;lastEra=nc.eraId;}

@@ -93,7 +93,7 @@ export function transformOptions(state, civId) {
     const reasons = [];
     // the what-if nations of an adopted people (Terrain Assimilation) are entered at your current tier: tier-1 nations sideways, tier-2 from any nation
     const foreign = !mine(n);
-    const isNext = n.ancientCulture ? cur === 'root' && !foreign : foreign ? (n.tier === curTier + 1 || (n.tier === 1 && curTier === 1)) : n.offshoot ? leadsTo(here, n, cultures) : n.tier === curTier + 1 && (cultures || !n.cultureLines || lines.has(n.people)) && cultureLeads(cultures, n);
+    const isNext = n.id===cur ? false : n.ancientCulture ? cur === 'root' && !foreign : foreign ? (n.tier === curTier + 1 || (n.tier === 1 && curTier === 1)) : n.offshoot ? leadsTo(here, n, cultures) : n.tier === curTier + 1 && (cultures || !n.cultureLines || lines.has(n.people)) && cultureLeads(cultures, n);
     if (n.locked) reasons.push('Arrives in a later era');
     if (n.tier > (ERAS.findIndex(e=>e.id===civ.eraId))) reasons.push('Requires the '+ERAS[n.tier].name);
     if (!isNext) reasons.push(n.ancientCulture ? (cur === 'root' ? 'Another people\'s culture' : 'Your people already took an Ancient identity') : n.tier === curTier + 1 && !cultureLeads(cultures, n) ? 'Belongs to another culture' : n.offshoot ? `Splits off from ${n.from.map(f => TRANSFORMATION_BY_ID[f]?.name).filter(Boolean).slice(0, 2).join(' or ')}` : n.tier <= curTier ? 'Another path was taken' : 'Follows an earlier transformation');

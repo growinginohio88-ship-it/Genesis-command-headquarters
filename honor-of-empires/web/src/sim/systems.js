@@ -2025,6 +2025,10 @@ export function tacticOf(s, army, units, context={}) {
   const mine = army.tactic && !army.auto ? currentTactic(s, army, army.tactic) : null; // a retired formation goes over to the one that replaced it
   if (mine && tacticEligibility(s, army, mine,context) === true) return mine;
   if (isFleet(army)) return tacticsFor(s,army).filter(([id])=>tacticEligibility(s,army,id,context)===true).sort(([a],[b])=>Math.max(tacticMult(b,null,units,false),tacticMult(b,null,units,true))-Math.max(tacticMult(a,null,units,false),tacticMult(a,null,units,true))||a.localeCompare(b))[0]?.[0]||null;
+  if(!s.civilizations[army.owner]?.isPlayer||army.auto){
+    const useful=[['shield_screen',!!context.defending&&shareOf(units,d=>d.id==='shield_projector')>=.15],['chariot_charge',!context.defending&&shareOf(units,d=>d.id==='chariots')>=.4],['combined_line',true]];
+    for(const [id,ready] of useful)if(ready&&tacticEligibility(s,army,id,context)===true)return id;
+  }
   const m = shareOf(units, d => d.mounted), rg = shareOf(units, d => d.ranged);
   const preferred=s.civilizations[army.owner]?.isPlayer&&!army.auto?'hold':m>=0.4?'charge':rg>=0.4?'skirmish':(hashString(army.id)%2?'flank':'hold'), now=currentTactic(s,army,preferred);
   return tacticEligibility(s,army,now,context)===true?now:tacticsFor(s,army).find(([id])=>tacticEligibility(s,army,id,context)===true)?.[0]||null;
