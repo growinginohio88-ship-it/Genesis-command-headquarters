@@ -251,7 +251,7 @@ export class GameUI {
     // Save whenever the app leaves the screen (Back, Home, app switcher, phone call), so closing loses nothing —
     // not even orders queued this turn.
     this._saveOnHide = (e) => {
-      if (e?.type === 'pagehide' || document.hidden) {
+      if (!this.switching && (e?.type === 'pagehide' || document.hidden)) {
         // During turn resolution GameCore still exposes the last committed snapshot and its
         // unchanged player queue. Saving that pair is safe and is preferable to skipping
         // recovery when Android backgrounds the app mid-turn.
@@ -276,6 +276,7 @@ export class GameUI {
   destroy() { setRealUnits(null); this.s.thinkAhead?.({}); this.stopResume(); this.advisor?.destroy(); this.fit?.destroy(); this._hudObserver?.disconnect(); window.removeEventListener('resize', this._placeHud); if (window.__ui === this) delete window.__ui; if (window.__mapView === this.map) delete window.__mapView; document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); stopActionSfx(); this.map?.destroy(); this.root.innerHTML = ''; }
   /** Build 4.1: Android hardware Back button & Escape handler inside active campaign. */
   handleBack() {
+    if (this.switching) return true;
     const modals = this.root.querySelectorAll('.modal');
     if (modals.length) {
       const top = modals[modals.length - 1];
@@ -600,6 +601,7 @@ export class GameUI {
     return { crit, info };
   }
   reviewThenEnd() {
+    if (this.switching) return;
     if (this.busy) { this.playAgain = true; return; } // a tap while the turn is still being worked out is kept, not lost
     let r; try { r = this.turnReview(); } catch (e) { r = { crit: [], info: [] }; }
     if (!r.crit.length || (this.prefs.turnWarnings === false && !r.crit.some(x => x.kind === 'combat'))) return this.endTurn();
@@ -609,6 +611,7 @@ export class GameUI {
       [[combat ? 'JUMP TO NEAREST BATTLE' : 'REVIEW', () => { this.siegeMode?.close(); if (combat) this.jumpToNearestEngagement(); else if (r.crit[0].siege) this.openSiegeDeck(r.crit[0].siege); else if (r.crit[0].go === 'court') showCourt(this); else this.openPanel(r.crit[0].go); }], ['PLAY ON ANYWAY', () => this.endTurn()]],{backdropCancel:true});
   }
   async endTurn(auto = false) {
+    if (this.switching) return;
     if (this.st?.campaignRetired) { this.setPlay(0); this.toast('This campaign has been retired.'); return; }
     if (this.busy) return; this.busy = true;
     const btn = this.$('t-play'); btn.disabled = true; btn.setAttribute('aria-busy','true'); this.root.classList.add('turning'); this.$('turn-stage').textContent = 'Other nations move';
@@ -642,7 +645,9 @@ export class GameUI {
       try { await this.saveRepository.saveAutosave(this.s); if (newAge) await this.saveRepository.saveMilestone(this.s, newAge); }
       catch (e) { console.warn('Autosave failed', e); this.toast('Autosave failed — your previous saves are preserved. Check available device storage.', true); }
     };
-    this.saving = this.s.thinking && !this.s.thinking.dead && !newAge ? Promise.resolve(this.saving).then(save) : null; if (!this.saving) await save();
+    this.saving = Promise.resolve(this.saving).then(save);
+    if (!this.s.thinking || this.s.thinking.dead || newAge) await this.saving;
+    if (this.switching) return;
     const rep = r.report || {};
     for (const x of rep.rejected || []) this.toast(`Order not carried out: ${x.reason}`, true);
     const heads = rep.headlines || [];
@@ -3966,7 +3971,7 @@ export class GameUI {
     if(this.root.querySelector('.campaign-menu-flyout')){this.closeCampaignMenu();return;}
     this.setPlay(0);
     const m=document.createElement('div');m.className='campaign-menu-flyout';m.setAttribute('role','dialog');m.setAttribute('aria-label','Campaign menu');
-    const items=[['victory','Victory Paths'],['saves','Save / Load'],['tutorial','Tutorial'],['handbook','How to Play'],['encyclopedia','Encyclopedia'],['options','Options'],['history','World History'],['timelapse','Timelapse'],['era-map','Era Map'],['credits','Credits'],['exit','Exit']];
+    const items=[['victory','Victory Paths'],['saves','Save / Load'],['tutorial','Tutorial'],['handbook','How to Play'],['encyclopedia','Encyclopedia'],['options','Options'],['history','World History'],['timelapse','Timelapse'],['era-map','Era Map'],['credits','Credits'],['new','New Game'],['exit','Exit']];
     m.innerHTML=items.map(([id,label])=>id==='history'?'<div class="phase7-menu-pair"><button data-menu-action="history">World History</button><button data-menu-action="timelapse">Timelapse</button></div>':id==='timelapse'?'':'<button data-menu-action="'+id+'" class="'+(id==='victory'?'gold':'')+'">'+label+'</button>').join('');
     m.addEventListener('click',e=>{const k=e.target.closest('[data-menu-action]')?.dataset.menuAction;if(!k)return;this.closeCampaignMenu();
       if(k==='victory'||k==='history'){this.openPanel(k);}
@@ -3978,7 +3983,8 @@ export class GameUI {
       else if(k==='timelapse')this.openTimelapseModal();
       else if(k==='era-map'){this.openPanel('era-map');}
       else if(k==='credits')this.modal('CREDITS','Honor of Empires','<p class="note">Genesis Entertainment · '+esc(BUILD_INFO.label)+'</p><div class="credits">'+(document.querySelector('#panel-credits .credits')?.innerHTML||'')+'</div>',[['CLOSE',null]]);
-      else if(k==='exit')this.modal('RETURN TO MAIN MENU?','','<p class="note">Save your campaign and return to the title screen.</p>',[['CANCEL',null],['SAVE & EXIT',async()=>{try{await this.saveRepository.saveAutosave(this.s);this.onExitToMenu();}catch(err){this.toast('Autosave failed: '+err.message,true);}}]]);
+      else if(k==='new')this.modal('START A NEW GAME?','','<p class="note">Save your current campaign and open a fresh setup.</p>',[['CANCEL',null],['SAVE & NEW GAME',()=>this.onExitToMenu(true)]]);
+      else if(k==='exit')this.modal('RETURN TO MAIN MENU?','','<p class="note">Save your campaign and return to the title screen.</p>',[['CANCEL',null],['SAVE & EXIT',()=>this.onExitToMenu()]]);
     });
     this.root.append(m);this.$('campaign-menu')?.setAttribute('aria-expanded','true');
   }
@@ -3990,7 +3996,7 @@ export class GameUI {
     const other=records.map(rec=>'<div class="row"><div class="main"><b>'+esc(rec.metadata?.nation||rec.id)+'</b><span>'+esc(rec.id)+' · turn '+(rec.metadata?.turn??0)+'</span></div><button class="act" data-load="'+esc(rec.id)+'">LOAD</button></div>').join('');
     m.innerHTML='<div class="card"><h2>SAVE / LOAD</h2><div class="acts"><button class="act primary" data-save="'+((slots.findIndex(x=>!x)+1)||1)+'">SAVE GAME NOW'+(slots.some(x=>!x)?'':' (SLOT 1)')+'</button></div><details class="save-slot-group" open><summary class="sec">10 MANUAL SLOTS</summary>'+rows+'</details>'+(other?'<details class="save-slot-group" open><summary class="sec">AUTOSAVES</summary>'+other+'</details>':'')+'<div class="acts"><button class="act primary" data-x="close">CLOSE</button></div></div>';
     m.addEventListener('click',async e=>{const sb=e.target.closest('[data-save]'),lb=e.target.closest('[data-load]');if(sb){const slot=Number(sb.dataset.save),existing=await this.saveRepository.getRecord('manual:'+slot);if(existing&&sb.dataset.confirm!=='1'){sb.dataset.confirm='1';sb.textContent='OVERWRITE?';return;}try{await this.saveRepository.saveManual(slot,this.s,{overwrite:!!existing});m.remove();this.toast('Saved to slot '+slot+'.');}catch(err){this.toast('Save failed: '+err.message,true);}return;}
-    if(lb){if(lb.dataset.confirm!=='1'){lb.dataset.confirm='1';lb.textContent='CONFIRM LOAD';return;}const env=await this.saveRepository.getEnvelope(lb.dataset.load);if(!env||env.corrupt){this.toast('Cannot read save.',true);return;}if(this.onLoadSlot){m.remove();await this.onLoadSlot(lb.dataset.load);}return;}
+    if(lb){if(lb.dataset.confirm!=='1'){lb.dataset.confirm='1';lb.textContent='CONFIRM LOAD';return;}const env=await this.saveRepository.getEnvelope(lb.dataset.load);if(!env||env.corrupt){this.toast('Cannot read save.',true);return;}if(this.onLoadSlot){await this.onLoadSlot(lb.dataset.load);}return;}
     if(e.target.closest('[data-x]'))m.remove();});this.root.append(m);
   }
   openGameOptions(){

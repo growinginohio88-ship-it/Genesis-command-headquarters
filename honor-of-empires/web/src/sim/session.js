@@ -124,7 +124,7 @@ export class Session {
     return this.intelligence[pid];
   }
   static newGame({ settings, people, playerName, homelandId, seed, world }) {
-    const state = createInitialState({ seed, settings: { ...settings, people }, playerName, people, homelandId, world });
+    const state = createInitialState({ seed, settings: { ...settings, gameLength: settings.gameLength === 'short' ? 'short' : 'long', people }, playerName, people, homelandId, world });
     migratePortraits(state);
     const player = state.civilizations[state.playerCivilizationId];
     player.fuelContracts = true; // missing fuel is bought from the start (MARKET page); a rich nation should not stand idle for want of a little coal
@@ -135,6 +135,10 @@ export class Session {
     envelope = migrateTechTiers(migrateNationIdentity(migrateAutomation(migrateTerritories(migrateZones(envelope)))));
     const r = validateSaveEnvelope(envelope);
     if (!r.valid) return { session: null, error: r.reason, kind: r.kind };
+    // U02 will use the persisted game length; legacy campaigns keep the original pace.
+    const gameLength = r.state.settings?.gameLength === 'short' ? 'short' : 'long';
+    r.state.settings = { ...r.state.settings, gameLength };
+    r.state.meta.settings = { ...r.state.meta.settings, gameLength };
     // Saves from before fog of war (0.29 and earlier) carry no intelligence: their world counts as already explored.
     const intel = envelope.intelligence && typeof envelope.intelligence === 'object' ? envelope.intelligence : null;
     migratePortraits(r.state);

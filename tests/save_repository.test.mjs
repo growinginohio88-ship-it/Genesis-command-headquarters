@@ -5,7 +5,7 @@
  */
 import { strict as assert } from 'node:assert';
 import { Session, previewWorld, SAVE_PREFIX } from '../honor-of-empires/web/src/sim/session.js';
-import { openSaveRepository } from '../honor-of-empires/web/src/sim/save_repository.js';
+import { openSaveRepository, latestContinue } from '../honor-of-empires/web/src/sim/save_repository.js';
 
 function clone(value) { return value == null ? value : structuredClone(value); }
 class FakeRequest { constructor() { this.result = undefined; this.error = null; this.onsuccess = null; this.onerror = null; } }
@@ -399,6 +399,75 @@ await test('Rejected manual overwrite removes its uncommitted staging candidate'
   });
   assert.equal(staged.length,0);
   assert.ok(await repo.getEnvelope('manual:1'));
+});
+
+// HOE-U01: both backends use one Continue policy, and explicit Load protects its source.
+await test('Continue resumes a newer named manual turn instead of a stale autosave, including after restart',async()=>{
+  for(const indexedDB of [new FakeIndexedDB(),null]){
+    const storage=memoryStorage(), opts={indexedDB,legacyStorage:storage};
+    const repo=await openSaveRepository(opts), s=makeSession(20261401);
+    const old=await repo.saveAutosave(s);
+    assert.ok((await s.endTurn()).advanced);
+    await repo.saveManual(1,s); await repo.renameManual(1,'My later turn');
+    const reopened=await openSaveRepository(opts), current=await latestContinue(reopened);
+    assert.equal(current.id,'manual:1'); assert.equal(current.metadata.displayName,'My later turn');
+    const env=await reopened.getEnvelope(current.id), restored=Session.fromEnvelope(env).session;
+    assert.equal(restored.state.campaignId,s.state.campaignId); assert.equal(restored.state.turn,1);
+    assert.deepEqual(restored.state.research,s.state.research);
+    assert.equal((await reopened.getEnvelope(old.id)).committedState.turn,0);
+    await reopened.saveAutosave(s); assert.match((await latestContinue(reopened)).id,/^autosave:/);
+    assert.equal((await reopened.getRecord('manual:1')).metadata.displayName,'My later turn');
+  }
+});
+
+await test('Continue ignores historical imports, deleted/corrupt saves and protected milestones; recovery may win',async()=>{
+  for(const indexedDB of [new FakeIndexedDB(),null]){
+    const storage=memoryStorage(), repo=await openSaveRepository({indexedDB,legacyStorage:storage});
+    const a=makeSession(20261402), b=makeSession(20261403);
+    const older=a.envelope(); older.savedAt='2020-01-01T00:00:00.000Z';
+    const auto=await repo.saveAutosave(b);
+    await repo.importManual(2,JSON.stringify(older)); assert.equal((await latestContinue(repo)).id,auto.id);
+    await repo.saveMilestone(b,'bronze'); assert.equal((await latestContinue(repo)).id,auto.id);
+    await repo.saveRecovery(a); assert.equal((await latestContinue(repo)).id,'recovery:active');
+    await repo.saveManual(3,b); assert.equal((await latestContinue(repo)).id,'manual:3');
+    await repo.deleteRecord('manual:3'); assert.equal((await latestContinue(repo)).id,'recovery:active');
+    if(indexedDB){indexedDB.db.stores.get('saves').get('recovery:active').payloadText='bad';}
+    else storage.setItem(repo.key('recovery:active'),'bad');
+    assert.equal((await latestContinue(repo)).id,auto.id);
+  }
+});
+
+await test('Switching campaigns protects the selected autosave and outgoing campaign before checkpointing the loaded session',async()=>{
+  for(const indexedDB of [new FakeIndexedDB(),null]){
+    const repo=await openSaveRepository({indexedDB,legacyStorage:memoryStorage()});
+    const target=makeSession(20261404), active=makeSession(20261405);
+    const selected=await repo.saveAutosave(target); await repo.saveAutosave(active); await repo.saveAutosave(active);
+    const before=await repo.exportRecord(selected.id);
+    const outgoing=await repo.saveAutosave(active,{protect:[selected.id]});
+    const loaded=Session.fromEnvelope(await repo.getEnvelope(selected.id)).session;
+    const checkpoint=await repo.saveAutosave(loaded,{protect:[selected.id,outgoing.id]});
+    assert.equal(new Set([selected.id,outgoing.id,checkpoint.id]).size,3);
+    assert.equal(await repo.exportRecord(selected.id),before);
+    assert.equal((await repo.getEnvelope(outgoing.id)).campaignId,active.state.campaignId);
+    assert.equal((await latestContinue(repo)).campaignId,target.state.campaignId);
+  }
+});
+
+await test('Legacy campaigns default to Long; explicit Short survives manual and recovery saves',async()=>{
+  const s=makeSession(20261406), env=s.envelope();
+  const legacy=structuredClone(env); delete legacy.committedState.settings.gameLength; delete legacy.committedState.meta.settings.gameLength;
+  assert.equal(Session.fromEnvelope(legacy).session.state.settings.gameLength,'long');
+  const short=structuredClone(env); short.committedState.settings.gameLength='short'; short.committedState.meta.settings.gameLength='short';
+  const shortSession=Session.fromEnvelope(short).session;
+  for(const indexedDB of [new FakeIndexedDB(),null]){
+    const repo=await openSaveRepository({indexedDB,legacyStorage:memoryStorage()});
+    await repo.saveManual(1,shortSession); await repo.saveRecovery(shortSession);
+    for(const id of ['manual:1','recovery:active']){
+      const saved=Session.fromEnvelope(await repo.getEnvelope(id)).session;
+      assert.equal(saved.state.settings.gameLength,'short'); assert.equal(saved.state.meta.settings.gameLength,'short');
+      assert.deepEqual(saved.state.research,shortSession.state.research); assert.deepEqual(saved.pending,shortSession.pending);
+    }
+  }
 });
 
 console.log('\n'+passed+' passed, '+failed+' failed');
