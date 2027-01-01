@@ -49,6 +49,45 @@ class MiniNonPlantHeadTest {
         assertEquals(0.0, MiniNonPlantHead.parse(model(-1000f)).nonPlantProbability(FloatArray(768)), 0.0)
     }
 
+
+    private fun compactModel(): ByteArray {
+        val hidden = 2
+        val size = 24 + 4 * (2 * 768 + 768 * hidden + 2 * hidden)
+        val f = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
+        f.put("PRNP0002".toByteArray(Charsets.US_ASCII))
+        f.putInt(768).putInt(hidden).putFloat(.7f).putFloat(0f)
+        repeat(768) { f.putFloat(0f) }
+        repeat(768) { f.putFloat(1f) }
+        repeat(hidden) { h -> repeat(768) { i -> f.putFloat(if (i == 0) (if (h == 0) 1f else -1f) else 0f) } }
+        repeat(hidden) { f.putFloat(0f) }
+        f.putFloat(1f).putFloat(-1f)
+        return f.array()
+    }
+
+    @Test fun compactReluHeadHandlesBothSignsAndHazardPrecedence() {
+        val head = MiniNonPlantHead.parse(compactModel())
+        for ((value, expected) in listOf(kotlin.math.ln(3.0).toFloat() to .75, -kotlin.math.ln(3.0).toFloat() to .25)) {
+            val x = FloatArray(768).also { it[0] = value }
+            assertEquals(expected, head.nonPlantProbability(x), 1e-7)
+            assertFalse(head.shouldReject(x, hasHazardEvidence = true))
+        }
+    }
+
+    @Test fun compactDimensionsAndMatricesAreValidated() {
+        val raw = compactModel()
+        for (bad in listOf(raw.copyOf(raw.size - 1), raw + 0)) {
+            assertThrows(IllegalArgumentException::class.java) { MiniNonPlantHead.parse(bad) }
+        }
+        for (hidden in listOf(0, 33)) {
+            val bad = raw.copyOf()
+            ByteBuffer.wrap(bad).order(ByteOrder.LITTLE_ENDIAN).putInt(12, hidden)
+            assertThrows(IllegalArgumentException::class.java) { MiniNonPlantHead.parse(bad) }
+        }
+        val bad = raw.copyOf()
+        ByteBuffer.wrap(bad).order(ByteOrder.LITTLE_ENDIAN).putFloat(24 + 768 * 8, Float.NaN)
+        assertThrows(IllegalArgumentException::class.java) { MiniNonPlantHead.parse(bad) }
+    }
+
     @Test fun trainedCandidateMatchesPython() {
         val directory = System.getenv("MINI_GATE_PARITY_DIR")
         assumeTrue("actual trained candidate is provided by the mini audit job", directory != null)
