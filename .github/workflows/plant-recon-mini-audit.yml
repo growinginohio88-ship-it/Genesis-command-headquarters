@@ -32,6 +32,7 @@ jobs:
         run: |
           python -m py_compile $T/mini_gate_format.py $T/audit_mini_gate.py
           python $T/test_mini_gate_format.py
+          python $T/audit_mini_gate.py --help
       - uses: actions/download-artifact@v4
         with:
           name: plant-recon-mini-everyday-nonplant-candidate

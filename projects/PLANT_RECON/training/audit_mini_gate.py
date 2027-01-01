@@ -37,7 +37,7 @@ def report(scores,threshold,truth,strata,high,everyday,fungus,genus):
 def main():
     ap=argparse.ArgumentParser()
     for key in ("roster","registry","manifest","focus","candidate","phone","phone_model","shipping","objects","intake","out"):
-        ap.add_argument("--"+key,required=True)
+        ap.add_argument("--"+key.replace("_","-"),dest=key,required=True)
     ap.add_argument("--more",nargs="*",default=[]);ap.add_argument("--embeddings",nargs="+",required=True)
     a=ap.parse_args();out=Path(a.out);out.mkdir(parents=True,exist_ok=True)
     path=one(a.candidate,"mini_nonplant_gate.npz")
