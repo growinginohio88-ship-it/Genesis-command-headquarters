@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { UNITS } from '../honor-of-empires/web/src/data/rules.js';
+import { UNITS, UNIT_BY_ID, ERA_BY_ID, TECH_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { historicalRealms, terr } from '../honor-of-empires/web/src/sim/world.js';
 import { pointOf } from '../honor-of-empires/web/src/sim/sea.js';
 import { Session, previewWorld } from '../honor-of-empires/web/src/sim/session.js';
@@ -20,6 +20,7 @@ function range(units, era = 'industrial', target = { rifle_division: 8 }) {
   st.diplomacy[[me, enemy].sort().join('|')] = { status: 'war', opinion: -100 };
   st.resources[me].gold = 5000; if (!st.research[me].known.includes('gunpowder')) st.research[me].known.push('gunpowder');
   st.nationModernizations = {};
+  st.civilizations[me].eraId=[era,...Object.keys(units).map(u=>UNIT_BY_ID[u]?.era||TECH_BY_ID[UNIT_BY_ID[u]?.requires]?.era)].filter(Boolean).sort((a,b)=>ERA_BY_ID[b].index-ERA_BY_ID[a].index)[0];
   st.armies = { g: { id: 'g', owner: me, name: 'Guns', territoryId: home, units, hp: {}, xp: {}, morale: 80 }, d: { id: 'd', owner: enemy, name: 'Line', territoryId: near, units: { ...target }, hp: {}, xp: {}, morale: 80 } };
   return { st, me, enemy, home, near, guns: st.armies.g, line: st.armies.d };
 }
@@ -49,7 +50,7 @@ test('range follows the gun: guided guns reach past the land next door, field gu
   r.st.territories[second].owner = r.enemy;
   assert.equal(barrageTargets(r.st, r.guns).tids.includes(second), false);
   assert.match(fireArtilleryBarrage(r.st, r.me, 'g', second, terr).reason, /out of range/);
-  r.guns.units = { sp_artillery: 6 }; r.line.territoryId = second; delete r.st.cities[second];
+  r.st.civilizations[r.me].eraId="modern"; r.guns.units = { sp_artillery: 6 }; r.line.territoryId = second; delete r.st.cities[second];
   assert.ok(barrageTargets(r.st, r.guns).tids.includes(second));
   assert.equal(fireArtilleryBarrage(r.st, r.me, 'g', second, terr).ok, true);
 });

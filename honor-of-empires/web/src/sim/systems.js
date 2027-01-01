@@ -23,7 +23,7 @@ import { platformClassOf, modernizationEffects, airSuperiorityCap, airDefenseAdj
 import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
 import { advancePiracy } from './piracy.js';
 import { airDefenceAt, flakCanReach, flakLossShare, noteAirDefenceFire } from './air_defence.js';
-import { buildFieldWork, quoteFieldWork, fieldWorkTier, FIELD_WORK_BY_ID, noteBombardment } from './field_works.js';
+import { buildFieldWork, quoteFieldWork, fieldWorkTier, FIELD_WORK_BY_ID, noteBombardment, hitTerritory, structuralRoom } from './field_works.js';
 import { aiStrikes, launchSitePlace } from './bombardment.js';
 import { advanceProsperity, updateArmsScale, aiBuysMaterials } from './real_powers.js';
 import { setGalacticDoctrine, resolveOrbitalEngagements, orbitalPower } from './galactic_war.js';
@@ -186,7 +186,11 @@ function civilizationAndCityUpdates(s) {
         }
       }
       t.devastation = Math.max(0, (t.devastation || 0) - 2 * y * shortGrowthMultiplier(s));
-      if (t.worksDamage) t.worksDamage = Math.max(0, t.worksDamage - 10); // field works are patched up
+      if(fed&&!s.cities[t.id]?.siege&&!t.blockadedBy&&!((t.orbitalBlockadeUntil||0)>s.turn)){
+        if(t.worksDamage)t.worksDamage=Math.max(0,t.worksDamage-10);
+        if(t.transportDamage)t.transportDamage=Math.max(0,t.transportDamage-8*shortGrowthMultiplier(s));
+        const city=s.cities[t.id];if(city&&!city.ruins){if(city.bombardBuildingDamage)city.bombardBuildingDamage=Math.max(0,city.bombardBuildingDamage-8*shortGrowthMultiplier(s));if(city.damage)city.damage=Math.max(0,city.damage-3*shortGrowthMultiplier(s));}
+      }
       const c = s.cities[t.id];
       if (c && !c.siege && !c.ruins && !t.blockadedBy && !((t.orbitalBlockadeUntil || 0) > s.turn) && fed) { // supplied, peaceful cities may recover
         if (c.walls) c.wallHp = Math.min(100, (c.wallHp ?? 100) + SIEGE.wallRepairPerTurn);
@@ -563,7 +567,7 @@ function strategicBombing(s, r) {
       const inRange = (tid) => (b.bomberBands||[]).some(x=>Math.hypot(terr(tid).lx-b.x,terr(tid).ly-b.y)<=x.radius);
       let target = civ.bombTarget && s.territories[civ.bombTarget]?.owner && atWar(s, civId, s.territories[civ.bombTarget].owner) && inRange(civ.bombTarget) ? civ.bombTarget : null;
       if (!target) { let best = -1; for (const c of Object.values(s.cities)) { const t = s.territories[c.territoryId]; if (!t.owner || c.ruins || !atWar(s, civId, t.owner) || !inRange(c.territoryId)) continue; const v = c.level * 2 + (c.buildings.includes('factory') ? 5 : 0) + c.buildings.length; if (v > best) { best = v; target = c.territoryId; } } }
-      if (!target) continue;
+      if (!target || structuralRoom(s,target)<2) continue;
       const t = s.territories[target], c = s.cities[target];
       const guns=airDefenceAt(s,t.owner,civId,target,terr(target).adj),aa=guns.power,cover=airAt(s,t.owner,target);
       const intercept = cover+aa;
@@ -576,10 +580,11 @@ function strategicBombing(s, r) {
       const sourceCity=b.citySource&&s.territories[b.id]?.owner===civId?s.cities[b.id]:null;
       const holders=[sourceArmy,sourceCity,...(b.carrierFleetIds||[]).map(id=>s.armies[id])].filter(Boolean);
       if(!holders.length||holders.some(h=>h.lastStrikeTurn===s.turn))continue;
-      for(const h of holders)h.lastStrikeTurn=s.turn;
       const bomberInRange=u=>airRoleProfile(UNIT_BY_ID[u]).bomb&&Math.hypot(terr(target).lx-b.x,terr(target).ly-b.y)<=UNIT_BY_ID[u].radius;
       const sortie=holders.map(h=>({units:Object.fromEntries(Object.entries(h.units||h.garrison||{}).filter(([u])=>bomberInRange(u)||UNIT_BY_ID[u]?.carrierAir)),hp:h.hp||h.garrisonHp}));
-      const costs=payPhaseCost(s,civId,phaseCost(sortie,{food:false}));bombPower*=costs.power;
+      const bill=phaseCost(sortie,{food:false});if(Object.entries(bill).some(([k,n])=>(s.resources[civId]?.[k]||0)<n))continue;
+      for(const h of holders)h.lastStrikeTurn=s.turn;
+      const costs=payPhaseCost(s,civId,bill);bombPower*=costs.power;
       const hit=r.chance(bombPower/(bombPower+intercept+1)),loss=Math.min(.5,AIR.bomberLoss*intercept/(bombPower+1));
       if (loss > 0) {
         if(sourceCity)for(const u of Object.keys(sourceCity.garrison||{}))if(bomberInRange(u))downed+=loseGarrisonWings(sourceCity,u,isDroneUnit(u)?loss*.5:loss).lost;
@@ -592,11 +597,8 @@ function strategicBombing(s, r) {
       const bMult = bMission.bombMult || 1;
       let damage=null;
       if (hit) {
-        const before=strikeSnapshot(s,target,t.owner);
-        if (c) { c.damage = Math.min(100, (c.damage || 0) + Math.round(AIR.bombDamage * bMult * costs.power)); const q = s.production[target]?.queue?.[0]; if (q) q.yearsLeft += 1; }
-        t.devastation = Math.max(t.devastation || 0, Math.min(60, (t.devastation || 0) + Math.round(AIR.bombDevastation * bMult * costs.power)));
-        damage=strikeDamage(before,strikeSnapshot(s,target,t.owner));
-        noteBombardment(s, { kind: 'air', from: b.sourceArmyId ? s.armies[b.sourceArmyId]?.territoryId || b.id : b.id, target, owner: civId, enemyId: t.owner, damage, lost:downed,costs });
+        damage={};hitTerritory(s,target,civId,{share:0,structure:Math.max(2,AIR.bombDamage*bMult*costs.power),targetKind:'city',report:damage});
+        noteBombardment(s, { kind: 'air', from: b.sourceArmyId ? s.armies[b.sourceArmyId]?.territoryId || b.id : b.id, target, owner: civId, enemyId: t.owner, damage, lost:downed,costs,targetKind:'city' });
       }
       if (civId === pl || t.owner === pl) news(s)({ kind: 'air', text: hit ? `${civ.displayName} bomb${civ.isPlayer ? '' : 's'} ${c?.name ?? terr(target).name}. ${damageText(damage)}.${downed ? ` ${downed} bomber${downed === 1 ? ' is' : 's are'} shot down.` : ''}` : `${aa > cover ? 'Anti-aircraft guns turn' : 'Fighters turn'} back ${civ.displayName}'s bombers over ${c?.name ?? terr(target).name}${downed ? `, shooting down ${downed}` : ''}.`, civIds: [civId, t.owner], territoryId: target, importance: 2 });
     }
@@ -1073,10 +1075,10 @@ function complete(s, t, city, item) {
     if (city.walls > before) city.wallHp = 100;
     if (civ.isPlayer) news(s)({ kind: 'built', text: `${b.name} completed in ${city.name}.`, civIds: [civ.id], territoryId: t.id, importance: 1 });
   } else if (item.kind === 'rail') {
-    t.roads = 2;
+    t.roads = 2;t.transportDamage=0;
     if (civ.isPlayer) news(s)({ kind: 'built', text: `The railway reaches ${terr(t.id).name}.`, civIds: [civ.id], territoryId: t.id, importance: 1 });
   } else if (item.kind === 'road') {
-    t.roads = 1;
+    t.roads = 1;t.transportDamage=0;
     if (civ.isPlayer) news(s)({ kind: 'built', text: `A road now runs through ${terr(t.id).name}.`, civIds: [civ.id], territoryId: t.id, importance: 1 });
   } else if (item.kind === 'unit') {
     addToGarrison(city, item.id, item.count);

@@ -858,6 +858,7 @@ export function cityProductionWork(state, tid) {
   let speed=1+((tm.buildSpeed||0)+(cm.buildSpeed||0)+(knows(state,owner,'construction')?20:0))/100;
   speed*=1-corruptionEffects(state,owner).construction;
   if(state.cities[tid].siege) speed*=.3;
+  speed*=1-Math.max(0,Math.min(100,state.cities[tid].damage||0))*.005;
   return civPace(state,owner)*speed;
 }
 export function cityLevelInfo(level) { return CITY_LEVELS.find(c => c.level === level) ?? CITY_LEVELS[0]; }

@@ -1,3 +1,4 @@
+import {targetImpact,targetKindReason,usefulImpact,hitTerritory,noteBombardment} from './field_works.js';
 /** Future Era systems (Chief Engineer, Core Build 0.9).
  *  - The Doomsday Clock: doomsday technologies push the world toward midnight; counters, treaties and time pull it back.
  *  - Six catastrophes, one per doomsday track; the Extinction Event at midnight (off-world colonies survive: the Exodus).
@@ -325,9 +326,11 @@ export function validateFuture(s, o, civ, dup) {
       return dup(p => p.type === 'proxy_arms') ? 'One proxy arms transfer per turn' : true;
     }
     case 'kinetic_strike': {
-      if (!knows(s, o.civId, 'orbital_mechanics') || !arrived(s, o.civId, 'orbit')) return 'Requires a Low Orbit Station';
+      if (civ.eraId!=='future'||!knows(s, o.civId, 'orbital_mechanics') || !arrived(s, o.civId, 'orbit')) return 'Requires a Low Orbit Station';
       const t = s.territories[o.territoryId]; if (!t?.owner || !s.civilizations?.[t.owner]?.alive) return 'Choose territory held by a living enemy nation';
       if (!atWar(s, o.civId, t.owner)) return 'You can only strike a nation you are at war with';
+      const kind=o.targetKind||'combined',why=targetKindReason(s,t.id,kind);if(why!==true)return why;
+      if(!usefulImpact(targetImpact(s,t.id,kineticEstimate(s,t.id),kind),kind))return 'No useful orbital damage remains this turn.';
       const last = doomOf(s).lastKinetic?.[o.civId];
       if (last != null && s.turn - last < DOOM.kinetic.cooldown) return `Orbital rods reload on turn ${last + DOOM.kinetic.cooldown}`;
       return dup(p => p.type === 'kinetic_strike') ? 'One orbital strike per turn' : true;
@@ -402,20 +405,13 @@ export function applyFuture(s, o, ctx) {
     }
     case 'kinetic_strike': {
       const t = s.territories[o.territoryId]; const victim = s.civilizations[t.owner];
-      const city = s.cities[t.id];const before=strikeSnapshot(s,t.id,t.owner);
-      const hasSam = (city?.garrison?.sam_battery || 0) > 0 || Object.values(s.armies).some(a => a.territoryId === t.id && a.owner === t.owner && (a.units?.sam_battery || 0) > 0);
-      const mult = (knows(s, t.owner, 'planetary_shield') ? 0.35 : 1) * (hasSam ? 0.7 : 1);
-      t.pop = Math.max(0.3, t.pop * (1 - DOOM.kinetic.popLoss * mult));
-      t.devastation = Math.min(100, (t.devastation || 0) + DOOM.kinetic.devastation * mult);
-      if (city && !city.ruins) { city.walls = Math.max(0, (city.walls || 0) - 2); city.damage = Math.min(100, (city.damage || 0) + 45 * mult); }
-      for (const a of Object.values(s.armies)) if (a.territoryId === t.id && a.owner === t.owner) {
-        for (const [u, n] of Object.entries(a.units)) { const left = Math.floor(n * (1 - DOOM.kinetic.armyLoss * mult)); if (left > 0) a.units[u] = left; else delete a.units[u]; }
-      }
+      const city=s.cities[t.id],kind=o.targetKind||'combined',damage=applyKineticImpact(s,o.civId,t.id,kind);
+      noteBombardment(s,{kind:'orbital',from:t.id,target:t.id,owner:o.civId,enemyId:t.owner,damage,targetKind:kind});
       const D = doomW(s);
       D.lastKinetic = { ...(D.lastKinetic || {}), [o.civId]: s.turn };
       raiseClock(D, o.civId, DOOM.kinetic.clock);
       addOpinion(s, victim.id, o.civId, 'orbital', DOOM.kinetic.opinion);
-      ctx.news({ kind: 'war', text: `Kinetic orbital rods strike ${city?.name ?? terr(t.id).name} (${victim.displayName}), shattering fortifications without fallout. ${damageText(strikeDamage(before,strikeSnapshot(s,t.id,t.owner)))}.`, civIds: [o.civId, victim.id], importance: 2 });
+      ctx.news({ kind: 'war', text: `Kinetic orbital rods strike ${city?.name ?? terr(t.id).name} (${victim.displayName}), shattering fortifications without fallout. ${damageText(damage)}.`, civIds: [o.civId, victim.id], importance: 2 });
       break;
     }
   }
@@ -439,11 +435,15 @@ export function nuclearReady(s, civId) {
 }
 export function launchNuclearStrike(s, civId, tid, news, intercepted = false) { warheadFalls(s, civId, tid, knows(s, civId, 'fusion_warheads') ? 'fusion_warheads' : 'atomic', news || (() => {}), intercepted); }
 /** A WMD strike (or a catastrophe's warhead) on one territory. */
+/** Conventional orbital rods retain their separate station, defense, cost and reload rules. */
+export function kineticEstimate(s,tid){const t=s.territories[tid],city=s.cities[tid];const sam=(city?.garrison?.sam_battery||0)>0||Object.values(s.armies).some(a=>a.territoryId===tid&&a.owner===t.owner&&(a.units?.sam_battery||0)>0);const mult=(knows(s,t.owner,'planetary_shield')?.35:1)*(sam?.7:1);return {share:DOOM.kinetic.armyLoss*mult,structure:45*mult,digs:true,precise:true,mult};}
+function applyKineticImpact(s,id,tid,kind){const t=s.territories[tid],before=strikeSnapshot(s,tid,t.owner),e=kineticEstimate(s,tid),impact=targetImpact(s,tid,e,kind);hitTerritory(s,tid,id,{...e,targetKind:kind});if(kind==='combined')t.pop=Math.max(0,t.pop*(1-DOOM.kinetic.popLoss*e.mult*Math.min(1,impact.structure/Math.max(1,e.structure))));return strikeDamage(before,strikeSnapshot(s,tid,t.owner));}
+export function forecastKineticDamage(s,id,tid,kind){return applyKineticImpact(structuredClone(s),id,tid,kind);}
 function strike(s, tid, weapon, news, by = null) {
-  const t = s.territories[tid]; const owner = t.owner; const mt = terr(tid);const before=strikeSnapshot(s,tid,owner);
+  const t = s.territories[tid]; const owner = t.owner; const mt = terr(tid);const before=strikeSnapshot(s,tid,owner,true);
   const hasSam = owner && (((s.cities[tid]?.garrison?.sam_battery || 0) + (s.cities[tid]?.garrison?.aa_battery || 0)) > 0 || Object.values(s.armies).some(a => a.territoryId === tid && a.owner === owner && ((a.units?.sam_battery || 0) + (a.units?.aa_battery || 0)) > 0));
   const m = (owner && knows(s, owner, 'planetary_shield') ? DOOM.strike.shieldMult : 1) * (hasSam ? 0.65 : 1) * (weapon === 'atomic' ? DOOM.atomic.mult : 1);
-  t.pop = Math.max(0.3, t.pop * (1 - DOOM.strike.popLoss * m));
+  t.pop = Math.max(0, t.pop * (1 - DOOM.strike.popLoss * m));
   t.devastation = Math.min(100, (t.devastation || 0) + DOOM.strike.devastation * m * (weapon === 'orbital_bombardment' ? 0.4 : 1));
   const city = s.cities[tid];
   if (city && !city.ruins) {
@@ -456,7 +456,7 @@ function strike(s, tid, weapon, news, by = null) {
   for (const a of Object.values(s.armies)) if (a.territoryId === tid && !Object.keys(a.units).length) { releaseGeneral(s, a); delete s.armies[a.id]; }
   const who = by ? s.civilizations[by] : null;
   const what = weapon === 'orbital_bombardment' ? 'Kinetic rods fall from orbit on' : weapon === 'atomic' ? 'A nuclear warhead strikes' : 'A fusion warhead strikes';
-  news({ kind: 'doom', text: `${who ? `${who.displayName}: ` : ''}${what} ${city?.name ?? mt.name}${owner ? ` (${s.civilizations[owner].displayName})` : ''}.${owner && knows(s, owner, 'planetary_shield') ? ' The planetary shield takes most of the blow.' : ''} ${damageText(strikeDamage(before,strikeSnapshot(s,tid,owner)))}.`, civIds: [by, owner].filter(Boolean), territoryId: tid, importance: s.civilizations[owner]?.isPlayer || who?.isPlayer ? 3 : 2 });
+  news({ kind: 'doom', text: `${who ? `${who.displayName}: ` : ''}${what} ${city?.name ?? mt.name}${owner ? ` (${s.civilizations[owner].displayName})` : ''}.${owner && knows(s, owner, 'planetary_shield') ? ' The planetary shield takes most of the blow.' : ''} ${damageText(strikeDamage(before,strikeSnapshot(s,tid,owner,true)))}.`, civIds: [by, owner].filter(Boolean), territoryId: tid, importance: s.civilizations[owner]?.isPlayer || who?.isPlayer ? 3 : 2 });
 }
 
 /* ---------- research hook: Future Tech is repeatable ---------- */

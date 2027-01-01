@@ -6,7 +6,7 @@ import {planAI} from '../honor-of-empires/web/src/sim/ai.js';
 import {TECHS} from '../honor-of-empires/web/src/data/rules.js';
 import {SPACE_BODIES,MEGAPROJECTS,DOOM_TRACKS} from '../honor-of-empires/web/src/data/future.js';
 import {researchPath,validateResearchPlan} from '../honor-of-empires/web/src/sim/research.js';
-import {evaluateVictoryProgress} from '../honor-of-empires/web/src/sim/victory.js';
+import {evaluateVictoryProgress,spaceCapacity} from '../honor-of-empires/web/src/sim/victory.js';
 import {allianceEligibility,opinionOf} from '../honor-of-empires/web/src/sim/opinion.js';
 import {pairKey} from '../honor-of-empires/web/src/sim/util.js';
 import {hasLaunchComplex} from '../honor-of-empires/web/src/sim/future.js';
@@ -18,7 +18,7 @@ const settings={startEra:era,gameLength:mode,people,seed,difficulty:'Classic',ai
 const p=previewWorld(settings);let game=Session.newGame({settings,people,playerName:nation?.name||'Victory QA',homelandId:nation?.capitalId||p.eligible[0],seed:p.seed,world:p.world});const id=game.playerId;
 let accepted=0,rejected=0,turns=0,warTurns=0;const orders={},traces=[];let lastEra=era;const eraTurns={};
 function submit(o){const result=game.order(o);if(result.accepted){accepted++;orders[o.type]=(orders[o.type]||0)+1;return true;}rejected++;return false;}
-const report=()=>{const s=game.state,c=s.civilizations[id],v=evaluateVictoryProgress(s,id),sp=s.space?.[id]||{};return {turn:s.turn,era:c.eraId,alive:c.alive,land:v.owned,gold:s.resources[id]?.gold,influence:s.resources[id]?.influence,arrears:c.economyStatus?.arrears||0,clock:s.doomsday?.clock||0,space:sp.colonies?.map(x=>[x.body,x.level,x.arriveTurn])||[],megas:sp.done||[],paths:v.paths.map(x=>({id:x.id,pct:x.pct,won:x.won,detail:x.detail})),record:s.victoryRecord||null};};
+const report=()=>{const s=game.state,c=s.civilizations[id],v=evaluateVictoryProgress(s,id),sp=s.space?.[id]||{};return {turn:s.turn,era:c.eraId,alive:c.alive,land:v.owned,gold:s.resources[id]?.gold,capacity:spaceCapacity(s,id),futureLevel:s.research[id]?.futureLevel||0,influence:s.resources[id]?.influence,arrears:c.economyStatus?.arrears||0,clock:s.doomsday?.clock||0,space:sp.colonies?.map(x=>[x.body,x.level,x.arriveTurn])||[],megas:sp.done||[],paths:v.paths.map(x=>({id:x.id,pct:x.pct,won:x.won,detail:x.detail})),record:s.victoryRecord||null};};
 assert.equal(evaluateVictoryProgress(game.state,id).achieved,null);console.error(JSON.stringify(report()));
 for(let i=1;i<=Number(length);i++){
  const s=game.state,c=s.civilizations[id],R=s.research[id];if(!c.alive||s.victoryRecord?.civId===id)break;

@@ -99,7 +99,7 @@ import { storedFood } from '../sim/resource_flow.js';
 import { COUNCIL_AUTO_DESC, isCouncilAuto, toggleCouncilAuto } from '../sim/council_auto.js';
 import { adminCapacity } from '../sim/administration.js';
 import { automationRequests, urgentAutomationRequests, automationOverflow, automationPermissions, resolveAutomationRequest, resetAutomationPermission } from '../sim/automation_approval.js';
-import { FIELD_WORKS, fieldWorkTier, buildFieldWork, quoteFieldWork, armyArtilleryPower, barrageTargets, gunGeneration, BOMBARD_TECH } from '../sim/field_works.js';
+import { FIELD_WORKS, fieldWorkTier, buildFieldWork, quoteFieldWork, armyArtilleryPower, barrageTargets, gunGeneration, BOMBARD_TECH, targetKindReason, targetImpact, usefulImpact } from '../sim/field_works.js';
 import { forcesHtml, missileStoreHtml } from './forces_panel.js';
 import { arsenalOf } from '../sim/real_powers.js';
 import { damageText } from '../sim/strike_damage.js';
@@ -154,7 +154,7 @@ import { DOOM, DOOM_TRACKS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS,
 import { researchPath, validateResearchPlan, techEraAvailable, breakthroughShortfall, breakthroughNeed, knownInEra, infrastructureShortfall, buildingCostFor } from '../sim/research.js';
 import { researchPaceMultiplier, researchPointsPerTurn } from '../sim/research_pace.js';
 import { nationalFoodCap } from '../sim/resource_flow.js';
-import { doomOf, spaceOf, trackHolders, clockDrift, strikeWeapon, hasLaunchComplex, offWorld, techCost, techYear, aheadOfTime, KNOWN_STEP, naturalColonyGrowthTurn, COLONY_UNITS, colonyCapacity, colonyExpeditionCandidates } from '../sim/future.js';
+import { forecastKineticDamage, doomOf, spaceOf, trackHolders, clockDrift, strikeWeapon, hasLaunchComplex, offWorld, techCost, techYear, aheadOfTime, KNOWN_STEP, naturalColonyGrowthTurn, COLONY_UNITS, colonyCapacity, colonyExpeditionCandidates } from '../sim/future.js';
 import { strategicIncome, spaceYield, roleShares, supportOf, counterMult, overmatchProfile, overmatchMult, folkScale, densityOf, peopleOf, unitManpower } from '../sim/effects.js';
 import { returnOptions, RETURN_EVENT_TITLES } from '../sim/exile.js';
 /** Population shown as real people: each era lets the same land hold far more (see data/expansion_11.js). */
@@ -965,6 +965,7 @@ export class GameUI {
    *  see-through, enemy land in it is red; the first tap shows what a strike would do, FIRE (or a second tap) sends it. */
   startBombard(armyId) { this.startStrike({ kind: 'guns', id: armyId }); }
   startStrike(src) {
+    if(!src.nuclear&&!src.targetKind){this.cancelTargeting();this.clearMapCommand();this.chooserList('Bombardment target',[['military','Military forces'],['infrastructure','Infrastructure'],['city','City and defenses'],['combined','Combined bombardment']],kind=>this.startStrike({...src,targetKind:kind}));return;}
     const st = this.st, pid = this.s.playerId, q = strikeReach(st, pid, src); if (!q.ok) { this.toast(q.reason, true); return; }
     this.clearMapCommand(); this.closeSheet(true);
     const at = pointOf(q.from), hits = new Set(q.tids), reach = new Set(Object.keys(st.territories).filter(id => q.radius !== Infinity && Math.hypot(wrapMapDeltaX(at.x, terr(id).lx), terr(id).ly - at.y) <= q.radius));
@@ -975,12 +976,12 @@ export class GameUI {
     // every target the player can see shows what a strike would do to it
     if (!src.nuclear && q.tids.length <= 40) this.map.targetNotes = new Map(q.tids.filter(id => isVisibleToCiv(st, pid, id)).map(id => [id, this.strikeNote(src, id)]));
     this.map.invalidate();
-    this.showBanner(`${this.strikeName(src)}: TAP ENEMY LAND IN RED`, () => this.cancelTargeting());
+    this.showBanner(`${this.strikeName(src)}${src.targetKind?' · '+src.targetKind.toUpperCase():''}: TAP ENEMY LAND IN RED`, () => this.cancelTargeting());
   }
   /** The label over one target: losses, morale and harm to its defences. */
   strikeNote(src, tid) {
-    const st = this.st, e = strikeEstimate(st, this.s.playerId, src, tid); if (e.share < .02 && e.structure < 2) return 'No effect';
-    if(!isVisibleToCiv(st,this.s.playerId,tid))return 'Target strength unknown';
+    const st = this.st;if(!isVisibleToCiv(st,this.s.playerId,tid))return 'Target strength unknown';
+    const why=targetKindReason(st,tid,src.targetKind);if(why!==true)return why;const e=strikeEstimate(st,this.s.playerId,src,tid);if(!src.nuclear&&!usefulImpact(targetImpact(st,tid,e,src.targetKind),src.targetKind))return 'No effect';
     if(src.nuclear)return 'Severe damage · tap for estimate';
     return 'Est. '+damageText(forecastStrikeDamage(st,this.s.playerId,src,tid),{compact:true});
   }
@@ -991,17 +992,18 @@ export class GameUI {
   strikeName(src) { return src.kind === 'missile' ? (src.nuclear ? 'NUCLEAR ' : '') + MISSILE_BY_ID[src.missile].name.toUpperCase() : src.kind === 'air' ? 'AIR STRIKE' : src.kind === 'drone' ? DRONE_BY_ID[src.drone].name.toUpperCase() : 'BOMBARD'; }
   /** A tap on a target: show the likely effect first, fire on the second tap. */
   aimStrike(tid) {
-    const t = this.targeting, src = t.strike; if (t.aim === tid) { this.cancelTargeting(); this.fireStrike(src, tid); return; }
+    const t = this.targeting;if(!t?.valid?.has(tid))return;const src=t.strike;
     t.aim = tid; this.map.range.target = tid; this.map.invalidate();
-    const e = strikeEstimate(this.st, this.s.playerId, src, tid); if (e.share < .02 && e.structure < 2) { this.showBanner(`${placeName(this.st, tid)}: nothing more to gain here this turn. Choose other land in red`, () => this.cancelTargeting()); return; }
+    const visible=isVisibleToCiv(this.st,this.s.playerId,tid),quote=strikeEstimate(this.st,this.s.playerId,src,tid),e=visible?quote:{price:quote.price,cost:quote.cost};const why=visible?targetKindReason(this.st,tid,src.targetKind):true;if(why!==true){this.showBanner(why,()=>this.cancelTargeting());return;} if (visible&&!src.nuclear&&!usefulImpact(targetImpact(this.st,tid,e,src.targetKind),src.targetKind)) { this.showBanner(`${placeName(this.st, tid)}: nothing more to gain here this turn. Choose other land in red`, () => this.cancelTargeting()); return; }
     const pct = x => Math.round(x * 100) + '%';
     const parts = src.nuclear ? [isVisibleToCiv(this.st,this.s.playerId,tid)?'Estimated direct hit: '+damageText(forecastStrikeDamage(this.st,this.s.playerId,src,tid)):'Target damage unknown until impact', `Doomsday Clock +${DOOM.strikeClock[knows(this.st, this.s.playerId, 'fusion_warheads') ? 'fusion_warheads' : 'atomic']}`, 'every nation will hate you'] : [isVisibleToCiv(this.st,this.s.playerId,tid)?'Estimated direct hit: '+damageText(forecastStrikeDamage(this.st,this.s.playerId,src,tid)):'Target damage unknown until impact'];
-    if (e.aim < 1 && !src.nuclear) parts.push(`${pct(e.aim)} chance to hit`); if (e.thinned) parts.push('Defenses are expected to thin the swarm'); if (e.marks) parts.push('marks the target for your guns'); if (e.seen) parts.push('drones guide the guns');
-    if (e.shock) parts.push('Fighting spirit reduced'); if (e.price) parts.push(`costs ${fmt(e.price)} gold`); if (e.loss) parts.push(`about ${Math.round(e.loss*(e.wings||[]).reduce((n,w)=>n+w.n*(w.carrier?1:aircraftPerWing(UNIT_BY_ID[w.id])),0)).toLocaleString()} aircraft at risk`); if(e.cost)parts.push('Sortie supplies: '+phaseCostText(e.cost)); if (e.intercept) parts.push(`${pct(e.intercept)} chance it is shot down`);
-    const price = src.kind === 'missile' ? launchCost(this.st, this.s.playerId, MISSILE_BY_ID[src.missile], src.nuclear) : src.kind === 'drone' ? DRONE_BY_ID[src.drone].cost : null; if (price) parts.push(price.gold ? `costs ${fmt(price.gold)} gold` : 'from your store');
-    this.showBanner(`${placeName(this.st, tid)}: ${parts.join(' · ')}`, () => this.cancelTargeting(), ['FIRE', () => this.aimStrike(tid)]);
+    if (visible&&e.aim < 1 && !src.nuclear) parts.push(`${pct(e.aim)} chance to hit`); if (visible&&e.thinned) parts.push('Defenses are expected to thin the swarm'); if (e.marks) parts.push('marks the target for your guns'); if (e.seen) parts.push('drones guide the guns');
+    if (e.shock) parts.push('Fighting spirit reduced'); if (e.price) parts.push(`costs ${fmt(e.price)} gold`); if (visible&&e.loss) parts.push(`about ${Math.round(e.loss*(e.wings||[]).reduce((n,w)=>n+w.n*(w.carrier?1:aircraftPerWing(UNIT_BY_ID[w.id])),0)).toLocaleString()} aircraft at risk`); if(e.cost)parts.push('Sortie supplies: '+phaseCostText(e.cost)); if (visible&&e.intercept) parts.push(`${pct(e.intercept)} chance it is shot down`);
+    const price = src.kind === 'missile' ? launchCost(this.st, this.s.playerId, MISSILE_BY_ID[src.missile], src.nuclear) : src.kind === 'drone' ? DRONE_BY_ID[src.drone].cost : null; if(price)parts.push(Object.keys(price).length?'Cost: '+costText(price):'From your store');
+    this.showBanner(`${placeName(this.st, tid)}: ${parts.join(' · ')}`, () => this.cancelTargeting(), ['FIRE', () => {const pick=this.targeting;if(!pick||pick.aim!==tid||pick.strike!==src)return;const turn=this.st.turn,owner=this.st.territories[tid].owner;this.cancelTargeting();this.modal('CONFIRM '+this.strikeName(src),placeName(this.st,tid),'<p class="note">'+esc(parts.join(' · '))+'</p><p class="note">This spends supplies and cannot be undone.</p>',[['CANCEL',null],['CONFIRM FIRE',()=>{if(this.st.turn!==turn||this.st.territories[tid]?.owner!==owner){this.toast('Target changed. Aim again.',true);return;}this.fireStrike(src,tid); }]]);}]);
   }
-  bombard(armyId, tid) { return this.fireStrike({ kind: 'guns', id: armyId }, tid); }
+  bombard(armyId, tid) { this.startStrike({kind:'guns',id:armyId}); }
+  chooseOrbitalStrike(tid){this.chooserList('Orbital target',[['military','Military forces'],['infrastructure','Infrastructure'],['city','City and defenses'],['combined','Combined bombardment']],kind=>{const o={type:'kinetic_strike',territoryId:tid,targetKind:kind},v=this.probe(o);if(v!==true){this.toast(String(v),true);return;}const turn=this.st.turn,owner=this.st.territories[tid].owner,estimate=isVisibleToCiv(this.st,this.s.playerId,tid)?damageText(forecastKineticDamage(this.st,this.s.playerId,tid,kind)):'Damage unknown until impact';this.modal('CONFIRM ORBITAL STRIKE',placeName(this.st,tid),'<p class="note">'+esc(estimate+' · '+costText(DOOM.kinetic.cost)+' · Doomsday Clock +'+DOOM.kinetic.clock)+'</p>',[['CANCEL',null],['CONFIRM FIRE',()=>{if(this.st.turn!==turn||this.st.territories[tid]?.owner!==owner){this.toast('Target changed. Aim again.',true);return;}this.order(o);}]]);});}
   fireStrike(src, tid) {
     const res = this.s.commitImmediate(draft => strikeTarget(draft, this.s.playerId, src, tid, ev => { draft.newsLog ??= []; draft.newsLog.push({ turn: draft.turn, ...ev }); }));
     this.toast(res.ok ? res.summary : res.reason, !res.ok);
@@ -1330,6 +1332,7 @@ export class GameUI {
       }
     } else if (owner) {
       const rel = st.diplomacy[pairKey(pid, owner.id)];
+      if(rel?.status==='war'&&this.player().eraId==='future'&&knows(st,pid,'orbital_mechanics'))h+=`<button class="act danger" data-a="order" data-o='${JSON.stringify({type:'kinetic_strike',territoryId:tid})}'>ORBITAL RODS</button>`;
       if (rel?.status === 'war' && strikeWeapon(st, pid)) { const o = { type: 'wmd_strike', territoryId: tid }; const v = this.probe(o); h += `<div class="row"><div class="main"><b>${strikeWeapon(st, pid) === 'orbital_bombardment' ? 'ORBITAL STRIKE' : 'FUSION STRIKE'} ☢</b><span>Kill most of the people here, wreck the city and the armies in it. Moves the Doomsday Clock ${DOOM.strikeClock[strikeWeapon(st, pid)]} points; every nation will hate you.</span><span class="cost">${costText(orderCost(st,{...o,civId:pid}))}</span>${v !== true ? `<span class="why">${esc(v)}</span>` : ''}</div><button class="act danger" data-a="wmd" data-t="${tid}" ${v !== true ? 'disabled' : ''}>STRIKE</button></div>`; }
       if (rel?.status === 'war' && knows(st, pid, 'strategic_bombing') && city) { const o = { type: 'set_bomb_target', territoryId: tid }; h += `<div class="acts"><button class="act danger" data-a="order" data-o='${JSON.stringify(o)}'>BOMB THIS CITY</button></div>`; }
       if (!mine && this.player().eraId === 'future' && knows(st, pid, 'orbital_mechanics')) {
@@ -2766,7 +2769,7 @@ export class GameUI {
     if(a==='tech-help'){this.modal('Technology','',helpHtml(pageHelpFor('research'),this.phase7TechHelp||''), [['CLOSE',null]],{informational:true,returnFocus:b});return;}
     if(a==='rec-dest'){this.recruitDestination=b.dataset.id||'';this.rerenderCity?.();return;}
     if(a==='phase6-recruit'){const n=Number(b.closest('.phase6-recruit-row')?.querySelector('[data-rec-qty]')?.value),dest=this.recruitDestination||'';if(n)this.order({type:'recruit',territoryId:b.dataset.t,unitId:b.dataset.unit,count:n,...(dest?{toArmyId:dest}:{})});return;}
-    if (a === 'order') { const o = JSON.parse(b.dataset.o); if(['merge_armies','reinforce_engagement'].includes(o.type)){this.confirmFormationJoin(o);return;} if(o.type==='disband'||(o.type==='assign_council'&&!o.gpId)||(o.type==='assign_gp'&&o.role==='none')){this.modal(o.type==='disband'?'DISBAND ARMY?':'REMOVE APPOINTEE?','', '<p class="note">Do you want to do this?</p>', [['CANCEL',null],['CONFIRM',()=>this.order(o)]]);return;} if (o.type === 'research') {const pending=this.s.pending.filter(x=>x.type!=='research');const check=validateOrder({...o,civId:this.s.playerId,orderId:'replace-research-probe',expectedTurn:st.turn},st,pending);if(check!==true){this.toast(String(check),true);return {accepted:false,reason:check};}for(const p of this.pendingFor(x=>x.type==='research'))this.s.cancel(p.orderId);} return this.order(o); }
+    if (a === 'order') { const o = JSON.parse(b.dataset.o); if(o.type==='kinetic_strike'){this.chooseOrbitalStrike(o.territoryId);return;} if(['merge_armies','reinforce_engagement'].includes(o.type)){this.confirmFormationJoin(o);return;} if(o.type==='disband'||(o.type==='assign_council'&&!o.gpId)||(o.type==='assign_gp'&&o.role==='none')){this.modal(o.type==='disband'?'DISBAND ARMY?':'REMOVE APPOINTEE?','', '<p class="note">Do you want to do this?</p>', [['CANCEL',null],['CONFIRM',()=>this.order(o)]]);return;} if (o.type === 'research') {const pending=this.s.pending.filter(x=>x.type!=='research');const check=validateOrder({...o,civId:this.s.playerId,orderId:'replace-research-probe',expectedTurn:st.turn},st,pending);if(check!==true){this.toast(String(check),true);return {accepted:false,reason:check};}for(const p of this.pendingFor(x=>x.type==='research'))this.s.cancel(p.orderId);} return this.order(o); }
     if(a==='law-category'){this.tab[b.dataset.kind+'Category']=b.dataset.cat;this.renderSheet();return;}
     if(a==='phase102-trench'){const ar=st.armies[b.dataset.id];if(!ar||ar.owner!==this.s.playerId)return;const work=b.dataset.work||'trenches';if(!work){this.toast('Trench works unavailable.',true);return;}const result=this.s.commitImmediate(d=>buildFieldWork(d,this.s.playerId,ar.territoryId,work));if(result?.ok)this.refresh();this.toast(result?.ok?result.summary:result?.reason||'Cannot entrench here.',!result?.ok);return;}
     if (a === 'automation-management') { this.openAutomationManagement(); return; }

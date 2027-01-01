@@ -16,7 +16,7 @@
 import { dutyActor, noteDeed } from './duties.js';
 import { phaseCost,payPhaseCost,phasePower } from './combat_cost.js';
 import { strikeSnapshot, strikeDamage, damageText } from './strike_damage.js';
-import { UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
+import { UNIT_BY_ID, TECH_BY_ID, ERA_BY_ID } from '../data/rules.js';
 import { MAP_WIDTH } from '../data/active_map.js';
 import { terr } from './world.js';
 import { isZone, pointOf } from './sea.js';
@@ -27,7 +27,7 @@ import { airRoleProfile } from './military_industry.js';
 import { carrierAirPower, applyCarrierAirLoss } from './carrier_air_warfare.js';
 import { loseAirframes, loseGarrisonWings } from './air_attrition.js';
 import { airDefenceAt, noteAirDefenceFire } from './air_defence.js';
-import { armyArtilleryPower, barrageTargets, barrageEstimate, fireArtilleryBarrage, hitTerritory, noteBombardment, gunRadius, barrageRoom, isMarked, BARRAGE } from './field_works.js';
+import { armyArtilleryPower, barrageTargets, barrageEstimate, fireArtilleryBarrage, hitTerritory, noteBombardment, gunRadius, barrageRoom, structuralRoom, targetImpact, usefulImpact, targetKindReason, sourceEngaged, STRIKE_TARGETS, isMarked, BARRAGE } from './field_works.js';
 import { launchNuclearStrike, nuclearReady } from './future.js';
 import { DOOM } from '../data/future.js';
 import { fromStore, store, missilePrice, seriesSize, arsenalOf, SALVO } from './real_powers.js';
@@ -36,7 +36,8 @@ const knows = (s, civ, tech) => !!s.research?.[civ]?.known?.includes(tech);
 const atWar = (s, a, b) => !!a && !!b && a !== b && s.diplomacy?.[[a, b].sort().join('|')]?.status === 'war';
 /** Distance on the map, the short way round the world. */
 const gap = (p, q) => { const dx = Math.abs(p.x - q.x); return Math.hypot(Math.min(dx, MAP_WIDTH - dx), p.y - q.y); };
-const enemyLand = (s, civId, tid) => atWar(s, civId, s.territories?.[tid]?.owner);
+const enemyLand = (s, civId, tid) => !!s.civilizations[s.territories?.[tid]?.owner]?.alive&&atWar(s, civId, s.territories?.[tid]?.owner);
+const eraReady=(s,id,tech)=>knows(s,id,tech)&&(ERA_BY_ID[s.civilizations[id]?.eraId]?.index??0)>=(ERA_BY_ID[TECH_BY_ID[tech]?.era]?.index??0);
 
 /* ---------- missiles ---------- */
 /** Weakest first. radius: map units (a neighbouring territory is about 20 away); share: of the troops there; aim: chance
@@ -49,7 +50,7 @@ export const MISSILES = [
   { id: 'icbm', name: 'Intercontinental Missile (ICBM)', requires: 'satellite_recon_3', radius: Infinity, cost: { gold: 28000 }, share: 0.26, structure: 35, aim: 0.9, speed: 'space', nuclear: true, text: 'Reaches any land on Earth. Can carry a nuclear warhead.' },
 ];
 export const MISSILE_BY_ID = Object.fromEntries(MISSILES.map(m => [m.id, m]));
-export const missilesOf = (s, civId) => MISSILES.filter(m => knows(s, civId, m.requires));
+export const missilesOf = (s, civId) => MISSILES.filter(m => eraReady(s, civId, m.requires));
 
 /* ---------- drones ---------- */
 /** stealth: how much of the enemy's anti-aircraft fire they slip past; swarm: guns thin them out but never stop them all. */
@@ -60,7 +61,7 @@ export const DRONES = [
   { id: 'hunter', name: 'Autonomous Hunter Swarm', requires: 'self_replicating_nanites', radius: 150, cost: { gold: 1500 }, share: 0.18, structure: 23, aim: 0.96, stealth: 0.6, swarm: true, text: 'Self-guiding machines that seek out their own targets. Hard to see, harder to stop.' },
 ];
 export const DRONE_BY_ID = Object.fromEntries(DRONES.map(d => [d.id, d]));
-export const dronesOf = (s, civId) => DRONES.filter(d => knows(s, civId, d.requires));
+export const dronesOf = (s, civId) => DRONES.filter(d => eraReady(s, civId, d.requires));
 /** Whether this army or fleet can send drones (air groups fly themselves). */
 export const carriesDrones = a => Object.entries(a?.units || {}).some(([id, n]) => n > 0 && UNIT_BY_ID[id] && !UNIT_BY_ID[id].air);
 /** Every anti-aircraft gun, flak included, can hit a drone. */
@@ -88,9 +89,9 @@ const flies = u => !!u?.air && strikeWeight(u) >= 0.5 && !/battlestation|orbital
 /** Bombers and attack aircraft based in a city, an air group or a carrier fleet: [{ id, n, power, radius, bomber }]. */
 export function wingsOf(s, civId, src) {
   const units = src.kind === 'city' ? (s.territories?.[src.id]?.owner === civId ? s.cities?.[src.id]?.garrison : null) : s.armies?.[src.id]?.owner === civId ? s.armies[src.id].units : null;
-  const hp = src.kind === 'city' ? null : s.armies?.[src.id]?.hp, out = [];
+  const hp = src.kind === 'city' ? s.cities?.[src.id]?.garrisonHp : s.armies?.[src.id]?.hp, out = [];
   // a city sends its aircraft; its drones strike once they form a group of their own
-  for (const [id, n] of Object.entries(units || {})) { const u = UNIT_BY_ID[id]; if (n > 0 && flies(u) && !(src.kind === 'city' && isDroneUnit(id)) && (!u.requires || knows(s, civId, u.requires))) out.push({ id, n, power: n * u.attack * strikeWeight(u) * (hp?.[id] ?? 1), radius: u.radius || 0, bomber: !!airRoleProfile(u).bomb }); }
+  for (const [id, n] of Object.entries(units || {})) { const u = UNIT_BY_ID[id]; if (n > 0 && flies(u) && !(src.kind === 'city' && isDroneUnit(id)) && (!u.requires || eraReady(s, civId, u.requires))) out.push({ id, n, power: n * u.attack * strikeWeight(u) * (hp?.[id] ?? 1), radius: u.radius || 0, bomber: !!airRoleProfile(u).bomb }); }
   if (src.kind !== 'city') { const c = carrierAirPower(units, UNIT_BY_ID, s.armies?.[src.id]?.carrierAirLoss, t => knows(s, civId, t)); if (c.bomb > 0) out.push({ id: 'carrier', n: c.bombers, power: c.bomb, radius: c.bradius, bomber: false, carrier: true }); }
   return out;
 }
@@ -110,6 +111,9 @@ function fighterCover(s, civId, p) {
  * in a city the kind is 'air' and `city` is true. Returns { ok, reason, from, radius, tids, weapon }.
  */
 export function strikeReach(s, civId, src) {
+  if(!src||!['guns','air','drone','missile'].includes(src.kind)||!Object.hasOwn(STRIKE_TARGETS,src.targetKind||'combined'))return {ok:false,reason:'Unknown bombardment source or target type.'};
+  if(!s.civilizations[civId]?.alive)return {ok:false,reason:"This civilization is no longer active."};
+  if(src.nuclear&&(src.kind!=='missile'||(src.targetKind&&src.targetKind!=='combined')))return {ok:false,reason:'Nuclear strikes cannot target individual assets.'};
   if (src.kind === 'guns') {
     const a = s.armies?.[src.id]; if (!a || a.owner !== civId) return { ok: false, reason: 'Army not found.' };
     const q = barrageTargets(s, a); return { ...q, from: a.territoryId, radius: gunRadius(s, a), weapon: 'guns' };
@@ -118,7 +122,8 @@ export function strikeReach(s, civId, src) {
     const holder = src.city ? s.cities?.[src.id] : s.armies?.[src.id], from = src.city ? src.id : holder?.territoryId;
     if (!holder || (src.city ? s.territories[src.id]?.owner : holder.owner) !== civId) return { ok: false, reason: 'No air base here.' };
     const wings = wingsOf(s, civId, { kind: src.city ? 'city' : 'army', id: src.id });
-    if (!wings.length) return { ok: false, reason: 'No bombers or attack aircraft here.' };
+    if (!wings.length) return { ok: false, reason: 'No eligible bombers or attack aircraft here.' };
+    if(!src.city&&sourceEngaged(s,holder))return {ok:false,reason:'Formation already fighting.'};
     const radius = Math.max(...wings.map(w => w.radius)), p = pointOf(from);
     if (src.city && (holder.ruins || holder.siege)) return { ok: false, reason: 'The airfield is out of action.', from, radius };
     if ((holder.lastStrikeTurn ?? -1) >= s.turn) return { ok: false, reason: 'These aircraft have already flown this turn.', from, radius };
@@ -128,7 +133,8 @@ export function strikeReach(s, civId, src) {
   if (src.kind === 'drone') {
     const a = s.armies?.[src.id], d = DRONE_BY_ID[src.drone]; if (!a || a.owner !== civId) return { ok: false, reason: 'Army not found.' };
     if (!d) return { ok: false, reason: 'Unknown drone.' };
-    if (!knows(s, civId, d.requires)) return { ok: false, reason: `Requires ${TECH_BY_ID[d.requires]?.name}.` };
+    if (!eraReady(s, civId, d.requires)) return { ok: false, reason: `Requires ${TECH_BY_ID[d.requires]?.name}.` };
+    if(sourceEngaged(s,a))return {ok:false,reason:'Formation already fighting.'};
     if (!carriesDrones(a)) return { ok: false, reason: 'Drones are sent by armies and fleets.' };
     const base = { from: a.territoryId, radius: d.radius };
     if ((a.lastDroneTurn ?? -1) >= s.turn) return { ok: false, reason: 'Drones have already flown from here this turn.', ...base };
@@ -140,7 +146,7 @@ export function strikeReach(s, civId, src) {
   const m = MISSILE_BY_ID[src.missile];
   if (!m) return { ok: false, reason: 'Unknown missile.' };
   if (!siteOf(s, civId, src.id)) return { ok: false, reason: 'Build a missile site here first.' };
-  if (!knows(s, civId, m.requires)) return { ok: false, reason: `Requires ${TECH_BY_ID[m.requires]?.name}.` };
+  if (!eraReady(s, civId, m.requires)) return { ok: false, reason: `Requires ${TECH_BY_ID[m.requires]?.name}.` };
   if ((s.territories[src.id].gunsSilencedUntil || 0) > s.turn) return { ok: false, reason: 'The site is out of action.' };
   if ((s.territories[src.id].lastLaunchTurn ?? -1) >= s.turn) return { ok: false, reason: 'This site has already launched this turn.' };
   if (src.nuclear) { if (!m.nuclear) return { ok: false, reason: 'This missile cannot carry a nuclear warhead.' }; const n = nuclearReady(s, civId); if (n !== true) return { ok: false, reason: n }; }
@@ -179,8 +185,8 @@ export const missileCost = (m, nuclear) => nuclear ? { gold: m.cost.gold + DOOM.
 export function strikeEstimate(s, civId, src, tid) {
   if (src.kind === 'guns') return barrageEstimate(s, s.armies[src.id], tid);
   const room = barrageRoom(s, tid);
-  if (src.kind === 'drone') { const d = DRONE_BY_ID[src.drone], lost = droneLosses(s, civId, tid, d), k = d.swarm ? 1 - lost : 1; return { share: Math.min(room, d.share * k), structure: d.structure * k, aim: d.aim, ...(d.swarm ? { thinned: lost } : { intercept: lost }), marks: true }; }
-  if (src.kind === 'missile') { const m = MISSILE_BY_ID[src.missile]; return src.nuclear ? { share: DOOM.atomic.armyLoss, structure: 80, intercept: interceptChance(s, civId, tid, m) } : { share: Math.min(room, m.share), structure: m.structure, aim: aimOf(s, civId, tid, m), intercept: interceptChance(s, civId, tid, m) }; }
+  if (src.kind === 'drone') { const d = DRONE_BY_ID[src.drone], lost = droneLosses(s, civId, tid, d), k = d.swarm ? 1 - lost : 1; return { share: Math.min(room, d.share * k),rawShare:d.share*k, structure: d.structure * k, aim: d.aim, ...(d.swarm ? { thinned: lost } : { intercept: lost }), marks: true }; }
+  if (src.kind === 'missile') { const m = MISSILE_BY_ID[src.missile]; return src.nuclear ? { share: DOOM.atomic.armyLoss, structure: 80, intercept: interceptChance(s, civId, tid, m) } : { share: Math.min(room, m.share),rawShare:m.share, structure: m.structure, aim: aimOf(s, civId, tid, m), intercept: interceptChance(s, civId, tid, m) }; }
   const from = pointOf(src.city ? src.id : s.armies[src.id].territoryId), p = pointOf(tid), d = gap(from, p);
   const wings = wingsOf(s, civId, { kind: src.city ? 'city' : 'army', id: src.id }).filter(w => d <= w.radius), power = wings.reduce((n, w) => n + w.power, 0);
   const guns = airDefenceAt(s, s.territories[tid].owner, civId, tid, terr(tid).adj), cover = fighterCover(s, civId, p), through = power / Math.max(1, power + 0.6 * (guns.power + cover));
@@ -188,43 +194,47 @@ export function strikeEstimate(s, civId, src, tid) {
   const holder=src.city?s.cities[src.id]:s.armies[src.id],actualUnits=src.city?holder.garrison:holder.units;
   const cost=phaseCost([{units:Object.fromEntries(Object.entries(actualUnits||{}).filter(([id])=>wings.some(w=>w.id===id)||wings.some(w=>w.carrier)&&UNIT_BY_ID[id]?.carrierAir)),hp:src.city?holder.garrisonHp:holder.hp}],{food:false});
   const force = power * through * phasePower(s,civId,cost);
-  return { share: Math.min(room, BARRAGE.most, force / 700 * (1 - 0.5 * heavy)), structure: Math.min(34, force / 14 * (0.6 + 0.9 * heavy)), loss: Math.min(0.3, 0.3 * guns.power / Math.max(1, guns.power + power) + 0.25 * cover / Math.max(1, cover + power)), wings, guns, power,cost };
+  return { share: Math.min(room, BARRAGE.most, force / 700 * (1 - 0.5 * heavy)),rawShare:Math.min(BARRAGE.most,force/700*(1-.5*heavy)), structure: Math.min(34, force / 14 * (0.6 + 0.9 * heavy)), loss: Math.min(0.3, 0.3 * guns.power / Math.max(1, guns.power + power) + 0.25 * cover / Math.max(1, cover + power)), wings, guns, power,cost };
 }
 
 /** A successful-hit forecast on an isolated local copy. Never expose unseen target strength in UI. */
 export function forecastStrikeDamage(s,civId,src,tid){
- if(src.nuclear){const copy=structuredClone(s),owner=s.territories[tid]?.owner,before=strikeSnapshot(copy,tid,owner);launchNuclearStrike(copy,civId,tid,()=>{});return strikeDamage(before,strikeSnapshot(copy,tid,owner));}
+ if(src.nuclear){const copy=structuredClone(s),owner=s.territories[tid]?.owner,before=strikeSnapshot(copy,tid,owner,true);launchNuclearStrike(copy,civId,tid,()=>{});return strikeDamage(before,strikeSnapshot(copy,tid,owner,true));}
  const e=strikeEstimate(s,civId,src,tid),owner=s.territories[tid]?.owner;
- const copy={...s,territories:{[tid]:structuredClone(s.territories[tid])},cities:{[tid]:structuredClone(s.cities?.[tid])},armies:Object.fromEntries(Object.entries(s.armies||{}).filter(([,a])=>a.territoryId===tid&&a.owner===owner).map(([id,a])=>[id,{...structuredClone(a),generalId:null,juniorIds:[]} ])),greatPeople:{},production:{[tid]:structuredClone(s.production?.[tid])}};
- const report={};hitTerritory(copy,tid,civId,{share:e.share,structure:e.structure,digs:e.breaksWorks,shock:e.shock,precise:src.kind==='missile'&&!!MISSILE_BY_ID[src.missile]?.precise,report});return report;
+ const copy={...s,territories:{[tid]:structuredClone(s.territories[tid])},cities:{[tid]:structuredClone(s.cities?.[tid])},armies:Object.fromEntries(Object.entries(s.armies||{}).filter(([,a])=>a.territoryId===tid&&a.owner===owner).map(([id,a])=>[id,{...structuredClone(a),generalId:null,juniorIds:[]} ])),greatPeople:{},activeEngagements:{},production:{[tid]:structuredClone(s.production?.[tid])}};
+ const report={};hitTerritory(copy,tid,civId,{share:e.rawShare??e.share,structure:e.structure,digs:e.breaksWorks,shock:e.shock,targetKind:src.targetKind||'combined',precise:src.kind==='missile'&&!!MISSILE_BY_ID[src.missile]?.precise,report});return report;
 }
 /** Fire. Mutates the state; returns { ok, reason | summary, fromTid, toTid, weapon }. */
 export function strikeTarget(s, civId, src, tid, news) {
-  if (src.kind === 'guns') return fireArtilleryBarrage(s, civId, src.id, tid, terr, news);
+  const targetKind=src?.targetKind||'combined';
+  if (src?.kind === 'guns') return fireArtilleryBarrage(s, civId, src.id, tid, terr, news,targetKind);
   const q = strikeReach(s, civId, src); if (!q.ok) return q;
   if (!q.tids.includes(tid)) return { ok: false, reason: 'That land is out of range.' };
+  const why=targetKindReason(s,tid,targetKind);if(why!==true)return {ok:false,reason:why};
   const owner = s.territories[tid].owner, place = s.cities?.[tid]?.name || terr(tid).name, who = s.civilizations[civId].displayName, tell = text => news?.({ kind: 'battle', text, civIds: [civId, owner], territoryId: tid, importance: 2 });
-  const e = strikeEstimate(s, civId, src, tid);
+  const e = strikeEstimate(s, civId, src, tid), impact=targetImpact(s,tid,e,targetKind);
+  if(!src.nuclear&&!usefulImpact(impact,targetKind))return {ok:false,reason:'No useful damage possible this turn.'};
   if (src.kind === 'air') {
-    if (e.share < 0.02 && e.structure < 2) return { ok: false, reason: barrageRoom(s, tid) < 0.02 ? 'This territory has already suffered all it can this turn.' : 'Too few aircraft would get through.' };
+    if (!usefulImpact(impact,targetKind)) return { ok: false, reason: barrageRoom(s, tid) < 0.02 ? 'This territory has already suffered all it can this turn.' : 'Too few aircraft would get through.' };
+    const short=Object.entries(e.cost||{}).find(([k,n])=>(s.resources[civId]?.[k]||0)<n);if(short)return {ok:false,reason:`Need ${short[1]} ${short[0]} for sortie supplies.`};
     const holder = src.city ? s.cities[src.id] : s.armies[src.id]; holder.lastStrikeTurn = s.turn;const costs=payPhaseCost(s,civId,e.cost||{});
     let lost = 0;
     if (e.loss > 0) for (const w of e.wings) lost += w.carrier ? applyCarrierAirLoss(holder, e.loss, UNIT_BY_ID, t => knows(s, civId, t)) : src.city ? loseGarrisonWings(holder, w.id, e.loss).lost : loseAirframes(holder, w.id, e.loss).lost;
     if (e.guns.sites[0]) noteAirDefenceFire(s, e.guns.sites[0], tid, civId, lost);
     if (!src.city && !Object.keys(holder.units).length) { releaseGeneral(s, holder); delete s.armies[holder.id]; }
-    const damage={};const hit = hitTerritory(s, tid, civId, { share: e.share, structure: e.structure, report:damage });
-    noteBombardment(s, { kind: 'air', from: q.from, target: tid, owner: civId, enemyId: owner, share: e.share, structure: e.structure, lost, damage,costs });
+    const damage={};const hit = hitTerritory(s, tid, civId, { share: e.rawShare??e.share, structure: e.structure, report:damage,targetKind });
+    noteBombardment(s, { kind: 'air', from: q.from, target: tid, owner: civId, enemyId: owner, share: impact.share, structure: impact.structure, lost, damage,costs,targetKind });
     const summary = `${who}: aircraft bombed ${place}. ${hit}${lost ? ` ${lost} aircraft were shot down.` : ''}`; tell(summary);
     return { ok: true, summary, fromTid: q.from, toTid: tid, weapon: 'air', damage,costs };
   }
   if (src.kind === 'drone') {
-    const a = s.armies[src.id], d = DRONE_BY_ID[src.drone]; if (e.share < 0.01) return { ok: false, reason: 'This territory has already suffered all it can this turn.' };
+    const a = s.armies[src.id], d = DRONE_BY_ID[src.drone]; if (!usefulImpact(impact,targetKind)) return { ok: false, reason: 'This territory has already suffered all it can this turn.' };
     s.resources[civId].gold -= d.cost.gold; a.lastDroneTurn = s.turn;
     const down = !d.swarm && roll(s, 'dronedown', src.id, tid) < (e.intercept || 0), wide = !down && roll(s, 'droneaim', src.id, tid) >= e.aim, k = wide ? 0.25 : 1;
     if ((down || e.thinned > 0)) { const site = airDefenceAt(s, owner, civId, tid, terr(tid).adj).sites[0]; if (site) noteAirDefenceFire(s, site, tid, civId, 1); }
-    const damage={};const hit = down ? '' : hitTerritory(s, tid, civId, { share: e.share * k, structure: e.structure * k, report:damage });
+    const damage={};const hit = down ? '' : hitTerritory(s, tid, civId, { share: (e.rawShare??e.share) * k, structure: e.structure * k, report:damage,targetKind });
     if (!down) { s.territories[tid].markedTurn = s.turn; s.territories[tid].markedBy = civId; }
-    noteBombardment(s, { kind: 'drone_' + d.id, from: q.from, target: tid, owner: civId, enemyId: owner, down, wide, share: down ? 0 : e.share * k, structure: down ? 0 : e.structure * k, thinned: e.thinned || 0, damage });
+    noteBombardment(s, { kind: 'drone_' + d.id, from: q.from, target: tid, owner: civId, enemyId: owner, down, wide, share: down ? 0 : impact.share * k, structure: down ? 0 : impact.structure * k, thinned: e.thinned || 0, damage,targetKind });
     const summary = `${who}: ${d.name} ${down ? `sent against ${place} were shot down.` : wide ? `reached ${place} but mostly missed. ${hit}` : `struck ${place}. ${hit}`}`; tell(summary);
     return { ok: true, summary, fromTid: q.from, toTid: tid, weapon: 'drone_' + d.id, down, wide, damage };
   }
@@ -235,15 +245,15 @@ export function strikeTarget(s, civId, src, tid, news) {
   s.territories[src.id].lastLaunchTurn = s.turn;
   const down = (hashString(`missile|${s.rngSeed ?? s.meta?.seed ?? 0}|${s.turn}|${src.id}|${tid}`) % 1000) / 1000 < (e.intercept || 0);
   const wide = !down && !src.nuclear && roll(s, 'aim', src.id, tid) >= e.aim, k = wide ? 0.25 : 1;
-  const damage={};const shot={kind:src.nuclear?'nuclear':m.id,from:src.id,target:tid,owner:civId,enemyId:owner,down,wide,share:down?0:e.share*k,structure:down?0:e.structure*k,damage};
+  const damage={};const shot={kind:src.nuclear?'nuclear':m.id,from:src.id,target:tid,owner:civId,enemyId:owner,down,wide,share:down?0:impact.share*k,structure:down?0:impact.structure*k,damage,targetKind};
   if (down) {
     const site = airDefenceAt(s, owner, civId, tid, terr(tid).adj).sites.find(x => x.tier > 0); if (site) noteAirDefenceFire(s, site, tid, civId, 1);
     if (src.nuclear) launchNuclearStrike(s, civId, tid, news, true);
     noteBombardment(s,shot);const summary = `${who}: a ${m.name} aimed at ${place} was shot down. No recorded damage.`; tell(summary);
-    return { ok: true, summary, fromTid: src.id, toTid: tid, weapon: src.nuclear ? 'nuclear' : m.id, down: true };
+    return { ok: true, summary, fromTid: src.id, toTid: tid, weapon: src.nuclear ? 'nuclear' : m.id, down: true,damage };
   }
-  if (src.nuclear) { const before=strikeSnapshot(s,tid,owner);launchNuclearStrike(s,civId,tid,news);Object.assign(damage,strikeDamage(before,strikeSnapshot(s,tid,owner)));noteBombardment(s,shot);return {ok:true,summary:`A nuclear warhead struck ${place}. ${damageText(damage)}.`,fromTid:src.id,toTid:tid,weapon:'nuclear',damage}; }
-  const hit = hitTerritory(s, tid, civId, { share: e.share * k, structure: e.structure * k, precise: m.precise && !wide, report:damage });noteBombardment(s,shot);
+  if (src.nuclear) { const before=strikeSnapshot(s,tid,owner,true);launchNuclearStrike(s,civId,tid,news);Object.assign(damage,strikeDamage(before,strikeSnapshot(s,tid,owner,true)));noteBombardment(s,shot);return {ok:true,summary:`A nuclear warhead struck ${place}. ${damageText(damage)}.`,fromTid:src.id,toTid:tid,weapon:'nuclear',damage}; }
+  const hit = hitTerritory(s, tid, civId, { share: (e.rawShare??e.share) * k, structure: e.structure * k, precise: m.precise && !wide, report:damage,targetKind });noteBombardment(s,shot);
   const summary = wide ? `${who}: a ${m.name} fell wide of ${place}. ${hit}` : `${who}: a ${m.name} struck ${place}. ${hit}`; tell(summary);
   return { ok: true, summary, fromTid: src.id, toTid: tid, weapon: m.id, wide, damage };
 }
@@ -257,7 +267,7 @@ export function aiStrikes(s, sees, news) {
   // fire goes first where the nation's own armies are about to attack: that is what the guns are for
   const aims = {}; for (const a of Object.values(s.armies || {})) if (a.order?.targetId && ['attack', 'raid'].includes(a.order.stance)) (aims[a.owner] ??= new Set()).add(a.order.targetId);
   const best = (civId, tids) => { const v = id => worth(s, civId, id) + (aims[civId]?.has(id) ? 20 : 0); return tids.filter(id => sees(civId, id) && v(id) > 1).sort((a, b) => v(b) - v(a) || a.localeCompare(b))[0]; };
-  const shoot = (civId, src) => { const q = strikeReach(s, civId, src); if (!q.ok) return false; const tid = best(civId, q.tids); if (!tid || src.kind === 'guns' && s.resources[civId].gold < strikeEstimate(s, civId, src, tid).price * 6) return false; const r = strikeTarget(s, civId, src, tid, civId === pid || s.civilizations[s.territories[tid].owner]?.isPlayer ? news : null); if (r.ok) fired++; return r.ok; };
+  const shoot = (civId, src) => { const q = strikeReach(s, civId, src); if (!q.ok) return false; const tid = best(civId, q.tids); if (!tid || src.kind === 'guns' && s.resources[civId].gold < strikeEstimate(s, civId, src, tid).price * 6) return false; const kind=src.nuclear?'combined':src.kind==='missile'&&targetKindReason(s,tid,'infrastructure')===true?'infrastructure':aims[civId]?.has(tid)&&s.cities[tid]?.walls?'city':targetKindReason(s,tid,'military')===true?'military':s.cities[tid]&&!s.cities[tid].ruins?'city':'combined';const r = strikeTarget(s, civId, {...src,targetKind:kind}, tid, civId === pid || s.civilizations[s.territories[tid].owner]?.isPlayer ? news : null); if (r.ok) fired++; return r.ok; };
   const wars = new Set(Object.entries(s.diplomacy || {}).filter(([, r]) => r.status === 'war').flatMap(([k]) => k.split('|')));
   const pid = s.playerCivilizationId, told = {}; // the player's officials fire only what is their duty, and keep back what they were told to
   const led = civId => civId === pid && !!s.civilizations[pid]?.isPlayer;   // a nation the computer plays needs no officials for this

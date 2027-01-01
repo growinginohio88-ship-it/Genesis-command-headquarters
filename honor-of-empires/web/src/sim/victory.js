@@ -4,7 +4,7 @@
  * the player's campaign, Wonder & Legacy needs the Industrial era, and surviving the Extinction Event is Ascension.
  */
 import { ERA_BY_ID } from '../data/rules.js';
-import { DOOM, SPACE, SPACE_BODY_BY_ID, MEGAPROJECT_BY_ID } from '../data/future.js';
+import { DOOM, SPACE, SPACE_BODY_BY_ID, MEGAPROJECT_BY_ID, FUTURE_TECH } from '../data/future.js';
 import { pairKey } from './util.js';
 import { campaignOf } from '../data/active_map.js';
 import { ISLES_GOAL } from '../data/isles_campaign.js';
@@ -34,7 +34,7 @@ export const endgameOpen = (eraIdx, worldEra) => eraIdx >= 7 || (eraIdx >= ENDGA
 export const VICTORY_PATHS = [
   { id: 'ascension',  name: 'Ascension',           icon: '✦', desc: 'Survive the Extinction Event through colonies beyond Earth.' },
   { id: 'domination', name: 'Imperial Domination', icon: '⚔', desc: 'From the Modern era: hold 40% of all inhabited land (a later start: at least 35% more than you began with), with no free rival more than half as strong or as large. In any earlier age only the conquest of 75% of the whole world wins.' },
-  { id: 'exodus',     name: 'Galactic Hegemony',   icon: '🚀', desc: 'Build an off-world civilization and complete Future Megaprojects. Later starts also require developed colonies and interstellar settlements. No rival may have more than half as many colonies.' },
+  { id: 'exodus',     name: 'Galactic Hegemony',   icon: '🚀', desc: 'Build an off-world civilization and complete Future Megaprojects. Later starts also require developed colonies and interstellar settlements. No independent rival may have more than half your operational space capacity (developed colonies and completed megaprojects).' },
   { id: 'cultural',   name: 'Wonder & Legacy',     icon: '★', desc: 'From the Modern era: raise 8 World Wonders in play and reach 10,000 Legacy. A later start must also raise its own Legacy by half. No rival may have more than two thirds of your Legacy.' },
   { id: 'diplomatic', name: 'World Hegemony',      icon: '🕊', desc: 'From the Modern era: half of all living nations are your allies or vassals, you earn 5,000 Influence beyond your opening reserves, and no nation outside your bloc has more than half as much.' },
 ];
@@ -144,7 +144,7 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       name: 'Galactic Hegemony',
       icon: '🚀',
       pct: shut(Math.min(exodusWon?100:99,Math.round(exodusProgress))),
-      detail: `${activeColonies}/${colonyGoal} off-world colonies · ${megas}/${megaGoal} megaprojects${lateStart?` · ${developedColonies}/${developedGoal} fully developed · ${interstellarColonies}/${interstellarGoal} interstellar`:''}${futureReady?'':' · needs the Future era'}`,
+      detail: `${activeColonies}/${colonyGoal} off-world colonies · ${megas}/${megaGoal} megaprojects${lateStart?` · ${developedColonies}/${developedGoal} fully developed · ${interstellarColonies}/${interstellarGoal} interstellar`:''} · ${spaceCapacity(state,civId)} space capacity${futureReady?'':' · needs the Future era'}`,
       won: exodusWon,
     },
     {
@@ -168,7 +168,7 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
   // Absolute victory: whoever still stands in the way on that field is named, and the path is not won until he falls behind.
   const bond = (id) => { const x = state.diplomacy?.[pairKey(civId, id)]; return x?.overlord === civId ? 'vassal' : x?.status === 'alliance' ? 'ally' : null; };
   const me = _cache.field.get(civId) || {};
-  const FIELD = { domination: [['power', 'strength'], ['land', 'land']], exodus: [['colonies', 'colonies']], cultural: [['legacy', 'Legacy']], diplomatic: [['influence', 'influence']] };
+  const FIELD = { domination: [['power', 'strength'], ['land', 'land']], exodus: [['spaceCapacity', 'space capacity']], cultural: [['legacy', 'Legacy']], diplomatic: [['influence', 'influence']] };
   for (const p of paths) {
     const tests = FIELD[p.id]; if (!tests || (p.id === 'domination' && rivalsAlive === 0)) continue;
     const limit = RIVAL_SHARE[p.id]; let worst = null;
@@ -222,6 +222,21 @@ export function findVictor(state) {
 }
 
 /** Single-pass lookups shared by every nation's victory evaluation this turn. */
+/** Sites are finite, but a mature settlement and a megaproject are more than a flag.
+ * Count only arrived, real nonstation bodies, highest actual level once per body,
+ * and unique completed projects weighted by their published construction investment.
+ * Existing repeatable Future Tech adds its actual productivity multiplier to the
+ * operational programme, never capacity from research alone. Absolute achievement gates
+ * and the two-to-one superiority rule remain unchanged. */
+export function spaceCapacity(state,id){
+  const sp=state.space?.[id]||{}, levels=new Map();
+  for(const c of sp.colonies||[]){if(!SPACE_BODY_BY_ID[c.body]||SPACE_BODY_BY_ID[c.body].station||(c.arriveTurn||0)>state.turn)continue;
+    const level=Math.max(1,Math.min(SPACE.maxLevel,Number(c.level)||1));levels.set(c.body,Math.max(levels.get(c.body)||0,level));}
+  const projects=[...new Set((sp.done||[]).filter(k=>MEGAPROJECT_BY_ID[k]))].reduce((n,k)=>n+MEGAPROJECT_BY_ID[k].cost.gold/500,0);
+  const development=[...levels.values()].reduce((n,v)=>n+v,0);
+  const tech=Math.max(0,Math.min(FUTURE_TECH.cap,state.research?.[id]?.futureLevel||0));
+  return Math.round((development+projects)*(1+tech*FUTURE_TECH.perLevel.goldPct/100)*10)/10;
+}
 export function victoryCache(state) {
   const ownedByCiv = new Map();
   let inhabited = 0;
@@ -239,8 +254,8 @@ export function victoryCache(state) {
   }
   // What each nation has on every field of victory, and who leads it.
   const field = new Map(), scores = victoryScores(state);
-  for (const c of livingNonTribe) { const l = scores.get(c.id) || {}; field.set(c.id, { power: l.power || 0, legacy: l.score || 0, land: ownedByCiv.get(c.id) || 0, influence: state.resources?.[c.id]?.influence || 0, colonies: new Set((state.space?.[c.id]?.colonies || []).filter(x => SPACE_BODY_BY_ID[x.body] && !SPACE_BODY_BY_ID[x.body].station && (x.arriveTurn || 0) <= (state.turn || 0)).map(x => x.body)).size }); }
-  const leaders = {}; for (const key of ['power', 'legacy', 'land', 'influence', 'colonies']) leaders[key] = [...field.keys()].sort((a, b) => field.get(b)[key] - field.get(a)[key] || a.localeCompare(b));
+  for (const c of livingNonTribe) { const l = scores.get(c.id) || {}; field.set(c.id, { power: l.power || 0, legacy: l.score || 0, land: ownedByCiv.get(c.id) || 0, influence: state.resources?.[c.id]?.influence || 0, spaceCapacity: spaceCapacity(state,c.id), colonies: new Set((state.space?.[c.id]?.colonies || []).filter(x => SPACE_BODY_BY_ID[x.body] && !SPACE_BODY_BY_ID[x.body].station && (x.arriveTurn || 0) <= (state.turn || 0)).map(x => x.body)).size }); }
+  const leaders = {}; for (const key of ['power', 'legacy', 'land', 'influence', 'colonies', 'spaceCapacity']) leaders[key] = [...field.keys()].sort((a, b) => field.get(b)[key] - field.get(a)[key] || a.localeCompare(b));
   // Allies count for both sides, a vassal only for its overlord. Tribes are no partners.
   const partners = new Map(), subjects=new Set(), counted = new Set(livingNonTribe.map(c => c.id));
   for (const k in state.diplomacy || {}) { const r = state.diplomacy[k]; if (r.status !== 'alliance' && !r.overlord) continue; const [a, b] = k.split('|'); if(counted.has(r.overlord)&&(r.overlord===a||r.overlord===b))subjects.add(r.overlord===a?b:a); for (const [x, y] of [[a, b], [b, a]]) if (counted.has(y) && (r.overlord ? r.overlord === x : r.status === 'alliance')) partners.set(x, (partners.get(x) || 0) + 1); }

@@ -43,7 +43,7 @@ export function joinFormations(s,o,ctx={}){
  if(wA+wB)b.carrierAirLoss=(wA*(a.carrierAirLoss||0)+wB*(b.carrierAirLoss||0))/(wA+wB);
  if(liftA+liftB||a.transportUsedTurn===s.turn||b.transportUsedTurn===s.turn){b.transportUsed=(a.transportUsedTurn===s.turn?a.transportUsed||0:0)+(b.transportUsedTurn===s.turn?b.transportUsed||0:0);b.transportUsedPersonnel=liftA+liftB;b.transportUsedTurn=s.turn;}
  // Keep every once-per-turn clock; merging is not a way to march, bombard or recover twice.
- for(const k of ['marchedTurn','lastCombatTurn','lastReadinessTurn','lastBarrageTurn','lastSupplyTurn','lastWithdrawalTurn'])if(a[k]!=null||b[k]!=null)b[k]=Math.max(a[k]??-1,b[k]??-1);
+ for(const k of ['marchedTurn','lastCombatTurn','lastReadinessTurn','lastBarrageTurn','lastDroneTurn','lastStrikeTurn','lastSupplyTurn','lastWithdrawalTurn'])if(a[k]!=null||b[k]!=null)b[k]=Math.max(a[k]??-1,b[k]??-1);
  b.supplyCutTurns=Math.max(a.supplyCutTurns||0,b.supplyCutTurns||0);b.lowSupply=!!(a.lowSupply||b.lowSupply);if(a.lastSupplyTurn!=null||b.lastSupplyTurn!=null)b.lastSupplyTurn=Math.max(a.lastSupplyTurn??-1,b.lastSupplyTurn??-1);
  // Preserve the latest landing record and references to a merged transport fleet.
  if((a.lastTransportTurn??-1)>(b.lastTransportTurn??-1)){b.lastTransportTurn=a.lastTransportTurn;b.lastTransportFleetId=a.lastTransportFleetId;}

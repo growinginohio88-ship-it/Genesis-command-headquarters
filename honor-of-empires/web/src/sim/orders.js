@@ -832,6 +832,7 @@ export function findPath(state, civId, from, to, stance = 'move') {
 /* ---------- application ---------- */
 export function pay(state, civId, cost) { const s = state.resources[civId]; for (const [k, v] of Object.entries(cost)) s[k] = (s[k] || 0) - v; }
 
+function copyStrikeClocks(to,from){for(const k of ['lastBarrageTurn','lastDroneTurn','lastStrikeTurn'])if(from?.[k]!=null)to[k]=Math.max(to[k]??-1,from[k]);}
 export function applyOrder(state, o, ctx) {
   const civ = state.civilizations[o.civId];
   // World Wonder construction owns its one-time deduction inside startWonder(),
@@ -984,14 +985,15 @@ export function applyOrder(state, o, ctx) {
       const fleet = isFleet({units:o.units}),air=isAirGroup({units:o.units}),drones=isDroneGroup({units:o.units});
       const count = Object.values(state.armies).filter(a => a.owner === o.civId && isFleet(a) === fleet && isAirGroup(a)===air && isDroneGroup(a)===drones).length + 1;
       const _eq = cityEquipTier(state, o.civId, o.territoryId); state.armies[id] = { id, owner: o.civId, territoryId: o.territoryId, units: { ...o.units }, hp: _hp, xp: _xp, equip: { w: _eq, a: _eq }, generalId: null, order: null, name: o.name || (fleet ? `Fleet ${count}` : drones ? `Drone Group ${count}` : air ? `Air Group ${count}` : `Army ${count}`) };
+      copyStrikeClocks(state.armies[id],state.cities[o.territoryId]);
       break;
     }
     case 'reinforce_army': {
       const a=state.armies[o.armyId],from=takeFromGarrison(state.cities[a.territoryId],o.unitId,o.count);
-      addToArmy(a,o.unitId,o.count,from.hp,from.xp);
+      addToArmy(a,o.unitId,o.count,from.hp,from.xp);copyStrikeClocks(a,state.cities[a.territoryId]);
       break;
     }
-    case 'garrison_army': { const a = state.armies[o.armyId]; for (const [u, n] of Object.entries(a.units)) addToGarrison(state.cities[a.territoryId], u, n, a.hp?.[u] ?? 1, a.xp?.[u] ?? 0); releaseGeneral(state, a); delete state.armies[o.armyId]; break; }
+    case 'garrison_army': { const a = state.armies[o.armyId]; copyStrikeClocks(state.cities[a.territoryId],a);for (const [u, n] of Object.entries(a.units)) addToGarrison(state.cities[a.territoryId], u, n, a.hp?.[u] ?? 1, a.xp?.[u] ?? 0); releaseGeneral(state, a); delete state.armies[o.armyId]; break; }
     case 'split_army': {
       const a = state.armies[o.armyId];
       const req = o.units || {};
@@ -1009,6 +1011,7 @@ export function applyOrder(state, o, ctx) {
         state.greatPeople[genId].assignment = id;
       }
       state.armies[id] = { id, owner: o.civId, territoryId: a.territoryId, units: { ...req }, hp: _hp, xp: _xp, equip: _eq, generalId: genId, juniorIds: [], order: null, name: (typeof o.name === 'string' && o.name.trim()) ? o.name.trim().slice(0, 32) : `${a.name.slice(0, 20)} Det. ${count}` };
+      copyStrikeClocks(state.armies[id],a);
       break;
     }
     case 'reinforce_engagement':

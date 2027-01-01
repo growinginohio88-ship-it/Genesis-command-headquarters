@@ -461,7 +461,7 @@ export class MapView {
   }
   /** New bombardments in the state (state.bombardFire) become scenes on the effects layer. A loaded game replays none. */
   takeShots(state) {
-    const key = q => [q.turn, q.kind, q.from, q.target, q.owner].join('|'), list = state?.bombardFire || [], known = this.shotsSeen;
+    const key = q => [q.turn, q.seq??0, q.kind, q.from, q.target, q.owner].join('|'), list = state?.bombardFire || [], known = this.shotsSeen;
     if (!known || !this.state || this.state.playerCivilizationId !== state?.playerCivilizationId) { this.shotsSeen = new Set(list.map(key)); this.fxShots = []; return; }
     const fresh = list.filter(q => !known.has(key(q)) && (q.owner === state.playerCivilizationId || q.enemyId === state.playerCivilizationId || q.kind === 'nuclear' || (this.isVisible(q.target) && this.isVisible(q.from))));
     this.shotsSeen = new Set(list.map(key)); this.fxShots ??= [];
@@ -470,7 +470,7 @@ export class MapView {
     if (fresh.length) { warmShots(); warmWeapons(); }
     const begin = (q, i) => { const wait = moving ? .15 + i * .45 : 0; this.fxQueue.push({ tid: q.target, text: says(q), color: q.down || q.wide ? '#dfe7ea' : '#fff3df', at: performance.now() / 1000 + (moving ? wait + impactAt(q.kind) + .75 : 0), up: 58 }); this.onShot?.({ ...q, age: age(q), mine: mine(q), order: i }, wait, impactAt(q.kind), moving); return wait; };
     if (!moving) { fresh.slice(0, MAX_SHOTS).forEach(begin); this.invalidateFx(); return; }
-    fresh.slice(0, MAX_SHOTS).forEach((q, i) => this.fxShots.push({ ...q, id: key(q), begin: () => begin(q, i), seed: (q.target.length * 7 + i * 13 + q.turn) % 97 + rndOf(q.target) }));
+    fresh.slice(0, MAX_SHOTS).forEach((q, i) => {if(q.kind==='orbital'){this.fxQueue.push({tid:q.target,text:says(q),color:'#fff3df',at:performance.now()/1000,up:58});return;}this.fxShots.push({ ...q, id: key(q), begin: () => begin(q, i), seed: (q.target.length * 7 + i * 13 + q.turn) % 97 + rndOf(q.target) });});
     this.fxShots = this.fxShots.slice(-MAX_SHOTS); if (fresh.length) this.invalidateFx();
   }
   /** Bring a shot into view: both ends on screen and far enough apart to follow. The map stays put if they already are. */
