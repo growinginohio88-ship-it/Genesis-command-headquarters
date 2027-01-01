@@ -1,3 +1,5 @@
+import { reconcileAt, reconcileEngagement } from './engagement_roster.js';
+import { detachFrontOrder } from './army_orders.js';
 import { recruitmentPopulation } from './recruitment.js';
 import { loseAirframes, loseGarrisonWings } from './air_attrition.js';
 import { battleFormationSnapshot } from './battle_formation_snapshot.js';
@@ -1270,7 +1272,7 @@ function marchOne(s, a, { engagedIds, occ, place, moveTo }) {
     const target = a.order.targetId;
     const before = a.territoryId;
     const routes = isFleet(a) ? fleetNeighbors(s, a.owner, before, friendlyPort(s, a.owner)) : (terr(before)?.adj || []);
-    const safe = routes.includes(target) && (isZone(target) ? isFleet(a) : (!s.territories[target]?.owner || s.territories[target].owner === a.owner || allied(s, a.owner, s.territories[target].owner))) && !Object.values(s.armies).some(enemy => enemy.territoryId === target && isFleet(enemy) === isFleet(a) && atWar(s,a.owner,enemy.owner));
+    const safe = routes.includes(target) && (isZone(target) ? isFleet(a) : (!s.territories[target]?.owner || s.territories[target].owner === a.owner || allied(s, a.owner, s.territories[target].owner))) && !Object.values(s.armies).some(enemy => enemy.territoryId === target && isFleet(enemy) === isFleet(a) && !isAirGroup(enemy) && unitCount(enemy.units)>0 && atWar(s,a.owner,enemy.owner));
     if (!safe) { a.order = null; return; }
     // R10: breaking off costs more or less by the phase just fought, and more if the enemy can pursue.
     const terms = withdrawalTerms(s, a);
@@ -1315,20 +1317,25 @@ function marchOne(s, a, { engagedIds, occ, place, moveTo }) {
     }
     // stop on entering enemy territory or meeting hostile armies
     const owner = s.territories[next].owner;
+    // An attack must resolve the hostile province it crosses before proceeding.
+    if(owner&&atWar(s,a.owner,owner)&&a.order.stance==='attack'&&next!==a.order.targetId){a.order.routeTargetId??=a.order.targetId;a.order.targetId=next;}
+    reconcileAt(s,next,engagedIds);
     if ((owner && atWar(s, a.owner, owner)) || [...(occ.get(next) || [])].some(x => x !== a && s.armies[x.id] && atWar(s, a.owner, x.owner))) break;
   }
-  if (a.territoryId === a.order.targetId && a.order.stance !== 'attack' && a.order.stance !== 'raid') a.order = null;
+  if (a.territoryId === a.order.targetId && !['attack','raid','defend'].includes(a.order.stance)) a.order = null;
 }
 /** The first day's march, at the moment the order is given. The rest of the way follows turn by turn. */
 export function marchNow(s, armyId) {
   const a = s.armies?.[armyId]; if (!a?.order || a.marchedTurn === s.turn || a.order.stance === 'retreat') return false;
-  const engagedIds = new Set(Object.values(s.activeEngagements || {}).filter(e => atWar(s, e.attackerId, e.defenderId)).flatMap(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])]));
+  const engagedIds = new Set(Object.values(s.activeEngagements || {}).filter(e => atWar(s, e.attackerId, e.defenderId)).flatMap(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].filter(id=>s.armies[id]?.territoryId===e.territoryId)));
+  reconcileAt(s,a.territoryId,engagedIds);
   if (engagedIds.has(a.id)) return false;
   const occ = new Map(), place = (x, tid) => { if (!occ.has(tid)) occ.set(tid, new Set()); occ.get(tid).add(x); };
   for (const x of Object.values(s.armies)) if (!isFleet(x) && !isAirGroup(x)) place(x, x.territoryId);
   delete a.lastMarchPath; const from = a.territoryId;
   const moveTo = (x, tid, via = []) => { (x.lastMarchPath ??= [x.territoryId]).push(...via, tid); occ.get(x.territoryId)?.delete(x); x.territoryId = tid; place(x, tid); };
   marchOne(s, a, { engagedIds, occ, place, moveTo });
+  if(s.armies[a.id]&&a.territoryId!==from){a.lowSupply=!isArmyInSupply(s,a);reconcileAt(s,a.territoryId,engagedIds);}
   if (s.armies[a.id] && a.territoryId !== from) { a.marchedTurn = s.turn; if (!a.lastMarchPath) a.lastMarchPath = [from, a.territoryId]; return true; }
   return false;
 }
@@ -1361,7 +1368,11 @@ function militaryUpdates(s) {
   for (const a of Object.values(s.armies)) if (!isFleet(a)&&!isAirGroup(a)) place(a, a.territoryId);
   const moveTo = (a, tid, via=[]) => { if(a.owner===s.playerCivilizationId)(a.lastMarchPath??=[a.territoryId]).push(...via,tid); occ.get(a.territoryId)?.delete(a); a.territoryId = tid; place(a, tid); };
   // an army whose march began when the order was given has already covered this turn's ground
-  for (const a of armies) if (a.marchedTurn !== s.turn || a.order?.stance === 'retreat') marchOne(s, a, { engagedIds, occ, place, moveTo });
+  for (const a of armies) if (a.marchedTurn !== s.turn || a.order?.stance === 'retreat') {
+    reconcileAt(s,a.territoryId,engagedIds);const from=a.territoryId;
+    marchOne(s,a,{engagedIds,occ,place,moveTo});
+    if(s.armies[a.id]&&a.territoryId!==from)reconcileAt(s,a.territoryId,engagedIds);
+  }
   // Movement can break or restore supply; use actual post-march logistics in combat.
   withStillWorld(s, () => { for (const army of Object.values(s.armies || {})) army.lowSupply = !isArmyInSupply(s, army); });
   // Resolve air interceptions after movement so aircraft fight from their current campaign positions.
@@ -1430,7 +1441,8 @@ function moveFleet(s, a) {
   while (steps > 0 && i < path.length - 1) {
     if(a.owner===s.playerCivilizationId)(a.lastMarchPath??=[a.territoryId]).push(path[i+1]);
     a.territoryId = path[++i]; steps -= 1;
-    if (Object.values(s.armies).some(x => x.territoryId === a.territoryId && isFleet(x) && atWar(s, a.owner, x.owner))) break;
+    reconcileAt(s,a.territoryId);
+    if (Object.values(s.armies).some(x => x.territoryId === a.territoryId && isFleet(x) && unitCount(x.units)>0 && atWar(s, a.owner, x.owner))) break;
   }
   if (a.territoryId === a.order.targetId && (a.order.stance === 'move' || a.order.stance === 'retreat')) a.order = null;
 }
@@ -1456,7 +1468,7 @@ function clearStaleOrders(s) {
     if (isFleet(a)) { if (a.order.stance === 'attack' && !fleetTargetHostileZ(s, a.owner, a.order.targetId)) a.order = null; continue; }
     if (a.order.stance === 'attack' || a.order.stance === 'raid') {
       const owner = s.territories[a.order.targetId]?.owner;
-      const hostileThere = Object.values(s.armies).some(x => x.territoryId === a.order.targetId && atWar(s, a.owner, x.owner));
+      const hostileThere = Object.values(s.armies).some(x => x.territoryId === a.order.targetId && !isFleet(x)&&!isAirGroup(x)&&unitCount(x.units)>0&&atWar(s, a.owner, x.owner));
       if (!hostileThere && (!owner || owner === a.owner || !atWar(s, a.owner, owner))) a.order = null;
     }
   }
@@ -1516,12 +1528,12 @@ export function fightForTrenches(s, e, level, attackerAhead) {
   if (level > 0) e.trenchLines = Math.max(e.trenchLines || 0, level + (e.trenchesTaken || 0));
   if (!e.trenchLines || e.trenchTurn === s.turn) return null;
   const tile = s.territories[e.territoryId], stage = phaseStage(e.phase);
-  if (tile?.owner !== e.defenderId) return null;
+  if (tile?.owner !== e.defenderId || tile.trenchChangedTurn===s.turn) return null;
   let what = null;
   if (attackerAhead && level > 0 && stage !== 'opening') { tile.fieldWorks.trenches = level - 1; e.trenchesTaken = (e.trenchesTaken || 0) + 1; what = 'taken'; }
   else if (!attackerAhead && stage === 'assessment' && e.trenchesTaken > 0 && level < 3) { (tile.fieldWorks ??= {}).trenches = level + 1; e.trenchesTaken--; what = 'retaken'; }
   if (!what) return null;
-  e.trenchTurn = s.turn;
+  e.trenchTurn = s.turn; tile.trenchChangedTurn=s.turn;
   if (s.civilizations[e.attackerId]?.isPlayer || s.civilizations[e.defenderId]?.isPlayer) news(s)({
     kind: 'battle', civIds: [e.attackerId, e.defenderId], territoryId: e.territoryId, importance: 2,
     text: `${s.civilizations[what === 'taken' ? e.attackerId : e.defenderId]?.displayName} ${what === 'taken' ? 'storms a trench line' : 'takes a trench line back'} at ${placeName(s, e.territoryId)}: ${e.trenchesTaken} of ${e.trenchLines} lost.`,
@@ -1639,17 +1651,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false, now = false) 
     engagement.circumstance = battleCircumstance(s, tid, naval, att);
     s.activeEngagements[key] = engagement;
   }
-  const addParticipants = (armies, ids, side) => {
-    for (const army of armies) {
-      if (!army || ids.includes(army.id)) continue;
-      ids.push(army.id);
-      const men = countArmiesMen([army]);
-      if (side === "attacker") { engagement.deployedAttacker += men; engagement.unitStacksAttacker += unitCount(army.units); }
-      else { engagement.deployedDefender += men; engagement.unitStacksDefender += unitCount(army.units); }
-    }
-  };
-  addParticipants(att, engagement.attackerArmyIds, "attacker");
-  addParticipants(def, engagement.defenderArmyIds, "defender");
+  reconcileEngagement(s,engagement,[...att,...def]);
   const activeAtt = engagementArmies(s, engagement.attackerArmyIds).filter(a => a.territoryId === tid && unitCount(a.units) > 0);
   const activeDef = engagementArmies(s, engagement.defenderArmyIds).filter(a => a.territoryId === tid && unitCount(a.units) > 0);
   if (!activeAtt.length || !activeDef.length) return;
@@ -1747,7 +1749,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false, now = false) 
   engagement.defenderResolve = averageCombatResolve(s, def);
   engagement.attackerRemaining = countArmiesMen(att);
   engagement.defenderRemaining = countArmiesMen(def);
-  engagement.attackerPressure = Math.round((aS / Math.max(1, dS)) * 100);
+  engagement.attackerPressure = Math.round((aS / Math.max(1, dS)) * 100); delete engagement.reinforcementPressure;
   engagement.lastRound = { phase, attackerStrength: Math.round(aS), defenderStrength: Math.round(dS), attackerAir: sky.attacker, defenderAir: sky.defender, attackerAirPower:sky.attackerPower, defenderAirPower:sky.defenderPower, attackerUnmanned:sky.attackerUnmanned, defenderUnmanned:sky.defenderUnmanned, attackerAirMission:sky.attackerMission, defenderAirMission:sky.defenderMission, attackerOrbit:orbit.attacker, defenderOrbit:orbit.defender, attackerOrbitalPower:orbit.attackerPower, defenderOrbitalPower:orbit.defenderPower, attackerDomain: aDomain, defenderDomain: dDomain, attackerSupply: att.filter(a => !a.lowSupply).length, defenderSupply: def.filter(a => !a.lowSupply).length };
   engagement.visualCues = {naval, trenches:trenchLv, artillery:aProfile.artillery>0||dProfile.artillery>0, armor:aProfile.armor>0||dProfile.armor>0, unmanned:aProfile.unmanned>0||dProfile.unmanned>0, electronic:aProfile.network>0||dProfile.network>0, ranged:Object.keys({...au,...du}).some(id=>UNIT_BY_ID[id]?.ranged), energy:[...Object.entries(au).map(([id,n])=>[aCiv,id,n]),...Object.entries(du).map(([id,n])=>[dCiv,id,n])].some(([c,id,n])=>n>0 && /laser|plasma|railgun|ion_|antimatter/.test(id) && UNIT_BY_ID[id] && (!UNIT_BY_ID[id].requires||knows(s,c,UNIT_BY_ID[id].requires)))};
   engagement.updatedTurn = s.turn;
@@ -1908,6 +1910,7 @@ function withdrawFrom(s, e) {
  *  rules are those of the turn. Only this battle moves on; the rest of the world waits. */
 export function fightBattleRound(s, civId, key) {
   const { e, reason } = battleToLead(s, civId, key); if (!e) return { ok: false, reason };
+  reconcileEngagement(s,e);
   const r = rngOf(s), tid = e.territoryId;
   if (e.lastAdvancedTurn !== s.turn) FLAK_TOLL = new Map();
   AIRMAP = airBases(s);
@@ -2022,8 +2025,8 @@ function diffMult(s, civId) { const D = difficultyOf(s); return s.civilizations[
  *  neighbour (a port or a clear sea zone for fleets). Undefined when there is no way back. */
 function retreatTarget(s, a, preferredTarget = null) {
   const opts = isFleet(a) ? fleetNeighbors(s, a.owner, a.territoryId, friendlyPort(s, a.owner)) : terr(a.territoryId).adj;
-  return preferredTarget && opts.includes(preferredTarget) ? preferredTarget : isFleet(a) ? (opts.find(n => !isZone(n)) ?? opts.find(n => isZone(n) && !Object.values(s.armies).some(x => x.territoryId === n && isFleet(x) && atWar(s, a.owner, x.owner))))
-    : opts.find(n => s.territories[n].owner === a.owner) ?? opts.find(n => !s.territories[n].owner || allied(s, a.owner, s.territories[n].owner));
+  const naval=isFleet(a),safe=opts.filter(n=>{const owner=s.territories[n]?.owner;return (naval&&isZone(n)||!owner||owner===a.owner||allied(s,a.owner,owner))&&!Object.values(s.armies).some(x=>x.id!==a.id&&x.territoryId===n&&isFleet(x)===naval&&!isAirGroup(x)&&unitCount(x.units)>0&&atWar(s,a.owner,x.owner));});
+  return safe.includes(preferredTarget)?preferredTarget:naval?(safe.find(n=>!isZone(n))??safe[0]):(safe.find(n=>s.territories[n]?.owner===a.owner)??safe[0]);
 }
 /** Fall back to a safe neighbouring territory, losing men to the withdrawal (at most 20%). A voluntary
  *  withdrawal from a battle passes its terms (R10 withdrawalTerms): a scale for the phase just fought,
@@ -2036,9 +2039,10 @@ function retreat(s, a, preferredTarget = null, { lossScale = 1, pursued: pursued
     const withdrawal = withdrawalCapabilityForArmy(s, a, { encircled: !isFleet(a) && isEncircled(s, a, terr), mobility: clamp(armySpeed(s, a) * 20, 0, 100) });
     const pursued = pursuedOnField || Object.values(s.armies || {}).some(enemy => enemy.id !== a.id && enemy.territoryId === back && atWar(s, a.owner, enemy.owner) && (isFleet(a) ? isFleet(enemy) : hasMounted(enemy.units || {})));
     const retreatLoss = clamp(((62 - withdrawal) / 360 + (pursued ? 0.06 : 0)) * (Number(lossScale) || 1), 0, 0.20);
+    detachFrontOrder(s,a);
     a.territoryId = back;
     a.order = null;
-    a.lastWithdrawalTurn = s.turn;
+    a.lastWithdrawalTurn = s.turn; a.marchedTurn=s.turn;
     a.withdrawalCapability = withdrawal;
     if (retreatLoss > 0) applyArmyCasualties(a, retreatLoss);
     return { to: back, loss: retreatLoss, pursued };
@@ -2313,7 +2317,10 @@ export function capture(s, t, newOwner, fate = 'occupy', r) {
     else if (city.level > 1 && r?.chance(0.5)) city.level -= 1;
   }
   townsOnCapture(s, t.id, fate, r);
-  for (const a of Object.values(s.armies)) if (a.territoryId === t.id && a.owner === newOwner && a.order?.targetId === t.id) a.order = null;
+  for (const a of Object.values(s.armies)) if (a.territoryId === t.id && a.owner === newOwner && a.order?.targetId === t.id) {
+    const goal=a.order.routeTargetId;
+    if(goal&&atWar(s,newOwner,s.territories[goal]?.owner)){a.order.targetId=goal;delete a.order.routeTargetId;}else a.order=null;
+  }
   for (const gp of Object.values(s.greatPeople)) if (gp.role === 'governor' && gp.assignment === t.id) { gp.role = 'none'; gp.assignment = null; }
   const verb = fate === 'raze' ? 'razes' : fate === 'sack' ? 'sacks' : 'captures';
   news(s)({ kind: 'conquest', text: `${newCiv.displayName} ${verb} ${city?.name ?? terr(t.id).name} from ${oldCiv.displayName}${plunderLine(prize)}.`, civIds: [newOwner, oldOwner], territoryId: t.id, importance: (newCiv.isPlayer || oldCiv.isPlayer) ? 3 : 1 });

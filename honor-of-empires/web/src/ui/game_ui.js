@@ -1029,12 +1029,12 @@ export class GameUI {
     if (t.guard) { this.giveGroupMission(t.guard, 'guard', tid); return; }
     if (t.front) { setObjective(this, t.front, tid); return; }
     { const foe = this.st.territories[tid]?.owner; if (t.declares && foe && !atWar(this.st, this.s.playerId, foe)) { openWarDeclaration(this, foe, () => { this.targeting = { ...t, declares: false }; this.issueMove(tid); }); return; } }
-    // an army told to march on its own leaves its front first
-    const left = leaveFront(this, t.armyId, false);
-    const path = t.fleet ? findFleetPath(this.st, this.s.playerId, this.st.armies[t.armyId].territoryId, tid) : findPath(this.st, this.s.playerId, this.st.armies[t.armyId].territoryId, tid, t.stance);
-    // replace an existing pending order for this army
-    for (const p of this.s.pending) if (p.type === 'army_move' && p.armyId === t.armyId) this.s.cancel(p.orderId);
-    const r = this.order({ type: 'army_move', armyId: t.armyId, targetId: tid, stance: t.stance, fate: t.fate });
+    // The same validated movement order atomically overrides front assignment.
+    // Never release a formation before validating its destination.
+    const order={type:'army_move',armyId:t.armyId,targetId:tid,stance:t.stance,fate:t.fate};
+    const replace=this.s.pending.filter(p=>['army_move','army_stop'].includes(p.type)&&p.armyId===t.armyId);
+    if(replace.length){const why=validateOrder({...order,civId:this.s.playerId},this.st,this.s.pending.filter(p=>!replace.includes(p)));if(why!==true){this.toast(String(why),true);return;}for(const p of replace)this.s.cancel(p.orderId);}
+    this.order(order);
   }
   cancelTargeting() { if (!this.targeting) return; this.targeting = null; this.map.highlight = null; this.map.range = null; this.map.targetNotes = null; this.map.zonePick = false; this.map.dirty = true; this.hideBanner(); }
   showBanner(text, onCancel, act = null) { this.hideBanner(); const b = document.createElement('div'); b.className = 'banner'; b.innerHTML = `${esc(text)} ${act ? `<button class="act danger" data-go>${esc(act[0])}</button> ` : ''}<button class="act" data-stop>CANCEL</button>`; b.querySelector('[data-stop]').onclick = onCancel; if (act) b.querySelector('[data-go]').onclick = act[1]; this.root.append(b); this.bannerEl = b; }
@@ -3858,8 +3858,7 @@ export class GameUI {
           if (owner && owner !== pid && !allied(d, pid, owner)) return { ok: false, reason: 'Retreat destination is no longer safe.' };
           const legal = validateOrder({ type: 'army_move', civId: pid, armyId, stance: 'retreat', targetId }, d);
           if (legal !== true) return { ok: false, reason: typeof legal === 'string' ? legal : 'Withdrawal route is unavailable.' };
-          army.order = { stance: 'retreat', targetId };
-          army.auto = false;
+          applyOrder(d,{type:'army_move',civId:pid,armyId,stance:'retreat',targetId},{});
           const name = army.name, gone = withdrawNow(d, pid, armyId);
           return { ok: true, gone, summary: gone ? `${name} has fallen back to ${placeName(d, targetId)}.` : `${name} ordered to withdraw to ${placeName(d, targetId)}.` };
         });

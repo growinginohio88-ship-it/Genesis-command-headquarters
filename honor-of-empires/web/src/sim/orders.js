@@ -1,3 +1,4 @@
+import { movementOrder, detachFrontOrder, releaseFrontMember, isMovementOrder, assignsFront, committedContact } from './army_orders.js';
 import { recruitmentPopulationReason } from './recruitment.js';
 import { formationJoinReason, joinFormations } from './formation_merge.js';
 import { headcount } from '../data/numbers.js';
@@ -196,7 +197,7 @@ export function affordable(state, civId, cost, pending = [], excludeId) {
 
 /* ---------- validation (pure) ---------- */
 /** An army locked in battle keeps its shape until the battle ends or it retreats. */
-const inActiveBattle = (state, armyId) => Object.values(state.activeEngagements || {}).some(e => (e.attackerArmyIds || []).includes(armyId) || (e.defenderArmyIds || []).includes(armyId));
+const inActiveBattle = (state, armyId) => Object.values(state.activeEngagements || {}).some(e => e.territoryId===state.armies[armyId]?.territoryId && atWar(state,e.attackerId,e.defenderId) && ((e.attackerArmyIds || []).includes(armyId) || (e.defenderArmyIds || []).includes(armyId)));
 const BATTLE_LOCK = 'This army is in battle: fight on or retreat first';
 const ownsT = (state, civId, tid) => state.territories[tid]?.owner === civId;
 // Training completes in the city first. Attach only if the intended army remains eligible.
@@ -423,7 +424,7 @@ function validateBody(o, state, civ, dup) {
       if (Object.values(state.fronts || {}).filter(f=>f.owner===o.civId).length+dup.count(()=>true)>=FRONT.maxFronts) return 'Front limit including queued groups';
       if (!Array.isArray(o.armyIds)||!o.armyIds.length||new Set(o.armyIds).size!==o.armyIds.length) return 'Assign distinct ground formations';
       if (o.delegated && civ.isPlayer && o.armyIds.some(id=>!state.armies[id]?.auto || !formationLed(state,state.armies[id]))) return 'Delegated fronts require authorized armies with living generals';
-      for (const id of o.armyIds) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a) || isAirGroup(a)) return 'Choose a ground army'; if (frontOf(state, id)) return `${a.name} already serves on a front`; }
+      for (const id of o.armyIds) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a) || isAirGroup(a)) return 'Choose a ground army'; if (frontOf(state, id)) return `${a.name} already serves on a front`; if(dup.any(p=>isMovementOrder(p)&&p.armyId===id))return 'Formation already has a movement order'; }
       if (!FRONT_STANCES.includes(o.stance)) return 'Choose hold, fall back, advance or spearhead';
       if (o.objectiveId) { const v = objectiveCheck(state, o.civId, o.enemyCivId, o.objectiveId); if (v !== true) return v; }
       if (['advance', 'spearhead'].includes(o.stance) && !knows(state,o.civId,'total_war')) return 'Offensive fronts require Total War';
@@ -433,13 +434,15 @@ function validateBody(o, state, civ, dup) {
     }
     case 'set_front': {
       const f = state.fronts?.[o.frontId]; if (!f || f.owner !== o.civId) return 'Unknown front';
+      if (!knows(state,o.civId,FRONT.tech)&&!knows(state,o.civId,FRONT.trenchTech)) return 'Front orders require Trench Warfare or Mechanized Warfare';
+      if (dup(p=>p.frontId===o.frontId)) return 'This front already has a queued edit';
       if (o.stance && !FRONT_STANCES.includes(o.stance)) return 'Choose hold, fall back, advance or spearhead';
       if (o.stance && o.stance !== 'hold' && !knows(state, o.civId, FRONT.tech)) return 'A trench line only defends. Fronts require Mechanized Warfare';
       if (o.objectiveId) { const v = objectiveCheck(state, o.civId, f.enemy, o.objectiveId); if (v !== true) return v; }
       if (['advance', 'spearhead'].includes(o.stance) && !knows(state,o.civId,'total_war')) return 'Offensive fronts require Total War';
       if (o.stance === 'spearhead' && !knows(state,o.civId,'mechanized_warfare')) return 'Spearheads require Mechanized Warfare';
 
-      for (const id of o.addArmyIds || []) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a) || isAirGroup(a)) return 'Choose a ground army'; const g = frontOf(state, id); if (g) return g.id === f.id ? `${a.name} already serves on this front` : `${a.name} already serves on a front`; if(dup.any(p=>(p.type==='create_front'?p.armyIds:p.type==='set_front'?p.addArmyIds:[])?.includes(id)))return 'Formation already assigned in queued orders'; }
+      for (const id of o.addArmyIds || []) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a) || isAirGroup(a)) return 'Choose a ground army'; const g = frontOf(state, id); if (g) return g.id === f.id ? `${a.name} already serves on this front` : `${a.name} already serves on a front`; if(dup.any(p=>assignsFront(p,id)))return 'Formation already assigned in queued orders'; if(dup.any(p=>isMovementOrder(p)&&p.armyId===id))return 'Formation already has a movement order'; }
       return true;
     }
     case 'siege_plan': {
@@ -575,22 +578,25 @@ function validateBody(o, state, civ, dup) {
       return dup(p => p.armyId === o.armyId) ? 'Already ordered' : true;
     }
     case 'disband': { const a = state.armies[o.armyId]; return !a || a.owner !== o.civId ? 'Unknown army' : inActiveBattle(state, a.id) ? BATTLE_LOCK : true; }
-    case 'army_stop': { const a = state.armies[o.armyId]; return a && a.owner === o.civId ? true : 'Unknown army'; }
+    case 'army_stop': { const a = state.armies[o.armyId]; if(!a||a.owner!==o.civId)return 'Unknown army'; return dup.any(p=>(isMovementOrder(p)&&p.armyId===a.id)||assignsFront(p,a.id))?'Formation already has a queued movement or front assignment':true; }
     case 'army_move': {
       const a = state.armies[o.armyId];
       if (!a || a.owner !== o.civId) return 'Unknown army';
       if(o.delegatedCommand&&(!delegatedCommandActive(state,a)||dup.any(p=>!p.delegatedCommand&&((p.armyId===a.id&&['army_move','army_stop','set_army_auto','assault','disband','garrison_army','split_army','merge_armies'].includes(p.type))||((p.type==='assign_gp'||p.type==='assign_council')&&p.gpId===a.generalId)))))return 'Delegated command superseded by player direction';
       if (!['move', 'attack', 'defend', 'raid', 'retreat'].includes(o.stance)) return 'Unknown command';
       if (!state.territories[o.targetId] && !ZONES.has(o.targetId)) return 'Unknown destination';
-      if (dup(p => p.armyId === o.armyId)) return 'This army already has an order this turn';
-      const engaged = Object.values(state.activeEngagements || {}).some(e => e.territoryId === a.territoryId && [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].includes(a.id));
-      if (frontOf(state, o.armyId) && !(engaged && o.stance === 'retreat') && !dup.any(p => p.type === 'set_front' && p.removeArmyIds?.includes(a.id))) return `${a.name} serves on ${frontOf(state, o.armyId).name}: release it from the front first`;
+      if (dup.any(p => isMovementOrder(p)&&p.armyId === o.armyId)) return 'This army already has a movement order this turn';
+      const engaged = inActiveBattle(state,a.id);
+      if (frontOf(state, o.armyId) && o.delegatedCommand && o.stance !== 'retreat') return 'This formation follows its front, not a separate delegated order';
+      if (engaged && o.stance !== 'retreat') return BATTLE_LOCK;
       if (engaged && o.stance === 'retreat') {
         const routes = isFleet(a) ? fleetNeighbors(state, a.owner, a.territoryId, friendlyPort(state,a.owner)) : (terr(a.territoryId)?.adj || []);
         if (!routes.includes(o.targetId)) return 'Choose an adjacent withdrawal route';
-        if (Object.values(state.armies).some(enemy => enemy.territoryId === o.targetId && isFleet(enemy) === isFleet(a) && atWar(state,a.owner,enemy.owner))) return 'Enemy forces block that withdrawal route';
+        const owner=state.territories[o.targetId]?.owner;
+        if(owner&&owner!==o.civId&&!allied(state,o.civId,owner))return 'Withdrawal must lead to friendly or neutral ground';
+        if (Object.values(state.armies).some(enemy => enemy.territoryId === o.targetId && isFleet(enemy) === isFleet(a) && !isAirGroup(enemy) && unitCount(enemy.units)>0 && atWar(state,a.owner,enemy.owner))) return 'Enemy forces block that withdrawal route';
       }
-      if (dup.any(p => p.type === 'create_front' && p.armyIds?.includes(o.armyId))) return `${a.name} is joining a front`;
+      if (dup.any(p => assignsFront(p,o.armyId))) return `${a.name} is joining a front`;
       if(isAirGroup(a))return o.stance==='move'&&canRebaseAirGroup(state,a,o.targetId)?true:'Air groups rebase only to owned operational cities within wing range';
       if (isFleet(a)) {
         if (!['move', 'attack', 'retreat'].includes(o.stance)) return 'Fleets can sail, blockade, or withdraw';
@@ -809,6 +815,10 @@ export function findPath(state, civId, from, to, stance = 'move') {
       const x=q[i], adjacent=allowSea?neighbors(state,civId,x):(terr(x)?.adj||[]);
       for(const n of adjacent){
         if(prev.has(n)||!canEnter(state,civId,n))continue;
+        const hostile=atWar(state,civId,state.territories[n]?.owner);
+        // Ordinary movement may flank through accessible land, not enemy-owned land.
+        if(hostile&&stance!=='attack'&&stance!=='raid')continue;
+        if(hostile&&stance==='raid'&&n!==to&&state.cities[n]&&!state.cities[n].ruins)continue;
         prev.set(n,x);
         if(n===to){const path=[n];let c=x;while(c){path.unshift(c);c=prev.get(c);}return path;}
         q.push(n);
@@ -935,11 +945,12 @@ export function applyOrder(state, o, ctx) {
       state.fronts ??= {}; state.meta.nextIds.front = (state.meta.nextIds.front || 0) + 1;
       const id = `front-${state.meta.nextIds.front}`;
       state.fronts[id] = { id, owner: o.civId, enemy: o.enemyCivId, armies: [...o.armyIds], sectorAnchor: state.armies[o.armyIds[0]]?.territoryId, stance: o.stance, delegated: !!o.delegated, name: o.name || frontName(state, o.civId), ...(o.objectiveId ? { objectiveId: o.objectiveId } : {}) };
+      for(const aid of o.armyIds){const a=state.armies[aid];if(a.order&&a.order.stance!=='retreat'&&!committedContact(state,a))a.order=null;}
       break;
     }
     case 'attach_air_group': { const a=state.armies[o.armyId]; if(o.frontId==null)delete a.supportFrontId;else a.supportFrontId=o.frontId;break; }
-    case 'set_front': { const f = state.fronts[o.frontId]; if (state.civilizations[o.civId]?.isPlayer && (o.stance || o.addArmyIds?.length)) f.delegated = false; if (o.stance) f.stance = o.stance; if ('objectiveId' in o) { if (o.objectiveId) f.objectiveId = o.objectiveId; else delete f.objectiveId; } for (const id of o.addArmyIds || []) if (!f.armies.includes(id)) f.armies.push(id); if (o.removeArmyIds) { f.armies = f.armies.filter(x => !o.removeArmyIds.includes(x)); for (const x of o.removeArmyIds) if (state.armies[x]) state.armies[x].order = null; } break; }
-    case 'disband_front': { releaseFrontCommander(state,state.fronts[o.frontId]); for (const x of state.fronts[o.frontId].armies) if (state.armies[x]) state.armies[x].order = null; delete state.fronts[o.frontId]; for(const a of Object.values(state.armies))if(a.supportFrontId===o.frontId)delete a.supportFrontId; break; }
+    case 'set_front': { const f = state.fronts[o.frontId]; if (state.civilizations[o.civId]?.isPlayer && (o.stance || o.addArmyIds?.length)) f.delegated = false; if (o.stance) f.stance = o.stance; if ('objectiveId' in o) { if (o.objectiveId) f.objectiveId = o.objectiveId; else delete f.objectiveId; } for (const id of o.addArmyIds || []) if (!f.armies.includes(id)) {f.armies.push(id);const a=state.armies[id];if(a?.order&&a.order.stance!=='retreat'&&!committedContact(state,a))a.order=null;} for (const id of o.removeArmyIds || []) releaseFrontMember(state,f,id); break; }
+    case 'disband_front': { releaseFrontCommander(state,state.fronts[o.frontId]); for (const x of [...state.fronts[o.frontId].armies]) releaseFrontMember(state,state.fronts[o.frontId],x); delete state.fronts[o.frontId]; for(const a of Object.values(state.armies))if(a.supportFrontId===o.frontId)delete a.supportFrontId; break; }
     case 'build_road': state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'road', id: 'road', yearsLeft: ROAD.years, totalYears: ROAD.years }); break;
     case 'siege_plan': state.cities[o.territoryId].siege.plan = o.plan; break;
     case 'siege_work': applySiegeWork(state, o.civId, o.territoryId, o.workId); break;
@@ -1003,8 +1014,8 @@ export function applyOrder(state, o, ctx) {
     case 'reinforce_engagement':
     case 'merge_armies': joinFormations(state,o,ctx); break;
     case 'disband': { const a = state.armies[o.armyId]; const mp = Object.entries(a.units || {}).reduce((sum,[u,n]) => sum + n * unitManpower(u) * Math.max(0, Math.min(1, a.hp?.[u] ?? 1)), 0) * 0.5; state.resources[o.civId].manpower += mp; releaseGeneral(state, a); delete state.armies[o.armyId]; break; }
-    case 'army_stop': { const a = state.armies[o.armyId]; if (civ.isPlayer) reclaimArmyCommand(state,a); a.order = null; break; }
-    case 'army_move': { const a=state.armies[o.armyId]; if(civ.isPlayer&&!o.delegatedCommand) reclaimArmyCommand(state,a); a.order = { stance: o.stance, targetId: o.targetId, fate: o.fate || 'occupy', ...(o.delegatedCommand?{delegatedCommand:true}:{}) }; break; }
+    case 'army_stop': { const a = state.armies[o.armyId]; if (civ.isPlayer) {a.automationOverride=false;reclaimArmyCommand(state,a);} detachFrontOrder(state,a); a.order = null; break; }
+    case 'army_move': { const a=state.armies[o.armyId]; if(civ.isPlayer&&!o.delegatedCommand){a.automationOverride=false;reclaimArmyCommand(state,a);} if(!o.delegatedCommand||o.stance==='retreat')detachFrontOrder(state,a); a.order = movementOrder({...o,fate:o.fate||'occupy'},o.delegatedCommand?{delegatedCommand:true}:{}); break; }
     case 'assign_gp': assignGreatPerson(state, o); break;
     case 'set_army_auto': { const a=state.armies[o.armyId]; if(civ.isPlayer){a.automationOverride=o.inherit?null:!!o.enabled;} if(o.enabled&&formationLed(state,a)){ a.auto=true; a.battleControl='delegate'; } else { reclaimArmyCommand(state,a); } break; }
     case 'set_automation': { const t = state.territories[o.territoryId]; if(civ.isPlayer)t.automationOverride=o.inherit?null:!!o.enabled; t.automation = !!o.enabled; if(!t.automation && civ.isPlayer)cancelTerritoryAutomationRequests(state,o.civId,t.id); if (o.priorities) t.priorities = { ...o.priorities }; break; }
@@ -1067,7 +1078,7 @@ export function reclaimArmyCommand(state, army) {
   cancelArmyAutomationRequests(state,army.owner,army.id);
   army.battleControl = 'command';
   if(army.order?.delegatedCommand&&army.order.stance!=='retreat')army.order=null;
-  for (const f of Object.values(state.fronts || {})) if(f.delegated && f.owner===army.owner && f.armies.includes(army.id)) { f.armies=f.armies.filter(id=>id!==army.id); if(army.order?.stance!=='retreat')army.order=null; }
+  for (const f of Object.values(state.fronts || {})) if(f.delegated && f.owner===army.owner && f.armies.includes(army.id)) releaseFrontMember(state,f,army.id);
 }
 export function assignGreatPerson(state, o) {
   const gp = state.greatPeople[o.gpId];

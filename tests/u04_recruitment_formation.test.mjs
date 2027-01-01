@@ -95,7 +95,8 @@ test('same-domain air, drone and fleet joins; carrier losses and used transport 
 });
 
 test('explicit reinforcement joins the existing engagement once, not an army merger or campaign tick',()=>{
- const session=make('medieval'),s=structuredClone(session.state),id=session.playerId,tid=s.civilizations[id].capitalId,other=Object.keys(s.civilizations).find(x=>x!==id);s.armies.A=army('A',id,tid,{spearmen:2});s.armies.B=army('B',id,tid,{spearmen:3});s.armies.E=army('E',other,tid,{spearmen:4});
+ const session=make('medieval'),s=structuredClone(session.state),id=session.playerId,tid=s.civilizations[id].capitalId,other=Object.keys(s.civilizations).find(x=>x!==id);s.armies={};s.armies.A=army('A',id,tid,{spearmen:2});s.armies.B=army('B',id,tid,{spearmen:3});s.armies.E=army('E',other,tid,{spearmen:4});
+ (s.diplomacy[[id,other].sort().join('|')]??={}).status='war';
  const e=s.activeEngagements={x:{key:'x',territoryId:tid,attackerId:other,defenderId:id,attackerArmyIds:['E'],defenderArmyIds:['B'],deployedDefender:1500,unitStacksDefender:3,rounds:2,phase:'opening'}};
  const o=order(s,id,{type:'reinforce_engagement',armyId:'A',intoArmyId:'B'});assert.equal(validateOrder(o,s),true);assert.notEqual(validateOrder({...o,type:'merge_armies'},s),true);applyOrder(s,o,ctx(s));assert.deepEqual(e.x.defenderArmyIds,['B','A']);assert.equal(e.x.deployedDefender,1500+countArmiesMen([s.armies.A]));assert.equal(e.x.unitStacksDefender,5);assert.equal(e.x.rounds,2);assert.equal(s.turn,0);assert.notEqual(validateOrder(o,s),true);assert.equal(unitCount(s.armies.A.units)+unitCount(s.armies.B.units),5);
 });

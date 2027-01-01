@@ -89,7 +89,7 @@ export function landOrders(s, pid, { foe, plan = 'guard', share = 1, bold = 2, a
   const post = a => {
     const worth = t => (sit.threat.get(t) ?? 1) / (1 + (load.get(t) || 0)) * (a.territoryId === t ? 1.25 : 1);
     const to = sit.line.slice().sort((x, y) => worth(y) - worth(x) || x.localeCompare(y)).find(t => t === a.territoryId || findPath(s, pid, a.territoryId, t, 'defend')); if (!to) return;
-    load.set(to, (load.get(to) || 0) + Math.max(1, unitsStrength(s, pid, a.units, { attacking: false, terrainId: to }))); if (to !== a.territoryId || a.order?.stance === 'attack') orders.push(move(a, to, 'defend'));
+    load.set(to, (load.get(to) || 0) + Math.max(1, unitsStrength(s, pid, a.units, { attacking: false, terrainId: to }))); if (a.order?.stance!=='defend'||a.order.targetId!==to) orders.push(move(a,to,'defend'));
   };
   if (plan === 'guard') { for (const a of picked) post(a); return { orders, armies: picked.length, attacks: 0, gather: orders.length, reason: orders.length ? '' : 'The border is already guarded.' }; }
   const ready = picked.filter(frontArmyReady), tired = picked.length - ready.length;

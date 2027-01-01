@@ -7,9 +7,9 @@ import { unitManpower, unitCount } from './effects.js';
 import { maxJuniorCommanders } from './command_structure.js';
 import { addToArmy } from './military_xp.js';
 import { usedLiftPersonnel } from './sea.js';
-import { countArmiesMen } from './battle_reports.js';
+import { reconcileEngagement, engagementAtWar } from './engagement_roster.js';
 import { cancelArmyAutomationRequests } from './automation_approval.js';
-const battleOf=(s,id)=>Object.values(s.activeEngagements||{}).find(e=>[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].includes(id));
+const battleOf=(s,id)=>Object.values(s.activeEngagements||{}).find(e=>engagementAtWar(s,e)&&e.territoryId===s.armies[id]?.territoryId&&[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].includes(id));
 export function formationJoinMode(s,a,b){return battleOf(s,b?.id)||battleOf(s,a?.id)?'reinforce':'merge';}
 export function formationJoinReason(s,o,pending=[]){
  const a=s.armies[o.armyId],b=s.armies[o.intoArmyId];
@@ -36,11 +36,7 @@ const wings=a=>Object.entries(a.units||{}).reduce((n,[u,c])=>n+c*((UNIT_BY_ID[u]
 export function joinFormations(s,o,ctx={}){
  const a=s.armies[o.armyId],b=s.armies[o.intoArmyId];if(!a||!b)return;
  const e=battleOf(s,b.id);
- if(o.type==='reinforce_engagement'&&e){const side=e.attackerId===a.owner?'Attacker':'Defender',ids=e[side==='Attacker'?'attackerArmyIds':'defenderArmyIds'];if(ids.includes(a.id))return;
-   ids.push(a.id);e['deployed'+side]=(e['deployed'+side]||0)+countArmiesMen([a]);e['unitStacks'+side]=(e['unitStacks'+side]||0)+unitCount(a.units);
-   e[side.toLowerCase()+'Remaining']=countArmiesMen(ids.map(id=>s.armies[id]).filter(Boolean));
-   a.order=null;return;
- }
+ if(o.type==='reinforce_engagement'&&e){reconcileEngagement(s,e);a.order=null;return;}
  const aw=weight(a),bw=weight(b),blend=(x,y)=>(aw*x+bw*y)/(aw+bw);
  const liftA=usedLiftPersonnel(a,s.turn),liftB=usedLiftPersonnel(b,s.turn),wA=wings(a),wB=wings(b);
  for(const [k,def] of [['morale',70],['fatigue',0],['organization',70],['combatResolve',70],['withdrawalCapability',50]])if(a[k]!=null||b[k]!=null)b[k]=blend(a[k]??def,b[k]??def);
@@ -68,6 +64,7 @@ export function joinFormations(s,o,ctx={}){
  if(!b.supportFrontId&&a.supportFrontId)b.supportFrontId=a.supportFrontId;
  const fronts=Object.values(s.fronts||{}),destFront=fronts.find(f=>f.armies?.includes(b.id)),srcFront=fronts.find(f=>f.armies?.includes(a.id));
  for(const f of fronts)if(f.armies?.includes(a.id)){f.armies=f.armies.filter(id=>id!==a.id);if(!destFront&&f===srcFront&&!f.armies.includes(b.id))f.armies.push(b.id);}
+ if(b.order?.frontId){const owner=destFront||srcFront;if(owner)b.order.frontId=owner.id;else delete b.order.frontId;}
  for(const p of Object.values(s.production||{}))for(const q of p.queue||[])if(q.toArmyId===a.id&&q.recruitOwner===a.owner)q.toArmyId=b.id;
  cancelArmyAutomationRequests(s,a.owner,a.id);
  delete s.armies[a.id];

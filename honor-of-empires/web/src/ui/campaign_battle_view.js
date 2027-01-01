@@ -17,7 +17,7 @@ export function campaignBattleView(state,engagement,attackers,defenders,playerId
  const roundHistory=latest?[{trace:latest,formations:canReplay?record:{before:current,after:current},losses:{blue:{round:latest.attackerLost||0},red:{round:latest.defenderLost||0}}}]:[];
  const trenches=engagement.naval?0:builtTrenchLevel(state,engagement.territoryId,d);
  const domain=engagement.naval?'naval':trenches?'trench':'land';
- const pressure=Number(engagement.attackerPressure);
+ const pressure=Number(engagement.reinforcementPressure??engagement.attackerPressure);
  const share=Number.isFinite(pressure)?100*Math.max(0,pressure)/(100+Math.max(0,pressure)):50;
  const prior=engagement.log?.findLast(x=>x.phase!=='withdrawal'&&x.round<engagement.rounds&&Number.isFinite(x.pressure));
  const priorShare=prior?100*Math.max(0,prior.pressure)/(100+Math.max(0,prior.pressure)):null;
