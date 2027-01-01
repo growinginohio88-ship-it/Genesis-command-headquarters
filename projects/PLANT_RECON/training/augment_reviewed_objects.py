@@ -31,7 +31,7 @@ def main():
         views=[ImageEnhance.Brightness(im).enhance(.6),ImageEnhance.Brightness(im).enhance(1.35),
             im.filter(ImageFilter.GaussianBlur(.8)),im.rotate(10,resample=Image.Resampling.BILINEAR)]
         for variant,view in enumerate(views):
-            metadata.append({**row,"photo_id":str(-4000000-int(row["source_photo_id"])*10-variant),
+            metadata.append({**row,"photo_id":str(-1000000000000-int(row["source_photo_id"])*10-variant),
                 "stratum":row["stratum"]+":train_variation"})
             images.append(np.asarray(view,np.uint8))
     for start in range(0,len(images),16):
