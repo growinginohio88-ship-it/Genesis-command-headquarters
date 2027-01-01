@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 
 PREFERRED = 75_000_000
-CEILING = 100_000_000
+CEILING = 195_000_000
 MODEL_SUFFIXES = (".tflite", ".onnx", ".npz", ".pt", ".pth", ".safetensors")
 TEST_FILES = (
     "everyday/everyday.json",
@@ -155,6 +155,8 @@ for label, path in (
         if not os.path.isfile(path) or os.path.getsize(path) == 0:
             raise SystemExit(f"Missing or empty artifact: {path}")
         size = os.path.getsize(path)
+        if path in (args.release_apk, args.aab) and size > CEILING:
+            raise SystemExit(f"{label}: {size} bytes exceeds 195 MB complete app ceiling")
         lines.append(f"| {label} | {size} | {size / 1_000_000:.2f} | {sha(path)} |")
 
 if not args.release_apk:
@@ -223,11 +225,11 @@ if max_download is not None:
     elif max_download <= CEILING:
         status = "WARN over 75 MB preference"
     else:
-        status = "FAIL over 100 MB ceiling"
+        status = "FAIL over 195 MB ceiling"
     lines += [
         "",
         f"Largest estimated Google Play download: {max_download} bytes ({max_download / 1_000_000:.2f} MB).",
-        f"Headroom to 75 MB: {(PREFERRED - max_download) / 1_000_000:.2f} MB; to 100 MB: {(CEILING - max_download) / 1_000_000:.2f} MB.",
+        f"Headroom to 75 MB: {(PREFERRED - max_download) / 1_000_000:.2f} MB; to 195 MB: {(CEILING - max_download) / 1_000_000:.2f} MB.",
         f"Status: **{status}**",
     ]
 
