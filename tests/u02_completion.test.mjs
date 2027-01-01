@@ -45,3 +45,17 @@ test('forging a claim in both modes completes on the quoted turn, preserving tim
   for(let i=1;i<=due;i++){s.turn=i;claimsTurn(s,()=>{});assert.equal(!!s.claimForge[id],i<due);}assert.equal(claimOn(s,id,tid)?.kind,'forged');assert.equal(s.claims[id][tid].until,due+CLAIMS.forgedTurns);
  }
 });
+
+test('decision cooldown, effect-duration text and actual spy growth agree in both modes',async()=>{
+ const { decisionsPanelHtml, espionagePanelHtml }=await import('../honor-of-empires/web/src/ui/statecraft_panels.js');
+ const { networkGrowth, espionageTurn }=await import('../honor-of-empires/web/src/sim/espionage.js');
+ for(const mode of ['long','short']){
+  const s=structuredClone(make(mode).state),id=s.playerCivilizationId,other=Object.values(s.civilizations).find(c=>c.alive&&c.id!==id&&!c.isTribe).id;
+  const text=decisionsPanelHtml(s,id,{probe:()=>true});
+  assert.match(text,new RegExp('\\+12 stability for '+shortDuration(s,5)+' turns'));
+  assert.match(text,new RegExp('cooldown '+shortDuration(s,12)+' turns'));
+  s.spyNetworks={[id]:{[other]:{strength:10,since:s.turn}}};
+  const delta=networkGrowth(s,id,other); assert.ok(espionagePanelHtml(s,id,other).includes('Grows by '+delta+' a turn'));
+  espionageTurn(s,()=>{}); assert.equal(s.spyNetworks[id][other].strength,Math.round((10+delta)*10)/10);
+ }
+});

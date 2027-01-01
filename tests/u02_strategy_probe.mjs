@@ -7,12 +7,13 @@ import { researchPath, validateResearchPlan } from '../honor-of-empires/web/src/
 import { orderCost, findPath } from '../honor-of-empires/web/src/sim/orders.js';
 import { terr, historicalRealms } from '../honor-of-empires/web/src/sim/world.js';
 import { pairKey, civPace } from '../honor-of-empires/web/src/sim/util.js';
-const [mode='short',strategy='builder',era='medieval',people='Woodland People',seedStr='20270111',turnStr='28',placement='Sandbox']=process.argv.slice(2);
+const [mode='short',strategy='builder',era='medieval',people='Woodland People',seedStr='20270111',turnStr='28',placement='Sandbox',orderMode='queued']=process.argv.slice(2);
 const seed=Number(seedStr), turns=Number(turnStr);
 const nation=placement==='Realistic'?historicalRealms(era,era==='modern'?2026:null).find(x=>x.people===people&&!x.otherCentury):null;
 const settings={difficulty:'Classic',aiDensity:'Low',aiMix:'Balanced Mix',naturalDisasters:true,wondersEnabled:true,pace:'Standard',eventsMode:'Standard',startingResources:'Standard',startEra:era,gameLength:mode,people:nation?.people||people,seed,...(nation?{placement:'Realistic',selectedNationId:nation.id,...(era==='modern'?{startYear:2026}:{})}: {})};
 const pv=previewWorld(settings); let session=Session.newGame({settings,people,playerName:'Balanced QA',homelandId:nation?.capitalId||pv.eligible[0],seed:pv.seed,world:pv.world});
-const pid=session.playerId, metrics={mode,strategy,era,people,seed,placement,nation:nation?.name,turns:0,buildOrders:0,recruitOrders:0,moveOrders:0,tradeOrders:0,warOrders:0,peaceOrders:0,loanOrders:0,researchOrders:0,completedBuildings:0,completedUnits:0,warTurns:0,deficitTurns:0,netDeficitTurns:0,eraTransitions:[],activeTradeTurns:0,aiWarTurns:0,aiTradeTurns:0,rejected:0,lowGold:Infinity,lowFood:Infinity};
+session.instant=orderMode==='instant';
+const pid=session.playerId, metrics={mode,strategy,era,people,seed,placement,orderMode,nation:nation?.name,turns:0,buildOrders:0,recruitOrders:0,moveOrders:0,tradeOrders:0,warOrders:0,peaceOrders:0,loanOrders:0,researchOrders:0,completedBuildings:0,completedUnits:0,warTurns:0,deficitTurns:0,netDeficitTurns:0,eraTransitions:[],activeTradeTurns:0,aiWarTurns:0,aiTradeTurns:0,rejected:0,lowGold:Infinity,lowFood:Infinity};
 const tracked=new Map(), seenNews=new Set(); let enemy=null;
 function submit(o,key){const result=session.order(o); if(result.accepted){metrics[key]++;return true;}metrics.rejected++;return false;}
 function affordable(o,stock){return Object.entries(orderCost(session.state,{...o,civId:pid})).every(([key,v])=>(stock[key]||0)>=v+(key==='gold'?40:key==='food'?35:0));}
@@ -51,7 +52,7 @@ for(let i=1;i<=turns;i++){
  if(rels.some(([k,v])=>!k.split('|').includes(pid)&&v.status==='war'))metrics.aiWarTurns++;if(rels.some(([k,v])=>!k.split('|').includes(pid)&&v.trade))metrics.aiTradeTurns++;
  const y=realmYield(next,pid);if(y.gold<y.upkeepGold||y.food<y.foodUse+y.upkeepFood)metrics.netDeficitTurns++;if(res.gold<=0||res.food<=0)metrics.deficitTurns++;
  metrics.lowGold=Math.min(metrics.lowGold,res.gold);metrics.lowFood=Math.min(metrics.lowFood,res.food);
- if(i===10||i===20){const restored=Session.fromEnvelope(session.envelope()).session;assert.equal(restored.state.turn,i);assert.deepEqual(restored.state.research[pid],next.research[pid]);assert.equal(restored.state.settings.gameLength,mode);session=restored;}
+ if(i===10||i===20){const restored=Session.fromEnvelope(session.envelope()).session;assert.equal(restored.state.turn,i);assert.deepEqual(restored.state.research[pid],next.research[pid]);assert.equal(restored.state.settings.gameLength,mode);session=restored;session.instant=orderMode==='instant';}
  if(i%5===0)console.error(JSON.stringify({turn:i,era:nc.eraId,build:metrics.completedBuildings,recruits:metrics.completedUnits,war:metrics.warTurns,trade:metrics.activeTradeTurns,stock:res}));
 }
 console.log(JSON.stringify({...metrics,finalStock:session.state.resources[pid],alive:session.state.civilizations[pid].alive}));
