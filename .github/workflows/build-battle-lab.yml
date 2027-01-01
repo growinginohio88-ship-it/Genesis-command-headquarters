@@ -25,6 +25,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    # RC-00: hold standalone APKs during the corrective integration cycle too.
+    if: github.event_name != 'pull_request' || github.head_ref != 'hoe/master-improvement-integration'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
