@@ -39,7 +39,7 @@ export function orderLook(st, pid, o) {
     case 'garrison_army': return { icon: 'castle', scene: 'dig', tid: at };
     case 'form_army': case 'raise_levies': case 'hire_company': return { icon: 'recruit', scene: 'muster', tid: city || cap };
     case 'recruit': return { icon: 'recruit', scene: 'muster', tid: city };
-    case 'reinforce_army': case 'split_army': case 'merge_armies': case 'upgrade_units': case 'rearm_army': case 'modernize': return { icon: 'standard', scene: 'muster', tid: at || cap };
+    case 'reinforce_engagement': case 'reinforce_army': case 'split_army': case 'merge_armies': case 'upgrade_units': case 'rearm_army': case 'modernize': return { icon: 'standard', scene: 'muster', tid: at || cap };
     case 'create_front': case 'set_front': { const f = st.fronts?.[o.frontId]; return { icon: 'front', scene: 'horn', tid: st.armies[(o.armyIds || f?.armies || [])[0]]?.territoryId, tone: ['advance', 'spearhead'].includes(o.stance) ? 'red' : '' }; }
     case 'build': case 'build_wonder': case 'build_road': case 'build_rail': case 'upgrade_city': case 'rebuild_ruins': case 'settle': case 'found_town': case 'upgrade_town': case 'rush_work': case 'rush_wonder': case 'siege_work': return { icon: 'build', scene: 'build', tid: city || cap };
     case 'set_tax': case 'set_tax_exemption': case 'set_programme': case 'take_loan': case 'repay_loan': return { icon: 'coins', scene: 'coin', tid: cap };
@@ -65,7 +65,8 @@ export function orderWords(before, st, pid, o, res) {
     case 'army_stop': return ['HOLDING', `${name} halts and digs in.`];
     case 'form_army': { const a = Object.values(st.armies).find(x => !before.armies[x.id] && x.owner === pid); return ['MUSTERED', `${a?.name || 'A new army'} stands ready at ${city}.`]; }
     case 'split_army': { const a = Object.values(st.armies).find(x => !before.armies[x.id] && x.owner === pid); return ['DETACHED', `${a?.name || 'A new force'} has its own colors.`]; }
-    case 'merge_armies': return ['JOINED', `${name} takes command of both.`];
+    case 'merge_armies': return ['JOINED', `${st.armies[o.intoArmyId]?.name || before.armies[o.intoArmyId]?.name || 'The receiving formation'} takes command of both.`];
+    case 'reinforce_engagement': return ['REINFORCEMENTS', 'The incoming formation joins the battle.'];
     case 'garrison_army': return ['IN THE WALLS', `${name} joins the garrison of ${place(st, army?.territoryId)}.`];
     case 'reinforce_army': return ['REINFORCED', `${o.count} ${UNIT_BY_ID[o.unitId]?.name || 'regiments'} join ${name}.`];
     case 'recruit': return ['IN TRAINING', `${o.count > 1 ? o.count + ' ' : ''}${UNIT_BY_ID[o.unitId]?.name || 'Soldiers'} drill at ${city}.`];

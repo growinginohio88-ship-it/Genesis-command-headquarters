@@ -1,3 +1,4 @@
+import { recruitmentPopulation } from './recruitment.js';
 import { loseAirframes, loseGarrisonWings } from './air_attrition.js';
 import { battleFormationSnapshot } from './battle_formation_snapshot.js';
 import { militaryProductionSpeed, airRoleProfile, navalCompositionModifier, airBaseReadiness, aircraftPerWing, navalRole } from './military_industry.js';
@@ -924,7 +925,7 @@ export function storeCap(s, civId) {
   return (BALANCE.storeCapBase + BALANCE.storeCapPerTerritory * territories.length) * (1 + 0.3 * ei) + storehouseBonus;
 }
 /** The most men a nation can hold ready: in a dated world never more than one in eight of the people who really live there. */
-export function manpowerCap(s, id, ry = realmYield(s, id)) { return Math.min(s.realEconomy ? Math.max(1, peopleOf(s, id) * 0.12) : Infinity, ry.manpowerPop * BALANCE.manpowerCapShare * manpowerFactorForCiv(s, id) * Math.max(0, 1 + (civMods(s, id).manpowerPct || 0) / 100)); }
+export function manpowerCap(s, id, ry = realmYield(s, id)) { return Math.min(recruitmentPopulation(s,id).available, s.realEconomy ? Math.max(1, peopleOf(s, id) * 0.12) : Infinity, ry.manpowerPop * BALANCE.manpowerCapShare * manpowerFactorForCiv(s, id) * Math.max(0, 1 + (civMods(s, id).manpowerPct || 0) / 100)); }
 /** Influence is kept without limit since 27 Dec 2026: what a nation has earned in the eyes of the world is not lost. */
 export const influenceCap = () => Infinity;
 /** Unpaid troops go home: the same share of every army, garrison and colony force, counted in men and not in whole units. */

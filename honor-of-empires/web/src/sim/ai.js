@@ -769,7 +769,7 @@ export function planAI(s, expectedTurn) {
       let room = armyCap - combatUnitCount(a.units), spare = groundIn({ id: a.territoryId }); if (room < 1 || spare < 2) continue;
       spare = Math.floor(spare * Math.max(.3, Math.min(.75, (enemies.length ? .65 : .4) / Math.max(.7, T.attack))) * wit);
       const pool = Object.entries(c.garrison).filter(([u, n]) => n > 0 && u !== 'militia' && UNIT_BY_ID[u] && !UNIT_BY_ID[u].naval && !UNIT_BY_ID[u].air && !UNIT_BY_ID[u].levy && !isSupportUnit(u)).sort((x, y) => UNIT_BY_ID[y[0]].attack - UNIT_BY_ID[x[0]].attack || x[0].localeCompare(y[0]));
-      for (const [u, n] of pool) { const take = Math.min(n, room, spare, 20); if (take < 1) break; if (emit({ type: 'reinforce_army', armyId: a.id, unitId: u, count: take })) { room -= take; spare -= take; } }
+      for (const [u, n] of pool) { const take = Math.min(n, room, spare); if (take < 1) break; if (emit({ type: 'reinforce_army', armyId: a.id, unitId: u, count: take })) { room -= take; spare -= take; } }
     }
     // armies sharing a territory join up when combined combat & support stay within tech caps
     const seenAt = new Map();

@@ -1,3 +1,5 @@
+import { recruitmentPopulationReason } from './recruitment.js';
+import { formationJoinReason, joinFormations } from './formation_merge.js';
 import { headcount } from '../data/numbers.js';
 import { governmentChanged, registerSeat } from './succession.js';
 import { armsIn, sameArm, isDroneGroup, ARM_RULE } from './air_command.js';
@@ -67,7 +69,7 @@ const PHASE = {
   diplomacy: 0, covert_op: 0, peace_deal: 0, accept_offer: 0, decline_offer: 0,
   research: 1, set_faith: 1, set_ideology: 1, found_org: 1, join_org: 1, leave_org: 1, set_tax: 1, set_tax_exemption: 1, take_loan: 1, repay_loan: 1, set_government: 1, toggle_law: 1, assign_gp: 1, assign_council: 1, promote_officer: 1, set_automation: 1, set_army_auto: 1, rename: 1, customize_banner: 1, resolve_event: 0, build_wonder: 2, transform: 1, decision: 1, seek_great_person: 1, set_gp_automation: 1, set_governor_choice: 1, integrate: 2,
   settle: 2, colonize: 2, charter_colony: 2, build: 2, build_road: 2, build_rail: 2, cancel_queue: 2, upgrade_city: 2, recruit: 2, upgrade_units: 2, rearm_army: 2, modernize: 2, rebuild_ruins: 2,
-  form_army: 3, reinforce_army: 3, split_army: 3, create_front: 3, set_front: 3, attach_air_group: 3, disband_front: 3, garrison_army: 3, merge_armies: 3, disband: 3, set_tactic: 3, set_bomb_target: 3, army_move: 4, army_stop: 4, assault: 4, siege_plan: 4,
+  form_army: 3, reinforce_army: 3, split_army: 3, create_front: 3, set_front: 3, attach_air_group: 3, disband_front: 3, garrison_army: 3, merge_armies: 3, reinforce_engagement: 3, disband: 3, set_tactic: 3, set_bomb_target: 3, army_move: 4, army_stop: 4, assault: 4, siege_plan: 4,
 };
 Object.assign(PHASE, FUTURE_ORDERS, TOWN_ORDERS, SPENDING_ORDERS, SIEGE_ORDERS);
 export const ORDER_TYPES = Object.keys(PHASE);
@@ -481,7 +483,7 @@ function validateBody(o, state, civ, dup) {
       if (u.needsHarbor && !hasHarbor(state, o.territoryId)) return `${u.name}s need a Harbor in this city`;
       if (u.coastal && !terr(o.territoryId)?.coastal) return `${u.name}s need a coastal city`;
       const facility=productionFacility(state.cities[o.territoryId],u);if(facility)return facility;
-      return true;
+      return recruitmentPopulationReason(state,o,dup.orders);
     }
     case 'upgrade_units': {
       const from = UNIT_BY_ID[o.unitId]; if(from?.naval||from?.air)return 'Build a new ship or aircraft; existing platforms cannot transform into new hulls'; if (!from?.upgradesTo) return 'No upgrade available';
@@ -499,14 +501,13 @@ function validateBody(o, state, civ, dup) {
       const g = state.cities[o.territoryId]?.garrison || {};
       const req = o.units || {};
       if (!unitCount(req)) return 'Choose units';
-      for (const [u, n] of Object.entries(req)) { if (!UNIT_BY_ID[u] || !Number.isInteger(n) || n < 1) return 'Unit counts must be whole numbers'; if ((g[u] || 0) < n + dup.orders.filter(p=>p.type==='reinforce_army'&&state.armies[p.armyId]?.territoryId===o.territoryId&&p.unitId===u).reduce((sum,p)=>sum+p.count,0)) return 'Not enough unreserved units in the garrison'; }
+      for (const [u, n] of Object.entries(req)) { if (!UNIT_BY_ID[u] || !Number.isInteger(n) || n < 1) return 'Unit counts must be whole numbers'; if ((g[u] || 0) < n + dup.orders.reduce((sum,p)=>sum+(p.type==='reinforce_army'&&state.armies[p.armyId]?.territoryId===o.territoryId&&p.unitId===u?p.count:p.type==='form_army'&&p.territoryId===o.territoryId?p.units?.[u]||0:0),0)) return 'Not enough unreserved units in the garrison'; }
       const nav = Object.keys(req).filter(u => UNIT_BY_ID[u].naval).length;
       if (nav && nav !== Object.keys(req).length) return 'Ships and soldiers form separate fleets and armies';
       const air = Object.keys(req).filter(u=>UNIT_BY_ID[u].air).length;
       if(armsIn(req).length>1)return ARM_RULE;
       if(air&&!knows(state,o.civId,'aviation'))return 'Air groups require Aviation';
       if(air&&(state.cities[o.territoryId]?.ruins||state.cities[o.territoryId]?.siege))return 'Air groups require an operational, unbesieged city';
-      if (dup(p => p.territoryId === o.territoryId)) return 'One new army per city per turn';
       if (!nav) {
         const { cap, label, unitWord } = maxArmyUnits(state, o.civId);
         const supCap = maxSupportUnits(state, o.civId);
@@ -522,7 +523,7 @@ function validateBody(o, state, civ, dup) {
       const c=state.cities[a.territoryId];
       if(!ownsT(state,o.civId,a.territoryId)||!c||c.ruins||c.siege) return 'Move to a friendly, unbesieged city';
       if(!u||u.levy||!sameArm(a,u)) return ARM_RULE;
-      if(!Number.isInteger(n)||n<1||n>20||(c.garrison[o.unitId]||0)<n) return 'Not enough trained units in the city garrison';
+      if(!Number.isSafeInteger(n)||n<1||(c.garrison[o.unitId]||0)<n) return 'Not enough trained units in the city garrison';
       const units={...a.units};
       let reserved=0;
       for(const p of dup.orders){
@@ -562,21 +563,8 @@ function validateBody(o, state, civ, dup) {
       if (o.juniorId && (!(a.juniorIds || []).includes(o.juniorId) || !state.greatPeople?.[o.juniorId]?.alive)) return 'Selected Junior Commander is not attached to this army';
       return true;
     }
-    case 'merge_armies': {
-      const a = state.armies[o.armyId], b = state.armies[o.intoArmyId];
-      if (!a || !b || a.owner !== o.civId || b.owner !== o.civId || a.id === b.id) return 'Unknown army';
-      if (a.territoryId !== b.territoryId) return 'Armies must share a territory';
-      if (inActiveBattle(state, a.id) || inActiveBattle(state, b.id)) return BATTLE_LOCK;
-      if (armsIn({ ...a.units, ...b.units }).length > 1) return ARM_RULE;
-      if (!isFleet(a)) {
-        const { cap, label, unitWord } = maxArmyUnits(state, o.civId);
-        const supCap = maxSupportUnits(state, o.civId);
-        if (combatUnitCount(a.units) + combatUnitCount(b.units) > cap) return `Together they would exceed a ${label} (${cap} combat ${unitWord || 'regiments'})`;
-        if (supportUnitCount(a.units) + supportUnitCount(b.units) > supCap) return `Together they would exceed support attachments (${supCap})`;
-      }
-      if (a.levyUntil || b.levyUntil) return 'Levies serve in their own banner';
-      return true;
-    }
+    case 'reinforce_engagement':
+    case 'merge_armies': return formationJoinReason(state,o,dup.orders);
     case 'assault': {
       const a = state.armies[o.armyId]; if (!a || a.owner !== o.civId) return 'Unknown army';
       if(o.delegatedCommand&&(!delegatedCommandActive(state,a)||dup.any(p=>!p.delegatedCommand&&((p.armyId===a.id&&['army_move','army_stop','set_army_auto','assault','disband','garrison_army','split_army','merge_armies'].includes(p.type))||((p.type==='assign_gp'||p.type==='assign_council')&&p.gpId===a.generalId)))))return 'Delegated command superseded by player direction';
@@ -841,7 +829,8 @@ export function applyOrder(state, o, ctx) {
   // use the shared payment path; transform charges in applyTransformation().
   if(o.type==='modernize' && validateOrder(o,state,[])!==true) return;
   const company = o.type === 'hire_company' ? companyOffer(state, o.civId) : null; // priced before the gold leaves
-  if (o.type !== 'transform' && o.type !== 'build_wonder') pay(state, o.civId, orderCost(state, o));
+  const paidCost = o.type !== 'transform' && o.type !== 'build_wonder' ? orderCost(state,o) : null;
+  if (paidCost) pay(state,o.civId,paidCost);
   switch (o.type) {
     case 'modernize': {
       if(applyModernization(state,o.civId,o.refitId))ctx.news?.({kind:'military',text:`${civ.displayName} completes ${MODERNIZATION_BY_ID[o.refitId].name}.`,civIds:[o.civId],importance:civ.isPlayer?2:1});
@@ -959,13 +948,14 @@ export function applyOrder(state, o, ctx) {
     case 'build': state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'building', id: o.buildingId, yearsLeft: BUILDING_BY_ID[o.buildingId].years, totalYears: BUILDING_BY_ID[o.buildingId].years }); break;
     case 'cancel_queue': { const q = state.production[o.territoryId].queue; const i = q.findIndex(x => x.qid === o.qid); if (i < 0) break; const item = q.splice(i, 1)[0];
       const refund = item.kind === 'rail' ? RAIL.cost : item.kind === 'road' ? ROAD.cost : item.kind === 'building' ? BUILDING_BY_ID[item.id].cost : item.kind === 'upgrade' ? (CITY_LEVELS.find(c => c.level === item.level)?.cost || {}) : unitCost(state, o.civId, item.id);
-      for (const [k, v] of Object.entries(refund)) state.resources[o.civId][k] += Math.floor(v * (item.count || 1) * 0.5); break; }
+      if(item.kind==='unit'){const paid=item.paidCost||Object.fromEntries(Object.entries(refund).map(([k,v])=>[k,v*(item.count||1)]));for(const [k,v] of Object.entries(paid))if(k!=='manpower')state.resources[o.civId][k]=(state.resources[o.civId][k]||0)+Math.floor(v*.5);state.resources[o.civId].manpower=(state.resources[o.civId].manpower||0)+(paid.manpower??unitManpower(item.id)*(item.count||1));}
+      else for (const [k, v] of Object.entries(refund)) state.resources[o.civId][k] += Math.floor(v * (item.count || 1) * 0.5); break; }
     case 'upgrade_city': { const n = CITY_LEVELS.find(c => c.level === state.cities[o.territoryId].level + 1);
       state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'upgrade', id: 'city_level', level: n.level, yearsLeft: 20, totalYears: 20 }); break; }
     case 'recruit': {
       const u = UNIT_BY_ID[o.unitId];
       if (u.years === 0) { addToGarrison(state.cities[o.territoryId], o.unitId, o.count || 1); if(o.toArmyId)attachTrainedRecruits(state,o.civId,o.territoryId,o.toArmyId,o.unitId,o.count||1); }
-      else state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'unit', id: o.unitId, count: o.count || 1, yearsLeft: militaryProductionWork(u,o.count||1), totalYears: militaryProductionWork(u,o.count||1), ...(o.toArmyId?{toArmyId:o.toArmyId,recruitOwner:o.civId}:{}) });
+      else state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'unit', id: o.unitId, count: o.count || 1, yearsLeft: militaryProductionWork(u,o.count||1), totalYears: militaryProductionWork(u,o.count||1), paidCost, recruitOwner:o.civId, ...(o.toArmyId?{toArmyId:o.toArmyId}:{}) });
       break;
     }
     case 'upgrade_units': {
@@ -1010,26 +1000,8 @@ export function applyOrder(state, o, ctx) {
       state.armies[id] = { id, owner: o.civId, territoryId: a.territoryId, units: { ...req }, hp: _hp, xp: _xp, equip: _eq, generalId: genId, juniorIds: [], order: null, name: (typeof o.name === 'string' && o.name.trim()) ? o.name.trim().slice(0, 32) : `${a.name.slice(0, 20)} Det. ${count}` };
       break;
     }
-    case 'merge_armies': {
-      const a = state.armies[o.armyId], b = state.armies[o.intoArmyId];
-      for (const [u, n] of Object.entries(a.units)) addToArmy(b, u, n, a.hp?.[u] ?? 1, a.xp?.[u] ?? 0);
-      // A commander may have died or been removed after the AI queued its merge.
-      if (b.generalId && !state.greatPeople?.[b.generalId]?.alive) b.generalId = null;
-      const mergingGeneral = state.greatPeople?.[a.generalId];
-      if (!b.generalId && mergingGeneral?.alive && mergingGeneral.civId === b.owner && mergingGeneral.assignment === a.id) { b.generalId = mergingGeneral.id; mergingGeneral.assignment = b.id; a.generalId = null; }
-      const jrCap = maxJuniorCommanders(state, o.civId);
-      b.juniorIds = (b.juniorIds || []).filter(jid => state.greatPeople?.[jid]?.alive);
-      for (const jid of (a.juniorIds || [])) {
-        const jgp = state.greatPeople?.[jid];
-        if (jgp && jgp.alive && b.juniorIds.length < jrCap && !b.juniorIds.includes(jid) && jid !== b.generalId) {
-          b.juniorIds.push(jid); jgp.assignment = b.id;
-        } else if (jgp && jgp.assignment === a.id) { jgp.role = 'none'; jgp.assignment = null; }
-      }
-      a.juniorIds = [];
-      releaseGeneral(state, a);
-      delete state.armies[o.armyId];
-      break;
-    }
+    case 'reinforce_engagement':
+    case 'merge_armies': joinFormations(state,o,ctx); break;
     case 'disband': { const a = state.armies[o.armyId]; const mp = Object.entries(a.units || {}).reduce((sum,[u,n]) => sum + n * unitManpower(u) * Math.max(0, Math.min(1, a.hp?.[u] ?? 1)), 0) * 0.5; state.resources[o.civId].manpower += mp; releaseGeneral(state, a); delete state.armies[o.armyId]; break; }
     case 'army_stop': { const a = state.armies[o.armyId]; if (civ.isPlayer) reclaimArmyCommand(state,a); a.order = null; break; }
     case 'army_move': { const a=state.armies[o.armyId]; if(civ.isPlayer&&!o.delegatedCommand) reclaimArmyCommand(state,a); a.order = { stance: o.stance, targetId: o.targetId, fate: o.fate || 'occupy', ...(o.delegatedCommand?{delegatedCommand:true}:{}) }; break; }

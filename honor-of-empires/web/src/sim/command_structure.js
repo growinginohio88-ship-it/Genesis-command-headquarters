@@ -85,6 +85,7 @@ export function assignJuniorCommander(state, civId, armyId, gpId) {
   if (!army || army.owner !== civId) return { ok: false, reason: 'Army not found.' };
   if (!gp || gp.civId !== civId || !gp.alive) return { ok: false, reason: 'Commander not available.' };
   if (gp.role && gp.role!=='none' && gp.role!=='junior_commander') return {ok:false,reason:'Return this officer to reserve before reassignment.'};
+  if (gp.assignment && gp.assignment!==armyId) return {ok:false,reason:'Return this officer to reserve before reassignment.'};
   if (army.generalId === gpId) return { ok: false, reason: 'Already commanding this army as Main General.' };
   army.juniorIds = (army.juniorIds || []).filter(id => validOfficer(state,army,id));
   if (army.juniorIds.includes(gpId)) return { ok: false, reason: 'Already assigned as a Junior Commander here.' };
@@ -107,7 +108,7 @@ export function removeJuniorCommander(state, civId, armyId, gpId) {
   if (!army || army.owner !== civId) return { ok: false, reason: 'Army not found.' };
   army.juniorIds = (army.juniorIds || []).filter(x => x !== gpId);
   const gp = state.greatPeople?.[gpId];
-  if (gp && gp.assignment === armyId) { gp.role = null; gp.assignment = null; }
+  if (gp && gp.civId===civId && gp.assignment === armyId && gp.role==='junior_commander') { gp.role = 'none'; gp.assignment = null; }
   return { ok: true, summary: 'Junior Commander reassigned to reserve.' };
 }
 
