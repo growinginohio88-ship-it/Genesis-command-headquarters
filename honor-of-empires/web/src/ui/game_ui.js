@@ -2541,7 +2541,7 @@ export class GameUI {
     const known = new Set(R.known);
     // research needed, with the same-era step applied as a plan unfolds
     const eraKnown = {}; for (const e of ERAS) eraKnown[e.id] = knownInEra(st, pid, e.id);
-    const planTurns = (ids) => { const n = { ...eraKnown }; let need = 0; for (const id of ids) { const t = TECH_BY_ID[id]; need += t.repeatable ? techCost(st, pid, t) : Math.round(techCost(st,pid,t) * (1 + KNOWN_STEP * (n[t.era] || 0))/(1 + KNOWN_STEP*(eraKnown[t.era]||0))); n[t.era] = (n[t.era] || 0) + 1; if (id === R.current) need -= R.progress; else need -= R.partial?.[id] || 0; } return Math.max(1, Math.ceil(need / rate)); };
+    const planTurns = (ids) => { const n = { ...eraKnown }; let need = 0; for (const id of ids) { const t = TECH_BY_ID[id]; need += t.repeatable ? techCost(st, pid, t) : Math.round(techCost(st,pid,t) * (1 + KNOWN_STEP * (n[t.era] || 0))/(1 + KNOWN_STEP*(eraKnown[t.era]||0))); n[t.era] = (n[t.era] || 0) + 1; if (id === R.current) need -= R.progress; else need -= R.partial?.[id] || 0; } return Math.max(1, Math.ceil(need / rate), Math.ceil(ids.length / (isShortGame(st) ? 12 : 1))); };
     const turnsOf = (t) => planTurns([t.id]);
     const rawQueue = pend ? (pend.path ? researchPath(st, pid, pend.techId) : [pend.techId]) : [R.current, ...(R.queue || [])].filter(Boolean);
     const queue = rawQueue.filter(id => TECH_BY_ID[id] && techEraAvailable(st, pid, id));
@@ -2551,8 +2551,8 @@ export class GameUI {
     let h = '<div class="rs-status">' + (isShortGame(st)?'<p class="note">SHORT GAME · Queue a breakthrough path to progress through an era in about 25 turns. Research funding and choices affect the pace.</p>':'');
     if (cur) {
       const cost = techCost(st, pid, cur), prog = pend ? (R.partial?.[cur.id] || 0) : R.progress;
-      h += `<div class="rs-now"><span class="rs-k">${pend ? 'NEXT' : 'RESEARCHING'}</span><b>${esc(cur.name)}${cur.repeatable ? ' ' + roman((R.futureLevel || 0) + 1) : ''}</b><span class="rs-t">${turnsOf(cur)} turn${turnsOf(cur) === 1 ? '' : 's'}</span></div><div class="rs-bar"><i style="width:${Math.min(100, prog / Math.max(1, cost) * 100).toFixed(1)}%"></i></div>`;
-      if (queue.length > 1) h += `<div class="rs-q">THEN ${queue.slice(1, 6).map(id => esc(TECH_BY_ID[id].name)).join(' › ')}${queue.length > 6 ? ` › +${queue.length - 6}` : ''} · ${planTurns(queue)} turns in all</div>`;
+      h += `<div class="rs-now"><span class="rs-k">${pend ? 'NEXT' : 'RESEARCHING'}</span><b>${esc(cur.name)}${cur.repeatable ? ' ' + roman((R.futureLevel || 0) + 1) : ''}</b><span class="rs-t">~${turnsOf(cur)} turn${turnsOf(cur) === 1 ? '' : 's'}</span></div><div class="rs-bar"><i style="width:${Math.min(100, prog / Math.max(1, cost) * 100).toFixed(1)}%"></i></div>`;
+      if (queue.length > 1) h += `<div class="rs-q">THEN ${queue.slice(1, 6).map(id => esc(TECH_BY_ID[id].name)).join(' › ')}${queue.length > 6 ? ` › +${queue.length - 6}` : ''} · ~${planTurns(queue)} turns in all</div>`;
     } else h += `<div class="rs-now"><span class="rs-k">RESEARCHING</span><b class="why">${futureCurrent ? `Locked until the ${esc(ERA_BY_ID[futureCurrent.era]?.name || futureCurrent.era)} Era — choose an available technology.` : 'Nothing — tap a technology'}</b></div>`;
     const dev = realmYield(st, pid).developmentGold || 0;
     h += `<div class="rs-meta">${dev >= 1 ? `<span>🪙 Development: ${fmt(dev * civPace(st, pid))} gold a turn</span>` : ''}<span>📜 ${fmt(rate)} RP per turn${diffusion > 1 ? ` · +${Math.round((diffusion - 1) * 100)}% knowledge diffusion` : ''}</span>`;
@@ -2570,7 +2570,7 @@ export class GameUI {
       const t = focusTier(card);
       const s0 = state(t), qi = queue.indexOf(t.id), lane = BRANCHES.find(l => l.id === t.branch);
       const unmet = t.requires.filter(r => !known.has(r));
-      const sub = s0 === 'known' ? '✓ known' : !techEraAvailable(st, pid, t.id) ? `unlocks in ${esc(ERA_BY_ID[t.era]?.name || t.era)} Era` : s0 === 'locked' && unmet.length ? `needs ${esc(TECH_BY_ID[unmet[0]].name)}${unmet.length > 1 ? ` +${unmet.length - 1}` : ''}` : s0 === 'locked' && infrastructureShortfall(st, pid, t.id) ? `needs a ${esc(BUILDING_BY_ID[infrastructureShortfall(st, pid, t.id)]?.name || '')}` : s0 === 'locked' && breakthroughShortfall(st, pid, t.id) ? `needs ${breakthroughShortfall(st, pid, t.id)} more ${esc(ERA_BY_ID[t.era]?.name || t.era)} techs` : `${turnsOf(t)} turn${turnsOf(t) === 1 ? '' : 's'}`;
+      const sub = s0 === 'known' ? '✓ known' : !techEraAvailable(st, pid, t.id) ? `unlocks in ${esc(ERA_BY_ID[t.era]?.name || t.era)} Era` : s0 === 'locked' && unmet.length ? `needs ${esc(TECH_BY_ID[unmet[0]].name)}${unmet.length > 1 ? ` +${unmet.length - 1}` : ''}` : s0 === 'locked' && infrastructureShortfall(st, pid, t.id) ? `needs a ${esc(BUILDING_BY_ID[infrastructureShortfall(st, pid, t.id)]?.name || '')}` : s0 === 'locked' && breakthroughShortfall(st, pid, t.id) ? `needs ${breakthroughShortfall(st, pid, t.id)} more ${esc(ERA_BY_ID[t.era]?.name || t.era)} techs` : `~${turnsOf(t)} turn${turnsOf(t) === 1 ? '' : 's'}`;
       const uInfo = techUnlockSummary(t.id, st, pid);
       const uIcons = (uInfo.cultural.length ? '👑' : '') + (uInfo.systems.length ? '⚙' : '') + (uInfo.support.length ? '🛡' : '') + (uInfo.laws.length || uInfo.govs.length ? '⚖' : '');
       const tag = t.breakthrough ? '<em class="tg era">ERA</em>' : card.doctrine ? '<em class="tg" title="Doctrine">⚔</em>' : card.gate ? '<em class="tg gate">KEY</em>' : t.doomsday ? `<em class="tg doom">${DOOM_TRACKS[t.doomsday].icon}</em>` : t.counter ? `<em class="tg ctr">${DOOM_TRACKS[t.counter].icon}</em>` : (uIcons ? `<em class="tg" title="Unlocks">${uIcons}</em>` : '');
