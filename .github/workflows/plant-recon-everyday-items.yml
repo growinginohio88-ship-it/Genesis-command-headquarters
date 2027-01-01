@@ -30,4 +30,5 @@ jobs:
           name: plant-recon-everyday-item-candidates
           path: everyday-items/
           retention-days: 90
+          compression-level: 6
           if-no-files-found: error

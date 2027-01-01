@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Bounded rights-checked everyday-object photo intake. Visual review precedes fitting."""
-import argparse, base64, hashlib, html, io, json, re, time, urllib.parse, urllib.request
+import argparse, base64, hashlib, html, io, itertools, json, re, time, urllib.parse, urllib.request
 from pathlib import Path
 from PIL import Image, ImageDraw
 CATEGORIES = (
@@ -29,8 +29,10 @@ def license_for(meta):
     short=value(meta,"LicenseShortName");u=urllib.parse.urlsplit(value(meta,"LicenseUrl"))
     if u.hostname not in ("creativecommons.org","www.creativecommons.org"):return None
     path=u.path.rstrip("/")
-    if short=="CC BY 4.0" and path in ("/licenses/by/4.0","/licenses/by/4.0/deed.en"):
-        return "CC-BY-4.0","https://creativecommons.org/licenses/by/4.0/"
+    match=re.fullmatch(r"/licenses/by/(1\.0|2\.0|2\.5|3\.0|4\.0)(?:/deed\.en)?",path)
+    if match and short=="CC BY "+match.group(1):
+        version=match.group(1)
+        return "CC-BY-"+version,"https://creativecommons.org/licenses/by/"+version+"/"
     if short in ("CC0","CC0 1.0") and path in ("/publicdomain/zero/1.0","/publicdomain/zero/1.0/deed.en"):
         return "CC0-1.0","https://creativecommons.org/publicdomain/zero/1.0/"
     return None
@@ -47,6 +49,17 @@ def category_pages(category):
         yield from data.get("query",{}).get("pages",[])
         if "continue" not in data:break
         params.update(data["continue"])
+def search_pages(category):
+    params=dict(action="query",generator="search",gsrsearch=category+" filetype:bitmap",gsrnamespace=6,gsrlimit=50,
+        prop="imageinfo",iiprop="url|mime|extmetadata|user",iiurlwidth=640,format="json",formatversion=2)
+    for _ in range(3):
+        time.sleep(1)
+        data=json.loads(get("https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode(params),4000000))
+        if "error" in data:raise ValueError(str(data["error"]))
+        yield from data.get("query",{}).get("pages",[])
+        if "continue" not in data:break
+        params.update(data["continue"])
+
 def main():
     p=argparse.ArgumentParser();p.add_argument("--out",required=True);a=p.parse_args()
     out=Path(a.out);(out/"images").mkdir(parents=True,exist_ok=True)
@@ -54,8 +67,8 @@ def main():
     for category in CATEGORIES:
         accepted=0
         try:
-            for page in category_pages(category):
-                if accepted>=4:break
+            for page in itertools.chain(category_pages(category), search_pages(category)):
+                if accepted>=5:break
                 fid=str(page.get("pageid",""));info=(page.get("imageinfo") or [{}])[0];meta=info.get("extmetadata",{})
                 license=license_for(meta);author=value(meta,"Artist");credit=value(meta,"Credit")
                 if not fid or fid in ids or not license or not author or info.get("mime") not in ("image/jpeg","image/png"):continue
