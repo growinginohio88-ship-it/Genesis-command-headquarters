@@ -4,6 +4,7 @@ on:
     branches: [plant-recon/training-2026-12-31]
     paths:
       - ".github/workflows/plant-recon-museum-intake.yml"
+      - "projects/PLANT_RECON/training/collect_museum_items.py"
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,6 +48,7 @@ jobs:
           path: broad-prior
           run-id: 53092050677
           github-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: python -m py_compile projects/PLANT_RECON/training/collect_museum_items.py
       - name: Collect train-only photos excluding prior IDs, validation authors and near duplicates
         run: python -u projects/PLANT_RECON/training/collect_museum_items.py --prior prior extension-prior holdout-prior broad-prior --out extension
       - uses: actions/upload-artifact@v4
