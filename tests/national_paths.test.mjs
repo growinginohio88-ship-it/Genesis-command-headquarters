@@ -86,6 +86,7 @@ test('one nation can walk the whole path through technology, law, government and
       const step = transformOptions(st, id).filter(o => o.isNext && o.node.tier === tier).sort((a, b) => (!!b.node.fictional === wantFiction) - (!!a.node.fictional === wantFiction))[0];
       assert.ok(step, `${people} stops before tier ${tier}`);
       const r = step.node.requires;
+      st.civilizations[id].eraId = ERAS[tier].id; // fixture models a completed era breakthrough
       st.research[id].known.push(...(r.techs || []));
       if (r.government) st.civilizations[id].government = r.government;
       const LD = st.lawsAndDecisions[id]; LD.laws = [...(r.laws || [])]; LD.lastUsed = Object.fromEntries((r.decisions || []).map(d => [d, 1]));

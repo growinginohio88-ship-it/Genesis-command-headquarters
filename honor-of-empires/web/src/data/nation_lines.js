@@ -31,7 +31,7 @@ export const CULTURE_LINES = {
   australasian: L('Australian and New Zealand', 'british@5', 'Commonwealth of Australia|Dominion of New Zealand|Australia|New Zealand|Pacifica Oceania Coalition'),
 
   // ── the north ──
-  norse: L('Norse', 'steppe_ancestors@1', 'Proto-Norse (Fosna-Hensbacka)|Nordic Bronze Kingdom|Nordic Seafarers|Vendel Proto-Norse|Svear (Uppsala Kings)|Vikings|Kingdom of Norway|Icelandic Commonwealth|North Sea Empire (Cnut)|Kingdom of Denmark-Norway|Swedish Empire|Kalmar Union|United Kingdoms of Sweden & Norway|Kingdom of Norway (1905)|Kingdom of Denmark|Nordic Council / Norway|Kingdom of Sweden (Nordic Welfare State)|Republic of Iceland|Boreal Super-Grid Union|Hyperborean Imperial Hegemony|Polar Space-Elevator Consortium|Nordic Bio-Timber Collective'),
+  norse: L('Norse', 'steppe_ancestors@1', 'Proto-Norse (Fosna-Hensbacka)|Nordic Bronze Kingdom|Nordic Seafarers|Vendel Proto-Norse|Svear (Uppsala Kings)|Vikings|Kingdom of Norway|Icelandic Commonwealth|North Sea Empire (Cnut)|Kingdom of Denmark-Norway|Swedish Empire|Kalmar Union|United Kingdoms of Sweden & Norway|Industrial Kingdom of Sweden|Kingdom of Norway (1905)|Kingdom of Denmark|Nordic Council / Norway|Kingdom of Sweden (Nordic Welfare State)|Republic of Iceland|Boreal Super-Grid Union|Hyperborean Imperial Hegemony|Polar Space-Elevator Consortium|Nordic Bio-Timber Collective'),
   norman: L('Norman', 'norse@3', 'Duchy of Normandy'),
   finnic: L('Finnic', '', 'Proto-Uralic (Kunda)|Sámi|Finnic Forest-Tundra|Samoyedic Reindeer Clans|Permians (Bjarmaland)|Kvenland|Grand Duchy of Finland|Finnish Republic (Winter War)|Republic of Estonia|Republic of Finland|Estonia|Cryo-Vault Technocracy|Polar Space-Elevator Consortium|Boreal Super-Grid Union'),
 
@@ -49,7 +49,7 @@ export const CULTURE_LINES = {
   italic: L('Italian', 'old_european@1 steppe_ancestors@1 roman@3,4,5,6', 'Latins|Etruscans|Etruscan League|Republic of Venice|Ostrogothic Kingdom|Papal States|Grand Duchy of Tuscany|Kingdom of Piedmont-Sardinia|Kingdom of Italy (Risorgimento)|Italian Republic|Mediterranean League'),
   iberian: L('Iberian', '', 'Tartessos|Celtiberians|Visigothic Kingdom|Crown of Castile|Crown of Aragon|Kingdom of Portugal|Iberian Union'),
   spanish: L('Spanish', 'iberian@4', 'Crown of Castile|Crown of Aragon|Spanish Empire|Iberian Union|Kingdom of Spain|Spain (Atlantic / EU Power)|Iberian-Atlantic Star-Armada'),
-  portuguese: L('Portuguese', 'iberian@4', 'Kingdom of Portugal|Portuguese Maritime Empire|Iberian Union|Kingdom of Portugal & Overseas|Portuguese Republic|Iberian-Atlantic Star-Armada'),
+  portuguese: L('Portuguese', 'iberian@4', 'Kingdom of Portugal|Portuguese Maritime Empire|Lusophone Atlantic Syndicate|Iberian Union|Kingdom of Portugal & Overseas|Portuguese Republic|Iberian-Atlantic Star-Armada'),
 
   // ── Latin America and the Caribbean ──
   latin_american: L('Latin American', 'spanish@5', 'New Spain / Viceroyalty|Gran Colombia|Argentine Republic (Pampas)|Republic of Chile|Mexican Republic|Republic of Peru / Andes|Argentine Republic|Republic of Colombia|Chile|Cuba|United Mexican States|Republic of Peru|Pampas Agro-Bio Republic|Andean Sky-Tether Empire|Amazonia Bio-Sovereignty|Sol Concordance (Americas)'),

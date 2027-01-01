@@ -1528,8 +1528,8 @@ export function armyGroupStrength(s, civId, armies, options = {}) {
     });
     const plan = battlePlanOf(s, army);
     // R10: each battle phase weighs troop roles, suited plans and tactics, command skill and supply.
-    const phaseMultiplier = phase ? phaseArmyMultiplier(s, army, phase, { plan: plan.id, tactic: tacticOf(s, army, army.units), rough: strengthOptions.naval ? 0 : (ROUGH[terr(strengthOptions.battleTerrain || strengthOptions.terrainId)?.terrain] || 0) }) : 1;
-    const fame = strengthOptions.air ? 1 : 1 + deedStrengthPct(s, army, { attacking: !!strengthOptions.attacking, siege: !!strengthOptions.siege, naval: !!strengthOptions.naval, tid: strengthOptions.battleTerrain || strengthOptions.terrainId || army.territoryId, foes: opposingArmies, vs: strengthOptions.vs, tactic: tacticOf(s, army, army.units), friends: armies }) / 100;
+    const phaseMultiplier = phase ? phaseArmyMultiplier(s, army, phase, { plan: plan.id, tactic: tacticOf(s, army, army.units,{defending:!strengthOptions.attacking,terrainId:strengthOptions.battleTerrain||strengthOptions.terrainId}), rough: strengthOptions.naval ? 0 : (ROUGH[terr(strengthOptions.battleTerrain || strengthOptions.terrainId)?.terrain] || 0) }) : 1;
+    const fame = strengthOptions.air ? 1 : 1 + deedStrengthPct(s, army, { attacking: !!strengthOptions.attacking, siege: !!strengthOptions.siege, naval: !!strengthOptions.naval, tid: strengthOptions.battleTerrain || strengthOptions.terrainId || army.territoryId, foes: opposingArmies, vs: strengthOptions.vs, tactic: tacticOf(s, army, army.units,{defending:!strengthOptions.attacking,terrainId:strengthOptions.battleTerrain||strengthOptions.terrainId}), friends: armies }) / 100;
     total += strength * fame * phaseMultiplier * (strengthOptions.air||strengthOptions.naval?1:frontCommandMultiplier(s,army)*(defending?1:frontPlanMultiplier(s,army))) * (strengthOptions.air
       ? 1
       : armyTacticMultiplier(s, army, opposingArmies, defending));
@@ -2019,15 +2019,15 @@ export function withdrawNow(s, civId, armyId) {
 /* ---------- Medieval: commanded battles ---------- */
 const shareOf = (units, pred) => { let n = 0, k = 0; for (const [u, c] of Object.entries(units)) { n += c; if (pred(UNIT_BY_ID[u] || {})) k += c; } return n ? k / n : 0; };
 /** An army's tactic: the commander's choice (Chivalry), else the AI's reading of its own troops. */
-export function tacticOf(s, army, units) {
+export function tacticOf(s, army, units, context={}) {
   const commanded = army.battleCommand?.tactic; // R10: a delegated general's choice for this round
-  if (commanded && tacticEligibility(s, army, commanded) === true) return commanded;
+  if (commanded && tacticEligibility(s, army, commanded,context) === true) return commanded;
   const mine = army.tactic && !army.auto ? currentTactic(s, army, army.tactic) : null; // a retired formation goes over to the one that replaced it
-  if (mine && tacticEligibility(s, army, mine) === true) return mine;
-  if (isFleet(army)) return tacticsFor(s,army).filter(([id])=>tacticEligibility(s,army,id)===true).sort(([a],[b])=>Math.max(tacticMult(b,null,units,false),tacticMult(b,null,units,true))-Math.max(tacticMult(a,null,units,false),tacticMult(a,null,units,true))||a.localeCompare(b))[0]?.[0]||null;
+  if (mine && tacticEligibility(s, army, mine,context) === true) return mine;
+  if (isFleet(army)) return tacticsFor(s,army).filter(([id])=>tacticEligibility(s,army,id,context)===true).sort(([a],[b])=>Math.max(tacticMult(b,null,units,false),tacticMult(b,null,units,true))-Math.max(tacticMult(a,null,units,false),tacticMult(a,null,units,true))||a.localeCompare(b))[0]?.[0]||null;
   const m = shareOf(units, d => d.mounted), rg = shareOf(units, d => d.ranged);
   const preferred=s.civilizations[army.owner]?.isPlayer&&!army.auto?'hold':m>=0.4?'charge':rg>=0.4?'skirmish':(hashString(army.id)%2?'flank':'hold'), now=currentTactic(s,army,preferred);
-  return tacticEligibility(s,army,now)===true?now:tacticsFor(s,army).find(([id])=>tacticEligibility(s,army,id)===true)?.[0]||null;
+  return tacticEligibility(s,army,now,context)===true?now:tacticsFor(s,army).find(([id])=>tacticEligibility(s,army,id,context)===true)?.[0]||null;
 }
 export function tacticMult(mine, theirs, units, defending) {
   const tactic = TACTICS[mine];
@@ -2048,6 +2048,9 @@ function sideTacticMult(tactic, mine, theirs, units, defending) {
   if (tactic.standoffPct) pct += tactic.standoffPct * shareOf(units, d => d.naval&&/missile|railgun|laser|antimatter|plasma/.test(d.id));
   if (theirs && tacticBeats(mine, theirs)) pct += TACTIC_RULES.win;
   if (theirs && tacticBeats(theirs, mine)) pct += TACTIC_RULES.lose;
+  if(tactic.composition==='chariots'&&!defending)pct+=tactic.compositionPct*shareOf(units,d=>d.id==='chariots');
+  if(tactic.composition==='combined')pct+=tactic.compositionPct*Math.min(1,3*Math.min(...[(u)=>['inf','spear'].includes(u.role),u=>u.ranged||u.role==='ranged',u=>u.role==='support'].map(role=>shareOf(units,role))));
+  if(tactic.composition==='shield'&&defending)pct+=tactic.compositionPct*Math.min(1,4*shareOf(units,d=>d.id==='shield_projector'));
   if (mine === 'charge') pct += TACTIC_RULES.mountedCharge * shareOf(units, d => d.mounted);
   if (mine === 'skirmish') pct += TACTIC_RULES.rangedSkirmish * shareOf(units, d => d.ranged);
   if (mine === 'hold' && defending) pct += TACTIC_RULES.holdDefending;
@@ -2065,13 +2068,13 @@ export function armyTacticMultiplier(s, army, opposingArmies, defending = false)
   const enemy = (opposingArmies || []).filter(a => unitCount(a?.units) > 0);
   const enemyTotal = enemy.reduce((n, a) => n + unitCount(a.units), 0);
   if (!army) return 1;
-  const mine = tacticOf(s, army, army.units);
+  const mine = tacticOf(s, army, army.units,{defending});
   const drill = beats => mine && !isFleet(army) ? drillMult(s, army.owner, beats) : 1; // sim/drill.js
   if (!enemyTotal) return tacticMult(mine, null, army.units, defending) * drill(false);
   let weighted = 0;
   for (const opponent of enemy) {
     const enemyWeight = unitCount(opponent.units) / enemyTotal;
-    const theirs = tacticOf(s, opponent, opponent.units);
+    const theirs = tacticOf(s, opponent, opponent.units,{defending:!defending});
     weighted += enemyWeight * tacticMult(mine, theirs, army.units, defending) * drill(!!theirs && tacticBeats(mine, theirs));
   }
   return weighted;

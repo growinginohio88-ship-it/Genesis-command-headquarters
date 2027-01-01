@@ -323,7 +323,8 @@ export const NATIONAL_EQUIPMENT={
  nat_modern_193:[N('main_battle_tank','Type 99 Armored Division',12,14,9),N('stealth_fighter','J-20 Fighter Wing',14,12,12)],
  nat_modern_206:[N('main_battle_tank','Leclerc Armored Division',14,12,12),N('multirole_jet','Rafale Multirole Wing',14,14,10)]
 };
-export function nationalEquipmentFor(state,civId,unitId){
- const civ=state?.civilizations?.[civId],list=NATIONAL_EQUIPMENT[civ?.nationId]||NATIONAL_EQUIPMENT[String(civ?.rosterId||'').toLowerCase()]||[];
+export function nationalEquipmentFor(state,civId,unitId,form=null){
+ const civ=state?.civilizations?.[civId],active=state?.nationTransformations?.[civId]?.current;
+ const list=form?(NATIONAL_EQUIPMENT[form.id]||NATIONAL_EQUIPMENT[String(form.rosterId||'').toLowerCase()]||[]):active&&active!=='ai_empire'?(NATIONAL_EQUIPMENT[active]||[]):(NATIONAL_EQUIPMENT[civ?.nationId]||NATIONAL_EQUIPMENT[String(civ?.rosterId||'').toLowerCase()]||[]);
  return list.find(u=>u.replaces===unitId&&(!u.gate||state.research?.[civId]?.known?.includes(u.gate)))||null;
 }

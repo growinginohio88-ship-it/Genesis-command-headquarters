@@ -1,3 +1,5 @@
+import { eraBriefing } from '../data/era_identity.js';
+import { activeNationalForm } from '../sim/transform.js';
 import { formationJoinMode } from '../sim/formation_merge.js';
 import { recruitmentPopulation } from '../sim/recruitment.js';
 import { committed as reservedOrderCosts } from '../sim/orders.js';
@@ -747,7 +749,7 @@ export class GameUI {
     const media = useVid
       ? `<div class="modal-banner cine-stage has-vid"><img class="cine-art kenburns" src="${eraBannerArt(eraId)}" alt="" style="display:none"><video class="cine-vid" src="src/assets/cinematics/era_advance.mp4" poster="src/assets/cinematics/era_advance.webp" autoplay muted loop playsinline onerror="this.previousElementSibling.style.display='';this.parentElement.classList.remove('has-vid');this.remove()"></video><div class="cine-vignette"></div><div class="cine-kicker">NEW ERA DAWNS</div></div>`
       : `<div class="modal-banner cine-stage"><img onerror="this.style.display='none'" class="cine-art kenburns" src="${eraBannerArt(eraId)}" alt=""><div class="cine-vignette"></div><div class="cine-kicker">NEW ERA DAWNS</div></div>`;
-    this.modal(e.name.toUpperCase(), `${ERA_MOTTOS[eraId] || ''} · ${yearLabel(this.st.calendar)}`, `${media}<p class="note">A new age opens new paths. Research each technology to unlock its capabilities.</p>${e.systems.map(x => `<div class="row"><div class="main"><b>${esc(x.name.toUpperCase())}${x.tech && TECH_BY_ID[x.tech] ? ` <span class="pill">${esc(TECH_BY_ID[x.tech].name.toUpperCase())}${knows(this.st, this.s.playerId, x.tech) ? ' ✓' : ''}</span>` : ''}</b><span>${esc(x.text)}</span></div></div>`).join('')}`, [['SEE ERA MAP', () => { this.tab.realm = 'ages'; this.openPanel('realm'); onDone?.(); }], ['CONTINUE', () => onDone?.()]],{backdropContinue:true});
+    this.modal(e.name.toUpperCase(), `${ERA_MOTTOS[eraId] || ''} · ${yearLabel(this.st.calendar)}`, `${media}<p class="note">${esc(eraBriefing(eraId,this.st.calendar?.year))} Research each technology to unlock its capabilities. Your cities, forces, officers, resources, diplomacy and queued work carry forward.</p>${e.systems.map(x => `<div class="row"><div class="main"><b>${esc(x.name.toUpperCase())}${x.tech && TECH_BY_ID[x.tech] ? ` <span class="pill">${esc(TECH_BY_ID[x.tech].name.toUpperCase())}${knows(this.st, this.s.playerId, x.tech) ? ' ✓' : ''}</span>` : ''}</b><span>${esc(x.text)}</span></div></div>`).join('')}`, [['SEE ERA MAP', () => { this.tab.realm = 'ages'; this.openPanel('realm'); onDone?.(); }], ['CONTINUE', () => onDone?.()]],{backdropContinue:true});
   }
   /** Build 1.9: Tiered tactile WebAudio cues & screen-shake for action weight (bigger actions = bigger feel). */
   playCue(tier = 'tap', eraId = null, extra = null) {
@@ -2439,11 +2441,13 @@ export class GameUI {
     const chain = [steps[0]?.from, ...steps.map(x => TRANSFORMATION_BY_ID[x.id]?.name || 'Empire')].filter(Boolean);
     let h = `<div class="path-now"><div class="path-flag">${flagSvg(civ, 'lg')}</div><div><small>${esc(civ.historicalRealmId ? peopleLabel(civ) : civ.people)} · ${AGE[at.tier]}</small><b>${esc(civ.displayName)}</b><span>${chain.length > 1 ? chain.map(esc).join(' → ') : 'Your nation has not changed its form yet.'}</span></div></div>`;
     const cultures = nationCultures(st, pid);
+    const active=activeNationalForm(st,pid);
+    h += `<p class="note"><b>Current age:</b> ${esc(eraBriefing(civ.eraId,st.calendar?.year))}${active?`<br><b>National ability:</b> ${esc(active.ability)} · ${fx(active.effects)}`: ''}</p>`;
     h += `<p class="note">${cultures ? `Culture: <b>${esc(cultureLabel(cultures))}</b>. Your culture decides which nations of history you can become, and your choices decide which one you do.` : 'Your people has no nation of history yet. The first one you become decides your culture, and so what follows.'}</p>`;
     if (A) h += `<p class="note">Most of your land lies in ${esc(A.people)} country. After ${shortDuration(st,ASSIMILATION.turns)} turns there (${A.turns} so far) you can adopt their ways under Laws.</p>`;
     if (ad.length) h += `<p class="note">Adopted ways: ${esc(ad.join(', '))}.</p>`;
     const next = opts.filter(o => o.isNext), tiers = [...new Set(next.map(o => o.node.tier))].sort((a, b) => a - b);
-    if (!next.length) return h + '<p class="note">Your nation has reached the end of its path.</p>';
+    if (!next.length) return h + (civ.eraId==='future'&&at.tier===7?'<p class="note">Your nation has reached its final form. Continue your campaign toward victory.</p>':'<p class="note">No next identity is available yet. Review your current culture and research.</p>');
     h += `<div class="path-filter" role="group" aria-label="Which nations to show">${[['all', 'All'], ['history', 'Historical'], ['whatif', 'What if']].map(([k, l]) => `<button class="act ${view === k ? 'primary' : ''}" aria-pressed="${view === k}" data-a="path-view" data-v="${k}">${l}</button>`).join('')}</div>`;
     const heir = (o) => o.node.heirOf?.includes(at.node?.name) ? 1 : 0;
     const onward = (n) => { const l = n.tier < 7 ? leadsOnTo(n, cultures).map(x => x.name) : []; return l.length ? `<div class="note"><b>Leads to:</b> ${esc(l.slice(0, 6).join(', '))}${l.length > 6 ? ` and ${l.length - 6} more` : ''}</div>` : ''; };

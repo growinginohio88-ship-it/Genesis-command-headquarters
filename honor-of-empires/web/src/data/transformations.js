@@ -221,7 +221,7 @@ const PEOPLE_FIX = Object.fromEntries([
   ...['Republic of Korea', 'Neo-Joseon Cyber-Republic'].map(n => [n, 'Mountain People']),
 ]);
 /** Duplicates kept only so old saves still load: never offered as a new choice. */
-const RETIRED = new Set(['babylon', 'Lusophone Atlantic Syndicate', 'Industrial Kingdom of Sweden',
+const RETIRED = new Set(['babylon',
   // generic placeholders, replaced by real nations of the same land and age (roster_additions.js)
   'Highland Clans', 'Highland Kingdom', 'Mountain Confederacy', 'High Kingdom', 'Plains Chiefdom', 'Horse Lords', 'Plains Kingdom', 'Plains Empire',
   'Forest Confederacy', 'Woodland Kingdom', 'Forest Realm', 'Caravan Tribes', 'Caravan Kingdom', 'Sultanate of the Sands', 'Northern Folk',

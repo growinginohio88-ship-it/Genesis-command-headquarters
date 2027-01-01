@@ -1,3 +1,4 @@
+import { eraBriefing } from '../data/era_identity.js';
 import { applyOrientation } from './orientation.js';
 import { BUILD_INFO, installErrorCapture, openProblemReport, exportTextFile } from './beta_support.js';
 import { featuredNations, eraNations, nationOptionsHtml, nationListHtml, plainText, featuredCardHtml, nationHeadFactsHtml, peopleHeadFactsHtml, nationMapImage, nationDossierHtml, foundingDossierHtml, foundingFlagHtml, FOUNDING_PEOPLES, foundingCardHtml } from './nation_selection.js';
@@ -157,7 +158,7 @@ function showEraNote() {
   setEarlyModern(setup.startYear === INTERWAR_YEAR); const look = era.id + setup.startYear;
   if ($('era-art').dataset.era !== look) { $('era-art').dataset.era = look; $('era-art').src = eraBannerArt(era.id); }
   document.querySelectorAll('#era-tiles button').forEach((b, i) => { b.setAttribute('aria-pressed', String(ERAS[i].id === era.id)); b.querySelector('small').textContent = eraLabel(ERAS[i].id); if (ERAS[i].id === 'modern') { const img = b.querySelector('img'), src = eraBannerArt('modern'); if (img.getAttribute('src') !== src) img.src = src; } });
-  $('era-note').textContent = era.id !== 'ancient' && setup.placement !== 'Realistic' ? SANDBOX_NOTE : ERA_NOTE[era.id === 'modern' && setup.startYear !== INTERWAR_YEAR ? 'modern2026' : era.id] || '';
+  $('era-note').textContent = (era.id !== 'ancient' && setup.placement !== 'Realistic' ? SANDBOX_NOTE : ERA_NOTE[era.id === 'modern' && setup.startYear !== INTERWAR_YEAR ? 'modern2026' : era.id] || '')+' '+eraBriefing(era.id,setup.startYear);
   $('today-start-wrap').hidden = era.id !== 'modern'; $('today-start').checked = setup.startYear !== INTERWAR_YEAR;
 }
 /* The slider holds the choice; the pictures are what people press. */

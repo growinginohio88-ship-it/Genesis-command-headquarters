@@ -33,10 +33,10 @@ export const endgameOpen = (eraIdx, worldEra) => eraIdx >= 7 || (eraIdx >= ENDGA
 
 export const VICTORY_PATHS = [
   { id: 'ascension',  name: 'Ascension',           icon: '✦', desc: 'Survive the Extinction Event through colonies beyond Earth.' },
-  { id: 'domination', name: 'Imperial Domination', icon: '⚔', desc: 'From the Modern era: hold 40% of all inhabited land (a later start: at least 35% more than you began with), with no free rival more than half as strong or as large. In any earlier age only the conquest of 75% of the whole world wins, or being the last nation standing.' },
+  { id: 'domination', name: 'Imperial Domination', icon: '⚔', desc: 'From the Modern era: hold 40% of all inhabited land (a later start: at least 35% more than you began with), with no free rival more than half as strong or as large. In any earlier age only the conquest of 75% of the whole world wins.' },
   { id: 'exodus',     name: 'Galactic Hegemony',   icon: '🚀', desc: 'Build an off-world civilization and complete Future Megaprojects. Later starts also require developed colonies and interstellar settlements. No rival may have more than half as many colonies.' },
   { id: 'cultural',   name: 'Wonder & Legacy',     icon: '★', desc: 'From the Modern era: raise 8 World Wonders in play and reach 10,000 Legacy. A later start must also raise its own Legacy by half. No rival may have more than two thirds of your Legacy.' },
-  { id: 'diplomatic', name: 'World Hegemony',      icon: '🕊', desc: 'From the Modern era: half of all living nations are your allies or vassals, you hold 5,000 Influence, and no nation outside your bloc has more than half as much.' },
+  { id: 'diplomatic', name: 'World Hegemony',      icon: '🕊', desc: 'From the Modern era: half of all living nations are your allies or vassals, you earn 5,000 Influence beyond your opening reserves, and no nation outside your bloc has more than half as much.' },
 ];
 
 /** True when this nation's own strikes would be (or were) the end of the world (see raiseClock in future.js). */
@@ -98,6 +98,8 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
   const others = Math.max(0, _cache.livingNonTribeCount - (civ.isTribe ? 0 : 1)), partners = _cache.partners.get(civId) || 0;
   const dipPct = others ? (partners / others) * 100 : 0;
   const inf = state.resources?.[civId]?.influence || 0;
+  const subject=_cache.subjects.has(civId);
+  const earnedInfluence=Math.max(0,inf-(origin.influence||0));
 
   // Later-era scenarios still need a meaningful campaign before peaceful endgame wins.
   // Conquest and extinction remain unrestricted by this pacing gate.
@@ -117,7 +119,7 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
   const futureReady=eraIdx>=7;
   const shut = (pct) => open ? pct : Math.min(CLOSED_PATH_CAP, pct);
   const exodusWon=futureReady&&activeColonies>=colonyGoal&&megas>=megaGoal&&developedColonies>=developedGoal&&interstellarColonies>=interstellarGoal;
-  const survivedExtinction = !!state.doomsday?.extinct && (sp.colonies || []).some(c => (c.arriveTurn || 0) <= (state.turn || 0) && SPACE.survivesExtinction(c.body));
+  const survivedExtinction = !!state.doomsday?.extinct && (sp.colonies || []).some(c => (c.arriveTurn || 0) <= (state.turn || 0) && SPACE_BODY_BY_ID[c.body] && SPACE.survivesExtinction(c.body));
 
   const paths = [
     {
@@ -132,10 +134,10 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       id: 'domination',
       name: 'Imperial Domination',
       icon: '⚔',
-      pct: owned>0 && rivalsAlive === 0 && !ruined ? 100 : open ? Math.min(domPct >= dominationGoal ? 100 : 99, Math.max(0, Math.round(((domPct - domStart) / Math.max(1, dominationGoal - domStart)) * 100)))
+      pct: owned>0 && open && rivalsAlive === 0 && !ruined ? 100 : open ? Math.min(domPct >= dominationGoal ? 100 : 99, Math.max(0, Math.round(((domPct - domStart) / Math.max(1, dominationGoal - domStart)) * 100)))
         : Math.min(worldPct >= conquestGoal ? 100 : 99, Math.round(worldPct / conquestGoal * 100)),
       detail: open ? `${owned} provinces: ${domPct.toFixed(1)}% of inhabited land, ${dominationGoal}% needed` : `${owned} of the world's ${allLand} provinces (${worldPct.toFixed(1)}%). Before the Modern era only ${conquestGoal}% of the whole world wins; after that, ${dominationGoal}% of inhabited land`,
-      won: owned>0 && ((open ? domPct >= dominationGoal : worldPct >= conquestGoal && !ruined) || (rivalsAlive === 0 && !ruined)),
+      won: !subject && owned>0 && ((open ? domPct >= dominationGoal : worldPct >= conquestGoal && !ruined) || (open && rivalsAlive === 0 && !ruined)),
     },
     {
       id: 'exodus',
@@ -157,9 +159,9 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       id: 'diplomatic',
       name: 'World Hegemony',
       icon: '🕊',
-      pct: shut(Math.min(dipPct >= allianceGoal && inf >= influenceGoal ? 100 : 99, Math.round((Math.min(allianceGoal, dipPct) / allianceGoal) * 70 + Math.min(Math.min(allianceGoal, dipPct) / allianceGoal, Math.min(influenceGoal, inf) / influenceGoal) * 30))),   // influence counts only as far as there is a bloc to lead
-      detail: `${dipPct.toFixed(1)}%/${allianceGoal}% allies & vassals · ${inf.toFixed(1)}/${influenceGoal} Influence${waits}`,
-      won: others>0 && open && dipPct >= allianceGoal && inf >= influenceGoal,
+      pct: shut(Math.min(dipPct >= allianceGoal && earnedInfluence >= influenceGoal ? 100 : 99, Math.round((Math.min(allianceGoal, dipPct) / allianceGoal) * 70 + Math.min(Math.min(allianceGoal, dipPct) / allianceGoal, Math.min(influenceGoal, earnedInfluence) / influenceGoal) * 30))),   // influence counts only as far as there is a bloc to lead
+      detail: `${dipPct.toFixed(1)}%/${allianceGoal}% allies & vassals · ${earnedInfluence.toFixed(1)}/${influenceGoal} Influence earned since opening${waits}`,
+      won: !subject && others>0 && open && dipPct >= allianceGoal && earnedInfluence >= influenceGoal,
     },
   ];
 
@@ -182,6 +184,7 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
     p.detail += ` · In your way: ${worst.name}, with ${worst.pct >= 150 ? `${(worst.pct / 100).toFixed(1)} times` : `${worst.pct}% of`} your ${worst.word}. No free rival may have more than ${worst.limit}%`;
   }
 
+  if(subject)for(const p of paths.filter(p=>['domination','diplomatic'].includes(p.id))){p.won=false;p.pct=Math.min(p.pct,95);p.detail+=' · Win independence first';}
   const achieved = paths.find(p => p.won) || null;
   const grade = campaignGrade(legacy - legacyStart);
   return { paths, achieved, legacy, grade, owned, builtWonders };
@@ -239,9 +242,9 @@ export function victoryCache(state) {
   for (const c of livingNonTribe) { const l = scores.get(c.id) || {}; field.set(c.id, { power: l.power || 0, legacy: l.score || 0, land: ownedByCiv.get(c.id) || 0, influence: state.resources?.[c.id]?.influence || 0, colonies: new Set((state.space?.[c.id]?.colonies || []).filter(x => SPACE_BODY_BY_ID[x.body] && !SPACE_BODY_BY_ID[x.body].station && (x.arriveTurn || 0) <= (state.turn || 0)).map(x => x.body)).size }); }
   const leaders = {}; for (const key of ['power', 'legacy', 'land', 'influence', 'colonies']) leaders[key] = [...field.keys()].sort((a, b) => field.get(b)[key] - field.get(a)[key] || a.localeCompare(b));
   // Allies count for both sides, a vassal only for its overlord. Tribes are no partners.
-  const partners = new Map(), counted = new Set(livingNonTribe.map(c => c.id));
-  for (const k in state.diplomacy || {}) { const r = state.diplomacy[k]; if (r.status !== 'alliance' && !r.overlord) continue; const [a, b] = k.split('|'); for (const [x, y] of [[a, b], [b, a]]) if (counted.has(y) && (r.status === 'alliance' || r.overlord === x)) partners.set(x, (partners.get(x) || 0) + 1); }
-  return { partners, field, leaders, medianEra: medianEraOf(state), ownedByCiv, inhabited: Math.max(1, inhabited), livingNonTribe, livingNonTribeCount: livingNonTribe.length, wondersByCiv, histWinsByCiv };
+  const partners = new Map(), subjects=new Set(), counted = new Set(livingNonTribe.map(c => c.id));
+  for (const k in state.diplomacy || {}) { const r = state.diplomacy[k]; if (r.status !== 'alliance' && !r.overlord) continue; const [a, b] = k.split('|'); if(counted.has(r.overlord)&&(r.overlord===a||r.overlord===b))subjects.add(r.overlord===a?b:a); for (const [x, y] of [[a, b], [b, a]]) if (counted.has(y) && (r.overlord ? r.overlord === x : r.status === 'alliance')) partners.set(x, (partners.get(x) || 0) + 1); }
+  return { partners, subjects, field, leaders, medianEra: medianEraOf(state), ownedByCiv, inhabited: Math.max(1, inhabited), livingNonTribe, livingNonTribeCount: livingNonTribe.length, wondersByCiv, histWinsByCiv };
 }
 
 /** How close every nation is to winning: its best path (ascension aside, which is not a race) and that path's %. */
