@@ -38,7 +38,7 @@ export function allocateStrategicTrades(requests, supply, demand, budgets, price
   }).filter(r => r.qty > 0);
 }
 
-export function resolveStrategicEconomy(state, addNews = () => {}) {
+export function resolveStrategicEconomy(state, addNews = () => {}, ledger = null) {
   const ids = Object.values(state.civilizations || {}).filter(c => c.alive && !c.isTribe && state.resources[c.id]).map(c => c.id).sort();
   const plans = {}, supply = {}, demand = {}, budgets = {};
   const rk = (id, res) => id + '|' + res;
@@ -54,7 +54,7 @@ export function resolveStrategicEconomy(state, addNews = () => {}) {
       supply[rk(id,k)] = Math.max(0, local[k] - Math.max(5, si.burn[k] || 0));
       demand[rk(id,k)] = Math.max(0, si.cap[k] / 2 - local[k]);
     }
-    plans[id] = { local, eligible, si };
+    plans[id] = { local, eligible, si, opening:{...st},market:{} };
     budgets[id] = Math.max(0, st.gold || 0);
   }
   const requests = [];
@@ -82,24 +82,28 @@ export function resolveStrategicEconomy(state, addNews = () => {}) {
     const civ = state.civilizations[id], st = state.resources[id], {local, eligible, si} = plans[id];
     const was = civ.shortages || {}, short = {};
     // fuel contracts: what the machines will burn and the nation neither makes nor trades for is bought on the market
-    if (!civ.isPlayer || civ.fuelContracts) for (const k of new Set([...Object.keys(si.burn), ...Object.keys(si.idle)])) {
+    if (civ.fuelContracts !== false) for (const k of new Set([...Object.keys(si.burn), ...Object.keys(si.idle)])) {
       const need = (si.burn[k] || 0) + (si.idle[k] || 0), lack = Math.ceil(need * 2 - (local[k] ?? 0)); if (!(need > 0) || lack < 1) continue;
       // no more than the stores can hold, and no more than the merchants have
-      const qty = Math.min(50, lack, Math.floor(si.cap[k] - Math.max(0, local[k] ?? 0)), marketSupply(state, id, k)); if (qty < 1) continue;
-      const price = strategicPurchaseCost(state, id, k, qty); if (price > (st.gold || 0) * (civ.isPlayer ? 1 : 0.25)) continue;
-      if (buyStrategicResource(state, id, k, qty).ok) local[k] = (local[k] ?? 0) + qty;
+      const unitPrice = strategicPurchaseCost(state,id,k,1);
+      let qty = Math.min(50, lack, Math.floor(si.cap[k] - Math.max(0, local[k] ?? 0)), marketSupply(state, id, k),Math.floor(Math.max(0,st.gold||0)/Math.max(1,unitPrice)));
+      while(qty>0&&strategicPurchaseCost(state,id,k,qty)>st.gold)qty--;if(qty<1)continue;
+      const price = strategicPurchaseCost(state, id, k, qty); if (price > (st.gold || 0)) continue;
+      if (buyStrategicResource(state,id,k,qty).ok){local[k]=(local[k]??0)+qty;plans[id].market[k]={qty,cost:price};}
     }
     for (const k of eligible) {
       const v = local[k];
       // idle works start again only when there is fuel to run them, not the moment the last machine stops asking
       if (v < -1e-9 || (was[k] && v < (si.idle[k] || 0) - 1e-9)) short[k] = true;
-      st[k] = Math.round(Math.min(si.cap[k], Math.max(0, v)) * 100) / 100; // preserve small standby consumption
+      st[k] = Math.round(Math.min(Math.max(si.cap[k],plans[id].opening[k]||0), Math.max(0, v)) * 100) / 100; // preserve small standby consumption
       if (short[k] && !was[k] && civ.isPlayer) {
         const def = STRATEGIC.find(r => r.id === k);
         const advice = def.space ? 'Develop off-world supplies or secure imports.' : 'Develop deposits, extraction buildings or secure trade routes.';
         addNews({ kind: 'warning', text: 'Out of ' + def.name.toLowerCase() + '! Dependent equipment and facilities lose effectiveness. ' + advice, civIds: [id], importance: 3 });
       }
     }
+    if(ledger){const p=plans[id];const imported={},exported={};let tradeGold=0;for(const t of transfers){if(t.buyer===id){imported[t.resource]=(imported[t.resource]||0)+t.qty;tradeGold-=t.qty*RES.importPrice;}if(t.seller===id){exported[t.resource]=(exported[t.resource]||0)+t.qty;tradeGold+=t.qty*RES.importPrice;}}
+      ledger[id]={resources:Object.fromEntries([...eligible].map(k=>[k,{opening:p.opening[k]||0,production:si.income[k]||0,burn:si.burn[k]||0,imported:imported[k]||0,exported:exported[k]||0,market:p.market[k]?.qty||0,unserved:Math.max(0,-(local[k]||0)),overflow:Math.max(0,(local[k]||0)-Math.max(si.cap[k],p.opening[k]||0)),adjustment:(st[k]||0)-(local[k]||0),closing:st[k]||0,short:!!short[k]}])),tradeGold,marketGold:Object.values(p.market).reduce((n,x)=>n+x.cost,0),goldRounding:Math.round(Math.max(0,st.gold||0)*10)/10-(st.gold||0)};}
     civ.shortages = Object.keys(short).length ? short : undefined;
     st.gold = Math.round(Math.max(0, st.gold || 0) * 10) / 10;
   }

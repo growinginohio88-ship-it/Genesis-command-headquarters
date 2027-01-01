@@ -23,7 +23,7 @@ export function canSetTax(state, civId, kind = 'land', rate) {
   const civ = state.civilizations[civId];
   if (!TAX_KINDS[kind]) return 'Unknown tax';
   if (!Number.isFinite(rate) || rate < 0 || rate > 100) return 'Tax rate must be 0–100';
-  if (kind === 'land') return knows(state, civId, 'currency') || civ.isTribe || !civ.isPlayer ? true : 'Adjustable taxes require Currency';
+  if (kind === 'land') return true; // tribute and levies precede minted money
   if (kind === 'trade' && !knows(state, civId, 'currency')) return 'Tariffs require Currency';
   if (kind === 'church') { if (!civ.faith) return 'A tithe needs a state faith'; if (titheBlocked(civ) && rate > 0) return 'The clergy are exempt'; }
   return true;
@@ -89,8 +89,16 @@ function inflationDecay(state, civId) {
 }
 
 /* ---------- Loans ---------- */
+// One simple debt account; the financing institution evolves with the realm.
+const FINANCE = Object.freeze({
+ ancient:['Harvest advance',6,2,.36], bronze:['Merchant and temple credit',8,3,.30], iron:['Royal treasury loan',8,3.5,.28], medieval:['Merchant house loan',10,4,.25], renaissance:['Banking house loan',12,5,.22], industrial:['Government bonds',16,6,.18], modern:['Treasury bonds',20,8,.14], future:['Sovereign financing',24,10,.12],
+});
+export function debtProfile(state,civId){const [name,term,capacity,rate]=FINANCE[state.civilizations?.[civId]?.eraId]||FINANCE.medieval;return {name,term:shortDuration(state,term),baseTerm:term,capacity,rate};}
+const normalIncome=(state,gross)=>Math.max(0,Number(gross)||0)/shortEconomyMultiplier(state);
+export function debtPressure(state,civId,gross){const c=state.civilizations?.[civId]||{},p=debtProfile(state,civId),owed=Math.max(0,c.debt?.owed||0),arrears=Math.max(0,c.economyStatus?.arrears||0),income=normalIncome(state,gross),ratio=(owed+arrears)/Math.max(1,income*p.capacity),missed=Math.max(c.debt?.missed||0,c.economyMissedTurns||0);
+ const stress=Math.min(30,Math.max(0,(ratio-.60)*18)+Math.min(18,missed*3));return {owed,arrears,ratio,missed,stress,stability:Math.round(stress*.65*10)/10,corruption:Math.round(stress*.55*10)/10};}
 export function loanRate(state, civId) {
-  let r = LOANS.baseRate;
+  let r = debtProfile(state,civId).rate + Math.min(.20,Math.max(0,(state.civilizations[civId]?.financialPressure?.ratio||0)-.6)*.10);
   for (const [t, v] of Object.entries(LOANS.techRate)) if (knows(state, civId, t)) r += v;
   return Math.max(0.05, round1(r * 100) / 100);
 }
@@ -98,12 +106,13 @@ export function loanRate(state, civId) {
 export function loanLimit(state, civId, grossPerTurn) {
   const civ = state.civilizations[civId];
   const owed = civ?.debt?.owed || 0;
-  const income = Math.max(0, Number(grossPerTurn) || 0);
-  return Math.max(0, Math.floor((income * shortDuration(state, LOANS.maxTurnsOfIncome) - owed) / (1 + loanRate(state, civId))));
+  const income=normalIncome(state,grossPerTurn),p=debtProfile(state,civId),arrears=civ.economyStatus?.arrears||0;
+  return Math.max(0,Math.floor((income*p.capacity-owed-arrears)/(1+loanRate(state,civId))));
 }
 export function canTakeLoan(state, civId, amount, grossPerTurn) {
   const civ = state.civilizations[civId];
-  if (!knows(state, civId, 'currency')) return 'Loans require Currency';
+  if (!civ || civ.isTribe) return 'A settled realm is needed for credit';
+  if (civ.lastLoanTurn === state.turn) return 'One loan a turn';
   if ((civ.creditBanUntil || 0) > (state.turn || 0)) return `No lender will deal with you until turn ${civ.creditBanUntil}`;
   if (civ.debt?.restructured && civ.debt.owed > 0) return 'Repay or resolve the restructured debt before taking another loan';
   if (!Number.isSafeInteger(amount) || amount < 10) return 'Borrow at least 10 gold';
@@ -118,20 +127,26 @@ export function takeLoan(state, civId, amount, grossPerTurn) {
   const owedNew = Math.round(amount * (1 + loanRate(state, civId)));
   const d = civ.debt || { owed: 0, turnsLeft: 0 };
   d.interestRemaining = Math.max(0, d.interestRemaining || 0) + owedNew - amount;
-  d.owed = (d.owed || 0) + owedNew; d.turnsLeft = shortDuration(state, LOANS.term); d.perTurn = Math.ceil(d.owed / d.turnsLeft);
-  civ.debt = d; st.gold = (st.gold || 0) + amount;
+  d.owed = (d.owed || 0) + owedNew; d.turnsLeft = debtProfile(state,civId).term; d.perTurn = Math.ceil(d.owed / d.turnsLeft);
+  civ.lastLoanTurn=state.turn; d.kind=debtProfile(state,civId).name; civ.debt = d; st.gold = (st.gold || 0) + amount;
   const turnsOfIncome = amount / Math.max(10, (grossPerTurn || 0) / shortEconomyMultiplier(state));
   civ.inflation = Math.min(INFLATION.max, inflationOf(civ) + turnsOfIncome * LOANS.inflationPerTurnsOfIncome);
   return true;
 }
-export function repayCost(civ) { return civ?.debt?.owed ? { gold: civ.debt.owed } : {}; }
+const liability=(civ,kind)=>Math.max(0,kind==='arrears'?civ?.economyStatus?.arrears||0:civ?.debt?.owed||0);
+export function canRepay(civ,amount,kind='loan'){if(!['loan','arrears'].includes(kind))return 'Unknown liability';const owed=liability(civ,kind);if(!owed)return 'No debt to repay';return amount==null||Number.isFinite(amount)&&amount>0&&amount<=owed+1e-9?true:'Payment must be positive and no greater than the outstanding debt';}
+export function repayCost(civ,amount=null,kind='loan'){return {gold:Math.min(liability(civ,kind),amount??liability(civ,kind))};}
+export function applyRepayment(civ,amount,kind='loan'){
+ if(kind==='arrears'){civ.economyStatus.arrears=Math.max(0,civ.economyStatus.arrears-amount);if(civ.economyStatus.arrears<1e-9)civ.economyStatus.arrears=0;return;}
+ const d=civ.debt;if(!d)return;d.owed=Math.max(0,d.owed-amount);d.interestRemaining=Math.max(0,(d.interestRemaining||0)-amount);if(d.owed<1e-9)clearDebt(civ);else d.perTurn=Math.ceil(d.owed/Math.max(1,d.turnsLeft||1));
+}
 export function clearDebt(civ) { delete civ.debt; }
 export function consolidateDebt(state, civId) {
   const civ = state.civilizations[civId]; const d = civ.debt; if (!d) return false;
   // Legacy saves have no trustworthy interest/principal split. Do not invent forgiveness.
   const discount = d.refinanced ? 0 : Math.floor(Math.min(d.owed, Math.max(0, d.interestRemaining || 0)) / 2);
   d.owed -= discount; d.interestRemaining = Math.max(0, (d.interestRemaining || 0) - discount);
-  d.refinanced = true; d.turnsLeft = shortDuration(state, LOANS.term); d.perTurn = Math.ceil(d.owed / d.turnsLeft);
+  d.refinanced = true; d.turnsLeft = debtProfile(state,civId).term; d.perTurn = Math.ceil(d.owed / d.turnsLeft);
   return true;
 }
 
@@ -144,10 +159,11 @@ export function treasuryTurn(state, civId, grossPerTurn, { say, addStabilityModi
     const normalDue = Math.min(d.owed, d.perTurn || Math.ceil(d.owed / Math.max(1, d.turnsLeft || 1)));
     const stock = Math.max(0, st.gold || 0);
     // Default restructures rather than deletes debt. Existing owed balance is preserved.
-    if (!d.restructured && stock < normalDue) {
+    const justDefaulted=!d.restructured && stock < normalDue;
+    if (justDefaulted) {
       const penalty = Math.ceil(d.owed * LOANS.restructuringPenalty);
       d.owed += penalty; d.restructured = true;
-      d.turnsLeft = shortDuration(state, LOANS.term * 2); d.perTurn = Math.ceil(d.owed / d.turnsLeft);
+      d.turnsLeft = shortDuration(state, debtProfile(state,civId).baseTerm * 2); d.perTurn = Math.ceil(d.owed / d.turnsLeft);
       civ.creditBanUntil = now + shortDuration(state, LOANS.creditBan);
       addStabilityModifier?.(state, civId, { id: 'loan_default', label: "Default on the state's loans", amount: LOANS.defaultStability, turns: shortDuration(state, LOANS.defaultTurns), fade: true });
       civ.inflation = Math.min(INFLATION.max, inflationOf(civ) + 5);
@@ -155,7 +171,9 @@ export function treasuryTurn(state, civId, grossPerTurn, { say, addStabilityModi
     }
     const income = Math.max(0, Number(grossPerTurn) || 0);
     const budget = d.restructured ? Math.floor(income * LOANS.restructuringIncomeShare) : normalDue;
-    const payment = Math.min(d.owed, stock, d.restructured ? Math.min(d.perTurn, budget) : normalDue);
+    const scheduledDue=Math.min(d.owed,d.restructured?Math.min(d.perTurn,budget):normalDue);
+    const payment=Math.min(stock,scheduledDue);
+    if(justDefaulted||payment+1e-9<scheduledDue||scheduledDue===0&&d.owed>0){d.missed=(d.missed||0)+1;civ.creditBanUntil=Math.max(civ.creditBanUntil||0,now+shortDuration(state,LOANS.creditBan));}else d.missed=Math.max(0,(d.missed||0)-1);
     if (payment > 0) {
       st.gold -= payment; d.owed -= payment;
       d.interestRemaining = Math.max(0, (d.interestRemaining || 0) - payment);
@@ -168,14 +186,18 @@ export function treasuryTurn(state, civId, grossPerTurn, { say, addStabilityModi
       if (d.restructured && payment < d.perTurn) civ.creditBanUntil = Math.max(civ.creditBanUntil || 0, now + 1);
     }
   }
+  refreshFinancialPressure(state,civId,grossPerTurn,say);
   // inflation: idle hoards push prices up; it decays every turn, faster with banking
   let inf = inflationOf(civ);
   const hoard = (grossPerTurn || 0) > 0 && (st.gold || 0) > grossPerTurn * shortDuration(state, INFLATION.hoardTurns);
-  if (hoard) { inf += INFLATION.hoardRise; st.gold -= (st.gold - grossPerTurn * shortDuration(state, INFLATION.hoardTurns)) * INFLATION.hoardWaste; }
+  if (hoard) inf += INFLATION.hoardRise; // purchasing power changes; actual treasury is not confiscated
   inf = Math.max(0, inf - inflationDecay(state, civId));
   civ.inflation = inf ? round1(Math.min(INFLATION.max, inf)) : undefined;
   if (!civ.inflation) delete civ.inflation;
 }
+
+/** A debt crisis is visible and reversible. No arbitrary bankruptcy game-over or compounding default fines. */
+export function refreshFinancialPressure(state,id,gross,say){const c=state.civilizations[id],old=c.financialPressure||{},p=debtPressure(state,id,gross);c.financialPressure=p;if(p.stress>=8&&(old.stress||0)<8&&c.isPlayer)say?.({kind:'warning',text:'Debt crisis: unpaid bills and excessive borrowing are reducing stability and increasing corruption. Reduce expenses, arrange trade or repay debt.',civIds:[id],importance:3});return p;}
 
 /* ---------- Law upkeep ---------- */
 export function lawUpkeep(state, civId) {
@@ -207,6 +229,7 @@ export function aiTreasuryOrders(state, civId, grossPerTurn, { official = false 
   const civ = state.civilizations[civId]; const st = state.resources[civId] || {};
   if (!civ || (civ.isPlayer && !official) || civ.isTribe) return [];
   const out = [];
+  if(civ.economyStatus?.unpaid>0 && (civ.stability??60)>=50 && taxesOf(civ).land<75)out.push({type:'set_tax',kind:'land',rate:Math.min(75,taxesOf(civ).land+10)});
   if (civ.debt && (st.gold || 0) > civ.debt.owed * 2) out.push({ type: 'repay_loan' });
   else if (!civ.debt && (st.gold || 0) < 40 && grossPerTurn > 20 && inflationOf(civ) < 10) {
     const amount = Math.floor(Math.min(loanLimit(state, civId, grossPerTurn), grossPerTurn * 3));
@@ -224,5 +247,5 @@ export function aiTreasuryOrders(state, civId, grossPerTurn, { official = false 
 /** Everything the treasury panel shows. */
 export function treasurySummary(state, civId, ry) {
   const civ = state.civilizations[civId];
-  return { taxes: taxesOf(civ), tariffs: tariffEffects(civ), titheStability: titheStability(civ), exemptions: exemptionsOf(civ), debt: civ.debt || null, rate: loanRate(state, civId), inflation: inflationOf(civ), inflationLoss: inflationLoss(civ), lawUpkeep: lawUpkeep(state, civId), creditBanUntil: civ.creditBanUntil || null, ry };
+  return { taxes: taxesOf(civ), tariffs: tariffEffects(civ), titheStability: titheStability(civ), exemptions: exemptionsOf(civ), debt: civ.debt || null, rate: loanRate(state, civId), inflation: inflationOf(civ), inflationLoss: inflationLoss(civ), lawUpkeep: lawUpkeep(state, civId), creditBanUntil: civ.creditBanUntil || null, profile:debtProfile(state,civId),pressure:civ.financialPressure||debtPressure(state,civId,ry.gold||0), ry };
 }

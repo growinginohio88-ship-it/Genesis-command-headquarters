@@ -2971,7 +2971,7 @@ export class GameUI {
       if (res.ok) this.refresh();
       return;
     }
-    if (a === 'fuel-contracts') { this.s.commitImmediate(d => { const c = d.civilizations[this.s.playerId]; c.fuelContracts = !c.fuelContracts; return { ok: true }; }); this.renderSheet(); return; }
+    if (a === 'fuel-contracts') { this.s.commitImmediate(d => { const c = d.civilizations[this.s.playerId]; c.fuelContracts = c.fuelContracts === false; return { ok: true }; }); this.renderSheet(); return; }
     if (a === 'set-galactic-doc') {
       const did = b.dataset.doc;
       const res = this.s.commitImmediate(draft => setGalacticDoctrine(draft, this.s.playerId, did));

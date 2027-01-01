@@ -9,6 +9,7 @@
  */
 
 import { preserveCampaignHistory } from '../sim/campaign_history.js';
+import { beginTurnLedger,recordTurnStage,finishTurnLedger } from '../sim/economy_ledger.js';
 
 export const CORE_SCHEMA_VERSION = 1;
 
@@ -216,14 +217,13 @@ export class GameCore {
       }
       // This comparator is an explicit dependency; its policy is not frozen here.
       combined.sort(this.#compareOrders);
+      const ledger = this.#systems.economyAndUpkeep ? beginTurnLedger(working) : null;
       await this.#run("resolveOrders", working, combined, preResolutionSnapshot);
-      await this.#run("civilizationAndCityUpdates", working);
-      await this.#run("economyAndUpkeep", working);
-      await this.#run("productionAndConstruction", working);
-      await this.#run("researchAndEraChecks", working);
-      await this.#run("militaryUpdates", working);
-      await this.#run("diplomacyUpdates", working);
-      await this.#run("calendarAdvances", working);
+      recordTurnStage(ledger,working,'orders');
+      for(const stage of ['civilizationAndCityUpdates','economyAndUpkeep','productionAndConstruction','researchAndEraChecks','militaryUpdates','diplomacyUpdates','calendarAdvances']){
+        await this.#run(stage,working);recordTurnStage(ledger,working,stage);
+      }
+      if(ledger)working.lastResourceLedger=finishTurnLedger(ledger,working,startingState.turn+1);
 
       working.turn = startingState.turn + 1;
       working.meta.lastCommittedTurn = working.turn;

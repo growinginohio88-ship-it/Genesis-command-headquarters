@@ -54,7 +54,7 @@ import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders, releaseFrontCommand
 import { COVERT_OP_BY_ID, covertOpCost, covertOpReady } from './espionage.js';
 import { evaluatePeaceDeal } from './peace.js';
 import { addStabilityModifier, adminCapacity } from './administration.js';
-import { canSetTax, setTax, canSetExemption, setExemption, canTakeLoan, takeLoan, repayCost, clearDebt } from './taxation.js';
+import { canSetTax, setTax, canSetExemption, setExemption, canTakeLoan, takeLoan, repayCost, canRepay, applyRepayment, refreshFinancialPressure } from './taxation.js';
 import { checkProject, applyProjectSpecial } from './projects.js';
 import { canSetPassage, setPassage } from './canals.js';
 import { CANAL_RULES } from '../data/canals.js';
@@ -144,7 +144,7 @@ export function orderCost(state, o) {
     case 'colonize': return { ...COLONY.cost };
     case 'build_rail': return { ...RAIL.cost };
     case 'toggle_law': return { influence: o.on ? IC.enactLaw : IC.repealLaw };
-    case 'repay_loan': return repayCost(state.civilizations[o.civId]);
+    case 'repay_loan': return repayCost(state.civilizations[o.civId],o.amount,o.kind);
     case 'set_government': return state.turn===0&&state.civilizations[o.civId]?.isPlayer&&!state.civilizations[o.civId]?.foundingGovernmentChosen?{}:{ influence: Math.round(IC.government * (1 + 0.16 * (ERA_BY_ID[state.civilizations[o.civId]?.eraId]?.index ?? 0))) };
     case 'set_faith': return state.civilizations[o.civId]?.faith ? { influence: FAITH_RULES.changeCost } : {};
     case 'set_ideology': return state.civilizations[o.civId]?.ideology ? { influence: IDEOLOGY.changeCost } : {};
@@ -258,7 +258,7 @@ function validateBody(o, state, civ, dup) {
     case 'build_missiles': return dup.count(p => p.kind === o.kind) >= Math.max(1, Object.values(state.territories).filter(t => t.owner === o.civId && t.fieldWorks?.missile_site).length) ? 'Each launch site takes in one series of a kind a turn' : canBuildSeries(state, o.civId, o.kind);
     case 'hire_company': return dup(() => true) ? 'One company a turn' : canHireCompany(state, o.civId);
     case 'take_loan': return dup(() => true) ? 'One loan a turn' : canTakeLoan(state, o.civId, o.amount, grossGoldPerTurn(state, o.civId));
-    case 'repay_loan': return civ.debt?.owed ? (dup(() => true) ? 'Already repaying' : true) : 'No debt to repay';
+    case 'repay_loan': return dup(p=>(p.kind||'loan')===(o.kind||'loan'))?'Already repaying':canRepay(civ,o.amount,o.kind);
     case 'set_government': { const g = GOVERNMENT_BY_ID[o.govId]; if (!g) return 'Unknown government'; if (g.requires && !knows(state, o.civId, g.requires) && !(civ.unlockedGovs || []).includes(g.id) && !(state.turn===0&&civ.isPlayer&&!civ.foundingGovernmentChosen&&g.eras?.includes(civ.eraId))) return `${g.name} requires ${TECH_BY_ID[g.requires].name}`; if (civ.government === o.govId) return 'Already in place';
       if (dup(() => true)) return 'One government change per turn';
       if (state.turn - (civ.lastGovernmentChangeTurn ?? -999) < 5) return 'Government transition cooling down (5 turns)';
@@ -888,8 +888,8 @@ export function applyOrder(state, o, ctx) {
     case 'set_programme': setProgramme(state, o.civId, o.programmeId, o.level); break;
     case 'rush_work': rushWork(state, o.territoryId); break;
     case 'rush_wonder': rushWonder(state, o.civId, o.wonderId); break;
-    case 'take_loan': takeLoan(state, o.civId, Math.round(o.amount), grossGoldPerTurn(state, o.civId)); break;
-    case 'repay_loan': clearDebt(civ); break;
+    case 'take_loan': {const gross=grossGoldPerTurn(state,o.civId);takeLoan(state,o.civId,Math.round(o.amount),gross);refreshFinancialPressure(state,o.civId,gross,ctx.news);break;}
+    case 'repay_loan': applyRepayment(civ,paidCost.gold,o.kind);refreshFinancialPressure(state,o.civId,grossGoldPerTurn(state,o.civId),ctx.news);break;
     case 'set_government': { const oldGov = civ.government; const founding=state.turn===0&&civ.isPlayer&&!civ.foundingGovernmentChosen; civ.government = o.govId; civ.governmentEra = civ.eraId; if(founding)civ.foundingGovernmentChosen=true;else{civ.lastGovernmentChangeTurn = state.turn; civ.stability = Math.max(0, civ.stability - 10); addStabilityModifier(state, o.civId, { id: 'government_change', label: 'Change of government', amount: -10, turns: 5, fade: true });} // R06: lasts, fading over 5 turns
       const moved = remapCouncilOnGovernmentChange(state, o.civId, oldGov, o.govId); // R03: unique seats follow the new constitution
       governmentChanged(state, o.civId, oldGov, o.govId, founding); // the seat, and what the old order does about it (succession.js)

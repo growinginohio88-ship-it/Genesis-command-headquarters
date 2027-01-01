@@ -66,7 +66,7 @@ import { countArmiesMen, countUnitsMen, breakdownCasualties, recordBattleReport 
 import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { aiLawChoice, aiDecisionChoice, lapseInvalidLaws } from './laws.js';
 import { pruneLeagues, unrestTurn, taxGrowthPct, addStabilityModifier, REBEL_UNIT, occupationIntegration, occupationRecoveryMultiplier } from './administration.js';
-import { treasuryTurn, aiTreasuryOrders } from './taxation.js';
+import { treasuryTurn, aiTreasuryOrders, refreshFinancialPressure } from './taxation.js';
 import { withGreatPeopleIndex, seedStartingPeople, growTalent, candidateOf, careerTick, recruitCandidate, autoAppoint, appointGovernors, aiRecruit, recordLegacy, releaseFromPost } from './great_people.js';
 import { aiSpendingOrders, programmeTurn, landPrice } from './spending.js';
 import { siegeWorkEffects, aiSiegeOrders, formOf } from './siege_works.js';
@@ -162,7 +162,7 @@ function civilizationAndCityUpdates(s) {
       if (!nationMods.has(t.owner)) nationMods.set(t.owner, civMods(s, t.owner));
       const cm = nationMods.get(t.owner), tm = territoryMods(s, t.id);
       const city = s.cities[t.id];
-      const fed = city?.siege ? (city.foodStore ?? foodStoreCap(city)) > 0 : (s.resources[t.owner]?.food ?? 0) > 0;
+      const fed = city?.siege ? (city.foodStore ?? foodStoreCap(city)) > 0 : (s.civilizations[t.owner]?.economyStatus ? ((s.resources[t.owner]?.food||0)>0 || !(s.civilizations[t.owner].economyStatus.foodShortfall > 0)) : (s.resources[t.owner]?.food ?? 0) > 0);
       let rate = fed ? BALANCE.baseGrowthPerYear + (tm.growth || 0) / 100 : -0.004;
       if (!taxGrowth.has(t.owner)) taxGrowth.set(t.owner, taxGrowthPct(s, t.owner)); // R06: high taxes slow growth
       if (rate > 0) rate *= Math.max(0, 1 + ((cm.growthPct || 0) + taxGrowth.get(t.owner)) / 100);
@@ -876,6 +876,7 @@ function economyAndUpkeep(s) {
   updateTradeRoutes(s);
   const ids = civIds(s);
   const treasuryIncome = new Map();
+  const recurring = {}; const researchMedian=medianResearchEra(s);
   // All the books are drawn up from the same world, before anybody is paid.
   const books = withStillWorld(s, () => new Map(ids.map(id => [id, { ry: realmYield(s, id), over: overlordOf(s, id), cap: storeCap(s, id) }])));
   const tributeTransfers = [];
@@ -883,10 +884,12 @@ function economyAndUpkeep(s) {
     const y = pace(s, id);
     const st = s.resources[id];
     const { ry } = books.get(id);
-    st.food += (ry.food - ry.foodUse - ry.upkeepFood) * y;
+    const start={...st}, civ=s.civilizations[id], goldIncome=Math.max(0,ry.gold*y), goldBill=ry.upkeepGold*y+Math.max(0,-ry.gold*y), foodIncome=ry.food*y, foodBill=(ry.foodUse+ry.upkeepFood)*y;
+    const status=civ.economyStatus={turn:s.turn+1,foodShortfall:Math.max(0,foodBill-start.food-foodIncome),unpaid:0,arrears:Math.max(0,civ.economyStatus?.arrears||0),arrearsPaid:0,debtPaid:0};
+    st.food += foodIncome-foodBill;
     const sc = books.get(id).cap;
     st.wood = Math.max(0, Math.min(st.wood + ry.wood * y, Math.max(sc, st.wood))); st.stone = Math.max(0, Math.min(st.stone + ry.stone * y, Math.max(sc, st.stone)));
-    st.gold += (ry.gold - ry.upkeepGold) * y;
+    st.gold += goldIncome-goldBill;
     st.influence = Math.min(influenceCap(s, id), st.influence + ry.influence * y);
     const pop = ry.pop;
     // manpower pool: the share of the nation's real people that can be called up (see expansion_11.js)
@@ -900,25 +903,46 @@ function economyAndUpkeep(s) {
       tributeTransfers.push({ from: id, to: vassalOf, amount: tribute });
       s.civilizations[id].tributePaid = Math.round(tribute * 10) / 10;
     } else s.civilizations[id].tributePaid = 0;
-    treasuryIncome.set(id, Math.max(0, ry.gold * y));
+    treasuryIncome.set(id, Math.max(0, goldIncome));
+    recurring[id]={opening:start,era:civ.eraId,pace:y,population:peopleOf(s,id),research:researchPointsPerTurn(s,id,ry,researchMedian),production:{gold:goldIncome,food:foodIncome,wood:Math.max(0,ry.wood*y),stone:Math.max(0,ry.stone*y),influence:Math.max(0,ry.influence*y),manpower:Math.max(0,ry.manpower*y)},demand:{gold:goldBill,food:foodBill,wood:Math.max(0,-ry.wood*y),stone:Math.max(0,-ry.stone*y),influence:Math.max(0,-ry.influence*y)},afterProduction:{...st},tributeIn:0,tributeOut:0};
   }
   // Settle every vassal transfer before any treasury/default decision. Iteration order
   // must not determine whether a sovereign can pay troops or service debt.
   for (const { from, to, amount } of tributeTransfers) {
     s.resources[from].gold -= amount;
     s.resources[to].gold += amount;
+    recurring[from].tributeOut+=amount; if(recurring[to])recurring[to].tributeIn+=amount;
   }
   for (const id of ids) {
     const st = s.resources[id];
-    programmeTurn(s, id); // what the funded programmes do this turn
-    treasuryTurn(s, id, treasuryIncome.get(id), { say: news(s), addStabilityModifier }); // R06b: loan instalments and inflation
-    if (st.gold < 0) { desertion(s, id, 0.15); st.gold = 0; s.civilizations[id].unpaidTurn = s.turn; if (s.civilizations[id].isPlayer) news(s)({ kind: 'warning', text: 'The treasury is empty — unpaid troops desert.', civIds: [id], importance: 3 }); }
-    if (st.food < 0) { st.food = 0; if (s.civilizations[id].isPlayer) news(s)({ kind: 'warning', text: 'Food stores are exhausted — the population shrinks.', civIds: [id], importance: 3 }); }
+    const civ=s.civilizations[id],status=civ.economyStatus,b=recurring[id];
+    // Outstanding bills are liabilities, never negative physical gold or invisible cancellation.
+    if(st.gold<0){status.unpaid=-st.gold;status.arrears+=status.unpaid;st.gold=0;civ.unpaidTurn=s.turn;
+      // One missed payment warns; persistent shortfalls cause proportionate attrition.
+      status.missedTurns=(civ.economyMissedTurns||0)+1;civ.economyMissedTurns=status.missedTurns;
+      const share=Math.min(.15,.15*status.unpaid/Math.max(1,b.demand.gold));
+      if(status.missedTurns>1&&share>=.02)desertion(s,id,share);
+      if(civ.isPlayer)news(s)({kind:'warning',text:'Unpaid bills: '+Math.round(status.unpaid)+' gold. Reduce costs, raise taxes, sell reserves or arrange credit. '+(status.missedTurns>1?'Continued nonpayment risks desertion.':'Troops await payment.'),civIds:[id],importance:3});
+    }else{civ.economyMissedTurns=0;status.missedTurns=0;}
+    if(!status.unpaid)programmeTurn(s,id);
+    const beforeDebt=st.gold;
+    treasuryTurn(s,id,treasuryIncome.get(id),{say:news(s),addStabilityModifier});
+    status.debtPaid=Math.max(0,beforeDebt-st.gold);
+    // Current bills and formal debt first; up to a quarter of gross income clears old arrears.
+    status.arrearsPaid=Math.min(status.arrears,Math.max(0,st.gold),treasuryIncome.get(id)*.25);
+    st.gold-=status.arrearsPaid;status.arrears-=status.arrearsPaid;
+    refreshFinancialPressure(s,id,treasuryIncome.get(id),news(s));
+    if(st.food<0){st.food=0;if(civ.isPlayer)news(s)({kind:'warning',text:'Food demand exceeded supply by '+Math.round(status.foodShortfall)+' food. Improve farms, reduce military use or secure imports.',civIds:[id],importance:3});}
+    b.afterBills={...st};
+    b.storageAndRounding=Object.fromEntries(Object.keys(b.production).map(k=>[k,(b.afterProduction[k]||0)-(b.opening[k]||0)-(b.production[k]||0)+(b.demand[k]||0)]));
     for (const k of ['food', 'wood', 'stone', 'gold', 'influence']) st[k] = Math.max(0, Math.round(st[k] * 10) / 10);
     st.manpower = Math.round(st.manpower * 100) / 100;
+    b.billRounding=Object.fromEntries(Object.keys(st).filter(k=>Number.isFinite(st[k])).map(k=>[k,st[k]-(b.afterBills[k]||0)]));
   }
   // Resolve treaty imports after every nation has produced and paid domestic costs.
-  resolveStrategicEconomy(s, news(s));
+  const strategicBooks={};const transfers=resolveStrategicEconomy(s, news(s), strategicBooks);
+  for(const [id,b] of Object.entries(recurring)){b.closing={...s.resources[id]};b.status={...s.civilizations[id].economyStatus};b.strategic=strategicBooks[id]||{};}
+  s.lastEconomy={turn:s.turn+1,books:recurring,transfers};
   if(s.resources?.[pid]){
     s.automationIncome??={};
     s.automationIncome[pid]=Object.fromEntries(Object.entries(s.resources[pid]).filter(([k,v])=>Number.isFinite(v)).map(([k,v])=>[k,Math.max(0,v-(opening[k]||0))]));
@@ -1180,7 +1204,7 @@ function researchAndEraChecks(s) {
       R.current = null;
     }
     if (!R.current && !nextFromQueue(R, s, id)) { if (R.progress > 50) R.progress = 50; continue; }
-    { const Y = books.get(id); R.progress += researchPointsPerTurn(s, id, Y, medianEra) * (Y.developmentGold > 0 && (s.resources[id]?.gold || 0) <= 0 ? DEVELOPMENT.unpaid : 1); }
+    { const Y = books.get(id); R.progress += researchPointsPerTurn(s, id, Y, medianEra) * (Y.developmentGold > 0 && (s.civilizations[id].economyStatus?.unpaid||0)>0 ? DEVELOPMENT.unpaid : 1); }
     const tech = TECH_BY_ID[R.current];
     const cost = techCost(s, id, tech);
     // Short campaigns pay the full RP cost of every queued technology, but can

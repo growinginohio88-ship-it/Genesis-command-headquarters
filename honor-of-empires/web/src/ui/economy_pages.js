@@ -14,6 +14,7 @@ import { nationalFoodCap } from '../sim/resource_flow.js';
 import { marketSalePrice, quoteResourceSale, quoteStrategicPurchase, sellResource, purchaseStrategic } from '../sim/resource_market.js';
 import { strategicPurchaseCost, marketSupply, buyMaterials, materialsCost, MATERIALS } from '../sim/warfare_24.js';
 import { corruptionOf } from '../sim/corruption.js';
+import { ledgerFor } from '../sim/economy_ledger.js';
 import { civPace } from '../sim/util.js';
 import { STRATEGIC, STRATEGIC_BY_ID } from '../data/resources.js';
 import { RESOURCE_LABELS } from '../data/rules.js';
@@ -48,18 +49,23 @@ export function goldFlow(st, pid) {
   // the parts are measured before the realm's losses, so the first line carries what remains of the total
   const parts = [['Trade routes', g(y.trade)], ['Colonies', g(y.colonial)], ['Space', g(y.space)], ['Tithe', g(y.tithe)]].filter(([, v]) => v > 0.05);
   const land = g(y.gold) - parts.reduce((n, [, v]) => n + v, 0);
-  const extras = [['Public services', g(y.servicesGold)], ['Spending programs', g(y.programmeGold)], ['Technology development', g(y.developmentGold)], ['Mines and wells', g(y.worksGold)]].filter(([, v]) => v > 0.05);
+  const extras = [['Equipment servicing',g(y.equipmentServiceGold)], ['War logistics',g(y.warLogisticsGold)], ['Public services', g(y.servicesGold)], ['Spending programs', g(y.programmeGold)], ['Technology development', g(y.developmentGold)], ['Mines and wells', g(y.worksGold)]].filter(([, v]) => v > 0.05);
   return { in: [['Taxes and towns', land], ...parts], out: [['Forces and buildings', g(y.upkeepGold) - extras.reduce((n, [, v]) => n + v, 0)], ...extras], total: g(y.gold) - g(y.upkeepGold), lost: g(y.corruptionLoss), y, pace };
 }
 
+export function actualEconomyHtml(st,pid){const l=ledgerFor(st,pid),status=st.civilizations[pid].economyStatus||{},debt=st.civilizations[pid].debt,pressure=st.civilizations[pid].financialPressure||{};const notes='<div class="sec">TREASURY HEALTH</div><p class="note">Debt '+goods('gold',debt?.owed||0)+' · Unpaid bills '+goods('gold',status.arrears||0)+'. '+(pressure.stress?'Debt pressure: −'+fmt(pressure.stability)+' stability, +'+fmt(pressure.corruption)+' corruption pressure.':'No debt crisis.')+'</p>'+(status.foodShortfall>0?'<p class="why">Food shortfall: '+goods('food',status.foodShortfall)+'</p>':'')+'<button class="act" data-a="ui-go" data-panel="economy" data-tab="taxes">TAXES &amp; CREDIT</button>';
+ if(!l)return notes+'<p class="note">Complete a turn to see actual income and spending.</p>';
+ const names={orders:'Orders, purchases and transfers',civilizationAndCityUpdates:'Growth and recovery',economyAndUpkeep:'Production, wages, trade and debt',productionAndConstruction:'Construction and training',researchAndEraChecks:'Research and era changes',militaryUpdates:'Military operations and repairs',diplomacyUpdates:'Diplomacy and transfers',calendarAdvances:'Calendar and final adjustments'};
+ const b=st.lastEconomy?.books?.[pid], rows=Object.entries(l.stages).map(([stage,delta])=>'<div class="ec-line"><span>'+esc(names[stage]||stage)+'</span>'+signed(delta.gold||0,'gold')+'</div>').join('');
+ return notes+'<div class="sec">ACTUAL TURN '+l.turn+'</div><p class="note">Opening '+goods('gold',l.opening.gold||0)+' · Closing '+goods('gold',l.closing.gold||0)+'</p>'+rows+(b?'<p class="note">Gross income '+goods('gold',b.production.gold)+' · Operating bills '+goods('gold',b.demand.gold)+' · Debt paid '+goods('gold',b.status.debtPaid)+' · Old bills paid '+goods('gold',b.status.arrearsPaid)+' · New unpaid bills '+goods('gold',b.status.unpaid)+'</p>':'')+'<details><summary>All resource changes</summary>'+Object.keys(l.closing).map(k=>'<div class="ec-line"><span>'+esc(nameOf(k))+'</span><b>'+goods(k,l.opening[k]||0)+' → '+goods(k,l.closing[k]||0)+'</b></div>').join('')+'</details><p class="note">Includes committed End Turn changes; orders made since that turn are not part of this record.</p>';}
 function balanceHtml(ui) {
   const st = ui.st, pid = ui.s.playerId, f = goldFlow(st, pid), res = st.resources[pid], y = f.y;
   const most = Math.max(1, ...f.in.map(x => x[1]), ...f.out.map(x => x[1]));
   const lines = (list, cls) => list.map(([k, v]) => `<div class="ec-line ${cls}"><span>${k}</span><i><u style="width:${Math.max(1, Math.round(Math.max(0, v) / most * 100))}%"></u></i><b>${goods('gold', v)}</b></div>`).join('');
   const tile = x => `<button class="ec-tile${x.short ? ' short' : ''}" data-a="resource-details" data-res="${x.id}" title="${esc(nameOf(x.id))}">${marked(x.id)}<b>${goods(x.id, x.have)}</b><small>${signed(x.net, x.id)}</small>${x.cap ? `<i class="ov-bar"><u style="width:${Math.min(100, Math.round(x.have / x.cap * 100))}%"></u></i>` : ''}</button>`;
-  return `<div class="ec"><section class="ec-flow"><header><b>GOLD EACH TURN</b><span class="ec-total">${signed(f.total, 'gold')}</span></header>
+  return `<div class="ec"><section class="ec-flow"><header><b>PROJECTED OPERATING BALANCE</b><span class="ec-total">${signed(f.total, 'gold')}</span></header>
       ${lines(f.in, 'in')}${lines(f.out, 'out')}
-      <p class="ec-note">Treasury <b>${goods('gold', res.gold)}</b>${f.lost > 0.5 ? ` · corruption took <b>${goods('gold', f.lost)}</b> (${corruptionOf(st, pid)}%)` : ''}${y.inflationLoss ? ` · high prices took <b>${Math.round(y.inflationLoss * 100)}%</b>` : ''}${y.unrestLoss ? ` · unrest took <b>${Math.round(y.unrestLoss * 100)}%</b>` : ''}</p></section>
+      <p class="ec-note">Treasury <b>${goods('gold', res.gold)}</b>${f.lost > 0.5 ? ` · corruption took <b>${goods('gold', f.lost)}</b> (${corruptionOf(st, pid)}%)` : ''}${y.inflationLoss ? ` · high prices took <b>${Math.round(y.inflationLoss * 100)}%</b>` : ''}${y.unrestLoss ? ` · unrest took <b>${Math.round(y.unrestLoss * 100)}%</b>` : ''}</p>${actualEconomyHtml(st,pid)}</section>
     <section class="ec-stores"><header><b>IN STORE</b><button class="act sm" data-a="open-ledger" data-ltab="resources">LEDGER</button></header><div class="ec-tiles">${storesOf(st, pid).map(tile).join('')}</div></section></div>`;
 }
 

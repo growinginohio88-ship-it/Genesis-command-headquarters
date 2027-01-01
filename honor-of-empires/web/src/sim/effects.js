@@ -514,6 +514,10 @@ function computeRealmYield(state, civId) {
   for(const e of state.space?.[civId]?.expeditions||[])addUpkeep(tot,{[e.unitId]:e.count},upkeepMult);
   // Procurement leakage is a financial cost, not additional biological food consumption.
   tot.upkeepGold *= 1+integrity.military;
+  tot.equipmentServiceGold=(tot.equipmentServiceGold||0)*(1+integrity.military);
+  tot.militaryGold=tot.upkeepGold;
+  const warLogistics=nationAtWar(state,civId)?tot.militaryGold*(.08+.025*eraIdx):0;
+  tot.warLogisticsGold=warLogistics;tot.upkeepGold+=warLogistics;
   // Mines and wells: wages, pit props and machines, a fixed sum each turn for every deposit with its works.
   const known = r => knows(state, civId, r.reveal), perYear = 1 / Math.max(0.01, civPace(state, civId));
   for (const t of ownedLand(state, civId)) {
@@ -527,7 +531,7 @@ function computeRealmYield(state, civId) {
   // Spending programmes are paid like upkeep, as a share of income (sim/spending.js).
   if ((ERA_INDEX[_civ?.eraId] ?? 0) >= 5) for (const c of ownedCities(state, civId)) if (!c.ruins) for (const b of c.buildings) tot.upkeepGold += BUILDING_BY_ID[b]?.upkeep?.gold || 0; // plants that cost money to run
   const _dev = developmentShare(TECH_BY_ID[state.research?.[civId]?.current]); if (_dev) { tot.developmentGold = Math.max(0, tot.gold) * _dev; tot.upkeepGold += tot.developmentGold; }
-  { const svc = publicServices(_civ?.eraId, tot.gold) * (state.warRoad?.flags?.[`reich:${civId}`] != null && Number(state.calendar?.year) < 1946 ? 0.2 : nationAtWar(state, civId) ? 0.5 : 1); /* in wartime the schools and offices wait; the Reich chose guns before butter */ if (svc > 0) { tot.servicesGold = svc; tot.upkeepGold += svc; } }
+  { const svc = publicServices(_civ?.eraId, tot.gold); /* War does not automatically create a free civilian-budget saving. */ if (svc > 0) { tot.servicesGold = svc; tot.upkeepGold += svc; } }
   if (_civ?.programmes) { tot.programmeGold = Math.max(0, tot.gold) * programmeShare(_civ); tot.upkeepGold += tot.programmeGold; }
   return tot;
 }
@@ -541,7 +545,12 @@ export function publicServices(eraId, gold) { const m = SERVICES.middle[eraId]; 
 function addUpkeep(tot, units, mult) {
   for (const [u, n] of Object.entries(units || {})) {
     const def = UNIT_BY_ID[u]; if (!def) continue;
-    tot.upkeepGold += (def.upkeep.gold || 0) * n * mult;
+    const base=def.upkeep.gold||0;
+    // Routine servicing of powered equipment is part of upkeep, not a second
+    // repair charge. Value-based floor only for fuel-dependent Industrial+ units.
+    const service=requiresIndustrialProduction(def)?Math.max(0,(def.cost.gold||0)*.0125-base):0;
+    tot.equipmentServiceGold=(tot.equipmentServiceGold||0)+service*n*mult;
+    tot.upkeepGold += (base+service)*n*mult;
     tot.upkeepFood += (def.upkeep.food || 0) * n * mult;
   }
 }

@@ -491,7 +491,7 @@ export function planAI(s, expectedTurn) {
     const atWarNow = enemiesNow(s, id).length > 0;
     const population = mine.reduce((sum, t) => sum + (t.pop || 0), 0);
     const foodStress = (st.food || 0) < Math.max(12, population * 0.25);
-    const financialStress = (st.gold || 0) < Math.max(35, mine.length * 5);
+    const financialStress = (st.gold || 0) < Math.max(35, mine.length * 5) || (civ.financialPressure?.stress||0)>=8 || (civ.economyStatus?.unpaid||0)>0;
     const fuelReady = u => industrialProductionReady(s,id,u) && Object.keys(u.fuel || {}).every(k => !civ.shortages?.[k] && (st[k] || 0) >= (u.fuel[k] || 0));
     const arch = AI_ARCHETYPES[civ.aiArchetype || 'balanced'] || AI_ARCHETYPES.balanced;
     const administration = adminCapacity(s,id);
@@ -536,6 +536,9 @@ export function planAI(s, expectedTurn) {
       return false;
     };
     const jitter = (k) => (hashString(`${id}:${expectedTurn}:${k}`) % 1000) / 1000;
+    // In peace a realm in persistent arrears may stand down an idle formation. Never
+    // force this on the player or disband an engaged army; the usual validator applies.
+    if(!atWarNow&&(civ.economyMissedTurns||0)>=3){const idle=(armiesByOwner.get(id)||[]).filter(a=>!a.order&&s.territories[a.territoryId]?.owner===id);if(idle.length>1)emit({type:'disband',armyId:idle.sort((a,b)=>unitCount(a.units)-unitCount(b.units))[0].id});}
     // A single national factory unlocks advanced equipment; pursue one through normal paid construction.
     if (!civ.isTribe && knows(s,id,'industrialization') && !hasIndustrialProduction(s,id) && !financialStress && !foodStress && !mine.some(t=>(s.production[t.id]?.queue||[]).some(q=>q.kind==='building'&&['factory','nanoforge'].includes(q.id)))) {
       const sites=mine.filter(t=>s.cities[t.id]&&!s.cities[t.id].ruins&&!s.cities[t.id].siege).sort((a,b)=>Number(b.id===civ.capitalId)-Number(a.id===civ.capitalId)||b.pop-a.pop||a.id.localeCompare(b.id));
@@ -586,7 +589,7 @@ export function planAI(s, expectedTurn) {
       }
     }
     // Respond to shortages without imposing indiscriminate tax increases.
-    if (!civ.isTribe && knows(s, id, 'currency')) {
+    if (!civ.isTribe) {
       const tax = civ.taxRate ?? 50, stability = nationStability(s, id);
       const reserve = (st.gold || 0) / Math.max(1, mine.length);
       // Wartime and expansion need revenue; prosperous and unstable realms buy calm.

@@ -28,7 +28,8 @@ export function corruptionPressure(s,id,admin={over:0,capacity:8},mods={},owned=
  push('Unintegrated lands',Math.min(14,land.reduce((x,t)=>x+Math.max(0,100-(t.integration??100)),0)/n*.18));
  push('Tax pressure',Math.max(0,(c.taxRate??50)-65)*.35);
  push('War exhaustion',Math.min(12,(c.warExhaustion||0)*.12));
- push('Inflation and debt',Math.min(8,(c.inflation||0)*.15+((c.debt?.owed||0)>0?2:0)));
+ push('Inflation',Math.min(6,(c.inflation||0)*.15));
+ push('Debt and unpaid bills',c.financialPressure?.corruption||0);
  const g=s.governance?.[id];
  const meter={dynasty:'legitimacy',clan:'unity',democracy:'approval',regime:'blocLoyalty',galactic:'blocLoyalty'}[g?.system];
  const loyalty=g?.[meter];
