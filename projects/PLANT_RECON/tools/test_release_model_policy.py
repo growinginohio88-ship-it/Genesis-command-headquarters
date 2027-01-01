@@ -30,6 +30,16 @@ class ReleaseModelPolicyTests(unittest.TestCase):
         self.assertIn('data.taxon(t.taxonId) != null', source)
         self.assertIn('researchOnly = spec.getBoolean("research_only")', source)
 
+    def test_approved_unified_release_is_distinct_from_research_and_test_signing(self):
+        source = GRADLE.read_text(encoding="utf-8")
+        self.assertIn('!localGuardBenchmark && !unifiedResearch', source)
+        self.assertIn('unifiedResearch || unifiedRelease', source)
+        self.assertIn('require(!unifiedRelease || playLicenseKey.isNotBlank())', source)
+        loader = (ROOT / "android/app/src/main/java/com/genesisentertainment/plantrecon/recognition/EverydayModel.kt").read_text(encoding="utf-8")
+        self.assertIn('!manifest.getBoolean("research_only") && manifest.getBoolean("shipping_allowed")', loader)
+        self.assertIn('CEO-2027-01-01-PLANT-RECON-034', loader)
+        self.assertIn('release auxiliary identity', loader)
+
     def test_debug_model_requires_research_only_nonshipping_manifest(self):
         source = DEBUG.read_text(encoding="utf-8")
         self.assertIn('report.optBoolean("research_only", false) && !report.optBoolean("shipping_allowed", true)', source)

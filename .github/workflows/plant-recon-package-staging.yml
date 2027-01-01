@@ -1,4 +1,4 @@
-name: Plant Recon 0.3.4 private release staging
+name: Plant Recon 0.3.4 approved Play release packaging
 on:
   push:
     branches: [plant-recon/package-0.3.4-staging]
@@ -49,9 +49,9 @@ jobs:
           path: candidate
           run-id: 53088677612
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Prepare exact audited candidate without promoting research metadata
+      - name: Prepare exact owner-approved model pair
         run: |
-          python projects/PLANT_RECON/training/prepare_unified_research.py --base baseline --audit candidate --out unified
+          python projects/PLANT_RECON/training/prepare_unified_release.py --base baseline --audit candidate --out unified
           python projects/PLANT_RECON/tools/test_release_model_policy.py
           python projects/PLANT_RECON/tools/test_size_report.py
       - name: Regression tests, including exact trained-head parity
@@ -59,13 +59,13 @@ jobs:
           MINI_GATE_PARITY_DIR: ${{ github.workspace }}/candidate
         working-directory: projects/PLANT_RECON/android
         run: bash gradlew --no-daemon :engine:test :app:testDebugUnitTest :app:lintDebug
-      - name: Build unsigned full staging AAB and APK with real AdMob configuration
+      - name: Build unsigned Play AAB and APK with real AdMob configuration
         working-directory: projects/PLANT_RECON/android
         run: |
-          bash gradlew --no-daemon -PphotoIdAssets="$GITHUB_WORKSPACE/unified" -PplantReconProductionAds=true -PplantReconUnifiedStaging=true :app:bundleRelease :app:assembleRelease
+          bash gradlew --no-daemon -PphotoIdAssets="$GITHUB_WORKSPACE/unified" -PplantReconProductionAds=true -PplantReconUnifiedRelease=true :app:bundleRelease :app:assembleRelease
           mkdir -p "$GITHUB_WORKSPACE/staging"
-          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/staging/Plant-Recon-0.3.4-code8-STAGING-UNSIGNED-NOT-FOR-PLAY.aab"
-          cp app/build/outputs/apk/release/app-release-unsigned.apk "$GITHUB_WORKSPACE/staging/Plant-Recon-0.3.4-code8-STAGING-UNSIGNED-NOT-FOR-PLAY.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/staging/Plant-Recon-0.3.4-code8-PLAY-UNSIGNED.aab"
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$GITHUB_WORKSPACE/staging/Plant-Recon-0.3.4-code8-PLAY-UNSIGNED.apk"
       - name: Validate AAB structure and exact app assets, ad IDs and package sizes
         run: |
           curl --fail --show-error --silent --location --retry 3 -o /tmp/bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
@@ -82,7 +82,7 @@ jobs:
           app=manifest.find("application")
           ids={x.attrib.get(ns+"name"):x.attrib.get(ns+"value") for x in app.findall("meta-data")}
           assert ids["com.google.android.gms.ads.APPLICATION_ID"]==os.environ["ORG_GRADLE_PROJECT_plantReconAdMobAppId"]
-          result={"source_commit":os.environ["GITHUB_SHA"],"version":"0.3.4","version_code":8,"model_approved_for_shipping":False,"status":"STAGING_ONLY_NOT_FOR_PLAY","production_ad_configuration":True,"billing_public_key_configured":bool(os.environ.get("ORG_GRADLE_PROJECT_plantReconPlayLicenseKey","").strip()),"files":[]}
+          result={"source_commit":os.environ["GITHUB_SHA"],"version":"0.3.4","version_code":8,"model_approved_for_shipping":True,"status":"APPROVED_UNSIGNED_REQUIRES_PRIVATE_SIGNING","production_ad_configuration":True,"billing_public_key_configured":bool(os.environ.get("ORG_GRADLE_PROJECT_plantReconPlayLicenseKey","").strip()),"files":[]}
           for p in sorted(root.glob("*.aa[bp]"))+sorted(root.glob("*.apk")):
               assert 0 < p.stat().st_size <= 195_000_000,p.stat().st_size
               prefix="base/assets/" if p.suffix==".aab" else "assets/"
@@ -97,6 +97,9 @@ jobs:
                       assert os.environ[var].encode() in dex,var
                   assert not any(n.upper().startswith("META-INF/") and n.upper().endswith((".RSA",".DSA",".EC")) for n in z.namelist()),"unexpected signature"
               result["files"].append({"name":p.name,"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()})
+          for name in ("everyday.json", "mini_gate_metadata.json"):
+              meta=json.loads((pathlib.Path("unified/everyday")/name).read_text())
+              assert meta["shipping_allowed"] is True and meta["research_only"] is False and meta["release_approval"]=="CEO-2027-01-01-PLANT-RECON-034"
           assert result["billing_public_key_configured"],"missing Play public billing key"
           assert len(result["files"])==2
           (root/"BUILD-RECORD.json").write_text(json.dumps(result,indent=2)+"\n")
@@ -107,25 +110,40 @@ jobs:
           mkdir -p rebuild
           git archive --format=zip --output=rebuild/Plant-Recon-0.3.4-source.zip HEAD projects/PLANT_RECON .github/workflows/plant-recon-package-staging.yml .github/workflows/plant-recon-unified-research.yml AGENTS.md
           cp staging/BUILD-RECORD.json rebuild/
-          cp -r unified rebuild/approved-baseline-plus-research-auxiliary-assets
+          cp -r unified rebuild/approved-release-assets
           cp -r candidate rebuild/compact-audit
           find rebuild -type f -print0 | sort -z | xargs -0 sha256sum > staging/REBUILD-SHA256SUMS.txt
+      - name: Split private-backup archives below connector transfer cap
+        run: |
+          mkdir -p backup-parts
+          (cd staging && zip -q -0 -r ../play-packages.zip .)
+          (cd rebuild && zip -q -0 -r ../play-rebuild.zip .)
+          for item in play-packages.zip play-rebuild.zip; do
+            sha256sum "$item" >> backup-parts/WHOLE-ARCHIVES-SHA256.txt
+            split -b 85000000 -d -a 2 "$item" "backup-parts/$item.part-"
+          done
+          (cd backup-parts && sha256sum *.part-* > PART-SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: plant-recon-034-staging-unsigned
+          name: plant-recon-034-play-backup-parts
+          path: backup-parts/
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-034-play-unsigned
           path: staging/
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
-          name: plant-recon-034-rebuild-source-and-assets
+          name: plant-recon-034-play-rebuild-source-and-assets
           path: rebuild/
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: plant-recon-034-staging-tests
+          name: plant-recon-034-play-tests
           path: |
             projects/PLANT_RECON/android/engine/build/reports/tests
             projects/PLANT_RECON/android/app/build/reports/tests

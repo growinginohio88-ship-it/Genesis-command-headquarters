@@ -50,13 +50,16 @@ require(!unifiedStaging || (photoIdAssets != null && useProductionAds && !localG
 }
 val unifiedResearch = providers.gradleProperty("plantReconUnifiedResearch").orNull == "true" || unifiedStaging
 require(!unifiedResearch || localGuardBenchmark || unifiedStaging) { "Unified research requires local benchmark or explicit unsigned staging" }
-if (unifiedStaging) {
+val unifiedRelease = providers.gradleProperty("plantReconUnifiedRelease").orNull == "true"
+require(!unifiedRelease || (photoIdAssets != null && useProductionAds && !localGuardBenchmark && !unifiedResearch)) { "Unified release requires approved assets, production ads and no research or temporary signing mode" }
+if (unifiedStaging || unifiedRelease) {
     require(productionAdMobAppId.matches(Regex("ca-app-pub-[0-9]+~[0-9]+")) && productionAdMobAppId != testAdMobAppId) { "Production AdMob app ID missing" }
     require(productionBannerAdUnitId.matches(Regex("ca-app-pub-[0-9]+/[0-9]+")) && productionBannerAdUnitId != testBannerAdUnitId) { "Production banner ID missing" }
     require(productionInterstitialAdUnitId.matches(Regex("ca-app-pub-[0-9]+/[0-9]+")) && productionInterstitialAdUnitId != testInterstitialAdUnitId) { "Production interstitial ID missing" }
     require(productionBannerAdUnitId != productionInterstitialAdUnitId) { "Ad units must be distinct" }
 }
 val playLicenseKey = providers.gradleProperty("plantReconPlayLicenseKey").orElse("").get()
+require(!unifiedRelease || playLicenseKey.isNotBlank()) { "Release requires the public Play Billing verification key" }
 
 // GMA Next-Gen replaces the legacy Ads SDK; exclude legacy artifacts if a transitive dependency adds them.
 configurations.configureEach {
@@ -81,6 +84,7 @@ android {
         buildConfigField("String", "PLAY_LICENSE_KEY", "\"$playLicenseKey\"")
         buildConfigField("boolean", "PHOTO_ID", "false")
         buildConfigField("boolean", "UNIFIED_RESEARCH", "false")
+        buildConfigField("boolean", "UNIFIED_RELEASE", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // LiteRT ships native code; limit to ABIs we test. Play splits per ABI from the AAB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
@@ -105,6 +109,7 @@ android {
             // Unsigned in CI; signing is configured outside Git (see docs/BUILD_AND_TEST.md).
             if (photoIdAssets != null) buildConfigField("boolean", "PHOTO_ID", "true")
             if (unifiedResearch) buildConfigField("boolean", "UNIFIED_RESEARCH", "true")
+            if (unifiedRelease) buildConfigField("boolean", "UNIFIED_RELEASE", "true")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -195,7 +200,7 @@ abstract class PrepareReleaseCatalogAssets : DefaultTask() {
             }
             val auxiliary = everyday.resolve("mini_nonplant_gate.bin")
             val auxiliaryMeta = everyday.resolve("mini_gate_metadata.json")
-            check(if (withUnifiedResearch.get()) auxiliary.isFile && auxiliaryMeta.isFile else !auxiliary.exists() && !auxiliaryMeta.exists()) { "Auxiliary research assets require explicit benchmark or unsigned staging mode" }
+            check(if (withUnifiedResearch.get()) auxiliary.isFile && auxiliaryMeta.isFile else !auxiliary.exists() && !auxiliaryMeta.exists()) { "Auxiliary assets require explicit benchmark, staging or approved release mode" }
             check(everyday.copyRecursively(out.resolve("everyday")))
             check(photos.copyRecursively(out.resolve("photos")))
         }
@@ -210,7 +215,7 @@ val prepareReleaseCatalogAssets by tasks.registering(PrepareReleaseCatalogAssets
         photosDirectory.set(folder.resolve("photos"))
     }
     withPhotoId.set(folder != null)
-    withUnifiedResearch.set(unifiedResearch)
+    withUnifiedResearch.set(unifiedResearch || unifiedRelease)
     outputDirectory.set(layout.buildDirectory.dir("generated/release-assets"))
 }
 androidComponents {

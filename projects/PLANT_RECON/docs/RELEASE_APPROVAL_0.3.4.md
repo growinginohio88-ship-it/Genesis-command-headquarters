@@ -1,0 +1,7 @@
+# Plant Recon 0.3.4 / code 8 — owner-approved closed-testing release
+
+Owner authorization, January 1, 2027: release the previously validated unified candidate to Google Play, no longer research-only. Approval applies ONLY to the exact pinned compact head, image graph, original species head and labels in prepare_unified_release.py. The primary retraining and larger 128-unit head did not meet their regression gates and remain excluded. No inference weights, UI layout or offline recognition are changed by promotion.
+
+Evidence: unified integration and Android offline smoke run 53105937389 (both jobs passed); compact audit 53088677612; production-monetization staging build 53191930089 (passed). These are not a broad real-world safety guarantee. Physical camera validation, broader object testing and live AdMob/Billing verification remain outstanding and should be tracked during controlled closed testing. Preserve existing safety notices. Do not claim that the app establishes a specimen is safe to touch or eat.
+
+Package using the explicit approved-release flag; retain checksums, original test reports, source commit, app assets and production public configuration. Keep private signing key and credentials outside GitHub, in the permanent private Drive backup. Sign with the original upload key; verify certificate and final artifact, then confirm Play Console upload certificate before submission. Maximum complete package: 195,000,000 bytes.
