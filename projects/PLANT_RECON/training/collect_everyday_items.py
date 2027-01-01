@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Bounded rights-checked everyday-object photo intake. Visual review precedes fitting."""
+import argparse, base64, hashlib, html, io, json, re, time, urllib.parse, urllib.request
+from pathlib import Path
+from PIL import Image, ImageDraw
+CATEGORIES = (
+ "Computer keyboards", "Computer mice", "Mobile phones", "Laptops",
+ "Coffee mugs", "Water bottles", "Spoons", "Ceramic plates",
+ "Hammers", "Screwdrivers", "Scissors", "Tape measures",
+ "Chairs", "Tables", "Backpacks", "Shoes", "Socks",
+ "Headphones", "Remote controls", "Door handles",
+ "Bricks", "Concrete surfaces", "Gravel", "Coins")
+UA="Genesis-PlantRecon/1.0 (bounded training intake; https://github.com/growinginohio88-ship-it/Genesis-command-headquarters)"
+def sha(data):return hashlib.sha256(data).hexdigest()
+def get(url,cap):
+    p=urllib.parse.urlsplit(url)
+    if p.scheme!="https" or p.hostname not in ("commons.wikimedia.org","upload.wikimedia.org"):
+        raise ValueError("unapproved source")
+    req=urllib.request.Request(url,headers={"User-Agent":UA})
+    with urllib.request.urlopen(req,timeout=25) as r:
+        if urllib.parse.urlsplit(r.geturl()).hostname not in ("commons.wikimedia.org","upload.wikimedia.org"):
+            raise ValueError("unapproved redirect")
+        data=r.read(cap+1)
+    if len(data)>cap:raise ValueError("response exceeds size bound")
+    return data
+def plain(s):return html.unescape(re.sub(r"<[^>]*>"," ",s or "")).strip()
+def value(meta,key):return plain(str(meta.get(key,{}).get("value","")))
+def license_for(meta):
+    short=value(meta,"LicenseShortName");u=urllib.parse.urlsplit(value(meta,"LicenseUrl"))
+    if u.hostname not in ("creativecommons.org","www.creativecommons.org"):return None
+    path=u.path.rstrip("/")
+    if short=="CC BY 4.0" and path in ("/licenses/by/4.0","/licenses/by/4.0/deed.en"):
+        return "CC-BY-4.0","https://creativecommons.org/licenses/by/4.0/"
+    if short in ("CC0","CC0 1.0") and path in ("/publicdomain/zero/1.0","/publicdomain/zero/1.0/deed.en"):
+        return "CC0-1.0","https://creativecommons.org/publicdomain/zero/1.0/"
+    return None
+def split_for_author(author):
+    number=int(sha(("everyday-v1:"+author).encode())[:8],16)%10
+    return "train" if number<7 else "val" if number<9 else "test"
+def category_pages(category):
+    params=dict(action="query",generator="categorymembers",gcmtitle="Category:"+category,gcmtype="file",gcmlimit=50,
+        prop="imageinfo",iiprop="url|mime|extmetadata|user",iiurlwidth=640,format="json",formatversion=2)
+    for _ in range(2):
+        time.sleep(1)
+        data=json.loads(get("https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode(params),4000000))
+        if "error" in data:raise ValueError(str(data["error"]))
+        yield from data.get("query",{}).get("pages",[])
+        if "continue" not in data:break
+        params.update(data["continue"])
+def main():
+    p=argparse.ArgumentParser();p.add_argument("--out",required=True);a=p.parse_args()
+    out=Path(a.out);(out/"images").mkdir(parents=True,exist_ok=True)
+    rows=[];errors=[];hashes=set();ids=set()
+    for category in CATEGORIES:
+        accepted=0
+        try:
+            for page in category_pages(category):
+                if accepted>=4:break
+                fid=str(page.get("pageid",""));info=(page.get("imageinfo") or [{}])[0];meta=info.get("extmetadata",{})
+                license=license_for(meta);author=value(meta,"Artist");credit=value(meta,"Credit")
+                if not fid or fid in ids or not license or not author or info.get("mime") not in ("image/jpeg","image/png"):continue
+                if credit.casefold() not in ("own work","own work by uploader") or value(meta,"Restrictions"):continue
+                text=" ".join((page.get("title",""),value(meta,"ImageDescription"),json.dumps(meta))).casefold()
+                if any(word in text for word in ("inaturalist","flickr","illustration","diagram","drawing","scan of","screenshot")):continue
+                url=info.get("thumburl") or info.get("url","")
+                try:
+                    raw=get(url,6000000)
+                    image=Image.open(io.BytesIO(raw));image.load()
+                    if min(image.size)<160:continue
+                    image=image.convert("RGB");digest=sha(raw)
+                    normalized=sha(image.resize((64,64)).tobytes())
+                    if digest in hashes or normalized in hashes:continue
+                    group=sha(("commons-author:"+re.sub(r"\s+"," ",author.casefold())).encode())
+                    name=f"images/{fid}.jpg";image.save(out/name,quality=94)
+                    rows.append(dict(id=fid,photo_id=str(-3000000-int(fid)),category=category,title=page.get("title",""),
+                        source=info.get("descriptionurl",""),media_url=info.get("url",""),license=license[0],license_url=license[1],
+                        photographer=author,credit=credit,observer_id=group,split=split_for_author(group),
+                        sha256=digest,normalized_sha256=normalized,path=name,review="pending",
+                        training_allowed=False,test_allowed=False))
+                    hashes.update((digest,normalized));ids.add(fid);accepted+=1
+                except Exception as error:
+                    errors.append(dict(category=category,id=fid,error=type(error).__name__+": "+str(error)[:160]))
+                time.sleep(.4)
+        except Exception as error:
+            errors.append(dict(category=category,error=type(error).__name__+": "+str(error)[:160]))
+        print("category",category,"candidates",accepted,flush=True)
+    (out/"candidates.json").write_text(json.dumps(rows,indent=2))
+    (out/"intake_report.json").write_text(json.dumps(dict(candidates=len(rows),categories={c:sum(r["category"]==c for r in rows) for c in CATEGORIES},errors=errors,
+        research_only=True,shipping_allowed=False,note="Weak category labels; not authorized for fitting until per-image visual review."),indent=2))
+    # Contact sheets contain only these public, licensed candidates. No user photos.
+    for start in range(0,len(rows),12):
+        page=Image.new("RGB",(960,840),"white");draw=ImageDraw.Draw(page)
+        for cell,row in enumerate(rows[start:start+12]):
+            x=(cell%4)*240;y=(cell//4)*280
+            im=Image.open(out/row["path"]).convert("RGB");im.thumbnail((232,232))
+            page.paste(im,(x+(240-im.width)//2,y))
+            draw.text((x+4,y+234),row["id"]+" "+row["category"][:23],fill="black")
+            draw.text((x+4,y+250),row["split"]+"; "+row["license"],fill="black")
+        path=out/f"contact_{start//12:02d}.jpg";page.save(path,quality=88)
+        print("CONTACT_SHEET "+base64.b64encode(path.read_bytes()).decode(),flush=True)
+    if len(rows)<24:raise SystemExit("Too few licensed real-object candidates; inspect source errors.")
+if __name__=="__main__":main()
