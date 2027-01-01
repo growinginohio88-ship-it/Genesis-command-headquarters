@@ -9,7 +9,7 @@
     "63562536",
     "147415597",
     "148146465",
-    "98560871",
+    "98650871",
     "38382768",
     "164355929",
     "32402404",
@@ -30,7 +30,7 @@
     "36302012",
     "38382731",
     "36532008",
-    "90086983",
+    "90086982",
     "88225518",
     "198462946"
   ],
@@ -71,5 +71,5 @@
   "approval_scope": "Binary visual label only: an actual object-focused photo without a botanical subject. Preserve original per-file license and attribution; commercial release approval is separate.",
   "exclusion_policy": "Exclude graphics/renders, botanical scenes or specimens, animal/person-dominated scenes, and ambiguous subjects. Conservative exclusions are not accusations about source authorship.",
   "label_scope": "Source categories are intake strata, not validated fine-grained object labels. Only the nonplant label was reviewed.",
-  "notes": "Small pilot: 30 accepted of 62. Authors keep their assigned train/validation/test split. Test photos remain excluded from fitting and threshold selection."
+  "notes": "Small pilot: 30 accepted of 62. Authors keep their assigned train/validation/test split. Test photos remain excluded from fitting and threshold selection. Two transcription errors in image IDs were corrected against the downloaded manifest; the reviewed photos and decisions are unchanged."
 }

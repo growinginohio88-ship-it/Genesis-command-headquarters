@@ -112,4 +112,4 @@ jobs:
             objects/visual-review.json
           retention-days: 90
           if-no-files-found: warn
-# Review IDs must match the downloaded intake exactly before any feature extraction.
+# The reviewed intake IDs are verified against the downloaded manifest before fitting.
