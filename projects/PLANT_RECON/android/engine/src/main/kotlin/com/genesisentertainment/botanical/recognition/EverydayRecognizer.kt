@@ -73,7 +73,7 @@ class EverydayRecognizer(
 
     private fun candidate(i: Int, score: Float) = Candidate((labels.entries[i].target as LabelTarget.TaxonLabel).taxonId, score)
 
-    private fun decide(all: List<EverydayHead.Reading>, sharp: Boolean): RecognitionOutcome {
+    internal fun decide(all: List<EverydayHead.Reading>, sharp: Boolean): RecognitionOutcome {
         val n = head.speciesCount
         // A view without a plant in it says nothing about which plant the other views show.
         val readings = all.filter { it.kind != OrganismKind.NON_TARGET }.ifEmpty { all }
@@ -83,8 +83,13 @@ class EverydayRecognizer(
         val ranked = (0 until n).sortedByDescending { p[it] }.take(5)
         val top = ranked.first()
         val nonPlant = p[n + 1]
-        val rejected = kinds.all { it == OrganismKind.NON_TARGET } && nonPlant >= p[top]
-        if (rejected || kinds.all { it == OrganismKind.UNKNOWN } && nonPlant >= NOT_A_PLANT_MIN) return RecognitionOutcome.NotAPlant
+        // The organism gate and species head are independent checks. A confident
+        // non-target verdict must not be outvoted by a forced species ranking.
+        // Mixed deep scans retain botanical views above, so an object beside a
+        // real plant does not erase the plant's answer.
+        if (kinds.all { it == OrganismKind.NON_TARGET } || nonPlant >= NOT_A_PLANT_MIN) {
+            return RecognitionOutcome.NotAPlant
+        }
         val tops = readings.map { r -> (0 until n).maxByOrNull { r.located[it] }!! to r }
         // Two photos that each point firmly at a different species probably show two plants.
         val firm = tops.filter { (i, r) -> r.located[i] >= head.speciesMin }.map { it.first }.distinct()
@@ -115,7 +120,7 @@ class EverydayRecognizer(
     companion object {
         /** The second and third choices are part of every answer. */
         const val SHOWN_ALTERNATIVES = 2
-        /** From here on, a photo the organism gate cannot place is taken to show no plant. */
+        /** Reject when at least half the species head's probability belongs to non-plants. */
         const val NOT_A_PLANT_MIN = .5f
         /** A dangerous species is named in the warning only when it holds a real share of the probability. */
         const val SUSPECT_MIN = .05f

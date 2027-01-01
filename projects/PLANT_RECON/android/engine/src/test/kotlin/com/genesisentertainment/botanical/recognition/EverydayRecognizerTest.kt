@@ -118,6 +118,7 @@ class EverydayRecognizerTest {
             val x = FloatArray(base.size) { i -> base[i] + (random.nextGaussian() * 2).toFloat() }
             val r = head.read(x, null, 6)
             if (r.kind != OrganismKind.PLANT && r.kind != OrganismKind.FUNGUS_OR_LICHEN) return@repeat
+            if (r.located[25] >= EverydayRecognizer.NOT_A_PLANT_MIN) return@repeat
             val order = (0 until 24).sortedByDescending { i -> r.located[i] }
             val shown = answer(x).matches
             assertEquals(order.take(3).map { i -> "s$i" }, shown.take(3).map { c -> c.taxonId.value })
@@ -149,6 +150,36 @@ class EverydayRecognizerTest {
         val both = recognizer(listOf(good, other)).deepScan(EvidenceBundle(listOf(photo(0), photo(1)))).outcome as RecognitionOutcome.Identified
         assertEquals(answer(good).primary, both.primary)
         assertEquals(MatchStrength.POSSIBLE_MATCH, both.strength)
+    }
+
+    private fun reading(kind: OrganismKind, species: Float, nonPlant: Float): EverydayHead.Reading {
+        val scores = FloatArray(26)
+        scores[0] = species
+        scores[24] = 1f - species - nonPlant
+        scores[25] = nonPlant
+        return EverydayHead.Reading(scores, scores.copyOf(), kind)
+    }
+
+    @Test fun aConfidentNonTargetGateCannotBeOverruledByASpeciesGuess() {
+        val r = recognizer(emptyList())
+        // Previously this returned Species 0, despite an independent non-target verdict.
+        assertEquals(RecognitionOutcome.NotAPlant,
+            r.decide(listOf(reading(OrganismKind.NON_TARGET, .85f, .10f)), true))
+    }
+
+    @Test fun aNonPlantMajorityRejectsEvenWhenTheGateSaysPlant() {
+        assertEquals(RecognitionOutcome.NotAPlant,
+            recognizer(emptyList()).decide(listOf(reading(OrganismKind.PLANT, .30f, .60f)), true))
+    }
+
+    @Test fun aNonTargetViewDoesNotChangeTheRankingOfABotanicalView() {
+        val plant = reading(OrganismKind.PLANT, .85f, .05f)
+        val objectView = reading(OrganismKind.NON_TARGET, .90f, .05f)
+        val r = recognizer(emptyList())
+        val single = r.decide(listOf(plant), true) as RecognitionOutcome.Identified
+        val mixed = r.decide(listOf(plant, objectView), true) as RecognitionOutcome.Identified
+        assertEquals(single.primary, mixed.primary)
+        assertEquals(MatchStrength.POSSIBLE_MATCH, mixed.strength)
     }
 
     @Test fun onlyAStrongAlarmHoldsAHarmlessName() {

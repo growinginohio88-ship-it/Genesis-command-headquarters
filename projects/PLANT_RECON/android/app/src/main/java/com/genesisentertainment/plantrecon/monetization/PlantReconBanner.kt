@@ -1,6 +1,7 @@
 package com.genesisentertainment.plantrecon.monetization
 
 import android.app.Activity
+import android.util.Log
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.layout.Box
@@ -84,7 +85,10 @@ private fun LoadedBanner(activity: Activity, adSize: AdSize) {
             BannerAdRequest.Builder(BuildConfig.BANNER_AD_UNIT_ID, adSize).build(),
             object : AdLoadCallback<BannerAd> {
                 override fun onAdLoaded(ad: BannerAd) { handler.post { loaded = true } }
-                override fun onAdFailedToLoad(adError: LoadAdError) { handler.post { failures += 1 } }
+                override fun onAdFailedToLoad(adError: LoadAdError) {
+                    Log.w("PlantReconAds", "Banner load failed: $adError")
+                    handler.post { failures += 1 }
+                }
             },
         )
     }
