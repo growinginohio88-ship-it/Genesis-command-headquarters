@@ -9,7 +9,10 @@
 const DIR = 'src/audio/';
 export const MENU_TRACK = { file: 'menu_valkyries.webm', title: 'Ride of the Valkyries', by: 'Wagner · Ulm Philharmonic', level: 0.7 };
 
-const T = (file, title, by = 'Kevin MacLeod') => ({ file: 'music/' + file + '.webm', title, by }) // Opus 40 kbps in WebM (Android WebView, Chrome, Firefox, Edge, Safari 15+);
+// Measured decoded floating-point peaks from the packed soundtrack. Trim the
+// hottest tracks non-destructively; the original credited recordings remain.
+const HEADROOM=Object.freeze({futuristic_war_brain_dance:.33,industrial_war_the_escalation:.59,bronze_war_celtic_impulse:.75,modern_peace_vibing_over_venus:.75,modern_war_constance:.76,renaissance_peace_suonatore_di_liuto:.76,iron_peace_eastern_thought:.77,iron_war_five_armies:.81,medieval_peace_folk_round:.87,industrial_peace_meditation_impromptu_03:.88});
+const T = (file, title, by = 'Kevin MacLeod') => ({ file: 'music/' + file + '.webm', title, by, level:HEADROOM[file]??1 }) // Opus 40 kbps in WebM (Android WebView, Chrome, Firefox, Edge, Safari 15+);
 
 /** CEO-approved A08 curated music selection: title plus 24 tracks across four era groups.
  * Original recordings and attribution retained; runtime packaging is a separate gate. */

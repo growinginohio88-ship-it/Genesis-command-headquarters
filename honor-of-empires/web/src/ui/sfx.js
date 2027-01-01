@@ -385,7 +385,10 @@ function playSample(url, volume, rate, active = () => true, fallback = null, pro
       gain = ac.createGain();
       source.buffer = buffer;
       source.playbackRate.value = rate;
-      gain.gain.value = volume;
+      const duration=buffer.duration/rate, now=ac.currentTime||0, level=Math.max(0,Math.min(.65,volume));
+      if(Number.isFinite(duration)&&duration>0&&gain.gain.setValueAtTime&&gain.gain.linearRampToValueAtTime){
+        const edge=Math.min(.012,duration*.15);gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(level,now+edge);gain.gain.setValueAtTime(level,now+duration-edge);gain.gain.linearRampToValueAtTime(0,now+duration);
+      }else gain.gain.value=level;
       source.connect(gain);
       gain.connect(_mix || ac.destination);
       source.onended = () => { stopped = true; source.disconnect(); gain.disconnect(); };
@@ -394,7 +397,7 @@ function playSample(url, volume, rate, active = () => true, fallback = null, pro
       if (!live()) { stopped = true; return; }
       if (procedural) { procedural(); stopped = true; return; }
       media = new Audio(fallback || url);
-      media.volume = volume;
+      media.volume = Math.max(0,Math.min(.65,volume));
       media.preservesPitch = false;
       media.playbackRate = rate;
       media.onended = media.onerror = () => { stopped = true; };
@@ -408,17 +411,21 @@ function playSample(url, volume, rate, active = () => true, fallback = null, pro
 function playAcceptedCue(id,fallback,volume=.35){
   const choice=pickBatch8Sound(id);if(choice.version===null||typeof document==='undefined'||document.hidden||typeof Audio==='undefined')return false;
   uiVoices = uiVoices.filter(voice => !voice.ended);
+  while(uiVoices.length>=4)uiVoices.shift().pause();
   uiVoices.push(playSample(choice.url, volume, 1, () => true, null, fallback));
   return true;
 }
-let voices = [], timers = [];
-export function stopRecorded() { for (const t of timers) clearTimeout(t); timers = []; for (const a of voices) { try { a.pause(); } catch {} } voices = []; }
+let voices = [], timers = [], screenObserver=null;
+export function stopRecorded() { screenObserver?.disconnect();screenObserver=null;for (const t of timers) clearTimeout(t); timers = []; for (const a of voices) { try { a.pause(); } catch {} } voices = []; }
 /** Play a list of [seconds, sound]. A closed battle screen stops its sounds. Returns false where recordings cannot play. */
 function playRecorded(list, volume = 0.4) {
   if (typeof Audio === 'undefined' || typeof document === 'undefined') return false;
   if (document.hidden) return true;
   stopRecorded();
-  let screen = null; setTimeout(() => { screen = [...document.querySelectorAll('#game .modal')].at(-1) || null; }, 0);
+  let screen=null;
+  timers.push(setTimeout(()=>{screen=[...(document.querySelectorAll?.('#game .modal')||[])].at(-1)||null;
+    if(screen&&typeof MutationObserver!=='undefined'){screenObserver=new MutationObserver(()=>{if(!screen.isConnected)stopRecorded();});screenObserver.observe(document.body,{childList:true,subtree:true});}
+  },0));
   const ac = getCtx();
   const selected = list.map(([delay, id]) => [delay, pickBatch8Sound(id)]);
   if (ac) for (const [, choice] of selected) if(choice.url) loadSample(ac, choice.url).catch(() => {});
@@ -429,7 +436,7 @@ function playRecorded(list, volume = 0.4) {
   return true;
 }
 /* ---------- bombardment on the map (bombard_fx.js, shotCues) ---------- */
-const MOST_SHOT_VOICES = 14; let shotVoices = [], shotTimers = [];
+const MOST_SHOT_VOICES = 14, MOST_SHOT_TIMERS=56; let shotVoices = [], shotTimers = [];
 export function stopShots() { for (const t of shotTimers) clearTimeout(t); shotTimers = []; for (const a of shotVoices) { try { a.pause(); } catch {} } shotVoices = []; }
 /** A steady motor for `dur` seconds: buzzing propellers or the hum of machines. */
 function motor(ac, freqs, dur, gain, type, cutoff, wobble) {
@@ -451,19 +458,19 @@ function madeSound(name, vol, speed) {
 /** Play one shot's sounds, `wait` seconds from now. A busy turn drops the extra voices rather than drowning everything. */
 export function playShotCues(cues, wait = 0, volume = 1) {
   if (typeof document === 'undefined' || document.hidden) return;
-  for (const [t, name, loud, speed] of cues) { const id = setTimeout(() => {
+  for (const [t, name, loud, speed] of cues) { if(shotTimers.length>=MOST_SHOT_TIMERS)break;const id = setTimeout(() => {
     shotTimers = shotTimers.filter(x => x !== id); if (document.hidden) return;
     const choice = pickBatch8Sound(name);
     if (name[0] === '~' && !choice.url) { try { madeSound(name, loud * volume, speed); } catch {} return; }
     shotVoices = shotVoices.filter(a => !a.ended && !a.paused); if (shotVoices.length >= MOST_SHOT_VOICES || typeof Audio === 'undefined') return;
-    const rate = (choice.version === null ? speed : 1) * (0.95 + Math.random() * 0.1);
+    const rate = choice.version === null ? speed : 1; // approved recordings retain their original pitch and timing
     if (choice.url) shotVoices.push(playSample(choice.url, Math.min(1, 0.5 * loud * volume), rate, () => true, choice.fallback, name[0] === '~' ? () => madeSound(name, loud * volume, speed) : null));
   }, (wait + t) * 1000); shotTimers.push(id); }
 }
 /** Which battlefield a report describes, for its sounds. */
 export function battleCueList(eraId, report) {
   const domain = report?.domain || (report?.naval ? 'naval' : report?.siege ? 'siege' : report?.trenches > 0 || report?.trenchLevel > 0 ? 'trench' : 'land');
-  const losses = [report?.attackerLost, report?.defenderLost, report?.attacker?.losses, report?.defender?.losses].map(Number).filter(Number.isFinite);
+  const losses = [report?.attackerLost, report?.defenderLost, report?.attacker?.losses, report?.defender?.losses,report?.att?.lost,report?.def?.lost].filter(n=>n!=null).map(Number).filter(Number.isFinite);
   return cues(domain, battleAudioEra(report, eraId), !losses.length || losses.some(n => n > 0));
 }
 

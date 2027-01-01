@@ -66,6 +66,7 @@ import { TerrainGL, PASS } from './terrain_gl.js';
 import { getFogPattern, getOccupationPattern, drawSelectionRing, drawEraVignette } from './map_polish.js';
 import { MapVFXEngine, selectWarfareEffects } from './map_vfx.js';
 import { drawFooting, footing, groundOf } from './sprite_ground.js';
+import { drawMarkerOutline } from './sprite_depth.js';
 import { armyMarkerWidth } from './army_formations.js';
 import { flagSvg, portraitArt } from './art.js';
 const commanderCache=new Map();
@@ -1181,13 +1182,13 @@ export class MapView {
       if (!visIds.has(tid) || !this.isVisible(tid)) continue;
       if (this.cam.z < CITY_MODEL_ZOOM || this.ownBattleAt(tid)) continue;   // far out it is only clutter; our own battle has its own sign
       const g = GEO.byId.get(tid); if (!g) continue;
-      const o = st.territories[tid]?.owner, img = battleSprite(o ? st.civilizations[o] : null, tid); if (!img) continue;
-      const w = Math.min(g.inner * s * 0.7, 24 * spriteZoomFactor(this.cam.z)), h = w * img.height / img.width;
-      const p = this.toScreenFlat(g.lx, g.ly), mark = this.cityMarkerLayout?.get(tid), x = p.x, y = mark?.mode === 'sprite' ? mark.bounds.bottom + 20 + h / 2 : p.y + Math.min(g.inner * s * 0.35, w * 0.8);
-      drawFooting(ctx, img, x - w / 2, y - h / 2, w, h); drawDepthSprite(ctx, img, x - w / 2, y - h / 2, w, h);
-      this.hit(x, y, w * 0.45, { kind: 'battle', tid, img });
-      this.fxBattles.push({ tid, x, y: y - h * 0.1, era: (o && st.civilizations[o]?.eraId) || this.era() });
-      if ((st.cities[tid]?.buildings || []).includes('shield_generator')) this.fxShields.push({ x, y: y - h * 0.3 });
+      const w = Math.max(14,Math.min(g.inner*s*.7,24*spriteZoomFactor(this.cam.z))),h=w;
+      const p=this.toScreenFlat(g.lx,g.ly),mark=this.cityMarkerLayout?.get(tid),x=p.x,y=mark?.mode==='sprite'?mark.bounds.bottom+20+h/2:p.y+Math.min(g.inner*s*.35,w*.8);
+      const result=(st.battleReports||[]).find(r=>r.territoryId===tid&&r.turn===st.turn&&[r.attackerId,r.defenderId].includes(st.playerCivilizationId));
+      const won=result?.winnerId===st.playerCivilizationId,ink=result?(won?'#bcdf9c':'#f1a18b'):'#e8d6ac';
+      ctx.save();ctx.translate(x,y);ctx.fillStyle='#20242a';ctx.strokeStyle=ink;ctx.lineWidth=1.25;ctx.beginPath();ctx.roundRect?.(-w*.42,-h*.47,w*.84,h*.94,3);if(!ctx.roundRect)ctx.rect(-w*.42,-h*.47,w*.84,h*.94);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-w*.22,-h*.21);ctx.lineTo(w*.22,-h*.21);ctx.moveTo(-w*.22,0);ctx.lineTo(w*.22,0);ctx.moveTo(-w*.22,h*.21);ctx.lineTo(w*.08,h*.21);ctx.stroke();ctx.restore();
+      this.hit(x,y,w*.5,{kind:'battle',tid}); // completed result, never a new clash effect
     }
     // air wings based in cities
     for (const g of vis) {
@@ -1743,8 +1744,8 @@ export class MapView {
     ctx.save();
     if (fleet) {   // a hull sits in its own wake, not on a shadow above the water
       ctx.fillStyle = 'rgba(196,222,232,.34)'; ctx.beginPath(); ctx.ellipse(x, foot.bottom - h * 0.05, w * 0.52, Math.max(1.6, h * 0.11), 0, 0, 7); ctx.fill();
-      ctx.fillStyle = 'rgba(4,16,28,.42)'; ctx.beginPath(); ctx.ellipse(x, foot.bottom - h * 0.03, w * 0.42, Math.max(1, h * 0.065), 0, 0, 7); ctx.fill();
-    } else drawFooting(ctx, sp, left, top, w, h, 0.34);
+      ctx.fillStyle = 'rgba(4,16,28,.23)'; ctx.beginPath(); ctx.ellipse(x, foot.bottom - h * 0.03, w * 0.42, Math.max(1, h * 0.065), 0, 0, 7); ctx.fill();
+    } else drawFooting(ctx, sp, left, top, w, h, 0.18);
     if (sel || rel === 'enemy' || rel === 'ally') {
       ctx.strokeStyle = sel ? '#fff3c4' : RIM; ctx.globalAlpha = sel ? 1 : 0.75; ctx.lineWidth = sel ? 1.8 : 1.1;
       ctx.beginPath(); ctx.ellipse(foot.x, foot.y, foot.rx * 1.12, foot.ry * 1.18, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
@@ -1753,7 +1754,7 @@ export class MapView {
     const fw = Math.max(9, Math.min(26, w * 0.56)), fh = fw * 2 / 3, px = fleet ? left + w * 0.2 : left + w * 0.72, pTop = top - fh * (fleet ? 0.25 : 0.62);
     ctx.lineCap = 'round'; ctx.strokeStyle = '#2b2115'; ctx.lineWidth = Math.max(1, w * 0.045);
     ctx.beginPath(); ctx.moveTo(px, pTop - 0.5); ctx.lineTo(px, top + h * 0.45); ctx.stroke();
-    ctx.imageSmoothingQuality = 'high'; ctx.drawImage(sp, left, top, w, h);   // plain art: shading darkens figures this small
+    ctx.imageSmoothingQuality = 'high'; drawMarkerOutline(ctx,sp,left,top,w,h); ctx.drawImage(sp, left, top, w, h);   // plain art: shading darkens figures this small
     this.drawArmyFlag(ctx, civ, px, pTop, fw, fh);
     // strength, at the foot of the formation
     ctx.font = `800 ${(7.6 * k).toFixed(1)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

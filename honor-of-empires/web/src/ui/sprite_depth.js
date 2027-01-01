@@ -252,3 +252,14 @@ export function silhouetteSprite(src) {
   SILHOUETTES.set(src, c); return c;
 }
 export function clearSpriteDepthCache() { SHADED = new WeakMap(); SHADOWS = new WeakMap(); CROPS = new WeakMap(); SILHOUETTES = new WeakMap(); }
+
+/** Small high-contrast outline around map armies/fleets. Retains the exact art and
+ * the ground anchor; one cached silhouette is reused across zooms. */
+export function drawMarkerOutline(ctx,img,x,y,w,h,rim='#141922'){
+ const mask=silhouetteSprite(img);if(!mask)return;
+ const d=Math.max(.5,Math.min(.85,w*.035));
+ ctx.save();ctx.globalAlpha=.75;
+ // A fine dark edge plus the existing relation ring remains legible on light or dark terrain.
+ for(const [dx,dy] of [[-d,0],[d,0],[0,-d],[0,d]])ctx.drawImage(mask,x+dx,y+dy,w,h);
+ ctx.restore();
+}

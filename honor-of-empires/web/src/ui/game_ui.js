@@ -696,8 +696,7 @@ export class GameUI {
       const bid = pendBats[idx];
       const br = reports.find(x => x.id === bid);
       const battleEra = br?.eraId || this.player()?.eraId || 'ancient';
-      if (br?.territoryId) this.map.triggerEffect(br.naval ? 'naval' : 'clash', br.territoryId);
-      if (idx === 0 && auto) this.playCue('battle', battleEra, br);
+      if (idx === 0 && auto && br && [br.attackerId,br.defenderId].includes(pid)) this.playCue(br.winnerId===pid?'victory':'defeat',battleEra,br);
       if (auto) {
         if (br) this.toast(`${br.name}: ${br.winnerId === pid ? br.winRankLabel : br.loseRankLabel}`);
         showBattles(idx + 1);
@@ -1662,8 +1661,7 @@ export class GameUI {
     });
     this.root.append(m);
     const battleEra = rep.eraId || this.player()?.eraId || 'ancient';
-    this.playCue('battle', battleEra, rep);
-    if (rep.isLegendary || ((att.deployed || 0) + (def.deployed || 0)) > 8000) this.shakeMap();
+    if([rep.attackerId,rep.defenderId].includes(pid))this.playCue(rep.winnerId===pid?'victory':'defeat',battleEra,rep);
     requestAnimationFrame(() => {
       const calm = document.body.classList.contains('no-motion') ||
         !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
@@ -3589,7 +3587,6 @@ export class GameUI {
     const ids = [...(this.st.pendingBattleReports || [])].filter(id => { const r = (this.st.battleReports || []).find(x => x.id === id); return r && this.canViewBattleReport(r); });
     const next = i => {
       const rep = i < ids.length && this.st.battleReports.find(r => r.id === ids[i]); if (!rep) return;
-      if (rep.territoryId) this.map.triggerEffect(rep.naval ? 'naval' : 'clash', rep.territoryId);
       const report = () => this.showBattleReport(ids[i], () => next(i + 1));
       if (!playBattleMoment(this, rep, report)) report();
     };

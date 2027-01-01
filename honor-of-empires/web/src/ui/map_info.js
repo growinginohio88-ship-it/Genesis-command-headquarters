@@ -115,7 +115,7 @@ export function mapInfo(st, hit) {
     case 'battle': {
       const news = (st.newsLog || []).filter(n => n.kind === 'battle' && n.turn === st.turn && n.territoryId === tid);
       for (const n of news) rows.push(['', esc(n.text)]);
-      return { title: 'Battle', sub: where, rows, tid };
+      return { title: 'Battle report', sub: where, rows, tid };
     }
     case 'air': rows.push(['Wings', esc(units(Object.fromEntries(Object.entries(city?.garrison || {}).filter(([u]) => UNIT_BY_ID[u]?.air))))]);
       rows.push(['', 'Fighters win the skies within their range; bombers strike cities and armies.']);
