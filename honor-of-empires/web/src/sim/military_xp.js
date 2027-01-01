@@ -240,7 +240,9 @@ export function reinforceArmiesFromManpower(state, menPerUnitFn, bonusRate = () 
     if(!state.civilizations?.[owner]?.alive||!state.research?.[owner]?.known?.includes('orbital_mechanics'))continue;
     for(const col of space.colonies||[])if(col.arriveTurn<=state.turn&&col.level>=2)holders.push({army:col,owner,satellite:true});
   }
+  const engaged=new Set(Object.values(state.activeEngagements||{}).flatMap(e=>[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].filter(id=>state.armies[id]?.territoryId===e.territoryId)));
   for (const {army,owner,satellite} of holders) {
+    if(engaged.has(army.id))continue;
     if (!army?.hp || !army.units) continue;
     if (state.civilizations?.[owner]?.unpaidTurn === state.turn) continue; // nobody enlists with a nation that cannot pay its troops
     const t = state.territories?.[army.territoryId];

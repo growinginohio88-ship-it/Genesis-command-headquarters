@@ -144,18 +144,18 @@ export function promoteJuniorIfGeneralLost(state, army, newsFn) {
 }
 
 /** Record battle wins, defeats, KIA inflicted/suffered & captives on Nation, Army, General & Junior Commanders. */
-export function recordBattleStats(state, { attArmies, defArmies, attackerWins, attKia, defKia, captives }) {
+export function recordBattleStats(state, { attArmies, defArmies, attackerId=null,defenderId=null,attackerWins, attKia, defKia, captives }) {
   const bump = (obj, won, kiaInflicted, kiaSuffered, caps) => {
     if (!obj) return;
-    obj.stats ??= { wins: 0, defeats: 0, kiaInflicted: 0, kiaSuffered: 0, captives: 0 };
+    obj.stats = {wins:0,defeats:0,kiaInflicted:0,kiaSuffered:0,captives:0,...obj.stats};
     if (won) obj.stats.wins++;
     else obj.stats.defeats++;
     obj.stats.kiaInflicted += Math.round(kiaInflicted || 0);
     obj.stats.kiaSuffered += Math.round(kiaSuffered || 0);
     obj.stats.captives += Math.round(caps || 0);
   };
-  const attCivs = new Set(attArmies.map(a => a.owner));
-  const defCivs = new Set(defArmies.map(a => a.owner));
+  const attCivs = new Set([...attArmies.map(a=>a.owner),attackerId].filter(Boolean));
+  const defCivs = new Set([...defArmies.map(a=>a.owner),defenderId].filter(Boolean));
   for (const cid of attCivs) bump(state.civilizations?.[cid], attackerWins, defKia, attKia, attackerWins ? captives : 0);
   for (const cid of defCivs) bump(state.civilizations?.[cid], !attackerWins, attKia, defKia, !attackerWins ? captives : 0);
 

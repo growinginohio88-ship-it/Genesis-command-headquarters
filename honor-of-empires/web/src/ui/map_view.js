@@ -1,3 +1,4 @@
+import { damageText } from '../sim/strike_damage.js';
 /**
  * World map view: Canvas 2D renderer with on-demand redraw.
  * - Political / terrain / population / culture / military / resources map modes
@@ -465,7 +466,7 @@ export class MapView {
     const fresh = list.filter(q => !known.has(key(q)) && (q.owner === state.playerCivilizationId || q.enemyId === state.playerCivilizationId || q.kind === 'nuclear' || (this.isVisible(q.target) && this.isVisible(q.from))));
     this.shotsSeen = new Set(list.map(key)); this.fxShots ??= [];
     const moving = this.fxOn(), age = q => ERA_INDEX[state.civilizations[q.owner]?.eraId] ?? 0, mine = q => q.owner === state.playerCivilizationId || q.enemyId === state.playerCivilizationId;
-    const says = q => q.down ? '✕ Shot down' : q.wide ? 'Missed the mark' : q.kind === 'nuclear' ? '☢ Nuclear strike' : q.share >= .02 ? `−${Math.round(q.share * 100)}% troops${q.structure >= 5 ? ` · defenses −${Math.round(q.structure)}` : ''}` : q.structure >= 2 ? `Defenses −${Math.round(q.structure)}` : '✹ Bombarded';
+    const says = q => q.down ? '✕ Shot down · No damage' : (q.wide?'Off target · ':'')+(q.kind==='nuclear'?'☢ ':'')+damageText(q.damage,{compact:true});
     if (fresh.length) { warmShots(); warmWeapons(); }
     const begin = (q, i) => { const wait = moving ? .15 + i * .45 : 0; this.fxQueue.push({ tid: q.target, text: says(q), color: q.down || q.wide ? '#dfe7ea' : '#fff3df', at: performance.now() / 1000 + (moving ? wait + impactAt(q.kind) + .75 : 0), up: 58 }); this.onShot?.({ ...q, age: age(q), mine: mine(q), order: i }, wait, impactAt(q.kind), moving); return wait; };
     if (!moving) { fresh.slice(0, MAX_SHOTS).forEach(begin); this.invalidateFx(); return; }

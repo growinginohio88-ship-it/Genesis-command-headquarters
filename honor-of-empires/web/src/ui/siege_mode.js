@@ -3,6 +3,7 @@
  * the ground, tapped to see what it would change and to build it. Below it runs the race every siege comes down to:
  * do the walls fall first, or does the food run out? The rules and the numbers come from sim/, never from here.
  */
+import { phaseCost,phaseCostText } from '../sim/combat_cost.js';
 import { siegeSceneSvg, siegeLayout } from './siege_field.js';
 import { siegeOutlook, stormOutlook } from '../sim/systems.js';
 import { siegeWorksOpen, siegeAnswersOpen, siegeWorkCost, siegeAnswerCost, siegeEffectText, formOf } from '../sim/siege_works.js';
@@ -65,7 +66,7 @@ export function siegeModel(s, tid, civId, { pending = [], probe = () => true } =
   }
   const stormOrder = armies.map(a => ({ type: 'assault', armyId: a.id })).find(o => probe(o) === true), queued = pending.find(o => o.type === 'assault' && armies.some(a => a.id === o.armyId)) || null;
   const storming = !!queued || armies.some(a => a.order?.assault), breached = !walled || walls <= 0 || !!siege.opened;
-  return { tid, civId, city, t, siege, attacking, armies, relief, walled, wall: walled ? walls : null, breached, plan, out, storm, sites, storming, queued, stormOrder, now: siegeOutlook(s, tid),
+  return { tid, civId, city, t, siege, attacking, armies,phaseCost:phaseCost(attacking?armies:[garrisonForce(city)],{food:attacking}), relief, walled, wall: walled ? walls : null, breached, plan, out, storm, sites, storming, queued, stormOrder, now: siegeOutlook(s, tid),
     stage: storming ? 3 : breached ? 2 : siege.turns <= 1 && walls >= 100 ? 0 : 1,
     canPlan: attacking && walled && walls > 0 && knows(s, civId, SIEGE.planTech), plans: Object.entries(SIEGE.plans).map(([id, p]) => ({ id, ...p, out: siegeOutlook(altered(base, tid, { plan: id }), tid) })),
     men: countArmiesMen(armies), garrison: countArmiesMen([garrisonForce(city)]) };
@@ -151,7 +152,7 @@ export function raceHtml(m) {
       : `<b>Hunger ends it first, in about ${phases(f)}.</b> <span>${w ? `The walls would stand ${phases(w)}` : 'There are no walls'}${o.bySea ? '. Ships still bring food' : ''}.</span>`;
   const side = (id, label) => { const p = m.plans.find(x => x.id === id), on = m.plan === id; return m.canPlan ? `<button class="sg-plan ${on ? 'on' : ''}" data-siege-plan="${id}" aria-pressed="${on}" title="${esc(p.text)}"><i>${GLYPH[id === 'walls' ? 'wall' : 'food']}</i><b>${label}</b><small>${id === 'walls' ? `Walls ${short(p.out.wallTurns)}, hunger ${short(p.out.foodTurns)}` : `Hunger ${short(p.out.foodTurns)}, walls ${short(p.out.wallTurns)}`}</small></button>` : ''; };
   const mark = (id, v, text) => `<i class="sg-mark ${id}${first === id ? ' first' : ''}" style="left:${at(v)}">${GLYPH[id]}<b>${text}</b></i>`;
-  return `<section class="sg-race${m.canPlan ? ' with-plans' : ''}"><p class="sg-race-head">${head}</p><div class="sg-race-row">${side('walls', 'Go for the walls')}<div class="sg-track" role="img" aria-label="Phases until the walls fall: ${w || 'open'}. Phases until the food is gone: ${f}."><small class="sg-now">Now</small><span class="sg-run"><span class="sg-line"><em style="width:${at(first === 'wall' ? w : f)}"></em></span>${m.walled ? mark('wall', w, m.breached ? 'open' : short(w)) : ''}${mark('food', f, short(f))}</span><small class="sg-far">${far} phases</small></div>${side('starve', 'Starve them out')}</div></section>`;
+  return `<section class="sg-race${m.canPlan ? ' with-plans' : ''}"><p class="sg-race-head">${head} <small>Local phase supplies: ${esc(phaseCostText(m.phaseCost))}.</small></p><div class="sg-race-row">${side('walls', 'Go for the walls')}<div class="sg-track" role="img" aria-label="Phases until the walls fall: ${w || 'open'}. Phases until the food is gone: ${f}."><small class="sg-now">Now</small><span class="sg-run"><span class="sg-line"><em style="width:${at(first === 'wall' ? w : f)}"></em></span>${m.walled ? mark('wall', w, m.breached ? 'open' : short(w)) : ''}${mark('food', f, short(f))}</span><small class="sg-far">${far} phases</small></div>${side('starve', 'Starve them out')}</div></section>`;
 }
 const bar = (label, v, was, cls) => `<div class="sg-bar ${cls}"><span>${label}</span><u style="--v:${Math.max(0, Math.min(100, v)).toFixed(1)}%;--was:${Math.max(0, Math.min(100, was ?? v)).toFixed(1)}%"><i></i></u><b>${Math.round(v)}%</b></div>`;
 const delta = (v) => v ? `<em class="${v < 0 ? 'down' : 'up'}">${v > 0 ? '+' : '−'}${n(Math.abs(v))}</em>` : '';
@@ -185,7 +186,7 @@ function stormCardHtml(m, era) {
 }
 const armyRow = (name, line, act) => `<div class="sg-army"><span><b>${esc(name)}</b><small>${line}</small></span>${act}</div>`;
 function campCardHtml(m) {
-  return `<div class="sg-card-main wide"><small>Your camp</small><h3>${m.armies.length === 1 ? 'One army' : `${m.armies.length} armies`} at ${esc(m.city.name)}</h3>${m.armies.map(a => armyRow(a.name, `${n(countArmiesMen([a]))} men · morale ${Math.round(a.morale ?? 70)}${a.lowSupply ? ' · short of supplies' : ''}`, a.owner === m.civId ? `<button class="act sm" data-siege-army="${esc(a.id)}">MANAGE</button>` : '')).join('')}</div>`;
+  return `<div class="sg-card-main wide"><small>Your camp</small><h3>${m.armies.length === 1 ? 'One army' : `${m.armies.length} armies`} at ${esc(m.city.name)}</h3>${m.armies.map(a => armyRow(a.name, `${n(countArmiesMen([a]))} men · fighting spirit ${Math.round(a.combatResolve ?? 70)}${a.lowSupply ? ' · short of supplies' : ''}`, a.owner === m.civId ? `<button class="act sm" data-siege-army="${esc(a.id)}">MANAGE</button>` : '')).join('')}</div>`;
 }
 function reliefCardHtml(s, m, probe, pending) {
   const rows = reliefOptions(s, m.tid, m.civId, probe).map(x => { const q = pending.find(o => o.type === 'army_move' && o.armyId === x.army.id && o.targetId === m.tid);

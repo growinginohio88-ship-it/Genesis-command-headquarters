@@ -4,6 +4,7 @@
  *  - The space programme: launches to orbit, the planets and the stars; colonies grow and ship goods home.
  *  - Megaprojects, WMD strikes and disarmament treaties.
  *  Orders are validated and applied here and wired into orders.mjs; futureUpdates runs each turn after diplomacy. */
+import { strikeSnapshot, strikeDamage, damageText } from './strike_damage.js';
 import { DOOM, DOOM_TRACKS, DOOM_TRACK_OF, DOOM_START_TECHS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, FUTURE_TECH, futureTechCost, minutesToMidnight } from '../data/future.js';
 import { victoryClockPressure } from './victory_watch.js';
 import { knownInEra, hasResearchInfrastructure } from './research.js';
@@ -401,7 +402,7 @@ export function applyFuture(s, o, ctx) {
     }
     case 'kinetic_strike': {
       const t = s.territories[o.territoryId]; const victim = s.civilizations[t.owner];
-      const city = s.cities[t.id];
+      const city = s.cities[t.id];const before=strikeSnapshot(s,t.id,t.owner);
       const hasSam = (city?.garrison?.sam_battery || 0) > 0 || Object.values(s.armies).some(a => a.territoryId === t.id && a.owner === t.owner && (a.units?.sam_battery || 0) > 0);
       const mult = (knows(s, t.owner, 'planetary_shield') ? 0.35 : 1) * (hasSam ? 0.7 : 1);
       t.pop = Math.max(0.3, t.pop * (1 - DOOM.kinetic.popLoss * mult));
@@ -414,7 +415,7 @@ export function applyFuture(s, o, ctx) {
       D.lastKinetic = { ...(D.lastKinetic || {}), [o.civId]: s.turn };
       raiseClock(D, o.civId, DOOM.kinetic.clock);
       addOpinion(s, victim.id, o.civId, 'orbital', DOOM.kinetic.opinion);
-      ctx.news({ kind: 'war', text: `Kinetic orbital rods strike ${city?.name ?? terr(t.id).name} (${victim.displayName}), shattering fortifications without fallout.`, civIds: [o.civId, victim.id], importance: 2 });
+      ctx.news({ kind: 'war', text: `Kinetic orbital rods strike ${city?.name ?? terr(t.id).name} (${victim.displayName}), shattering fortifications without fallout. ${damageText(strikeDamage(before,strikeSnapshot(s,t.id,t.owner)))}.`, civIds: [o.civId, victim.id], importance: 2 });
       break;
     }
   }
@@ -439,7 +440,7 @@ export function nuclearReady(s, civId) {
 export function launchNuclearStrike(s, civId, tid, news, intercepted = false) { warheadFalls(s, civId, tid, knows(s, civId, 'fusion_warheads') ? 'fusion_warheads' : 'atomic', news || (() => {}), intercepted); }
 /** A WMD strike (or a catastrophe's warhead) on one territory. */
 function strike(s, tid, weapon, news, by = null) {
-  const t = s.territories[tid]; const owner = t.owner; const mt = terr(tid);
+  const t = s.territories[tid]; const owner = t.owner; const mt = terr(tid);const before=strikeSnapshot(s,tid,owner);
   const hasSam = owner && (((s.cities[tid]?.garrison?.sam_battery || 0) + (s.cities[tid]?.garrison?.aa_battery || 0)) > 0 || Object.values(s.armies).some(a => a.territoryId === tid && a.owner === owner && ((a.units?.sam_battery || 0) + (a.units?.aa_battery || 0)) > 0));
   const m = (owner && knows(s, owner, 'planetary_shield') ? DOOM.strike.shieldMult : 1) * (hasSam ? 0.65 : 1) * (weapon === 'atomic' ? DOOM.atomic.mult : 1);
   t.pop = Math.max(0.3, t.pop * (1 - DOOM.strike.popLoss * m));
@@ -455,7 +456,7 @@ function strike(s, tid, weapon, news, by = null) {
   for (const a of Object.values(s.armies)) if (a.territoryId === tid && !Object.keys(a.units).length) { releaseGeneral(s, a); delete s.armies[a.id]; }
   const who = by ? s.civilizations[by] : null;
   const what = weapon === 'orbital_bombardment' ? 'Kinetic rods fall from orbit on' : weapon === 'atomic' ? 'A nuclear warhead strikes' : 'A fusion warhead strikes';
-  news({ kind: 'doom', text: `${who ? `${who.displayName}: ` : ''}${what} ${city?.name ?? mt.name}${owner ? ` (${s.civilizations[owner].displayName})` : ''}.${owner && knows(s, owner, 'planetary_shield') ? ' The planetary shield takes most of the blow.' : ''}`, civIds: [by, owner].filter(Boolean), territoryId: tid, importance: s.civilizations[owner]?.isPlayer || who?.isPlayer ? 3 : 2 });
+  news({ kind: 'doom', text: `${who ? `${who.displayName}: ` : ''}${what} ${city?.name ?? mt.name}${owner ? ` (${s.civilizations[owner].displayName})` : ''}.${owner && knows(s, owner, 'planetary_shield') ? ' The planetary shield takes most of the blow.' : ''} ${damageText(strikeDamage(before,strikeSnapshot(s,tid,owner)))}.`, civIds: [by, owner].filter(Boolean), territoryId: tid, importance: s.civilizations[owner]?.isPlayer || who?.isPlayer ? 3 : 2 });
 }
 
 /* ---------- research hook: Future Tech is repeatable ---------- */

@@ -702,7 +702,7 @@ function validateBody(o, state, civ, dup) {
       if (!target?.alive || target.id === o.civId) return 'Choose a living nation at war with you';
       if (dup(p => p.targetCivId === o.targetCivId)) return 'Already ordered a peace conference with this nation';
       const evaluation = evaluatePeaceDeal(state, o.civId, o.targetCivId, o.deal || {});
-      return evaluation.willAccept ? true : evaluation.reason;
+      return (target.isPlayer?evaluation.valid:evaluation.willAccept)?true:evaluation.reason;
     }
     case 'covert_op': {
       if (!COVERT_OP_BY_ID[o.opId]) return 'Unknown covert operation';

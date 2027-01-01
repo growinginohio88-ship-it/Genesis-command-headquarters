@@ -3,6 +3,8 @@
  * Fortified River/Bridge Bottlenecks, and 1-Tile Long-Range Artillery Barrage.
  */
 import { releaseGeneral } from './util.js';
+import { combatResolveForArmy } from './combat_operations.js';
+import { strikeSnapshot, strikeDamage, damageText } from './strike_damage.js';
 import { UNIT_BY_ID, ERA_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { BREACH_FIELD } from '../data/siege_works.js';
 import { fortHold, unitsStrength } from './effects.js';
@@ -353,8 +355,9 @@ const WRECK_ORDER = ['missile_site', 'orbital_gun', 'aa_nest', 'watchtower', 'st
  * The harm of one strike. share: of the troops there; structure: 0–35, to walls, city, field works and countryside;
  * precise: knocks out one field work at once. Returns one sentence on what was hit.
  */
-export function hitTerritory(state, tid, civId, { share = 0, structure = 0, precise = false, digs = false, shock = null }) {
+export function hitTerritory(state, tid, civId, { share = 0, structure = 0, precise = false, digs = false, shock = null, report = null }) {
   const t = state.territories[tid], owner = t.owner, city = state.cities?.[tid], said = [];
+  const before=strikeSnapshot(state,tid,owner);
   share = Math.max(0, Math.min(share, barrageRoom(state, tid)));
   const spent = BARRAGE.most - barrageRoom(state, tid);
   t.barrageTurn = state.turn; t.barrageShare = spent + share;
@@ -369,7 +372,7 @@ export function hitTerritory(state, tid, civId, { share = 0, structure = 0, prec
       if (UNIT_BY_ID[id]?.naval || UNIT_BY_ID[id]?.air) continue;
       if (formation.units[id]) { ea.units[id] = formation.units[id]; ea.hp[id] = formation.hp[id]; } else { delete ea.units[id]; delete ea.hp[id]; delete ea.xp[id]; }
     }
-    ea.morale = Math.max(5, (ea.morale ?? 70) - (shock ?? Math.round(30 * share))); // shellfire wears men down as well as killing them
+    ea.morale = Math.max(5, (ea.morale ?? 70) - (shock ?? Math.round(30 * share)));ea.combatResolve=combatResolveForArmy(state,ea); // shellfire wears men down as well as killing them
     if (!Object.keys(ea.units).length) { releaseGeneral(state, ea); delete state.armies[ea.id]; }
     armies++;
   }
@@ -394,8 +397,9 @@ export function hitTerritory(state, tid, civId, { share = 0, structure = 0, prec
   const target = WRECK_ORDER.find(id => fw[id]);
   if (target && (precise || t.worksDamage >= BARRAGE.wreck)) { said.push(`${fieldWorkTier(state, owner, target).name} destroyed`); delete fw[target]; t.worksDamage = 0; }
   t.devastation = Math.max(t.devastation || 0, Math.min(80, (t.devastation || 0) + Math.round(structure * 0.35)));
-  if (armies) said.unshift(`−${Math.round(share * 100)}% to ${armies} ${armies === 1 ? 'army' : 'armies'}, morale down`);
-  const text = said.join(', '); return text ? text[0].toUpperCase() + text.slice(1) + '.' : 'The countryside is laid waste.';
+  const damage=strikeDamage(before,strikeSnapshot(state,tid,owner));
+  if(report)Object.assign(report,damage);
+  return damageText(damage)+(armies?' · Fighting spirit reduced':'')+'.';
 }
 
 /** `armyId` (an army with guns, or a fleet) shells enemy land in range without entering battle. */
@@ -414,10 +418,11 @@ export function fireArtilleryBarrage(state, civId, armyId, targetTid, terrFn, ne
   if ((res?.gold || 0) < shellCost) return { ok: false, reason: `Need ${shellCost} Gold for munitions.` };
   res.gold -= shellCost;
   a.lastBarrageTurn = state.turn;
-  const hit = hitTerritory(state, targetTid, civId, { share: e.share, structure: e.structure, digs: e.breaksWorks, shock: e.shock });
+  const damage={};
+  const hit = hitTerritory(state, targetTid, civId, { share: e.share, structure: e.structure, digs: e.breaksWorks, shock: e.shock, report:damage });
   const weapon = Object.keys(a.units).some(u => UNIT_BY_ID[u]?.naval) ? 'ship' : 'guns';
-  noteBombardment(state, { kind: weapon, from: a.territoryId, target: targetTid, owner: civId, enemyId: t.owner, share: e.share, structure: e.structure });
+  noteBombardment(state, { kind: weapon, from: a.territoryId, target: targetTid, owner: civId, enemyId: t.owner, share: e.share, structure: e.structure, damage });
   const summary = `${a.name} bombarded ${state.cities?.[targetTid]?.name || terr(targetTid)?.name || targetTid}. ${hit}`;
   if (newsFn) newsFn({ kind: 'battle', text: summary, civIds: [civId, t.owner], territoryId: targetTid, importance: 2 });
-  return { ok: true, summary, fromTid: a.territoryId, toTid: targetTid, weapon, gun: e.gun.id };
+  return { ok: true, summary, fromTid: a.territoryId, toTid: targetTid, weapon, gun: e.gun.id, damage };
 }

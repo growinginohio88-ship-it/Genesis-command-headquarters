@@ -68,7 +68,7 @@ export function breakdownCasualties({ deployed, remaining, isWinner, medSavePct 
   const woundFrac = Math.min(0.62, (isWinner ? 0.36 : 0.28) + medBoost);
 
   // Captured share: losers suffer captures from pursuit, encirclement, and decisive routs
-  let capFrac = isWinner ? 0.02 : (0.14 + Math.min(0.14, pursuitShare * 0.22) + (encircled ? 0.22 : 0) + (decisive ? 0.08 : 0));
+  let capFrac = isWinner ? 0 : (0.14 + Math.min(0.14, pursuitShare * 0.22) + (encircled ? 0.22 : 0) + (decisive ? 0.08 : 0));
   capFrac = Math.min(0.55, capFrac);
 
   const captured = Math.min(lost, Math.round(lost * capFrac));

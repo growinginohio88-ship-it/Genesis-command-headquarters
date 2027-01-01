@@ -79,7 +79,7 @@ export function dealValue(state, winnerId, loserId, deal = {}) {
 export function settlementFor(state, winnerId, loserId, terrFn, { budget = peaceBudget(state, winnerId, loserId), vassal = false, seesTreasury = true, seesArmies = true } = {}) {
   const rel = state.diplomacy?.[[winnerId, loserId].sort().join('|')];
   const g = warGoalOf(rel), goal = g?.by === winnerId ? g.id : null;
-  let left = budget; const deal = {};
+  let left = Math.min(budget,peaceBudget(state,winnerId,loserId)); const deal = {};
   const clause = (c) => { const k = clauseCost(state, winnerId, loserId, c); if (deal[c] || k > left) return false; deal[c] = true; left -= k; return true; };
   const held = Object.values(state.territories || {}).filter(t => t.owner === loserId).length;
   if (vassal && (goal === 'subjugate' || held <= 6 || budget >= 110) && clause('vassalize')) return deal;
@@ -111,9 +111,9 @@ export const YIELD_SHARE = 0.8;
 function evaluateYield(state, proposerId, targetId, deal) {
   const target = state.civilizations[targetId];
   const budget = peaceBudget(state, targetId, proposerId), totalCost = dealValue(state, targetId, proposerId, deal), need = Math.ceil(budget * YIELD_SHARE);
-  const foreign = (deal.annex || []).some(tid => state.territories?.[tid]?.owner !== proposerId);
-  const willAccept = !foreign && (!!target.isPlayer || totalCost >= need || !refusesWhitePeace(state, targetId, proposerId));
-  return { yield: true, budget, need, totalCost, remaining: need - totalCost, willAccept, reason: willAccept ? 'They will accept these terms.' : foreign ? 'You can only offer your own provinces.' : `They are winning and want more: your terms are worth ${totalCost} pts, they expect ${need}.` };
+  const foreign = (Array.isArray(deal.annex)?deal.annex:[]).some(tid => state.territories?.[tid]?.owner !== proposerId);
+  const valid=!foreign&&totalCost<=budget;const willAccept=valid&&(totalCost>=need||!refusesWhitePeace(state,targetId,proposerId));
+  return {yield:true,budget,need,totalCost,remaining:budget-totalCost,valid,willAccept,reason:!valid?(foreign?'You can only offer your own provinces.':`Terms exceed the winner’s ${budget} war score leverage.`):willAccept?'They will accept these terms.':`They are winning and want more: your terms are worth ${totalCost} pts, they expect ${need}.`};
 }
 /** Evaluate whether the target will accept a negotiated Peace Treaty deal. */
 export function evaluatePeaceDeal(state, proposerId, targetId, deal = {}) {
@@ -122,8 +122,9 @@ export function evaluatePeaceDeal(state, proposerId, targetId, deal = {}) {
   const key = [proposerId, targetId].sort().join('|');
   const rel = state.diplomacy?.[key];
   if (!proposer?.alive || !target?.alive || proposerId === targetId || rel?.status !== 'war') {
-    return { budget: 0, totalCost: 0, remaining: 0, willAccept: false, reason: 'A peace conference requires two living civilizations currently at war.' };
+    return { budget: 0, totalCost: 0, remaining: 0, valid:false,willAccept: false, reason: 'A peace conference requires two living civilizations currently at war.' };
   }
+  if([proposer,target].some(c=>c.isMachine&&state.turn<(c.machineUntil||0)))return {budget:0,totalCost:0,remaining:0,valid:false,willAccept:false,reason:"This war cannot end until the machine war deadline."};
   if (deal.yield && dealValue(state, targetId, proposerId, deal) > 0) return evaluateYield(state, proposerId, targetId, deal);
   const budget = peaceBudget(state, proposerId, targetId);
   const annex = [...new Set(Array.isArray(deal.annex) ? deal.annex : [])];
@@ -133,15 +134,17 @@ export function evaluatePeaceDeal(state, proposerId, targetId, deal = {}) {
 
   const whitePeace = totalCost === 0;
   const turns = Math.max(0, (state.turn || 0) - (rel?.since || 0));
-  const refuses = whitePeace && !target.isPlayer && refusesWhitePeace(state, targetId, proposerId);
-  const willAccept = whitePeace ? !refuses && (budget > 0 || turns >= 4) : (totalCost <= budget);
+  const foreign=annex.some(tid=>state.territories?.[tid]?.owner!==targetId);
+  const valid=!foreign&&(whitePeace?(budget>0||turns>=4):totalCost<=budget);
+  const refuses=whitePeace&&refusesWhitePeace(state,targetId,proposerId);
+  const willAccept=valid&&!refuses;
 
   return {
     budget,
     totalCost,
     remaining: budget - totalCost,
-    willAccept,
-    reason: willAccept ? 'Target will accept this treaty.' : refuses ? 'They are winning and refuse a White Peace. Offer them terms, or turn the war around.' : whitePeace ? 'The war has only begun. They will talk peace after four turns.' : `Demands (${totalCost} pts) exceed your War Score leverage (${budget} pts).`,
+    valid,willAccept,
+    reason: foreign?'Only provinces currently owned by the other side can be demanded.':willAccept ? 'Target will accept this treaty.' : refuses ? 'They are winning and refuse a White Peace. Offer them terms, or turn the war around.' : whitePeace ? 'The war has only begun. They will talk peace after four turns.' : `Demands (${totalCost} pts) exceed your War Score leverage (${budget} pts).`,
   };
 }
 
@@ -156,8 +159,8 @@ export function warGains(state, rel) {
 export function executePeaceDeal(state, proposerId, targetId, deal = {}, makePeaceFn, newsFn, captureFn = null, { agreed = false } = {}) {
   const ev = evaluatePeaceDeal(state, proposerId, targetId, deal);
   // A side suing for peace gives up land or money: the other side is then the one that gains.
-  if (ev.yield && (ev.willAccept || agreed)) return executePeaceDeal(state, targetId, proposerId, { ...deal, yield: undefined }, makePeaceFn, newsFn, captureFn, { agreed: true });
-  if (!ev.willAccept && !(agreed && state.diplomacy?.[[proposerId, targetId].sort().join('|')]?.status === 'war')) return { ok: false, reason: ev.reason };
+  if(!ev.valid||(!ev.willAccept&&!agreed))return {ok:false,reason:ev.reason};
+  if(ev.yield)return executePeaceDeal(state,targetId,proposerId,{...deal,yield:undefined},makePeaceFn,newsFn,captureFn,{agreed:true});
 
   const pCiv = state.civilizations?.[proposerId];
   const tCiv = state.civilizations?.[targetId];
@@ -176,7 +179,7 @@ export function executePeaceDeal(state, proposerId, targetId, deal = {}, makePea
     annexedNames.push(state.cities?.[tid]?.name ?? tid);
     if (captureFn) {
       // the same hand-over as a conquest: build queue cleared, governors recalled, capital moved, a nation with no land left falls
-      captureFn(state, t, proposerId, 'occupy', null);
+      captureFn(state,t,proposerId,'occupy',null,{treaty:true});
       t.integration = Math.max(t.integration || 0, 60); // ceded by treaty, not taken by storm
     } else {
       changeRuler(state, t, proposerId); t.integration = Math.max(t.integration || 0, 60); t.governorId = null; t.automation = !pCiv?.isPlayer;
