@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One fixed 16-unit candidate, train-only fitting and validation-A calibration.
+"""One predeclared-width candidate, train-only fitting and validation-A calibration.
 Validation B is report-only; no sweep, checkpoint selection or test-split scoring.
 """
 import argparse,hashlib,json,os,time
@@ -8,11 +8,11 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 import mini_nonplant_gate as mg
-from compact_gate_format import encode,decode,probability,HIDDEN
+from compact_gate_format import encode,decode,probability,HIDDEN,MAX_HIDDEN,binary_bytes
 
 class Compact(torch.nn.Module):
-    def __init__(self):
-        super().__init__();self.first=torch.nn.Linear(768,HIDDEN);self.last=torch.nn.Linear(HIDDEN,1)
+    def __init__(self,hidden=HIDDEN):
+        super().__init__();self.first=torch.nn.Linear(768,hidden);self.last=torch.nn.Linear(hidden,1)
     def forward(self,x):
         h=F.dropout(F.relu(self.first(x)),.1,training=self.training)
         return self.last(h).squeeze(1)
@@ -31,6 +31,7 @@ def main():
     p=argparse.ArgumentParser()
     for key in ("roster","manifest","focus","registry","out"):p.add_argument("--"+key,required=True)
     p.add_argument("--more",nargs="*",default=[]);p.add_argument("--embeddings",nargs="+",required=True);p.add_argument("--epochs",type=int,default=16)
+    p.add_argument("--hidden",type=int,choices=(16,128,256),default=HIDDEN)
     a=p.parse_args();out=Path(a.out);out.mkdir(parents=True,exist_ok=True)
     torch.set_num_threads(min(4,os.cpu_count() or 2));torch.manual_seed(428)
     roster,data=mg.load(a);n=roster.n
@@ -45,7 +46,7 @@ def main():
     counts={str(k):int(((data.stratum[tr]==k)&(y[tr]==1)).sum()) for k in np.unique(data.stratum[tr][y[tr]==1])}
     for name,count in counts.items():weights[(data.stratum==name)&(y==1)]=np.clip(float(y[tr].sum())/(len(counts)*count),.25,30.)
     positive_weight=float(weights[tr][y[tr]==0].sum()/weights[tr][y[tr]==1].sum())
-    net=Compact();optimizer=torch.optim.AdamW(net.parameters(),lr=.002,weight_decay=.002)
+    net=Compact(a.hidden);optimizer=torch.optim.AdamW(net.parameters(),lr=.002,weight_decay=.002)
     scheduler=torch.optim.lr_scheduler.CosineAnnealingLR(optimizer,T_max=a.epochs)
     started=time.monotonic()
     for epoch in range(a.epochs):
@@ -70,7 +71,7 @@ def main():
     file=out/"mini_nonplant_gate.npz";np.savez_compressed(file,**model)
     (out/"mini_nonplant_gate.bin").write_bytes(encode(model))
     pb=predict(model,data.x[B]);threshold=model["threshold"]
-    report=dict(research_only=True,shipping_allowed=False,architecture="768-16-ReLU-1",epochs=a.epochs,train_rows=len(tr),
+    report=dict(research_only=True,shipping_allowed=False,architecture=f"768-{a.hidden}-ReLU-1",epochs=a.epochs,train_rows=len(tr),
         weighting="botanical 1x, fungi/genus 2x, severe/everyday hazard 4x; capped inverse nonplant-stratum weights, weighted class balance",
         calibration_A=limits,threshold=threshold,validation_B=dict(botanical=metric(pb,threshold,y[B]==0),fungi=metric(pb,threshold,fungi[B]),
             hazard=metric(pb,threshold,hazard[B]),nonplant=metric(pb,threshold,y[B]==1)),
@@ -79,7 +80,7 @@ def main():
         real_object_source_rows=dict(train=int(sum(str(data.stratum[i]).startswith("real_item:") and ":train_variation" not in str(data.stratum[i]) for i in tr)),validation=int(sum(str(data.stratum[i]).startswith("real_item:") for i in np.concatenate((A,B))))),
         limits=["Reviewed real-object photos remain a small pilot; augmented views are not additional independent photos.",
                 "Historical validation B is a regression comparison, not a new field trial. No test images are fitted or scored."])
-    if report["npz_bytes"]>65536:raise ValueError("compact head exceeded 64 KB")
+    if report["binary_bytes"]!=binary_bytes(a.hidden) or report["binary_bytes"]>1_000_000:raise ValueError("head exceeded bounded portable model budget")
     (out/"training_report.json").write_text(json.dumps(report,indent=2))
     print("COMPACT_TRAINING "+json.dumps(report),flush=True)
 if __name__=="__main__":main()
