@@ -1,0 +1,56 @@
+name: Plant Recon compact model regression checks
+on:
+  push:
+    branches: [plant-recon/training-2026-12-31]
+    paths:
+      - ".github/workflows/plant-recon-compact-gate-regression.yml"
+      - "projects/PLANT_RECON/training/compare_compact_gate.py"
+      - "projects/PLANT_RECON/training/test_compare_compact_gate.py"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON/training
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python projects/PLANT_RECON/training/test_compare_compact_gate.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-mini-phone-audit
+          path: linear
+          run-id: 53082438457
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-compact-phone-audit
+          path: compact
+          run-id: 53088677612
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-compact-phone-audit
+          path: extension
+          run-id: 53090913835
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Recheck frozen results without training or changing cutoffs
+        run: |
+          mkdir -p results
+          T=projects/PLANT_RECON/training
+          python "$T/compare_compact_gate.py" --baseline linear --candidate compact --out results/compact.json
+          python "$T/compare_compact_gate.py" --baseline compact --candidate extension --out results/extension.json
+          python -c 'import json; assert json.load(open("results/compact.json"))["meets_regression_criteria"]; assert not json.load(open("results/extension.json"))["meets_regression_criteria"]'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-frozen-regression-results
+          path: results/
+          if-no-files-found: warn
+          retention-days: 90
