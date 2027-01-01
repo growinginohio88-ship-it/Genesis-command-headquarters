@@ -131,6 +131,16 @@ jobs:
           path: object-extension
           run-id: 53090113640
           github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-object-broad-review
+          path: broad-extension
+          run-id: 53092050677
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Embed the broader visually reviewed train-only object batch
+        run: python -u $T/embed_broad_objects.py --intake broad-extension --review $T/object_broad_visual_review.json --out broad-features
+      - name: Train-only views of the broader object batch
+        run: python -u $T/augment_reviewed_objects.py --intake broad-extension --objects broad-features --out broad-variations
       - name: Embed only visually approved independent train-only additions
         run: python -u $T/embed_object_extension.py --intake object-extension --review $T/object_extension_visual_review.json --out extension-features
       - name: Additional train-only views of approved everyday objects
@@ -140,9 +150,9 @@ jobs:
       - name: Train one compact candidate with botanical-group emphasis
         run: |
           M="$(dirname "$(find manifest -name images.csv | head -1)")"
-          python -u $T/train_compact_nonplant.py --roster roster3 --more roster2 additions objects object-variations extension-features extension-variations \
+          python -u $T/train_compact_nonplant.py --roster roster3 --more roster2 additions objects object-variations extension-features extension-variations broad-features broad-variations \
             --registry projects/PLANT_RECON/data/safety/na_hazards.json --manifest "$M" --focus focus \
-            --embeddings emb1 emb2 emb3 additions objects object-variations extension-features extension-variations --epochs 16 --out compact-candidate
+            --embeddings emb1 emb2 emb3 additions objects object-variations extension-features extension-variations broad-features broad-variations --epochs 16 --out compact-candidate
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -152,15 +162,17 @@ jobs:
             object-variations/
             extension-features/
             extension-variations/
+            broad-features/
+            broad-variations/
           retention-days: 90
           if-no-files-found: warn
       - name: Freeze and audit against the exact phone graph
         run: |
           M="$(dirname "$(find manifest -name images.csv | head -1)")"
           HASH="$(python -c "import hashlib,pathlib; print(hashlib.sha256(pathlib.Path('compact-candidate/mini_nonplant_gate.npz').read_bytes()).hexdigest())")"
-          python -u $T/audit_compact_gate.py --roster roster3 --more roster2 additions objects object-variations extension-features extension-variations \
+          python -u $T/audit_compact_gate.py --roster roster3 --more roster2 additions objects object-variations extension-features extension-variations broad-features broad-variations \
             --registry projects/PLANT_RECON/data/safety/na_hazards.json --manifest "$M" --focus focus \
-            --embeddings emb1 emb2 emb3 additions objects object-variations extension-features extension-variations --candidate compact-candidate --phone phone \
+            --embeddings emb1 emb2 emb3 additions objects object-variations extension-features extension-variations broad-features broad-variations --candidate compact-candidate --phone phone \
             --phone-model phone-model --shipping shipping-assets --objects objects --intake intake --out compact-audit --expected-checkpoint "$HASH"
           python $T/compare_compact_gate.py --baseline linear-baseline --candidate compact-audit --out compact-audit/comparison.json
       - uses: actions/upload-artifact@v4

@@ -76,7 +76,8 @@ def main():
             hazard=metric(pb,threshold,hazard[B]),nonplant=metric(pb,threshold,y[B]==1)),
         nonplant_strata={str(k):metric(pb,threshold,(data.stratum[B]==k)&(y[B]==1)) for k in np.unique(data.stratum[B][y[B]==1])},
         npz_bytes=file.stat().st_size,binary_bytes=(out/"mini_nonplant_gate.bin").stat().st_size,sha256=hashlib.sha256(file.read_bytes()).hexdigest(),
-        limits=["Only 30 independent reviewed real-object photos; augmented views are not additional independent photos.",
+        real_object_source_rows=dict(train=int(sum(str(data.stratum[i]).startswith("real_item:") and ":train_variation" not in str(data.stratum[i]) for i in tr)),validation=int(sum(str(data.stratum[i]).startswith("real_item:") for i in np.concatenate((A,B))))),
+        limits=["Reviewed real-object photos remain a small pilot; augmented views are not additional independent photos.",
                 "Historical validation B is a regression comparison, not a new field trial. No test images are fitted or scored."])
     if report["npz_bytes"]>65536:raise ValueError("compact head exceeded 64 KB")
     (out/"training_report.json").write_text(json.dumps(report,indent=2))

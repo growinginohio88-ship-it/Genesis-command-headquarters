@@ -1,0 +1,37 @@
+{
+  "intake_run_id": 53092050677,
+  "reviewer": "ChatGPT visual review",
+  "candidates_sha256": "f83310bba0163af75552f437b8337a60087163986db62a4d2e3f87afd8d40bac",
+  "approved_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    17,
+    18,
+    19,
+    20,
+    23,
+    25
+  ],
+  "rejected_indices": [
+    5,
+    16,
+    21,
+    22,
+    24,
+    26
+  ],
+  "notes": "Reviewed all three indexed sheets. Reject uncertain small leaf/object on concrete (5), diagram (16), tool scene with ambiguous vegetation (21), foliage-heavy park (22), child-dominated scene (24), and mugs with prominent vegetation (26). Printed and embroidered floral textiles are deliberately valid nonplant examples. Source categories are weak labels, not verified object taxonomy."
+}
