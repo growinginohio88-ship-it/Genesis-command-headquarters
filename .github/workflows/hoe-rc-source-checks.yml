@@ -11,9 +11,19 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: hoe-rc-source-${{ github.ref }}
+  group: hoe-rc-source-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 jobs:
+  probe-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify opt-in profiler timing, cleanup and invalid-evidence handling
+        run: node --experimental-default-type=module --test tests/rc01_map_performance_capture.test.mjs
   source-regression:
     runs-on: ubuntu-latest
     timeout-minutes: 30

@@ -6,7 +6,7 @@ Preserve the integrated U00–U11 changes. Work sequentially; no individual APK/
 
 ## RC-00 controls
 
-- Suppress the canonical Android build job on automatic pull-request updates from this integration branch.
+- Suppress canonical campaign and standalone Battle Lab Android jobs on automatic pull-request updates from this integration branch.
 - Add source-only CI on this integration branch: exact source SHA, full existing test inventory, runtime JavaScript syntax, TAP test output and failure artifacts.
 - No tests deleted, skipped or weakened. The known U12 result (204/213 files) is historical evidence, not a result of this cycle.
 - Source checks do not establish physical Android FPS, gesture quality, thermal behavior, memory use, audio/visual acceptance, signing or closed-testing readiness.
@@ -16,8 +16,8 @@ Preserve the integrated U00–U11 changes. Work sequentially; no individual APK/
 
 | Order | Issue | State |
 | --- | --- | --- |
-| RC-00 | #279 | Build hold and source-only CI implementation; CI verification pending |
-| RC-01 | #280 | Next: matched Android map profiling before optimization |
+| RC-00 | #279 | Canonical + Battle Lab automatic build holds verified; source baseline CI running |
+| RC-01 | #280 | Active: opt-in capture tooling prepared; matched Android profiling outstanding |
 | RC-02 | #281 | Pending |
 | RC-03 | #282 | Pending |
 | RC-04 | #283 | Pending |
@@ -31,6 +31,8 @@ Preserve the integrated U00–U11 changes. Work sequentially; no individual APK/
 
 ## Current execution limitations
 
-The local command runner fails before executing commands with a CPU instruction-set startup error. No local tests or Android measurements were run. GitHub source-only CI is intended to provide a reproducible source baseline while local execution is unavailable. Physical-device performance measurement remains outstanding.
+The local command runner fails before executing commands with a CPU instruction-set startup error. No local shell tests or Android measurements were run. Seven deterministic profiler cases passed in the tool JavaScript runtime; Node CI is separate. GitHub source-only CI is intended to provide a reproducible source baseline while local execution is unavailable. Physical-device performance measurement remains outstanding.
 
 Versions, version codes, game rules, saves, assets and signing material are unchanged by RC-00.
+
+RC-00 verification: campaign jobs 53219282639 and 53219364464 skipped; standalone job 53219364357 skipped. Earlier standalone run 53219282651 cancelled during staging before compilation. Source baseline run 53219277694 passed syntax checks; full test result pending. No release issues closed.
