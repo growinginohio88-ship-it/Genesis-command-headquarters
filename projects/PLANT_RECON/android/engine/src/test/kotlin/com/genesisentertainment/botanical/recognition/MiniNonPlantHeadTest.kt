@@ -50,8 +50,7 @@ class MiniNonPlantHeadTest {
     }
 
 
-    private fun compactModel(): ByteArray {
-        val hidden = 2
+    private fun compactModel(hidden: Int = 2): ByteArray {
         val size = 24 + 4 * (2 * 768 + 768 * hidden + 2 * hidden)
         val f = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
         f.put("PRNP0002".toByteArray(Charsets.US_ASCII))
@@ -60,7 +59,7 @@ class MiniNonPlantHeadTest {
         repeat(768) { f.putFloat(1f) }
         repeat(hidden) { h -> repeat(768) { i -> f.putFloat(if (i == 0) (if (h == 0) 1f else -1f) else 0f) } }
         repeat(hidden) { f.putFloat(0f) }
-        f.putFloat(1f).putFloat(-1f)
+        repeat(hidden) { h -> f.putFloat(if (h == 0) 1f else if (h == 1) -1f else 0f) }
         return f.array()
     }
 
@@ -78,7 +77,7 @@ class MiniNonPlantHeadTest {
         for (bad in listOf(raw.copyOf(raw.size - 1), raw + 0)) {
             assertThrows(IllegalArgumentException::class.java) { MiniNonPlantHead.parse(bad) }
         }
-        for (hidden in listOf(0, 33)) {
+        for (hidden in listOf(0, MiniNonPlantHead.MAX_HIDDEN + 1)) {
             val bad = raw.copyOf()
             ByteBuffer.wrap(bad).order(ByteOrder.LITTLE_ENDIAN).putInt(12, hidden)
             assertThrows(IllegalArgumentException::class.java) { MiniNonPlantHead.parse(bad) }
@@ -86,6 +85,18 @@ class MiniNonPlantHeadTest {
         val bad = raw.copyOf()
         ByteBuffer.wrap(bad).order(ByteOrder.LITTLE_ENDIAN).putFloat(24 + 768 * 8, Float.NaN)
         assertThrows(IllegalArgumentException::class.java) { MiniNonPlantHead.parse(bad) }
+    }
+
+    @Test fun widerHeadPreservesScoreAndHazardOverride() {
+        for (width in listOf(128, MiniNonPlantHead.MAX_HIDDEN)) {
+            val raw = compactModel(width)
+            assertTrue(raw.size < 1_000_000)
+            val head = MiniNonPlantHead.parse(raw)
+            val x = FloatArray(768).also { it[0] = kotlin.math.ln(3.0).toFloat() }
+            assertEquals(.75, head.nonPlantProbability(x), 1e-7)
+            assertTrue(head.shouldReject(x, hasHazardEvidence = false))
+            assertFalse(head.shouldReject(x, hasHazardEvidence = true))
+        }
     }
 
     @Test fun trainedCandidateMatchesPython() {
