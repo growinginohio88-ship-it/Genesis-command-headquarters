@@ -1,0 +1,51 @@
+name: Honor of Empires — RC source checks (no Android build)
+on:
+  push:
+    branches: ['hoe/master-improvement-integration']
+    paths:
+      - 'honor-of-empires/**'
+      - 'tests/**'
+      - '.github/workflows/hoe-rc-source-checks.yml'
+      - '.github/workflows/build-honor-apk.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hoe-rc-source-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Record exact source and inventory
+        run: |
+          mkdir -p rc-evidence
+          git rev-parse HEAD > rc-evidence/source-sha.txt
+          find tests honor-of-empires/tests -type f -name '*.test.mjs' | sort > rc-evidence/test-inventory.txt
+          test -s rc-evidence/test-inventory.txt
+          wc -l rc-evidence/test-inventory.txt
+      - name: Check runtime JavaScript syntax
+        run: |
+          set -o pipefail
+          find honor-of-empires/web/src -type f -name '*.js' -print0 |
+            xargs -0 -n 1 node --experimental-default-type=module --check 2>&1 |
+            tee rc-evidence/syntax.log
+      - name: Full source regression baseline
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          mapfile -t tests < rc-evidence/test-inventory.txt
+          node --experimental-default-type=module --test --test-concurrency=2 --test-reporter=tap "${tests[@]}" 2>&1 | tee rc-evidence/source-tests.tap
+      - name: Preserve source evidence including failures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hoe-rc-source-${{ github.sha }}
+          path: rc-evidence/
+          if-no-files-found: error
+          retention-days: 30

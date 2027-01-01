@@ -1,0 +1,36 @@
+# Honor of Empires — RC execution register
+
+Authority: CEO final pre-publication orders, master issue #279.
+Starting source: `hoe/master-improvement-integration` at `5ad252711ced396e0e81ad83164f62bc06cbdb0e` (PR #278).
+Preserve the integrated U00–U11 changes. Work sequentially; no individual APK/AAB builds.
+
+## RC-00 controls
+
+- Suppress the canonical Android build job on automatic pull-request updates from this integration branch.
+- Add source-only CI on this integration branch: exact source SHA, full existing test inventory, runtime JavaScript syntax, TAP test output and failure artifacts.
+- No tests deleted, skipped or weakened. The known U12 result (204/213 files) is historical evidence, not a result of this cycle.
+- Source checks do not establish physical Android FPS, gesture quality, thermal behavior, memory use, audio/visual acceptance, signing or closed-testing readiness.
+- RC-11 remains blocked until RC-01–10 pass their required acceptance gates. A manual candidate build does not grant publication approval.
+
+## Sequential register
+
+| Order | Issue | State |
+| --- | --- | --- |
+| RC-00 | #279 | Build hold and source-only CI implementation; CI verification pending |
+| RC-01 | #280 | Next: matched Android map profiling before optimization |
+| RC-02 | #281 | Pending |
+| RC-03 | #282 | Pending |
+| RC-04 | #283 | Pending |
+| RC-05 | #284 | Pending |
+| RC-06 | #285 | Pending |
+| RC-07 | #286 | Pending |
+| RC-08 | #287 | Pending |
+| RC-09 | #288 | Pending |
+| RC-10 | #289 | Pending |
+| RC-11 | #290 | Blocked by RC-01–10 acceptance |
+
+## Current execution limitations
+
+The local command runner fails before executing commands with a CPU instruction-set startup error. No local tests or Android measurements were run. GitHub source-only CI is intended to provide a reproducible source baseline while local execution is unavailable. Physical-device performance measurement remains outstanding.
+
+Versions, version codes, game rules, saves, assets and signing material are unchanged by RC-00.

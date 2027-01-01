@@ -46,6 +46,9 @@ env:
 
 jobs:
   build:
+    # RC-00: corrective integration pushes must never create per-order Android packages.
+    # The consolidated candidate remains an explicit workflow_dispatch after RC-01–10 pass.
+    if: github.event_name != 'pull_request' || github.head_ref != 'hoe/master-improvement-integration'
     runs-on: ubuntu-latest
     timeout-minutes: 70
     steps:
