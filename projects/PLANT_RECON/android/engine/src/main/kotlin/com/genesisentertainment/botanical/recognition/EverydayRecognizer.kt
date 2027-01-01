@@ -54,7 +54,8 @@ class EverydayRecognizer(
         val checks = images.map { quality.analyze(it.image) }
         // A poor photo still gets an answer when there is no better one. A blank one, such as a covered lens, does not.
         val sharp = images.zip(checks).filter { it.second.usable }.map { it.first.image }
-        val clear = sharp.ifEmpty { images.zip(checks).filter { QualityIssue.LOW_CONTRAST !in it.second.issues }.map { it.first.image } }
+        // Even a blurry view may carry danger evidence. Rank sharp views first, but evaluate every nonblank view.
+        val clear = sharp + images.zip(checks).filter { !it.second.usable && QualityIssue.LOW_CONTRAST !in it.second.issues }.map { it.first.image }
         // A repeat of the same shot is not independent evidence.
         val views = DeepFusion.distinctIndices(clear).map { clear[it] }
         fun report(o: RecognitionOutcome, evidence: ScanGuardEvidence? = null) =
@@ -70,34 +71,32 @@ class EverydayRecognizer(
                 val auxiliary = nonPlantHead?.let { model ->
                     runCatching { model.shouldReject(embedding, head.warns(reading) || head.holdsBack(reading)) }.getOrNull()
                 }
-                ViewReading(reading, auxiliary)
+                ViewReading(reading, auxiliary, sharp.any { it === view })
             } catch (_: Exception) { null }
         }
         if (readings.isEmpty()) return report(RecognitionOutcome.Inconclusive(emptyList()),
             ScanGuardEvidence(null, null, null, SpecialistState.UNAVAILABLE))
         val incomplete = readings.size != views.size
         val auxiliaryFailed = nonPlantHead != null && readings.any { it.auxiliaryReject == null }
-        val outcome = decideIntegrated(readings, sharp.isNotEmpty() && !incomplete && !auxiliaryFailed)
+        val rankingViews = readings.filter { it.sharp }.ifEmpty { readings }
+        val outcome = decideIntegrated(rankingViews, rankingViews.any { it.sharp } && !incomplete && !auxiliaryFailed)
         val evidence = guard(readings.map { it.primary }, outcome)
         return report(outcome, if (incomplete) evidence.copy(sharedState = SpecialistState.UNAVAILABLE) else evidence)
     }
 
-    internal data class ViewReading(val primary: EverydayHead.Reading, val auxiliaryReject: Boolean?)
+    internal data class ViewReading(val primary: EverydayHead.Reading, val auxiliaryReject: Boolean?, val sharp: Boolean = true)
 
     /**
      * The shared-feature head can veto weak object-like views, but cannot overrule
-     * a firm botanical match or a positive danger signal. Disagreement lowers
+     * an organism-gate botanical match or a positive danger signal. Disagreement lowers
      * confidence; auxiliary scores are never averaged into species probabilities.
      * Original readings always reach the separate hazard aggregation.
      */
     internal fun decideIntegrated(views: List<ViewReading>, sharp: Boolean): RecognitionOutcome {
         val retained = views.filter { view ->
             val r = view.primary
-            val top = (0 until head.speciesCount).maxByOrNull { r.located[it] }!!
-            val firmBotanical = r.kind == head.kindOf(top) && r.located[top] >= head.speciesMin &&
-                r.located[head.speciesCount] < head.unknownMax &&
-                r.located[head.speciesCount + 1] < head.nonPlantMax
-            view.auxiliaryReject != true || firmBotanical || head.warns(r) || head.holdsBack(r)
+            val botanical = r.kind == OrganismKind.PLANT || r.kind == OrganismKind.FUNGUS_OR_LICHEN
+            view.auxiliaryReject != true || botanical || head.warns(r) || head.holdsBack(r)
         }
         if (retained.isEmpty()) return RecognitionOutcome.NotAPlant
         return decide(retained.map { it.primary }, sharp && views.none { it.auxiliaryReject == true })
@@ -108,7 +107,7 @@ class EverydayRecognizer(
     internal fun decide(all: List<EverydayHead.Reading>, sharp: Boolean): RecognitionOutcome {
         val n = head.speciesCount
         // A view without a plant in it says nothing about which plant the other views show.
-        val readings = all.filter { it.kind != OrganismKind.NON_TARGET }.ifEmpty { all }
+        val readings = all.filter { it.kind != OrganismKind.NON_TARGET && it.located[n + 1] < NOT_A_PLANT_MIN }.ifEmpty { all }
         val kinds = readings.map { it.kind }
         val p = FloatArray(n + 2)
         for (r in readings) for (i in p.indices) p[i] += r.located[i] / readings.size
