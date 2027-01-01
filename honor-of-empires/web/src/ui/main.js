@@ -106,7 +106,7 @@ if (typeof window !== 'undefined') {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') handleAppBack(); });
 
 /* ---------- new campaign ---------- */
-const defaultSetup = () => ({ difficulty: 'Classic', aiDensity: 'Medium', nationSize: 'Single', placement: 'Historical', aiMix: 'Balanced Mix', naturalDisasters: true, wondersEnabled: true, pace: 'Standard', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', customFlagMotif: '', customTraits: [], customStartingTechs: null, startEra: 'ancient', startYear: INTERWAR_YEAR, selectedNationId: null, selectedNationName: null });
+const defaultSetup = () => ({ difficulty: 'Classic', aiDensity: 'Medium', nationSize: 'Single', placement: 'Historical', aiMix: 'Balanced Mix', naturalDisasters: true, wondersEnabled: true, pace: 'Standard', gameLength:'long', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', customFlagMotif: '', customTraits: [], customStartingTechs: null, startEra: 'ancient', startYear: INTERWAR_YEAR, selectedNationId: null, selectedNationName: null });
 const setup = defaultSetup();
 let people = null;
 const peopleGrid = $('people-grid');
@@ -132,7 +132,7 @@ function refreshWorldNote(){
 /** The present choices, beside the closed heading of the advanced options. */
 function showAdvancedNow() {
   const on = id => document.querySelector(`#${id} button[aria-pressed="true"]`)?.textContent.trim().toLowerCase() || '';
-  $('placement-seg').closest('details').querySelector('summary').dataset.now = (on('placement-seg') + ' · ' + on('pace-seg') + ' pace').replace(/^./, c => c.toUpperCase());
+  $('placement-seg').closest('details').querySelector('summary').dataset.now = (on('placement-seg') + ' · ' + (setup.gameLength==='short'?'Short Game':on('pace-seg') + ' pace')).replace(/^./, c => c.toUpperCase());
 }
 function seg(id, attr, fn) { document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => { document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); fn(b.getAttribute(attr)); showAdvancedNow(); chime(700); })); }
 const START_YEAR_BY_ERA = Object.fromEntries(ERAS.map(e => [e.id, e.startYear ?? -4500]));
@@ -249,7 +249,14 @@ refreshWorldNote();
 showEraNote();
 $('sw-disasters').addEventListener('click', () => { setup.naturalDisasters = !setup.naturalDisasters; $('sw-disasters').setAttribute('aria-pressed', String(setup.naturalDisasters)); chime(); });
 if ($('sw-wonders')) $('sw-wonders').addEventListener('click', () => { setup.wondersEnabled = !setup.wondersEnabled; $('sw-wonders').setAttribute('aria-pressed', String(setup.wondersEnabled)); chime(); });
-seg('pace-seg', 'data-pace', v => { setup.pace = v; const n = $('pace-note'); if (n) n.textContent = WORLD_PACES[v]?.note || ''; });
+function showGameLength() {
+  const short = setup.gameLength === 'short';
+  const note = $('game-length-note'); if (note) note.textContent = short ? 'About 25 turns per era with active research. All eras and systems remain.' : 'Original pace. More time to build your empire.';
+  document.querySelectorAll('#pace-seg button').forEach(b=>{ b.disabled=short; });
+  $('pace-note').textContent = short ? 'Short Game uses its own balanced pace.' : WORLD_PACES[setup.pace]?.note || '';
+}
+seg('game-length-seg','data-length',v=>{setup.gameLength=v==='short'?'short':'long';showGameLength();});
+seg('pace-seg', 'data-pace', v => { if(setup.gameLength!=='short')setup.pace = v; showGameLength(); });
 seg('events-seg', 'data-events', v => { setup.eventsMode = v; });
 seg('res-seg', 'data-res', v => { setup.startingResources = v; });
 const traitGrid = $('trait-grid');
@@ -293,9 +300,9 @@ function freshSetup() {
   $('era-slider').value = '0'; $('difficulty-slider').value = '1';
   $('difficulty-choice-label').textContent = 'CLASSIC'; $('diff-note').textContent = DIFF_NOTE.Classic;
   document.querySelectorAll('#difficulty-tiles button').forEach((b,i) => b.setAttribute('aria-pressed', String(i === 1)));
-  for (const [id, key, value] of [['density-seg','density',setup.aiDensity],['pace-seg','pace',setup.pace],['events-seg','events',setup.eventsMode],['res-seg','res',setup.startingResources]]) document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute('aria-pressed',String(b.dataset[key] === value)));
+  for (const [id, key, value] of [['game-length-seg','length',setup.gameLength],['density-seg','density',setup.aiDensity],['pace-seg','pace',setup.pace],['events-seg','events',setup.eventsMode],['res-seg','res',setup.startingResources]]) document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute('aria-pressed',String(b.dataset[key] === value)));
   for (const id of ['sw-disasters','sw-wonders']) $(id)?.setAttribute('aria-pressed','true');
-  $('density-note').textContent = DENSITY_NOTE[setup.aiDensity]; $('pace-note').textContent = WORLD_PACES[setup.pace]?.note || '';
+  $('density-note').textContent = DENSITY_NOTE[setup.aiDensity]; showGameLength();
   traitGrid?.classList.remove('full'); traitGrid?.querySelectorAll('[data-tr]').forEach(b => b.setAttribute('aria-pressed','false'));
   if ($('trait-count')) $('trait-count').textContent = 'CHOOSE UP TO 2'; if ($('trait-note')) $('trait-note').textContent = '';
   for (const d of panels['panel-new'].querySelectorAll('details')) d.open = false;

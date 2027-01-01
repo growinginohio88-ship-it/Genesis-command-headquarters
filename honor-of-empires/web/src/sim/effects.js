@@ -25,7 +25,7 @@ import { deedNationEffects, deedLandEffects } from './deeds.js';
 import { POP_SCALE, MOBILISABLE } from '../data/expansion_11.js';
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr } from './world.js';
-import { civPace } from './util.js';
+import { civPace, shortEconomyMultiplier } from './util.js';
 import { MAP_WIDTH } from '../data/active_map.js';
 import { SPACE_BODY_BY_ID, MEGAPROJECT_BY_ID, FUTURE_TECH, DOOM } from '../data/future.js';
 import { TECHS, ERAS } from '../data/rules.js';
@@ -625,6 +625,8 @@ export function strategicIncome(state, civId) {
   for (const k of Object.keys(idle)) idle[k] *= burnMult;
   let extraCap = 0;
   for (const c of ownedCities(state,civId)) if (!c.ruins) for (const b of c.buildings) extraCap += BUILDING_BY_ID[b]?.effects?.fuelCap || 0;
+  const flow = shortEconomyMultiplier(state);
+  if(flow!==1) { for(const k of Object.keys(out)) out[k]*=flow; for(const k of Object.keys(burn)) burn[k]*=flow; for(const k of Object.keys(idle)) idle[k]*=flow; }
   const cap = Object.fromEntries(STRATEGIC.map(r => [r.id, RES.capBase + RES.capPerDeposit * deposits[r.id] + extraCap]));
   return { income: out, deposits, burn, idle, cap, works, revealed: STRATEGIC.filter(known).map(r => r.id) };
 }
@@ -837,6 +839,18 @@ export const armySpeed = (state, army) => {
   const _sp = (sp); return Math.max(1, _sp + docSpeed + (OP_STANCES[army?.opStance]?.speed || 0));
 };
 
+/** Work capacity of one city on one campaign turn, before unit-specific facilities.
+ * Shared by simulation and UI. Work units are internal, never displayed as years.
+ */
+export function cityProductionWork(state, tid) {
+  const owner=state.territories?.[tid]?.owner;
+  if(!owner || !state.cities?.[tid] || state.cities[tid].ruins) return 0;
+  const tm=territoryMods(state,tid), cm=civMods(state,owner);
+  let speed=1+((tm.buildSpeed||0)+(cm.buildSpeed||0)+(knows(state,owner,'construction')?20:0))/100;
+  speed*=1-corruptionEffects(state,owner).construction;
+  if(state.cities[tid].siege) speed*=.3;
+  return civPace(state,owner)*speed;
+}
 export function cityLevelInfo(level) { return CITY_LEVELS.find(c => c.level === level) ?? CITY_LEVELS[0]; }
 export function nextCityLevel(state, tid) {
   const city = state.cities[tid]; if (!city) return null;

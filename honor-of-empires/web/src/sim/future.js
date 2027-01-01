@@ -13,7 +13,7 @@ import { TECH_YEAR, AHEAD_OF_TIME } from '../data/tech_dates.js';
 import { changeRuler, knows, civMods, withModsCache, unitCost, unitManpower, obsoleteRecruitmentTarget } from './effects.js';
 import { withLegacyCache } from './legacy_score.js';
 import { terr, makeCiv } from './world.js';
-import { pairKey, clamp, toSigned, releaseGeneral } from './util.js';
+import { pairKey, clamp, toSigned, releaseGeneral, shortDuration } from './util.js';
 import { addOpinion, boundOpinion } from './opinion.js';
 import { applyArmyCasualties, garrisonCasualties, setGarrison } from './military_xp.js';
 import { RETURN_ORDERS } from '../data/return_to_earth.js';
@@ -152,7 +152,7 @@ export function colonyExpeditionCandidates(s,id,source){
 }
 function departExpedition(s,o,ctx){
   const S=spaceW(s,o.civId),a=colAt(s,o.civId,o.bodyId),n=o.count,u=o.unitId;
-  const e={originBodyId:a.body,targetBodyId:o.targetBodyId,targetCivId:o.targetCivId,unitId:u,count:n,hp:a.hp?.[u]??1,xp:a.xp?.[u]||0,assault:o.type==='assault_colony',arriveTurn:s.turn+expeditionDuration(SPACE_BODY_BY_ID[a.body],SPACE_BODY_BY_ID[o.targetBodyId])};
+  const e={originBodyId:a.body,targetBodyId:o.targetBodyId,targetCivId:o.targetCivId,unitId:u,count:n,hp:a.hp?.[u]??1,xp:a.xp?.[u]||0,assault:o.type==='assault_colony',arriveTurn:s.turn+shortDuration(s,expeditionDuration(SPACE_BODY_BY_ID[a.body],SPACE_BODY_BY_ID[o.targetBodyId]))};
   a.units[u]-=n;if(!a.units[u]){delete a.units[u];if(a.hp)delete a.hp[u];if(a.xp)delete a.xp[u];}
   (S.expeditions??=[]).push(e);
   ctx.news({kind:'space',text:SPACE_BODY_BY_ID[a.body].name+' dispatches '+n+' '+UNIT_BY_ID[u].name+' to '+SPACE_BODY_BY_ID[e.targetBodyId].name+'.',civIds:[o.civId],importance:s.civilizations[o.civId].isPlayer?2:0});
@@ -257,7 +257,7 @@ export function validateFuture(s, o, civ, dup) {
       if(col.arriveTurn>s.turn)return 'Outpost is still en route';
       if(col.level>=SPACE.maxLevel)return 'Outpost is fully developed';
       if(col.development)return 'Development already underway';
-      if(naturalColonyGrowthTurn(col)<=s.turn+4)return 'Natural growth will finish within four turns';
+      if(naturalColonyGrowthTurn(col,s)<=s.turn+shortDuration(s,4))return `Natural growth will finish within ${shortDuration(s,4)} turns`;
       if(o.expectedLevel!==col.level)return 'Outpost level has changed; review the development cost';
       return dup(p=>p.bodyId===b.id)?'Development already ordered':true;
     }
@@ -341,26 +341,26 @@ export function applyFuture(s, o, ctx) {
     case 'transfer_colony_force': case 'assault_colony': departExpedition(s,o,ctx);break;
     case 'launch_colony': {
       const b = SPACE_BODY_BY_ID[o.bodyId];
-      spaceW(s, o.civId).colonies.push({ body: b.id, level: 1, launchTurn: s.turn, arriveTurn: s.turn + b.voyage });
-      ctx.news({ kind: 'space', cinematic: b.interstellar ? 'hyperspace' : 'launch', text: `${civ.displayName} launch${civ.isPlayer ? '' : 'es'} a mission to ${b.ring === 'Interstellar' ? b.name : b.ring}: ${b.name}. Arrival in ${b.voyage} turn${b.voyage > 1 ? 's' : ''}.`, civIds: [civ.id], importance: civ.isPlayer ? 2 : (b.interstellar ? 1 : 0) });
+      spaceW(s, o.civId).colonies.push({ body: b.id, level: 1, launchTurn: s.turn, arriveTurn: s.turn + shortDuration(s,b.voyage) });
+      ctx.news({ kind: 'space', cinematic: b.interstellar ? 'hyperspace' : 'launch', text: `${civ.displayName} launch${civ.isPlayer ? '' : 'es'} a mission to ${b.ring === 'Interstellar' ? b.name : b.ring}: ${b.name}. Arrival in ${shortDuration(s,b.voyage)} turn${shortDuration(s,b.voyage) > 1 ? 's' : ''}.`, civIds: [civ.id], importance: civ.isPlayer ? 2 : (b.interstellar ? 1 : 0) });
       break;
     }
     case 'develop_colony': {
       const col=spaceW(s,o.civId).colonies.find(c=>c.body===o.bodyId);
-      col.development={targetLevel:col.level+1,completeTurn:s.turn+4};
+      col.development={targetLevel:col.level+1,completeTurn:s.turn+shortDuration(s,4)};
       ctx.news({kind:'space',text:SPACE_BODY_BY_ID[col.body].name+' begins expansion to level '+col.development.targetLevel+'.',civIds:[o.civId],importance:civ.isPlayer?2:0});
       break;
     }
     case 'fortify_colony':
     case 'recruit_colony': {
       const col=spaceW(s,o.civId).colonies.find(c=>c.body===o.bodyId);
-      col.militaryProject=o.type==='fortify_colony'?{kind:'defense',completeTurn:s.turn+3,targetLevel:(col.defenseLevel||0)+1}:{kind:'unit',unitId:o.unitId,completeTurn:s.turn+Math.max(2,UNIT_BY_ID[o.unitId].years||2)};
+      col.militaryProject=o.type==='fortify_colony'?{kind:'defense',completeTurn:s.turn+shortDuration(s,3),targetLevel:(col.defenseLevel||0)+1}:{kind:'unit',unitId:o.unitId,completeTurn:s.turn+shortDuration(s,Math.max(2,UNIT_BY_ID[o.unitId].years||2))};
       ctx.news({kind:'space',text:SPACE_BODY_BY_ID[col.body].name+' begins '+(o.type==='fortify_colony'?'shield construction':UNIT_BY_ID[o.unitId].name+' production')+'.',civIds:[o.civId],importance:civ.isPlayer?2:0});
       break;
     }
     case 'build_megaproject': {
       const p = MEGAPROJECT_BY_ID[o.projectId];
-      spaceW(s, o.civId).project = { id: p.id, turnsLeft: p.turns, total: p.turns };
+      spaceW(s, o.civId).project = { id: p.id, turnsLeft: shortDuration(s,p.turns), total: shortDuration(s,p.turns) };
       ctx.news({ kind: 'space', text: `${civ.displayName} begin${civ.isPlayer ? '' : 's'} the ${p.name}.`, civIds: [civ.id], importance: civ.isPlayer ? 2 : 1 });
       break;
     }
@@ -566,8 +566,8 @@ export function futureUpdates(s, r, news, { destroyCiv, spawnArmy }) {
 }
 
 /** Passive growth remains available; paid development advances the next level sooner. */
-export function naturalColonyGrowthTurn(col){
-  return Math.max(col.arriveTurn+SPACE.growTurns*col.level,(col.lastDevelopmentTurn??col.arriveTurn)+SPACE.growTurns);
+export function naturalColonyGrowthTurn(col,state=null){
+  return Math.max(col.arriveTurn+shortDuration(state,SPACE.growTurns*col.level),(col.lastDevelopmentTurn??col.arriveTurn)+shortDuration(state,SPACE.growTurns));
 }
 export function spaceProgramme(s, news) {
   for (const [civId, S] of Object.entries(s.space || {})) {
@@ -589,7 +589,7 @@ export function spaceProgramme(s, news) {
           col.lastDevelopmentTurn=s.turn+1;delete col.development;
           if(c.isPlayer)news({kind:'space',text:b.name+' development completed (level '+col.level+').',civIds:[civId],importance:2});
         }
-      }else if(col.level<SPACE.maxLevel&&s.turn+1>=naturalColonyGrowthTurn(col)){
+      }else if(col.level<SPACE.maxLevel&&s.turn+1>=naturalColonyGrowthTurn(col,s)){
         col.level++;
         if(c.isPlayer)news({kind:'space',text:b.name+' grows (level '+col.level+').',civIds:[civId],importance:2});
       }

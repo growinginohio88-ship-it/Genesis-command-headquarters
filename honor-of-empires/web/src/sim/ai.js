@@ -11,7 +11,7 @@ import { productionFacility, airRoleProfile, navalRole } from './military_indust
  */
 import { INDUSTRIAL_DOCTRINES, isDroneUnit } from './warfare_24.js';
 import { townsOf, townSlots, townSites, townLevelCap, aiTownFocus } from './towns.js';
-import { breakthroughShortfall } from './research.js';
+import { breakthroughShortfall, researchPath, validateResearchPlan } from './research.js';
 import { LANDMARK_BY_TID } from '../data/landmarks.js';
 import { TECHS, TECH_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, ERA_BY_ID, FEUDAL, settleCost, DIFFICULTY, difficultyOf } from '../data/rules.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
@@ -23,7 +23,7 @@ import { unitManpower, menOf, realmYield } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
 import { ZONES, zonesOf, pointOf, canalLinks, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetLiftPersonnel, armyLiftPersonnel, usedLiftPersonnel, transportFleetForVoyage, navalZoneBlocker, activeNavalFleet, isEscortFleet, isLiftFleet } from './sea.js';
 import { COLONY } from '../data/rules.js';
-import { pairKey, hashString, civPace } from './util.js';
+import { pairKey, hashString, civPace, isShortGame } from './util.js';
 import { aiEmpireReady } from './transform.js';
 import { DOOM_TRACKS, SPACE_BODIES, MEGAPROJECTS } from '../data/future.js';
 import { WONDERS } from '../data/wonders.js';
@@ -579,7 +579,10 @@ export function planAI(s, expectedTurn) {
         const w = (t) => techCost(s, id, t) * (t.breakthrough ? 0.45 : 1) * archW(t) * strategicResearchWeight(t.branch,priorities) * (t.branch === 'military' ? 1.2 - civ.ai.aggression * 0.5 : 1) * fw(t) * doctrineWeight(t) * (0.8 + jitter(t.id) * 0.4);
         const wt = new Map(avail.map(t => [t.id, w(t)])); // score once, then sort
         avail.sort((a, b) => wt.get(a.id) - wt.get(b.id));
-        emit({ type: 'research', techId: avail[0].id });
+        // Queue a legal breakthrough route in Short; the same orders and prerequisites
+        // are available to the player. Fall back to the existing strategic pick if blocked.
+        const goalTech = isShortGame(s) && TECHS.find(t=>t.era===civ.eraId && t.breakthrough && t.advancesTo && !R.known.includes(t.id));
+        if (!goalTech || !validateResearchPlan(s,id,goalTech.id,researchPath(s,id,goalTech.id)) || !emit({type:'research',techId:goalTech.id,path:true})) emit({ type: 'research', techId: avail[0].id });
       }
     }
     // Respond to shortages without imposing indiscriminate tax increases.

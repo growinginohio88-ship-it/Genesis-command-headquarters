@@ -12,6 +12,7 @@
  * ("can attack 3 of 5") is what the armies will do at End Turn.
  */
 import { ERA_BY_ID } from '../data/rules.js';
+import { campaignMovementBudget } from './util.js';
 import { FRONT, UNIT_BY_ID } from '../data/rules.js';
 import { terr, pushNews } from './world.js';
 import { unitsStrength, knows, isFleet, isAirGroup, effectiveWalls, armySpeed } from './effects.js';
@@ -170,7 +171,7 @@ export function planAttacks(state, front, armies, situation) {
     if (!free.length) continue;
     const able = free.map(a => ({ a, d: pathLen(a, tid), p: powerAt(a, tid) })).filter(x => Number.isFinite(x.d))
       .sort((x, y) => (spear ? Number(isFast(y.a)) - Number(isFast(x.a)) : 0) || x.d - y.d || y.p - x.p || x.a.id.localeCompare(y.a.id));
-    const near = able.filter(x => x.d <= Math.max(1, armySpeed(state, x.a)));
+    const near = able.filter(x => x.d <= campaignMovementBudget(state, armySpeed(state, x.a)));
     const take = (from) => { const picked = []; let sum = 0; for (const x of from) { if (sum >= need && (picked.length || need <= 0) && !(spear && tid === list[0])) break; picked.push(x); sum += x.p; } return sum >= need && picked.length ? picked : null; };
     const now = take(near);
     if (now) {

@@ -8,7 +8,7 @@ import { MAP, terr } from '../honor-of-empires/web/src/sim/world.js';
 import { ZONES } from '../honor-of-empires/web/src/sim/sea.js';
 import { countArmiesMen } from '../honor-of-empires/web/src/sim/battle_reports.js';
 
-const settings = { difficulty: 'Classic', aiDensity: 'Low', aiMix: 'Balanced Mix', naturalDisasters: false, wondersEnabled: true, pace: 'Standard', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', startEra: 'medieval', people: 'woodland', seed: 5 };
+const settings = { difficulty: 'Classic', aiDensity: 'Low', aiMix: 'Balanced Mix', naturalDisasters: false, wondersEnabled: true, pace: 'Standard', gameLength: process.env.HOE_GAME_LENGTH || 'long', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', startEra: 'medieval', people: 'woodland', seed: 5 };
 const preview = previewWorld(settings);
 const session = Session.newGame({ settings, people: settings.people, playerName: 'Clock', homelandId: preview.eligible[0], seed: preview.seed, world: preview.world });
 const pid = session.playerId;

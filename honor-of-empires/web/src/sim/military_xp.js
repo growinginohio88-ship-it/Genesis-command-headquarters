@@ -1,3 +1,4 @@
+import { shortGrowthMultiplier } from './util.js';
 /**
  * Military Progression, Equipment Upgrades, Veterancy & Soldier-Health Engine (Build 1.1).
  * Modeled after Rome: Total War's iconic unit card system:
@@ -264,7 +265,7 @@ export function reinforceArmiesFromManpower(state, menPerUnitFn, bonusRate = () 
       if (!Number.isFinite(menPerUnit) || menPerUnit <= 0) continue;
 
       const missingFrac = 1 - curHp;
-      const wantFrac = Math.min(missingFrac, healRate);
+      const wantFrac = Math.min(missingFrac, healRate * shortGrowthMultiplier(state));
       const maxMen = n * menPerUnit;
       const wantMen = maxMen * wantFrac;
       const wantManpower = wantMen / 1000; // 1 manpower = 1,000 soldiers

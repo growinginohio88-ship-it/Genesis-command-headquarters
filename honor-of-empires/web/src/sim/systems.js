@@ -41,8 +41,8 @@ import { nationalFoodCap, storedFood, resolveStrategicEconomy } from './resource
 import { medianResearchEra, researchPointsPerTurn } from './research_pace.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '../data/faiths.js';
 import { MAP, terr, createCity, pushNews, makeCiv, eraStartConfig } from './world.js';
-import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
-import { repairCost, wallHold, wallsOverrun, strategicIncome, nationAtWar, battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
+import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult, isShortGame, shortDuration, shortGrowthMultiplier, campaignMovementBudget } from './util.js';
+import { repairCost, wallHold, wallsOverrun, strategicIncome, nationAtWar, battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements, cityProductionWork, menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, sequenceOrders, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, zoneLinks, canalLinks, canSailDeep, voyageRange, voyagePath, liftForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet, usedLiftPersonnel } from './sea.js';
 import { planAI, knownPower, strategicPriorities, musterOrders } from './ai.js';
@@ -162,7 +162,7 @@ function civilizationAndCityUpdates(s) {
       if (!taxGrowth.has(t.owner)) taxGrowth.set(t.owner, taxGrowthPct(s, t.owner)); // R06: high taxes slow growth
       if (rate > 0) rate *= Math.max(0, 1 + ((cm.growthPct || 0) + taxGrowth.get(t.owner)) / 100);
       const siegePenalty = city?.siege && rate > 0 ? 0.5 : 1;
-      t.pop = logistic(t.pop, cap, rate * siegePenalty, y);
+      t.pop = logistic(t.pop, cap, rate * siegePenalty, y * shortGrowthMultiplier(s));
       settlePeopleUnderRuler(t);
       if ((t.integration ?? 100) < 100 || t.culturalIntegration) {
         const garrisonPower = unitCount(s.cities[t.id]?.garrison) + (armyMen.get(`${t.id}|${t.owner}`) || 0);
@@ -170,7 +170,7 @@ function civilizationAndCityUpdates(s) {
         // Review: integration is a rate per simulated year (BALANCE.integrationPerYear), so it uses years, not the economy pace;
         // otherwise a later-era conquest settled in two or three monthly turns and occupation never mattered.
         // Ancient and Bronze turns span 5-10 years; capping the occupation clock keeps a conquest restless for about a dozen turns.
-        const occupationYears = Math.min(y, BALANCE.integrationYearsCap * paceMult(s));
+        const occupationYears = Math.min(y, BALANCE.integrationYearsCap * paceMult(s)) * shortGrowthMultiplier(s);
         const culture=s.territories[s.civilizations[t.owner].capitalId]?.cultureId;
         if((t.integration??100)<100){
           if(culture&&t.cultureId&&culture!==t.cultureId&&!t.culturalIntegration)t.culturalIntegration={owner:t.owner,culture,progress:0};
@@ -180,7 +180,7 @@ function civilizationAndCityUpdates(s) {
           news(s)({kind:'integration',text:`${terr(t.id).name} gradually adopts the culture of ${s.civilizations[t.owner].displayName}.`,civIds:[t.owner],territoryId:t.id,importance:s.civilizations[t.owner].isPlayer?1:0});
         }
       }
-      t.devastation = Math.max(0, (t.devastation || 0) - 2 * y);
+      t.devastation = Math.max(0, (t.devastation || 0) - 2 * y * shortGrowthMultiplier(s));
       if (t.worksDamage) t.worksDamage = Math.max(0, t.worksDamage - 10); // field works are patched up
       const c = s.cities[t.id];
       if (c && !c.siege && !c.ruins && !t.blockadedBy && !((t.orbitalBlockadeUntil || 0) > s.turn) && fed) { // supplied, peaceful cities may recover
@@ -1010,16 +1010,11 @@ function bfs(starts, goals, next, ok, maxSteps) {
 function productionAndConstruction(s) {
   for (const t of Object.values(s.territories)) {
     if (!t.owner) continue;
-    const y = pace(s, t.owner);
     const city = s.cities[t.id]; if (!city || city.ruins) continue;
     const pq = s.production[t.id] || (s.production[t.id] = { queue: [] });
     if (t.automation && pq.queue.length === 0 && (t.governorId || !s.civilizations[t.owner]?.isPlayer || officeRunsCities(s, t.owner))) governorChoose(s, t);   // your own land is automatic only under a leader (0.22)
     if (t.automation && s.civilizations[t.owner]?.isPlayer && (t.governorId || officeRunsCities(s, t.owner))) governTowns(s, t, news(s)); // a governor also founds and grows the road towns
-    const cm = civMods(s, t.owner); const tm = territoryMods(s, t.id);
-    let speed = 1 + ((tm.buildSpeed || 0) + (cm.buildSpeed || 0) + (knows(s, t.owner, 'construction') ? 20 : 0)) / 100;
-    speed *= 1-corruptionEffects(s,t.owner).construction;
-    if (city.siege) speed *= 0.3;
-    let budget = y * speed;
+    let budget = cityProductionWork(s,t.id);
     while (budget > 0 && pq.queue.length) {
       const item = pq.queue[0];
       const unitSpeed = item.kind === 'unit' ? militaryProductionSpeed(city,UNIT_BY_ID[item.id]) : 1;
@@ -1162,6 +1157,7 @@ function researchAndEraChecks(s) {
   for (const id of civIds(s)) {
     const y = pace(s, id);
     const R = s.research[id]; const civ = s.civilizations[id];
+    if (isShortGame(s) && civ.shortResearchEntry?.era !== civ.eraId) civ.shortResearchEntry = {era:civ.eraId, known:R.known.filter(k=>TECH_BY_ID[k]?.era===civ.eraId && !TECH_BY_ID[k]?.repeatable).length};
     // a tech already known (gained another way) or no longer valid is dropped rather than researched twice
     if (R.current && (!TECH_BY_ID[R.current] || TECH_BY_ID[R.current].locked || !techEraAvailable(s, id, R.current) || breakthroughShortfall(s, id, R.current) > 0 || !TECH_BY_ID[R.current].requires.every(req => R.known.includes(req)) || (!TECH_BY_ID[R.current].repeatable && R.known.includes(R.current)))) {
       if (TECH_BY_ID[R.current] && (!techEraAvailable(s, id, R.current) || breakthroughShortfall(s, id, R.current) > 0 || !TECH_BY_ID[R.current].requires.every(req => R.known.includes(req))) && R.progress > 0) {
@@ -1173,12 +1169,22 @@ function researchAndEraChecks(s) {
     { const Y = books.get(id); R.progress += researchPointsPerTurn(s, id, Y, medianEra) * (Y.developmentGold > 0 && (s.resources[id]?.gold || 0) <= 0 ? DEVELOPMENT.unpaid : 1); }
     const tech = TECH_BY_ID[R.current];
     const cost = techCost(s, id, tech);
-    if (R.progress >= cost) {
+    // Short campaigns pay the full RP cost of every queued technology, but can
+    // complete several legal nodes in one campaign turn. Never spend next-era RP
+    // or repeatable endgame tech more than once; Long retains its one-node rule.
+    let nextTech = tech, nextCost = cost;
+    const startingEra = civ.eraId;
+    for (let completed = 0; nextTech && R.progress >= nextCost && completed < (isShortGame(s) ? 12 : 1); completed++) {
+      const tech = nextTech, cost = nextCost;
       R.progress -= cost;
       learnTech(s, id, tech.id, news(s));
       if (civ.isPlayer) news(s)({ kind: 'tech', text: `${civ.displayName} discovers ${tech.name}${tech.repeatable ? ' ' + roman(R.futureLevel) : ''}.`, civIds: [id], importance: tech.breakthrough ? 3 : 2 });
       // knowledge spreads slowly to trade partners (charter §14): 10% head start
       for (const [k, rel] of Object.entries(s.diplomacy)) if (rel.trade && k.split('|').includes(id)) { const other = k.split('|').find(x => x !== id); const OR = s.research[other]; if (OR && OR.current === tech.id) OR.progress += tech.cost * 0.1; }
+      if (!isShortGame(s) || civ.eraId !== startingEra || tech.repeatable) break;
+      nextTech = TECH_BY_ID[R.current];
+      if (!nextTech || nextTech.repeatable || !techEraAvailable(s,id,nextTech.id) || breakthroughShortfall(s,id,nextTech.id) || !nextTech.requires.every(req=>R.known.includes(req))) break;
+      nextCost = techCost(s,id,nextTech);
     }
     if (R.progress > 0 && !R.current) R.progress = Math.min(R.progress, 50);
   }
@@ -1276,7 +1282,7 @@ function marchOne(s, a, { engagedIds, occ, place, moveTo }) {
   if (isFleet(a)) { moveFleet(s, a); return; }
   const path = findPath(s, a.owner, a.territoryId, a.order.targetId, a.order.stance === 'retreat' ? 'move' : a.order.stance);
   if (!path) { a.order = null; return; }
-  let steps = armySpeed(s, a);
+  let steps = campaignMovementBudget(s, armySpeed(s, a));
   let i = 0;
   while (steps > 0 && i < path.length - 1) {
     const cur = path[i], next = path[i + 1];
@@ -1419,7 +1425,7 @@ function fleetBlocker(s, civId, tid) {
 function moveFleet(s, a) {
   const path = findFleetPath(s, a.owner, a.territoryId, a.order.targetId);
   if (!path) { a.order = null; return; }
-  let steps = armySpeed(s, a), i = 0;
+  let steps = campaignMovementBudget(s, armySpeed(s, a)), i = 0;
   while (steps > 0 && i < path.length - 1) {
     if(a.owner===s.playerCivilizationId)(a.lastMarchPath??=[a.territoryId]).push(path[i+1]);
     a.territoryId = path[++i]; steps -= 1;
@@ -2600,7 +2606,7 @@ function pushOffer(s, toCivId, offer) {
   const c = s.civilizations[toCivId];
   const id = `offer-${s.turn}-${offer.fromCivId}-${offer.kind}`;
   if (c.offers.some(x => x.id === id)) return;
-  c.offers.push({ id, ...offer, expiresTurn: offerExpiresTurn(s.turn) });
+  c.offers.push({ id, ...offer, expiresTurn: offerExpiresTurn(s.turn, s) });
   const says = offer.kind === 'org' ? `invites you to join ${s.organisations?.[offer.orgId]?.name ?? 'its league'}` : OFFER_SAYS[offer.kind] || 'proposes an alliance';
   news(s)({ kind: 'offer', text: `${s.civilizations[offer.fromCivId].displayName} ${says}. See Diplomacy.`, civIds: [toCivId, offer.fromCivId], importance: 3 });
 }

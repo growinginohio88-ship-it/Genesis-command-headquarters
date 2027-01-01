@@ -122,7 +122,7 @@ export function canalPanelHtml(state, civId, tid, ctx = {}) {
     }
     if (st === 'works') {
       const w = state.canals.works[c.id], p = canalProgress(state, c.id);
-      h += `<div class="sec">${esc(c.name.toUpperCase())} · BEING DUG</div><div class="row"><div class="main"><b>${Math.round(p.share * 100)}% DONE</b><div class="bar"><i style="width:${Math.round(p.share * 100)}%"></i></div><span>About ${p.yearsLeft} more year${p.yearsLeft === 1 ? '' : 's'}. Built by ${esc(nameOf(state, w.builderId))}${w.partnerId ? ` with money from ${esc(nameOf(state, w.partnerId))}` : ''}. The work rests while the land is under siege.</span></div></div>`;
+      h += `<div class="sec">${esc(c.name.toUpperCase())} · BEING DUG</div><div class="row"><div class="main"><b>${Math.round(p.share * 100)}% DONE</b><div class="bar"><i style="width:${Math.round(p.share * 100)}%"></i></div><span>About ${p.turnsLeft} more turn${p.turnsLeft === 1 ? '' : 's'}. Built by ${esc(nameOf(state, w.builderId))}${w.partnerId ? ` with money from ${esc(nameOf(state, w.partnerId))}` : ''}. The work rests while the land is under siege.</span></div></div>`;
       continue;
     }
     const o = state.canals.open[c.id], mine = holder === civId, tolls = canalEffects(state, civId), may = canalPasses(state, civId, c);

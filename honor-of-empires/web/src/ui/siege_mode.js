@@ -11,6 +11,7 @@ import { SIEGE, UNIT_BY_ID, ERA_BY_ID } from '../data/rules.js';
 import { countArmiesMen } from '../sim/battle_reports.js';
 import { garrisonForce } from '../sim/military_xp.js';
 import { isFleet, isAirGroup, armySpeed } from '../sim/effects.js';
+import { campaignMovementBudget } from '../sim/util.js';
 import { findPath } from '../sim/orders.js';
 import { terr } from '../sim/world.js';
 import { flagSvg } from './art.js';
@@ -88,7 +89,7 @@ export function reliefOptions(s, tid, civId, probe) {
   return Object.values(s.armies || {}).filter(a => a.owner === civId && !isFleet(a) && !isAirGroup(a) && a.territoryId !== tid).map(a => {
     const path = findPath(s, civId, a.territoryId, tid, 'attack'); if (!path) return null;
     const tried = ['attack', 'defend', 'move'].map(stance => ({ type: 'army_move', armyId: a.id, targetId: tid, stance })).map(o => [o, probe(o)]), ok = tried.find(([, v]) => v === true);
-    return { army: a, men: countArmiesMen([a]), turns: Math.max(1, Math.ceil((path.length - 1) / Math.max(1, armySpeed(s, a)))), order: ok?.[0] || null, why: ok ? '' : tried[0][1], from: s.cities[a.territoryId]?.name || terr(a.territoryId)?.name || '' };
+    return { army: a, men: countArmiesMen([a]), turns: Math.max(1, Math.ceil((path.length - 1) / Math.max(1,campaignMovementBudget(s,armySpeed(s,a))))), order: ok?.[0] || null, why: ok ? '' : tried[0][1], from: s.cities[a.territoryId]?.name || terr(a.territoryId)?.name || '' };
   }).filter(Boolean).sort((a, b) => a.turns - b.turns || b.men - a.men).slice(0, 4);
 }
 

@@ -4,7 +4,7 @@ import { ERAS, TECHS, START_YEAR } from '../data/rules.js';
 import { campaignOf } from '../data/active_map.js';
 import { techCost } from './future.js';
 import { breakthroughNeed } from './research.js';
-import { toSigned, clamp } from './util.js';
+import { toSigned, clamp, isShortGame } from './util.js';
 
 export const FUTURE_END_YEAR = 2300;
 const FUTURE_TURNS = 350;      // the Future has no core tech to aim at
@@ -58,7 +58,8 @@ export function eraCalendarStep(s, civId, eraId, mult = 1) {
   if (origin && origin.progress == null) origin.progress = pos - oi;
   const now = toSigned(s.calendar) + (s.calendar.part || 0);
   if (now >= WAR_YEARS.from && now < WAR_YEARS.until && ERAS[i].id === 'modern') {
-    const step = (now < WAR_YEARS.war - 0.01 ? Math.min(WAR_YEARS.peaceStep, WAR_YEARS.war - now) : WAR_YEARS.warStep) * mult;
+    const historicalPace = isShortGame(s) ? 3 : mult;
+    const step = isShortGame(s) ? (now < WAR_YEARS.war - .01 ? Math.min(WAR_YEARS.peaceStep * historicalPace, WAR_YEARS.war-now) : Math.min(WAR_YEARS.warStep * historicalPace, WAR_YEARS.until-now)) : (now < WAR_YEARS.war - 0.01 ? Math.min(WAR_YEARS.peaceStep, WAR_YEARS.war - now) : WAR_YEARS.warStep) * mult;
     if (now + step >= WAR_YEARS.until) s.calendarOrigin = { eraId: 'modern', year: WAR_YEARS.until, progress: null }; // from here research moves the date again
     return step;
   }

@@ -14,7 +14,7 @@ import { learnTech, canLearn } from './tech.js';
  * Design rule (Mark): every penalty has several counters; ESPIONAGE_COUNTERS (data/espionage.js) lists them.
  */
 import { TECH_BY_ID, ERA_BY_ID } from '../data/rules.js';
-import { hashString, pairKey } from './util.js';
+import { hashString, pairKey, shortGrowthMultiplier, shortDuration } from './util.js';
 import { sponsorPrivateersOn } from './piracy.js';
 import { addStabilityModifier, restlessness, restlessnessCauses } from './administration.js';
 import { addOpinion, opinionOf } from './opinion.js';
@@ -168,10 +168,10 @@ function updateNetworks(state, say) {
     for (const [targetId, n] of Object.entries(map)) {
       const target = state.civilizations?.[targetId];
       if (!target?.alive || !(n.strength > 0)) { delete map[targetId]; continue; }
-      n.strength = Math.min(NETWORK.cap, n.strength + networkGrowth(state, civId, targetId));
+      n.strength = Math.min(NETWORK.cap, n.strength + networkGrowth(state, civId, targetId) * shortGrowthMultiplier(state));
       n.updatedTurn = state.turn || 0;
       const chance = Math.min(NETWORK.exposeMax, NETWORK.exposeBase + Math.max(0, counterIntel(state, targetId) - tradecraft(state, civId)) * NETWORK.exposePerPoint);
-      if ((state.turn || 0) - (n.since ?? -99) > NETWORK.safeTurns && roll(state, 'expose', civId, targetId) < chance) {
+      if ((state.turn || 0) - (n.since ?? -99) > shortDuration(state, NETWORK.safeTurns) && roll(state, 'expose', civId, targetId) < chance) {
         n.strength = n.strength * (1 - NETWORK.exposedLoss);
         addOpinion(state, targetId, civId, 'spies', NETWORK.exposeOpinion);
         const civ = state.civilizations[civId];

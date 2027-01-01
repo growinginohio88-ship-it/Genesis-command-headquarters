@@ -656,6 +656,14 @@ body::before {
 
             <div class="cs-options">
               <section class="setup-block">
+                <h3>GAME LENGTH</h3>
+                <div class="seg" id="game-length-seg" role="group" aria-label="Game length">
+                  <button aria-pressed="true" data-length="long">LONG GAME</button>
+                  <button aria-pressed="false" data-length="short">SHORT GAME</button>
+                </div>
+                <p class="idline" id="game-length-note">Original pace. More time to build your empire.</p>
+              </section>
+              <section class="setup-block">
                 <h3>DIFFICULTY</h3>
                 <div class="cs-levels" id="difficulty-tiles" role="group" aria-label="Difficulty"></div>
                 <label id="difficulty-choice-label" for="difficulty-slider" class="cs-sr">CLASSIC</label><input id="difficulty-slider" type="range" min="0" max="3" step="1" value="1" aria-labelledby="difficulty-choice-label" tabindex="-1" aria-hidden="true">

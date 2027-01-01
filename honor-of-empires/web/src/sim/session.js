@@ -126,6 +126,7 @@ export class Session {
   static newGame({ settings, people, playerName, homelandId, seed, world }) {
     const state = createInitialState({ seed, settings: { ...settings, gameLength: settings.gameLength === 'short' ? 'short' : 'long', people }, playerName, people, homelandId, world });
     migratePortraits(state);
+    if (settings.gameLength === 'short') for (const civ of Object.values(state.civilizations)) civ.shortResearchEntry = {era:civ.eraId, known:(state.research[civ.id]?.known||[]).filter(k=>TIER_TECH_BY_ID[k]?.era===civ.eraId && !TIER_TECH_BY_ID[k]?.repeatable).length};
     const player = state.civilizations[state.playerCivilizationId];
     player.fuelContracts = true; // missing fuel is bought from the start (MARKET page); a rich nation should not stand idle for want of a little coal
     if (state.calendarOrigin) state.calendar.step = Math.round(eraCalendarStep(state, player.id, player.eraId, paceMult(state)) * 1000) / 1000; // the HUD shows how far one turn moves the date

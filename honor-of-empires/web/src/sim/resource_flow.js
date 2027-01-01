@@ -2,6 +2,7 @@
 import { STRATEGIC, RES } from '../data/resources.js';
 import { SIEGE } from '../data/rules.js';
 import { strategicIncome } from './effects.js';
+import { shortEconomyMultiplier } from './util.js';
 import { strategicPurchaseCost, buyStrategicResource, marketSupply } from './warfare_24.js';
 
 export function nationalFoodCap(state, civId, pop) {
@@ -63,7 +64,7 @@ export function resolveStrategicEconomy(state, addNews = () => {}) {
     if (route?.cut || (state.trade?.routes && !route)) continue;
     const [a,b] = key.split('|');
     if (!plans[a] || !plans[b]) continue;
-    const importQty = (buyer, seller, k) => Math.min(RES.importPerPartner, supply[rk(seller,k)] || 0, demand[rk(buyer,k)] || 0);
+    const importQty = (buyer, seller, k) => Math.min(RES.importPerPartner * shortEconomyMultiplier(state), supply[rk(seller,k)] || 0, demand[rk(buyer,k)] || 0);
     for (const k of new Set([...plans[a].eligible, ...plans[b].eligible])) {
       const net = importQty(a, b, k) - importQty(b, a, k);
       if (net > 0) requests.push({ buyer: a, seller: b, resource: k, qty: net });
