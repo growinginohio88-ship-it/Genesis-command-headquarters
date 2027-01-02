@@ -132,3 +132,20 @@ test('land clipping reuses identical geometry and allocates transforms only for 
   if(previousMatrix===undefined)delete globalThis.DOMMatrix;else globalThis.DOMMatrix=previousMatrix;
  }
 });
+
+import {terrainGestureScale,paintedPickPoint,flatScreenPoint} from '../honor-of-empires/web/src/ui/map_view.js';
+test('slow gestures alone budget terrain pixels; settled map resolution is unchanged',()=>{
+ for(const [w,h] of [[915,412],[1100,600],[1600,900],[412,915]]){
+  for(const base of [.6,1,1.5]){const r=terrainGestureScale(base,w,h,true);assert.ok(r<=base&&r<=.5);assert.ok(w*h*r*r<=140001);assert.equal(terrainGestureScale(base,w,h,false),base);}
+ }
+});
+test('pick coordinates follow displayed gliding map rather than newer unpainted target camera',()=>{
+ const d={x:900,y:300,s:2,W:800,H:400,ox:80,oy:70,tilt:0},glide={dx:30,dy:-24,k:1.25};
+ const p=paintedPickPoint(d,glide,400+30+1.25*50,200-24+1.25*20);
+ assert.deepEqual(p.flat,{x:530,y:290});assert.deepEqual(p.world,{x:925,y:310});assert.equal(p.scale,2.5);
+ assert.deepEqual(paintedPickPoint(d,null,450,220).world,p.world);
+});
+test('fog and occupation geometry is bounded and invalidated on knowledge updates',()=>{
+ const prev=globalThis.Path2D;globalThis.Path2D=class{constructor(){this.parts=[];}addPath(p){this.parts.push(p)}};
+ try{const {v,st}=armyView();const vis=[{id:'enemy',path:'e'}];v.setIntelligence({visible:[],explored:[]});let paths=v.fogPaths(vis,[0]);assert.deepEqual(paths.dark.parts,['e']);assert.equal(v.fogPaths(vis,[0]),paths);v.setIntelligence({visible:[],explored:['enemy']});paths=v.fogPaths(vis,[0]);assert.equal(paths.dark,null);assert.deepEqual(paths.dim.parts,['e']);st.diplomacy={'p|q':{status:'war'}};st.armies.a.territoryId='enemy';v.setState(st);const occupied=v.occupiedTerritories();assert.equal(occupied.get('enemy'),'p');assert.equal(v.occupiedTerritories(),occupied);st.diplomacy['p|q'].status='peace';v.setState(st);assert.equal(v.occupiedTerritories().size,0);}finally{if(prev===undefined)delete globalThis.Path2D;else globalThis.Path2D=prev;}
+});

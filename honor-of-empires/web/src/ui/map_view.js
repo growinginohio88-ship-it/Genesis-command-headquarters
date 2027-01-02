@@ -294,10 +294,29 @@ export function glideOf(drawn, cam, scale, W, H) {
   const covers = k < 1.5 && k > 0.6 && (W / 2 + drawn.ox) * k >= W / 2 + Math.abs(dx) - .5 && (H / 2 + drawn.oy) * k >= H / 2 + dy - .5 && (H / 2 + drawn.ob) * k >= H / 2 - dy - .5;
   return { k, dx, dy, covers };
 }
+/** Keep exact vector paths and sprite resolution; reduce only procedural terrain pixels
+ * while moving on a device that has already demonstrated slow full paints. */
+export function terrainGestureScale(base,width,height,interactive){
+ if(!interactive)return base;
+ return Math.min(base,.5,Math.sqrt(140000/Math.max(1,width*height)));
+}
+/** Invert the projection of the actual painted frame, not an unpainted target camera. */
+export function flatScreenPoint(sx,sy,W,H,tilt){
+ const a=tilt*Math.PI/180;if(a<=0)return {x:sx,y:sy};
+ const Otx=W/2,Oty=H*.9,P=PERSPECTIVE;
+ const v=P*(sy-Oty)/(P*Math.cos(a)+(sy-Oty)*Math.sin(a)),k=P/(P-v*Math.sin(a));
+ return {x:Otx+(sx-Otx)/k,y:Oty+v};
+}
+export function paintedPickPoint(drawn,glide,sx,sy){
+ const p=flatScreenPoint(sx,sy,drawn.W,drawn.H,drawn.tilt||0),k=glide?.k||1;
+ const x=(p.x-drawn.W/2-(glide?.dx||0))/k,y=(p.y-drawn.H/2-(glide?.dy||0))/k;
+ return {flat:{x:x+drawn.W/2+drawn.ox,y:y+drawn.H/2+drawn.oy},
+  world:{x:wrapMapX(drawn.x+x/drawn.s),y:drawn.y+y/drawn.s},scale:drawn.s*k};
+}
 export class MapView {
   /** Stop the render loop and release observers/listeners (call when leaving a campaign). */
   destroy() {
-    this.dead = true; this.cancelCameraAnimation(); this.mapInput?.destroy(); this.armyGroupCache = null; this.landPathCache = null; if (this.raf !== null) cancelAnimationFrame(this.raf); this.raf = null; this.ro?.disconnect();
+    this.dead = true; this.cancelCameraAnimation(); this.mapInput?.destroy(); this.armyGroupCache = null; this.landPathCache = null; this.fogPathCache=null; this.occupationCache=null; this.borderCache=null;this.anchorCache=null;this.displayGlide=null; if (this.raf !== null) cancelAnimationFrame(this.raf); this.raf = null; this.ro?.disconnect();
     for (const [tgt, ev, fn] of this.envHandlers || []) tgt.removeEventListener(ev, fn);
     for(const entry of this.flagCache?.values()||[])entry.owners?.delete(this);
     for(const entry of mapFlagCache.values())entry.owners?.delete(this);
@@ -331,7 +350,7 @@ export class MapView {
     this.onTap = onTap; this.onBeforeTap=onBeforeTap; this.onCityOpen = onCityOpen; this.isTargeting = isTargeting; this.cityFocus = null; this.onArmyTap = onArmyTap; this.onBattleTap = onBattleTap; this.onZoomChange = onZoomChange;
     this.battleMarkers = []; this.activeBattleMarkers = []; this.basicCounters = false;   // Release 1.0: historic battle markers, basic counters option
     this.dirty = true; this.badges = []; this.hits = []; this.raf = null; this.lastFx = 0;
-    this.paintSamples=[];this.frameSamples=[];this.coverageRepaints=0;
+    this.paintSamples=[];this.frameSamples=[];this.coverageRepaints=0;this.terrainPasses=0;this.terrainPixels=0;this.gestureTerrainPaints=0;this.canvasResizes=0;
     this.pop = document.createElement('div'); this.pop.className = 'map-pop'; this.pop.hidden = true; host.append(this.pop);
     for (const ev of ['pointerdown', 'pointerup', 'wheel']) this.pop.addEventListener(ev, e => e.stopPropagation());
     this.tiltOn = true;
@@ -356,7 +375,7 @@ export class MapView {
       if((this.planBorn||this.digBorn)&&due)this.dirty=true;
       if(this.marchAnimations?.size){for(const [id,m] of this.marchAnimations)if(t>=m.end||!this.fxOn())this.marchAnimations.delete(id);if(due||!this.marchAnimations.size)this.dirty=true;}
       if (this.gliding && !this.dirty) this.glideFrame(t);
-      if (this.dirty) { this.dirty = false; this.paintedAt = t; if (this.gliding || this.marchAnimations?.size) this.handDraw = t; beginDepthFrame(6); const paintStart=performance.now(); this.draw(); this.paintSamples.push(performance.now()-paintStart);if(this.paintSamples.length>240)this.paintSamples.shift(); this.fxDirty = true; if (depthPending() && !(this.gliding && this.slowDraw)) this.dirty = true; }
+      if (this.dirty) { this.dirty = false; this.paintedAt = t; if (this.gliding || this.marchAnimations?.size) this.handDraw = t; beginDepthFrame(6); const paintStart=performance.now(); this.draw(); const paintMs=performance.now()-paintStart;this.paintSamples.push(paintMs);if(paintMs>27&&!this.slowDraw)this.noteDrawCost(paintMs);if(this.paintSamples.length>240)this.paintSamples.shift(); this.fxDirty = true; if (depthPending() && !(this.gliding && this.slowDraw)) this.dirty = true; }
       // Keep the main map asleep when static; only moving effects request another frame.
       const moving = this.animating(t);
       if (!this.glided && (this.fxDirty || (moving && t - this.lastFx > (this.fxAirPatrols?.length && !this.slowDraw ? 15 : 32)))) {   // aircraft move at 60 fps for smoothness
@@ -366,7 +385,7 @@ export class MapView {
       if (this.dirty || this.gliding || this.fxDirty || this.animating(t) || this.marchAnimations?.size || this.planBorn || this.digBorn) this.scheduleFrame();else this.lastScheduledFrame=null;
     });
   }
-  performanceSummary(){const stats=a=>{const v=[...a].sort((x,y)=>x-y);return {count:v.length,median:v[Math.floor((v.length-1)*.5)]??null,p95:v[Math.floor((v.length-1)*.95)]??null,max:v.at(-1)??null};};return {paintMs:stats(this.paintSamples),frameIntervalMs:stats(this.frameSamples),coverageRepaints:this.coverageRepaints,decodedFlags:mapFlagCache.size};}
+  performanceSummary(){const stats=a=>{const v=[...a].sort((x,y)=>x-y);return {count:v.length,median:v[Math.floor((v.length-1)*.5)]??null,p95:v[Math.floor((v.length-1)*.95)]??null,max:v.at(-1)??null};};return {paintMs:stats(this.paintSamples),frameIntervalMs:stats(this.frameSamples),coverageRepaints:this.coverageRepaints,decodedFlags:mapFlagCache.size,terrainPasses:this.terrainPasses,terrainPixels:this.terrainPixels,gestureTerrainPaints:this.gestureTerrainPaints,canvasResizes:this.canvasResizes};}
   invalidate() { this.dirty = true; this.scheduleFrame(); }
   /**
    * The camera is moved by hand. A quick device repaints the map every frame as always. Where that is too slow, the
@@ -390,7 +409,7 @@ export class MapView {
     // Never slide a painted frame far enough to expose an unpainted viewport.
     // scheduleFrame paints immediately below, in the same animation callback.
     if (!g.covers) { this.coverageRepaints++; this.dirty = true; return; }
-    this.glided = true;
+    this.glided = true;this.displayGlide=g;
     for (const c of [this.canvas, this.fxc]) { c.style.transformOrigin = `${this.W / 2 + this.ox}px ${this.H / 2 + this.oy}px`; c.style.transform = `translate(${g.dx.toFixed(2)}px,${g.dy.toFixed(2)}px) scale(${g.k.toFixed(4)})`; }
   }
   /** A picture finished loading: paint it in now, or when the hand rests. */
@@ -420,6 +439,7 @@ export class MapView {
     const pad = this.tiltPad(), spare = this.gliding && this.slowDraw, side = spare ? GLIDE_SPARE : 0;
     const ox = Math.max(pad.ox, side), oy = Math.max(pad.oy, side), ob = side;
     if (!force && ox === this.ox && oy === this.oy && ob === this.ob) return;
+    this.canvasResizes=(this.canvasResizes||0)+1;
     this.ox = ox; this.oy = oy; this.ob = ob; this.CW = this.W + 2 * ox; this.CH = this.H + oy + ob;
     const c = this.canvas;
     c.width = Math.round(this.CW * this.dpr); c.height = Math.round(this.CH * this.dpr);
@@ -435,8 +455,9 @@ export class MapView {
     this.cam.y = Math.max(Math.min(hh, MAP_HEIGHT / 2), Math.min(MAP_HEIGHT - hh, this.cam.y));
   }
   tilt() { return this.tiltOn ? MAX_TILT * sm(7, 13, this.cam.z) : 0; }
+  invalidateKnowledgeCaches(){this.armyGroupCache=null;this.fogPathCache=null;this.occupationCache=null;this.borderKnowledgeDirty=true;this.anchorKnowledgeDirty=true;this.ownBattles=null;}
   setState(state, pending = []) {
-    this.armyGroupCache = null;
+    this.invalidateKnowledgeCaches();
     const prior=this.state;
     if(prior && state && state!==prior){
       if(state.turn!==prior.turn||!this.marchAnimations)this.marchAnimations=new Map();
@@ -633,7 +654,7 @@ export class MapView {
     const owned=new Map(owners),realms={...civs};
     for(const id of playerTerritories||[])owned.set(id,'preview-player');
     realms['preview-player']={isPlayer:true,displayName:'Your realm',previewColor:playerColor};
-    this.campaignPreview={owners:owned,civs:realms,era};
+    this.campaignPreview={owners:owned,civs:realms,era};this.borderKnowledgeDirty=true;
     this.invalidate();
   }
   fitTo(ids) {
@@ -719,7 +740,8 @@ export class MapView {
 
   /** Pick: armies first, then territory; tap assist returns candidates for tiny territories. */
   pickAt(sx, sy) {
-    const fl = this.unTiltScreen(sx, sy);
+    const painted=this.drawn?.W&&this.drawn?.H?paintedPickPoint(this.drawn,this.displayGlide,sx,sy):null;
+    const fl = painted?.flat||this.unTiltScreen(sx, sy);
     const cityAction=this.hits.find(h=>h.info.kind==='city_open'&&Math.hypot(h.x-fl.x,h.y-fl.y)<=h.r+4);
     if(cityAction)return {sprite:cityAction.info};
     for (const bm of this.activeBattleMarkers || []) if (Math.hypot(bm.x - fl.x, bm.y - fl.y) <= bm.r + 4) return { battleId: bm.battleId };
@@ -729,8 +751,8 @@ export class MapView {
     if (army) { for (const h of this.hits) if (h.info.kind === 'city' && Math.abs(h.x - fl.x) <= h.r && Math.abs(h.y - fl.y) <= h.r) town = Math.min(town, Math.hypot(h.x - fl.x, h.y - fl.y)); if (ad <= town) return { armyId: army.armyId, stack: army.stack }; }
     for (const bm of this.battleMarkers) if (Math.hypot(bm.x - fl.x, bm.y - fl.y) <= bm.r + 7) return { battleId: bm.battleId };
     for (let i = this.hits.length - 1; i >= 0; i--) { const h = this.hits[i]; if (Math.hypot(h.x - fl.x, h.y - fl.y) <= h.r + 4) return { sprite: h.info }; }
-    const m = this.toMap(sx, sy);
-    const s = this.scale();
+    const m = painted?.world||this.toMap(sx, sy);
+    const s = painted?.scale||this.scale();
     let hit = null;
     const cell = GEO.grid.get(Math.floor(m.x / GEO.CELL) * 1000 + Math.floor(m.y / GEO.CELL)) || [];
     for (const g of cell) if (m.x >= g.x0 && m.x <= g.x1 && m.y >= g.y0 && m.y <= g.y1 && this.pick.isPointInPath(g.path, m.x, m.y)) { hit = g; break; }
@@ -816,7 +838,7 @@ export class MapView {
 
   /* ---------- fog of war (0.30): the player's intelligence picture ---------- */
   setIntelligence(intel) {
-    this.armyGroupCache = null;
+    this.invalidateKnowledgeCaches();
     this.intel = intel || null;
     this.visSet = intel ? new Set(intel.visible || []) : null;
     this.expSet = intel ? new Set(intel.explored || []) : null;
@@ -881,7 +903,8 @@ export class MapView {
     const tilt = this.tilt();
     this.sizeCanvas(this.resizePending);this.resizePending=false;
     const CW = this.CW, CH = this.CH;
-    this.drawn = { x: this.cam.x, y: this.cam.y, s, W, H, ox: this.ox, oy: this.oy, ob: this.ob || 0 };
+    this.drawn = { x: this.cam.x, y: this.cam.y, s, W, H, tilt, ox: this.ox, oy: this.oy, ob: this.ob || 0 };
+    this.displayGlide=null;
     if (this.glided) { this.glided = false; this.canvas.style.transform = this.fxc.style.transform = ''; }
     this.wrap.style.transform = tilt > 0.1 ? `perspective(${PERSPECTIVE}px) rotateX(${tilt.toFixed(2)}deg)` : '';
     this.fog.style.opacity = String(Math.min(1, tilt / MAX_TILT));
@@ -899,10 +922,11 @@ export class MapView {
     // the GL view: it may render a little below device resolution on very dense screens; the 2-D canvas scales it up
     // adaptive: a slow phone drops the painting's resolution until frames are quick again
     this.glRes ??= Math.min(dpr, 1.5);
-    const gr = this.glRes, gw = Math.max(1, Math.round(CW * gr)), gh = Math.max(1, Math.round(CH * gr));
+    const reduced=!!(this.gliding&&this.slowDraw),gr = terrainGestureScale(this.glRes,CW,CH,reduced), gw = Math.max(1, Math.round(CW * gr)), gh = Math.max(1, Math.round(CH * gr));
     const t0 = performance.now();
     const rise = RISE * (tilt / MAX_TILT);   // mountains stand up as the view tilts
-    const glView = (pass, detail) => T.render(pass, gw, gh, -tx / s, -ty / s, 1 / (s * gr), detail, rise);
+    if(reduced)this.gestureTerrainPaints=(this.gestureTerrainPaints||0)+1;
+    const glView = (pass, detail) => {this.terrainPasses=(this.terrainPasses||0)+1;this.terrainPixels=(this.terrainPixels||0)+gw*gh;return T.render(pass, gw, gh, -tx / s, -ty / s, 1 / (s * gr), detail, rise);};
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const sea = gl && glView(PASS.SEA, td);
     if (sea) ctx.drawImage(sea, 0, 0, CW * dpr, CH * dpr);
@@ -959,31 +983,21 @@ export class MapView {
     if (z > 1.6 && pb > 0.02) { ctx.strokeStyle = `rgba(20,28,36,${pb})`; ctx.lineWidth = Math.max(0.35 / s, 0.25); for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); for (const g of vis) ctx.stroke(g.path); ctx.restore(); } }
     // rivers: the great rivers first, the smaller ones as you zoom in
     for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); this.drawRivers(ctx, s, vx0 - off, vy0, vx1 - off, vy1, td); ctx.restore(); }
-    if (gl) {
+    if (gl&&!reduced) {
       const ms = performance.now() - t0; this.glMs = (this.glMs ?? ms) * 0.7 + ms * 0.3;
       if (this.glMs > 34 && this.glRes > 0.6) { this.glRes = Math.max(0.6, this.glRes * 0.8); this.glMs = 20; }
       else if (this.glMs < 12 && this.glRes < Math.min(dpr, 1.5)) this.glRes = Math.min(Math.min(dpr, 1.5), this.glRes * 1.1);
     }
     // fog of war: unexplored land is concealed; explored land keeps a dimmed, remembered map
     if (this.expSet) {
-      let dark = null, dim = null;
-      for (const off of wrapOffsets) for (const g of vis) {
-        const target = !this.isExplored(g.id) ? (dark ??= new Path2D()) : !this.isVisible(g.id) ? (dim ??= new Path2D()) : null;
-        if (target) target.addPath(g.path, off ? new DOMMatrix().translate(off, 0) : new DOMMatrix());
-      }
+      const {dark,dim}=this.fogPaths(vis,wrapOffsets);
       // 0.35: unexplored land wears the era's fog (parchment, then charts, then the dark of radar and the holo-table)
       if (dark) { const pat = getFogPattern(ctx, this.era()); try { pat.setTransform(new DOMMatrix().scale(1 / s)); } catch { } ctx.fillStyle = 'rgba(9,14,20,.9)'; ctx.fill(dark); ctx.fillStyle = pat; ctx.fill(dark); }
       if (dim) { ctx.fillStyle = 'rgba(12,18,25,.5)'; ctx.fill(dim); }
     }
     // occupation (0.35, Hearts of Iron style): land where an enemy army stands is hatched in the occupier's colour
     if (this.state && ['political', 'military', 'terrain'].includes(this.mode)) {
-      const st = this.state, occ = new Map();
-      for (const a of Object.values(st.armies)) {
-        if (isZone(a.territoryId) || isFleetA(a) || (a.owner !== st.playerCivilizationId && !this.isVisible(a.territoryId))) continue;
-        const o = st.territories[a.territoryId]?.owner; if (!o || o === a.owner) continue;
-        if (st.diplomacy[[o, a.owner].sort().join('|')]?.status !== 'war') continue;
-        if (!occ.has(a.territoryId)) occ.set(a.territoryId, a.owner);
-      }
+      const st=this.state,occ=this.occupiedTerritories();
       for (const g of vis) {
         const by = occ.get(g.id); if (!by) continue; const civ = st.civilizations[by]; if (!civ) continue;
         const col = civ.isPlayer ? '#2f6fd0' : this.armyRelation(st, civ) === 'enemy' ? '#c8322a' : hsl(civ.color, -8);
@@ -1243,6 +1257,29 @@ export class MapView {
     }
   }
   /** Reuse the exact immutable land clip until its visible territories or wrap copies change. */
+  fogPaths(vis,offsets){
+    const c=this.fogPathCache;
+    if(c&&c.vis.length===vis.length&&c.offsets.length===offsets.length&&c.vis.every((g,i)=>g===vis[i])&&c.offsets.every((o,i)=>o===offsets[i]))return c;
+    let dark=null,dim=null;
+    for(const off of offsets){const transform=off?new DOMMatrix().translate(off,0):null;for(const g of vis){
+      const target=!this.isExplored(g.id)?(dark??=new Path2D()):!this.isVisible(g.id)?(dim??=new Path2D()):null;
+      if(target){if(transform)target.addPath(g.path,transform);else target.addPath(g.path);}
+    }}
+    this.fogPathBuilds=(this.fogPathBuilds||0)+1;
+    return this.fogPathCache={vis:vis.slice(),offsets:offsets.slice(),dark,dim};
+  }
+  occupiedTerritories(){
+    if(this.occupationCache)return this.occupationCache;
+    const st=this.state,occ=new Map();
+      for (const a of Object.values(st.armies)) {
+        if (isZone(a.territoryId) || isFleetA(a) || (a.owner !== st.playerCivilizationId && !this.isVisible(a.territoryId))) continue;
+        const o = st.territories[a.territoryId]?.owner; if (!o || o === a.owner) continue;
+        if (st.diplomacy[[o, a.owner].sort().join('|')]?.status !== 'war') continue;
+        if (!occ.has(a.territoryId)) occ.set(a.territoryId, a.owner);
+      }
+
+    return this.occupationCache=occ;
+  }
   landInView(vis, offsets = [0]) {
     const cache = this.landPathCache;
     if (cache && cache.vis.length === vis.length && cache.offsets.length === offsets.length &&
@@ -1263,14 +1300,13 @@ export class MapView {
     // scenario, a loaded save, the start preview): one owner lookup per land per frame decides that, nothing else.
     const list = GEO.list, sig = this.borderSig ??= new Array(list.length);
     let c = this.borderCache, stale = !c || c.preview !== preview;
-    for (let k = 0; k < list.length; k++) { const o = owner(list[k].id) || null; if (sig[k] !== o) { sig[k] = o; stale = true; } }
+    if(stale||this.borderKnowledgeDirty!==false){for (let k = 0; k < list.length; k++) { const o = owner(list[k].id) || null; if (sig[k] !== o) { sig[k] = o; stale = true; } }this.borderKnowledgeDirty=false;}
     if (stale) {
       c = this.borderCache = { preview, model: nationBorderModel(id => sig[GEO.rank.get(id)]), look: 0, view: null };
     }
     // Only what is in view is outlined, and only lands that touch a border are clipped to: a realm of a hundred lands
     // costs no more than the stretch of its border on the screen. Kept until other lands come into view.
-    let look = vis.length; for (const g of vis) look = (Math.imul(look, 31) + GEO.rank.get(g.id) + 1) | 0;
-    if (!c.view || c.look !== look) { c.look = look; c.view = bordersInView(c.model, vis, id => sig[GEO.rank.get(id)]); }
+    if (!c.view || c.vis?.length!==vis.length || !c.vis.every((g,i)=>g===vis[i])) { c.vis=vis.slice();c.view = bordersInView(c.model, vis, id => sig[GEO.rank.get(id)]); }
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const off of wrapOffsets) {
       ctx.save(); if (off) ctx.translate(off, 0);
@@ -1338,8 +1374,9 @@ export class MapView {
   }
   /** Where nations' names belong: the middle of each large connected block of a nation's known land. */
   nationAnchors() {
+    if(this.anchorKnowledgeDirty===false&&this.anchorCache)return this.anchorCache.blocks;
     const list = GEO.list, owners = list.map(g => this.knownTerritory(g.id)?.owner || ''), key = owners.join(',');
-    if (this.anchorCache?.key === key) return this.anchorCache.blocks;
+    this.anchorKnowledgeDirty=false;if (this.anchorCache?.key === key) return this.anchorCache.blocks;
     const seen = new Set(), byOwner = new Map();
     list.forEach((g, k) => {
       const o = owners[k]; if (!o || seen.has(g.id)) return;

@@ -94,7 +94,7 @@ void main(){
     float depth = smoothstep(0.0, -9.0, sd);
     vec3 shallow = vec3(0.20, 0.38, 0.47), mid = vec3(0.10, 0.23, 0.34), deep = vec3(0.05, 0.13, 0.22);
     vec3 c = mix(shallow, mid, smoothstep(0.0, 0.35, depth)); c = mix(c, deep, smoothstep(0.35, 1.0, depth));
-    float sw = fbm(p * vec2(1.0, 2.2), 1.6, 0.55, 0.0);
+    float sw = uDetail > 0.0 ? fbm(p * vec2(1.0, 2.2), 1.6, 0.55, 0.0) : 0.5;
     c *= 0.94 + 0.12 * fbm3(p, 0.08) + uDetail * 0.10 * (sw - 0.5);
     c = mix(c, vec3(0.90, 0.95, 1.0), smoothstep(64.0, 80.0, abs(lat)) * 0.55 * (0.7 + 0.3 * fbm3(p, 0.4)));   // pack ice
     gl_FragColor = vec4(c, 1.0); return;
