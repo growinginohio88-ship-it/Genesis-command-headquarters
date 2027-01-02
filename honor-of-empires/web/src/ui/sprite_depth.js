@@ -177,12 +177,14 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 
 /* Bake budget: baking happens the first time a sprite appears. Spread it over frames so a screen full of
  * new sprites never stalls one frame: past the budget a sprite is drawn plain for a frame and baked next time. */
-let deadline = Infinity, pending = false;
+let budget = Infinity, spent = 0, pending = false;
 /** Call at the start of a frame; `ms` is how long this frame may spend baking. */
-export function beginDepthFrame(ms = 6) { deadline = now() + ms; pending = false; }
+export function beginDepthFrame(ms = 6) { budget = ms; spent = 0; pending = false; }
+/* Only baking is counted. Counting the whole painting left a slow phone no time for any sprite, so they stayed plain
+ * and the map painted itself again without end. */
 /** True when some sprite was left unbaked this frame (draw again soon to finish). */
 export function depthPending() { return pending; }
-function overBudget() { if (now() > deadline) { pending = true; return true; } return false; }
+function overBudget() { if (spent >= budget) { pending = true; return true; } return false; }
 const usable = src => src && (src.width || 0) > 0 && (src.height || 0) > 0 && (src.complete !== false);
 
 /** A cached canvas holding one region of a sprite sheet, so the region can be shaded on its own. */
@@ -201,12 +203,13 @@ export function depthSprite(src) {
   const m = slot(SHADED, src), key = spriteDepthKey();
   let c = m.get(key); if (c) return c;
   if (overBudget()) return src;
+  const t = now();
   try {
     c = canvasOf(src.width, src.height); const ctx = c.getContext('2d', { willReadFrequently: true }); if (!ctx) return src;
     ctx.drawImage(src, 0, 0); const id = ctx.getImageData(0, 0, c.width, c.height);
     shadeSprite(id, { lit: mode === 'lit', sun }); ctx.putImageData(id, 0, 0);
   } catch { c = src; }   // a cross-origin sprite cannot be read back: keep it plain
-  c.spriteKey ??= src.spriteKey; m.set(key, c); return c;
+  spent += now() - t; c.spriteKey ??= src.spriteKey; m.set(key, c); return c;
 }
 
 /** Cached cast shadow { canvas, ox, oy } for a sprite, or null when the mode is 'off'. groundFrac: ground line as a share of height. */
@@ -215,7 +218,7 @@ export function depthShadow(src, groundFrac) {
   const m = slot(SHADOWS, src), key = `${groundFrac}|${sunKey}`;
   if (m.has(key)) return m.get(key);
   if (overBudget()) return null;
-  let s = null;
+  let s = null; const t = now();
   try {
     const r = canvasOf(src.width, src.height), rctx = r.getContext('2d', { willReadFrequently: true });
     if (rctx) {
@@ -226,7 +229,7 @@ export function depthShadow(src, groundFrac) {
       ctx.putImageData(id, 0, 0); s = { canvas: c, ox: sh.ox, oy: sh.oy };
     }
   } catch { s = null; }
-  m.set(key, s); return s;
+  spent += now() - t; m.set(key, s); return s;
 }
 
 /**
@@ -249,9 +252,9 @@ export function silhouetteSprite(src) {
   if (!usable(src)) return null;
   let c = SILHOUETTES.get(src); if (c) return c;
   if(overBudget())return null;
-  c = canvasOf(src.width, src.height); const ctx = c.getContext('2d'); if (!ctx) return null;
+  const t = now(); c = canvasOf(src.width, src.height); const ctx = c.getContext('2d'); if (!ctx) return null;
   ctx.drawImage(src, 0, 0); ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = 'rgb(14,11,18)'; ctx.fillRect(0, 0, c.width, c.height);
-  SILHOUETTES.set(src, c); return c;
+  spent += now() - t; SILHOUETTES.set(src, c); return c;
 }
 
 /** Small high-contrast outline around map armies/fleets. Retains the exact art and

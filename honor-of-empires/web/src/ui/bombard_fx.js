@@ -32,7 +32,7 @@ function sheet(name) {
 /** Fetch the sheets before the first shot needs them. */
 export const warmShots = () => { for (const n of ['trench_shellburst', 'missile_hit', 'masonry_hit', 'blast_panel_hit', 'ship_damage_smoke', 'naval_broadside', 'aircraft_hit', 'plasma_hit']) sheet(n); };
 /** Frame `f` (0–5, fractions blend two frames). low: where the ground lies in the frame (0 top, 1 bottom). */
-function frame(g, name, f, x, y, w, { alpha = 1, low = .5, turn = 0, flip = false } = {}) {
+export function frame(g, name, f, x, y, w, { alpha = 1, low = .5, turn = 0, flip = false } = {}) {
   const im = sheet(name); if (!im || f < 0 || f >= 6) return !!im;
   const cw = im.naturalWidth / 3, ch = im.naturalHeight / 2, i = Math.floor(f), part = f - i;
   g.save(); g.translate(x, y); if (turn) g.rotate(turn); if (flip) g.scale(-1, 1);
@@ -41,13 +41,20 @@ function frame(g, name, f, x, y, w, { alpha = 1, low = .5, turn = 0, flip = fals
   g.restore(); return true;
 }
 /* ---------- light, sparks, smoke ---------- */
-function glow(g, x, y, r, rgb, a) {
-  if (a <= .01 || r <= 0) return;
-  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, a);
-  const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(.35, `rgba(${rgb},.45)`); gr.addColorStop(1, `rgba(${rgb},0)`);
-  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.restore();
+const lights = new Map();
+/** One soft light per colour, painted once and stretched: much cheaper than a new gradient for every light in every frame. */
+function light(rgb) {
+  let c = lights.get(rgb); if (c) return c;
+  if (typeof document === 'undefined') return null;
+  c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); if (!g) return null;
+  const gr = g.createRadialGradient(48, 48, 0, 48, 48, 48); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(.35, `rgba(${rgb},.45)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 96, 96); if (lights.size > 40) lights.clear(); lights.set(rgb, c); return c;
 }
-function sparks(g, x, y, r, t, seed, n, rgb) {       // thrown up and out, falling back
+export function glow(g, x, y, r, rgb, a, ry = r) {
+  const im = a > .01 && r > 0 && light(rgb); if (!im) return;
+  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, a); g.drawImage(im, x - r, y - ry, r * 2, ry * 2); g.restore();
+}
+export function sparks(g, x, y, r, t, seed, n, rgb) {       // thrown up and out, falling back
   if (t < 0 || t > 1.1) return;
   g.save(); g.globalCompositeOperation = 'lighter'; g.lineWidth = Math.max(.8, r * .09);
   for (let i = 0; i < n; i++) {

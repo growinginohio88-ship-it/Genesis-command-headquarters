@@ -360,6 +360,7 @@ export class MapView {
     this.bindInput();
     this.scheduleFrame();
   }
+  covered() { return !!this.host.parentElement?.querySelector('.sheet.page.open'); }
   scheduleFrame() {
     if (this.dead || this.raf !== null) return;
     this.raf = requestAnimationFrame(t => {
@@ -373,6 +374,8 @@ export class MapView {
       const due=!this.slowDraw||t-(this.paintedAt||0)>Math.min(500,2.5*(this.drawCost||0));
       if((this.planBorn||this.digBorn)&&due)this.dirty=true;
       if(this.marchAnimations?.size){for(const [id,m] of this.marchAnimations)if(t>=m.end||!this.fxOn())this.marchAnimations.delete(id);if(due||!this.marchAnimations.size)this.dirty=true;}
+      // a full page lies over the map: nothing behind it needs painting until it closes
+      if (this.covered()) { if (this.fxDirty || this.dirty || this.animating(t)) { this.lastFx = 0; clearTimeout(this.coverWait); this.coverWait = setTimeout(() => this.scheduleFrame(), 180); } this.lastScheduledFrame = null; return; }
       if (this.gliding && !this.dirty) this.glideFrame(t);
       if (this.dirty) { this.dirty = false; this.paintedAt = t; if (this.gliding || this.marchAnimations?.size) this.handDraw = t; beginDepthFrame(6); const paintStart=performance.now(); this.draw(); const paintMs=performance.now()-paintStart;this.paintSamples.push(paintMs);if(paintMs>27&&!this.slowDraw)this.noteDrawCost(paintMs);if(this.paintSamples.length>240)this.paintSamples.shift(); this.fxDirty = true; if (depthPending() && !(this.gliding && this.slowDraw)) this.dirty = true; }
       // Keep the main map asleep when static; only moving effects request another frame.
@@ -533,7 +536,7 @@ export class MapView {
     g.globalAlpha = 1; const b = off ? 0 : -16 - Math.abs(Math.sin(t * 3)) * 8; g.beginPath(); g.moveTo(0, b + 12); g.lineTo(-11, b - 5); g.lineTo(-4.500, b - 5); g.lineTo(-4.500, b - 20); g.lineTo(4.500, b - 20); g.lineTo(4.500, b - 5); g.lineTo(11, b - 5); g.closePath(); g.fillStyle = '#ffd35a'; g.strokeStyle = '#3a2406'; g.lineWidth = 2; g.fill(); g.stroke(); g.restore();
   }
   drawScenes(g) {
-    if (!this.fxScenes?.length) return; const now = performance.now() / 1000, still = !this.fxOn(); if (this.host.parentElement?.querySelector('.sheet.page.open')) { for (const s of this.fxScenes) s.t0 = now + .25; return; } // a page covers the map: the scene waits
+    if (!this.fxScenes?.length) return; const now = performance.now() / 1000, still = !this.fxOn(); if (this.covered()) { for (const s of this.fxScenes) s.t0 = now + .25; return; } // a page covers the map: the scene waits
     const k = Math.max(.9, Math.min(2, 1.15 * spriteZoomFactor(this.cam.z)));
     this.fxScenes = this.fxScenes.filter(s => {
       const p = pointOf(s.tid), a = p && this.toScreenFlat(p.x, p.y), q = s.to && pointOf(s.to); if (!a) return false;
@@ -2104,8 +2107,8 @@ export class MapView {
           if(e.naval)add('naval');
           if(cue.artillery)add('artillery');
           if(cue.electronic)add('electronic');
-          if(round.attackerAirPower>0)add('air',{direction:1,color:'#dbe8ed',unmanned:round.attackerUnmanned>0 && round.attackerUnmanned>=round.attackerAirPower*.5,strike:round.attackerAirMission==='cas' && round.attackerAirPower>=round.defenderAirPower});
-          if(round.defenderAirPower>0)add('air',{direction:-1,color:'#d7b3a3',unmanned:round.defenderUnmanned>0 && round.defenderUnmanned>=round.defenderAirPower*.5,strike:round.defenderAirMission==='cas' && round.defenderAirPower>=round.attackerAirPower});
+          if(round.attackerAirPower>0)add('air',{direction:1,art:flightSprite(st.civilizations[e.attackerId],tid),color:'#dbe8ed',unmanned:round.attackerUnmanned>0 && round.attackerUnmanned>=round.attackerAirPower*.5,strike:round.attackerAirMission==='cas' && round.attackerAirPower>=round.defenderAirPower});
+          if(round.defenderAirPower>0)add('air',{direction:-1,art:flightSprite(st.civilizations[e.defenderId],tid),color:'#d7b3a3',unmanned:round.defenderUnmanned>0 && round.defenderUnmanned>=round.defenderAirPower*.5,strike:round.defenderAirMission==='cas' && round.defenderAirPower>=round.attackerAirPower});
         }
       }
     }
