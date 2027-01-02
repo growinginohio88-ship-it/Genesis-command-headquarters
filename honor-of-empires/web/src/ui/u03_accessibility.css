@@ -75,3 +75,13 @@ html body #game .rc03-expand{border:1px solid #b08d57;border-radius:6px;margin:8
 html body #game .rc03-expand summary{padding:10px;min-height:44px;box-sizing:border-box;cursor:pointer;font-weight:700;font-size:14px;background:#e6d5af;color:#392b17}
 html body #game .rc03-expand-body{padding:4px 8px;min-width:0;overflow-wrap:anywhere}
 html body #game .cc-room .rc03-council-briefing{position:absolute;top:12px;left:calc(50% + 50px);z-index:5;min-height:44px;max-width:calc(50% - 54px);white-space:normal;overflow-wrap:anywhere;font-size:11px;padding:4px 7px}
+
+/* RC-03: content flows down within a named section; never sideways across book leaves. */
+html body #game .fit-flow,html body #game #sheet-b .fit-flow:has(>.nt){columns:auto!important;column-count:auto!important;column-width:auto!important;column-gap:0!important;overflow-x:hidden!important;overflow-y:auto!important;min-width:0!important;max-width:100%;touch-action:pan-y!important;overscroll-behavior-x:none}
+html body #game .fit-flow .fit-w{min-width:0;max-width:100%!important}
+html body #game .fit-flow :is(.row,.acts,.note,.slide,details,article,.card,.phase102-mission,.phase102-person){break-inside:auto!important}
+html body #game .fit-chips{overflow:hidden!important;min-width:0}
+html body #game .fit-chips select{max-width:100%;min-width:0;min-height:36px}
+html body #game .fit-flow .fit-mark{display:none!important}
+html body #game .fit-flow :is(.acts,.stat-strip,.yield-strip,.phase102-law-categories){flex-wrap:wrap!important;min-width:0;max-width:100%}
+html body #game .fit-flow :is(.kv dd,.row .main,.note){overflow-wrap:anywhere;min-width:0}
