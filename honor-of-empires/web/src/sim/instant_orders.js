@@ -1,3 +1,4 @@
+import { ensureTalentSupply } from './great_people.js';
 /**
  * Orders that take effect when they are given (CEO, 24 December 2026).
  *
@@ -41,5 +42,6 @@ export function applyNow(s, o, pending = []) {
   for (const id of Object.keys(s.armies)) if (!had.has(id)) { const a = s.armies[id]; if (a.owner === o.civId && (parent?.marchedTurn === s.turn || actsOf(s, o.civId).includes('camp:' + a.territoryId))) a.marchedTurn = s.turn; }
   const marched = o.type === 'army_move' ? marchNow(s, o.armyId) : false;
   applyPlayerAutomationPolicy(s);
+  ensureTalentSupply(s,o.civId);
   return { ok: true, news: (s.newsLog || []).filter(n => !told.has(n)), marched };
 }
