@@ -137,6 +137,8 @@ function drawRoadBridge(ctx, x, y, angle, length, k, era) {
 }
 /** Zurich and Zürich are one name: a city's own suburb does not repeat it. */
 const plainName = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').toLowerCase();
+/** What scouts can tell of a foreign force: a range of units, never the true count. */
+export const STRENGTH_RANGE = Object.freeze({ small: '<5', moderate: '5+', large: '12+', massive: '30+' });
 function starPath(ctx, x, y, r) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.44 : r; if (i) ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); else ctx.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); }
 /** Where a coastal land's fleet lies at anchor: the closest open water to its city, with the direction out to sea. */
 const HARBOURS = new Map();
@@ -860,7 +862,7 @@ export class MapView {
   armySize(a, n) {
     if (a.owner === this.state?.playerCivilizationId || !this.intel) return { n, label: String(n) };
     const band = this.intel.lastKnownArmies?.[a.id]?.strength || (n >= 30 ? 'massive' : n >= 12 ? 'large' : n >= 5 ? 'moderate' : 'small');
-    return { n: { small: 3, moderate: 8, large: 20, massive: 40 }[band], label: { small: 'S', moderate: 'M', large: 'L', massive: 'XL' }[band] };
+    return { n: { small: 3, moderate: 8, large: 20, massive: 40 }[band], label: STRENGTH_RANGE[band] };
   }
 
   /* ---------- colours ---------- */
@@ -2212,7 +2214,7 @@ export class MapView {
   /** Last-known positions of armies that have gone out of sight: faded, dashed, fading further with age. */
   drawSightings(ctx) {
     const st = this.state, reps = this.intel?.lastKnownArmies; if (!st || !reps) return;
-    const tag = { small: 'S', moderate: 'M', large: 'L', massive: 'XL' };
+    const tag = STRENGTH_RANGE;
     ctx.save(); ctx.setLineDash([3, 3]); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 9px system-ui, sans-serif';
     for (const r of Object.values(reps)) {
       if (r.turn >= st.turn || this.isVisible(r.territoryId)) continue;

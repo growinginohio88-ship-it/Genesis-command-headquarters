@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MapView } from '../honor-of-empires/web/src/ui/map_view.js';
+import { MapView, STRENGTH_RANGE } from '../honor-of-empires/web/src/ui/map_view.js';
 import { CITY_DOT_ZOOM, CITY_MODEL_ZOOM, cityMiniatureWidth } from '../honor-of-empires/web/src/ui/city_visuals.js';
 import { armyMarkerWidth } from '../honor-of-empires/web/src/ui/army_formations.js';
+import { strengthBand } from '../honor-of-empires/web/src/sim/intelligence.js';
 import { symbolDevice } from '../honor-of-empires/web/src/ui/map_symbols.js';
 
 test('while cities are dots and stars, forces are symbols and no sprite, aircraft or scene is drawn', () => {
@@ -24,4 +25,10 @@ test('symbols change with the eras and differ between armies, fleets and aircraf
 });
 test('no army stands larger than a city of its size, at any close zoom', () => {
   for (const z of [7, 9, 14]) for (const t of [0, 1, 2]) for (const naval of [false, true]) assert.ok(armyMarkerWidth(t, z, Infinity, naval) < cityMiniatureWidth(t * 2 + 1, z, 1e4));
+});
+test('a foreign force shows the range its scouts report; your own shows its count', () => {
+  const size = (owner, n) => MapView.prototype.armySize.call({ state: { playerCivilizationId: 'p' }, intel: {} }, { id: 'a', owner }, n).label;
+  assert.deepEqual([4, 5, 11, 12, 29, 30].map(n => size('q', n)), ['<5', '5+', '5+', '12+', '12+', '30+']);
+  for (const n of [1, 5, 12, 30]) assert.equal(size('q', n), STRENGTH_RANGE[strengthBand(n)]);
+  assert.equal(size('p', 7), '7');
 });
