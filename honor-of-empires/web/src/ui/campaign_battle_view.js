@@ -4,11 +4,11 @@ import { battleFormationSnapshot } from '../sim/battle_formation_snapshot.js';
 import { renderOverheadField } from '../lab/battle_overhead.js';
 /** Adapt a real campaign engagement to the shared BC-06 renderer. No game state is mutated.
  * Blue is always the attacker; Red is always the defender, independent of player allegiance. */
-export function campaignBattleView(state,engagement,attackers,defenders,playerId) {
+export function campaignBattleView(state,engagement,attackers,defenders,playerId,previewArmyId=null) {
  const a=engagement.attackerId,d=engagement.defenderId;
  const era=[state.civilizations[a]?.eraId,state.civilizations[d]?.eraId].filter(id=>ERA_BY_ID[id]).sort((x,y)=>ERA_BY_ID[y].index-ERA_BY_ID[x].index)[0]||'ancient';
  const current={blue:battleFormationSnapshot(attackers),red:battleFormationSnapshot(defenders)};
- const composite=(armies,side,owner)=>({...armies[0],id:armies[0]?.id,owner,...current[side]});
+ const composite=(armies,side,owner)=>{const selected=armies.find(a=>a.id===previewArmyId&&owner===playerId)||armies[0];return {...selected,id:selected?.id,owner,...current[side]};};
  const latest=engagement.log?.findLast(x=>x.phase!=='withdrawal'&&x.round===engagement.rounds);
  const record=engagement.lastFormationRound?.round===engagement.rounds?engagement.lastFormationRound:null;
  const same=(a,b)=>JSON.stringify(a.units)===JSON.stringify(b.units)&&Object.keys(a.hp).every(id=>Math.abs(a.hp[id]-(b.hp[id]??1))<1e-8);

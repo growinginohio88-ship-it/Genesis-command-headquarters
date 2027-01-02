@@ -1,3 +1,4 @@
+import { combatFormationOptions, combatPlanOptions, battlePopover, formationFeedback } from './battle_options.js';
 import { popupHeader, presentationEra, battleReportMark, battleReportRows, battleReportsFlyoutHtml } from './rc09_presentation.js';
 import { instantReason } from '../sim/instant_orders.js';
 import { battlePlansHtml, withdrawalHtml, withdrawalChoices } from './engagement_orders.js';
@@ -3679,7 +3680,7 @@ export class GameUI {
       const owner = st.civilizations[army.owner];
       return armyUnitStripHtml(army.units, owner, UNIT_BY_ID, unitId => uniqueUnitFor(st, army.owner, unitId), army, menPerUnit);
     };
-    const battleView=campaignBattleView(st,engagement,attacker.armies,defender.armies,pid);
+    let battleView=campaignBattleView(st,engagement,attacker.armies,defender.armies,pid);
     const motionAllowed=!this.prefs.motion&&!document.body.classList.contains('no-motion')&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
     this.lastBattleReplay??=new Map();
     const animate=motionAllowed&&battleView.canReplay&&this.lastBattleReplay.get(engagementKey)!==engagement.rounds;
@@ -3688,7 +3689,7 @@ export class GameUI {
 
     const share=Math.max(0,Math.min(100,battleView.share));
     const pressure='<div class="deck-pressure" title="'+esc(engagement.naval?'Sea control':battleView.domain==='trench'?'Pressure on the trench line':'Battle pressure')+'"><span>'+Math.round(share)+'%</span><div class="deck-tug" role="img" aria-label="Relative battle pressure"><i style="width:'+share+'%;--pressure-from:'+(battleView.priorShare??share)+'%;--pressure-to:'+share+'%"></i></div><span>'+Math.round(100-share)+'%</span></div>';
-    const deckBtn=(label,key)=>'<button type="button" class="act sm" data-deck-panel="'+key+'">'+label+'</button>';
+    const deckBtn=(label,key)=>'<button type="button" class="act sm" data-deck-panel="'+key+'" aria-expanded="false">'+label+'</button>';
     const compactSide=(data,label,key)=>{
       const gp=st.greatPeople?.[data.armies[0]?.generalId],snapshot=battleView.lab.state.armies['lab-'+key],units=Object.entries(snapshot?.units||{}).filter(([,n])=>n>0);
       const preview=units.map(([id,n])=>'<div class="deck-unit"><img src="'+esc(unitCardArt(UNIT_BY_ID[id],data.civ,null))+'" alt=""><span>'+esc(UNIT_BY_ID[id]?.name||id)+'</span><b>'+n+'</b></div>').join('');
@@ -3697,32 +3698,37 @@ export class GameUI {
     const forceRecords=[attacker,defender].map(data=>'<section class="deck-force-record"><h3>'+esc(data.name)+'</h3>'+data.roster+'</section>').join('');
     const m=document.createElement('div');m.className='modal hoe-battle-overlay';
     m.innerHTML=`<div class="card engagement-modal hoe-combat-deck" data-era="${esc(battleView.lab.era)}" data-domain="${battleView.domain}"><header class="deck-header"><div class="deck-title"><h2>${engagement.naval ? 'NAVAL ENGAGEMENT' : battleView.domain!=='trench'&&!engagement.trenchLines?'LAND BATTLE':(engagement.trenchLines||builtTrenchLevel(st,engagement.territoryId,engagement.defenderId))>1?'TRENCH BATTLE':'LAND BATTLE · TRENCHES'} · ${esc(placeName(st, engagement.territoryId).toUpperCase())}</h2>
-      <div class="yr">Round ${engagement.rounds} · Cycle ${engagement.cycle||1} · ${esc(duration)} fighting${engagement.trenchLines?` · ${engagement.trenchesTaken||0} of ${engagement.trenchLines} trench ${engagement.trenchLines===1?'line':'lines'} taken`:''}</div></div><button class="act sm" data-engage-close>CLOSE</button></header>${phaseRail}<main class="deck-main">${compactSide(attacker,"ATTACKER","blue")}<section class="campaign-bc06" data-domain="${battleView.domain}"><div class="campaign-bc06-top">${pressure}<div class="acts">${battleView.resolved?'<button class="act sm" data-engage-history>NEXT ORDERS</button>':''}<button class="act sm" data-engage-visual="regiments" aria-pressed="${battleMode==='regiments'}">${engagement.naval?'SHIPS':'SOLDIERS'}</button><button class="act sm" data-engage-visual="symbols" aria-pressed="${battleMode==='symbols'}">MILITARY TILES</button>${motionAllowed&&battleView.canReplay?'<button class="act sm" data-engage-replay>REPLAY</button>':''}</div></div><div data-engage-overhead>${renderCampaignBattle(battleView,{animate,mode:battleMode})}</div><p class="note" data-engage-formation aria-live="polite">Tap a unit on the field for details</p>${engagement.lastRound&&(engagement.lastRound.attackerAirPower||engagement.lastRound.defenderAirPower||engagement.lastRound.attackerOrbitalPower||engagement.lastRound.defenderOrbitalPower)?'<p class="note">AIR × '+(engagement.lastRound.attackerAir??1).toFixed(2)+' / '+(engagement.lastRound.defenderAir??1).toFixed(2)+' · ORBIT × '+(engagement.lastRound.attackerOrbit??1).toFixed(2)+' / '+(engagement.lastRound.defenderOrbit??1).toFixed(2)+'</p>':''}</section>${compactSide(defender,"DEFENDER","red")}</main><footer class="deck-footer">${deckBtn("FORMATION","orders")}${deckBtn(engagement.naval?"FLEET ROSTER":"FORCES","forces")}${deckBtn(engagement.naval?"SHIP LOG":"BATTLE LOG","records")}<button class="act primary deck-advance" data-engage-advance>NEXT PHASE</button></footer><section class="deck-drawer" role="dialog" aria-label="Battle details" hidden><header class="deck-drawer-head"><b data-deck-title>BATTLE ORDERS</b>${deckBtn("CLOSE","close")}</header><div class="deck-drawer-body"><div data-deck-pane="orders" hidden>      ${engagement.naval?'<div class="sec">FLEET ORDERS FOR THE NEXT ROUND</div>':''}
-      ${attacker.own.length+defender.own.length?'':'<p class="note">None of your forces can take orders in this battle.</p>'}
-      ${attacker.own.concat(defender.own).map((army,i,all) => { const mineAttack=attacker.own.includes(army),last=(engagement.log||[]).filter(r=>r.phase!=='withdrawal').at(-1),theirs=last?.[mineAttack?'defenderTactics':'attackerTactics']?.[0]||null; return `${all.length>1?`<div class="sec">${esc(army.name.toUpperCase())}</div>`:''}${theirs?`<p class="fm-enemy">Last round they used <b>${esc(TACTICS[theirs]?.name||theirs)}</b>.</p>`:''}${formationPicker(this,army,{theirs,defending:!mineAttack,attrs:id=>`data-engage-tactic="${esc(army.id)}" data-tactic="${id}"`})}${battlePlansHtml(st,pid,army)}${withdrawalHtml(st,pid,army)}`; }).join('')}<div class="sec">OPERATIONAL COMMAND ${optionHelp('Battle commands', 'NEXT PHASE fights one round at once and does not end your turn. A battle you leave alone fights one round each turn. Contested battles continue until collapse, morale failure, withdrawal or peace. Direct orders override delegation. Observe retains standing orders without prompts.')}</div><div class="acts"><button class="act" data-engage-command>TAKE COMMAND</button><button class="act" data-engage-delegate>DELEGATE TO GENERALS</button><button class="act" data-engage-observe>OBSERVE</button>${attacker.own.concat(defender.own).map(army => `<button class="act" data-engage-manage="${army.id}">MANAGE ${esc(army.name.toUpperCase())}</button>`).join('')}</div></div><div data-deck-pane="forces" hidden>${forceRecords}</div><div data-deck-pane="records" hidden><div class="eng-phase-brief"><b>${engagement.rounds?'LAST PHASE':'FIRST PHASE'}: ${esc(phase)}</b><span>NEXT: ${esc(nextPhase.name)}</span><small>${esc(nextPhase.text||'')}</small><p class="note">Local supplies next phase (estimated): ${esc(phaseCostText(phaseCost(attacker.own.concat(defender.own),{intensity:engagementPhaseIntensity(nextPhase.id||engagement.nextPhase)})))}. No campaign turn passes; shortages weaken your forces.</p></div>${(engagement.log||[]).length ? `<details open><summary>RECORDED BATTLE PHASES</summary><dl class="kv">${engagement.log.slice(-6).reverse().map(r=>`<dt>${r.round} · ${esc(BATTLE_PHASES[r.phase]?.name || r.phase)}</dt><dd>${r.phase==='withdrawal' ? esc(r.army || '')+' · '+(r.lost!=null?r.lost+' troops lost':'Withdrawal recorded') : (r.attackerLost||0)+' / '+(r.defenderLost||0)+' losses'+(r.costs?' · Your supplies: '+esc(phaseCostText(r.costs[pid]?.paid)):'')}</dd>`).join('')}</dl></details>` : ''}</div></div></section></div>`;
-    const showDeckPane=key=>{
-      const deck=m.querySelector('.hoe-combat-deck'),drawer=deck.querySelector('.deck-drawer');
-      drawer.hidden=key==='close';deck.dataset.openPane=drawer.hidden?'':key;
-      drawer.querySelector('[data-deck-title]').textContent=key==='orders'?'CHOOSE YOUR FORMATION':key==='forces'?'FORCE RECORDS':'BATTLE RECORD';
+      <div class="yr">Round ${engagement.rounds} · Cycle ${engagement.cycle||1} · ${esc(duration)} fighting${engagement.trenchLines?` · ${engagement.trenchesTaken||0} of ${engagement.trenchLines} trench ${engagement.trenchLines===1?'line':'lines'} taken`:''}</div></div><button class="act sm" data-engage-close>CLOSE</button></header>${phaseRail}<main class="deck-main">${compactSide(attacker,"ATTACKER","blue")}<section class="campaign-bc06" data-domain="${battleView.domain}"><div class="campaign-bc06-top">${pressure}<div class="acts">${battleView.resolved?'<button class="act sm" data-engage-history>NEXT ORDERS</button>':''}<button class="act sm" data-engage-visual="regiments" aria-pressed="${battleMode==='regiments'}">${engagement.naval?'SHIPS':'SOLDIERS'}</button><button class="act sm" data-engage-visual="symbols" aria-pressed="${battleMode==='symbols'}">MILITARY TILES</button>${motionAllowed&&battleView.canReplay?'<button class="act sm" data-engage-replay>REPLAY</button>':''}</div></div><div data-engage-overhead>${renderCampaignBattle(battleView,{animate,mode:battleMode})}</div><p class="note" data-engage-formation aria-live="polite">Tap a unit on the field for details</p>${engagement.lastRound&&(engagement.lastRound.attackerAirPower||engagement.lastRound.defenderAirPower||engagement.lastRound.attackerOrbitalPower||engagement.lastRound.defenderOrbitalPower)?'<p class="note">AIR × '+(engagement.lastRound.attackerAir??1).toFixed(2)+' / '+(engagement.lastRound.defenderAir??1).toFixed(2)+' · ORBIT × '+(engagement.lastRound.attackerOrbit??1).toFixed(2)+' / '+(engagement.lastRound.defenderOrbit??1).toFixed(2)+'</p>':''}</section>${compactSide(defender,"DEFENDER","red")}</main><footer class="deck-footer rc10-footer">${deckBtn(engagement.naval?"FLEET FORMATION":"FORMATION","orders")}${!engagement.naval?deckBtn("TACTICS","tactics"):''}${deckBtn("COMMAND","command")}${deckBtn("FORCES","forces")}${deckBtn("LOG","records")}<button class="act primary deck-advance" data-engage-advance>NEXT PHASE</button></footer><section class="deck-drawer rc10-popover" role="dialog" aria-label="Battle options" hidden><header class="deck-drawer-head"><b data-deck-title>BATTLE ORDERS</b>${deckBtn("CANCEL","close")}</header><div class="deck-drawer-body"><div data-deck-pane="orders" hidden></div><div data-deck-pane="tactics" hidden></div><div data-deck-pane="command" hidden></div><div data-deck-pane="manage" hidden></div><div data-deck-pane="forces" hidden>${forceRecords}</div><div data-deck-pane="records" hidden><div class="eng-phase-brief"><b>${engagement.rounds?'LAST PHASE':'FIRST PHASE'}: ${esc(phase)}</b><span>NEXT: ${esc(nextPhase.name)}</span><small>${esc(nextPhase.text||'')}</small><p class="note">Local supplies next phase (estimated): ${esc(phaseCostText(phaseCost(attacker.own.concat(defender.own),{intensity:engagementPhaseIntensity(nextPhase.id||engagement.nextPhase)})))}. No campaign turn passes; shortages weaken your forces.</p></div>${(engagement.log||[]).length ? `<details open><summary>RECORDED BATTLE PHASES</summary><dl class="kv">${engagement.log.slice(-6).reverse().map(r=>`<dt>${r.round} · ${esc(BATTLE_PHASES[r.phase]?.name || r.phase)}</dt><dd>${r.phase==='withdrawal' ? esc(r.army || '')+' · '+(r.lost!=null?r.lost+' troops lost':'Withdrawal recorded') : (r.attackerLost||0)+' / '+(r.defenderLost||0)+' losses'+(r.costs?' · Your supplies: '+esc(phaseCostText(r.costs[pid]?.paid)):'')}</dd>`).join('')}</dl></details>` : ''}</div></div></section></div>`;
+    const drawer=m.querySelector('.deck-drawer'),popup=battlePopover(m,drawer);
+    const ownForces=()=>{const e=this.st.activeEngagements?.[engagementKey];return [...(e?.attackerArmyIds||[]),...(e?.defenderArmyIds||[])].map(id=>this.st.armies[id]).filter(a=>a?.owner===pid&&a.territoryId===e.territoryId&&unitCount(a.units)>0);};
+    let manageId=null,selectedArmyId=null;
+    const group=(render)=>ownForces().map(a=>'<details class="rc10-force" '+(ownForces().length===1||a.id===selectedArmyId?'open':'')+'><summary>'+esc(a.name)+'</summary>'+render(a)+'</details>').join('')||'<p class="note">No forces available.</p>';
+    const showDeckPane=(key,button)=>{
+      if(key==='close'){popup.close();return;}
+      if(key==='orders')drawer.querySelector('[data-deck-pane="orders"]').innerHTML=group(a=>combatFormationOptions(this.st,a,{defending:engagement.defenderId===pid}));
+      if(key==='tactics')drawer.querySelector('[data-deck-pane="tactics"]').innerHTML=group(a=>combatPlanOptions(this.st,a));
+      if(key==='command')drawer.querySelector('[data-deck-pane="command"]').innerHTML='<p class="note">Standing orders take effect next phase. Delegated generals choose their own. No campaign turn advances.</p><div class="rc10-choices">'+['command','delegate','observe'].map(mode=>'<button class="act" data-engage-'+mode+' aria-pressed="'+ownForces().every(a=>engagementControlOf(this.st,a)===mode)+'">'+({command:'TAKE COMMAND',delegate:'DELEGATE TO GENERALS',observe:'OBSERVE'}[mode])+'</button>').join('')+'</div>'+group(a=>withdrawalHtml(this.st,pid,a)+'<button class="act" data-engage-manage="'+esc(a.id)+'">MANAGE '+esc(a.name)+'</button>');
+      if(key==='manage')drawer.querySelector('[data-deck-pane="manage"]').innerHTML=this.battleManagementHtml(manageId);
+      drawer.querySelector('[data-deck-title]').textContent=({orders:'FORMATION',tactics:'TACTICAL PLAN',command:'BATTLE COMMAND',manage:'FORCE MANAGEMENT',forces:'FORCE RECORDS',records:'BATTLE RECORD'})[key]||'BATTLE OPTIONS';
       drawer.querySelectorAll('[data-deck-pane]').forEach(el=>el.hidden=el.dataset.deckPane!==key);
+      popup.show(key,button);
     };
-    m.addEventListener('click',event=>{const btn=event.target.closest('[data-deck-panel]');if(btn)showDeckPane(btn.dataset.deckPanel);});
+    m.dismissOutside=()=>{if(!popup.close())m.remove();};
+    m.addEventListener('click',event=>{const btn=event.target.closest('[data-deck-panel]');if(btn){showDeckPane(btn.dataset.deckPanel,btn);return;}});
     const markPlayback=()=>{const deck=m.querySelector('.hoe-combat-deck');if(!deck)return;deck.classList.remove('deck-playing');void deck.offsetWidth;deck.classList.add('deck-playing');};
     if(animate){this.playCue('battle',battleView.lab.era,{...engagement.lastRound,domain:battleView.domain});markPlayback();}
-    // Changing a standing order must not throw the player back to the top.
-    const reopenAtCurrentPosition = () => {
-      const panel = m.querySelector('.engagement-modal');
-      const scrollTop = panel?.querySelector('.deck-drawer-body')?.scrollTop || 0;
-      const openPane=panel?.dataset.openPane;
-      const expanded = Array.from(panel?.querySelectorAll('details') || [], el => el.open);
-      m.remove(); this.refresh(); this.openEngagementModal(engagementKey);
-      const next = Array.from(document.querySelectorAll('.engagement-modal')).at(-1);
-      if (!next) return;
-      Array.from(next.querySelectorAll('details')).forEach((el, i) => { if (expanded[i] !== undefined) el.open = expanded[i]; });
-      if(battleMode!=='regiments')next.querySelector('[data-engage-visual="'+battleMode+'"]')?.click();
-      if(!showResolved&&battleView.resolved)next.querySelector('[data-engage-history]')?.click();
-      if(openPane)next.querySelector('[data-deck-panel="'+openPane+'"]')?.click();
-      const nextDrawer=next.querySelector('.deck-drawer-body');if(nextDrawer)nextDrawer.scrollTop=scrollTop;
+    // Commit standing orders, then redraw only the tactical field from current state.
+    // The same deck, view mode, engagement and phase remain in place.
+    const updateOrders=(armyId,summary)=>{
+      const e=this.st.activeEngagements?.[engagementKey];if(!e){m.remove();this.showBattlesEnded();return;}
+      selectedArmyId=armyId||selectedArmyId;
+      const before=[...m.querySelectorAll('[data-engage-overhead] .ov-formation')].map(n=>n.getAttribute('transform'));
+      const forces=ids=>ids.map(id=>this.st.armies[id]).filter(a=>a&&a.territoryId===e.territoryId&&unitCount(a.units)>0);
+      battleView=campaignBattleView(this.st,e,forces(e.attackerArmyIds),forces(e.defenderArmyIds),pid,selectedArmyId);
+      showResolved=false;popup.close();m.querySelector('.hoe-combat-deck').classList.remove('deck-playing');paintField({animate:false});
+      formationFeedback(m.querySelector('[data-engage-overhead]'),before,{motion:motionAllowed});
+      const toggle=m.querySelector('[data-engage-history]');if(toggle)toggle.textContent='LAST ROUND';
+      const detail=m.querySelector('[data-engage-formation]');detail.textContent=summary+(ownForces().length>1&&selectedArmyId?' · Preview of selected command':'');detail.title=detail.textContent;
     };
     const inspectFormation=node=>{if(!node)return;const detail=m.querySelector('[data-engage-formation]');detail.textContent=node.dataset.name+' · '+node.dataset.after+' stacks remaining · '+node.dataset.readiness+'% readiness'+(node.dataset.before!==node.dataset.after?' · '+node.dataset.before+' before this round':'');detail.title=detail.textContent;};
     m.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.ov-formation')){e.preventDefault();inspectFormation(e.target.closest('.ov-formation'));}});
@@ -3742,7 +3748,7 @@ export class GameUI {
           return {ok:gone,summary:gone?army.name+' has withdrawn.':'The force could not withdraw.'};
         });
         this.toast(res.summary||res.reason,!res.ok);
-        if(res.ok){m.remove();this.refresh();if(this.st.activeEngagements?.[engagementKey])this.openEngagementModal(engagementKey);}
+        if(res.ok){popup.close();m.remove();this.refresh();if(this.st.activeEngagements?.[engagementKey])this.openEngagementModal(engagementKey);else this.showBattlesEnded();}
         return;
       }
       const planButton = e.target.closest('[data-engage-plan]');
@@ -3750,8 +3756,7 @@ export class GameUI {
         const armyId = planButton.dataset.engagePlan, planId = planButton.dataset.plan;
         const res = this.s.commitImmediate(draft => { const result=setArmyBattlePlan(draft,pid,armyId,planId); if(result.ok) draft.armies[armyId].battleControl='command'; return result; });
         this.toast(res.ok ? `${res.summary} It will affect the next combat round.` : res.reason, !res.ok);
-        if(res.ok){const details=planButton.closest('details');if(details)details.open=false;}
-        reopenAtCurrentPosition(); return;
+        if(res.ok)updateOrders(armyId,res.summary);return;
       }
       const tacticButton = e.target.closest('[data-engage-tactic]');
       if (tacticButton) {
@@ -3759,20 +3764,21 @@ export class GameUI {
         const res = this.s.commitImmediate(draft => {
           const army = draft.armies?.[armyId];
           if (!army || army.owner !== pid) return { ok: false, reason: 'That force is no longer available.' };
-          const allowed = tacticEligibility(draft, army, tacticId);
+          const allowed = tacticEligibility(draft, army, tacticId,{defending:engagement.defenderId===pid});
           if (allowed !== true) return { ok: false, reason: allowed };
           army.tactic = tacticId; delete army.battlePlan; army.battleControl = 'command';
           return { ok: true, summary: `${army.name} forms ${TACTICS[tacticId].name} for the next round.` };
         });
         this.toast(res.summary || res.reason, !res.ok);
-        reopenAtCurrentPosition(); return;
+        if(res.ok)updateOrders(armyId,res.summary);return;
       }
       const manage = e.target.closest('[data-engage-manage]');
-      if (manage) { const id = manage.dataset.engageManage; m.remove(); this.openArmyDetailsModal(id); return; }
+      if(manage){manageId=manage.dataset.engageManage;showDeckPane('manage',m.querySelector('[data-deck-panel="command"]'));return;}
+      if(e.target.closest('[data-deck-pane="manage"]')){const result=this.applyBattleManagement(e,manageId);if(result?.accepted)updateOrders(manageId,result.summary||'Force updated');return;}
       const mode = e.target.closest('[data-engage-command]') ? 'command' : e.target.closest('[data-engage-delegate]') ? 'delegate' : e.target.closest('[data-engage-observe]') ? 'observe' : null;
       if (mode) {
         const res = this.s.commitImmediate(draft => setEngagementControl(draft,pid,engagementKey,mode));
-        this.toast(res.summary || res.reason, !res.ok); m.remove(); this.refresh(); return;
+        this.toast(res.summary || res.reason, !res.ok);if(res.ok)updateOrders(null,res.summary);return;
       }
       if (e.target.closest('[data-engage-advance]')) { m.remove(); this.fightNextRound(engagementKey); return; }
       if (e.target.closest('[data-engage-close]')) m.remove();
