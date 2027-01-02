@@ -98,4 +98,6 @@ export const ROSTER_ADDITIONS = [
   A(6, 'Coastal', 'Socialist Republic of Vietnam', 'Vietnamese', '#DA251D', 'Yellow star on red', 'GOV_VANGUARD', 'IDEO_SOCIALISM', 'Won independence in 1954 and unification in 1975.', ['Jungle Regulars', 'UNIT_MECH_INFANTRY', 'Hide and strike in jungle'], ['Hồ Chí Minh', 'Võ Nguyên Giáp']),
   A(6, 'Woodland', 'Federal Republic of Nigeria', 'Niger-Congo', '#008751', 'Green, white, green', 'GOV_DEMO_REPUBLIC', 'IDEO_NATIONALISM', 'Africa\'s most populous nation, independent since 1960.', ['Nigerian Mechanized', 'UNIT_MECH_INFANTRY', 'Large reserves'], ['Nnamdi Azikiwe', 'Chinua Achebe']),
   A(6, 'Woodland', 'Republic of Ireland', 'Gaelic', '#169B62', 'Green, white and orange', 'GOV_DEMO_REPUBLIC', 'IDEO_LIBERALISM', 'Independent since 1922; a trading republic of the Atlantic.', ['Irish Rangers', 'UNIT_MECH_INFANTRY', 'Hold the hedgerows'], ['Michael Collins', 'W. B. Yeats']),
+  // RC-03: append only; all existing nat_add IDs are permanent save identities.
+  A(7, 'Desert', 'State of Israel (2050)', 'Hebrew', '#0038B8', 'Star of David between blue stripes', 'GOV_DEMO_REPUBLIC', 'IDEO_LIBERALISM', 'Fictional Future-era continuation of the State of Israel.', ['Future Reserve Brigades', 'UNIT_EXOSUIT_TROOPER', 'Defensive powered armour', 'powered_armour'], [], 'State of Israel'),
 ];
