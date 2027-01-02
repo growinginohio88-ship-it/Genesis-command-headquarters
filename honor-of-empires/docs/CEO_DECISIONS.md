@@ -64,10 +64,16 @@ A short record, so that nobody has to guess later. Newest first.
 | 2026-12-28 | Stores, prices and incomes are shown in real quantities, era by era (`web/src/data/real_units.js`). Opening stores follow the size of the nation. |
 | 2026-12-28 | A city's magnifying glass is only the glass, beside the pencil and as large as it. |
 | 2026-12-28 | The page called What Affects What is National Stability (National Treasury, National Faith and so on for the other subjects). Names must say what a page is about. |
+| 2027-01-02 | The Lite game is the first three eras (Ancient, Bronze, Iron), the tutorial and reward ads. Premium, $2.99 once, opens all eight eras, removes every ad except reward ads and keeps existing campaigns. A pop-up at the end of the Iron Era offers to continue with Premium. This replaces the free starts of 4500 BC and 1200. |
+| 2027-01-02 | Victory by culture: two thirds of the world's wonders. Wonders on conquered or purchased land, and those of allies and vassals, count. |
+| 2027-01-02 | The Industrial Era is shorter (about 150 turns in a Normal campaign). The Future Era is the longest (200 turns or more), full of science fiction: dropships that land anywhere, colonies, counters to doomsday weapons. |
+| 2027-01-02 | The economy grows faster and faster, and so do its costs. Advanced works burn wood and stone. Late nations may need debt, or wars for resources. |
+| 2027-01-02 | Religion strongly moves stability, and a good religious leader can keep the peace by himself. |
+| 2027-01-02 | The Espionage page has two dropdown menus. The long game is called Normal. The unused painted shields are gone: the game flies flags. |
+| 2027-01-02 | Battle screens do not say what beats what. Players learn it by trying, and the tutorial teaches the first lessons. |
+| 2027-01-02 | Drums for a declaration of war, a gentle sound for peace. |
 
 ## Still open
 
 - **The 80 extra nations.** Their art is on hold, but they can be played. Keep them playable, or hide them until they are painted?
-- **The Future age.** How far should space and galactic war go in a game about history?
 - **Feature freeze.** After which build do only fixes go in?
-- **Length of a full campaign.** Unchanged for now.

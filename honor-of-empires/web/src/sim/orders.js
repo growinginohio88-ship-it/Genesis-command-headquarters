@@ -30,7 +30,7 @@ import { tooEarlyFor } from '../data/interwar.js';
 import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, holyOrderLockReason, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canalLinks, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors, navalZoneBlocker, activeNavalFleet, fleetLiftPersonnel, armyLiftPersonnel, isEscortFleet } from './sea.js';
 import { pairKey, civPace, releaseGeneral, shortDuration } from './util.js';
-import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed, infrastructureShortfall, buildingCostFor } from './research.js';
+import { ageHeld, researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed, infrastructureShortfall, buildingCostFor } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { STRATEGIC_IDS, STRATEGIC_BY_ID } from '../data/resources.js';
@@ -258,6 +258,7 @@ function validateBody(o, state, civ, dup) {
       const t = TECH_BY_ID[o.techId];
       if (!t) return 'Unknown technology';
       if (t.locked) return `${t.name} arrives in a later build`;
+      if (ageHeld(state, o.civId, o.techId)) return 'Premium opens the next age';
       if (!techEraAvailable(state, o.civId, o.techId)) return `${t.name} unlocks in the ${ERA_BY_ID[t.era]?.name || t.era} Era`;
       if (knows(state, o.civId, o.techId)) return 'Already known';
       if (t.repeatable && state.research[o.civId].current === t.id) return 'Already researching';

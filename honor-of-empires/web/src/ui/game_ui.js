@@ -44,6 +44,8 @@ import { PageFit } from './page_fit.js';
 import { taxesOf } from '../sim/taxation.js';
 import { programmeLevel } from '../sim/spending.js';
 import { giftHtml, bindGift } from './gift_card.js';
+import { setAgeLimit, ageReady, showAgeEnd, openStorePage } from './age_gate.js';
+import { store, onStore } from './store.js';
 import { ECONOMY_TABS, economyHtml, onMarketClick, onMarketSlide } from './economy_pages.js';
 import { systemsHtml, systemsTitle, NODES as SYSTEM_NODES } from './systems_map.js';
 import { realmOverviewHtml } from './realm_overview.js';
@@ -154,7 +156,7 @@ import { EQUIP_TIERS, rankInfo, cityEquipTier, armyHealthPct, garrisonForce } fr
 import { STRATEGIC, STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { eraMusic, applyMusicPrefs } from './music.js';
 import { DOOM, DOOM_TRACKS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, minutesToMidnight, roman } from '../data/future.js';
-import { researchPath, validateResearchPlan, researchCardStatus, techEraAvailable, breakthroughShortfall, breakthroughNeed, knownInEra, infrastructureShortfall, buildingCostFor } from '../sim/research.js';
+import { ageHeld, researchPath, validateResearchPlan, researchCardStatus, techEraAvailable, breakthroughShortfall, breakthroughNeed, knownInEra, infrastructureShortfall, buildingCostFor } from '../sim/research.js';
 import { researchPaceMultiplier, researchPointsPerTurn } from '../sim/research_pace.js';
 import { nationalFoodCap } from '../sim/resource_flow.js';
 import { forecastKineticDamage, doomOf, spaceOf, trackHolders, clockDrift, strikeWeapon, hasLaunchComplex, offWorld, techCost, techYear, aheadOfTime, KNOWN_STEP, naturalColonyGrowthTurn, COLONY_UNITS, colonyCapacity, colonyExpeditionCandidates } from '../sim/future.js';
@@ -277,6 +279,7 @@ export class GameUI {
     };
     document.addEventListener('visibilitychange', this._saveOnHide);
     window.addEventListener('pagehide', this._saveOnHide);
+    this._offStore = onStore(() => { if (!this.busy) setAgeLimit(this.s); });
     const cap = this.player().capitalId; if (cap) this.map.flyTo(cap, 5);
     this.advisor=storyFor(this.st)?new IslesGuide(this):new NationalAdvisor(this);
   }
@@ -286,7 +289,7 @@ export class GameUI {
     const draw = stage => { const bar = this.$('turn-stage'); if (bar && this.busy) bar.textContent = TURN_STAGE[stage] || ''; return new Promise(res => typeof requestAnimationFrame === 'function' && !document.hidden ? requestAnimationFrame(() => setTimeout(res, 0)) : setTimeout(res, 0)); };
     this.s.thinkAhead?.({ thinking: typeof Worker === 'undefined' || small ? null : new Thinking(campaignOf(this.st)), pause: stage => this.busy && TURN_STAGE[stage] ? draw(stage) : null });
   }
-  destroy() { setRealUnits(null); this.s.thinkAhead?.({}); this.stopResume(); this.advisor?.destroy(); this.fit?.destroy(); this._hudObserver?.disconnect(); window.removeEventListener('resize', this._placeHud); if (window.__ui === this) delete window.__ui; if (window.__mapView === this.map) delete window.__mapView; document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); stopActionSfx(); this.map?.destroy(); this.root.innerHTML = ''; }
+  destroy() { setRealUnits(null); this._offStore?.(); this.s.thinkAhead?.({}); this.stopResume(); this.advisor?.destroy(); this.fit?.destroy(); this._hudObserver?.disconnect(); window.removeEventListener('resize', this._placeHud); if (window.__ui === this) delete window.__ui; if (window.__mapView === this.map) delete window.__mapView; document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); stopActionSfx(); this.map?.destroy(); this.root.innerHTML = ''; }
   /** Build 4.1: Android hardware Back button & Escape handler inside active campaign. */
   handleBack() {
     if (this.switching) return true;
@@ -724,6 +727,7 @@ export class GameUI {
       }
       showBattles(0);
     };
+    const afterAge = () => { setAgeLimit(this.s); if (!this.st.ageAsked && ageReady(this.st)) showAgeEnd(this, afterWonder); else afterWonder(); };
     const afterWonder = () => {
       if (doneW && WONDER_BY_ID[doneW.id] && !auto) {
         const w = WONDER_BY_ID[doneW.id];
@@ -732,7 +736,7 @@ export class GameUI {
       } else { if (doneW && WONDER_BY_ID[doneW.id]) this.toast(`World Wonder completed: ${WONDER_BY_ID[doneW.id].name}`); afterVictory(); }
     };
     const afterReport = () => {
-      const next = () => { if (newAge) this.eraModal(newAge, afterWonder); else afterWonder(); };
+      const next = () => { if (newAge) this.eraModal(newAge, afterWonder); else afterAge(); };
       const req = urgentAutomationRequests(this.st,pid)[0];
       if (req) this.showAutomationRequest(req.id,next); else next();
     };
@@ -2683,8 +2687,8 @@ export class GameUI {
         ${fx(sel.effects) !== '—' ? `<div class="tp-k">${sel.doctrine ? 'FULL EFFECT' : 'PASSIVE EFFECT'}</div><p class="tp-u">${esc(fx(sel.effects))}</p>` : ''}
         ${sel.requires.length ? `<div class="tp-k">NEEDS</div><div class="tp-l">${sel.requires.map(link).join('')}</div>` : ''}
         ${led.length ? `<div class="tp-k">LEADS TO</div><div class="tp-l">${led.slice(0, 8).map(t => `<button class="tl" data-a="tech" data-id="${t.id}">${esc(t.name)}</button>`).join('')}</div>` : ''}
-        <p class="tp-c">${s0 === 'known' ? '✓ Discovered.' : eraLocked ? `Locked until the ${esc(ERA_BY_ID[sel.era]?.name || sel.era)} Era.` : `${fmt(techCost(st, pid, sel))} research · about ${turnsOf(sel)} turn${turnsOf(sel) === 1 ? '' : 's'} at ${fmt(rate)} a turn${aheadOfTime(st, sel) >= 0.01 ? `. Ahead of its time (${techYear(sel) < 0 ? `${-techYear(sel)} BC` : `AD ${techYear(sel)}`}): +${Math.round(aheadOfTime(st, sel) * 100)}% cost, less with every year that passes` : ''}`}${s0 !== 'known' && !eraLocked && developmentShare(sel) ? ` Development costs ${Math.max(1, Math.round(developmentShare(sel) * 100))}% of your gold income while you study it.` : ''}</p>
-        <div class="tp-b">${!eraLocked && s0 === 'open' ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id })}'>RESEARCH NOW</button>` : ''}${!eraLocked && s0 === 'needed' && path.length && validateResearchPlan(st,pid,sel.id,path) ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id, path: true })}'>RESEARCH PATH · ${path.length} techs · ~${planTurns(path)} turns</button>` : ''}${s0 === 'current' || s0 === 'queued' ? `<span class="pill queued">${s0 === 'current' ? 'IN PROGRESS' : 'QUEUED'}</span>` : ''}</div>`;
+        <p class="tp-c">${s0 === 'known' ? '✓ Discovered.' : ageHeld(st, pid, sel.id) ? 'Premium opens the next age.' : eraLocked ? `Locked until the ${esc(ERA_BY_ID[sel.era]?.name || sel.era)} Era.` : `${fmt(techCost(st, pid, sel))} research · about ${turnsOf(sel)} turn${turnsOf(sel) === 1 ? '' : 's'} at ${fmt(rate)} a turn${aheadOfTime(st, sel) >= 0.01 ? `. Ahead of its time (${techYear(sel) < 0 ? `${-techYear(sel)} BC` : `AD ${techYear(sel)}`}): +${Math.round(aheadOfTime(st, sel) * 100)}% cost, less with every year that passes` : ''}`}${s0 !== 'known' && !eraLocked && developmentShare(sel) ? ` Development costs ${Math.max(1, Math.round(developmentShare(sel) * 100))}% of your gold income while you study it.` : ''}</p>
+        <div class="tp-b">${ageHeld(st, pid, sel.id) ? `<button class="act primary" data-tp="age">THE NEXT AGE</button>` : ''}${!eraLocked && s0 === 'open' ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id })}'>RESEARCH NOW</button>` : ''}${!eraLocked && s0 === 'needed' && path.length && validateResearchPlan(st,pid,sel.id,path) ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id, path: true })}'>RESEARCH PATH · ${path.length} techs · ~${planTurns(path)} turns</button>` : ''}${s0 === 'current' || s0 === 'queued' ? `<span class="pill queued">${s0 === 'current' ? 'IN PROGRESS' : 'QUEUED'}</span>` : ''}</div>`;
     };
     return ['Research', h];
   }
@@ -2695,7 +2699,7 @@ export class GameUI {
     if (!bg) {
       bg = document.createElement('div'); bg.className = 'tpop-bg'; bg.innerHTML = '<div class="tpop" role="dialog" aria-label="Technology"></div>';
       bg.addEventListener('click', e => {
-        if (e.target === bg || e.target.closest('[data-tp]')) { this.closeTechPop(); return; }
+        if (e.target === bg || e.target.closest('[data-tp]')) { const age = e.target.closest('[data-tp="age"]'); this.closeTechPop(); if (age) showAgeEnd(this); return; }
         const o = e.target.closest('[data-a="order"]'); const result=this.onSheetClick(e); if (o && result?.accepted) this.closeTechPop();
       });
       this.root.append(bg);
@@ -4159,10 +4163,11 @@ export class GameUI {
     if(this.root.querySelector('.campaign-menu-flyout')){this.closeCampaignMenu();return;}
     this.setPlay(0);
     const m=document.createElement('div');m.className='campaign-menu-flyout';m.setAttribute('role','dialog');m.setAttribute('aria-label','Campaign menu');
-    const items=[['victory','Victory Paths'],['saves','Save / Load'],['tutorial','Tutorial'],['handbook','How to Play'],['encyclopedia','Encyclopedia'],['options','Options'],['history','World History'],['timelapse','Timelapse'],['era-map','Era Map'],['credits','Credits'],['new','New Game'],['exit','Exit']];
+    const items=[['victory','Victory Paths'],['saves','Save / Load'],['tutorial','Tutorial'],['handbook','How to Play'],['encyclopedia','Encyclopedia'],['options','Options'],...(store.active?[['store','Store']]:[]),['history','World History'],['timelapse','Timelapse'],['era-map','Era Map'],['credits','Credits'],['new','New Game'],['exit','Exit']];
     m.innerHTML=items.map(([id,label])=>id==='history'?'<div class="phase7-menu-pair"><button data-menu-action="history">World History</button><button data-menu-action="timelapse">Timelapse</button></div>':id==='timelapse'?'':'<button data-menu-action="'+id+'" class="'+(id==='victory'?'gold':'')+'">'+label+'</button>').join('');
     m.addEventListener('click',e=>{const k=e.target.closest('[data-menu-action]')?.dataset.menuAction;if(!k)return;this.closeCampaignMenu();
       if(k==='victory'||k==='history'){this.openPanel(k);}
+      else if(k==='store')openStorePage(this);
       else if(k==='saves')this.openSaveLoad();
       else if(k==='tutorial')this.startingGuide();
       else if(k==='handbook')this.handbook();

@@ -1,6 +1,6 @@
 /**
- * The merchants' gift (27 Dec 2026): half a turn's gold income, at most once every ten turns. A free player asks for it by
- * watching an ad; a Premium player simply takes it. Rivals never know, no victory counts it, and nothing else is for sale.
+ * The merchants' gift (27 Dec 2026): half a turn's gold income, at most once every ten turns. The player asks
+ * for it by watching an ad. Rivals never know, no victory counts it, and nothing else is for sale.
  */
 import { quarrelGold } from './friction.js';
 export const GIFT = { turns: 10, income: .5 };

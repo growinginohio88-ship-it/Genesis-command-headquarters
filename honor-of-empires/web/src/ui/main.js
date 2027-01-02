@@ -17,7 +17,7 @@ import { flagSvg, eraBannerArt, cityBannerArt } from './art.js';
 import { CAMPAIGN_KEY, CAMPAIGN, IS_ISLES, campaignOf } from '../data/active_map.js';
 import { ISLES_CHOICES } from '../data/isles_campaign.js';
 import { startBanners } from './ad_banner.js';
-import { store, openStore, onStore, isLocked, bindPremium, restorePremium, saysOf } from './store.js';
+import { store, openStore, onStore, isLocked, bindStore, restorePremium, saysOf } from './store.js';
 import { menuMusic, applyMusicPrefs, setMusicBackgrounded } from './music.js';
 
 const storage = (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage; } catch { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; } })();
@@ -75,7 +75,7 @@ scrim.addEventListener('click', e => { if (e.target === scrim && !loading) close
 let premiumFrom = null;
 function openPremium() { premiumFrom = [...document.querySelectorAll('.panel.open')].map(p => p.id).find(id => id !== 'panel-premium') || null; chime(); panels['panel-premium'].redraw(); openPanel('panel-premium'); }
 function closePremium() { chime(440); if (premiumFrom) openPanel(premiumFrom); else closePanels(); premiumFrom = null; }
-bindPremium(panels['panel-premium'], closePremium);
+bindStore(panels['panel-premium'], closePremium);
 $('premium-ribbon').onclick = $('store-open').onclick = openPremium;
 $('store-restore').onclick = async () => { $('store-note').textContent = 'Asking Google Play…'; const r = await restorePremium(); $('store-note').textContent = store.owned ? 'Premium is active.' : saysOf(r); };
 $('store-choices').onclick = () => window.Capacitor?.Plugins?.HoeStore?.adChoices?.().catch(console.warn);
@@ -169,9 +169,9 @@ $('era-tiles').innerHTML = ERAS.map((e, i) => `<button type="button" data-value=
 pickBySlider('era-tiles', 'era-slider');
 onStore(s => {
   document.querySelectorAll('#era-tiles button').forEach((b, i) => { const on = isLocked(ERAS[i].id); b.classList.toggle('locked', on); b.setAttribute('aria-label', ERAS[i].name + (on ? ', Premium' : '')); });
-  $('premium-ribbon').hidden = !s.active || s.owned; $('premium-ribbon').innerHTML = `<b>PREMIUM</b><span>Six more starting ages${s.price ? ' · ' + esc(s.price) : ''}</span>`;
-  $('store-settings').hidden = !s.active; $('store-state').textContent = s.owned ? 'PREMIUM IS ACTIVE' : 'FREE GAME'; $('store-open').textContent = s.owned ? 'VIEW' : 'SEE PREMIUM';
-  $('store-state-note').textContent = s.owned ? 'Every starting age is open' : 'The tutorial, 4500 BC and 1200 are free'; $('store-choices-wrap').hidden = !s.adChoices || s.owned;
+  $('premium-ribbon').hidden = !s.active; $('premium-ribbon').innerHTML = `<b>STORE</b><span>${s.owned ? 'Premium is yours' : 'Premium and rewards'}</span>`;
+  $('store-settings').hidden = !s.active; $('store-state').textContent = s.owned ? 'PREMIUM IS ACTIVE' : 'LITE GAME'; $('store-open').textContent = 'STORE';
+  $('store-state-note').textContent = s.owned ? 'All eight eras are open' : 'The tutorial and the first three eras are free'; $('store-choices-wrap').hidden = !s.adChoices || s.owned;
   if ($('stage-setup')) refreshSteps();
 });
 openStore().then(startBanners);

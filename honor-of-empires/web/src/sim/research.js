@@ -100,8 +100,15 @@ export function breakthroughShortfall(state, civId, techId) {
   return Math.max(0, breakthroughNeed(t.era, state) - knownInEra(state, civId, t.era));
 }
 
+/** The Lite game ends with its last free age (ui/age_gate.js sets state.ageLimit; without a store there is none): the
+ *  player's own road to the next one is closed until Premium opens it. Rivals are never held back. */
+export function ageHeld(state, civId, techId) {
+  const limit = ERA_BY_ID[state?.ageLimit], next = ERA_BY_ID[TECH_BY_ID[techId]?.advancesTo];
+  return !!limit && !!next && civId === state.playerCivilizationId && next.index > limit.index;
+}
 /** A technology is researchable only once its civilization has entered the technology's era. */
 export function techEraAvailable(state, civId, techId) {
+  if (ageHeld(state, civId, techId)) return false;
   const tech = TECH_BY_ID[techId];
   const civEra = ERA_BY_ID[state?.civilizations?.[civId]?.eraId];
   const techEra = ERA_BY_ID[tech?.era];

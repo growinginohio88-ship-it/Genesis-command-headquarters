@@ -142,31 +142,15 @@ body.no-motion #game.opening-enter .modal:has(.opening-intro){animation:none;}
 #panel-isles .isles-options{margin-top:6px}#panel-isles .backrow{margin-top:8px}#panel-isles .btn{min-height:40px}
 }
 
-/* ---------- Premium: the ribbon on the menu, the locked ages, and the page itself (ui/store.js) ---------- */
+/* ---------- The store's button on the menu, the locked ages, and the privacy page (the store itself: controls.css) ---------- */
 #stage .premium-ribbon{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:40px;margin-top:10px;padding:6px 14px;border:0;border-block:1px solid #e7c779;background:linear-gradient(90deg,transparent,#5d1420e0 18%,#7a1c2a 50%,#5d1420e0 82%,transparent);color:#fbe9bd;font:600 .92rem/1.2 var(--serif);cursor:pointer}
 #stage .premium-ribbon[hidden]{display:none}
 #stage .premium-ribbon b{font:700 .86rem/1 "Cinzel","HOE Caps",serif;letter-spacing:.14em;color:#ffdf8f}
 #panel-new .cs-eras button.locked::after{content:"PREMIUM";position:absolute;z-index:3;top:0;right:0;padding:3px 6px 3px 8px;background:#7a1c2a;color:#ffe3a0;font:700 10px/1 "Cinzel","HOE Caps",serif;letter-spacing:.06em;clip-path:polygon(0 0,100% 0,100% 100%,7px 100%)}
 html body #panel-new #setup-next.locked{color:#2a1503!important;text-shadow:none!important;white-space:nowrap}
-#panel-premium{padding:0;overflow:auto;max-width:760px}
-#panel-premium .pr-art{display:grid;grid-template-columns:repeat(5,1fr);height:clamp(110px,24vh,190px);overflow:hidden;border-bottom:2px solid #c9a45a}
-#panel-premium .pr-art figure{position:relative;margin:0 -7% 0 0;overflow:hidden;clip-path:polygon(14% 0,100% 0,86% 100%,0 100%)}
-#panel-premium .pr-art figure:first-child{clip-path:polygon(0 0,100% 0,86% 100%,0 100%)}
-#panel-premium .pr-art figure:last-child{margin-right:0;clip-path:polygon(14% 0,100% 0,100% 100%,0 100%)}
-#panel-premium .pr-art img{width:100%;height:100%;object-fit:cover}
-#panel-premium .pr-art figcaption{position:absolute;inset:auto 0 0;padding:16px 4px 6px;text-align:center;font:700 clamp(11px,2.6vw,15px)/1 "Cinzel","HOE Caps",serif;color:#ffe9b8;text-shadow:0 1px 3px #000;background:linear-gradient(0deg,#020610e0,transparent)}
 #panel-premium .pr-in{padding:14px 20px 16px;text-align:center}
-#panel-premium .pr-kick{display:block;font:700 12px/1 "Cinzel","HOE Caps",serif;letter-spacing:.3em;color:#e59aa5}
-#panel-premium h2{margin:6px 0 10px}
-#panel-premium .pr-list{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:0 14px;text-align:left}
-#panel-premium .pr-list li{padding:2px 0 2px 11px;border-left:2px solid #c9a45a}
-#panel-premium .pr-list b{display:block;font-size:1.04rem;color:#ffe3a0}#panel-premium .pr-list span{display:block;font-size:.92rem;line-height:1.3;color:#e6dcc4}
-#panel-premium .pr-acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
-#panel-premium .pr-acts .btn{min-height:46px}#panel-premium .pr-buy{flex:0 1 340px}
-#panel-premium .pr-say{font-size:1.05rem;margin:0 0 14px}#panel-premium .pr-fine{margin:10px 0 0;font-size:.88rem;color:#cfc3a6}
-#panel-premium .pr-note{min-height:1.3em;margin:4px 0 0;font-size:.95rem;color:#ffd37a}
+#panel-premium .pr-acts{display:flex;justify-content:center}#panel-premium .pr-acts .btn{min-height:46px}
 #panel-premium .pr-priv{margin:0 0 14px;text-align:left;max-height:52vh;overflow:auto}#panel-premium .pr-priv dt{font-weight:700;color:#ffe3a0}#panel-premium .pr-priv dd{margin:0 0 9px;line-height:1.35}
-@media(max-width:560px){#panel-premium .pr-list{grid-template-columns:1fr;gap:9px}}
-@media(orientation:landscape) and (max-height:480px){#panel-premium .pr-art{height:92px}#panel-premium .pr-in{padding:8px 16px 8px}#panel-premium h2{margin:3px 0 6px;font-size:1.1rem}#panel-premium .pr-list{margin-bottom:8px}#panel-premium .pr-list span{font-size:.84rem}#panel-premium .pr-fine{margin-top:4px}#panel-premium .pr-note{margin:0}#stage .premium-ribbon{min-height:32px;margin-top:5px;padding:3px 12px}}
+@media(orientation:landscape) and (max-height:480px){#stage .premium-ribbon{min-height:32px;margin-top:5px;padding:3px 12px}}
 #store-settings .setrow .btn{flex:0 0 auto;width:auto;min-width:0;padding:10px 16px;font-size:.82rem;white-space:nowrap}
 @media(orientation:landscape) and (max-height:620px){#stage .premium-ribbon{position:fixed;z-index:4;left:0;bottom:calc(var(--ad-h,0px) + max(6px,env(safe-area-inset-bottom)));width:50vw;margin:0}}

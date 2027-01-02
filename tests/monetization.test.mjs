@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FREE_STARTS, store, isLocked, openStore, watchRewardAd, premiumHtml } from '../honor-of-empires/web/src/ui/store.js';
+import { LITE_LAST, store, isLocked, openStore, watchRewardAd, storeHtml } from '../honor-of-empires/web/src/ui/store.js';
 import { GIFT, giftQuote, takeGift } from '../honor-of-empires/web/src/sim/gift.js';
 import { Session, previewWorld } from '../honor-of-empires/web/src/sim/session.js';
 import { historicalRealms } from '../honor-of-empires/web/src/sim/world.js';
@@ -11,12 +11,12 @@ test('without a store nothing is locked and nothing is offered', async () => {
   await openStore(); assert.equal(store.active, false);
   for (const e of ERAS) assert.equal(isLocked(e.id), false, e.id);
 });
-test('a free player has two starts, a buyer has all of them, a refund closes them again', async () => {
+test('a Lite player has the first three eras, a buyer has all of them, a refund closes them again', async () => {
   let tell, result = 'closed'; const s = { active: true, owned: false, price: '$2.99', ready: true, ads: true };
   globalThis.Capacitor = { Plugins: { HoeStore: { addListener: (_, f) => { tell = f; }, status: async () => s, reward: async () => ({ ...s, result }) } } };
   await openStore();
-  assert.deepEqual(ERAS.filter(e => !isLocked(e.id)).map(e => e.id), FREE_STARTS); assert.deepEqual([...FREE_STARTS], ['ancient', 'medieval']);
-  assert.match(premiumHtml(), /\$2\.99/);
+  assert.deepEqual(ERAS.filter(e => !isLocked(e.id)).map(e => e.id), ['ancient', 'bronze', 'iron']); assert.equal(LITE_LAST, 'iron');
+  assert.match(storeHtml(), /\$2\.99/); for (const line of ['First three eras', 'All eight eras', 'No advertisements, except reward ads', 'Keep existing campaigns', 'Permanent ownership']) assert.ok(storeHtml().includes(line), line);
   assert.equal((await watchRewardAd()).ok, false); result = 'rewarded'; assert.equal((await watchRewardAd()).ok, true);
   tell({ owned: true }); assert.ok(ERAS.every(e => !isLocked(e.id))); tell({ owned: false }); assert.ok(isLocked('modern'));
   delete globalThis.Capacitor;
@@ -49,4 +49,22 @@ test('volunteers: a plain little army, once every twenty turns, never the good t
   for (const e of ERAS) { const st = base(e.id), q = volunteerQuote(st, 'a'); assert.ok(q.ok && q.count <= 8, e.id); for (const u of Object.keys(q.units)) assert.ok(UNIT_BY_ID[u].attack <= 6, u); }
   const st = base('ancient'), r = takeVolunteers(st, 'a'); assert.ok(r.ok); assert.deepEqual(st.armies[r.armyId].units, { warriors: 6 }); assert.equal(takeVolunteers(st, 'a').ok, false);
   st.turn += 19; assert.equal(volunteerQuote(st, 'a').wait, 1); st.turn++; assert.ok(volunteerQuote(st, 'a').ok); st.cities.t.siege = {}; assert.equal(takeVolunteers(st, 'a').ok, false);
+});
+
+test('the Lite game ends with the Iron Era for its player only, and Premium continues the same campaign', async () => {
+  const { setAgeLimit, ageReady } = await import('../honor-of-empires/web/src/ui/age_gate.js'), { techEraAvailable, ageHeld } = await import('../honor-of-empires/web/src/sim/research.js'), { canLearn } = await import('../honor-of-empires/web/src/sim/tech.js'), { validateOrder } = await import('../honor-of-empires/web/src/sim/orders.js'), { TECHS } = await import('../honor-of-empires/web/src/data/rules.js');
+  const n = historicalRealms('iron')[0], settings = { difficulty: 'Classic', aiDensity: 'Low', eventsMode: 'Standard', startingResources: 'Standard', customTraits: [], startEra: 'iron', seed: 7, placement: 'Realistic', nationSize: 'Historical', selectedNationId: n.id, people: n.people }, p = previewWorld(settings);
+  const session = Session.newGame({ settings, people: n.people, playerName: n.name, homelandId: p.eligible[0], seed: p.seed, world: p.world }), pid = session.playerId, rival = Object.keys(session.state.civilizations).find(id => id !== pid);
+  Object.assign(store, { active: false, owned: false });
+  setAgeLimit(session); assert.equal(session.state.ageLimit, undefined, 'no store, no limit');
+  Object.assign(store, { active: true, owned: false });
+  try {
+    setAgeLimit(session); assert.equal(session.state.ageLimit, 'iron'); assert.equal(ageReady(session.state), null, 'not before the age is mastered');
+    assert.ok(ageHeld(session.state, pid, 'feudalism')); assert.ok(!ageHeld(session.state, rival, 'feudalism')); assert.ok(!ageHeld(session.state, pid, 'iron_working'));
+    session.commitImmediate(d => { for (const t of TECHS) if (['ancient', 'bronze', 'iron'].includes(t.era) && !t.repeatable && t.id !== 'feudalism' && !d.research[pid].known.includes(t.id)) d.research[pid].known.push(t.id); d.research[pid].current = null; });
+    const order = { type: 'research', techId: 'feudalism', civId: pid, orderId: 'x', expectedTurn: session.state.turn };
+    assert.equal(ageReady(session.state).id, 'feudalism'); assert.ok(!canLearn(session.state, pid, 'feudalism')); assert.match(validateOrder(order, session.state, []), /Premium/); assert.ok(!techEraAvailable(session.state, pid, 'feudalism'));
+    const loaded = Session.fromEnvelope(session.envelope()).session; assert.equal(loaded.state.ageLimit, 'iron');
+    store.owned = true; setAgeLimit(loaded); assert.equal(loaded.state.ageLimit, undefined); assert.equal(validateOrder(order, loaded.state, []), true); assert.ok(canLearn(loaded.state, pid, 'feudalism'));
+  } finally { Object.assign(store, { active: false, owned: false }); }
 });
