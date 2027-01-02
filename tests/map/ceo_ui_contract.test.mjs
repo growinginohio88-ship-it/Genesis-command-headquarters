@@ -8,7 +8,7 @@ test('military domains are gated and city manage links exist',()=>{assert.match(
 
 test('recruitment, city expansion and rename acceptance',()=>{assert.doesNotMatch(src,/<select id="rec-destination"/);assert.match(src,/rec-support-list/);assert.match(src,/a==='rec-dest'/);assert.match(src,/a==='city-expansion'/);assert.match(src,/a === 'rename'|a==='rename'|'rename'/);assert.doesNotMatch(src,/VICTORY PATHS · GRADE/);});
 
-test('army cards expose automation, clickable commander and confirmed disband; detail tabs',()=>{assert.match(src,/data-a="choose-commander"[\s\S]*?autoBox\(this,'army',a.id\)/);assert.match(src,/DISBAND ARMY\?/);assert.match(src,/\['roster','COMMAND'\],\['formation','FORMATION'\],\['cmd','ORGANIZE'\],\['orders','ALL ORDERS'\]/);assert.doesNotMatch(src,/<select id="roster-train-unit"/);assert.match(src,/data-a="roster-recruit-menu"/);assert.match(src,/a==='roster-recruit-menu'/);});
+test('army cards expose automation, clickable commander and confirmed disband; detail tabs',()=>{assert.match(src,/data-a="choose-commander"[\s\S]*?autoBox\(this,'army',a.id\)/);assert.match(src,/data-a="disband-confirm"/);assert.match(src,/modal\('Disband '\+ar.name\+'\?'/);assert.match(src,/\['roster','COMMAND'\]/);assert.match(src,/\['formation','FORMATION'\]/);assert.doesNotMatch(src,/\['orders','ALL ORDERS'\]/);assert.doesNotMatch(src,/<select id="roster-train-unit"/);assert.match(src,/data-a="roster-recruit-menu"/);assert.match(src,/a==='roster-recruit-menu'/);});
 
 import { PAGE_HELP,pageHelpFor } from '../../honor-of-empires/web/src/ui/page_help.js';
 test('every registered page has its own nonempty how-to guide and resolves correctly',()=>{

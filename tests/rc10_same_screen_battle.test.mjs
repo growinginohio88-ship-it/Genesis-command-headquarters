@@ -40,3 +40,14 @@ for(const {id:era} of ERAS)for(const domain of DOMAINS.filter(d=>domainAvailable
   assert.equal(JSON.stringify(report),history);assert.equal(s.turn,t);
  }else{stepBattleLab(lab);assert.ok(s.cities[lab.target].siege||s.battleReports.length);}
 });
+
+import {createSaveEnvelope} from '../honor-of-empires/web/src/core/game_core_shell.js';
+import {Session} from '../honor-of-empires/web/src/sim/session.js';
+test('RC10 actual save envelope and Session restore preserve selected formation, plan and ongoing engagement',()=>{
+ const lab=createBattleLab({era:'modern',domain:'land',seed:104}),s=lab.state,a=s.armies['lab-blue'],pid=lab.playerId;
+ const id=tacticsFor(s,a).find(([id])=>tacticEligibility(s,a,id,{defending:false})===true)?.[0];assert.ok(id);
+ a.tactic=id;a.battleControl='command';a.battlePlan='standard';
+ const phase=fightBattleRound(s,pid,lab.key);assert.equal(phase.ok,true,phase.reason);assert.ok(s.activeEngagements[lab.key]);
+ const envelope=JSON.parse(JSON.stringify(createSaveEnvelope(s))),r=Session.fromEnvelope(envelope);assert.ok(r.session,r.error);
+ const loaded=r.session.state;assert.equal(loaded.turn,s.turn);assert.deepEqual(loaded.calendar,s.calendar);assert.equal(loaded.armies[a.id].tactic,id);assert.equal(loaded.armies[a.id].battleControl,'command');assert.equal(loaded.armies[a.id].battlePlan,'standard');assert.equal(loaded.activeEngagements[lab.key].rounds,s.activeEngagements[lab.key].rounds);
+});

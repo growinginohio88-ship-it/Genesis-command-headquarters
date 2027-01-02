@@ -31,6 +31,7 @@ try{await mkdir('battle-lab-evidence',{recursive:true});for(const [width,height]
    await page.locator('[data-engage-visual="symbols"]').click();
    const initial=await deck.locator('[data-engage-overhead]').innerHTML();
    await deck.locator('[data-deck-panel="orders"]').click();await drawer.waitFor({state:'visible'});
+   const bounds=await drawer.evaluate(e=>{const r=e.getBoundingClientRect(),body=e.querySelector('.deck-drawer-body');return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,sw:body.scrollWidth,cw:body.clientWidth};});assert.ok(bounds.left>=0&&bounds.right<=width+1&&bounds.top>=0&&bounds.bottom<=height+1,JSON.stringify(bounds));assert.ok(bounds.sw<=bounds.cw+2,JSON.stringify(bounds));
    const cancel=drawer.locator('[data-deck-panel="close"]');
    await cancel.click();assert.equal(await drawer.isVisible(),false);assert.equal(await deck.locator('[data-engage-overhead]').innerHTML(),initial);
    // Outside tap on advance is dismissal only.
@@ -67,7 +68,12 @@ try{await mkdir('battle-lab-evidence',{recursive:true});for(const [width,height]
   else await page.locator('#next').click();
   await page.locator('#game .modal h2').waitFor();assert.match(await page.locator('#status').innerText(),/Round 1|Battle concluded/);
   if(['land','naval','trench','air','orbital'].includes(domain)||domain==='siege'&&await page.locator('[data-siege-next]').count())await verifyDeck(domain+' after advance');
-  if(domain==='siege')assert.ok(await page.locator('[data-siege-next]:visible,[data-bact="close"]:visible').count(),'Siege must open a live command deck or a completed battle report');
+  if(domain==='siege'){
+   assert.ok(await page.locator('[data-siege-next]:visible,[data-bact="close"]:visible').count(),'Siege must open a live command deck or a completed battle report');
+   const camp=page.locator('[data-siege-open="camp"]:visible');if(await camp.count()){
+    const deck=page.locator('.siege-deck'),phase=await deck.locator('[data-siege-stage]').innerText();await deck.evaluate(e=>e.dataset.rc10Identity='siege');await camp.click();await page.locator('[data-siege-army]:visible').first().click();const choice=page.locator('.sg-card [data-engage-tactic]:not([disabled])[aria-pressed="false"]:visible').first();if(await choice.count()){await choice.click();assert.equal(await deck.locator('.sg-card').isVisible(),false);assert.equal(await deck.getAttribute('data-rc10-identity'),'siege');assert.equal(await deck.locator('[data-siege-stage]').innerText(),phase);assert.equal(await deck.locator('[data-siege-preview]').isVisible(),true);}else await page.locator('[data-siege-unpick]').click();
+   }
+  }
   if(['air','orbital'].includes(domain)){const deck=page.locator('.hoe-combat-deck:visible');await deck.evaluate(e=>e.dataset.rc10Identity='domain');const before=await deck.locator('[data-engage-overhead]').innerHTML(),phase=await deck.locator('.deck-title .yr').innerText();await deck.locator('.deck-footer [data-report-orders]').click();assert.ok(await deck.locator('[data-domain-order]:visible').count());const choice=deck.locator('[data-domain-order]:not([disabled]):visible').first();if(await choice.count()){await choice.click();assert.equal(await deck.locator('.deck-drawer').isVisible(),false);assert.equal(await deck.getAttribute('data-rc10-identity'),'domain');assert.equal(await deck.locator('.deck-title .yr').innerText(),phase);assert.equal(await deck.locator('[data-engage-overhead]').innerHTML(),before);}else await deck.locator('.deck-drawer [data-report-orders]').click();}
   await page.screenshot({path:'battle-lab-evidence/'+era+'-'+domain+'-'+width+'x'+height+'.png'});
   const close=page.locator('[data-engage-close]:visible, [data-siege-close]:visible, [data-report-close]:visible, [data-bact="close"]:visible, .hoe-event-modal [data-i]:visible').last();await close.click();
