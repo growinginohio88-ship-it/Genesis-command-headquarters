@@ -803,9 +803,14 @@ function greatPeopleTurn(s) {
   // the AI (and a player who hands appointments to the court) recruits for empty posts and fills them
   for (const id of civIds(s)) {
     const c = s.civilizations[id]; if (c.isTribe) continue;
-    if (!c.isPlayer) { aiRecruit(s, id); autoAppoint(s, id); }
-    else {
-      if (c.gpAutomation) autoAppoint(s, id);
+    if (!c.isPlayer || c.gpAutomation) {
+      autoAppoint(s,id);
+      // AI keeps its one-hire turn cadence; the delegated player court can
+      // catch up to four vacant positions per turn without spending its reserve.
+      const limit=c.isPlayer?4:1;
+      for(let i=0;i<limit;i++){if(!aiRecruit(s,id))break;autoAppoint(s,id);}
+    }
+    if(c.isPlayer) {
       if (c.leaderPicksGovernors && s.greatPeople?.[c.leaderGpId]?.alive) {
         const made = appointGovernors(s, id);
         if (made.length) news(s)({ kind: 'greatperson', text: `${s.greatPeople[c.leaderGpId].name} appoints ${made.length === 1 ? `${made[0][0].name} governor of ${s.cities[made[0][1].id]?.name || 'a city'}` : `${made.length} governors`}.`, civIds: [id], importance: 1 });
