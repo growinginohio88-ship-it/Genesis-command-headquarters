@@ -22,7 +22,7 @@ export const FORMATION = {
   trench_defense: F('thin', 'hold', { files: 1, ranks: 7, wear: 'trench' }), defense_in_depth: F('depth', 'hold', { files: 1, ranks: 6 }),
   armored_breakthrough: F('wedge', 'charge', { gap: 1.2 }), engine_volley: F('battery', 'barrage'), breaking_barrage: F('battery', 'barrage'), grand_battery: F('battery', 'barrage'),
   creeping_barrage: F('battery', 'barrage', { gap: 1.2 }), precision_fires: F('battery', 'barrage', { gap: 1.4 }), rail_barrage: F('battery', 'barrage', { gap: 1.4 }),
-  boarding: F('column', 'charge'), escort_screen: F('screen', 'hold'), standoff_fire: F('column', 'volley'), wolfpack: F('ring', 'flank'), asw_hunt: F('screen', 'skirmish'), carrier_strike: F('screen', 'volley'), missile_salvo: F('column', 'volley'),
+  ramming: F('wedge', 'charge'), line_of_battle: F('column', 'volley'), boarding: F('column', 'charge'), escort_screen: F('screen', 'hold'), standoff_fire: F('column', 'volley'), wolfpack: F('ring', 'flank'), asw_hunt: F('screen', 'skirmish'), carrier_strike: F('screen', 'volley'), missile_salvo: F('column', 'volley'),
   chariot_charge:F('wedge','charge'), combined_line:F('line','hold',{wear:'spears'}), shield_screen:F('wall','hold',{wear:'shields'}),
   storm: F('column3', 'charge'), standard: F('line', 'advance'),
 };
@@ -73,10 +73,10 @@ export function arrange(all, tactic) {
 
 /** What the soldiers are told, in a line anybody understands. */
 export const SAY = {
-  charge: 'Ride straight into them.', hold: 'Stand firm. Let them come.', flank: 'Go around and hit their side.', skirmish: 'Shoot, step back, shoot again.', loose_formation: 'Spread out so arrows miss.', dispersed_cells: 'Small groups, hard to hit.',
-  spear_wall: 'Spears out. No horse gets through.', shield_wall: 'Shields locked, no gaps.', feigned_retreat: 'Pretend to run, then turn on them.', volley_fire: 'All fire at once.', trench_defense: 'Fight from the trenches.', defense_in_depth: 'Three thin lines wear them down.',
+  charge: 'Ride straight into them.', hold: 'Stand firm. Let them come.', flank: 'Go around and hit their side.', skirmish: 'Shoot, step back, shoot again.', loose_formation: 'Spread out. Leave gaps.', dispersed_cells: 'Small groups, hard to hit.',
+  spear_wall: 'Spears out, shoulder to shoulder.', shield_wall: 'Shields locked, no gaps.', feigned_retreat: 'Pretend to run, then turn on them.', volley_fire: 'All fire at once.', trench_defense: 'Fight from the trenches.', defense_in_depth: 'Three thin lines wear them down.',
   armored_breakthrough: 'Tanks punch one hole.', engine_volley: 'Catapults first, then the men.', breaking_barrage: 'Break one spot, then go in.', grand_battery: 'All guns on one point.', creeping_barrage: 'Walk in behind the shells.', precision_fires: 'Hit the strongpoints first.', rail_barrage: 'Shells along the whole front.',
-  boarding: 'Come alongside and board.', escort_screen: 'Small ships shield the big ones.', standoff_fire: 'Stay far off and shoot.', wolfpack: 'Submarines from all sides.', asw_hunt: 'Hunt their submarines.', carrier_strike: 'Send the aircraft.', missile_salvo: 'Fire every missile at once.',
+  ramming: 'Row hard and hit them amidships.', line_of_battle: 'One long line, every broadside firing.', boarding: 'Come alongside and board.', escort_screen: 'Small ships shield the big ones.', standoff_fire: 'Stay far off and shoot.', wolfpack: 'Submarines from all sides.', asw_hunt: 'Hunt their submarines.', carrier_strike: 'Send the aircraft.', missile_salvo: 'Fire every missile at once.',
 };
 const roleOf = u => !u ? 'line' : u.role === 'art' || u.role === 'siege' ? 'artillery' : u.mounted || HORSE.has(u.role) ? 'cavalry' : u.role === 'armor' ? 'armor' : u.ranged ? 'ranged' : 'line';
 const grid = (files, ranks, dx, dy) => { const out = []; for (let r = 0; r < ranks; r++) for (let f = 0; f < files; f++) out.push([(f - (files - 1) / 2) * dx + (r % 2) * dx * .3, (r - (ranks - 1) / 2) * dy]); return out; };

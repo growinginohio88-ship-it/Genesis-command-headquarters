@@ -28,7 +28,7 @@ export function outcomeSummary(rep,pid){
 const CALL = {
   charge: 'CHARGE!', hold: 'THE LINE HOLDS', flank: 'FROM THE FLANK!', skirmish: 'ARROWS AND STONES', loose_formation: 'SPREAD OUT!', spear_wall: 'SPEARS UP!', shield_wall: 'SHIELD WALL!', feigned_retreat: 'IT WAS A TRAP!',
   volley_fire: 'FIRE!', trench_defense: 'OVER THE TOP!', armored_breakthrough: 'TANKS THROUGH!', defense_in_depth: 'DEFENSE IN DEPTH', engine_volley: 'LOOSE THE ENGINES!', breaking_barrage: 'THE ENGINES STRIKE', grand_battery: 'THE GRAND BATTERY', creeping_barrage: 'BEHIND THE BARRAGE', precision_fires: 'TARGET DESTROYED', rail_barrage: 'RAIL BARRAGE', dispersed_cells: 'EVERYWHERE AT ONCE',
-  boarding: 'BOARD THEM!', escort_screen: 'THE SCREEN HOLDS', standoff_fire: 'BROADSIDE!', wolfpack: 'WOLFPACK', asw_hunt: 'DEPTH CHARGES!', carrier_strike: 'AIRCRAFT INBOUND', missile_salvo: 'MISSILES AWAY',
+  ramming: 'RAMMING SPEED!', line_of_battle: 'FORM THE LINE!', boarding: 'BOARD THEM!', escort_screen: 'THE SCREEN HOLDS', standoff_fire: 'BROADSIDE!', wolfpack: 'WOLFPACK', asw_hunt: 'DEPTH CHARGES!', carrier_strike: 'AIRCRAFT INBOUND', missile_salvo: 'MISSILES AWAY',
 };
 const winnerSide = rep => rep.winnerId === rep.attackerId ? 'attacker' : 'defender';
 /** The price on both sides, from the measured losses of the report. */

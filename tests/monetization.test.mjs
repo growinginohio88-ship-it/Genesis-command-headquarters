@@ -42,12 +42,13 @@ test('a banner is shown to free players on the title page and the pages, and now
   assert.match(gradle.match(/debug \{[\s\S]*?release \{/)[0], /demoBanner/); assert.doesNotMatch(gradle.match(/debug \{[\s\S]*?release \{/)[0], /live\(/); assert.match(java, /!owned && !BuildConfig\.BANNER_AD_UNIT_ID/);
   assert.match(props, /^admobAppId=ca-app-pub-\d+~\d+$/m); for (const k of ['rewardedAdUnitId', 'bannerAdUnitId']) assert.match(props, new RegExp('^' + k + '=ca-app-pub-\\d+/\\d+$', 'm'));
 });
-test('volunteers: a plain little army, once every twenty turns, never the good troops of the age', async () => {
+test('the Basic Army: plain troops of its own era, Future included, once every twenty turns', async () => {
   const { VOLUNTEERS, volunteerQuote, takeVolunteers } = await import('../honor-of-empires/web/src/sim/gift.js'), { UNIT_BY_ID } = await import('../honor-of-empires/web/src/data/rules.js');
   const base = era => ({ turn: 5, meta: {}, armies: {}, civilizations: { a: { alive: true, eraId: era, capitalId: 't' } }, territories: { t: { owner: 'a' } }, cities: { t: {} } });
   assert.equal(VOLUNTEERS.turns, 20);
-  for (const e of ERAS) { const st = base(e.id), q = volunteerQuote(st, 'a'); assert.ok(q.ok && q.count <= 8, e.id); for (const u of Object.keys(q.units)) assert.ok(UNIT_BY_ID[u].attack <= 6, u); }
-  const st = base('ancient'), r = takeVolunteers(st, 'a'); assert.ok(r.ok); assert.deepEqual(st.armies[r.armyId].units, { warriors: 6 }); assert.equal(takeVolunteers(st, 'a').ok, false);
+  for (const e of ERAS) { const st = base(e.id), q = volunteerQuote(st, 'a'); assert.ok(q.ok && q.count === 6, e.id); for (const u of Object.keys(q.units)) assert.ok(UNIT_BY_ID[u], u); }
+  const fut = base('future'); fut.research = { a: { known: ['powered_armour'] } }; assert.deepEqual(volunteerQuote(fut, 'a').units, { powered_armour: 6 }); assert.deepEqual(volunteerQuote(base('future'), 'a').units, { mech_infantry: 6 });
+  const st = base('ancient'), r = takeVolunteers(st, 'a'); assert.ok(r.ok); assert.deepEqual(st.armies[r.armyId].units, { warriors: 4, archers: 2 }); assert.equal(takeVolunteers(st, 'a').ok, false);
   st.turn += 19; assert.equal(volunteerQuote(st, 'a').wait, 1); st.turn++; assert.ok(volunteerQuote(st, 'a').ok); st.cities.t.siege = {}; assert.equal(takeVolunteers(st, 'a').ok, false);
 });
 

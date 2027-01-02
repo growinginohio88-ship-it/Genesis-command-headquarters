@@ -9,7 +9,7 @@
 | At the end of the Iron Era | a pop-up offers Premium; the campaign may also be played on in the Iron Era | the same campaign continues |
 | Starts from 1200 on | look, not start | yes |
 | Merchants' gift: half a turn of gold income, once every 10 turns | for watching an ad | for watching an ad |
-| Volunteers: 6 warriors or spearmen, later 8 militia, once every 20 turns | for watching an ad | for watching an ad |
+| Basic Army: six formations of the plain troops of the nation's era, once every 20 turns | for watching an ad | for watching an ad |
 | Banner, 320 by 50, on the title page and under the pages | yes | none |
 | Later story campaigns and art packs | some are free for everybody | some are premium packs, sold on their own |
 | Saved campaigns | always open | always open |

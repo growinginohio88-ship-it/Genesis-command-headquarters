@@ -141,7 +141,7 @@ import { isZone, pointOf, zonesOf, voyageTargets, canSailDeep, canalLinks, fleet
 import { transformOptions, currentNode, pathPosition, nationCultures, leadsOnTo, nationsAhead } from '../sim/transform.js';
 import { cultureLabel } from '../data/nation_lines.js';
 import { yearLabel, fromSigned, pairKey, civPace, isShortGame, shortDuration } from '../sim/util.js';
-import { ROLES, COUNTER } from '../data/combat.js';
+import { ROLES } from '../data/combat.js';
 import { AMBITIONS, ambitionState, legacyOf, HANDBOOK, HANDBOOK_BY_ID, COACH } from './extras.js';
 import { peopleOf as peopleIdOf } from '../data/nation_names.js';
 import { PEOPLE_LABEL } from '../data/portrait_looks.js';
@@ -1571,13 +1571,9 @@ export class GameUI {
       const turnsFor=n=>(productionTurns(st,tid,{type:'recruit',unitId:u.id,count:n},this.s.pending) ?? '—');
       const cost=unitCost(st,pid,u.id);
       const costFor=n=>plainCostText(Object.fromEntries(Object.entries(cost).map(([k,v])=>[k,v*n])))+' · '+headcount(unitManpower(u.id)*n)+' manpower';
-      // Use the real counter table, not independent hand-written bonuses.
       const role=u.naval||u.air?null:ROLES[u.role];
-      const entries=Object.entries(COUNTER[u.role]||{});
-      const describe=rows=>rows.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([id,v])=>(ROLES[id]?.name||id)+' '+(v>0?'+':'')+Math.round(v*100)+'%').join(', ');
-      const strong=describe(entries.filter(([,v])=>v>0)),weak=describe(entries.filter(([,v])=>v<0));
-      const guidance=role?[role.text,strong?'Role advantage: '+strong+'.':'',weak?'Role disadvantage: '+weak+'.':'',entries.length?'Weighted by enemy composition; technology, terrain and support also matter.':''].filter(Boolean).join(' '):u.naval?'Fleet role: '+String(navalRole(u)||'ship')+'.':u.air?'Air role: '+String(airRole(u)||'aircraft').replaceAll('_',' ')+'.':'';
-      const roleHelp=guidance?optionHelp('Unit role and counters',guidance):'';
+      const guidance=role?role.text:u.naval?'Fleet role: '+String(navalRole(u)||'ship')+'.':u.air?'Air role: '+String(airRole(u)||'aircraft').replaceAll('_',' ')+'.':'';
+      const roleHelp=guidance?optionHelp('Unit role',guidance):'';
       const dest=this.recruitDestination||'';let max=0,reason='Unavailable';const check=n=>validateOrder({type:'recruit',civId:pid,territoryId:tid,unitId:u.id,count:n,orderId:'probe',expectedTurn:st.turn,...(dest?{toArmyId:dest}:{})},st,this.s.pending);const first=check(1);if(first!==true)reason=String(first);else{max=1;let hi=2;const mp=unitManpower(u.id);const ceiling=mp>0?Math.min(Number.MAX_SAFE_INTEGER,Math.max(1,Math.floor((st.resources[pid]?.manpower||0)/mp)+1)):Number.MAX_SAFE_INTEGER;while(hi<ceiling&&check(hi)===true){max=hi;hi=Math.min(ceiling,hi*2);}hi=Math.min(hi,ceiling);if(check(hi)===true)max=hi;else while(hi-max>1){const mid=max+Math.floor((hi-max)/2);if(check(mid)===true)max=mid;else hi=mid;}}const qty=Math.min(max,Math.max(1,this.recruitQtyByType?.[u.id]||1));
       return '<div class="phase6-recruit-row"><img src="'+unitCardArt(u,this.player(),uu)+'" alt="" loading="lazy"><div class="main"><b>'+esc(recruitDisplayName(u.id,uu?.name||u.name))+' '+roleHelp+'</b><small>'+esc(((u.naval?navalRole(u):u.air?airRole(u):recruitFormation(u.id))||'Formation').replaceAll('_',' '))+' · estimated turns: <span data-rec-turns>'+turnsFor(Math.max(1,qty))+'</span> · ⚔ '+u.attack+' · ⛨ '+u.defense+'</small><label class="phase6-recruit-quantity"><span data-rec-count>'+ (max?(u.naval||u.air?'':qty+' × '+recruitFormation(u.id)+' · ')+(qty*per).toLocaleString()+' '+(u.naval&&qty*per===1?'ship':label)+' · '+esc(costFor(qty)):esc(reason)) +'</span><input type="range" min="1" max="'+Math.max(1,max)+'" value="'+Math.max(1,qty)+'" data-rec-qty="'+esc(u.id)+'" aria-label="Recruit quantity" '+(!max?'disabled':'')+'></label></div><button class="act" data-a="phase6-recruit" data-t="'+esc(tid)+'" data-unit="'+esc(u.id)+'" '+(!max?'disabled':'')+'>RECRUIT</button></div>';
     };
@@ -1933,16 +1929,10 @@ export class GameUI {
     const foe = Object.values(st.armies).find(x => x.owner !== a.owner && near.includes(x.territoryId) && st.diplomacy[pairKey(a.owner, x.owner)]?.status === 'war' && !isFleet(x) && !isAirGroup(x) && this.map.isVisible(x.territoryId));
     let advice = '';
     if (foe) {
-      const mult = (units, vs) => { const s1 = roleShares(units); let m = 0, n = 0; for (const [r, v] of Object.entries(s1)) { m += counterMult(r, roleShares(vs)) * v; n += v; } return n ? m / n : 1; };
       // Technology overmatch: the share of each force's strength left against the other's age of weapons.
       const ageMult = (units, vs) => { const prof = overmatchProfile(vs); let m = 0, n = 0; for (const [u, c] of Object.entries(units || {})) { const d = UNIT_BY_ID[u]; if (!d || c <= 0 || d.naval || d.air || d.role === 'support') continue; m += overmatchMult(d, prof) * c; n += c; } return n ? m / n : 1; };
       const ourAge = ageMult(a.units, foe.units), theirAge = ageMult(foe.units, a.units);
-      const ours = mult(a.units, foe.units) * ourAge, theirs = mult(foe.units, a.units) * theirAge;
-      const fs = roleShares(foe.units); const top = Object.entries(fs).sort((x, y) => y[1] - x[1])[0]?.[0];
-      const all = availableUnits(st, a.owner); const ids = new Set(all.map(u => u.id));
-      const can = new Set(all.filter(u => !(u.upgradesTo && ids.has(u.upgradesTo))).map(u => u.role));
-      const answer = top && Object.entries(COUNTER).filter(([r, row]) => (row[top] || 0) >= 0.4 && can.has(r)).map(([r]) => ROLES[r]?.name).filter(Boolean);
-      advice = `<dt>MATCHUP</dt><dd>vs ${esc(st.civilizations[foe.owner].displayName)}: <span class="${ours >= theirs ? 'good' : 'bad'}">your mix ×${ours.toFixed(2)}, theirs ×${theirs.toFixed(2)}</span>${answer?.length && ours < theirs ? ` · they field mostly ${ROLES[top]?.name}; bring ${answer.join(' or ')}` : ''}${ourAge < 0.95 ? ` · <span class="bad">outgunned by newer weapons (×${ourAge.toFixed(2)}); upgrade, recruit newer troops or fight from walls and rough ground</span>` : theirAge < 0.95 ? ` · <span class="good">your newer weapons outclass theirs (×${theirAge.toFixed(2)})</span>` : ''}</dd>`;
+      if (ourAge < 0.95 || theirAge < 0.95) advice = `<dt>WEAPONS</dt><dd>${ourAge < 0.95 ? `<span class="bad">${esc(st.civilizations[foe.owner].displayName)} fields newer weapons (×${ourAge.toFixed(2)}). Upgrade, recruit newer troops or fight from walls and rough ground</span>` : `<span class="good">Your newer weapons outclass ${esc(st.civilizations[foe.owner].displayName)} (×${theirAge.toFixed(2)})</span>`}</dd>`;
     }
     return `<dl class="kv"><dt>MAKE-UP</dt><dd>${roles || '—'}</dd>${buffs ? `<dt>SUPPORT</dt><dd>${buffs}</dd>` : ''}${advice}</dl>`;
   }

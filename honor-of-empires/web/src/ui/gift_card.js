@@ -1,19 +1,18 @@
-/** What any player may earn by watching an ad (sim/gift.js): gold, and a few volunteers. */
+/** What any player may earn by watching an ad (sim/gift.js): gold, and a basic army. */
 import { GIFT, VOLUNTEERS, giftQuote, takeGift, volunteerQuote, takeVolunteers } from '../sim/gift.js';
-import { UNIT_BY_ID } from '../data/rules.js';
 import { store, watchRewardAd } from './store.js';
 const fmt = n => Math.round(n).toLocaleString('en-US');
 const offered = () => store.active && store.ads;
 const card = (kind, title, note, label, ok) => `<div class="gift"><div><b>${title}</b><small>${note}</small></div><button class="act gift-go" data-gift="${kind}" ${ok ? '' : 'disabled'}><small>WATCH AN AD</small><b>${label}</b></button></div>`;
 export function giftHtml(ui) {
   if (!offered()) return '';
-  const id = ui.s.playerId, q = giftQuote(ui.st, id), v = volunteerQuote(ui.st, id), [unit, n] = Object.entries(v.units)[0];
+  const id = ui.s.playerId, q = giftQuote(ui.st, id), v = volunteerQuote(ui.st, id);
   return card('gold', 'The merchants’ gift', q.ok ? `Half a turn of income. Once every ${GIFT.turns} turns` : `They return in ${q.wait} turn${q.wait === 1 ? '' : 's'}`, `+${fmt(q.gold)} GOLD`, q.ok)
-    + card('army', 'Volunteers', v.ok ? `${n} ${UNIT_BY_ID[unit].name} gather at the capital. Once every ${VOLUNTEERS.turns} turns` : v.reason, 'BASIC ARMY', v.ok);
+    + card('army', 'Basic Army', v.ok ? `A Basic Army gathers at the capital. Once every ${VOLUNTEERS.turns} turns` : v.reason, 'BASIC ARMY', v.ok);
 }
 const TAKE = {
   gold: { take: takeGift, say: r => `The merchants brought ${fmt(r.gold)} gold`, cue: 'coin' },
-  army: { take: takeVolunteers, say: r => `${r.count} units of volunteers stand ready at the capital`, cue: 'recruit' },
+  army: { take: takeVolunteers, say: r => 'A Basic Army stands ready at the capital', cue: 'recruit' },
 };
 export function bindGift(ui, m) {
   const all = [...(m?.querySelectorAll('[data-gift]') || [])];

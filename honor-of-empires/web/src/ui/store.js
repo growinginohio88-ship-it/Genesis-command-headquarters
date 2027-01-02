@@ -41,7 +41,7 @@ const ERA_SHORT = e => e.name.replace(/ (Era|Age)\b.*$/i, '');
 const list = rows => `<ul>${rows.map(r => `<li>${r}</li>`).join('')}</ul>`;
 const LITE = ['First three eras', 'Offline gameplay', 'Reward ads', 'Core game mechanics'];
 const PREMIUM = ['All eight eras', 'No advertisements, except reward ads', 'Offline gameplay', 'Keep existing campaigns', 'Permanent ownership'];
-const TITLE_REWARDS = '<p class="st-none">The merchants’ gift and volunteers wait in the store of an open campaign.</p>';
+const TITLE_REWARDS = '<p class="st-none">The merchants’ gift and the Basic Army wait in the store of an open campaign.</p>';
 /** The store: what Lite is, what Premium adds, and the rewards for watching an ad. `rewards` is the campaign's own list. */
 export function storeHtml(rewards = TITLE_REWARDS) {
   const s = store, strip = ERAS.map(e => `<figure class="${isFreeEra(e.id) ? 'free' : s.owned ? 'free' : 'shut'}"><img src="${eraBannerArt(e.id)}" alt="" loading="lazy"><figcaption>${ERA_SHORT(e)}</figcaption></figure>`).join('');
