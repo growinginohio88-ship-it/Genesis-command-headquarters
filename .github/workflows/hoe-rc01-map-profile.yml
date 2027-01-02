@@ -1,0 +1,38 @@
+name: Honor of Empires — RC-01 browser map profile (no APK)
+on:
+  push:
+    branches: ['hoe/master-improvement-integration']
+    paths:
+      - 'honor-of-empires/web/src/ui/map_view.js'
+      - 'honor-of-empires/web/src/ui/map_input.js'
+      - 'tests/rc01_map_browser_profile.mjs'
+      - 'tests/rc01_map_input.test.mjs'
+      - '.github/workflows/hoe-rc01-map-profile.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hoe-rc01-profile-${{ github.sha }}
+  cancel-in-progress: true
+jobs:
+  map-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Profile production MapView with seeded scenarios
+        run: node --experimental-default-type=module tests/rc01_map_browser_profile.mjs
+      - name: Preserve diagnostic evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hoe-rc01-map-profile-${{ github.sha }}
+          path: rc01-browser-evidence/
+          if-no-files-found: warn
