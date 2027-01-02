@@ -2,12 +2,10 @@
 """Derive Android launcher/splash resources and the Google Play listing icon from the
 CEO-approved master (design/branding/master/Plant_Recon_Approved_Icon.png).
 
-The artwork is never redrawn, recoloured or re-lettered. Two mechanical operations only:
-  1. Scaling (Lanczos).
-  2. De-matting: the master is a flat RGB file whose area outside the rounded green frame is
-     solid black. For launcher layers those black corner pixels (connected to the image corners)
-     are made transparent so the black does not show inside launcher masks. The Play listing PNG
-     is a straight full-square downscale (Play applies its own 20% corner mask).
+The lettering, swooshes, radar and plant are only scaled (Lanczos), never redrawn or recoloured. At the
+owner's request (2026-12-28) launcher icons have no green frame: the light, leafy background inside the
+frame is stretched outward to fill the phone's whole icon shape. The Play listing PNG is a straight
+full-square downscale of the master (Play applies its own 20% corner mask).
 
 Outputs (paths relative to projects/PLANT_RECON):
   android/app/src/main/res/mipmap-*/ic_launcher.webp, ic_launcher_round.webp  (legacy, API 24-25)
@@ -18,9 +16,9 @@ Usage: python3 -I tools/derive_icons.py
 """
 import hashlib
 import os
-from collections import deque
 
-from PIL import Image, ImageDraw, ImageFont
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MASTER = os.path.join(ROOT, "design", "branding", "master", "Plant_Recon_Approved_Icon.png")
@@ -28,46 +26,54 @@ RES = os.path.join(ROOT, "android", "app", "src", "main", "res")
 STORE = os.path.join(ROOT, "design", "branding", "store")
 VERIFY = os.path.join(ROOT, "design", "branding", "verification")
 
-CREAM = (243, 244, 240)  # adaptive background: mean of the master's light field samples (see icon_checks.txt)
+CREAM = (243, 244, 240)  # adaptive background layer, behind the opaque artwork (values/colors.xml)
+FRAME_INSET, FRAME_RADIUS = 48, 190  # inside edge of the green frame in the master, px
+KEEP_X, KEEP_Y = 472, 562  # half-size of the untouched middle, px from the centre: all lettering and the radar
 LEGACY = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
-# Adaptive icon: 108dp canvas, 66dp guaranteed-visible circle. A square inscribed in a 66dp
-# circle is 46.67dp; we use 46dp so the full artwork (including lettering) survives any mask.
-ADAPTIVE_CANVAS_DP, ADAPTIVE_ART_DP = 108, 46
+# Adaptive icon: 108dp canvas, of which a launcher shows at most the central 72dp. At 62dp the
+# lettering is as large as a circular mask allows without cutting it (checked below).
+ADAPTIVE_CANVAS_DP, ADAPTIVE_VISIBLE_DP, ADAPTIVE_ART_DP = 108, 72, 62
+LETTER_REACH = 0.569  # farthest lettering corner from the centre, as a share of the master's width
 FOREGROUND_PX = 864  # 108dp at 8 px/dp: sharp for xxxhdpi launcher and the 240dp splash icon
 
 
-def dematte(img):
-    """Return RGBA with black corner matte (4-connected to the image corners, luma < 40) transparent."""
-    rgba = img.convert("RGBA")
-    w, h = rgba.size
-    px = rgba.load()
-    seen = bytearray(w * h)
-    q = deque([(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)])
-    cleared = 0
-    while q:
-        x, y = q.popleft()
-        if x < 0 or y < 0 or x >= w or y >= h or seen[y * w + x]:
-            continue
-        seen[y * w + x] = 1
-        r, g, b, _ = px[x, y]
-        if (r * 299 + g * 587 + b * 114) // 1000 >= 40:
-            continue
-        px[x, y] = (0, 0, 0, 0)
-        cleared += 1
-        q.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
-    return rgba, cleared
+def scene(master, out_px, box_dp):
+    """The artwork without its frame on a box_dp square canvas, its background stretched to the edges."""
+    w = master.size[0]
+    a = np.asarray(master.convert("RGB")).astype(np.float32).copy()
+    panel = Image.new("L", (w, w), 0)
+    lo, hi = FRAME_INSET, w - FRAME_INSET
+    ImageDraw.Draw(panel).rounded_rectangle((lo, lo, hi - 1, hi - 1), radius=FRAME_RADIUS, fill=255)
+    inside = np.asarray(panel) > 0
+    # Continue the background over the frame, softened so the join does not show.
+    for y in range(lo, hi):
+        xs = np.flatnonzero(inside[y])
+        a[y, :xs[0]] = a[y, xs[0]:xs[0] + 12].mean(0)
+        a[y, xs[-1] + 1:] = a[y, xs[-1] - 11:xs[-1] + 1].mean(0)
+    a[:lo], a[hi:] = a[lo:lo + 12].mean(0), a[hi - 12:hi].mean(0)
+    soft = np.asarray(Image.fromarray(a.astype("uint8")).filter(ImageFilter.GaussianBlur(14))).astype(np.float32)
+    keep = np.clip(np.asarray(panel.filter(ImageFilter.GaussianBlur(5))).astype(np.float32) / 255 * 2 - 1, 0, 1)[..., None]
+    a = a * keep + soft * (1 - keep)
+
+    half = w / 2
+    edge, visible, limit = half * box_dp / ADAPTIVE_ART_DP, half * ADAPTIVE_VISIBLE_DP / ADAPTIVE_ART_DP, half - lo
+
+    def source(middle):
+        u = (np.arange(out_px) + .5) / out_px * 2 * edge - edge
+        dist = np.abs(u)
+        outer = middle + (dist - middle) * (limit - middle) / (visible - middle) * .92
+        return np.sign(u) * np.minimum(np.where(dist <= middle, dist, outer), limit) + half - .5
+
+    x, y = source(KEEP_X), source(KEEP_Y)
+    x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
+    fx, fy = (x - x0)[None, :, None], (y - y0)[:, None, None]
+    top = a[y0][:, x0] * (1 - fx) + a[y0][:, x0 + 1] * fx
+    low = a[y0 + 1][:, x0] * (1 - fx) + a[y0 + 1][:, x0 + 1] * fx
+    return Image.fromarray((top * (1 - fy) + low * fy).clip(0, 255).astype("uint8")).convert("RGBA")
 
 
 def fit(img, size):
     return img.resize((size, size), Image.LANCZOS)
-
-
-def centered(art, canvas_px, art_px, bg=None):
-    canvas = Image.new("RGBA", (canvas_px, canvas_px), bg + (255,) if bg else (0, 0, 0, 0))
-    a = fit(art, art_px)
-    off = (canvas_px - art_px) // 2
-    canvas.alpha_composite(a, (off, off))
-    return canvas
 
 
 def aa_mask(size, draw_fn, ss=4):
@@ -104,37 +110,37 @@ def sha(path):
 def main():
     master = Image.open(MASTER)
     assert master.size[0] == master.size[1], "master must be square"
-    art, cleared = dematte(master)
+    reach = LETTER_REACH * ADAPTIVE_ART_DP
+    assert reach < ADAPTIVE_VISIBLE_DP / 2, "a circular launcher mask would cut the lettering"
     notes = [f"master: {os.path.relpath(MASTER, ROOT)} {master.mode} {master.size[0]}x{master.size[1]} sha256={sha(MASTER)}",
-             f"dematte: {cleared} black corner pixels made transparent ({cleared / (master.size[0] ** 2):.2%} of area); artwork pixels untouched"]
-    # Sample the light field just inside the frame (left/right of the radar) for the adaptive background.
-    samples = [master.convert("RGB").getpixel(pt) for pt in ((200, 300), (1050, 300))]
-    notes.append(f"cream background used {CREAM}; master light-field samples at (200,300),(1050,300): {samples}")
+             "launcher icons: green frame removed, background stretched to the edges; lettering, radar and plant only scaled",
+             f"lettering reaches {reach:.1f}dp from the centre; a circular launcher mask cuts at {ADAPTIVE_VISIBLE_DP / 2:.0f}dp"]
 
     written = []
-    # Legacy launcher icons (API 24-25): full artwork with transparent corners.
+    # Legacy launcher icons (API 24-25): the same picture newer phones show, already cut to shape.
+    visible = scene(master, 1452, ADAPTIVE_VISIBLE_DP)
+
+    def shaped(name, px):
+        out = Image.new("RGBA", visible.size, (0, 0, 0, 0))
+        out.paste(visible, (0, 0), aa_mask(visible.size[0], MASKS[name], ss=2))
+        return fit(out, px)
+
     for dens, px in LEGACY.items():
         d = os.path.join(RES, f"mipmap-{dens}")
         os.makedirs(d, exist_ok=True)
         p = os.path.join(d, "ic_launcher.webp")
-        fit(art, px).save(p, "WEBP", lossless=True, method=6)
+        shaped("rounded_square", px).save(p, "WEBP", lossless=True, method=6)
         written.append(p)
-        # Round legacy: full artwork inscribed in a cream disc (no cropping of lettering).
-        disc = Image.new("RGBA", (px * 4, px * 4), (0, 0, 0, 0))
-        ImageDraw.Draw(disc).ellipse((0, 0, px * 4 - 1, px * 4 - 1), fill=CREAM + (255,))
-        inner = int(px * 4 * 0.70)
-        disc.alpha_composite(fit(art, inner), ((px * 4 - inner) // 2,) * 2)
         p = os.path.join(d, "ic_launcher_round.webp")
-        disc.resize((px, px), Image.LANCZOS).save(p, "WEBP", lossless=True, method=6)
+        shaped("circle", px).save(p, "WEBP", lossless=True, method=6)
         written.append(p)
 
     # Adaptive foreground (also used as the Android 12+ splash icon).
-    art_px = round(FOREGROUND_PX * ADAPTIVE_ART_DP / ADAPTIVE_CANVAS_DP)
-    fg = centered(art, FOREGROUND_PX, art_px)
+    fg = fit(scene(master, 2178, ADAPTIVE_CANVAS_DP), FOREGROUND_PX)
     d = os.path.join(RES, "drawable-nodpi")
     os.makedirs(d, exist_ok=True)
     p = os.path.join(d, "ic_launcher_foreground.webp")
-    fg.save(p, "WEBP", quality=92, method=6)
+    fg.convert("RGB").save(p, "WEBP", quality=92, method=6)
     written.append(p)
 
     # Google Play listing icon: 512x512 32-bit PNG, straight downscale of the full master.
@@ -152,19 +158,18 @@ def main():
         tiles.append((f"adaptive {name} 144px (48dp@xxhdpi)", adaptive_preview(fg_full, name, 144)))
     for name in MASKS:
         tiles.append((f"adaptive {name} 288px", adaptive_preview(fg_full, name, 288)))
-    tiles.append(("legacy square xxxhdpi 192px", fit(art, 192)))
+    tiles.append(("legacy square xxxhdpi 192px", shaped("rounded_square", 192)))
     tiles.append(("legacy round xxxhdpi 192px", Image.open(os.path.join(RES, "mipmap-xxxhdpi", "ic_launcher_round.webp")).convert("RGBA")))
     play_img = Image.open(play).convert("RGBA")
     pm = aa_mask(512, lambda dd, s: dd.rounded_rectangle((0, 0, s - 1, s - 1), radius=int(s * 0.20), fill=255))
     play_masked = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
     play_masked.paste(play_img, (0, 0), pm)
     tiles.append(("Play listing with Play's 20% mask (512px)", play_masked))
-    splash = Image.new("RGBA", (480, 480), CREAM + (255,))
+    splash = Image.new("RGBA", (480, 480), (248, 246, 239, 255))
     s_fg = fg_full.resize((480, 480), Image.LANCZOS)
-    circle = aa_mask(480, MASKS["circle"])
     inner = Image.new("L", (480, 480), 0)
     ImageDraw.Draw(inner).ellipse((80, 80, 400, 400), fill=255)  # 160dp of 240dp visible
-    splash.paste(s_fg, (0, 0), Image.composite(s_fg.split()[3], Image.new("L", (480, 480), 0), inner))
+    splash.paste(s_fg, (0, 0), inner)
     tiles.append(("splash (240dp icon, 160dp visible circle)", splash))
 
     pad, label_h = 24, 28
@@ -191,7 +196,7 @@ def main():
     dark_rows = [y for y in range(int(w * 0.04), int(w * 0.20)) if sum(1 for x in range(int(w * 0.2), int(w * 0.8), 2) if m.getpixel((x, y)) < 60) > 15]
     cap = (max(dark_rows) - min(dark_rows) + 1) if dark_rows else 0
     notes.append(f"'PLANT' cap height in master: ~{cap}px of {w}px ({cap / w:.1%})")
-    for label, art_dp in (("adaptive (46dp art in 72dp visible, shown at 48dp)", ADAPTIVE_ART_DP * 48 / 72), ("legacy square (48dp)", 48.0)):
+    for label, art_dp in (("adaptive (62dp art in 72dp visible, shown at 48dp)", ADAPTIVE_ART_DP * 48 / 72), ("legacy square (48dp)", ADAPTIVE_ART_DP * 48 / 72)):
         notes.append(f"{label}: lettering cap height ~{cap / w * art_dp:.1f}dp (~{cap / w * art_dp * 3:.0f}px at xxhdpi)")
     notes.append("legibility: lettering remains readable at 48dp on xxhdpi but is small in adaptive masks; see contact sheet. Reported, not altered.")
     notes.append("themed (monochrome) icon: not provided; would require a new single-colour artwork (CEO approval needed).")

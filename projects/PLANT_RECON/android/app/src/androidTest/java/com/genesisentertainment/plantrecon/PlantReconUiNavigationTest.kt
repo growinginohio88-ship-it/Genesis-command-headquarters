@@ -40,10 +40,22 @@ class PlantReconUiNavigationTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     private fun tab(label: String) = compose.onNode(hasText(label) and hasAnyAncestor(hasTestTag("main-bottom-navigation")))
-    private fun openTab(label: String) { tab(label).performClick(); compose.waitForIdle() }
+    private fun dismissWelcomeIfShown() {
+        val continueLite = hasText("Continue with Lite") and hasClickAction()
+        compose.waitUntil(10_000L) {
+            compose.onAllNodes(continueLite).fetchSemanticsNodes().isNotEmpty() ||
+                compose.onAllNodes(hasTestTag("main-bottom-navigation")).fetchSemanticsNodes().isNotEmpty()
+        }
+        if (compose.onAllNodes(continueLite).fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNode(continueLite).performClick()
+        }
+        compose.waitForIdle()
+    }
+    private fun openTab(label: String) { dismissWelcomeIfShown(); tab(label).performClick(); compose.waitForIdle() }
 
     @Test
     fun opensOnTheCameraWithThreeTabs() {
+        dismissWelcomeIfShown()
         compose.onNodeWithText("PLANT RECON").assertIsDisplayed()
         listOf("Identify", "Encyclopedia", "Journal").forEach { tab(it).assertIsDisplayed() }
         tab("Identify").assertIsSelected()
@@ -54,35 +66,12 @@ class PlantReconUiNavigationTest {
     }
 
     @Test
-    fun journalPostCanBeWrittenEditedAndDeleted() {
-        val title = "Post ${System.nanoTime()}"
+    fun freeJournalShowsPremiumUnlock() {
         openTab("Journal")
-        val write = (hasText("Write a post") or hasContentDescription("Write a post")) and hasClickAction()
-        waitFor(write)
-        compose.onNode(write).performClick()
-        compose.onNode(hasText("Save post") and hasClickAction()).assertIsNotEnabled()
-        compose.onNode(hasSetTextAction() and hasText("Title")).performTextInput(title)
-        compose.onNode(hasSetTextAction() and hasText("Notes")).performScrollTo().performTextInput("By the fence")
-        hideKeyboard()
-        compose.onNodeWithText("Save post").performScrollTo().performClick()
-
-        // The editor holds the same words while it closes, so look for the row in the list.
-        val row = hasText(title) and hasClickAction() and !hasSetTextAction()
-        waitFor(row)
-        compose.onNode(row).assert(hasText("By the fence"))
-        compose.onNode(row).performClick()
-        waitFor(hasText("Save changes"))
-        compose.onNode(hasSetTextAction() and hasText("By the fence")).performScrollTo().performTextReplacement("Behind the shed")
-        hideKeyboard()
-        compose.onNodeWithText("Save changes").performScrollTo().performClick()
-
-        waitFor(row and hasText("Behind the shed"))
-        compose.onNode(row).performClick()
-        waitFor(hasText("Delete entry"))
-        compose.onNodeWithText("Delete entry").performScrollTo().performClick()
-        compose.onNodeWithText("Delete").performClick()
-        waitFor(write)
-        compose.onNodeWithText(title).assertDoesNotExist()
+        compose.onNodeWithText("Plant Recon Premium").assertIsDisplayed()
+        compose.onNodeWithText("Unlock for $1.99").assertIsDisplayed()
+        compose.onNodeWithText("One-time purchase. No subscription.").assertIsDisplayed()
+        compose.onNodeWithText("Write a post").assertDoesNotExist()
     }
 
     @Test
@@ -122,13 +111,18 @@ class PlantReconUiNavigationTest {
 
     @Test
     fun settingsHoldsPrivacyAndLocationAndReturnsToTheCamera() {
+        dismissWelcomeIfShown()
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNode(hasText("Settings") and isHeading()).assertIsDisplayed()
         compose.onNodeWithContentDescription("Use my approximate location").performScrollTo().assertIsOff()
         compose.onNodeWithText("Privacy").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Premium").assertDoesNotExist()
+        compose.onNodeWithText("Unlock Journal + remove ads").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Privacy policy").performScrollTo().performClick()
-        compose.onNodeWithText("Nothing is collected or shared").performScrollTo().assertIsDisplayed()
+        // Use a sentence unique to the expanded policy rather than the settings summary.
+        compose.onNodeWithText(
+            "The free Lite version shows a banner at the bottom of eligible pages",
+            substring = true,
+        ).performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("PLANT RECON").assertIsDisplayed()
     }
@@ -147,16 +141,6 @@ class PlantReconUiNavigationTest {
     }
 
     @Test
-    fun browseHelpExplainsCatalogLimits() {
-        openTab("Encyclopedia")
-        compose.onNode(hasText("Encyclopedia") and isHeading()).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Help about About the field guide").performClick()
-        compose.onNodeWithText("About the field guide").assertIsDisplayed()
-        compose.onNodeWithText("Got it").performClick()
-        compose.onNode(hasText("Encyclopedia") and isHeading()).assertIsDisplayed()
-    }
-
-    @Test
     fun exploreTileOpensMatchingPlants() {
         openTab("Encyclopedia")
         compose.onNodeWithText("Poisonous").performScrollTo().performClick()
@@ -167,6 +151,7 @@ class PlantReconUiNavigationTest {
 
     @Test
     fun creditsNameThePhotographersOffline() {
+        dismissWelcomeIfShown()
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("Licenses & Credits").performScrollTo().performClick()
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("Photos behind photo ID")).fetchSemanticsNodes().isNotEmpty() }
@@ -192,6 +177,6 @@ class PlantReconUiNavigationTest {
         compose.waitUntil(20_000) { compose.onAllNodes(hasText("Safety")).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
         compose.onNodeWithText("Toxicodendron radicans").assertIsDisplayed()
-        compose.onNodeWithText("Photo ID supported").assertDoesNotExist()
+        compose.onNodeWithText("Photo ID").assertDoesNotExist()
     }
 }

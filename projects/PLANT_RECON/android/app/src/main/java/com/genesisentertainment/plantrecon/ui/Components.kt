@@ -31,13 +31,11 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -230,7 +228,7 @@ enum class Tone { MATCH, DANGER, UNSURE }
 
 /** The answer, first and largest. */
 @Composable
-fun Verdict(eyebrow: String, title: String, subtitle: String? = null, tone: Tone = Tone.MATCH, scientific: Boolean = false) {
+fun Verdict(eyebrow: String, title: String, subtitle: String? = null, tone: Tone = Tone.MATCH, scientific: Boolean = false, chance: String? = null) {
     val shape = MaterialTheme.shapes.large
     val colors = MaterialTheme.colorScheme
     val content = if (tone == Tone.UNSURE) colors.onTertiaryContainer else Color(0xFFFDF6E0)
@@ -247,25 +245,7 @@ fun Verdict(eyebrow: String, title: String, subtitle: String? = null, tone: Tone
         Text(eyebrow, style = MaterialTheme.typography.labelMedium, color = content.copy(alpha = 0.85f), textAlign = TextAlign.Center)
         Text(title, style = MaterialTheme.typography.headlineMedium, color = content, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite })
         if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, fontStyle = if (scientific) FontStyle.Italic else FontStyle.Normal, color = content.copy(alpha = 0.92f), textAlign = TextAlign.Center)
-    }
-}
-
-/** Small, reusable help control. The dialog is available without leaving the current screen. */
-@Composable
-fun InfoHelpButton(title: String, message: String) {
-    var showHelp by remember { mutableStateOf(false) }
-    IconButton(onClick = { showHelp = true }) {
-        Icon(Icons.Filled.Info, contentDescription = "Help about $title", tint = MaterialTheme.colorScheme.primary)
-    }
-    if (showHelp) {
-        AlertDialog(
-            onDismissRequest = { showHelp = false },
-            title = { Text(title) },
-            text = { Text(message) },
-            confirmButton = {
-                TextButton(onClick = { showHelp = false }) { Text("Got it") }
-            },
-        )
+        if (chance != null) Text(chance, Modifier.clip(CircleShape).background(Brand.gold).padding(horizontal = 16.dp, vertical = 5.dp), style = MaterialTheme.typography.titleLarge, color = Color(0xFF2A2006))
     }
 }
 

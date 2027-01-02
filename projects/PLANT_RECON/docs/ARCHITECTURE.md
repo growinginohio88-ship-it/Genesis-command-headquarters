@@ -1,8 +1,9 @@
 # Plant Recon — Architecture (GF-001)
 
 Plant Recon is a native Android app (Kotlin, Jetpack Compose) built on a separate, reusable
-**Genesis Botanical Engine**. All botanical functionality runs on the device. The GF-001 build has
-no network permission at all.
+**Genesis Botanical Engine**. All botanical functionality runs on the device. The app uses network
+access only for optional Google Mobile Ads and Google Play Billing; identification and the botanical
+catalog do not depend on a connection.
 
 ## Layout
 
@@ -11,6 +12,7 @@ projects/PLANT_RECON/
   android/                 Gradle root (wrapper 8.14.3, AGP 8.13.0, Kotlin 2.0.21)
     engine/                Genesis Botanical Engine: pure Kotlin/JVM, no Android/UI/billing/ads deps
     app/                   Plant Recon Android app (package com.genesisentertainment.plantrecon)
+      .../monetization/      validated network monitor, Google Mobile Ads, Play Billing and entitlement cache
   data/                    schema v1 SQL, source-attributed sample JSON, deterministic DB builder, tests
   design/branding/         approved master icon (source of truth), Play listing PNG, mask verification
   tools/                   icon derivation, size report, emulator smoke test, offline engine check
@@ -27,6 +29,7 @@ changes. The only dependency direction is `app -> engine`.
 | UI | `app/.../ui` | Compose screens, navigation, theme. No SQL and no inference code. |
 | Platform | `app/.../platform`, `app/src/debug`, `app/src/release` | CameraX capture, Photo Picker import, permissions, photo storage |
 | Data adapters | `app/.../data`, `app/.../recognition` | SQLite implementations of engine repositories; LiteRT runtime; asset model source |
+| Monetization | `app/.../monetization` | Connectivity gate, consent-aware adaptive banners and interstitial ads, Play Billing and cached permanent entitlement |
 | Engine | `engine/` | Typed recognition, evidence, taxonomy, safety, diagnosis contract, encyclopedia query, storage contracts |
 
 Wiring is manual (`AppContainer`), created once in `PlantReconApplication`. No DI framework.
@@ -75,18 +78,40 @@ new project uses Plant Recon naming throughout:
 4. `SafetyAdvisor.forOutcome` produces ordered notices for the primary candidate and every
    alternative. These include dangerous candidates, dangerous lookalikes, missing data, fungi and
    uncertainty.
-5. The UI renders typed outcomes and shows no percentages. Scans can be saved to the
-   Journal, which every copy of the app includes.
+5. The UI always shows the most likely species and the next two, each with its percentage (owner decision,
+   2026-12-29). Danger notices are shown; general disclaimers are not (`forDisplay` in `Safety.kt`). Scans can be saved to the
+   local Journal after the permanent Premium unlock.
 
 In GF-001 no model is bundled. `ModelLoader` therefore returns `NO_MODEL_INSTALLED`, and every
 scan returns `ModelUnavailable` together with the real photo-quality report. The app never shows a
 species for a photo.
 
-## Offline and privacy guarantees (enforced)
+## Offline, privacy and monetization guarantees (enforced)
 
-- The merged manifest removes `INTERNET` and `ACCESS_NETWORK_STATE` (`tools:node="remove"`). CI
-  fails if either appears in the debug or release APK (`aapt2 dump permissions`).
-- There is no ad SDK and no billing SDK. `AdsGateway`/`EntitlementProvider` are interfaces only.
+- The merged manifest includes `INTERNET` and `ACCESS_NETWORK_STATE` only for optional Google Mobile
+  Ads and Google Play Billing. The pure-Kotlin engine has no network dependency.
+- `NetworkMonitor` requires validated internet before ad initialization, loading or display. A
+  loaded ad is discarded when connectivity is lost. No ads are requested or shown offline.
+- Lite banners are anchored at the bottom of eligible pages. They are hidden during live camera use,
+  identification processing and on scan results with a danger warning (`AdPlacement`). Their height is
+  held from the moment a page opens, so ads never move content. Premium users never receive banners.
+- Only successful `Identified` and `GroupLevel` outcomes count toward the every-other-identification
+  rule, and only when online and consent permits ads. The interstitial appears after results, when
+  the user chooses to start another scan. A danger warning suppresses the interstitial.
+- A one-time first-launch choice presents Premium (Journal unlock and ad removal) or Lite (free,
+  unlimited identification with ads). Premium remains accessible from the Journal and Settings.
+- Offline identifications do not increment the counter. A pending interstitial is held only for the
+  current result screen, is discarded on disconnect/navigation, and is never replayed later.
+- UMP consent is refreshed before GMA Next-Gen initializes. If consent does not permit ads, no ad
+  request is made. A privacy-options entry point appears in Settings when UMP requires one.
+- The one-time Play Billing product `plant_recon_premium` unlocks the local Journal and removes all
+  ads. A purchase must pass Play's RSA signature check using the Play Console public license key
+  before it is granted or acknowledged. The verified entitlement is cached on-device so Premium
+  remains usable offline; Play is queried again when online to restore or refresh ownership.
+- Plant Recon does not attach plant photos, scan results, searches, journal entries or GPS
+  coordinates to ad requests. Google may process technical/ad identifiers, IP address, approximate
+  location (including IP-derived location), and ad interaction data for advertising and fraud
+  prevention, as described in the in-app privacy policy.
 - Backups and device transfer exclude all app data (`data_extraction_rules.xml`, `allowBackup=false`).
 - The content DB is installed from APK assets into `noBackupFilesDir` and checked against its
   SHA-256 before use.

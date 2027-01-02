@@ -1,0 +1,27 @@
+name: Plant Recon name facts for the bigger catalog
+# Kew WCVP (CC BY), USDA PLANTS (public domain) and Wikidata (CC0). No app is built here.
+on:
+  push:
+    branches: [claude/project-thread-ktgvpf]
+    paths: ['.github/workflows/plant-recon-name-facts.yml', 'projects/PLANT_RECON/tools/fetch_name_facts.py']
+permissions:
+  contents: read
+concurrency:
+  group: plant-recon-name-facts
+  cancel-in-progress: true
+jobs:
+  names:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
+      - run: |
+          curl -sSfL --retry 5 -o wcvp.zip https://kew.iro.bl.uk/bitstreams/1ca7f4eb-3ae6-41b7-98ae-af55457af489/download
+          for u in https://plants.sc.egov.usda.gov/DocumentLibrary/Txt/plantlst.txt https://plants.usda.gov/DocumentLibrary/Txt/plantlst.txt https://plants.usda.gov/assets/docs/CompletePLANTSList/plantlst.txt; do
+            curl -sSfL --retry 3 -o plantlst.txt "$u" && head -c 200 plantlst.txt | grep -q "Synonym Symbol" && break; done
+          sha256sum wcvp.zip plantlst.txt; head -3 plantlst.txt; unzip -l wcvp.zip
+          P=projects/PLANT_RECON
+          python3 -u $P/tools/fetch_name_facts.py --sightings $P/data/na_sightings.csv.gz --db $P/android/app/src/debug/assets/db/plant_recon_content.db --wcvp wcvp.zip --usda plantlst.txt --out facts
+      - uses: actions/upload-artifact@v4
+        with: {name: plant-recon-name-facts, path: facts, retention-days: 90, if-no-files-found: error}

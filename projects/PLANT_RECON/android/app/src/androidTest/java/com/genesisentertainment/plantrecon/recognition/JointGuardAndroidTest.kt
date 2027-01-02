@@ -19,7 +19,7 @@ class JointGuardAndroidTest {
         val apache = assets.open("legal/APACHE-2.0.txt").bufferedReader().use { it.readText() }
         assertTrue(credits.contains("World Checklist of Vascular Plants"))
         assertTrue(credits.contains("https://doi.org/10.15468/j4zygc"))
-        assertTrue(credits.contains("not approved for release"))
+        assertTrue(credits.contains("not expert-approved"))
         assertTrue(credits.contains("https://creativecommons.org/licenses/by/4.0/"))
         val contributors = assets.open("legal/PHOTO_CONTRIBUTORS.txt").bufferedReader().use { it.readLines() }
         assertTrue(contributors.count { it.isNotBlank() && !it.startsWith("# ") } > 5000)

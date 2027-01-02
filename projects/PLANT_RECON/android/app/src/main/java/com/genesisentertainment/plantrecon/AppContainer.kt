@@ -24,6 +24,9 @@ import com.genesisentertainment.plantrecon.platform.PhotoStore
 import com.genesisentertainment.plantrecon.recognition.AssetModelSource
 import com.genesisentertainment.plantrecon.recognition.LiteRtRuntime
 import com.genesisentertainment.plantrecon.recognition.ResearchModelProvider
+import com.genesisentertainment.plantrecon.monetization.AdsManager
+import com.genesisentertainment.plantrecon.monetization.NetworkMonitor
+import com.genesisentertainment.plantrecon.monetization.PremiumManager
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** One captured or imported photo held for the current identification session. */
@@ -37,14 +40,22 @@ class IdentifySession {
     val lastReport = MutableStateFlow<com.genesisentertainment.botanical.recognition.ScanReport?>(null)
     val organ = MutableStateFlow(Organ.WHOLE)
     val location = MutableStateFlow<com.genesisentertainment.botanical.recognition.GeoPoint?>(null)
+    val completedScanId = MutableStateFlow(0L)
+    /** A banner may appear on a safe result only; never over the live camera or safety warnings. */
+    val bannerAllowed = MutableStateFlow(false)
+    var monetizationCountedForCurrentSession = false
 }
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-/** Manual dependency wiring. Everything is local; nothing here touches the network. */
+/** Manual dependency wiring. Botanical data stays local; network use is limited to ads and Play Billing. */
 class AppContainer(context: Context) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    val network = NetworkMonitor(app)
+    val premium = PremiumManager(app, network)
+    val ads = AdsManager(app, network, premium)
 
     val content: ContentDbState by lazy { ContentDatabase.open(app) }
     val data: SqliteBotanicalData? by lazy { (content as? ContentDbState.Ready)?.let { SqliteBotanicalData(it.db) } }
@@ -75,6 +86,14 @@ class AppContainer(context: Context) {
     val plantPhotos by lazy { PlantPhotos(app.assets) }
     val session = IdentifySession()
 
+    private val monetizationPrefs = app.getSharedPreferences("plant_recon_monetization", Context.MODE_PRIVATE)
+    val welcomeOfferPending = MutableStateFlow(!monetizationPrefs.getBoolean(KEY_WELCOME_SEEN, false))
+
+    fun markWelcomeOfferSeen() {
+        monetizationPrefs.edit().putBoolean(KEY_WELCOME_SEEN, true).apply()
+        welcomeOfferPending.value = false
+    }
+
     val themeMode = MutableStateFlow(ThemeMode.entries.getOrElse(prefs.getInt("theme", 0)) { ThemeMode.SYSTEM })
 
     val approximateLocation by lazy { com.genesisentertainment.plantrecon.platform.ApproximateLocation(app) }
@@ -89,5 +108,9 @@ class AppContainer(context: Context) {
     fun setThemeMode(mode: ThemeMode) {
         prefs.edit().putInt("theme", mode.ordinal).apply()
         themeMode.value = mode
+    }
+
+    companion object {
+        private const val KEY_WELCOME_SEEN = "premium_welcome_seen"
     }
 }

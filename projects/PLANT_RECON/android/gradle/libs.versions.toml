@@ -11,6 +11,10 @@ camerax = "1.4.1"
 splashscreen = "1.0.1"
 litert = "1.4.2"
 exifinterface = "1.4.2"
+gmaNextGen = "1.7.0"
+billing = "9.2.1"
+ump = "4.0.0"
+fragment = "1.8.9"
 junit = "4.13.2"
 
 [libraries]
@@ -19,6 +23,7 @@ androidx-activity-compose = { module = "androidx.activity:activity-compose", ver
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
 androidx-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashscreen" }
+androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
@@ -32,6 +37,9 @@ camerax-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref =
 camerax-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 litert = { module = "com.google.ai.edge.litert:litert", version.ref = "litert" }
 androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
+gma-nextgen = { module = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk", version.ref = "gmaNextGen" }
+play-billing = { module = "com.android.billingclient:billing", version.ref = "billing" }
+ump = { module = "com.google.android.ump:user-messaging-platform", version.ref = "ump" }
 junit = { module = "junit:junit", version.ref = "junit" }
 
 [plugins]

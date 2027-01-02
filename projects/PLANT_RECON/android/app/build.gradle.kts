@@ -15,10 +15,33 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Google Play testing only (approved by the owner on 2026-12-26): -PplayTestAssets=DIR puts the finished photo ID and
-// plant photos (everyday/, photos/ and the matching db/) in the release build. They are kept out of this public
-// repository. Without the property a release build has no photo ID.
-val playTestAssets: File? = providers.gradleProperty("playTestAssets").orNull?.let(::File)
+// The complete app is built with -PphotoIdAssets=DIR, which adds the finished photo ID and plant photos
+// (everyday/, photos/ and the matching db/). They remain outside this public repository, so a release
+// built without it has no photo ID and must not go to Google Play.
+val photoIdAssets: File? = providers.gradleProperty("photoIdAssets").orNull?.let(::File)
+
+// The owner's AdMob IDs live in gradle.properties. Debug builds always use Google's demo units.
+// Release builds use the owner's units unless -PplantReconProductionAds=false, which is for copies
+// installed by hand: tapping your own live ads can get an AdMob account suspended.
+fun adId(name: String): String = providers.gradleProperty(name).orNull?.trim().orEmpty()
+val productionAdMobAppId = adId("plantReconAdMobAppId")
+val productionBannerAdUnitId = adId("plantReconBannerAdUnitId")
+val productionInterstitialAdUnitId = adId("plantReconInterstitialAdUnitId")
+val testAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
+val testBannerAdUnitId = "ca-app-pub-3940256099942544/9214589741"
+val testInterstitialAdUnitId = "ca-app-pub-3940256099942544/1033173712"
+val useProductionAds = providers.gradleProperty("plantReconProductionAds")
+    .orNull?.toBooleanStrictOrNull() ?: true
+val releaseAdMobAppId = if (useProductionAds) productionAdMobAppId else testAdMobAppId
+val releaseBannerAdUnitId = if (useProductionAds) productionBannerAdUnitId else testBannerAdUnitId
+val releaseInterstitialAdUnitId = if (useProductionAds) productionInterstitialAdUnitId else testInterstitialAdUnitId
+val playLicenseKey = providers.gradleProperty("plantReconPlayLicenseKey").orElse("").get()
+
+// GMA Next-Gen replaces the legacy Ads SDK; exclude legacy artifacts if a transitive dependency adds them.
+configurations.configureEach {
+    exclude(group = "com.google.android.gms", module = "play-services-ads")
+    exclude(group = "com.google.android.gms", module = "play-services-ads-lite")
+}
 
 android {
     namespace = "com.genesisentertainment.plantrecon"
@@ -28,21 +51,33 @@ android {
         applicationId = "com.genesisentertainment.plantrecon"
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
-        buildConfigField("boolean", "PHOTO_ID_TEST", "false")
+        versionCode = 6
+        versionName = "0.3.2"
+        manifestPlaceholders["admobAppId"] = testAdMobAppId
+        buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
+        buildConfigField("String", "BANNER_AD_UNIT_ID", "\"$testBannerAdUnitId\"")
+        buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$testInterstitialAdUnitId\"")
+        buildConfigField("String", "PLAY_LICENSE_KEY", "\"$playLicenseKey\"")
+        buildConfigField("boolean", "PHOTO_ID", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // LiteRT ships native code; limit to ABIs we test. Play splits per ABI from the AAB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["admobAppId"] = testAdMobAppId
+            buildConfigField("String", "ADMOB_APP_ID", "\"$testAdMobAppId\"")
+            buildConfigField("String", "BANNER_AD_UNIT_ID", "\"$testBannerAdUnitId\"")
+            buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$testInterstitialAdUnitId\"")
+        }
         release {
+            manifestPlaceholders["admobAppId"] = releaseAdMobAppId
+            buildConfigField("String", "ADMOB_APP_ID", "\"$releaseAdMobAppId\"")
+            buildConfigField("String", "BANNER_AD_UNIT_ID", "\"$releaseBannerAdUnitId\"")
+            buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$releaseInterstitialAdUnitId\"")
             // Unsigned in CI; signing is configured outside Git (see docs/BUILD_AND_TEST.md).
-            if (playTestAssets != null) {
-                versionNameSuffix = "-test"
-                buildConfigField("boolean", "PHOTO_ID_TEST", "true")
-            }
+            if (photoIdAssets != null) buildConfigField("boolean", "PHOTO_ID", "true")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -116,7 +151,7 @@ abstract class PrepareReleaseCatalogAssets : DefaultTask() {
 }
 
 val prepareReleaseCatalogAssets by tasks.registering(PrepareReleaseCatalogAssets::class) {
-    val folder = playTestAssets
+    val folder = photoIdAssets
     if (folder == null) catalogDirectory.set(layout.projectDirectory.dir("src/debug/assets/db")) else catalogDirectory.set(folder.resolve("db"))
     withPhotoId.set(folder != null)
     outputDirectory.set(layout.buildDirectory.dir("generated/release-assets"))
@@ -146,6 +181,9 @@ dependencies {
     implementation(libs.camerax.view)
     implementation(libs.litert)
     implementation(libs.androidx.exifinterface)
+    implementation(libs.gma.nextgen)
+    implementation(libs.play.billing)
+    implementation(libs.ump)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation("androidx.test:runner:1.6.2")
@@ -153,4 +191,7 @@ dependencies {
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(platform(libs.compose.bom))
     debugImplementation(libs.compose.ui.test.manifest)
+    // The private debug-only GF-003 lab uses Activity Result APIs; satisfy AndroidX lint without
+    // adding Fragment to the production release APK.
+    debugImplementation(libs.androidx.fragment)
 }

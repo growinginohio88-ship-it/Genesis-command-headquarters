@@ -7,13 +7,12 @@ import com.genesisentertainment.plantrecon.BuildConfig
 import com.genesisentertainment.plantrecon.data.SqliteBotanicalData
 
 /**
- * Release builds have no photo ID unless they are built for Google Play testing (see playTestAssets in
- * build.gradle.kts). Those load only the finished, sealed-tested [EverydayModel], which still marks its results as
- * being in testing. The older experimental models are never loaded.
+ * Release builds load only the finished, sealed-tested [EverydayModel], which is added at build time (see
+ * photoIdAssets in build.gradle.kts). The older experimental models are never loaded.
  */
 object ResearchModelProvider {
     fun create(context: Context, taxonomy: SqliteBotanicalData): BotanicalRecognizer? {
-        if (!BuildConfig.PHOTO_ID_TEST) return null
+        if (!BuildConfig.PHOTO_ID) return null
         return runCatching { EverydayModel.create(context, taxonomy) }
             .onFailure { Log.w("PlantRecon", "Everyday model refused: ${it.message}") }.getOrNull()
     }

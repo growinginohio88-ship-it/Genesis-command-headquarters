@@ -38,12 +38,13 @@ class GuardEvaluation {
         require((kind == TruthKind.SUPPORTED) == (truth != null))
         require(!dangerous || kind != TruthKind.NON_TARGET)
         baseline = count(baseline, truth, kind, dangerous, original)
-        guarded = count(guarded, truth, kind, dangerous, revised.outcome)
+        guarded = count(guarded, truth, kind, dangerous, revised.outcome, revised.withheldSpecies)
     }
 
     private fun count(c: Counts, truth: TaxonId?, kind: TruthKind, dangerous: Boolean,
-                      outcome: RecognitionOutcome): Counts {
-        val id = (outcome as? RecognitionOutcome.Identified)?.primary?.taxonId
+                      outcome: RecognitionOutcome, withheld: Boolean = false): Counts {
+        // A name the danger check does not back is shown as a possible match, not counted as an accepted answer.
+        val id = (outcome as? RecognitionOutcome.Identified)?.takeUnless { withheld }?.primary?.taxonId
         val accepted = id != null
         val correct = accepted && kind == TruthKind.SUPPORTED && id == truth
         val wrong = accepted && !correct

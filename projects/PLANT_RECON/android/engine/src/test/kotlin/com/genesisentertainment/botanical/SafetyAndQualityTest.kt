@@ -11,6 +11,8 @@ import com.genesisentertainment.botanical.recognition.RecognitionOutcome
 import com.genesisentertainment.botanical.safety.NoticeKind
 import com.genesisentertainment.botanical.safety.NoticeLevel
 import com.genesisentertainment.botanical.safety.SafetyAdvisor
+import com.genesisentertainment.botanical.safety.SafetyNotice
+import com.genesisentertainment.botanical.safety.forDisplay
 import com.genesisentertainment.botanical.storage.Compatibility
 import com.genesisentertainment.botanical.storage.DatabaseInfo
 import com.genesisentertainment.botanical.storage.InMemoryJournalStore
@@ -54,6 +56,32 @@ class SafetyAndQualityTest {
         assertTrue(NoticeKind.UNCERTAIN_IDENTIFICATION in kinds(n))
     }
 
+    @Test fun aDangerousRunnerUpWarnsOnlyFromItsMeasuredShare() {
+        fun warns(share: Float) = NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE in kinds(advisor.forOutcome(
+            RecognitionOutcome.Identified(Candidate(id("daucus_carota"), .4f), MatchStrength.POSSIBLE_MATCH, listOf(Candidate(id("conium_maculatum"), share)))))
+        assertTrue(warns(.02f))
+        assertFalse(warns(.01f))
+    }
+
+    @Test fun theScreenShowsDangersAndNoDisclaimers() {
+        val maple = RecognitionOutcome.Identified(Candidate(id("acer_saccharum"), .4f), MatchStrength.POSSIBLE_MATCH, emptyList())
+        assertTrue(advisor.forOutcome(maple).forDisplay().isEmpty())
+        assertTrue(advisor.forProfile(id("taraxacum_officinale")).forDisplay().isEmpty())
+        assertTrue(NoticeKind.DOCUMENTED_HAZARD in kinds(advisor.forProfile(id("conium_maculatum")).forDisplay()))
+        assertTrue(NoticeKind.DANGEROUS_LOOKALIKE in kinds(advisor.forProfile(id("daucus_carota")).forDisplay()))
+        assertTrue(NoticeKind.WILD_MUSHROOM in kinds(advisor.forProfile(id("amanita_ocreata")).forDisplay()))
+    }
+
+    @Test fun anAlarmWithoutANameIsSaidOnce() {
+        val alarm = SafetyNotice(NoticeLevel.WARNING, NoticeKind.POSSIBLE_HAZARD, "alarm")
+        val again = SafetyNotice(NoticeLevel.WARNING, NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE, "alarm again")
+        val named = SafetyNotice(NoticeLevel.CRITICAL, NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE, "could be hemlock", id("conium_maculatum"))
+        assertEquals(listOf(alarm), listOf(alarm, again).forDisplay())
+        assertEquals(listOf(named), listOf(named, alarm).forDisplay())
+        assertTrue(listOf(alarm).forDisplay(dangerPanel = true).isEmpty())
+        assertEquals(listOf(named), listOf(named, alarm).forDisplay(dangerPanel = true))
+    }
+
     @Test fun anyFungusCandidateTriggersWildMushroomWarning() {
         val o = RecognitionOutcome.Inconclusive(listOf(Candidate(id("amanita_phalloides"), 0.2f)))
         val n = advisor.forOutcome(o)
@@ -90,6 +118,8 @@ class SafetyAndQualityTest {
         val g = n.first { it.kind == NoticeKind.GROUP_HAZARD }
         assertEquals(NoticeLevel.CRITICAL, g.level)
         assertTrue(g.message.contains("Amanita"))
+        assertTrue(n.none { it.message.startsWith("No safety information") })
+        assertTrue(n.indexOf(g) < n.indexOfFirst { it.kind == NoticeKind.NO_SAFETY_DATA })
     }
 
     @Test fun alternativeWithoutRecordStillFlaggedThroughGenus() {

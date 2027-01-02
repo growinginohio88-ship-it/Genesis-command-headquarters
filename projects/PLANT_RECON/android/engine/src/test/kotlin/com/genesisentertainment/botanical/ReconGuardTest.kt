@@ -27,12 +27,11 @@ class ReconGuardTest {
     @Test fun hazardousSupportEvidenceCanWithholdWrongSpecies() {
         val result = guard.inspect(carrot, supportEvidence = hemlock())
         assertTrue(result.withheldSpecies)
-        assertTrue(result.outcome is RecognitionOutcome.Inconclusive)
         assertTrue(result.notices.any {
             it.relatedTaxon == id("conium_maculatum") &&
                 it.kind == NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE
         })
-        assertEquals(listOf(carrot.primary), (result.outcome as RecognitionOutcome.Inconclusive).possibilities)
+        assertEquals(carrot.copy(strength = MatchStrength.POSSIBLE_MATCH), result.outcome)
     }
 
     @Test fun specialistCannotPromoteAnUncertainResult() {
@@ -97,7 +96,7 @@ class ReconGuardTest {
         val delegate = EngineRecognizer.create(load, Fixtures.taxonomy, guardThresholds = thresholds)
         val scanner = GuardedRecognizer(delegate, guard)
         val report = scanner.quickScan(com.genesisentertainment.botanical.evidence.EvidenceImage(Fixtures.checkerboard()))
-        assertTrue(report.outcome is RecognitionOutcome.Inconclusive)
+        assertEquals(MatchStrength.POSSIBLE_MATCH, (report.outcome as RecognitionOutcome.Identified).strength)
         assertTrue(report.guardNotices!!.any { it.relatedTaxon == id("conium_maculatum") })
         assertEquals(1, made()!!.calls)
         assertNull(report.guardEvidence)
@@ -132,9 +131,8 @@ class ReconGuardTest {
             specialistEvidence = GuardEvidence.fromAggregateHazardAlert(true),
             specialistState = SpecialistState.EVALUATED)
         assertTrue(result.withheldSpecies)
-        assertTrue(result.outcome is RecognitionOutcome.Inconclusive)
         assertTrue(result.notices.any { it.relatedTaxon == null && it.message.contains("possible hazard") })
-        assertEquals(listOf(dandelion.primary), (result.outcome as RecognitionOutcome.Inconclusive).possibilities)
+        assertEquals(dandelion.copy(strength = MatchStrength.POSSIBLE_MATCH), result.outcome)
     }
 
     @Test fun absentAggregateAlertCannotEstablishSafety() {
@@ -196,5 +194,42 @@ class ReconGuardTest {
                 !it.message.contains("cannot tell", ignoreCase = true) &&
                 !it.message.contains("does not mean", ignoreCase = true)
         })
+    }
+
+    private fun check(alert: Boolean, hold: Boolean, vararg suspects: Candidate) = GuardEvidence.fromDangerCheck(suspects.toList(), alert, hold)
+
+    @Test fun calibratedCheckWarnsBesideANameAndHoldsItOnlyWhenTold() {
+        val hemlock = Candidate(id("conium_maculatum"), .06f)
+        val warned = guard.inspect(carrot, specialistEvidence = check(true, false, hemlock), specialistState = SpecialistState.EVALUATED)
+        assertEquals(carrot, warned.outcome)
+        assertTrue(warned.notices.any { it.relatedTaxon == hemlock.taxonId && it.kind == NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE })
+        assertTrue(warned.notices.any { it.message.contains("possible hazard") })
+        val held = guard.inspect(carrot, specialistEvidence = check(true, true, hemlock), specialistState = SpecialistState.EVALUATED)
+        assertTrue(held.withheldSpecies)
+        assertEquals(carrot.copy(strength = MatchStrength.POSSIBLE_MATCH), held.outcome)
+    }
+
+    @Test fun dangerousNameIsNotBlurredByItsOwnAlarm() {
+        val named = RecognitionOutcome.Identified(Candidate(id("conium_maculatum"), .95f), MatchStrength.CLOSE_MATCH, emptyList())
+        val result = guard.inspect(named, specialistEvidence = check(true, false, named.primary), specialistState = SpecialistState.EVALUATED)
+        assertEquals(named, result.outcome)
+        assertTrue(result.notices.any { it.kind == NoticeKind.DOCUMENTED_HAZARD && it.relatedTaxon == named.primary.taxonId })
+        assertTrue(result.notices.none { it.kind == NoticeKind.POSSIBLE_HAZARD })
+    }
+
+    @Test fun aRunnerUpWithANegligibleShareStillWarnsWhenTheDangerCheckNamesIt() {
+        val hemlock = Candidate(id("conium_maculatum"), .004f)
+        val listed = carrot.copy(alternatives = listOf(hemlock))
+        fun warns(evidence: GuardEvidence) = guard.inspect(listed, specialistEvidence = evidence, specialistState = SpecialistState.EVALUATED)
+            .notices.any { it.kind == NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE && it.relatedTaxon == hemlock.taxonId }
+        assertFalse(warns(check(false, false)))
+        assertTrue(warns(check(true, false, hemlock.copy(rawScore = .06f))))
+    }
+
+    @Test fun strongAlarmAlsoHoldsAHarmlessGroup() {
+        val group = RecognitionOutcome.GroupLevel(Fixtures.taxonomy.taxon(id("daucus"))!!, listOf(Candidate(id("daucus_carota"), .5f), Candidate(id("daucus_pusillus"), .4f)))
+        val result = guard.inspect(group, specialistEvidence = check(true, true), specialistState = SpecialistState.EVALUATED)
+        assertEquals(group.contributors, (result.outcome as RecognitionOutcome.Inconclusive).possibilities)
+        assertEquals(group, guard.inspect(group, specialistEvidence = check(false, false), specialistState = SpecialistState.EVALUATED).outcome)
     }
 }

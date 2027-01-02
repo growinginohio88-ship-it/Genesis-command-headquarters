@@ -1,106 +1,237 @@
 #!/usr/bin/env python3
-"""Records artifact sizes and enforces the release ceiling (GF1-T09).
-Usage: size_report.py --apk A --aab B --apks-total-csv C --out report.md"""
+"""Record actual package sizes and verify the Google Play bundle and its photo ID."""
 import argparse
 import csv
 import hashlib
+import json
 import os
 import zipfile
 from pathlib import Path
 
 PREFERRED = 75_000_000
 CEILING = 100_000_000
+MODEL_SUFFIXES = (".tflite", ".onnx", ".npz", ".pt", ".pth", ".safetensors")
+PHOTO_ID_FILES = (
+    "everyday/everyday.json",
+    "everyday/embedder.tflite",
+    "everyday/everyday_head.bin",
+    "everyday/labels.txt",
+    "photos/plants.pack",
+    "photos/plants.tsv",
+)
 
 
-def sha(p):
-    return hashlib.sha256(open(p, "rb").read()).hexdigest()
+def sha_bytes(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def sha(path):
+    return sha_bytes(Path(path).read_bytes())
 
 
 def breakdown(path):
     groups = {}
     with zipfile.ZipFile(path) as z:
-        for i in z.infolist():
-            n = i.filename
-            key = ("native libs" if "/lib/" in "/" + n else "dex" if n.endswith(".dex") or "/dex/" in n
-                   else "assets" if "assets/" in n else "resources" if "res/" in n or n.endswith(".arsc") or n.endswith(".pb") else "other")
-            c, u = groups.get(key, (0, 0))
-            groups[key] = (c + i.compress_size, u + i.file_size)
+        for item in z.infolist():
+            name = item.filename
+            key = ("native libs" if "/lib/" in "/" + name else "dex" if name.endswith(".dex") or "/dex/" in name
+                   else "assets" if "assets/" in name else "resources" if "res/" in name or name.endswith(".arsc") or name.endswith(".pb") else "other")
+            compressed, uncompressed = groups.get(key, (0, 0))
+            groups[key] = (compressed + item.compress_size, uncompressed + item.file_size)
     return groups
 
 
-
-def audit_unsigned_catalog(path, prefix):
-    """Audit actual packaged bytes, not the source tree or an estimated download."""
-    if os.path.getsize(path) > CEILING:
-        raise SystemExit(f"{path}: archive exceeds {CEILING} bytes")
-    source = Path(__file__).resolve().parents[1] / "android/app/src/debug/assets/db"
-    expected_db = source / "plant_recon_content.db"
-    expected_props = (source / "db.properties").read_bytes()
-    expected_hash = sha(expected_db)
+def audit_unsigned_package(path, prefix, assets_root, with_photo_id):
+    """Compare packaged bytes with the exact source assets; permit only the sealed-tested photo-ID model."""
+    source = Path(assets_root) if assets_root else Path(__file__).resolve().parents[1] / "android/app/src/debug/assets"
+    source_db = source / "db/plant_recon_content.db"
+    source_props = source / "db/db.properties"
+    if not source_db.is_file() or not source_props.is_file():
+        raise SystemExit(f"{path}: source catalog is missing")
+    expected_db = source_db.read_bytes()
+    expected_props = source_props.read_bytes()
     properties = dict(line.split("=", 1) for line in expected_props.decode("utf-8").splitlines() if "=" in line)
+    expected_hash = sha_bytes(expected_db)
     if properties.get("db.sha256") != expected_hash:
-        raise SystemExit("Source catalog checksum does not match properties")
-    with zipfile.ZipFile(path) as z:
-        names = z.namelist()
-        assets = [n for n in names if "/assets/" in "/" + n]
-        forbidden = [n for n in assets if any(part in ("/" + n).lower() for part in
-                     ("/assets/research/", "/assets/research-genesis/", "/assets/models/"))
-                     or n.lower().endswith((".tflite", ".onnx", ".npz", ".pt", ".pth", ".safetensors"))]
+        raise SystemExit("Source catalog checksum does not match db.properties")
+
+    expected_assets = {}
+    if with_photo_id:
+        manifest_path = source / "everyday/everyday.json"
+        if not manifest_path.is_file():
+            raise SystemExit("Photo-ID manifest is missing")
+        manifest_bytes = manifest_path.read_bytes()
+        manifest = json.loads(manifest_bytes)
+        if manifest.get("research_only") is not True or manifest.get("shipping_allowed") is not False:
+            raise SystemExit("Photo-ID manifest must remain research_only=true and shipping_allowed=false")
+        if manifest.get("input") != 336:
+            raise SystemExit("Unexpected photo-ID input size")
+        files = manifest.get("files")
+        if not isinstance(files, dict) or set(files) != {"embedder", "head", "labels"}:
+            raise SystemExit("Photo-ID manifest has an unexpected file set")
+        for key in ("embedder", "head", "labels"):
+            item = files[key]
+            filename = item.get("name")
+            if not isinstance(filename, str) or "/" in filename or "\\" in filename:
+                raise SystemExit(f"Unsafe photo-ID filename for {key}")
+            data_path = source / "everyday" / filename
+            if not data_path.is_file():
+                raise SystemExit(f"Photo-ID asset missing: {filename}")
+            data = data_path.read_bytes()
+            if sha_bytes(data) != item.get("sha256"):
+                raise SystemExit(f"Photo-ID source checksum mismatch: {filename}")
+            expected_assets[f"everyday/{filename}"] = data
+        expected_assets["everyday/everyday.json"] = manifest_bytes
+        for relative in PHOTO_ID_FILES[4:]:
+            data_path = source / relative
+            if not data_path.is_file():
+                raise SystemExit(f"Photo-ID support asset missing: {relative}")
+            expected_assets[relative] = data_path.read_bytes()
+
+    with zipfile.ZipFile(path) as archive:
+        names = archive.namelist()
+        for relative, expected in (
+            ("db/plant_recon_content.db", expected_db),
+            ("db/db.properties", expected_props),
+        ):
+            entry = prefix + relative
+            if names.count(entry) != 1:
+                raise SystemExit(f"{path}: missing or duplicate {entry}")
+            if archive.read(entry) != expected:
+                raise SystemExit(f"{path}: packaged catalog differs from source: {relative}")
+
+        asset_names = [name[len(prefix):] for name in names if name.startswith(prefix)]
+        forbidden = []
+        for relative in asset_names:
+            lowered = relative.lower()
+            if any(part in ("/" + lowered) for part in (
+                "/research/", "/research-genesis/", "/research-shared-guard/", "/models/"
+            )):
+                forbidden.append(relative)
+            if lowered.endswith(MODEL_SUFFIXES) and relative != "everyday/embedder.tflite":
+                forbidden.append(relative)
         if forbidden:
-            raise SystemExit(f"{path}: unapproved model assets in unsigned release: {forbidden[:10]}")
-        db_name = prefix + "db/plant_recon_content.db"
-        props_name = prefix + "db/db.properties"
-        for n in (db_name, props_name):
-            if names.count(n) != 1:
-                raise SystemExit(f"{path}: missing or duplicate {n}")
-        actual_hash = hashlib.sha256(z.read(db_name)).hexdigest()
-        if actual_hash != expected_hash or z.read(props_name) != expected_props:
-            raise SystemExit(f"{path}: packaged catalog differs from audited source")
-    return actual_hash
+            raise SystemExit(f"{path}: unapproved model assets in release: {forbidden[:10]}")
+
+        packaged_photo_id = [name for name in asset_names if name.startswith(("everyday/", "photos/"))]
+        if not with_photo_id and packaged_photo_id:
+            raise SystemExit(f"{path}: photo-ID assets present without --photo-id-assets")
+        if with_photo_id:
+            unexpected = sorted(set(packaged_photo_id) - set(expected_assets))
+            missing = sorted(set(expected_assets) - set(packaged_photo_id))
+            if unexpected:
+                raise SystemExit(f"{path}: unexpected photo-ID assets: {unexpected[:10]}")
+            if missing:
+                raise SystemExit(f"{path}: missing photo-ID assets: {missing[:10]}")
+            for relative, expected in expected_assets.items():
+                entry = prefix + relative
+                if names.count(entry) != 1 or archive.read(entry) != expected:
+                    raise SystemExit(f"{path}: packaged photo-ID asset differs from recorded source: {relative}")
+
+    return expected_hash
 
 
-ap = argparse.ArgumentParser()
-ap.add_argument("--apk", required=True)
-ap.add_argument("--release-apk")
-ap.add_argument("--aab", required=True)
-ap.add_argument("--apks-total-csv")
-ap.add_argument("--out", required=True)
-a = ap.parse_args()
-lines = ["# Plant Recon size report", "", "| Artifact | Bytes | MB | SHA-256 |", "|---|---:|---:|---|"]
-for label, p in (("debug APK (universal, unminified)", a.apk), ("release APK (unsigned, minified, universal)", a.release_apk), ("release AAB (unsigned)", a.aab)):
-    if p:
-        if not os.path.isfile(p) or os.path.getsize(p) == 0:
-            raise SystemExit(f"Missing or empty artifact: {p}")
-        s = os.path.getsize(p)
-        lines.append(f"| {label} | {s} | {s / 1_000_000:.2f} | `{sha(p)}` |")
-if not a.release_apk:
-    raise SystemExit("Unsigned release APK is required for OPT-009 package verification")
-lines += ["", "## Actual unsigned package audit (research models excluded)"]
-for label, path, prefix in (("APK", a.release_apk, "assets/"), ("AAB", a.aab, "base/assets/")):
-    digest = audit_unsigned_catalog(path, prefix)
-    lines.append(f"- {label}: full catalog SHA-256 `{digest}`; no research or unapproved model assets; archive <=100 MB.")
-lines += ["", "This audit is a packaging gate only, not model eligibility or closed-testing approval."]
+parser = argparse.ArgumentParser()
+parser.add_argument("--apk", required=True)
+parser.add_argument("--release-apk")
+parser.add_argument("--aab", required=True)
+parser.add_argument("--apks-total-csv")
+parser.add_argument("--photo-id-assets", help="Exact private photo-ID assets root; audits the complete app.")
+parser.add_argument("--out", required=True)
+args = parser.parse_args()
+
+lines = [
+    "# Plant Recon size report",
+    "",
+    "| Artifact | Bytes | MB | SHA-256 |",
+    "|---|---:|---:|---|",
+]
+for label, path in (
+    ("debug APK (universal, unminified)", args.apk),
+    ("release APK (unsigned, minified)", args.release_apk),
+    ("release AAB (unsigned)", args.aab),
+):
+    if path:
+        if not os.path.isfile(path) or os.path.getsize(path) == 0:
+            raise SystemExit(f"Missing or empty artifact: {path}")
+        size = os.path.getsize(path)
+        lines.append(f"| {label} | {size} | {size / 1_000_000:.2f} | {sha(path)} |")
+
+if not args.release_apk:
+    raise SystemExit("Unsigned release APK is required for package verification")
+
+with_photo_id = args.photo_id_assets is not None
+lines += [
+    "",
+    "## Actual unsigned package audit",
+]
+if with_photo_id:
+    lines += [
+        "- The 336 px Everyday photo-ID model and matching plant-photo pack are included.",
+        "- The model manifest still records research_only=true and shipping_allowed=false: its release review is not signed off in the manifest.",
+        "- Including photo ID here does not authorize publishing; that is the owner's decision.",
+    ]
+else:
+    lines.append("- Photo-ID assets are excluded from this release build.")
+
+for label, path, prefix in (
+    ("APK", args.release_apk, "assets/"),
+    ("AAB", args.aab, "base/assets/"),
+):
+    digest = audit_unsigned_package(path, prefix, args.photo_id_assets, with_photo_id)
+    lines.append(f"- {label}: catalog SHA-256 {digest}; package contents match the recorded source assets.")
+
+lines += [
+    "",
+    "This audit verifies package contents and size only. It does not grant model licensing, expert safety approval, or production-release eligibility.",
+]
+
 max_download = None
-if a.apks_total_csv and os.path.exists(a.apks_total_csv):
-    lines += ["", "## Estimated device download (bundletool get-size total, compressed)", "", "| Device spec | MIN bytes | MAX bytes |", "|---|---:|---:|"]
-    with open(a.apks_total_csv) as f:
-        rows = list(csv.reader(f))
+if args.apks_total_csv and os.path.exists(args.apks_total_csv):
+    lines += [
+        "",
+        "## Estimated Google Play device download (bundletool get-size total)",
+        "",
+        "| Device spec | MIN bytes | MAX bytes |",
+        "|---|---:|---:|",
+    ]
+    with open(args.apks_total_csv, newline="") as stream:
+        rows = list(csv.reader(stream))
     if not rows or any(len(row) != 3 for row in rows):
         raise SystemExit("Missing or malformed device-size estimates")
-    for label, mn, mx in rows:
-        lo, hi = int(mn), int(mx)
-        if not 0 < lo <= hi:
-            raise SystemExit(f"Invalid device estimate for {label}: {lo}, {hi}")
-        lines.append(f"| {label} | {mn} | {mx} |")
-        max_download = max(max_download or 0, hi)
-lines += ["", "## Release AAB composition (compressed / uncompressed bytes)", "", "| Group | Compressed | Uncompressed |", "|---|---:|---:|"]
-for k, (c, u) in sorted(breakdown(a.aab).items()):
-    lines.append(f"| {k} | {c} | {u} |")
+    for label, minimum, maximum in rows:
+        low, high = int(minimum), int(maximum)
+        if not 0 < low <= high:
+            raise SystemExit(f"Invalid device estimate for {label}: {low}, {high}")
+        lines.append(f"| {label} | {minimum} | {maximum} |")
+        max_download = max(max_download or 0, high)
+
+lines += [
+    "",
+    "## Release AAB composition (compressed / uncompressed bytes)",
+    "",
+    "| Group | Compressed | Uncompressed |",
+    "|---|---:|---:|",
+]
+for key, (compressed, uncompressed) in sorted(breakdown(args.aab).items()):
+    lines.append(f"| {key} | {compressed} | {uncompressed} |")
+
 status = "UNKNOWN (no device estimate)"
 if max_download is not None:
-    status = ("PASS" if max_download <= PREFERRED else "WARN over 75 MB preference" if max_download <= CEILING else "FAIL over 100 MB ceiling")
-    lines += ["", f"Largest estimated download: {max_download} bytes ({max_download / 1_000_000:.2f} MB). Headroom to 75 MB: {(PREFERRED - max_download) / 1_000_000:.2f} MB; to 100 MB: {(CEILING - max_download) / 1_000_000:.2f} MB. Status: **{status}**"]
-open(a.out, "w").write("\n".join(lines) + "\n")
+    if max_download <= PREFERRED:
+        status = "PASS"
+    elif max_download <= CEILING:
+        status = "WARN over 75 MB preference"
+    else:
+        status = "FAIL over 100 MB ceiling"
+    lines += [
+        "",
+        f"Largest estimated Google Play download: {max_download} bytes ({max_download / 1_000_000:.2f} MB).",
+        f"Headroom to 75 MB: {(PREFERRED - max_download) / 1_000_000:.2f} MB; to 100 MB: {(CEILING - max_download) / 1_000_000:.2f} MB.",
+        f"Status: **{status}**",
+    ]
+
+Path(args.out).write_text("\n".join(lines) + "\n", encoding="utf-8")
 print("\n".join(lines))
 if max_download is None or status.startswith("FAIL"):
     raise SystemExit(1)
