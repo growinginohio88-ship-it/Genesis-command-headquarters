@@ -1,3 +1,4 @@
+import { ensureTalentSupply, withGreatPeopleIndex } from './great_people.js';
 import { migrateDemographicTransition } from './effects.js';
 import { normalizeWarScores } from './war_score.js';
 import { applyNow } from './instant_orders.js';
@@ -145,6 +146,9 @@ export class Session {
     // Saves from before fog of war (0.29 and earlier) carry no intelligence: their world counts as already explored.
     const intel = envelope.intelligence && typeof envelope.intelligence === 'object' ? envelope.intelligence : null;
     migratePortraits(r.state);
+    // Existing talent pools are topped up without changing any saved candidate IDs.
+    // Very old pre-pool saves still seed their court through the existing turn migration.
+    if(r.state.talent)withGreatPeopleIndex(r.state,()=>{for(const id of Object.keys(r.state.talent))ensureTalentSupply(r.state,id);});
     for(const rel of Object.values(r.state.diplomacy||{}))normalizeWarScores(rel);
     for(const id of Object.keys(r.state.civilizations||{}))migrateDemographicTransition(r.state,id);
     const session = new Session(new GameCore({ initialState: r.state, systems: createSystems(), compareOrders }), intel, { legacy: !intel && r.state.turn > 0, playtimeMs: envelope.playtimeMs || 0 });

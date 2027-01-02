@@ -285,7 +285,7 @@ try{
 
     // Candidates stand on their own page of one long list.
     await page.locator('#sheet-b [data-a="people-view"][data-view="pool"]').click();
-    const recruit = page.locator('#sheet-b .gpp-cand [data-a="order"]:enabled').filter({hasText:/^CALL ✶/}).first();
+    const recruit = page.locator('#sheet-b .gpp-cand [data-a="order"]:enabled').filter({hasText:/^CALL (?:✶|· FREE)/}).first();
     const serial = JSON.parse(await recruit.getAttribute('data-o')).candidate;
     await recruit.click();
     // Orders are carried out when they are given: the candidate leaves the pool at once.

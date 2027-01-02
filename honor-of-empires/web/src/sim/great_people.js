@@ -144,9 +144,11 @@ function pruneLegends(state,civId) {
    T.legends[serial]=row.name;
  }
 }
-function addCandidate(state,civId,used,ordinary=false){
- const T=talentOf(state,civId),serial=T.next++,seed=state.meta?.seed??0;
- const h=h32(`cand:${seed}:${civId}:${serial}`);
+function addCandidate(state,civId,used,ordinary=false,basicOnly=false){
+ const T=talentOf(state,civId),seed=state.meta?.seed??0;
+ let serial=T.next++,h=h32(`cand:${seed}:${civId}:${serial}`);
+ // Emergency supply is consistently ordinary Tier I, not a repeatable legendary roll.
+ while(basicOnly&&unit(h32(`k:${h}`))<0.35){serial=T.next++;h=h32(`cand:${seed}:${civId}:${serial}`);}
  if(!ordinary&&unit(h)<GP_BALANCE.legendaryChance){
   const civ=state.civilizations[civId],culture=cultureOfGpCiv(state,civId);
   const node=TRANSFORMATION_BY_ID[state.nationTransformations?.[civId]?.current];
@@ -164,7 +166,8 @@ export const candidateSupplyFloor=(state,civId)=>activePeopleCap(state,civId)+GP
 export function ensureTalentSupply(state,civId){
  const civ=state.civilizations?.[civId];if(!civ?.alive||civ.isTribe)return 0;
  const T=talentOf(state,civId),target=candidateSupplyFloor(state,civId);
- let added=0;while(T.pool.length<target){addCandidate(state,civId,null,true);added++;}
+ T.next=Math.max(T.next,1+T.pool.reduce((max,s)=>Math.max(max,s),0));
+ let added=0;while(T.pool.length<target){addCandidate(state,civId,null,true,true);added++;}
  return added;
 }
 /** Grow the pool by this turn's talent rate; a full pool slowly refreshes (the longest-waiting ordinary candidate moves on). */
@@ -220,7 +223,7 @@ export function candidateOf(state, civId, serial, sources = null) {
   const h = h32(`cand:${seed}:${civId}:${serial}`);
   const legend = T?.legends?.[serial];
   const culture = cultureOfGpCiv(state, civId);
-  if(legend){const row=legendFor(legend);if(legendEraEligible(row,eraIdOf(state,civId)))return legendCandidate(row,serial);}
+  if(legend){const row=legendFor(legend);if(legendEraEligible(row,eraIdOf(state,civId))&&!state.recruitedLegendIds?.[row?.id])return legendCandidate(row,serial);}
   const trait = generatedTrait(state, civId, h32(`t:${h}`));
   const schooling = Math.min(0.5, (sources ?? talentSources(state, civId)).rows.find(r => r.id === 'education')?.value / 3 || 0);
   const roll=unit(h32(`k:${h}`));
@@ -367,7 +370,7 @@ export function recruitCandidate(state, civId, serial = null, { court = false } 
   pruneLegends(state,civId);
   if(serial!=null&&!T.pool.includes(serial))return null;
   if(!canGainGreatPerson(state,civId))return null;
-  const c = serial != null ? candidateOf(state, civId, serial) : bestCandidate(state, civId, Math.max(0,state.resources?.[civId]?.influence||0));
+  const c = serial != null ? candidateOf(state, civId, serial) : bestCandidate(state, civId);
   if (!c) return null;
   if(c.historical&&state.recruitedLegendIds?.[c.legendId])return null;
   T.pool = T.pool.filter(s => s !== c.serial);

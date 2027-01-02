@@ -81,7 +81,7 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
   const spending=civ.automationPolicy?.spending??3, reserveFactor=[2.2,1.7,1.3,1,.75,.5][spending]??1;
   const baseReserve = Object.fromEntries(Object.entries({gold:60+25*era,influence:20+5*era,food:20,wood:20,stone:20}).map(([k,v])=>[k,Math.ceil(v*reserveFactor)]));
   // each official keeps back as much as you told them to
-  const spare = (cost, who) => Object.entries(cost || {}).every(([k,v])=>(res[k]||0)>=v+(baseReserve[k]||0)*(who?.approach?.reserve??1));
+  const spare = (cost, who) => Object.entries(cost || {}).every(([k,v])=>v<=0||(res[k]||0)>=v+(baseReserve[k]||0)*(who?.approach?.reserve??1));
   const attempt = (payload, who) => {
     const sourceSeat = who.seatId;
     const o={...payload,civId:pid,expectedTurn:state.turn,orderId:'council-'+state.turn+'-'+payload.type};
@@ -120,7 +120,7 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
   const vacant=duty('court')&&canGainGreatPerson(state,pid)&&[...COUNCIL_SEATS,...governmentSeats(civ.government)].some(x=>isSeatUnlocked(state,pid,x)&&!holderOf(state,pid,x.id));
   const forPeople=vacant?recruitCost(state,pid)+baseReserve.influence:0;   // decrees leave this much for the next official
   if ((who=duty('court'))&&ctx.spawnGreatPerson&&canGainGreatPerson(state,pid)&&!Object.values(state.greatPeople||{}).some(g=>g.alive&&g.civId===pid&&(!g.role||g.role==='none'))) {
-    const pick=bestCandidate(state,pid,(res.influence||0)-baseReserve.influence*who.approach.reserve);
+    const pick=bestCandidate(state,pid,Math.max(0,(res.influence||0)-baseReserve.influence*who.approach.reserve));
     if (pick) attempt({type:'seek_great_person',candidate:pick.serial},who);
   }
   const atWarNow=Object.entries(state.diplomacy||{}).some(([k,r])=>r.status==='war'&&k.split('|').includes(pid));

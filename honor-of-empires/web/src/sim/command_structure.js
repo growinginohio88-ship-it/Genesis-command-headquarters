@@ -87,7 +87,7 @@ export function assignJuniorCommander(state, civId, armyId, gpId) {
   if (gp.role && gp.role!=='none' && gp.role!=='junior_commander') return {ok:false,reason:'Return this officer to reserve before reassignment.'};
   if (gp.assignment && gp.assignment!==armyId) return {ok:false,reason:'Return this officer to reserve before reassignment.'};
   if (army.generalId === gpId) return { ok: false, reason: 'Already commanding this army as Main General.' };
-  army.juniorIds = (army.juniorIds || []).filter(id => validOfficer(state,army,id));
+  army.juniorIds = [...new Set(army.juniorIds || [])].filter(id => id!==army.generalId&&validOfficer(state,army,id)&&state.greatPeople[id].role==='junior_commander');
   if (army.juniorIds.includes(gpId)) return { ok: false, reason: 'Already assigned as a Junior Commander here.' };
   if (army.juniorIds.length >= cap) return { ok: false, reason: `Maximum ${cap} Junior Commanders reached (${cap === 2 ? 'research Telegraph for 4' : 'cap reached'}).` };
 

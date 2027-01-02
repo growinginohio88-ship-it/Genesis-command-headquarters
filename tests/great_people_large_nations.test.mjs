@@ -25,10 +25,10 @@ test('every city is a governor post and the reserve grows with the nation', () =
   assert.equal(rows.governors, 40); assert.equal(rows.reserve, reserveSlots(st, pid)); assert.equal(rows.reserve, 11);
 });
 
-test('the price of the next person stops rising after twenty', () => {
+test('ordinary recruitment has no escalating headcount surcharge', () => {
   const st = structuredClone(newSession().state), pid = st.playerCivilizationId, one = mine(st, pid)[0];
   const at = n => { const c = structuredClone(st); for (let i = mine(c, pid).length; i < n; i++) c.greatPeople['x' + i] = { ...one, id: 'x' + i }; return recruitCost(c, pid, null, true); };
-  assert.ok(at(20) > at(12)); assert.equal(at(60), at(20));
+  assert.equal(at(12),0);assert.equal(at(20),0);assert.equal(at(60),0);
 });
 
 test('several people can be called in one turn, but nobody twice', () => {
