@@ -25,7 +25,7 @@ export function realmOverviewHtml(ui, { esc, fmt, change, pplN, portraitArt, fla
     <div class="ov-tiles">
       ${tile('STABILITY', stab, admin.over > 0 ? 'Too much land to govern' : stab < 40 ? 'Unrest costs you income' : stab >= 80 ? 'Calm and content' : 'Steady', 'data-a="stability-ledger"', { fill: stab, mood: tone(stab, 40, 60) })}
       ${tile('CORRUPTION', corr + '%', `costs ${fmt((y.corruptionLoss || 0) * pace)} gold a turn`, 'data-a="realm-metric" data-metric="corruption"', { fill: corr, mood: corr > 40 ? 'bad' : corr > 10 ? 'fair' : 'good' })}
-      ${tile('VICTORY / LEGACY', ordinal(stand.rank), `of ${stand.of} · ${fmt(civ.score)} points`, 'data-a="open-victory"', { mood: { ahead: 'good', level: 'fair', behind: 'bad' }[stand.mood], title: standingText(st, stand) })}
+      ${tile('VICTORY / LEGACY', ordinal(stand.rank), `of ${stand.of} · ${fmt(civ.score)} points`, 'data-a="realm-metric" data-metric="legacy"', { mood: { ahead: 'good', level: 'fair', behind: 'bad' }[stand.mood], title: standingText(st, stand) })}
       ${tile('PEOPLE', pplN(peopleOf(st, pid)), `${lands} ${lands === 1 ? 'territory' : 'territories'}`, 'data-a="realm-metric" data-metric="people"')}
       ${tile('TREASURY', goods('gold', res.gold), change((y.gold - y.upkeepGold) * pace, goods('gold', Math.abs((y.gold - y.upkeepGold) * pace))) + ' a turn', more('gold'))}
       ${tile('INFLUENCE', fmt(res.influence), change(y.influence * pace) + ' a turn', more('influence'), { fill: cap ? res.influence / cap * 100 : 0 })}
