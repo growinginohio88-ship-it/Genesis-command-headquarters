@@ -92,7 +92,7 @@ try{
     if(await dropdown.isVisible()){
       await dropdown.selectOption(key);
       assert.equal(await dropdown.inputValue(),key);
-    }else await chooseTab(''+key+'');
+    }else await page.locator('#sheet-tabs [data-tab="'+key+'"]').click();
     assert.equal(await page.locator('#sheet-tabs [data-tab="'+key+'"]').getAttribute('aria-pressed'),'true');
   };
   // Actual gameplay panels, not just the title and starting flow.
