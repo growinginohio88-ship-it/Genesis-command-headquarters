@@ -51,6 +51,7 @@ export function arrange(all, tactic) {
     else if(tactic==='missile_salvo')rows(ships,.22,5,.33,.92);
     else if(tactic==='standoff_fire')rows(ships,.25,4,.36,.76);
     else rows(ships, 0, 4, .4, .85);
+    const depth=Math.max(1,...out.map(b=>b.x));for(const b of out)b.x/=depth;
     return out;
   }
   let x = 0;

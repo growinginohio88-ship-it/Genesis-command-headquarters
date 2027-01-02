@@ -18,7 +18,7 @@ concurrency:
 jobs:
   media-evidence:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,6 +37,13 @@ jobs:
           HOE_LAB_ENTRY: battle-lab.html
           RC09_RECORD_VIDEO: '1'
         run: node tests/battle_lab_browser.mjs honor-of-empires/web
+      - name: Matched RC10 battle selection and frame timing profile
+        run: |
+          git fetch --no-tags --depth=1 origin 97fe6fc171289f1067162ae0adc76cb22e297b66
+          git worktree add --detach /tmp/hoe-rc10-before 97fe6fc171289f1067162ae0adc76cb22e297b66
+          node tests/rc10_battle_profile.mjs /tmp/hoe-rc10-before/honor-of-empires/web before
+          node tests/rc10_battle_profile.mjs honor-of-empires/web after
+          node tests/rc10_battle_profile_compare.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -44,4 +51,5 @@ jobs:
           path: |
             rc09-evidence/
             battle-lab-evidence/
+            rc10-profile/
           if-no-files-found: warn
