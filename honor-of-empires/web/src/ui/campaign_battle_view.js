@@ -35,7 +35,12 @@ export function mountBattleField(host,draw){
  let shown=0;
  const aspect=()=>{const r=host.getBoundingClientRect(),strip=host.querySelector('.ov-orders-strip')?.offsetHeight||0,h=r.height-strip-2;return r.width>60&&h>50?r.width/h:0;};
  const paint=(options={})=>{shown=aspect();host.innerHTML=draw({...options,aspect:shown||undefined});const now=aspect();if(now&&Math.abs(now-(shown||9))/now>.04){shown=now;host.innerHTML=draw({...options,aspect:now});}};
- const turned=()=>{if(!host.isConnected){globalThis.removeEventListener?.('resize',turned);return;}const now=aspect();if(now&&Math.abs(now-shown)/now>.04)paint({animate:false});};
+ let observer=null,disposed=false;
+ const dispose=()=>{if(disposed)return;disposed=true;globalThis.removeEventListener?.('resize',turned);observer?.disconnect();};
+ const turned=()=>{if(!host.isConnected){dispose();return;}const now=aspect();if(now&&Math.abs(now-shown)/now>.04)paint({animate:false});};
  globalThis.addEventListener?.('resize',turned);
- return paint;
+ // Release the old battlefield and state when the battle deck is removed.
+ const parent=host.closest?.('.modal')?.parentNode;
+ if(parent&&typeof MutationObserver!=='undefined'){observer=new MutationObserver(()=>{if(!host.isConnected)dispose();});observer.observe(parent,{childList:true});}
+ paint.dispose=dispose;return paint;
 }

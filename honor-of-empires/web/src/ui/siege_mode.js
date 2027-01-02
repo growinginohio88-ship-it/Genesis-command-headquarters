@@ -2,7 +2,7 @@ import { combatFormationOptions, combatPlanOptions } from './battle_options.js';
 import { formationPicture } from './field_formation.js';
 import { tacticEligibility } from '../sim/tactics.js';
 import { setArmyBattlePlan } from '../sim/war_depth.js';
-import { tacticOf, withdrawNow } from '../sim/systems.js';
+import { tacticOf } from '../sim/systems.js';
 import { withdrawalHtml } from './engagement_orders.js';
 import { TACTICS } from '../data/rules.js';
 /**
@@ -277,7 +277,7 @@ export function openSiegeMode(ui, tid) {
     else if(selected==='manage'){
       const a=ui.st.armies?.[managedArmy];if(!a||a.owner!==pid)return;
       if(d.engageTactic||d.engagePlan){const r=ui.s.commitImmediate(s=>{const live=s.armies?.[a.id];if(!live||live.owner!==pid)return {ok:false,reason:'Force unavailable'};if(d.engagePlan){const r=setArmyBattlePlan(s,pid,a.id,d.plan);if(r.ok)live.battleControl='command';return r;}const why=tacticEligibility(s,live,d.tactic,{defending:!model.attacking});if(why!==true)return {ok:false,reason:why};live.tactic=d.tactic;delete live.battlePlan;live.battleControl='command';return {ok:true,summary:live.name+' forms '+TACTICS[d.tactic].name};});ui.toast(r.summary||r.reason,!r.ok);if(r.ok){previewArmy=a.id;selected=null;render();}return;}
-      if(d.engageRetreat){const o={type:'army_move',armyId:a.id,stance:'retreat',targetId:d.target};const r=ui.order(o);if(r?.accepted){ui.s.commitImmediate(s=>{withdrawNow(s,pid,a.id);return {ok:true};});selected=null;render();}return;}
+      if(d.engageRetreat){const o={type:'army_move',armyId:a.id,stance:'retreat',targetId:d.target};const r=ui.order(o);if(r?.accepted){selected=null;render();}return;}
       const r=ui.applyBattleManagement(e,a.id);if(r?.accepted){selected=null;render();}return;
     }
     else if ('siegeNext' in d || 'siegePhase' in d) {

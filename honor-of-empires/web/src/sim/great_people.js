@@ -168,6 +168,11 @@ export function ensureTalentSupply(state,civId){
  const T=talentOf(state,civId),target=candidateSupplyFloor(state,civId);
  T.next=Math.max(T.next,1+T.pool.reduce((max,s)=>Math.max(max,s),0));
  let added=0;while(T.pool.length<target){addCandidate(state,civId,null,true,true);added++;}
+ // Imported pools must still have at least 20 free ordinary choices. Count
+ // only rolls guaranteed free at maximum schooling, without generating names.
+ const seed=state.meta?.seed??0,buffer=GP_BALANCE.candidateBuffer;let free=0;
+ for(const serial of T.pool){if(!T.legends[serial]&&unit(h32('k:'+h32('cand:'+seed+':'+civId+':'+serial)))>=.05)free++;if(free>=buffer)break;}
+ while(free<buffer){addCandidate(state,civId,null,true,true);free++;added++;}
  return added;
 }
 /** Grow the pool by this turn's talent rate; a full pool slowly refreshes (the longest-waiting ordinary candidate moves on). */

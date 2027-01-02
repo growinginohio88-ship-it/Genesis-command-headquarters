@@ -71,7 +71,8 @@ for(const length of ['long','short'])test('RC05 '+length+' paid space launches, 
  assert.equal(validateOrder(second,d,[]),true);
  const modBefore=civMods(d,id);
  // use normal Session order path on the persisted continuation rather than mutate reward fields.
- const env=structuredClone(s.envelope());env.committedState=d;
+ // Programme-only fixture: preserve the save envelope's committed-turn invariant.
+ d.meta.lastCommittedTurn=d.turn;const env=structuredClone(s.envelope());env.committedState=d;
  const continued=Session.fromEnvelope(env).session;assert.ok(continued);
  continued.instant=true;assert.equal(continued.order({type:second.type,projectId:second.projectId}).accepted,true);
  const next=structuredClone(continued.state),n=spaceOf(next,id).project.turnsLeft;

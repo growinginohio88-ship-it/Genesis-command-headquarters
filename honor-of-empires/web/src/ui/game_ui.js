@@ -3785,6 +3785,7 @@ export class GameUI {
           if (!army || army.owner !== pid || !draft.activeEngagements?.[engagementKey] || ![...draft.activeEngagements[engagementKey].attackerArmyIds,...draft.activeEngagements[engagementKey].defenderArmyIds].includes(armyId)) return { ok: false, reason: 'That force is no longer available.' };
           const allowed = tacticEligibility(draft, army, tacticId,{defending:engagement.defenderId===pid});
           if (allowed !== true) return { ok: false, reason: allowed };
+          if(army.tactic===tacticId&&!army.battlePlan&&engagementControlOf(draft,army)==='command')return {ok:false,reason:'Already selected.'};
           army.tactic = tacticId; delete army.battlePlan; army.battleControl = 'command';
           return { ok: true, summary: `${army.name} forms ${TACTICS[tacticId].name} for the next round.` };
         });
@@ -4146,7 +4147,7 @@ export class GameUI {
   /** Soldiers or military tiles: one choice for the cards, the battle scene and the battle field. */
   setBattleView(view) { this.prefs.battleView = view === 'tiles' ? 'tiles' : 'soldiers'; this.prefs.save?.(); }
   startingGuide() { this.advisor?.choose(); }
-  refreshBattleReportButton(){const b=this.$('campaign-reports'),badge=this.$('report-count');if(!b||!badge)return;const rows=battleReportRows(this.st,r=>this.canViewBattleReport(r)),n=rows.filter(r=>r.unread).length;badge.hidden=!n;badge.textContent=n>99?'99+':String(n);b.setAttribute('aria-label','Battle reports'+(n?' ('+n+' unread)':''));}
+  refreshBattleReportButton(){const b=this.$('campaign-reports'),badge=this.$('report-count');if(!b||!badge)return;const unread=new Set(this.st.pendingBattleReports||[]),n=unread.size?(this.st.battleReports||[]).filter(r=>unread.has(r.id)&&this.canViewBattleReport(r)).length:0;badge.hidden=!n;badge.textContent=n>99?'99+':String(n);b.setAttribute('aria-label','Battle reports'+(n?' ('+n+' unread)':''));}
   openBattleReportsFlyout(){
     if(this.root.querySelector('.rc09-report-flyout')){this.closeCampaignMenu();return;}
     this.closeCampaignMenu();this.cancelTargeting();this.dismissSelectionControls();this.closeNotificationList();if(this.panel)this.closeSheet();this.setPlay(0);

@@ -8,13 +8,14 @@ import { quoteFieldWork, buildFieldWork } from '../honor-of-empires/web/src/sim/
 import { instantReason } from '../honor-of-empires/web/src/sim/instant_orders.js';
 import { routePage } from '../honor-of-empires/web/src/ui/ui_map.js';
 function make(){
- const settings={difficulty:'Classic',aiDensity:'Low',aiMix:'Balanced Mix',naturalDisasters:false,wondersEnabled:true,pace:'Standard',eventsMode:'Standard',startingResources:'Standard',startEra:'future',people:'woodland',seed:71};
+ const settings={difficulty:'Classic',aiDensity:'Low',aiMix:'Balanced Mix',naturalDisasters:false,wondersEnabled:true,pace:'Standard',eventsMode:'Standard',startingResources:'Standard',startEra:'future',people:'Woodland People',seed:71};
  const p=previewWorld(settings),s=Session.newGame({settings,people:settings.people,playerName:'RC07',homelandId:p.eligible[0],seed:p.seed,world:p.world});s.instant=true;return s;
 }
 test('RC07 missile series charge once per owned site and remain limited after save/load',()=>{
  const s=make(),id=s.playerId;let ids=[];
  s.commitImmediate(d=>{
   ids=Object.values(d.territories).filter(t=>t.owner===id).slice(0,2).map(t=>t.id);
+  if(ids.length<2){const t=Object.values(d.territories).find(t=>!t.owner);assert.ok(t,'neutral fixture territory');t.owner=id;t.integration=100;ids.push(t.id);}
   assert.equal(ids.length,2);
   for(const tid of ids)d.territories[tid].fieldWorks={missile_site:1};
   d.resources[id].gold=100000;return {ok:true};
