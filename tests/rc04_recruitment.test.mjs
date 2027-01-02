@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Session, previewWorld } from '../honor-of-empires/web/src/sim/session.js';
 import { ROSTER } from '../honor-of-empires/web/src/data/roster.js';
 import { GP_BALANCE } from '../honor-of-empires/web/src/data/great_people.js';
-import { candidateFee, candidateOf, candidateSupplyFloor, listCandidates, recruitCost, activePeopleCap, postsOf, ensureTalentSupply, growTalent, autoAppoint, aiRecruit, vacantServicePosts, bestCandidate, canGainGreatPerson } from '../honor-of-empires/web/src/sim/great_people.js';
+import { candidateFee, candidateOf, candidateSupplyFloor, listCandidates, recruitCost, activePeopleCap, postsOf, ensureTalentSupply, growTalent, autoAppoint, aiRecruit, vacantServicePosts, bestCandidate, canGainGreatPerson, releaseFromPost } from '../honor-of-empires/web/src/sim/great_people.js';
 import { maxJuniorCommanders } from '../honor-of-empires/web/src/sim/command_structure.js';
 import { validateOrder } from '../honor-of-empires/web/src/sim/orders.js';
 import { greatPeoplePageHtml, candidatesForPost, emptyPosts } from '../honor-of-empires/web/src/ui/great_people_page.js';
@@ -105,4 +105,19 @@ test('RC04 old saved candidate serials survive migration and both recruitment in
  const ui=Object.assign(Object.create(GameUI.prototype),{s:session,tab:{army:'cmd'},openPanel(k){this.panel=k;},toast(){}});
  ui.openJuniorPicker(a.id);
  if(maxJuniorCommanders(session.state,id)>0){assert.equal(ui.panel,'realm');assert.equal(ui.pickLeader.kind,'junior');assert.equal(ui.pickLeader.returnArmy,'cmd');}
+});
+
+for(const length of ['short','long'])test('RC04 actual '+length+' turn fills delegated vacancies without recruiting into reserve only',async()=>{
+ const s=make('iron',length,147),id=s.playerId;
+ s.commitImmediate(d=>{
+   for(const g of alive(d,id)){releaseFromPost(d,g);g.alive=false;}
+   d.resources[id].influence=0;d.civilizations[id].gpAutomation=true;
+   return {ok:true};
+ });
+ assert.ok(vacantServicePosts(s.state,id)>0);
+ const result=await s.endTurn();assert.equal(result.advanced,true);
+ const staff=alive(s.state,id);
+ assert.ok(staff.length>0,'the actual turn pipeline hired people');
+ assert.ok(staff.some(g=>g.role!=='none'&&g.assignment!=null),'the court actually staffed a post');
+ assert.ok(s.state.resources[id].influence>=0);floor(s.state,id);
 });
