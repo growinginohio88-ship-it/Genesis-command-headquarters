@@ -3,7 +3,6 @@
  * Every system that can run by itself is set here: who holds the office, how much you leave to them, and how bold they are.
  * Rules: sim/duties.js. Tables: data/council_duties.js.
  */
-import { councilGuidanceHtml, mattersOf } from './needs.js';
 import { COUNCIL_SEATS, isSeatUnlocked, councilSeatScale } from '../sim/council.js';
 import { councilDefFor, councilNameFor, councilSeatTitle, governmentSeats, seatDef } from '../sim/government_councils.js';
 import { MODES, APPROACH, DUTIES } from '../data/council_duties.js';
@@ -125,10 +124,10 @@ export function councilChamberHtml(ui, fx) {
   return `<div class="phase102-page phase102-council cc" data-shape="${shape}" data-era="${esc(civ.eraId)}">
     <div class="cc-bar"><div><b>${esc(councilNameFor(st, pid))}</b><span>${held.length} of ${seats.length} offices filled${asks ? ` · <button class="cc-link" data-a="automation-management">${asks} waiting for your answer</button>` : ''}</span></div>
       <label class="cc-hands"><span>You decide</span><input type="range" min="0" max="2" step="1" value="${at < 0 ? 1 : at}" data-cc="all" aria-label="How much you leave to your officials" ${held.length || ruler ? '' : 'disabled'}><span>They decide</span><output>${all === 'mixed' ? 'Set office by office' : MODES.find(m => m.id === all).name}</output></label></div>
-    ${typeof ui.turnReview==='function'&&Array.isArray(ui.s.pending)&&ui.map?councilGuidanceHtml(mattersOf(ui)):''}
+    
     <div class="acts"><button class="act" data-a="realm-sub" data-sub="path">NATIONAL PATH</button><button class="act" data-a="open-victory">VICTORY PROGRESS</button></div>
     <div class="cc-room" style="--h0:${Math.round(plans[0].h)}px;--h1:${Math.round(plans[1].h)}px"><img class="cc-wall" src="${hall}" alt=""><div class="cc-floor"><img class="cc-shine" src="${hall}" alt="" aria-hidden="true">${plans.map(p => furniture(shape, p, p.w, civ.eraId)).join('')}
-      ${chair(st, civ, LEADER, ruler?.name || 'The ruler', ruler, plans.map(p => p.leader), pick === LEADER)}${chairs}</div></div>
+      ${chair(st, civ, LEADER, ruler?.name || 'The ruler', ruler, plans.map(p => p.leader), pick === LEADER)}<button class="act rc03-council-briefing" data-a="council-briefing" aria-label="Council briefing">BRIEFING</button>${chairs}</div></div>
     ${deskHtml(st, civ, pick, fx)}</div>`;
 }
 
