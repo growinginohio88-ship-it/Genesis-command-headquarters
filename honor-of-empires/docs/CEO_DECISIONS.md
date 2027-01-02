@@ -68,10 +68,13 @@ A short record, so that nobody has to guess later. Newest first.
 | 2027-01-02 | Victory by culture: two thirds of the world's wonders. Wonders on conquered or purchased land, and those of allies and vassals, count. |
 | 2027-01-02 | The Industrial Era is shorter (about 150 turns in a Normal campaign). The Future Era is the longest (200 turns or more), full of science fiction: dropships that land anywhere, colonies, counters to doomsday weapons. |
 | 2027-01-02 | The economy grows faster and faster, and so do its costs. Advanced works burn wood and stone. Late nations may need debt, or wars for resources. |
-| 2027-01-02 | Religion strongly moves stability, and a good religious leader can keep the peace by himself. |
+| 2027-01-02 | Religion strongly moves stability, and a good religious leader can keep the peace without your help. |
 | 2027-01-02 | The Espionage page has two dropdown menus. The long game is called Normal. The unused painted shields are gone: the game flies flags. |
 | 2027-01-02 | Battle screens do not say what beats what. Players learn it by trying, and the tutorial teaches the first lessons. |
 | 2027-01-02 | Drums for a declaration of war, a gentle sound for peace. |
+| 2027-01-02 | The tutorial is a small game of its own: Britain in the 1290s and after, five nations, won in about 50 turns. England settles a civil war first, and Ireland and Wales unite through missions. |
+| 2027-01-02 | No plain drawn or blurry art. Frontier, colonies and space use paintings, and ordered pictures replace the stand-ins listed in `web/src/data/art_on_order.js`. |
+| 2027-01-02 | Camp rewards speak of a Basic Army, never of a number of Spearmen, so they read right in every era. |
 
 ## Still open
 

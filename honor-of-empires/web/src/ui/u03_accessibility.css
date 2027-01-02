@@ -107,7 +107,9 @@ html body #game .rc05-frontier-head b{font-size:16px;letter-spacing:.06em}
 html body #game .rc05-frontier-head .note{color:inherit}
 html body #game .rc05-frontier-desks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:7px;margin:10px 0}
 html body #game .rc05-frontier-desk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:112px;min-width:0;white-space:normal;text-align:center;padding:6px}
-html body #game .rc05-frontier-desk svg{width:100%!important;max-width:108px;height:auto!important;flex:none!important}
+html body #game .space-thumb{flex:0 0 112px;width:112px;height:63px;object-fit:cover;border:1px solid #8b7955;border-radius:5px}
+html body #game .rc05-frontier-desk .space-thumb{width:100%;height:auto;aspect-ratio:16/9;flex:none}
+@media (max-height:480px){html body #game .rc05-frontier-head .note{display:none}html body #game .rc05-frontier-desks{margin:6px 0}html body #game .rc05-frontier-desk{display:grid;grid-template-columns:54px minmax(0,1fr);gap:0 6px;min-height:46px;padding:3px 5px;letter-spacing:0!important;font-size:11px!important;text-align:left;align-items:center;justify-content:stretch}html body #game .rc05-frontier-desk .space-thumb{width:54px;grid-row:1/3}html body #game .rc05-frontier-desk b{align-self:end;line-height:1.1}html body #game .rc05-frontier-desk small{align-self:start;line-height:1.1;letter-spacing:0}}
 html body #game .rc05-frontier-desk small{font-size:11px}
 html body #game .rc05-colony-card{border:1px solid #b79b68;border-radius:7px;padding:8px;margin:7px 0}
 html body #game .rc05-frontier-work .row{flex-wrap:wrap;min-width:0}

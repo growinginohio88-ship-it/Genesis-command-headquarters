@@ -146,6 +146,6 @@ export function portraitDescriptor(gp,civ){
   const {group,pool:first,spare}=identity(gp,civ),pool=first.concat(...spare);
   const id=pool.some(r=>r.id===gp?.portraitId)?gp.portraitId:choosePortrait(gp||{},civ);
   const row=byId.get(id);
-  return {src:row?'./src/assets/great_people/'+row.file:'./src/assets/great_people/vacant.svg',group,faceIdx:row?pool.indexOf(row)+1:0,variant:0,uniqueIndex:row?hash(row.id):0,style:'',named:!!row?.named,artGap:!row};
+  return {src:row?'./src/assets/great_people/'+row.file:'./src/assets/great_people/vacant.webp',group,faceIdx:row?pool.indexOf(row)+1:0,variant:0,uniqueIndex:row?hash(row.id):0,style:'',named:!!row?.named,artGap:!row};
 }
 export const paintingPresentation=id=>byId.get(id)?.presentation||null;

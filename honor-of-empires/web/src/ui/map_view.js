@@ -700,11 +700,12 @@ export class MapView {
     };
     return pointOf(army.territoryId);
   }
-  animateToArmy(id, z, ms = 900) {
+  /** `cover` is the height hidden by panels: the army settles in the middle of what is left. */
+  animateToArmy(id, z, ms = 900, cover = null) {
     const army = this.state?.armies?.[id]; if (!army) return;
-    this.animateTo(army.territoryId, z, ms, () => this.armyMapPoint(id));
+    this.animateTo(army.territoryId, z, ms, () => this.armyMapPoint(id), cover ? ((cover.bottom || 0) - (cover.top || 0)) / 2 : 0);
   }
-  animateTo(id, z, ms = 900, spritePoint = null) {
+  animateTo(id, z, ms = 900, spritePoint = null, lift = 0) {
     if (document.body.classList.contains('no-motion')) ms = 1;
     const initial = spritePoint?.() || pointOf(id); if (!initial) return;
     this.cancelCameraAnimation(); const motion = this.cameraMotion;
@@ -713,6 +714,7 @@ export class MapView {
       if (this.dead || this.cameraMotion !== motion) return;
       const target = spritePoint?.() || initial, k = sm(0, 1, (t - t0) / ms);
       this.cam = { x: from.x + wrapMapDeltaX(from.x, target.x) * k, y: from.y + (target.y - from.y) * k, z: from.z + (z - from.z) * k };
+      if (lift) this.cam.y += lift * k / this.scale();
       this.clamp(); this.invalidate();
       // Once the target zoom is painted, center its actual sprite rather than its city's former position.
       if (k < 1 || (spritePoint && finalFrames++ < 2)) requestAnimationFrame(step);

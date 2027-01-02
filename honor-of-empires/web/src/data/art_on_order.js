@@ -21,6 +21,15 @@ export const ART_ON_ORDER = Object.freeze({
     schiltron: 'cards/units/pikemen.webp', gallowglass: 'cards/units/huscarls.webp', hobelar: 'cards/units/sergeant_horse.webp', welsh_longbow: 'cards/units/longbowmen.webp',
     kern: 'cards/units/javelinmen.webp', knight_banneret: 'cards/units/gothic_knights.webp', war_wolf: 'cards/units/trebuchet.webp', birlinn: 'cards/ships/longship.webp',
   }),
+  // the Frontier pages: delivered as space/<name>.webp
+  space: Object.freeze(Object.fromEntries(Object.entries({
+    frontier_overseas: 'events/tree_navigator_landfall', frontier_space_command: 'events/tree_neutral_station_meeting', frontier_destinations: 'events/rte_expedition_authorized', frontier_megaprojects: 'events/rte_force_mobilized',
+    world_orbit: 'events/evt_orbital_dividend', world_mercury: 'events/tree_slab_found', world_venus: 'events/tree_warp_retaliation', world_outer_moons: 'events/tree_quarantine_sample', world_triton: 'events/rte_civilization_in_exile', world_proxima: 'events/tree_red_sands_storm',
+    world_barnard: 'events/tree_silent_relay_relay', world_tau_ceti: 'events/tree_warp_visitors', world_trappist: 'events/tree_slab_signal', world_kepler: 'events/rte_homeland_restored',
+    world_orbit_city: 'events/tree_neutral_station_dispute', world_moon_city: 'events/tree_h_moonrace_outcome', world_mars_city: 'events/tree_red_sands_compact', world_venus_city: 'events/tree_grid_online', world_belt_city: 'events/tree_belt_charter_routes', world_outer_city: 'events/tree_quarantine_archive',
+    mega_generation_ark: 'cinematics/wo026/cin-019-generation-ark', mega_deep_space_relay: 'events/evt_future_quantum_mesh', mega_restoration_grid: 'events/rte_landing_site_chosen',
+    colony_sail: 'events/tree_navigator_rival', colony_steam: 'events/tree_greatwar_neutral', colony_modern: 'events/rte_beachhead_secured',
+  }).map(([id, file]) => [id, file + '.webp']))),
   // scenes of the War for the Isles: delivered as events/isles_<id>.webp
   scenes: Object.freeze(Object.fromEntries(Object.entries({
     falkirk: 'fr_rival_flags', guardians: 'tree_h_wintercouncil_outcome', roslin: 'fr_hunting_accident', robroyston: 'fr_runaway_queen', greyfriars: 'fr_killed_preacher', sands: 'tree_successor_death',

@@ -83,7 +83,7 @@ import { EVENT_BY_ID } from '../data/events.js';
 import { choiceLockReason } from '../sim/events.js';
 import { eventStillSrc } from './event_art.js';
 import { battleClipId, cityClipId, clipMedia, videoAllowed, eraKey } from './wo025_cinematics.js';
-import { futureSceneHtml, futureBattleKind, futureCityKind, spaceArtThumb } from './future_visuals.js';
+import { futureSceneHtml, futureBattleKind, futureCityKind, spaceArtThumb, artThumb, colonyArt, deskArt } from './future_visuals.js';
 import { wo026BattleScene, wo026SpaceScene } from './wo026_cinematics.js';
 import { GOLD_SKILLS, setArmyBattlePlan, isArmyInSupply, hasShoreBombardment } from '../sim/war_depth.js';
 import { pirateEraInfo, enactAntiPiracyCharter } from '../sim/piracy.js';
@@ -1129,7 +1129,11 @@ export class GameUI {
     this.mapCommand={kind,id,expanded:false,support:false};this.renderMapCommand();this.map.invalidate();
     // the bar must not cover what was tapped: slide the map just enough to keep it in view with its commands
     const tid=kind==='army'?this.st.armies[id]?.territoryId:kind==='city'?id:null;
-    if(tid&&!this.mcOverlay?.hidden){const host=this.map.host.getBoundingClientRect(),hud=this.root.querySelector('.hud-top')?.getBoundingClientRect().bottom??host.top;this.map.reveal(tid,{top:Math.max(0,hud-host.top),bottom:Math.max(0,host.bottom-this.mcBar.getBoundingClientRect().top)});}
+    if(tid&&!this.mcOverlay?.hidden)this.map.reveal(tid,this.mapCover());
+  }
+  mapCover(){
+    const host=this.map.host.getBoundingClientRect(),hud=this.root.querySelector('.hud-top')?.getBoundingClientRect().bottom??host.top,bar=this.mcOverlay?.hidden===false?this.mcBar.getBoundingClientRect().top:host.bottom;
+    return{top:Math.max(0,hud-host.top),bottom:Math.max(0,host.bottom-bar)};
   }
   renderMapCommand(){
     const ctx=this.mapCommand;if(!ctx||!this.mcOverlay)return;
@@ -1182,9 +1186,12 @@ export class GameUI {
     const x=originX+(p.x-m.ox-originX)*k+host.left-root.left,y=originY+v*Math.cos(angle)*k+host.top-root.top;
     const hud=this.root.querySelector('.hud-top')?.getBoundingClientRect(),top=Math.max(0,(hud?.bottom||root.top)-root.top),bottom=this.mcBar.getBoundingClientRect().top-root.top;
     if(x<0||x>root.width||y<top||y>bottom){this.mcArch.hidden=true;return;}
-    this.mcArch.hidden=false;const buttons=[...this.mcArch.children],many=buttons.length>4,radius=many?Math.min(150,Math.max(112,root.width*.36)):Math.min(111,Math.max(74,root.width*.25)),tall=many?Math.min(radius*.92,Math.max(80,bottom-top-(buttons.length>5?92:70))):radius*.72,cx=Math.min(root.width-radius-25,Math.max(radius+25,x)),flip=y-top<tall&&bottom-y>tall,cy=flip?Math.min(bottom-tall-28,y+10):Math.max(top+tall+(buttons.length>5?43:23),Math.min(bottom-46,y-10));
+    // a phone on its side leaves too thin a strip for an arch: the orders stand in one straight row, none under the bar
+    const line=[...this.mcArch.children],gap=Math.min(62,(root.width-130)/line.length);
+    if(line.length>4&&bottom-top<150&&gap>=50){this.mcArch.hidden=false;const half=gap*(line.length-1)/2;this.mcArch.style.left=Math.min(root.width-half-90,Math.max(half+90,x))+'px';this.mcArch.style.top=(top+bottom)/2+10+'px';line.forEach((b,i)=>{b.style.left=i*gap-half+'px';b.style.top='0px';b.classList.add('ma-up');b.classList.remove('ma-left','ma-right');});return;}
+    this.mcArch.hidden=false;const buttons=[...this.mcArch.children],many=buttons.length>4,radius=many?Math.min(150,Math.max(112,root.width*.36)):Math.min(111,Math.max(74,root.width*.25)),tight=root.width<2*radius+190,tall=many?Math.min(radius*(tight&&buttons.length>7?1.45:.92),Math.max(80,bottom-top-(buttons.length>5?92:70))):radius*.72,cx=Math.min(root.width-radius-25,Math.max(radius+25,x)),flip=y-top<tall&&bottom-y>tall,cy=flip?Math.min(bottom-tall-28,y+10):Math.max(top+tall+(buttons.length>5?43:23),Math.min(bottom-46,y-10));
     this.mcArch.style.left=cx+'px';this.mcArch.style.top=cy+'px';
-    buttons.forEach((b,i)=>{const half=many?1.5:1.14,a=buttons.length===1?0:-half+2*half*i/(buttons.length-1);b.style.left=Math.sin(a)*radius+'px';b.style.top=(flip?1:-1)*Math.cos(a)*tall+'px';const fan=buttons.length>5&&!flip,end=buttons.length-1;b.classList.toggle('ma-up',fan&&i>0&&i<end);b.classList.toggle('ma-left',fan&&i===0);b.classList.toggle('ma-right',fan&&i===end);});
+    buttons.forEach((b,i)=>{const half=many?1.5:1.14,a=buttons.length===1?0:-half+2*half*i/(buttons.length-1);b.style.left=Math.sin(a)*radius+'px';b.style.top=(flip?1:-1)*Math.cos(a)*tall+'px';const fan=buttons.length>5&&!flip,end=buttons.length-1;b.classList.toggle('ma-up',fan&&i>0&&i<end);b.classList.toggle('ma-left',fan&&!tight&&i===0);b.classList.toggle('ma-right',fan&&!tight&&i===end);});
   }
   mapCommandAction(action,id){
     const ctx=this.mapCommand;if(!ctx)return;
@@ -2289,9 +2296,9 @@ export class GameUI {
   }
   vFrontier(overseas,space){
     const st=this.st,pid=this.s.playerId,civ=this.player(),S=st.space?.[pid],colonies=Object.values(st.territories).filter(t=>t.owner===pid&&t.colony).length;
-    const desks=[...(overseas?[['overseas','Overseas colonies','overseas',colonies+' territories']]:[]),...(space?[['outposts','Space administration','orbit',(S?.colonies?.length||0)+' outposts'],['destinations','Destinations','mars','Explore and settle'],['projects','Megaprojects','orbital_ring',(S?.done?.length||0)+' complete']]:[])];
+    const desks=[...(overseas?[['overseas','Overseas colonies',colonies+' territories']]:[]),...(space?[['outposts','Space command',(S?.colonies?.length||0)+' outposts'],['destinations','Destinations','Explore and settle'],['projects','Great projects',(S?.done?.length||0)+' complete']]:[])];
     const active=desks.some(x=>x[0]===this.frontierDesk)?this.frontierDesk:desks[0]?.[0];
-    const hub='<section class="rc05-frontier"><header class="rc05-frontier-head"><div>'+flagSvg(civ,'md')+'<b>FRONTIER COUNCIL</b><span>'+esc(civ.displayName)+'</span></div><p class="note">Manage overseas possessions and off-world expansion from one council. Choose a desk to see costs, requirements and orders.</p></header><div class="rc05-frontier-desks" role="group" aria-label="Frontier desks">'+desks.map(([id,title,art,n])=>'<button class="act rc05-frontier-desk '+(id===active?'primary':'')+'" aria-pressed="'+(id===active)+'" data-a="frontier-desk" data-desk="'+id+'">'+spaceArtThumb(art)+'<b>'+esc(title)+'</b><small>'+esc(n)+'</small></button>').join('')+'</div>';
+    const hub='<section class="rc05-frontier"><header class="rc05-frontier-head"><div>'+flagSvg(civ,'md')+'<b>FRONTIER COUNCIL</b><span>'+esc(civ.displayName)+'</span></div><p class="note">Manage overseas possessions and off-world expansion from one council. Choose a desk to see costs, requirements and orders.</p></header><div class="rc05-frontier-desks" role="group" aria-label="Frontier desks">'+desks.map(([id,title,n])=>'<button class="act rc05-frontier-desk '+(id===active?'primary':'')+'" aria-pressed="'+(id===active)+'" data-a="frontier-desk" data-desk="'+id+'">'+artThumb(deskArt(id))+'<b>'+esc(title)+'</b><small>'+esc(n)+'</small></button>').join('')+'</div>';
     return hub+'<section class="rc05-frontier-work">'+(active==='overseas'?this.vColonies():this.vSpace(active))+'</section></section>';
   }
   vSpace(view='all') {
@@ -2311,7 +2318,7 @@ export class GameUI {
       const military=!en&&c.level>=2?`<details class="note"><summary>DEFENSE · ${c.defenseLevel||0} · ORBITAL CRAFT ${unitCount(c.units||{})}/${colonyCapacity(c)}</summary><p>${esc(unitList(c.units||{})||'No local craft')}${c.militaryProject?' · Completes turn '+c.militaryProject.completeTurn:''}</p>${c.militaryProject?'':militaryOptions.map(p=>{const v=this.probe(p);return v===true?`<div class="row"><div class="main"><b>${p.type==='fortify_colony'?'Shield':esc(UNIT_BY_ID[p.unitId].name)}</b><span>${costText(orderCost(st,{...p,civId:pid}))}</span></div><button class="act" data-a="order" data-o='${JSON.stringify(p)}'><i class="hammer" role="img" aria-label="Build"></i></button></div>`:'';}).join('')}</details>`:'';
       const missions=en?[]:colonyExpeditionCandidates(st,pid,c).filter(p=>this.probe(p)===true);
       const expedition=missions.length?`<details class="note"><summary>ORBITAL OPERATIONS</summary>${missions.map(p=>`<div class="row"><div class="main"><b>${esc(SPACE_BODY_BY_ID[p.targetBodyId].name)}${p.type==='assault_colony'?' · '+esc(st.civilizations[p.targetCivId]?.displayName||'Rival'):''}</b><span>${p.count} ${esc(UNIT_BY_ID[p.unitId].name)} · ${costText(orderCost(st,{...p,civId:pid}))}</span></div><button class="act" data-a="order" data-o='${JSON.stringify(p)}'>${p.type==='assault_colony'?'ASSAULT':'TRANSFER'}</button></div>`).join('')}</details>`:'';
-      return `<div class="row">${spaceArtThumb(b.id)}<div class="main"><b>${esc(b.name.toUpperCase())} ${en ? '<span class="pill queued">EN ROUTE</span>' : `<span class="pill">LEVEL ${c.level}</span>`}${c.ark ? ' <span class="pill">ARK</span>' : ''}</b><span>${esc(b.ring)} · ${en ? `arrives turn ${c.arriveTurn}` : c.development?`development completes turn ${c.development.completeTurn}`:c.level < SPACE.maxLevel ? `grows on turn ${naturalColonyGrowthTurn(c,st)}` : 'fully grown'}</span><span class="cost">${en?'No production until arrival':yieldText(b.yield,c.level*pace)+' per turn (base)'}</span>${!en&&!c.development&&c.level<SPACE.maxLevel?`<span class="cost">${costText(orderCost(st,{...o,civId:pid}))} · ${shortDuration(st,4)} turns${legal!==true&&legal?' · '+esc(legal):''}</span>`:''}</div>${legal===true?`<button class="act" data-a="order" data-o='${JSON.stringify(o)}'>DEVELOP</button>`:''}</div>`+military+expedition; }).join('');
+      return `<div class="row">${spaceArtThumb(b.id,!en&&c.level>=SPACE.maxLevel)}<div class="main"><b>${esc(b.name.toUpperCase())} ${en ? '<span class="pill queued">EN ROUTE</span>' : `<span class="pill">LEVEL ${c.level}</span>`}${c.ark ? ' <span class="pill">ARK</span>' : ''}</b><span>${esc(b.ring)} · ${en ? `arrives turn ${c.arriveTurn}` : c.development?`development completes turn ${c.development.completeTurn}`:c.level < SPACE.maxLevel ? `grows on turn ${naturalColonyGrowthTurn(c,st)}` : 'fully grown'}</span><span class="cost">${en?'No production until arrival':yieldText(b.yield,c.level*pace)+' per turn (base)'}</span>${!en&&!c.development&&c.level<SPACE.maxLevel?`<span class="cost">${costText(orderCost(st,{...o,civId:pid}))} · ${shortDuration(st,4)} turns${legal!==true&&legal?' · '+esc(legal):''}</span>`:''}</div>${legal===true?`<button class="act" data-a="order" data-o='${JSON.stringify(o)}'>DEVELOP</button>`:''}</div>`+military+expedition; }).join('');
     if(S.expeditions?.length)h+=`<details class="note"><summary>EXPEDITIONS IN TRANSIT · ${S.expeditions.length}</summary>${S.expeditions.map(e=>`<p>${esc(SPACE_BODY_BY_ID[e.targetBodyId]?.name||e.targetBodyId)} · ${e.count} ${esc(UNIT_BY_ID[e.unitId]?.name||e.unitId)} · ${e.returning?'Returning':'Arrives'} turn ${e.arriveTurn}</p>`).join('')}</details>`;
     const administration=h;h='';
     const next = SPACE_BODIES.filter(b => !S.colonies.some(c => c.body === b.id));
@@ -2369,7 +2376,7 @@ export class GameUI {
       const cl=colonyClusterUI(st,pid,t.id);cl.forEach(x=>seen.add(x));
       const o={type:'charter_colony',territoryId:t.id},v=this.probe(o);
       const cities=cl.filter(id=>st.cities[id]&&!st.cities[id].ruins);
-      h+='<article class="rc05-colony-card"><div class="row">'+spaceArtThumb('overseas')+'<div class="main"><b>'+esc(st.cities[t.id]?.name||terr(t.id).name)+' COLONY</b><span>Owner: '+esc(civ.displayName)+' · '+cl.length+' territories · '+cities.length+' cities</span><span>'+goods('gold',(y.colonial||0)*pace*cl.length/Math.max(1,col.length))+' colonial gold per turn</span></div></div><details><summary>Manage territories</summary>'+cl.map(id=>{
+      h+='<article class="rc05-colony-card"><div class="row">'+artThumb(colonyArt(civ.eraId))+'<div class="main"><b>'+esc(st.cities[t.id]?.name||terr(t.id).name)+' COLONY</b><span>Owner: '+esc(civ.displayName)+' · '+cl.length+' territories · '+cities.length+' cities</span><span>'+goods('gold',(y.colonial||0)*pace*cl.length/Math.max(1,col.length))+' colonial gold per turn</span></div></div><details><summary>Manage territories</summary>'+cl.map(id=>{
         const city=st.cities[id],T=st.territories[id],actions=[{type:'upgrade_city',territoryId:id},...(T.integration<100?[{type:'integrate',territoryId:id}]:[])];
         return '<div class="row"><div class="main"><b>'+esc(city?.name||terr(id).name)+'</b><span>'+Math.round(T.integration??100)+'% integrated · '+(city&&!city.ruins?'City level '+city.level:'No functioning city')+'</span></div><div class="acts"><button class="act" data-a="goto" data-t="'+esc(id)+'">MAP</button>'+(city&&!city.ruins?'<button class="act" data-a="city-manage-quick" data-t="'+esc(id)+'">MANAGE CITY</button>'+actions.map(o=>ctl(o,o.type==='upgrade_city'?'UPGRADE':'INTEGRATE')).join(''):'')+'</div></div>';
       }).join('')+'</details><p class="note">'+(v===true?'Ready to charter. This transfers ownership to a vassal.':esc(v))+'</p><button class="act" data-a="frontier-charter" data-t="'+esc(t.id)+'" '+(v===true?'':'disabled')+'>CHARTER NATION</button></article>';
@@ -3103,7 +3110,7 @@ export class GameUI {
       this.order({ type: 'form_army', territoryId: b.dataset.t, units }, `A new army musters in ${st.cities[b.dataset.t].name}.`);
       return;
     }
-    if (a === 'army-view') { const ar=st.armies[b.dataset.id]; if(!ar)return; this.closeSheet(true); this.map.selectedArmy=ar.id;this.map.selected=ar.territoryId;if(ar.owner===this.s.playerId)this.showMapCommand('army',ar.id);this.map.animateToArmy(ar.id,Math.max(3,Math.min(60,this.map.cam.z*1.2)));return; }
+    if (a === 'army-view') { const ar=st.armies[b.dataset.id]; if(!ar)return; this.closeSheet(true); this.map.selectedArmy=ar.id;this.map.selected=ar.territoryId;if(ar.owner===this.s.playerId)this.showMapCommand('army',ar.id);this.map.animateToArmy(ar.id,Math.max(3,Math.min(60,this.map.cam.z*1.2)),900,this.mapCover());return; }
     if (a === 'goto') { this.map.animateTo(b.dataset.t, 6); if (this.$('sheet').classList.contains('page')) this.closeSheet(true); return; } // a page covers the map, so it gives way
     if (a === 'army') { const ar=st.armies[b.dataset.id];if(!ar)return;this.clearMapCommand();this.selArmy=ar.id;this.selTerr=ar.territoryId;this.tab.army='roster';this.openPanel('army');return; }
     if (a === 'target') { this.startTargeting(this.selArmy, b.dataset.stance, this.fate || 'occupy'); return; }

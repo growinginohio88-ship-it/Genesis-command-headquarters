@@ -284,7 +284,7 @@ export function flagSvg(entity, size = 'sm') {
 
 
 export function portraitArt(gp, civ) {
-  if (!gp) return `${A}great_people/vacant.svg`;
+  if (!gp) return `${A}great_people/vacant.webp`;
   return forgedPortraitFor(gp, civ).src;
 }
 
