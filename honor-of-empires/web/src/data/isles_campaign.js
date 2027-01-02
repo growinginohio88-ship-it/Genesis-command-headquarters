@@ -41,7 +41,7 @@ export const ISLES_GOAL = 0.75;
 export const ISLES_TITLE = 'The War for the Isles';
 /** Nations offered on the tutorial page, first the one the guide is written for. */
 export const ISLES_CHOICES = [
-  { id: 'nat_medieval_094', name: 'Kingdom of Scotland', leader: 'Sir William Wallace', flag: true, level: 'RECOMMENDED', text: 'The sheriff says you may not marry, and Edward I holds Edinburgh. Raise the spears, win at Stirling Bridge, then carry the war south.' },
+  { id: 'nat_medieval_094', name: 'Kingdom of Scotland', leader: 'Sir William Wallace', flag: true, level: 'START HERE', text: 'The sheriff says you may not marry, and Edward I holds Edinburgh. Raise the spears, win at Stirling Bridge, then carry the war south.' },
   { id: ENGLAND, name: 'Kingdom of England', leader: 'King Edward I', level: 'STRONGEST START', text: 'The richest crown of the Isles, and half of it will not obey. Win the war with your own earls first, then finish what Edward began.' },
   { id: 'realm_medieval_principality_of_wales', name: 'Principality of Wales', leader: 'Gruffydd Llwyd', level: 'STANDARD', text: 'Light the beacons, win over Powys with a song, and bring all of Wales under one banner. Then return Edward’s visits.' },
   { id: 'realm_medieval_lordship_of_the_isles', name: 'Lordship of the Isles', leader: 'Clan Donald', level: 'HARD', text: 'Island chiefs with ships and hills to hide in. Strike along the coast and choose your wars with care.' },
