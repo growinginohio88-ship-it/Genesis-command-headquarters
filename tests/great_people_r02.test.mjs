@@ -9,7 +9,7 @@ import { validateOrder } from '../honor-of-empires/web/src/sim/orders.js';
 import { CULTURES, GREAT_PERSON_TRAITS } from '../honor-of-empires/web/src/data/cultures.js';
 import { TRANSFORMATIONS } from '../honor-of-empires/web/src/data/transformations.js';
 import { GP_BALANCE, CULTURE_NAMES, HISTORICAL_TRAIT_BY_NAME, normalizeFigureName, historicalTraitFor, TRACK_OF_TRAIT } from '../honor-of-empires/web/src/data/great_people.js';
-import { talentOf, listCandidates, poolTarget, canGainGreatPerson, activePeopleCap, careerTier, careerRankTitle, careerTick, growTalent, seedStartingPeople, recruitCandidate, tierMultiplier } from '../honor-of-empires/web/src/sim/great_people.js';
+import { talentOf, listCandidates, poolTarget, candidateSupplyFloor, canGainGreatPerson, activePeopleCap, careerTier, careerRankTitle, careerTick, growTalent, seedStartingPeople, recruitCandidate, tierMultiplier } from '../honor-of-empires/web/src/sim/great_people.js';
 import { maxGreatPeopleCap } from '../honor-of-empires/web/src/sim/council.js';
 import { greatPeoplePageHtml } from '../honor-of-empires/web/src/ui/great_people_page.js';
 
@@ -31,9 +31,9 @@ test('player starts with 8–10 unassigned people and 40 candidates; AI starts w
     if (civ.isPlayer) {
       assert.ok(people.every(g=>g.role==='none'&&g.assignment==null),'player chooses every initial appointment');
       assert.ok(Object.values(st.armies).filter(a=>a.owner===civ.id).every(a=>!a.generalId));
-      assert.equal(talentOf(st,civ.id).pool.length,40);
+      assert.ok(talentOf(st,civ.id).pool.length>=Math.max(40,candidateSupplyFloor(st,civ.id)));
     } else assert.ok(people.some(g => g.role === 'leader'), 'AI ruler has an adviser');
-    assert.ok(talentOf(st, civ.id).pool.length >= GP_BALANCE.startingPool);
+    assert.ok(talentOf(st, civ.id).pool.length >= candidateSupplyFloor(st,civ.id));
   }
 });
 
@@ -45,7 +45,7 @@ test('pool targets follow the CEO era table and the pool never exceeds its targe
   assert.equal(talentOf(st, pid).pool.length, poolTarget(st, pid));
   st.civilizations[pid].eraId = 'future';
   assert.equal(poolTarget(st, pid), 240);
-  assert.equal(poolTarget(st, Object.keys(st.civilizations).find(id => id !== pid && !st.civilizations[id].isTribe)), 20, 'rivals keep the era table');
+  const rival=Object.keys(st.civilizations).find(id=>id!==pid&&!st.civilizations[id].isTribe);assert.equal(poolTarget(st,rival),Math.max(20,candidateSupplyFloor(st,rival)),'rivals keep era table or larger post-based floor');
   for (let i = 0; i < 400; i++) growTalent(st, pid, 5);
   assert.ok(talentOf(st, pid).pool.length <= 240 && talentOf(st, pid).pool.length > 100);
 });

@@ -5,7 +5,7 @@
  *
  * The scene is SCENE_H units high and as wide as the screen needs, so the same layout serves a phone and a monitor.
  */
-import { assetFor, batch8Foot, batch8Vehicle } from '../lab/bc06_assets.js';
+import { assetFor, batch8Foot, batch8FrameView } from '../lab/bc06_assets.js';
 
 export const SCENE_H = 600;
 const CA = './src/assets/combat/', ERAS = ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial', 'modern', 'future'];
@@ -36,13 +36,11 @@ const art = (a, x, y, w, extra = '') => a ? shade(x, y - w * 0.04, w * 0.56, w *
 const field = (id, w, h) => ({ href: `${CA}fieldworks/${id}.webp`, w, h });
 const FW = { sand: field('fw_sandbag_wall', 256, 108), bunker: field('fw_bunker', 256, 187), breach: field('fw_stone_breach', 256, 198), wire: field('fw_barbed_wire', 256, 106), palisade: field('fw_palisade', 256, 166), crater: field('fw_crater', 256, 200), trench: field('fw_trench_reinforced', 256, 126) };
 const TOWER = { href: `${CA}siege/siege_tower.webp`, w: 153, h: 300 };
-/** The row (of 96) on which each miniature stands, where it is not the usual 91: without it guns and tanks would float above their shadow. */
-const STANDS = { ancient_chariot: 75, ancient_siege: 83, ancient_spear: 83, bronze_chariot: 79, bronze_siege: 76, future_drone: 69, future_energy_artillery: 72, future_hover_tank: 65, future_infantry: 87, future_mech: 83, future_powered_infantry: 88, industrial_armor: 71, industrial_artillery: 70, industrial_landship: 68, industrial_machinegun: 77, industrial_rail_gun: 71, industrial_rifle: 72, industrial_support: 86, industrial_trench_infantry: 83, iron_cavalry: 79, iron_siege: 85, iron_spear: 76, medieval_cavalry: 84, medieval_siege: 77, modern_armor: 71, modern_artillery: 84, modern_dug_in: 82, modern_mechanized: 75, modern_rifle: 86, modern_special_infantry: 85, modern_support: 79, renaissance_cannon: 74, renaissance_cavalry: 80, renaissance_skirmisher: 83 };
 /** One miniature from a four-frame sheet. It faces right unless flipped; `loop` seconds plays its frames. */
 function mini(url, x, y, size, { flip = false, loop = 0, begin = 0, shadow = true } = {}) {
-  const frames = loop ? `<animate attributeName="viewBox" values="0 0 96 96;0 0 96 96;0 0 96 96;96 0 96 96;192 0 96 96;${batch8Vehicle(url)?0:288} 0 96 96" calcMode="discrete" dur="${loop}s" begin="${begin}s" repeatCount="indefinite"/>` : '';
-  const s = `<svg x="${n1(-size / 2)}" y="${n1(-size * (batch8Foot(url) - 0.02))}" width="${size}" height="${size}" viewBox="0 0 96 96" overflow="hidden">${frames}<image href="${url}" width="384" height="96"/></svg>`;
-  return `<g transform="translate(${n1(x)} ${n1(y)})${flip ? ' scale(-1 1)' : ''}">${shadow ? `<ellipse rx="${n1(size * 0.36)}" ry="${n1(size * 0.1)}" fill="#0c0a05" opacity=".34"/>` : ''}${s}</g>`;
+  const frames = loop ? `<animate attributeName="viewBox" values="${[0,0,0,1,2,0].map(batch8FrameView).join(';')}" calcMode="discrete" dur="${loop}s" begin="${begin}s" repeatCount="indefinite"/>` : '';
+  const s = `<svg x="${n1(-size / 2)}" y="${n1(-size * (batch8Foot(url) - 0.02))}" width="${size}" height="${size}" viewBox="0 0 256 256" overflow="hidden">${frames}<image href="${url}" width="1024" height="256"/></svg>`;
+  return `<g transform="translate(${n1(x)} ${n1(y)})${flip ? ' scale(-1 1)' : ''}">${shadow ? `<ellipse rx="${n1(size * 0.36)}" ry="${n1(size * 0.1)}" fill="#0c0a05" opacity=".20"/>` : ''}${s}</g>`;
 }
 const man = (era, role, id = '') => assetFor('land', era, 'line', id, { unitRole: role });
 const engineArt = (era, id = '') => assetFor('land', era, 'artillery', id, { unitRole: 'siege' });

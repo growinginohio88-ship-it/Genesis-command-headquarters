@@ -77,11 +77,19 @@ export function paceSetting(s) {
   if (p === 'Epic') return 'Slow';
   return WORLD_PACES[p] ? p : 'Standard';
 }
-export const paceMult = (s) => WORLD_PACES[paceSetting(s)].mult;
+export const isShortGame = s => (s?.settings?.gameLength ?? s?.meta?.settings?.gameLength) === 'short';
+export const SHORT_ERA_TURNS = 25;
+// Short has its own calibrated clock. World Pace remains available only in Long.
+export const paceMult = (s) => isShortGame(s) ? 1 : WORLD_PACES[paceSetting(s)].mult;
+// Moderate throughput acceleration, rather than multiplying every system by the research factor.
+export const shortEconomyMultiplier = s => isShortGame(s) ? 2 : 1;
+export const shortGrowthMultiplier = s => isShortGame(s) ? 1.5 : 1;
+export const shortDuration = (s, turns) => isShortGame(s) && turns > 0 ? Math.max(1, Math.ceil(turns / 2)) : turns;
+export const campaignMovementBudget = (s, speed) => isShortGame(s) ? Math.max(1, Math.round(speed * 1.5)) : speed;
 export const worldEraOf = (s) => s?.civilizations?.[s?.playerCivilizationId]?.eraId ?? s?.calendar?.eraId ?? s?.calendar?.worldEra ?? 'ancient';
 const eraOfCiv = (s, civId) => (civId && s?.civilizations?.[civId]?.eraId) || worldEraOf(s);
 /** Gameplay pace for one nation this turn (economy, research, construction). No nation → the world's leading age. */
-export const civPace = (s, civId) => paceOf(eraOfCiv(s, civId)) * paceMult(s);
+export const civPace = (s, civId) => paceOf(eraOfCiv(s, civId)) * paceMult(s) * shortEconomyMultiplier(s);
 /** Simulated years for one nation this turn (population growth, recovery, siege stores). */
 export const civYears = (s, civId) => yearsPerTurn(eraOfCiv(s, civId)) * paceMult(s);
 /** What the HUD shows as the length of a turn: the calendar's last step. */

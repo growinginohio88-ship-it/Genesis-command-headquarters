@@ -1,3 +1,5 @@
+import { eraBriefing } from '../data/era_identity.js';
+import { applyOrientation } from './orientation.js';
 import { BUILD_INFO, installErrorCapture, openProblemReport, exportTextFile } from './beta_support.js';
 import { featuredNations, eraNations, nationOptionsHtml, nationListHtml, plainText, featuredCardHtml, nationHeadFactsHtml, peopleHeadFactsHtml, nationMapImage, nationDossierHtml, foundingDossierHtml, foundingFlagHtml, FOUNDING_PEOPLES, foundingCardHtml } from './nation_selection.js';
 import { traitSeal } from './phase101_art.js';
@@ -20,12 +22,12 @@ import { store, openStore, onStore, isLocked, bindPremium, restorePremium, saysO
 import { menuMusic, stopMusic, applyMusicPrefs, setMusicBackgrounded } from './music.js';
 
 const storage = (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage; } catch { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; } })();
-let saveRepository = null, saveRepositoryPromise = null, SAVE_RECORD_IDS = null;
+let saveRepository = null, saveRepositoryPromise = null, SAVE_RECORD_IDS = null, latestContinue = null;
 async function getSaveRepository() {
   if (!saveRepositoryPromise) {
     saveRepositoryPromise = (async () => {
-      const { openSaveRepository, SAVE_RECORD_IDS: ids } = await import('../sim/save_repository.js');
-      SAVE_RECORD_IDS = ids;
+      const { openSaveRepository, SAVE_RECORD_IDS: ids, latestContinue: selectContinue } = await import('../sim/save_repository.js');
+      SAVE_RECORD_IDS = ids; latestContinue = selectContinue;
       saveRepository = await openSaveRepository({ legacyStorage: storage });
       if (saveRepository.migrationError) console.warn('[SaveRepository] legacy migration deferred:', saveRepository.migrationError);
       if (saveRepository.durable) {
@@ -67,7 +69,7 @@ const scrim = $('scrim'); const panels = {}; document.querySelectorAll('.panel')
 let loading = false;
 function openPanel(id) { Object.keys(panels).forEach(k => panels[k].classList.toggle('open', k === id)); scrim.classList.add('open'); panels[id].querySelector('h2')?.focus({ preventScroll: true }); if (id === 'panel-load') renderSlots(); if (id === 'panel-encyclopedia') import('./encyclopedia.js').then(m => { const box = document.getElementById('enc-search'); if (box && !box.firstChild) { box.innerHTML = m.encyclopediaHtml(); m.bindEncyclopedia(panels[id]); } }); if (id === 'panel-continue') renderContinue(); }
 function closePanels() { scrim.classList.remove('open'); Object.values(panels).forEach(p => p.classList.remove('open')); }
-document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { if (b.id === 'btn-continue' || b.id === 'continue-action') return; chime(); openPanel(b.getAttribute('data-open')); }));
+document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { if (b.id === 'btn-continue' || b.id === 'continue-action') return; chime(); const id = b.getAttribute('data-open'); if (id === 'panel-new') freshSetup(); else openPanel(id); }));
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { chime(440); closePanels(); }));
 scrim.addEventListener('click', e => { if (e.target === scrim && !loading) closePanels(); });
 /* ---------- Premium (ui/store.js) ---------- */
@@ -105,7 +107,8 @@ if (typeof window !== 'undefined') {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') handleAppBack(); });
 
 /* ---------- new campaign ---------- */
-const setup = { difficulty: 'Classic', aiDensity: 'Medium', nationSize: 'Single', placement: 'Historical', aiMix: 'Balanced Mix', naturalDisasters: true, wondersEnabled: true, pace: 'Standard', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', customFlagMotif: '', customTraits: [], customStartingTechs: null, startEra: 'ancient', startYear: INTERWAR_YEAR, selectedNationId: null, selectedNationName: null };
+const defaultSetup = () => ({ difficulty: 'Classic', aiDensity: 'Medium', nationSize: 'Single', placement: 'Historical', aiMix: 'Balanced Mix', naturalDisasters: true, wondersEnabled: true, pace: 'Standard', gameLength:'long', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', customFlagMotif: '', customTraits: [], customStartingTechs: null, startEra: 'ancient', startYear: INTERWAR_YEAR, selectedNationId: null, selectedNationName: null });
+const setup = defaultSetup();
 let people = null;
 const peopleGrid = $('people-grid');
 const ancientPeopleMarkup = FOUNDING_PEOPLES.map(foundingCardHtml).join('');
@@ -130,7 +133,7 @@ function refreshWorldNote(){
 /** The present choices, beside the closed heading of the advanced options. */
 function showAdvancedNow() {
   const on = id => document.querySelector(`#${id} button[aria-pressed="true"]`)?.textContent.trim().toLowerCase() || '';
-  $('placement-seg').closest('details').querySelector('summary').dataset.now = (on('placement-seg') + ' · ' + on('pace-seg') + ' pace').replace(/^./, c => c.toUpperCase());
+  $('placement-seg').closest('details').querySelector('summary').dataset.now = (on('placement-seg') + ' · ' + (setup.gameLength==='short'?'Short Game':on('pace-seg') + ' pace')).replace(/^./, c => c.toUpperCase());
 }
 function seg(id, attr, fn) { document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => { document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); fn(b.getAttribute(attr)); showAdvancedNow(); chime(700); })); }
 const START_YEAR_BY_ERA = Object.fromEntries(ERAS.map(e => [e.id, e.startYear ?? -4500]));
@@ -155,7 +158,7 @@ function showEraNote() {
   setEarlyModern(setup.startYear === INTERWAR_YEAR); const look = era.id + setup.startYear;
   if ($('era-art').dataset.era !== look) { $('era-art').dataset.era = look; $('era-art').src = eraBannerArt(era.id); }
   document.querySelectorAll('#era-tiles button').forEach((b, i) => { b.setAttribute('aria-pressed', String(ERAS[i].id === era.id)); b.querySelector('small').textContent = eraLabel(ERAS[i].id); if (ERAS[i].id === 'modern') { const img = b.querySelector('img'), src = eraBannerArt('modern'); if (img.getAttribute('src') !== src) img.src = src; } });
-  $('era-note').textContent = era.id !== 'ancient' && setup.placement !== 'Realistic' ? SANDBOX_NOTE : ERA_NOTE[era.id === 'modern' && setup.startYear !== INTERWAR_YEAR ? 'modern2026' : era.id] || '';
+  $('era-note').textContent = (era.id !== 'ancient' && setup.placement !== 'Realistic' ? SANDBOX_NOTE : ERA_NOTE[era.id === 'modern' && setup.startYear !== INTERWAR_YEAR ? 'modern2026' : era.id] || '')+' '+eraBriefing(era.id,setup.startYear);
   $('today-start-wrap').hidden = era.id !== 'modern'; $('today-start').checked = setup.startYear !== INTERWAR_YEAR;
 }
 /* The slider holds the choice; the pictures are what people press. */
@@ -247,7 +250,14 @@ refreshWorldNote();
 showEraNote();
 $('sw-disasters').addEventListener('click', () => { setup.naturalDisasters = !setup.naturalDisasters; $('sw-disasters').setAttribute('aria-pressed', String(setup.naturalDisasters)); chime(); });
 if ($('sw-wonders')) $('sw-wonders').addEventListener('click', () => { setup.wondersEnabled = !setup.wondersEnabled; $('sw-wonders').setAttribute('aria-pressed', String(setup.wondersEnabled)); chime(); });
-seg('pace-seg', 'data-pace', v => { setup.pace = v; const n = $('pace-note'); if (n) n.textContent = WORLD_PACES[v]?.note || ''; });
+function showGameLength() {
+  const short = setup.gameLength === 'short';
+  const note = $('game-length-note'); if (note) note.textContent = short ? 'About 25 turns per era with active research. All eras and systems remain.' : 'Original pace. More time to build your empire.';
+  document.querySelectorAll('#pace-seg button').forEach(b=>{ b.disabled=short; });
+  $('pace-note').textContent = short ? 'Short Game uses its own balanced pace.' : WORLD_PACES[setup.pace]?.note || '';
+}
+seg('game-length-seg','data-length',v=>{setup.gameLength=v==='short'?'short':'long';showGameLength();});
+seg('pace-seg', 'data-pace', v => { if(setup.gameLength!=='short')setup.pace = v; showGameLength(); });
 seg('events-seg', 'data-events', v => { setup.eventsMode = v; });
 seg('res-seg', 'data-res', v => { setup.startingResources = v; });
 const traitGrid = $('trait-grid');
@@ -280,6 +290,24 @@ function refreshSteps() {
   const locked = isLocked(setup.startEra); $('setup-next').classList.toggle('locked', locked);
   $('setup-next').textContent = locked ? 'UNLOCK' + (store.price ? ' · ' + store.price : ' WITH PREMIUM') : ancient ? 'CHOOSE PEOPLE' : 'CHOOSE NATION';
   $('people-next').textContent = ancient ? 'CHOOSE HOMELAND' : 'BEGIN CAMPAIGN';
+}
+/** The New Game action resets setup; internal Back and premium return still use openPanel. */
+function freshSetup() {
+  if (loading || startingCampaign || game || settleMap) return;
+  Object.keys(setup).forEach(key => delete setup[key]); Object.assign(setup, defaultSetup());
+  people = null; listedFor = ''; premiumFrom = null;
+  for (const id of ['nation-name','capital-name','banner-motif-setup','nation-search']) { const el = $(id); if (el) { el.value = ''; delete el.dataset.auto; } }
+  if ($('banner-color-setup')) $('banner-color-setup').value = '#2b5da8';
+  $('era-slider').value = '0'; $('difficulty-slider').value = '1';
+  $('difficulty-choice-label').textContent = 'CLASSIC'; $('diff-note').textContent = DIFF_NOTE.Classic;
+  document.querySelectorAll('#difficulty-tiles button').forEach((b,i) => b.setAttribute('aria-pressed', String(i === 1)));
+  for (const [id, key, value] of [['game-length-seg','length',setup.gameLength],['density-seg','density',setup.aiDensity],['pace-seg','pace',setup.pace],['events-seg','events',setup.eventsMode],['res-seg','res',setup.startingResources]]) document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute('aria-pressed',String(b.dataset[key] === value)));
+  for (const id of ['sw-disasters','sw-wonders']) $(id)?.setAttribute('aria-pressed','true');
+  $('density-note').textContent = DENSITY_NOTE[setup.aiDensity]; showGameLength();
+  traitGrid?.classList.remove('full'); traitGrid?.querySelectorAll('[data-tr]').forEach(b => b.setAttribute('aria-pressed','false'));
+  if ($('trait-count')) $('trait-count').textContent = 'CHOOSE UP TO 2'; if ($('trait-note')) $('trait-note').textContent = '';
+  for (const d of panels['panel-new'].querySelectorAll('details')) d.open = false;
+  showEraNote(); refreshWorldNote(); renderStartingResearch(); renderNationChoices(false); showStage(1); openPanel('panel-new');
 }
 function showStage(n) {
   refreshSteps();
@@ -420,7 +448,7 @@ function beginSettlement() {
         loading=false;closePanels();return;
       }
       const root=$('game');root.hidden=false;root.classList.add('opening-map');root.innerHTML='<div class="map-host" id="settle-host"></div><div class="toasts" id="settle-toasts"></div>';
-      applyOrientation();
+      applyOrientation(prefs.orient);
       settleMap=new MapView($('settle-host'),{onTap:(tid,cands)=>onSettleTap(tid,cands,pv,settings)});
       settleMap.tiltOn=false;settleMap.setFxMode('minimal');
       const reserved=pv.world.deferredStart?pv.eligible:(pv.world.playerTerritories||pv.eligible);
@@ -489,7 +517,7 @@ function defaultName(p) { return ({ 'Woodland People': 'The Forest Clans', 'Moun
 /** Reload into the map a campaign is played on. `note` says what to open there: { start: nationId, difficulty } or { load: saveId }. */
 function openCampaign(campaign, note) {
   try { sessionStorage.setItem(CAMPAIGN_KEY, JSON.stringify({ campaign, ...note })); } catch { toast('This browser does not let the game change maps. Allow site data and try again.'); return; }
-  location.reload();
+  location.reload(); return true;
 }
 async function startIsles(nationId, difficulty, story = 'guided') {
   const [{ Session }, { historicalRealms, generateHistoricalWorld }] = await Promise.all([import('../sim/session.js'), import('../sim/world.js')]);
@@ -510,7 +538,7 @@ async function openWaitingCampaign() {
   let note = null;
   try { note = JSON.parse(sessionStorage.getItem(CAMPAIGN_KEY) || 'null'); sessionStorage.removeItem(CAMPAIGN_KEY); } catch { /* nothing waits */ }
   if (!note) return;
-  try { if (note.open) document.querySelector(`[data-open="${note.open}"]`)?.click(); else if (note.start) await startIsles(note.start, note.difficulty || 'Story', note.story); else if (note.load) await loadSlot(note.load); }
+  try { if (note.open) document.querySelector(`[data-open="${note.open}"]`)?.click(); else if (note.start) await startIsles(note.start, note.difficulty || 'Story', note.story); else if (note.load) await loadSlot(note.load, { resume: !!note.resume, protect: note.protect || [] }); }
   catch (error) { console.error(error); toast('Could not open the campaign: ' + error.message); }
   document.documentElement.classList.remove('opening-campaign');
 }
@@ -520,15 +548,14 @@ async function launch(session, fresh) {
   const { GameUI } = await import('./game_ui.js');
   if (fresh) {
     const initialEra = session.state.civilizations[session.playerId]?.eraId;
-    repository.saveAutosave(session).catch(error => console.warn('Initial autosave failed', error));
+    await repository.saveAutosave(session); // do not enter an unsaved new campaign
     if (initialEra) repository.saveMilestone(session, initialEra).catch(error => console.warn('Initial era milestone failed', error));
   }
   settleMap?.destroy(); settleMap = null; // stop the homeland map's render loop and observers
-  const root = $('game'); root.hidden = false; root.innerHTML = '';
-  game?.destroy();
+  const root = $('game'); game?.destroy(); root.inert = false; root.hidden = false; root.innerHTML = '';
   game = new GameUI(root, session, { storage, saveRepository: repository, prefs, onExitToMenu: exitToMenu, onLoadSlot: loadSlot });
   import('./ui_v6.js').then(m => m.installV6(root)).catch(() => {});
-  applyOrientation();
+  applyOrientation(prefs.orient);
   root.classList.remove('opening-map');
   if (fresh) {
     const active=game,st=session.state,civ=st.civilizations[session.playerId],cap=civ.capitalId;
@@ -544,7 +571,26 @@ async function launch(session, fresh) {
     if(prefs.motion||matchMedia('(prefers-reduced-motion: reduce)').matches)show();else requestAnimationFrame(show);
   } else game.advisor.resume();
 }
-function exitToMenu() { $('sw-music')?.setAttribute('aria-pressed', String(!!prefs.music)); if ($('music-vol')) { $('music-vol').value = String(prefs.musicVol ?? 25); $('music-vol').dispatchEvent(new Event('input')); } menuMusic(); game?.destroy(); game = null; const root = $('game'); root.innerHTML = ''; root.classList.remove('opening-map','opening-enter'); root.hidden = true; if (IS_ISLES) { location.reload(); return; } refreshMenu(); }
+/** Save the active committed state and queue before replacing or discarding its UI. */
+async function preserveActive(protect = []) {
+  const active = game;
+  if (!active) return null;
+  if (active.busy || active.switching) throw new Error('Finish the current turn or save before switching campaigns.');
+  active.switching = true; active.root.inert = true; active.setPlay(0); active.playAgain = false;
+  try {
+    await active.saving; await active._recoverySavePromise;
+    return await active.saveRepository.saveAutosave(active.s, { protect });
+  } catch (error) { active.switching = false; active.root.inert = false; throw error; }
+}
+async function exitToMenu(newGame = false) {
+  if (loading || game?.switching) return;
+  try { await preserveActive(); }
+  catch (error) { game?.toast('Could not save — campaign kept open. ' + error.message, true); return; }
+  for (const [id, key] of [['sw-sfx','sfx'], ['sw-mapfx','mapFx'], ['sw-motion','motion']]) {
+    $(id)?.setAttribute('aria-pressed', String(!!prefs[key]));
+  }
+  document.querySelectorAll('#orient-seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.orient === prefs.orient)));
+  $('sw-music')?.setAttribute('aria-pressed', String(!!prefs.music)); if ($('music-vol')) { $('music-vol').value = String(prefs.musicVol ?? 25); $('music-vol').dispatchEvent(new Event('input')); } menuMusic(); game?.destroy(); game = null; const root = $('game'); root.inert = false; root.innerHTML = ''; root.classList.remove('opening-map','opening-enter'); root.hidden = true; closePanels(); if (IS_ISLES) { if (newGame) openCampaign('world', { open:'panel-new' }); else location.reload(); return; } if (newGame) freshSetup(); refreshMenu(); }
 
 /* ---------- continue / load ---------- */
 function slotLabel(record) {
@@ -558,16 +604,35 @@ function slotLabel(record) {
   const dateLabel = m.calendar ? yearLabel(m.calendar) : 'Date unknown';
   return `${m.displayName ? m.displayName + ' · ' : ''}${m.nation} · ${m.era || 'Era'} · ${dateLabel} · turn ${m.turn ?? 0} · ${m.territories ?? '?'} territories · ${playtime} played · ${m.build || 'build ?'} · ${saved}`;
 }
-async function loadSlot(id) {
-  const repository = await getSaveRepository();
-  const env = await repository.getEnvelope(id);
-  if (!env) { $('load-note').textContent = 'That slot is empty.'; chime(330); return; }
-  const wanted = campaignOf(env.committedState);
-  if (wanted !== CAMPAIGN) { openCampaign(wanted, { load: id }); return; }
-  const { Session } = await import('../sim/session.js');
-  const r = Session.fromEnvelope(env);
-  if (!r.session) { $('load-note').textContent = `Cannot load: ${r.error}`; chime(330); return; }
-  closePanels(); await launch(r.session, false);
+async function loadSlot(id, { resume = false, protect = [] } = {}) {
+  if (loading || game?.switching) return;
+  loading = true;
+  const active = game;
+  try {
+    const repository = await getSaveRepository();
+    // Drain in-flight autosaves before resolving the exact selected slot.
+    if (active?.busy) throw new Error('Finish the current turn before loading.');
+    if (active) { active.root.inert = true; active.setPlay(0); await active.saving; await active._recoverySavePromise; }
+    const env = await repository.getEnvelope(id);
+    if (!env || env.corrupt) throw new Error(env?.reason || 'That slot is empty or unreadable.');
+    const wanted = campaignOf(env.committedState);
+    const old = await preserveActive([id]);
+    const protectedSlots = [...new Set([id, old?.id, ...protect].filter(Boolean))];
+    if (wanted !== CAMPAIGN) {
+      if (!openCampaign(wanted, { load:id, resume, protect:protectedSlots })) throw new Error('Could not switch maps.');
+      return;
+    }
+    const { Session } = await import('../sim/session.js');
+    const r = Session.fromEnvelope(env);
+    if (!r.session) throw new Error(r.error || 'Save could not be restored.');
+    // Explicit Load is an intentional timeline selection; mark it current without rewriting its source slot.
+    if (!resume) await repository.saveAutosave(r.session, { protect:protectedSlots });
+    closePanels(); await launch(r.session, false);
+  } catch (error) {
+    if (active === game && active) { active.switching = false; active.root.inert = false; active.toast('Cannot load: ' + error.message, true); }
+    else { $('load-note').textContent = 'Cannot load: ' + error.message; toast('Cannot load: ' + error.message); }
+    chime(330);
+  } finally { loading = false; }
 }
 const slotTool = 'style="flex:0 0 auto;padding:6px 9px;font-size:11px;border-radius:6px;border:1px solid rgba(232,197,116,.35);background:rgba(255,255,255,.05);color:#f3ead7;cursor:pointer"';
 async function renderSlots() {
@@ -626,34 +691,30 @@ async function renderSlots() {
     await renderSlots();
   });
 }
+const continueLabel = record => `${record.id === 'recovery:active' ? 'Recovery' : record.id.startsWith('manual:') ? 'Manual slot ' + record.id.split(':')[1] : 'Autosave ' + record.id.split(':')[1]} · ${slotLabel(record)} · ${record.campaignId}`;
 async function renderContinue() {
   const repository = await getSaveRepository();
-  const record = await repository.latestAutosave();
-  const env = record ? await repository.getEnvelope(record.id) : null;
-  const recovery = await repository.recoveryIfNewer();
-  $('continue-lede').textContent = recovery ? 'A newer recovery point is available.' : env && !env.corrupt ? `${env.label?.nation ?? 'Your nation'} awaits your command.` : 'No campaign is under way.';
-  $('continue-body').textContent = recovery ? slotLabel(recovery) : env && !env.corrupt ? slotLabel(record) : 'When you begin a campaign, it will be waiting for you here.';
+  const record = await latestContinue(repository);
+  const recovery = record?.id === 'recovery:active';
+  $('continue-lede').textContent = recovery ? 'A recovery point is available.' : record ? `${record.metadata?.nation ?? 'Your nation'} awaits your command.` : 'No campaign is under way.';
+  $('continue-body').textContent = record ? continueLabel(record) : 'When you begin a campaign, it will be waiting for you here.';
   const btn = $('continue-action');
-  btn.textContent = recovery ? 'RECOVER LAST SESSION' : env && !env.corrupt ? 'RESUME CAMPAIGN' : 'NEW CAMPAIGN';
-  btn.onclick = e => { e.stopImmediatePropagation(); if (recovery) loadSlot('recovery:active'); else if (env && !env.corrupt) loadSlot(record.id); else openPanel('panel-new'); };
+  btn.textContent = recovery ? 'RECOVER LAST SESSION' : record ? 'RESUME CAMPAIGN' : 'NEW CAMPAIGN';
+  btn.onclick = async e => { e.stopImmediatePropagation(); const current = await latestContinue(repository); if (current && current.id === record?.id && current.campaignId === record.campaignId && current.metadata?.turn === record.metadata?.turn && current.metadata?.savedAt === record.metadata?.savedAt) await loadSlot(current.id, { resume:true }); else if (current) await renderContinue(); else freshSetup(); };
   btn.removeAttribute('data-open');
 }
 async function refreshMenu() {
   const repository = await getSaveRepository();
-  const recovery = await repository.recoveryIfNewer();
-  const record = await repository.latestAutosave();
+  const record = await latestContinue(repository);
   const sub = $('continue-sub');
-  if (recovery) { sub.hidden = false; sub.textContent = 'Recovery available · ' + slotLabel(recovery); }
-  else if (record) { sub.hidden = false; sub.textContent = slotLabel(record); }
-  else sub.hidden = true;
+  sub.hidden = !record; if (record) sub.textContent = continueLabel(record);
 }
 $('btn-continue').addEventListener('click', async e => {
   e.stopImmediatePropagation(); chime();
+  if (loading) return;
   const repository = await getSaveRepository();
-  const recovery = await repository.recoveryIfNewer();
-  const record = await repository.latestAutosave();
-  if (recovery) openPanel('panel-continue');
-  else if (record) loadSlot(record.id);
+  const record = await latestContinue(repository);
+  if (record && record.id !== 'recovery:active') await loadSlot(record.id, { resume:true });
   else openPanel('panel-continue');
 }, true);
 
@@ -670,18 +731,7 @@ wireSwitch('sw-music', 'music', () => applyMusicPrefs(prefs));
   }
 }
 document.body.classList.toggle('no-motion', !!prefs.motion);
-document.querySelectorAll('#orient-seg button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.orient === prefs.orient)); b.addEventListener('click', () => { document.querySelectorAll('#orient-seg button').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); prefs.orient = b.dataset.orient; prefs.save(); applyOrientation(); chime(); }); });
-function applyOrientation() {
-  document.documentElement.classList.toggle('force-portrait', prefs.orient === 'portrait');
-  document.documentElement.classList.toggle('force-landscape', prefs.orient === 'landscape');
-  const nativeOrientation = window.Capacitor?.Plugins?.HoeExport?.setOrientation;
-  if (nativeOrientation) { window.Capacitor.Plugins.HoeExport.setOrientation({mode:prefs.orient}).catch(console.warn); window.dispatchEvent(new Event('resize')); return; }
-  const lock = screen.orientation?.lock;
-  if (lock && prefs.orient !== 'auto') screen.orientation.lock(prefs.orient).catch(() => { /* browsers allow locking only in full screen or an installed app */ });
-  else if (screen.orientation?.unlock && prefs.orient === 'auto') { try { screen.orientation.unlock(); } catch { } }
-  window.dispatchEvent(new Event('resize'));
-}
-
+document.querySelectorAll('#orient-seg button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.orient === prefs.orient)); b.addEventListener('click', () => { document.querySelectorAll('#orient-seg button').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); prefs.orient = b.dataset.orient; prefs.save(); applyOrientation(prefs.orient); chime(); }); });
 /* ---------- exit ---------- */
 $('exit-btn')?.addEventListener('click', () => { closePanels(); $('farewell').classList.add('open'); });
 $('return-btn')?.addEventListener('click', () => { $('farewell').classList.remove('open'); chime(); });
@@ -689,7 +739,7 @@ $('return-btn')?.addEventListener('click', () => { $('farewell').classList.remov
 function toast(text) { const h = $('settle-toasts') || ($('game').hidden ? $('menu-note') : $('game')); if (h?.id === 'menu-note') { h.textContent = text; clearTimeout(toast.t); toast.t = setTimeout(() => { if (h.textContent === text) h.textContent = ''; }, 3200); return; } if ([...h.children].some(c => c.textContent === text)) return; const t = document.createElement('div'); t.className = 'toast'; t.textContent = text; h.append(t); setTimeout(() => t.remove(), 2800); while (h.children.length > 2) h.firstChild.remove(); }
 function chooser(ids, fn) { const c = document.createElement('div'); c.className = 'chooser'; c.style.left = '50%'; c.style.top = '30%'; c.style.transform = 'translateX(-50%)'; c.innerHTML = '<div class="hdr">WHICH TERRITORY?</div>' + ids.map(id => `<button data-id="${id}">${esc(terr(id).name)}</button>`).join(''); c.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; c.remove(); fn(b.dataset.id); }); $('game').append(c); }
 
-applyOrientation();
+applyOrientation(prefs.orient);
 applyMusicPrefs(prefs); menuMusic();
 // Warm the save repository after the menu's first paint; Continue/Load can also initialize it on demand.
 const warmSaveRepository = () => getSaveRepository().then(refreshMenu).catch(error => console.warn('Save repository initialization failed', error));

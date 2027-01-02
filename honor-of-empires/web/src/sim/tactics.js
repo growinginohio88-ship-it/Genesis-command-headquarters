@@ -1,3 +1,4 @@
+import { terr } from './world.js';
 import { ERA_BY_ID, TACTICS, TACTIC_REPLACES, TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
 import { isFleet, isAirGroup, knows } from './effects.js';
 import { navalRole } from './military_industry.js';
@@ -76,5 +77,13 @@ export function tacticEligibility(state, army, id, context={}) {
     if(context.defending)return `${tactic.name} is an attacking tactic.`;
   }
   if(id==='armored_breakthrough'&&!units.some(u=>u.role==='armor'))return 'Requires armored units.';
+  if(tactic.composition==='chariots'){
+    if(!units.some(u=>u.id==='chariots'))return 'Requires chariots in this army.';
+    if(context.defending)return 'Chariot Charge is an attacking tactic.';
+    const terrain=terr(context.terrainId||army.territoryId)?.terrain;
+    if(terrain&&terrain!=='plains'&&terrain!=='desert')return 'Chariots require open ground.';
+  }
+  if(tactic.composition==='combined'&&![(u)=>['inf','spear'].includes(u.role),u=>u.ranged||u.role==='ranged',u=>u.role==='support'].every(role=>units.some(role)))return 'Requires infantry, ranged troops and support troops.';
+  if(tactic.composition==='shield'&&!units.some(u=>u.id==='shield_projector'))return 'Requires shield projectors.';
   return true;
 }

@@ -169,7 +169,9 @@ test('a nation that is losing can buy peace, and a winner can refuse a white one
   assert.ok(peaceBudget(st, foe, me) >= 15);
   const white = evaluatePeaceDeal(st, me, foe, {}); if (refusesWhitePeace(st, foe, me)) assert.ok(!white.willAccept);
   const land = Object.values(st.territories).filter(t => t.owner === me && t.id !== st.civilizations[me].capitalId).slice(0, 4).map(t => t.id);
-  const deal = { yield: true, reparations: true, annex: land }; const ev = evaluatePeaceDeal(st, me, foe, deal);
+  const deal = { yield: true, reparations: true, annex: land };
+  const value=dealValue(st,foe,me,deal); if(value>peaceBudget(st,foe,me))assert.equal(evaluatePeaceDeal(st,me,foe,deal).valid,false,"even voluntary terms cannot exceed earned score");
+  st.diplomacy[pairKey(me,foe)].warScore[foe]=Math.max(10,Math.ceil((value-10)/3)); const ev = evaluatePeaceDeal(st, me, foe, deal);
   assert.ok(ev.yield); assert.equal(ev.totalCost, dealValue(st, foe, me, deal)); assert.ok(ev.willAccept);
   assert.ok(!evaluatePeaceDeal(st, me, foe, { yield: true, annex: [Object.values(st.territories).find(t => t.owner === foe).id] }).willAccept, 'nobody gives away the land of others');
   const taken = []; const r = executePeaceDeal(st, me, foe, deal, (s, a, b) => { s.diplomacy[pairKey(a, b)].status = 'peace'; }, () => {}, (s, t, to) => { taken.push([t?.id ?? t, to]); });

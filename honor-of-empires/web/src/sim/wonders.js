@@ -1,4 +1,4 @@
-import { paceSetting } from './util.js';
+import { paceSetting, isShortGame } from './util.js';
 /**
  * World Wonders simulation engine (Build 1.0).
  * Handles placement validation, construction progress, world-unique completion,
@@ -27,6 +27,7 @@ export const wonderCrews = (civ) => ((ERA_BY_ID[civ?.eraId]?.index ?? 0) >= 5 ? 
 export const wondersUnderway = (state, civId) => Object.values(wondersOf(state).inProgress || {}).reduce((n, list) => n + list.filter(x => x.civId === civId).length, 0);
 
 export function paceBuildMult(state) {
+  if (isShortGame(state)) return 0.5;
   const p = paceSetting(state);
   return p === 'Quick' ? 0.72 : p === 'Slow' ? 1.6 : 1;
 }

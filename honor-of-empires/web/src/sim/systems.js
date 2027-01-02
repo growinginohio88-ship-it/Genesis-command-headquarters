@@ -1,3 +1,9 @@
+import { awardWarScore, normalizeWarScores } from './war_score.js';
+import { phaseCost, payPhaseCost, phasePower } from './combat_cost.js';
+import { strikeSnapshot, strikeDamage, damageText } from './strike_damage.js';
+import { reconcileAt, reconcileEngagement } from './engagement_roster.js';
+import { detachFrontOrder } from './army_orders.js';
+import { recruitmentPopulation } from './recruitment.js';
 import { loseAirframes, loseGarrisonWings } from './air_attrition.js';
 import { battleFormationSnapshot } from './battle_formation_snapshot.js';
 import { militaryProductionSpeed, airRoleProfile, navalCompositionModifier, airBaseReadiness, aircraftPerWing, navalRole } from './military_industry.js';
@@ -18,7 +24,7 @@ import { platformClassOf, modernizationEffects, airSuperiorityCap, airDefenseAdj
 import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
 import { advancePiracy } from './piracy.js';
 import { airDefenceAt, flakCanReach, flakLossShare, noteAirDefenceFire } from './air_defence.js';
-import { buildFieldWork, quoteFieldWork, fieldWorkTier, FIELD_WORK_BY_ID, noteBombardment } from './field_works.js';
+import { buildFieldWork, quoteFieldWork, fieldWorkTier, FIELD_WORK_BY_ID, noteBombardment, hitTerritory, structuralRoom } from './field_works.js';
 import { aiStrikes, launchSitePlace } from './bombardment.js';
 import { advanceProsperity, updateArmsScale, aiBuysMaterials } from './real_powers.js';
 import { setGalacticDoctrine, resolveOrbitalEngagements, orbitalPower } from './galactic_war.js';
@@ -28,7 +34,7 @@ import { authorizeAutomationOrder, automationCategory } from './automation_appro
 import { purchaseStrategic } from './resource_market.js';
 import { advanceGovernance } from './governance.js';
 import { openCourt, seatFirst, advanceCourts } from './succession.js';
-import { tickReparations, executePeaceDeal, settlementFor } from './peace.js';
+import { tickReparations, executePeaceDeal, evaluatePeaceDeal } from './peace.js';
 import { offerExpiresTurn, isOfferExpired } from './diplomacy_offers.js';
 /**
  * Turn systems plugged into the approved GameCore pipeline (baseline §3, steps 4–11, 13).
@@ -41,8 +47,8 @@ import { nationalFoodCap, storedFood, resolveStrategicEconomy } from './resource
 import { medianResearchEra, researchPointsPerTurn } from './research_pace.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '../data/faiths.js';
 import { MAP, terr, createCity, pushNews, makeCiv, eraStartConfig } from './world.js';
-import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
-import { repairCost, wallHold, wallsOverrun, strategicIncome, nationAtWar, battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
+import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult, isShortGame, shortDuration, shortGrowthMultiplier, campaignMovementBudget } from './util.js';
+import { repairCost, wallHold, wallsOverrun, strategicIncome, nationAtWar, battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements, cityProductionWork, menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, sequenceOrders, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, zoneLinks, canalLinks, canSailDeep, voyageRange, voyagePath, liftForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet, usedLiftPersonnel } from './sea.js';
 import { planAI, knownPower, strategicPriorities, musterOrders } from './ai.js';
@@ -61,7 +67,7 @@ import { countArmiesMen, countUnitsMen, breakdownCasualties, recordBattleReport 
 import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { aiLawChoice, aiDecisionChoice, lapseInvalidLaws } from './laws.js';
 import { pruneLeagues, unrestTurn, taxGrowthPct, addStabilityModifier, REBEL_UNIT, occupationIntegration, occupationRecoveryMultiplier } from './administration.js';
-import { treasuryTurn, aiTreasuryOrders } from './taxation.js';
+import { treasuryTurn, aiTreasuryOrders, refreshFinancialPressure } from './taxation.js';
 import { withGreatPeopleIndex, seedStartingPeople, growTalent, candidateOf, careerTick, recruitCandidate, autoAppoint, appointGovernors, aiRecruit, recordLegacy, releaseFromPost } from './great_people.js';
 import { aiSpendingOrders, programmeTurn, landPrice } from './spending.js';
 import { siegeWorkEffects, aiSiegeOrders, formOf } from './siege_works.js';
@@ -117,7 +123,7 @@ const news = (s) => (item, text, civIds = [], importance = 0, metadata = {}) => 
 /* ---------- 4. orders ---------- */
 /** What an order may do to the world beyond its own nation. Used at the end of the turn and by orders carried out at once. */
 export function orderContext(s, say = news(s)) {
-  return { news: say, siegeAnswer: (civId, tid, id) => siegeAnswer(s, civId, tid, id), diplomacy: (o) => resolveDiplomacy(s, o), covertOp: (o) => executeCovertOp(s, o.civId, o.targetCivId, o.opId, news(s), true), peaceDeal: (o) => { const target = s.civilizations[o.targetCivId]; if (target?.isPlayer) pushOffer(s, target.id, { kind: 'peace_deal', fromCivId: o.civId, deal: o.deal || {} }); else executePeaceDeal(s, o.civId, o.targetCivId, o.deal || {}, makePeace, news(s), capture); }, offer: (o) => resolveOffer(s, o), spawnGreatPerson: (civId, serial = null) => { const r = rngOf(s); spawnGreatPerson(s, civId, r, true, serial); saveRng(s, r); }, raiseLevies: (civId, turns) => raiseLevies(s, civId, turns), charterColony: (civId, tid) => charterColony(s, civId, tid), spawnArmy: (civId, tid, units, name) => spawnArmy(s, civId, tid, units, name) };
+  return { news: say, siegeAnswer: (civId, tid, id) => siegeAnswer(s, civId, tid, id), diplomacy: (o) => resolveDiplomacy(s, o), covertOp: (o) => executeCovertOp(s, o.civId, o.targetCivId, o.opId, news(s), true), peaceDeal: (o) => { const target = s.civilizations[o.targetCivId]; if (target?.isPlayer) pushOffer(s, target.id, { kind: 'peace_deal', fromCivId: o.civId, deal: o.deal || {} }); else executePeaceDeal(s, o.civId, o.targetCivId, o.deal || {}, makePeace, news(s), capture); }, offer: (o) => resolveOffer(s, o), spawnGreatPerson: (civId, serial = null, deferAppointment=false) => { const r = rngOf(s); const gp=spawnGreatPerson(s, civId, r, true, serial, deferAppointment); saveRng(s, r); return gp; }, raiseLevies: (civId, turns) => raiseLevies(s, civId, turns), charterColony: (civId, tid) => charterColony(s, civId, tid), spawnArmy: (civId, tid, units, name) => spawnArmy(s, civId, tid, units, name) };
 }
 let REJECTED = []; // per-turn diagnostics, kept outside CampaignState (baseline §5)
 function resolveOrders(s, orders) {
@@ -157,12 +163,12 @@ function civilizationAndCityUpdates(s) {
       if (!nationMods.has(t.owner)) nationMods.set(t.owner, civMods(s, t.owner));
       const cm = nationMods.get(t.owner), tm = territoryMods(s, t.id);
       const city = s.cities[t.id];
-      const fed = city?.siege ? (city.foodStore ?? foodStoreCap(city)) > 0 : (s.resources[t.owner]?.food ?? 0) > 0;
+      const fed = city?.siege ? (city.foodStore ?? foodStoreCap(city)) > 0 : (s.civilizations[t.owner]?.economyStatus ? ((s.resources[t.owner]?.food||0)>0 || !(s.civilizations[t.owner].economyStatus.foodShortfall > 0)) : (s.resources[t.owner]?.food ?? 0) > 0);
       let rate = fed ? BALANCE.baseGrowthPerYear + (tm.growth || 0) / 100 : -0.004;
       if (!taxGrowth.has(t.owner)) taxGrowth.set(t.owner, taxGrowthPct(s, t.owner)); // R06: high taxes slow growth
       if (rate > 0) rate *= Math.max(0, 1 + ((cm.growthPct || 0) + taxGrowth.get(t.owner)) / 100);
       const siegePenalty = city?.siege && rate > 0 ? 0.5 : 1;
-      t.pop = logistic(t.pop, cap, rate * siegePenalty, y);
+      t.pop = logistic(t.pop, cap, rate * siegePenalty, y * shortGrowthMultiplier(s));
       settlePeopleUnderRuler(t);
       if ((t.integration ?? 100) < 100 || t.culturalIntegration) {
         const garrisonPower = unitCount(s.cities[t.id]?.garrison) + (armyMen.get(`${t.id}|${t.owner}`) || 0);
@@ -170,7 +176,7 @@ function civilizationAndCityUpdates(s) {
         // Review: integration is a rate per simulated year (BALANCE.integrationPerYear), so it uses years, not the economy pace;
         // otherwise a later-era conquest settled in two or three monthly turns and occupation never mattered.
         // Ancient and Bronze turns span 5-10 years; capping the occupation clock keeps a conquest restless for about a dozen turns.
-        const occupationYears = Math.min(y, BALANCE.integrationYearsCap * paceMult(s));
+        const occupationYears = Math.min(y, BALANCE.integrationYearsCap * paceMult(s)) * shortGrowthMultiplier(s);
         const culture=s.territories[s.civilizations[t.owner].capitalId]?.cultureId;
         if((t.integration??100)<100){
           if(culture&&t.cultureId&&culture!==t.cultureId&&!t.culturalIntegration)t.culturalIntegration={owner:t.owner,culture,progress:0};
@@ -180,8 +186,12 @@ function civilizationAndCityUpdates(s) {
           news(s)({kind:'integration',text:`${terr(t.id).name} gradually adopts the culture of ${s.civilizations[t.owner].displayName}.`,civIds:[t.owner],territoryId:t.id,importance:s.civilizations[t.owner].isPlayer?1:0});
         }
       }
-      t.devastation = Math.max(0, (t.devastation || 0) - 2 * y);
-      if (t.worksDamage) t.worksDamage = Math.max(0, t.worksDamage - 10); // field works are patched up
+      t.devastation = Math.max(0, (t.devastation || 0) - 2 * y * shortGrowthMultiplier(s));
+      if(fed&&!s.cities[t.id]?.siege&&!t.blockadedBy&&!((t.orbitalBlockadeUntil||0)>s.turn)){
+        if(t.worksDamage)t.worksDamage=Math.max(0,t.worksDamage-10);
+        if(t.transportDamage)t.transportDamage=Math.max(0,t.transportDamage-8*shortGrowthMultiplier(s));
+        const city=s.cities[t.id];if(city&&!city.ruins){if(city.bombardBuildingDamage)city.bombardBuildingDamage=Math.max(0,city.bombardBuildingDamage-8*shortGrowthMultiplier(s));if(city.damage)city.damage=Math.max(0,city.damage-3*shortGrowthMultiplier(s));}
+      }
       const c = s.cities[t.id];
       if (c && !c.siege && !c.ruins && !t.blockadedBy && !((t.orbitalBlockadeUntil || 0) > s.turn) && fed) { // supplied, peaceful cities may recover
         if (c.walls) c.wallHp = Math.min(100, (c.wallHp ?? 100) + SIEGE.wallRepairPerTurn);
@@ -254,7 +264,7 @@ function civilizationAndCityUpdates(s) {
     const qualifies = top && core.length && n / core.length >= ASSIMILATION.share;
     const A = c.assimilation || {};
     c.assimilation = qualifies ? { people: top, turns: A.people === top ? (A.turns || 0) + 1 : 1 } : null;
-    if (qualifies && c.assimilation.turns === ASSIMILATION.turns && c.isPlayer) news(s)({ kind: 'decision', text: `Your people have lived among the ${top} lands for ${ASSIMILATION.turns} turns. You may now adopt their ways (Realm › Decisions).`, civIds: [id], importance: 2 });
+    if (qualifies && c.assimilation.turns === shortDuration(s, ASSIMILATION.turns) && c.isPlayer) news(s)({ kind: 'decision', text: `Your people have lived among the ${top} lands for ${shortDuration(s, ASSIMILATION.turns)} turns. You may now adopt their ways (Realm › Decisions).`, civIds: [id], importance: 2 });
   }
   // natural disasters (setting)
   advanceConfiguredDisasters(s, r, (st, id) => pace(st, id), news(s));
@@ -558,18 +568,25 @@ function strategicBombing(s, r) {
       const inRange = (tid) => (b.bomberBands||[]).some(x=>Math.hypot(terr(tid).lx-b.x,terr(tid).ly-b.y)<=x.radius);
       let target = civ.bombTarget && s.territories[civ.bombTarget]?.owner && atWar(s, civId, s.territories[civ.bombTarget].owner) && inRange(civ.bombTarget) ? civ.bombTarget : null;
       if (!target) { let best = -1; for (const c of Object.values(s.cities)) { const t = s.territories[c.territoryId]; if (!t.owner || c.ruins || !atWar(s, civId, t.owner) || !inRange(c.territoryId)) continue; const v = c.level * 2 + (c.buildings.includes('factory') ? 5 : 0) + c.buildings.length; if (v > best) { best = v; target = c.territoryId; } } }
-      if (!target) continue;
+      if (!target || structuralRoom(s,target)<2) continue;
       const t = s.territories[target], c = s.cities[target];
       const guns=airDefenceAt(s,t.owner,civId,target,terr(target).adj),aa=guns.power,cover=airAt(s,t.owner,target);
       const intercept = cover+aa;
-      const bombPower=(b.bomberBands||[]).filter(x=>Math.hypot(terr(target).lx-b.x,terr(target).ly-b.y)<=x.radius).reduce((n,x)=>n+x.power,0);
-      const hit = r.chance(bombPower / (bombPower + intercept + 1));
+      let bombPower=(b.bomberBands||[]).filter(x=>Math.hypot(terr(target).lx-b.x,terr(target).ly-b.y)<=x.radius).reduce((n,x)=>n+x.power,0);
+
       // interceptors take their toll on the bombers either way
-      const loss = Math.min(0.5, AIR.bomberLoss * intercept / (bombPower + 1));
+
       let downed=0;
       const sourceArmy=b.sourceArmyId?s.armies[b.sourceArmyId]:null;
       const sourceCity=b.citySource&&s.territories[b.id]?.owner===civId?s.cities[b.id]:null;
+      const holders=[sourceArmy,sourceCity,...(b.carrierFleetIds||[]).map(id=>s.armies[id])].filter(Boolean);
+      if(!holders.length||holders.some(h=>h.lastStrikeTurn===s.turn))continue;
       const bomberInRange=u=>airRoleProfile(UNIT_BY_ID[u]).bomb&&Math.hypot(terr(target).lx-b.x,terr(target).ly-b.y)<=UNIT_BY_ID[u].radius;
+      const sortie=holders.map(h=>({units:Object.fromEntries(Object.entries(h.units||h.garrison||{}).filter(([u])=>bomberInRange(u)||UNIT_BY_ID[u]?.carrierAir)),hp:h.hp||h.garrisonHp}));
+      const bill=phaseCost(sortie,{food:false});if(Object.entries(bill).some(([k,n])=>(s.resources[civId]?.[k]||0)<n))continue;
+      for(const h of holders)h.lastStrikeTurn=s.turn;
+      const costs=payPhaseCost(s,civId,bill);bombPower*=costs.power;
+      const hit=r.chance(bombPower/(bombPower+intercept+1)),loss=Math.min(.5,AIR.bomberLoss*intercept/(bombPower+1));
       if (loss > 0) {
         if(sourceCity)for(const u of Object.keys(sourceCity.garrison||{}))if(bomberInRange(u))downed+=loseGarrisonWings(sourceCity,u,isDroneUnit(u)?loss*.5:loss).lost;
         if(sourceArmy?.owner===civId&&sourceArmy.territoryId===b.id)for(const u of Object.keys(sourceArmy.units||{}))if(bomberInRange(u))downed+=loseAirframes(sourceArmy,u,isDroneUnit(u)?loss*.5:loss).lost;
@@ -579,12 +596,12 @@ function strategicBombing(s, r) {
       const pl = s.playerCivilizationId;
       const bMission = AIR_MISSIONS.bombing;
       const bMult = bMission.bombMult || 1;
+      let damage=null;
       if (hit) {
-        if (c) { c.damage = Math.min(100, (c.damage || 0) + Math.round(AIR.bombDamage * bMult)); const q = s.production[target]?.queue?.[0]; if (q) q.yearsLeft += 1; }
-        t.devastation = Math.max(t.devastation || 0, Math.min(60, (t.devastation || 0) + Math.round(AIR.bombDevastation * bMult)));
-        noteBombardment(s, { kind: 'air', from: b.sourceArmyId ? s.armies[b.sourceArmyId]?.territoryId || b.id : b.id, target, owner: civId, enemyId: t.owner });
+        damage={};hitTerritory(s,target,civId,{share:0,structure:Math.max(2,AIR.bombDamage*bMult*costs.power),targetKind:'city',report:damage});
+        noteBombardment(s, { kind: 'air', from: b.sourceArmyId ? s.armies[b.sourceArmyId]?.territoryId || b.id : b.id, target, owner: civId, enemyId: t.owner, damage, lost:downed,costs,targetKind:'city' });
       }
-      if (civId === pl || t.owner === pl) news(s)({ kind: 'air', text: hit ? `${civ.displayName} bomb${civ.isPlayer ? '' : 's'} ${c?.name ?? terr(target).name}.${downed ? ` ${downed} bomber${downed === 1 ? ' is' : 's are'} shot down.` : ''}` : `${aa > cover ? 'Anti-aircraft guns turn' : 'Fighters turn'} back ${civ.displayName}'s bombers over ${c?.name ?? terr(target).name}${downed ? `, shooting down ${downed}` : ''}.`, civIds: [civId, t.owner], territoryId: target, importance: 2 });
+      if (civId === pl || t.owner === pl) news(s)({ kind: 'air', text: hit ? `${civ.displayName} bomb${civ.isPlayer ? '' : 's'} ${c?.name ?? terr(target).name}. ${damageText(damage)}.${downed ? ` ${downed} bomber${downed === 1 ? ' is' : 's are'} shot down.` : ''}` : `${aa > cover ? 'Anti-aircraft guns turn' : 'Fighters turn'} back ${civ.displayName}'s bombers over ${c?.name ?? terr(target).name}${downed ? `, shooting down ${downed}` : ''}.`, civIds: [civId, t.owner], territoryId: target, importance: 2 });
     }
   }
 }
@@ -617,8 +634,8 @@ export function charterColony(s, founderId, tid) {
   s.resources[id] = { food: 100, wood: 60, stone: 40, gold: 100, influence: 20, manpower: 2 };
   s.research[id] = { known: s.research[founderId].known.slice(), current: null, progress: 0 };
   s.lawsAndDecisions[id] = { laws: [] };
-  for (const t of cluster) { const T = s.territories[t]; changeRuler(s, T, id); T.colony = undefined; T.governorId = null; }
-  for (const a of Object.values(s.armies)) if (a.owner === founderId && cluster.includes(a.territoryId)) { releaseGeneral(s, a); a.owner = id; a.order = null; }
+  for (const t of cluster) { const T = s.territories[t]; const governor=s.greatPeople?.[T.governorId];if(governor?.assignment===t&&governor.civId===founderId)releaseFromPost(s,governor); changeRuler(s, T, id); T.colony = undefined; T.governorId = null; T.automation=true; }
+  for (const a of Object.values(s.armies)) if (a.owner === founderId && cluster.includes(a.territoryId)) { releaseGeneral(s, a); a.generalId=null;a.juniorIds=[];a.owner = id; a.order = null; for(const front of Object.values(s.fronts||{}))if(front.armies?.includes(a.id)){front.armies=front.armies.filter(x=>x!==a.id);if(!front.armies.length){releaseFrontCommander(s,front);delete s.fronts[front.id];}} }
   const rel = relation(s, founderId, id); rel.status = 'alliance'; rel.overlord = founderId; rel.since = s.turn; mutualOpinion(s, founderId, id, 'charter', 50);
   saveRng(s, r);
   news(s)({ kind: 'diplomacy', text: `${f.displayName} charter${f.isPlayer ? '' : 's'} ${c.displayName}, a colonial nation of ${cluster.length} territories, as ${f.isPlayer ? 'your' : 'their'} vassal.`, civIds: [founderId, id], territoryId: capital, importance: f.isPlayer ? 3 : 1, public: true });
@@ -747,12 +764,12 @@ function spawnTribe(s, tid, r) {
   news(s)({ kind: 'tribe', text: `A new tribe, the ${c.displayName.replace(/ Tribe$/, '')}, emerges in ${mt.name} (${era.name}).`, civIds: [id], territoryId: tid, importance: 1 });
 }
 /** Seek Great Person (R02): recruit a chosen candidate, or the best fit for the nation's empty posts, from the talent pool. */
-function spawnGreatPerson(s, civId, r, sought = false, serial = null) {
+function spawnGreatPerson(s, civId, r, sought = false, serial = null, deferAppointment=false) {
   const c = s.civilizations[civId];
   const gp = recruitCandidate(s, civId, serial);
   if (!gp) return null;
   if (c.isPlayer) news(s)({ kind: 'greatperson', text: `${gp.historical ? 'The legendary ' : ''}${gp.name} (${TRAIT_BY_ID[gp.trait]?.name || gp.trait}) ${sought ? 'answers your call and joins' : 'rises among'} ${c.displayName}.`, civIds: [civId], importance: 2 });
-  if (!c.isPlayer || c.gpAutomation) autoAssignGreatPerson(s, gp);
+  if (!deferAppointment && (!c.isPlayer || c.gpAutomation)) autoAssignGreatPerson(s, gp);
   return gp;
 }
 function retireGreatPerson(s, gp, fell = false) {
@@ -786,9 +803,14 @@ function greatPeopleTurn(s) {
   // the AI (and a player who hands appointments to the court) recruits for empty posts and fills them
   for (const id of civIds(s)) {
     const c = s.civilizations[id]; if (c.isTribe) continue;
-    if (!c.isPlayer) { aiRecruit(s, id); autoAppoint(s, id); }
-    else {
-      if (c.gpAutomation) autoAppoint(s, id);
+    if (!c.isPlayer || c.gpAutomation) {
+      autoAppoint(s,id);
+      // AI keeps its one-hire turn cadence; the delegated player court can
+      // catch up to four vacant positions per turn without spending its reserve.
+      const limit=c.isPlayer?4:1;
+      for(let i=0;i<limit;i++){if(!aiRecruit(s,id))break;autoAppoint(s,id);}
+    }
+    if(c.isPlayer) {
       if (c.leaderPicksGovernors && s.greatPeople?.[c.leaderGpId]?.alive) {
         const made = appointGovernors(s, id);
         if (made.length) news(s)({ kind: 'greatperson', text: `${s.greatPeople[c.leaderGpId].name} appoints ${made.length === 1 ? `${made[0][0].name} governor of ${s.cities[made[0][1].id]?.name || 'a city'}` : `${made.length} governors`}.`, civIds: [id], importance: 1 });
@@ -862,6 +884,7 @@ function economyAndUpkeep(s) {
   updateTradeRoutes(s);
   const ids = civIds(s);
   const treasuryIncome = new Map();
+  const recurring = {}; const researchMedian=medianResearchEra(s);
   // All the books are drawn up from the same world, before anybody is paid.
   const books = withStillWorld(s, () => new Map(ids.map(id => [id, { ry: realmYield(s, id), over: overlordOf(s, id), cap: storeCap(s, id) }])));
   const tributeTransfers = [];
@@ -869,11 +892,16 @@ function economyAndUpkeep(s) {
     const y = pace(s, id);
     const st = s.resources[id];
     const { ry } = books.get(id);
-    st.food += (ry.food - ry.foodUse - ry.upkeepFood) * y;
+    const start={...st}, civ=s.civilizations[id], goldIncome=Math.max(0,ry.gold*y), goldBill=ry.upkeepGold*y+Math.max(0,-ry.gold*y), foodIncome=ry.food*y, foodBill=(ry.foodUse+ry.upkeepFood)*y;
+    const status=civ.economyStatus={turn:s.turn+1,foodShortfall:Math.max(0,foodBill-start.food-foodIncome),unpaid:0,arrears:Math.max(0,civ.economyStatus?.arrears||0),arrearsPaid:0,debtPaid:0};
+    st.food += foodIncome-foodBill;
     const sc = books.get(id).cap;
     st.wood = Math.max(0, Math.min(st.wood + ry.wood * y, Math.max(sc, st.wood))); st.stone = Math.max(0, Math.min(st.stone + ry.stone * y, Math.max(sc, st.stone)));
-    st.gold += (ry.gold - ry.upkeepGold) * y;
-    st.influence = Math.min(influenceCap(s, id), st.influence + ry.influence * y);
+    st.gold += goldIncome-goldBill;
+    const influenceBeforeLaws=(ry.influenceBeforeLaws??ry.influence)*y,lawBill=(ry.lawUpkeep||0)*y;
+    const influenceAvailable=Math.max(0,start.influence+influenceBeforeLaws),lawPaid=Math.min(lawBill,influenceAvailable);
+    st.influence = Math.min(influenceCap(s, id), Math.max(0,start.influence+influenceBeforeLaws-lawPaid));
+    status.lawUpkeep=lawBill;status.lawUpkeepPaid=lawPaid;status.lawUpkeepUnpaid=lawBill-lawPaid;
     const pop = ry.pop;
     // manpower pool: the share of the nation's real people that can be called up (see expansion_11.js)
     st.manpower = Math.max(0, Math.min(manpowerCap(s, id, ry), (st.manpower || 0) + ry.manpower * y));
@@ -886,25 +914,46 @@ function economyAndUpkeep(s) {
       tributeTransfers.push({ from: id, to: vassalOf, amount: tribute });
       s.civilizations[id].tributePaid = Math.round(tribute * 10) / 10;
     } else s.civilizations[id].tributePaid = 0;
-    treasuryIncome.set(id, Math.max(0, ry.gold * y));
+    treasuryIncome.set(id, Math.max(0, goldIncome));
+    recurring[id]={opening:start,era:civ.eraId,pace:y,population:peopleOf(s,id),research:researchPointsPerTurn(s,id,ry,researchMedian),production:{gold:goldIncome,food:foodIncome,wood:Math.max(0,ry.wood*y),stone:Math.max(0,ry.stone*y),influence:Math.max(0,influenceBeforeLaws),manpower:Math.max(0,ry.manpower*y)},demand:{gold:goldBill,food:foodBill,wood:Math.max(0,-ry.wood*y),stone:Math.max(0,-ry.stone*y),influence:Math.max(0,-influenceBeforeLaws)+lawBill},lawUpkeep:lawBill,lawUpkeepPaid:lawPaid,lawUpkeepUnpaid:lawBill-lawPaid,afterProduction:{...st},tributeIn:0,tributeOut:0};
   }
   // Settle every vassal transfer before any treasury/default decision. Iteration order
   // must not determine whether a sovereign can pay troops or service debt.
   for (const { from, to, amount } of tributeTransfers) {
     s.resources[from].gold -= amount;
     s.resources[to].gold += amount;
+    recurring[from].tributeOut+=amount; if(recurring[to])recurring[to].tributeIn+=amount;
   }
   for (const id of ids) {
     const st = s.resources[id];
-    programmeTurn(s, id); // what the funded programmes do this turn
-    treasuryTurn(s, id, treasuryIncome.get(id), { say: news(s), addStabilityModifier }); // R06b: loan instalments and inflation
-    if (st.gold < 0) { desertion(s, id, 0.15); st.gold = 0; s.civilizations[id].unpaidTurn = s.turn; if (s.civilizations[id].isPlayer) news(s)({ kind: 'warning', text: 'The treasury is empty — unpaid troops desert.', civIds: [id], importance: 3 }); }
-    if (st.food < 0) { st.food = 0; if (s.civilizations[id].isPlayer) news(s)({ kind: 'warning', text: 'Food stores are exhausted — the population shrinks.', civIds: [id], importance: 3 }); }
+    const civ=s.civilizations[id],status=civ.economyStatus,b=recurring[id];
+    // Outstanding bills are liabilities, never negative physical gold or invisible cancellation.
+    if(st.gold<0){status.unpaid=-st.gold;status.arrears+=status.unpaid;st.gold=0;civ.unpaidTurn=s.turn;
+      // One missed payment warns; persistent shortfalls cause proportionate attrition.
+      status.missedTurns=(civ.economyMissedTurns||0)+1;civ.economyMissedTurns=status.missedTurns;
+      const share=Math.min(.15,.15*status.unpaid/Math.max(1,b.demand.gold));
+      if(status.missedTurns>1&&share>=.02)desertion(s,id,share);
+      if(civ.isPlayer)news(s)({kind:'warning',text:'Unpaid bills: '+Math.round(status.unpaid)+' gold. Reduce costs, raise taxes, sell reserves or arrange credit. '+(status.missedTurns>1?'Continued nonpayment risks desertion.':'Troops await payment.'),civIds:[id],importance:3});
+    }else{civ.economyMissedTurns=0;status.missedTurns=0;}
+    if(!status.unpaid)programmeTurn(s,id);
+    const beforeDebt=st.gold;
+    treasuryTurn(s,id,treasuryIncome.get(id),{say:news(s),addStabilityModifier});
+    status.debtPaid=Math.max(0,beforeDebt-st.gold);
+    // Current bills and formal debt first; up to a quarter of gross income clears old arrears.
+    status.arrearsPaid=Math.min(status.arrears,Math.max(0,st.gold),treasuryIncome.get(id)*.25);
+    st.gold-=status.arrearsPaid;status.arrears-=status.arrearsPaid;
+    refreshFinancialPressure(s,id,treasuryIncome.get(id),news(s));
+    if(st.food<0){st.food=0;if(civ.isPlayer)news(s)({kind:'warning',text:'Food demand exceeded supply by '+Math.round(status.foodShortfall)+' food. Improve farms, reduce military use or secure imports.',civIds:[id],importance:3});}
+    b.afterBills={...st};
+    b.storageAndRounding=Object.fromEntries(Object.keys(b.production).map(k=>[k,(b.afterProduction[k]||0)-(b.opening[k]||0)-(b.production[k]||0)+(b.demand[k]||0)]));
     for (const k of ['food', 'wood', 'stone', 'gold', 'influence']) st[k] = Math.max(0, Math.round(st[k] * 10) / 10);
     st.manpower = Math.round(st.manpower * 100) / 100;
+    b.billRounding=Object.fromEntries(Object.keys(st).filter(k=>Number.isFinite(st[k])).map(k=>[k,st[k]-(b.afterBills[k]||0)]));
   }
   // Resolve treaty imports after every nation has produced and paid domestic costs.
-  resolveStrategicEconomy(s, news(s));
+  const strategicBooks={};const transfers=resolveStrategicEconomy(s, news(s), strategicBooks);
+  for(const [id,b] of Object.entries(recurring)){b.closing={...s.resources[id]};b.status={...s.civilizations[id].economyStatus};b.strategic=strategicBooks[id]||{};}
+  s.lastEconomy={turn:s.turn+1,books:recurring,transfers};
   if(s.resources?.[pid]){
     s.automationIncome??={};
     s.automationIncome[pid]=Object.fromEntries(Object.entries(s.resources[pid]).filter(([k,v])=>Number.isFinite(v)).map(([k,v])=>[k,Math.max(0,v-(opening[k]||0))]));
@@ -924,7 +973,7 @@ export function storeCap(s, civId) {
   return (BALANCE.storeCapBase + BALANCE.storeCapPerTerritory * territories.length) * (1 + 0.3 * ei) + storehouseBonus;
 }
 /** The most men a nation can hold ready: in a dated world never more than one in eight of the people who really live there. */
-export function manpowerCap(s, id, ry = realmYield(s, id)) { return Math.min(s.realEconomy ? Math.max(1, peopleOf(s, id) * 0.12) : Infinity, ry.manpowerPop * BALANCE.manpowerCapShare * manpowerFactorForCiv(s, id) * Math.max(0, 1 + (civMods(s, id).manpowerPct || 0) / 100)); }
+export function manpowerCap(s, id, ry = realmYield(s, id)) { return Math.min(recruitmentPopulation(s,id).available, s.realEconomy ? Math.max(1, peopleOf(s, id) * 0.12) : Infinity, ry.manpowerPop * BALANCE.manpowerCapShare * manpowerFactorForCiv(s, id) * Math.max(0, 1 + (civMods(s, id).manpowerPct || 0) / 100)); }
 /** Influence is kept without limit since 27 Dec 2026: what a nation has earned in the eyes of the world is not lost. */
 export const influenceCap = () => Infinity;
 /** Unpaid troops go home: the same share of every army, garrison and colony force, counted in men and not in whole units. */
@@ -1010,16 +1059,11 @@ function bfs(starts, goals, next, ok, maxSteps) {
 function productionAndConstruction(s) {
   for (const t of Object.values(s.territories)) {
     if (!t.owner) continue;
-    const y = pace(s, t.owner);
     const city = s.cities[t.id]; if (!city || city.ruins) continue;
     const pq = s.production[t.id] || (s.production[t.id] = { queue: [] });
     if (t.automation && pq.queue.length === 0 && (t.governorId || !s.civilizations[t.owner]?.isPlayer || officeRunsCities(s, t.owner))) governorChoose(s, t);   // your own land is automatic only under a leader (0.22)
     if (t.automation && s.civilizations[t.owner]?.isPlayer && (t.governorId || officeRunsCities(s, t.owner))) governTowns(s, t, news(s)); // a governor also founds and grows the road towns
-    const cm = civMods(s, t.owner); const tm = territoryMods(s, t.id);
-    let speed = 1 + ((tm.buildSpeed || 0) + (cm.buildSpeed || 0) + (knows(s, t.owner, 'construction') ? 20 : 0)) / 100;
-    speed *= 1-corruptionEffects(s,t.owner).construction;
-    if (city.siege) speed *= 0.3;
-    let budget = y * speed;
+    let budget = cityProductionWork(s,t.id);
     while (budget > 0 && pq.queue.length) {
       const item = pq.queue[0];
       const unitSpeed = item.kind === 'unit' ? militaryProductionSpeed(city,UNIT_BY_ID[item.id]) : 1;
@@ -1040,10 +1084,10 @@ function complete(s, t, city, item) {
     if (city.walls > before) city.wallHp = 100;
     if (civ.isPlayer) news(s)({ kind: 'built', text: `${b.name} completed in ${city.name}.`, civIds: [civ.id], territoryId: t.id, importance: 1 });
   } else if (item.kind === 'rail') {
-    t.roads = 2;
+    t.roads = 2;t.transportDamage=0;
     if (civ.isPlayer) news(s)({ kind: 'built', text: `The railway reaches ${terr(t.id).name}.`, civIds: [civ.id], territoryId: t.id, importance: 1 });
   } else if (item.kind === 'road') {
-    t.roads = 1;
+    t.roads = 1;t.transportDamage=0;
     if (civ.isPlayer) news(s)({ kind: 'built', text: `A road now runs through ${terr(t.id).name}.`, civIds: [civ.id], territoryId: t.id, importance: 1 });
   } else if (item.kind === 'unit') {
     addToGarrison(city, item.id, item.count);
@@ -1162,6 +1206,7 @@ function researchAndEraChecks(s) {
   for (const id of civIds(s)) {
     const y = pace(s, id);
     const R = s.research[id]; const civ = s.civilizations[id];
+    if (isShortGame(s) && civ.shortResearchEntry?.era !== civ.eraId) civ.shortResearchEntry = {era:civ.eraId, known:R.known.filter(k=>TECH_BY_ID[k]?.era===civ.eraId && !TECH_BY_ID[k]?.repeatable).length};
     // a tech already known (gained another way) or no longer valid is dropped rather than researched twice
     if (R.current && (!TECH_BY_ID[R.current] || TECH_BY_ID[R.current].locked || !techEraAvailable(s, id, R.current) || breakthroughShortfall(s, id, R.current) > 0 || !TECH_BY_ID[R.current].requires.every(req => R.known.includes(req)) || (!TECH_BY_ID[R.current].repeatable && R.known.includes(R.current)))) {
       if (TECH_BY_ID[R.current] && (!techEraAvailable(s, id, R.current) || breakthroughShortfall(s, id, R.current) > 0 || !TECH_BY_ID[R.current].requires.every(req => R.known.includes(req))) && R.progress > 0) {
@@ -1170,15 +1215,25 @@ function researchAndEraChecks(s) {
       R.current = null;
     }
     if (!R.current && !nextFromQueue(R, s, id)) { if (R.progress > 50) R.progress = 50; continue; }
-    { const Y = books.get(id); R.progress += researchPointsPerTurn(s, id, Y, medianEra) * (Y.developmentGold > 0 && (s.resources[id]?.gold || 0) <= 0 ? DEVELOPMENT.unpaid : 1); }
+    { const Y = books.get(id); R.progress += researchPointsPerTurn(s, id, Y, medianEra) * (Y.developmentGold > 0 && (s.civilizations[id].economyStatus?.unpaid||0)>0 ? DEVELOPMENT.unpaid : 1); }
     const tech = TECH_BY_ID[R.current];
     const cost = techCost(s, id, tech);
-    if (R.progress >= cost) {
+    // Short campaigns pay the full RP cost of every queued technology, but can
+    // complete several legal nodes in one campaign turn. Never spend next-era RP
+    // or repeatable endgame tech more than once; Long retains its one-node rule.
+    let nextTech = tech, nextCost = cost;
+    const startingEra = civ.eraId;
+    for (let completed = 0; nextTech && R.progress >= nextCost && completed < (isShortGame(s) ? 12 : 1); completed++) {
+      const tech = nextTech, cost = nextCost;
       R.progress -= cost;
       learnTech(s, id, tech.id, news(s));
       if (civ.isPlayer) news(s)({ kind: 'tech', text: `${civ.displayName} discovers ${tech.name}${tech.repeatable ? ' ' + roman(R.futureLevel) : ''}.`, civIds: [id], importance: tech.breakthrough ? 3 : 2 });
       // knowledge spreads slowly to trade partners (charter §14): 10% head start
       for (const [k, rel] of Object.entries(s.diplomacy)) if (rel.trade && k.split('|').includes(id)) { const other = k.split('|').find(x => x !== id); const OR = s.research[other]; if (OR && OR.current === tech.id) OR.progress += tech.cost * 0.1; }
+      if (!isShortGame(s) || civ.eraId !== startingEra || tech.repeatable) break;
+      nextTech = TECH_BY_ID[R.current];
+      if (!nextTech || nextTech.repeatable || !techEraAvailable(s,id,nextTech.id) || breakthroughShortfall(s,id,nextTech.id) || !nextTech.requires.every(req=>R.known.includes(req))) break;
+      nextCost = techCost(s,id,nextTech);
     }
     if (R.progress > 0 && !R.current) R.progress = Math.min(R.progress, 50);
   }
@@ -1263,12 +1318,12 @@ function marchOne(s, a, { engagedIds, occ, place, moveTo }) {
     const target = a.order.targetId;
     const before = a.territoryId;
     const routes = isFleet(a) ? fleetNeighbors(s, a.owner, before, friendlyPort(s, a.owner)) : (terr(before)?.adj || []);
-    const safe = routes.includes(target) && (isZone(target) ? isFleet(a) : (!s.territories[target]?.owner || s.territories[target].owner === a.owner || allied(s, a.owner, s.territories[target].owner))) && !Object.values(s.armies).some(enemy => enemy.territoryId === target && isFleet(enemy) === isFleet(a) && atWar(s,a.owner,enemy.owner));
+    const safe = routes.includes(target) && (isZone(target) ? isFleet(a) : (!s.territories[target]?.owner || s.territories[target].owner === a.owner || allied(s, a.owner, s.territories[target].owner))) && !Object.values(s.armies).some(enemy => enemy.territoryId === target && isFleet(enemy) === isFleet(a) && !isAirGroup(enemy) && unitCount(enemy.units)>0 && atWar(s,a.owner,enemy.owner));
     if (!safe) { a.order = null; return; }
     // R10: breaking off costs more or less by the phase just fought, and more if the enemy can pursue.
     const terms = withdrawalTerms(s, a);
     const outcome = retreat(s, a, target, terms);
-    if (terms.engagement && outcome) recordWithdrawal(terms.engagement, { round: terms.engagement.rounds || 0, turn: s.turn, fromPhase: terms.engagement.phase, side: terms.side, armyId: a.id, army: a.name, to: outcome.to, lossPct: Math.round(outcome.loss * 1000) / 10, pursued: outcome.pursued });
+    if (terms.engagement && outcome) recordWithdrawal(terms.engagement, { round: terms.engagement.rounds || 0, turn: s.turn, fromPhase: terms.engagement.phase, side: terms.side, armyId: a.id, army: a.name, to: outcome.to, lossPct: Math.round(outcome.loss * 1000) / 10, pursued: outcome.pursued,lost:outcome.lost });
     if (!isFleet(a)) { occ.get(before)?.delete(a); if (s.armies[a.id]) place(a, a.territoryId); }
     return;
   }
@@ -1276,7 +1331,7 @@ function marchOne(s, a, { engagedIds, occ, place, moveTo }) {
   if (isFleet(a)) { moveFleet(s, a); return; }
   const path = findPath(s, a.owner, a.territoryId, a.order.targetId, a.order.stance === 'retreat' ? 'move' : a.order.stance);
   if (!path) { a.order = null; return; }
-  let steps = armySpeed(s, a);
+  let steps = campaignMovementBudget(s, armySpeed(s, a));
   let i = 0;
   while (steps > 0 && i < path.length - 1) {
     const cur = path[i], next = path[i + 1];
@@ -1308,20 +1363,25 @@ function marchOne(s, a, { engagedIds, occ, place, moveTo }) {
     }
     // stop on entering enemy territory or meeting hostile armies
     const owner = s.territories[next].owner;
+    // An attack must resolve the hostile province it crosses before proceeding.
+    if(owner&&atWar(s,a.owner,owner)&&a.order.stance==='attack'&&next!==a.order.targetId){a.order.routeTargetId??=a.order.targetId;a.order.targetId=next;}
+    reconcileAt(s,next,engagedIds);
     if ((owner && atWar(s, a.owner, owner)) || [...(occ.get(next) || [])].some(x => x !== a && s.armies[x.id] && atWar(s, a.owner, x.owner))) break;
   }
-  if (a.territoryId === a.order.targetId && a.order.stance !== 'attack' && a.order.stance !== 'raid') a.order = null;
+  if (a.territoryId === a.order.targetId && !['attack','raid','defend'].includes(a.order.stance)) a.order = null;
 }
 /** The first day's march, at the moment the order is given. The rest of the way follows turn by turn. */
 export function marchNow(s, armyId) {
   const a = s.armies?.[armyId]; if (!a?.order || a.marchedTurn === s.turn || a.order.stance === 'retreat') return false;
-  const engagedIds = new Set(Object.values(s.activeEngagements || {}).filter(e => atWar(s, e.attackerId, e.defenderId)).flatMap(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])]));
+  const engagedIds = new Set(Object.values(s.activeEngagements || {}).filter(e => atWar(s, e.attackerId, e.defenderId)).flatMap(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].filter(id=>s.armies[id]?.territoryId===e.territoryId)));
+  reconcileAt(s,a.territoryId,engagedIds);
   if (engagedIds.has(a.id)) return false;
   const occ = new Map(), place = (x, tid) => { if (!occ.has(tid)) occ.set(tid, new Set()); occ.get(tid).add(x); };
   for (const x of Object.values(s.armies)) if (!isFleet(x) && !isAirGroup(x)) place(x, x.territoryId);
   delete a.lastMarchPath; const from = a.territoryId;
   const moveTo = (x, tid, via = []) => { (x.lastMarchPath ??= [x.territoryId]).push(...via, tid); occ.get(x.territoryId)?.delete(x); x.territoryId = tid; place(x, tid); };
   marchOne(s, a, { engagedIds, occ, place, moveTo });
+  if(s.armies[a.id]&&a.territoryId!==from){a.lowSupply=!isArmyInSupply(s,a);reconcileAt(s,a.territoryId,engagedIds);}
   if (s.armies[a.id] && a.territoryId !== from) { a.marchedTurn = s.turn; if (!a.lastMarchPath) a.lastMarchPath = [from, a.territoryId]; return true; }
   return false;
 }
@@ -1354,7 +1414,11 @@ function militaryUpdates(s) {
   for (const a of Object.values(s.armies)) if (!isFleet(a)&&!isAirGroup(a)) place(a, a.territoryId);
   const moveTo = (a, tid, via=[]) => { if(a.owner===s.playerCivilizationId)(a.lastMarchPath??=[a.territoryId]).push(...via,tid); occ.get(a.territoryId)?.delete(a); a.territoryId = tid; place(a, tid); };
   // an army whose march began when the order was given has already covered this turn's ground
-  for (const a of armies) if (a.marchedTurn !== s.turn || a.order?.stance === 'retreat') marchOne(s, a, { engagedIds, occ, place, moveTo });
+  for (const a of armies) if (a.marchedTurn !== s.turn || a.order?.stance === 'retreat') {
+    reconcileAt(s,a.territoryId,engagedIds);const from=a.territoryId;
+    marchOne(s,a,{engagedIds,occ,place,moveTo});
+    if(s.armies[a.id]&&a.territoryId!==from)reconcileAt(s,a.territoryId,engagedIds);
+  }
   // Movement can break or restore supply; use actual post-march logistics in combat.
   withStillWorld(s, () => { for (const army of Object.values(s.armies || {})) army.lowSupply = !isArmyInSupply(s, army); });
   // Resolve air interceptions after movement so aircraft fight from their current campaign positions.
@@ -1419,11 +1483,12 @@ function fleetBlocker(s, civId, tid) {
 function moveFleet(s, a) {
   const path = findFleetPath(s, a.owner, a.territoryId, a.order.targetId);
   if (!path) { a.order = null; return; }
-  let steps = armySpeed(s, a), i = 0;
+  let steps = campaignMovementBudget(s, armySpeed(s, a)), i = 0;
   while (steps > 0 && i < path.length - 1) {
     if(a.owner===s.playerCivilizationId)(a.lastMarchPath??=[a.territoryId]).push(path[i+1]);
     a.territoryId = path[++i]; steps -= 1;
-    if (Object.values(s.armies).some(x => x.territoryId === a.territoryId && isFleet(x) && atWar(s, a.owner, x.owner))) break;
+    reconcileAt(s,a.territoryId);
+    if (Object.values(s.armies).some(x => x.territoryId === a.territoryId && isFleet(x) && unitCount(x.units)>0 && atWar(s, a.owner, x.owner))) break;
   }
   if (a.territoryId === a.order.targetId && (a.order.stance === 'move' || a.order.stance === 'retreat')) a.order = null;
 }
@@ -1449,7 +1514,7 @@ function clearStaleOrders(s) {
     if (isFleet(a)) { if (a.order.stance === 'attack' && !fleetTargetHostileZ(s, a.owner, a.order.targetId)) a.order = null; continue; }
     if (a.order.stance === 'attack' || a.order.stance === 'raid') {
       const owner = s.territories[a.order.targetId]?.owner;
-      const hostileThere = Object.values(s.armies).some(x => x.territoryId === a.order.targetId && atWar(s, a.owner, x.owner));
+      const hostileThere = Object.values(s.armies).some(x => x.territoryId === a.order.targetId && !isFleet(x)&&!isAirGroup(x)&&unitCount(x.units)>0&&atWar(s, a.owner, x.owner));
       if (!hostileThere && (!owner || owner === a.owner || !atWar(s, a.owner, owner))) a.order = null;
     }
   }
@@ -1474,8 +1539,8 @@ export function armyGroupStrength(s, civId, armies, options = {}) {
     });
     const plan = battlePlanOf(s, army);
     // R10: each battle phase weighs troop roles, suited plans and tactics, command skill and supply.
-    const phaseMultiplier = phase ? phaseArmyMultiplier(s, army, phase, { plan: plan.id, tactic: tacticOf(s, army, army.units), rough: strengthOptions.naval ? 0 : (ROUGH[terr(strengthOptions.battleTerrain || strengthOptions.terrainId)?.terrain] || 0) }) : 1;
-    const fame = strengthOptions.air ? 1 : 1 + deedStrengthPct(s, army, { attacking: !!strengthOptions.attacking, siege: !!strengthOptions.siege, naval: !!strengthOptions.naval, tid: strengthOptions.battleTerrain || strengthOptions.terrainId || army.territoryId, foes: opposingArmies, vs: strengthOptions.vs, tactic: tacticOf(s, army, army.units), friends: armies }) / 100;
+    const phaseMultiplier = phase ? phaseArmyMultiplier(s, army, phase, { plan: plan.id, tactic: tacticOf(s, army, army.units,{defending:!strengthOptions.attacking,terrainId:strengthOptions.battleTerrain||strengthOptions.terrainId}), rough: strengthOptions.naval ? 0 : (ROUGH[terr(strengthOptions.battleTerrain || strengthOptions.terrainId)?.terrain] || 0) }) : 1;
+    const fame = strengthOptions.air ? 1 : 1 + deedStrengthPct(s, army, { attacking: !!strengthOptions.attacking, siege: !!strengthOptions.siege, naval: !!strengthOptions.naval, tid: strengthOptions.battleTerrain || strengthOptions.terrainId || army.territoryId, foes: opposingArmies, vs: strengthOptions.vs, tactic: tacticOf(s, army, army.units,{defending:!strengthOptions.attacking,terrainId:strengthOptions.battleTerrain||strengthOptions.terrainId}), friends: armies }) / 100;
     total += strength * fame * phaseMultiplier * (strengthOptions.air||strengthOptions.naval?1:frontCommandMultiplier(s,army)*(defending?1:frontPlanMultiplier(s,army))) * (strengthOptions.air
       ? 1
       : armyTacticMultiplier(s, army, opposingArmies, defending));
@@ -1509,17 +1574,31 @@ export function fightForTrenches(s, e, level, attackerAhead) {
   if (level > 0) e.trenchLines = Math.max(e.trenchLines || 0, level + (e.trenchesTaken || 0));
   if (!e.trenchLines || e.trenchTurn === s.turn) return null;
   const tile = s.territories[e.territoryId], stage = phaseStage(e.phase);
-  if (tile?.owner !== e.defenderId) return null;
+  if (tile?.owner !== e.defenderId || tile.trenchChangedTurn===s.turn) return null;
   let what = null;
   if (attackerAhead && level > 0 && stage !== 'opening') { tile.fieldWorks.trenches = level - 1; e.trenchesTaken = (e.trenchesTaken || 0) + 1; what = 'taken'; }
   else if (!attackerAhead && stage === 'assessment' && e.trenchesTaken > 0 && level < 3) { (tile.fieldWorks ??= {}).trenches = level + 1; e.trenchesTaken--; what = 'retaken'; }
   if (!what) return null;
-  e.trenchTurn = s.turn;
+  e.trenchTurn = s.turn; tile.trenchChangedTurn=s.turn;
   if (s.civilizations[e.attackerId]?.isPlayer || s.civilizations[e.defenderId]?.isPlayer) news(s)({
     kind: 'battle', civIds: [e.attackerId, e.defenderId], territoryId: e.territoryId, importance: 2,
     text: `${s.civilizations[what === 'taken' ? e.attackerId : e.defenderId]?.displayName} ${what === 'taken' ? 'storms a trench line' : 'takes a trench line back'} at ${placeName(s, e.territoryId)}: ${e.trenchesTaken} of ${e.trenchLines} lost.`,
   });
   return what;
+}
+function ensureBattleLedger(s,e){
+ if(e.casualtyLedger)return;
+ e.casualtyLedger={attacker:Math.max(0,e.deployedAttacker-countArmiesMen(engagementArmies(s,e.attackerArmyIds))),defender:Math.max(0,e.deployedDefender-countArmiesMen(engagementArmies(s,e.defenderArmyIds)))};
+}
+function recordEngagementLoss(e,side,lost){
+ e.casualtyLedger[side]+=Math.max(0,lost);e.lostTotal={...e.casualtyLedger};
+}
+function battleSurvivors(e,side,forces){
+ const dep=e[side==='attacker'?'deployedAttacker':'deployedDefender'];
+ return e.casualtyLedger?Math.max(0,dep-e.casualtyLedger[side]):countArmiesMen(forces);
+}
+function recordPhaseCosts(e,costs){
+ e.combatCosts??={};for(const [id,result] of Object.entries(costs)){const sum=e.combatCosts[id]??={};for(const [k,v] of Object.entries(result.paid))sum[k]=(sum[k]||0)+v;}
 }
 function finalizeEngagement(s, engagement, attackerWins, options = {}) {
   if (!engagement || engagement.resolved) return;
@@ -1532,10 +1611,10 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
       // R10: a general's withdrawal pays the same phase-based terms as a player's retreat order.
       const terms = engagement.decidedBy === "withdrawal" ? withdrawalTerms(s, army) : undefined;
       const outcome = retreat(s, army, null, terms);
-      if (terms?.engagement && outcome) recordWithdrawal(engagement, { round: engagement.rounds || 0, turn: s.turn, fromPhase: engagement.phase, side: terms.side, armyId: army.id, army: army.name, to: outcome.to, lossPct: Math.round(outcome.loss * 1000) / 10, pursued: outcome.pursued, general: true });
+      if (terms?.engagement && outcome) recordWithdrawal(engagement, { round: engagement.rounds || 0, turn: s.turn, fromPhase: engagement.phase, side: terms.side, armyId: army.id, army: army.name, to: outcome.to, lossPct: Math.round(outcome.loss * 1000) / 10, pursued: outcome.pursued,lost:outcome.lost, general: true });
     }
   }
-  const attRem = countArmiesMen(att), defRem = countArmiesMen(def);
+  const attRem = battleSurvivors(engagement,'attacker',att), defRem = battleSurvivors(engagement,'defender',def);
   const attLost = Math.max(0, engagement.deployedAttacker - attRem);
   const defLost = Math.max(0, engagement.deployedDefender - defRem);
   const attUnits = merge(att), defUnits = merge(def);
@@ -1556,7 +1635,7 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
     pursuitShare: pursuitA, decisive: ratio < 0.45,
   });
   recordBattleStats(s, {
-    attArmies: att, defArmies: def, attackerWins,
+    attArmies: att, defArmies: def, attackerId:engagement.attackerId,defenderId:engagement.defenderId,attackerWins,
     attKia: attStats.killed, defKia: defStats.killed,
     captives: attackerWins ? defStats.captured : attStats.captured,
   });
@@ -1586,7 +1665,7 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
   const battleDays = Number(engagement.battleDays) ||
     Math.max(1, engagement.rounds || 1) * battleTempo(s.civilizations[aCiv]?.eraId, s.civilizations[dCiv]?.eraId).roundDays;
   const decidedBy = engagement.decidedBy || "collapse";
-  if (report) Object.assign(report, { circumstance: engagement.circumstance || null, battleDays, durationLabel: battleDurationLabel(battleDays), decidedBy, combatProfile: engagement.combatProfile || null, soundUnitIds: engagement.soundUnitIds || [], phases: (engagement.log || []).map(entry => ({ ...entry })) });
+  if (report) Object.assign(report, { circumstance: engagement.circumstance || null, battleDays, durationLabel: battleDurationLabel(battleDays), decidedBy, combatProfile: engagement.combatProfile || null, soundUnitIds: engagement.soundUnitIds || [], combatCosts:engagement.combatCosts||{}, phases: (engagement.log || []).map(entry => ({ ...entry })) });
   const how = decidedBy === "withdrawal" ? ", forcing a withdrawal," : decidedBy === "morale" ? ", breaking enemy morale," : decidedBy === "resolution" ? ", holding the field," : "";
   news(s)({
     kind: engagement.naval ? "navy" : "battle",
@@ -1627,26 +1706,18 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false, now = false) 
       attackerArmyIds: [], defenderArmyIds: [],
       deployedAttacker: 0, deployedDefender: 0, unitStacksAttacker: 0, unitStacksDefender: 0,
       startedTurn: s.turn, rounds: 0, elapsedYears: 0, phase: "opening", phaseDepth: 1,
-      status: "active", attackerEncircled: false, defenderEncircled: false,
+      status: "active", attackerEncircled: false, defenderEncircled: false, casualtyLedger:{attacker:0,defender:0},
     };
     engagement.circumstance = battleCircumstance(s, tid, naval, att);
     s.activeEngagements[key] = engagement;
   }
-  const addParticipants = (armies, ids, side) => {
-    for (const army of armies) {
-      if (!army || ids.includes(army.id)) continue;
-      ids.push(army.id);
-      const men = countArmiesMen([army]);
-      if (side === "attacker") { engagement.deployedAttacker += men; engagement.unitStacksAttacker += unitCount(army.units); }
-      else { engagement.deployedDefender += men; engagement.unitStacksDefender += unitCount(army.units); }
-    }
-  };
-  addParticipants(att, engagement.attackerArmyIds, "attacker");
-  addParticipants(def, engagement.defenderArmyIds, "defender");
+  reconcileEngagement(s,engagement,[...att,...def]);
   const activeAtt = engagementArmies(s, engagement.attackerArmyIds).filter(a => a.territoryId === tid && unitCount(a.units) > 0);
   const activeDef = engagementArmies(s, engagement.defenderArmyIds).filter(a => a.territoryId === tid && unitCount(a.units) > 0);
   if (!activeAtt.length || !activeDef.length) return;
   att = activeAtt; def = activeDef;
+  // Both paths see the current supply situation; the existing turn stamp prevents double drain.
+  for(const a of [...att,...def])refreshArmySupply(s,a);
   // A battle fights one round when a turn passes, unless its commander already fought it on this turn. Rounds
   // ordered on the spot (fightBattleRound) have no limit; what belongs to the turn itself happens only once.
   const again = engagement.lastAdvancedTurn === s.turn;
@@ -1665,6 +1736,10 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false, now = false) 
   const intensity = engagementPhaseIntensity(phase);
   const commanded = prepareBattleRound(s, engagement, att, def, phase, tacticMult);
   const attBefore = countArmiesMen(att), defBefore = countArmiesMen(def);
+  // Older engagements seed their ledger from the already committed losses once.
+  ensureBattleLedger(s,engagement);
+  const costs={[aCiv]:payPhaseCost(s,aCiv,phaseCost(att,{intensity})),[dCiv]:payPhaseCost(s,dCiv,phaseCost(def,{intensity}))};
+  recordPhaseCosts(engagement,costs);
   const showRound=aCiv===s.playerCivilizationId||dCiv===s.playerCivilizationId;
   const beforeFormation=showRound?{blue:battleFormationSnapshot(att),red:battleFormationSnapshot(def)}:null;
   const au = merge(att), du = merge(def);
@@ -1676,8 +1751,8 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false, now = false) 
   const aProfile = domainForceProfile(s,aCiv,au), dProfile = domainForceProfile(s,dCiv,du);
   const aDomain = domainPhaseModifier(s,aCiv,aProfile,dProfile,phase,domain,{lowSupply:att.every(a=>a.lowSupply)});
   const dDomain = domainPhaseModifier(s,dCiv,dProfile,aProfile,phase,domain,{lowSupply:def.every(a=>a.lowSupply)});
-  const aS = armyGroupStrength(s, aCiv, att, { attacking: true, naval, vs: du, vsCivId: dCiv, battleTerrain: tid, opposingArmies: def, phase }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * sky.attacker * orbit.attacker * (naval ? navalCompositionModifier(au, du, UNIT_BY_ID) : 1) * aDomain * combatReadinessMultiplier(s, att) * circumstanceMult(engagement.circumstance, au, true);
-  const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au, vsCivId: aCiv, opposingArmies: att, defending: true, phase, breach: naval ? 0 : breachOf(s, att) }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (!naval && def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * sky.defender * orbit.defender * (naval ? navalCompositionModifier(du, au, UNIT_BY_ID) : 1) * dDomain * combatReadinessMultiplier(s, def) * circumstanceMult(engagement.circumstance, du, false);
+  const aS = armyGroupStrength(s, aCiv, att, { attacking: true, naval, vs: du, vsCivId: dCiv, battleTerrain: tid, opposingArmies: def, phase }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * sky.attacker * orbit.attacker * (naval ? navalCompositionModifier(au, du, UNIT_BY_ID) : 1) * aDomain * costs[aCiv].power * combatReadinessMultiplier(s, att) * circumstanceMult(engagement.circumstance, au, true);
+  const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au, vsCivId: aCiv, opposingArmies: att, defending: true, phase, breach: naval ? 0 : breachOf(s, att) }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (!naval && def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * sky.defender * orbit.defender * (naval ? navalCompositionModifier(du, au, UNIT_BY_ID) : 1) * dDomain * costs[dCiv].power * combatReadinessMultiplier(s, def) * circumstanceMult(engagement.circumstance, du, false);
   const attackerAhead = aS >= dS;
   const ratio = attackerAhead ? dS / Math.max(1, aS) : aS / Math.max(1, dS);
   // The odds before the first blow, taken again when fresh forces join: they decide what a victory is worth.
@@ -1740,18 +1815,17 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false, now = false) 
   engagement.defenderResolve = averageCombatResolve(s, def);
   engagement.attackerRemaining = countArmiesMen(att);
   engagement.defenderRemaining = countArmiesMen(def);
-  engagement.attackerPressure = Math.round((aS / Math.max(1, dS)) * 100);
+  engagement.attackerPressure = Math.round((aS / Math.max(1, dS)) * 100); delete engagement.reinforcementPressure;
   engagement.lastRound = { phase, attackerStrength: Math.round(aS), defenderStrength: Math.round(dS), attackerAir: sky.attacker, defenderAir: sky.defender, attackerAirPower:sky.attackerPower, defenderAirPower:sky.defenderPower, attackerUnmanned:sky.attackerUnmanned, defenderUnmanned:sky.defenderUnmanned, attackerAirMission:sky.attackerMission, defenderAirMission:sky.defenderMission, attackerOrbit:orbit.attacker, defenderOrbit:orbit.defender, attackerOrbitalPower:orbit.attackerPower, defenderOrbitalPower:orbit.defenderPower, attackerDomain: aDomain, defenderDomain: dDomain, attackerSupply: att.filter(a => !a.lowSupply).length, defenderSupply: def.filter(a => !a.lowSupply).length };
   engagement.visualCues = {naval, trenches:trenchLv, artillery:aProfile.artillery>0||dProfile.artillery>0, armor:aProfile.armor>0||dProfile.armor>0, unmanned:aProfile.unmanned>0||dProfile.unmanned>0, electronic:aProfile.network>0||dProfile.network>0, ranged:Object.keys({...au,...du}).some(id=>UNIT_BY_ID[id]?.ranged), energy:[...Object.entries(au).map(([id,n])=>[aCiv,id,n]),...Object.entries(du).map(([id,n])=>[dCiv,id,n])].some(([c,id,n])=>n>0 && /laser|plasma|railgun|ion_|antimatter/.test(id) && UNIT_BY_ID[id] && (!UNIT_BY_ID[id].requires||knows(s,c,UNIT_BY_ID[id].requires)))};
   engagement.updatedTurn = s.turn;
-  engagement.lostTotal ??= { attacker: 0, defender: 0 };
-  engagement.lostTotal.attacker += Math.max(0, attBefore - engagement.attackerRemaining);
-  engagement.lostTotal.defender += Math.max(0, defBefore - engagement.defenderRemaining);
+  recordEngagementLoss(engagement,'attacker',attBefore-engagement.attackerRemaining);
+  recordEngagementLoss(engagement,'defender',defBefore-engagement.defenderRemaining);
   const ground = naval ? null : fightForTrenches(s, engagement, trenchLv, attackerAhead);
   const plans = armies => [...new Set(armies.map(army => battlePlanOf(s, army).id))];
   const roundEntry = {
     round: engagement.rounds, turn: s.turn, phase, stage: engagement.stage, cycle: engagement.cycle,
-    pressure: engagement.attackerPressure,
+    pressure: engagement.attackerPressure,costs,
     attackerLost: Math.max(0, attBefore - engagement.attackerRemaining), defenderLost: Math.max(0, defBefore - engagement.defenderRemaining),
     attackerRemaining: engagement.attackerRemaining, defenderRemaining: engagement.defenderRemaining,
     attackerResolve: engagement.attackerResolve, defenderResolve: engagement.defenderResolve,
@@ -1804,7 +1878,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false, now = false) 
       for (const army of att) {
         const terms = withdrawalTerms(s, army);
         const outcome = retreat(s, army, null, terms);
-        if (outcome) recordWithdrawal(engagement, { round: engagement.rounds, turn: s.turn, fromPhase: phase, side: "attacker", armyId: army.id, army: army.name, to: outcome.to, lossPct: Math.round(outcome.loss * 1000) / 10, pursued: outcome.pursued, general: true });
+        if (outcome) recordWithdrawal(engagement, { round: engagement.rounds, turn: s.turn, fromPhase: phase, side: "attacker", armyId: army.id, army: army.name, to: outcome.to, lossPct: Math.round(outcome.loss * 1000) / 10, pursued: outcome.pursued,lost:outcome.lost, general: true });
       }
       recordEngagementStalemate(s, engagement, "exhaustion");
       delete s.activeEngagements[engagement.key];
@@ -1825,7 +1899,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false, now = false) 
 function recordEngagementStalemate(s, engagement, status = 'mutual_withdrawal') {
   const att = engagementArmies(s, engagement.attackerArmyIds);
   const def = engagementArmies(s, engagement.defenderArmyIds);
-  const attRemaining = countArmiesMen(att), defRemaining = countArmiesMen(def);
+  const attRemaining = battleSurvivors(engagement,'attacker',att), defRemaining = battleSurvivors(engagement,'defender',def);
   const attLost = Math.max(0, engagement.deployedAttacker - attRemaining);
   const defLost = Math.max(0, engagement.deployedDefender - defRemaining);
   // Nobody was routed: each side brings its wounded away, and few men are taken.
@@ -1835,6 +1909,7 @@ function recordEngagementStalemate(s, engagement, status = 'mutual_withdrawal') 
   casualtiesToPopulation(s, engagement.attackerId, attStats.killed);
   addBattleWarExhaustion(s, engagement.defenderId, defLost);
   casualtiesToPopulation(s, engagement.defenderId, defStats.killed);
+  for(const [id,stats,enemy] of [[engagement.attackerId,attStats,defStats],[engagement.defenderId,defStats,attStats]]){const civ=s.civilizations[id];if(civ){civ.stats??={};civ.stats.kiaSuffered=(civ.stats.kiaSuffered||0)+stats.killed;civ.stats.kiaInflicted=(civ.stats.kiaInflicted||0)+enemy.killed;}if(s.resources[id])s.resources[id].manpower=(s.resources[id].manpower||0)+stats.recovered/1000;}
   s.engagementHistory ??= [];
   s.engagementHistory.push({
     key: engagement.key, territoryId: engagement.territoryId,
@@ -1842,7 +1917,7 @@ function recordEngagementStalemate(s, engagement, status = 'mutual_withdrawal') 
     status, rounds: engagement.rounds || 0,
     durationYears: Math.max(0, Number(engagement.elapsedYears || 0)),
     attackerRemaining: attRemaining, defenderRemaining: defRemaining,
-    attackerCasualties: attStats, defenderCasualties: defStats,
+    attackerCasualties: attStats, defenderCasualties: defStats,combatCosts:engagement.combatCosts||{},
     turn: s.turn,
   });
   if (s.engagementHistory.length > 100) s.engagementHistory.splice(0, s.engagementHistory.length - 100);
@@ -1887,6 +1962,7 @@ function battleToLead(s, civId, key) {
   const e = s.activeEngagements?.[key];
   if (!e || e.status !== 'active') return { reason: 'That battle is over.' };
   if (e.attackerId !== civId && e.defenderId !== civId) return { reason: 'That battle is not yours to lead.' };
+  if(!atWar(s,e.attackerId,e.defenderId))return {reason:'The nations are no longer at war.'};
   return { e };
 }
 /** Carry out the retreat orders given in one battle, and close it if one side has left. */
@@ -1901,6 +1977,7 @@ function withdrawFrom(s, e) {
  *  rules are those of the turn. Only this battle moves on; the rest of the world waits. */
 export function fightBattleRound(s, civId, key) {
   const { e, reason } = battleToLead(s, civId, key); if (!e) return { ok: false, reason };
+  reconcileEngagement(s,e);
   const r = rngOf(s), tid = e.territoryId;
   if (e.lastAdvancedTurn !== s.turn) FLAK_TOLL = new Map();
   AIRMAP = airBases(s);
@@ -1953,15 +2030,20 @@ export function withdrawNow(s, civId, armyId) {
 /* ---------- Medieval: commanded battles ---------- */
 const shareOf = (units, pred) => { let n = 0, k = 0; for (const [u, c] of Object.entries(units)) { n += c; if (pred(UNIT_BY_ID[u] || {})) k += c; } return n ? k / n : 0; };
 /** An army's tactic: the commander's choice (Chivalry), else the AI's reading of its own troops. */
-export function tacticOf(s, army, units) {
+export function tacticOf(s, army, units, context={}) {
   const commanded = army.battleCommand?.tactic; // R10: a delegated general's choice for this round
-  if (commanded && tacticEligibility(s, army, commanded) === true) return commanded;
-  const mine = army.tactic && !army.auto ? currentTactic(s, army, army.tactic) : null; // a retired formation goes over to the one that replaced it
-  if (mine && tacticEligibility(s, army, mine) === true) return mine;
-  if (isFleet(army)) return tacticsFor(s,army).filter(([id])=>tacticEligibility(s,army,id)===true).sort(([a],[b])=>Math.max(tacticMult(b,null,units,false),tacticMult(b,null,units,true))-Math.max(tacticMult(a,null,units,false),tacticMult(a,null,units,true))||a.localeCompare(b))[0]?.[0]||null;
+  if (commanded && tacticEligibility(s, army, commanded,context) === true) return commanded;
+  const manualBattle=s.civilizations[army.owner]?.isPlayer&&['command','observe'].includes(army.battleControl);
+  const mine = army.tactic && (!army.auto||manualBattle) ? currentTactic(s, army, army.tactic) : null; // a retired formation goes over to the one that replaced it
+  if (mine && tacticEligibility(s, army, mine,context) === true) return mine;
+  if (isFleet(army)) return tacticsFor(s,army).filter(([id])=>tacticEligibility(s,army,id,context)===true).sort(([a],[b])=>Math.max(tacticMult(b,null,units,false),tacticMult(b,null,units,true))-Math.max(tacticMult(a,null,units,false),tacticMult(a,null,units,true))||a.localeCompare(b))[0]?.[0]||null;
+  if(!s.civilizations[army.owner]?.isPlayer||army.auto){
+    const useful=[['shield_screen',!!context.defending&&shareOf(units,d=>d.id==='shield_projector')>=.15],['chariot_charge',!context.defending&&shareOf(units,d=>d.id==='chariots')>=.4],['combined_line',true]];
+    for(const [id,ready] of useful)if(ready&&tacticEligibility(s,army,id,context)===true)return id;
+  }
   const m = shareOf(units, d => d.mounted), rg = shareOf(units, d => d.ranged);
   const preferred=s.civilizations[army.owner]?.isPlayer&&!army.auto?'hold':m>=0.4?'charge':rg>=0.4?'skirmish':(hashString(army.id)%2?'flank':'hold'), now=currentTactic(s,army,preferred);
-  return tacticEligibility(s,army,now)===true?now:tacticsFor(s,army).find(([id])=>tacticEligibility(s,army,id)===true)?.[0]||null;
+  return tacticEligibility(s,army,now,context)===true?now:tacticsFor(s,army).find(([id])=>tacticEligibility(s,army,id,context)===true)?.[0]||null;
 }
 export function tacticMult(mine, theirs, units, defending) {
   const tactic = TACTICS[mine];
@@ -1982,6 +2064,9 @@ function sideTacticMult(tactic, mine, theirs, units, defending) {
   if (tactic.standoffPct) pct += tactic.standoffPct * shareOf(units, d => d.naval&&/missile|railgun|laser|antimatter|plasma/.test(d.id));
   if (theirs && tacticBeats(mine, theirs)) pct += TACTIC_RULES.win;
   if (theirs && tacticBeats(theirs, mine)) pct += TACTIC_RULES.lose;
+  if(tactic.composition==='chariots'&&!defending)pct+=tactic.compositionPct*shareOf(units,d=>d.id==='chariots');
+  if(tactic.composition==='combined')pct+=tactic.compositionPct*Math.min(1,3*Math.min(...[(u)=>['inf','spear'].includes(u.role),u=>u.ranged||u.role==='ranged',u=>u.role==='support'].map(role=>shareOf(units,role))));
+  if(tactic.composition==='shield'&&defending)pct+=tactic.compositionPct*Math.min(1,4*shareOf(units,d=>d.id==='shield_projector'));
   if (mine === 'charge') pct += TACTIC_RULES.mountedCharge * shareOf(units, d => d.mounted);
   if (mine === 'skirmish') pct += TACTIC_RULES.rangedSkirmish * shareOf(units, d => d.ranged);
   if (mine === 'hold' && defending) pct += TACTIC_RULES.holdDefending;
@@ -1999,13 +2084,13 @@ export function armyTacticMultiplier(s, army, opposingArmies, defending = false)
   const enemy = (opposingArmies || []).filter(a => unitCount(a?.units) > 0);
   const enemyTotal = enemy.reduce((n, a) => n + unitCount(a.units), 0);
   if (!army) return 1;
-  const mine = tacticOf(s, army, army.units);
+  const mine = tacticOf(s, army, army.units,{defending});
   const drill = beats => mine && !isFleet(army) ? drillMult(s, army.owner, beats) : 1; // sim/drill.js
   if (!enemyTotal) return tacticMult(mine, null, army.units, defending) * drill(false);
   let weighted = 0;
   for (const opponent of enemy) {
     const enemyWeight = unitCount(opponent.units) / enemyTotal;
-    const theirs = tacticOf(s, opponent, opponent.units);
+    const theirs = tacticOf(s, opponent, opponent.units,{defending:!defending});
     weighted += enemyWeight * tacticMult(mine, theirs, army.units, defending) * drill(!!theirs && tacticBeats(mine, theirs));
   }
   return weighted;
@@ -2015,27 +2100,39 @@ function diffMult(s, civId) { const D = difficultyOf(s); return s.civilizations[
  *  neighbour (a port or a clear sea zone for fleets). Undefined when there is no way back. */
 function retreatTarget(s, a, preferredTarget = null) {
   const opts = isFleet(a) ? fleetNeighbors(s, a.owner, a.territoryId, friendlyPort(s, a.owner)) : terr(a.territoryId).adj;
-  return preferredTarget && opts.includes(preferredTarget) ? preferredTarget : isFleet(a) ? (opts.find(n => !isZone(n)) ?? opts.find(n => isZone(n) && !Object.values(s.armies).some(x => x.territoryId === n && isFleet(x) && atWar(s, a.owner, x.owner))))
-    : opts.find(n => s.territories[n].owner === a.owner) ?? opts.find(n => !s.territories[n].owner || allied(s, a.owner, s.territories[n].owner));
+  const naval=isFleet(a),safe=opts.filter(n=>{const owner=s.territories[n]?.owner;return (naval&&isZone(n)||!owner||owner===a.owner||allied(s,a.owner,owner))&&!Object.values(s.armies).some(x=>x.id!==a.id&&x.territoryId===n&&isFleet(x)===naval&&!isAirGroup(x)&&unitCount(x.units)>0&&atWar(s,a.owner,x.owner));});
+  return safe.includes(preferredTarget)?preferredTarget:naval?(safe.find(n=>!isZone(n))??safe[0]):(safe.find(n=>s.territories[n]?.owner===a.owner)??safe[0]);
 }
 /** Fall back to a safe neighbouring territory, losing men to the withdrawal (at most 20%). A voluntary
  *  withdrawal from a battle passes its terms (R10 withdrawalTerms): a scale for the phase just fought,
  *  and whether the enemy on the field can pursue. Returns { to, loss, pursued }, or null if the army
  *  had nowhere to go and was lost. */
+/** Read-only preview uses the same safe route and casualty rule as actual withdrawal. */
+export function withdrawalPreview(s,a,preferredTarget=null,{lossScale=1,pursued:pursuedOnField=false}={}){
+ const back=retreatTarget(s,a,preferredTarget);
+ if(!back)return {ok:false,reason:'No safe adjacent withdrawal route.'};
+ const withdrawal=withdrawalCapabilityForArmy(s,a,{encircled:!isFleet(a)&&isEncircled(s,a,terr),mobility:clamp(armySpeed(s,a)*20,0,100)});
+ const pursued=pursuedOnField||Object.values(s.armies||{}).some(enemy=>enemy.id!==a.id&&enemy.territoryId===back&&atWar(s,a.owner,enemy.owner)&&(isFleet(a)?isFleet(enemy):hasMounted(enemy.units||{})));
+ const loss=clamp(((62-withdrawal)/360+(pursued ? .06 : 0))*(Number(lossScale)||1),0,.20);
+ return {ok:true,target:back,withdrawal,pursued,loss,men:Math.round(countArmiesMen([a])*loss)};
+}
 function retreat(s, a, preferredTarget = null, { lossScale = 1, pursued: pursuedOnField = false } = {}) {
   if (!s.armies[a.id] || !unitCount(a.units)) return null;
+  const before=countArmiesMen([a]),e=Object.values(s.activeEngagements||{}).find(e=>e.territoryId===a.territoryId&&[...e.attackerArmyIds,...e.defenderArmyIds].includes(a.id));
+  if(e)ensureBattleLedger(s,e);
   const back = retreatTarget(s, a, preferredTarget);
   if (back) {
-    const withdrawal = withdrawalCapabilityForArmy(s, a, { encircled: !isFleet(a) && isEncircled(s, a, terr), mobility: clamp(armySpeed(s, a) * 20, 0, 100) });
-    const pursued = pursuedOnField || Object.values(s.armies || {}).some(enemy => enemy.id !== a.id && enemy.territoryId === back && atWar(s, a.owner, enemy.owner) && (isFleet(a) ? isFleet(enemy) : hasMounted(enemy.units || {})));
-    const retreatLoss = clamp(((62 - withdrawal) / 360 + (pursued ? 0.06 : 0)) * (Number(lossScale) || 1), 0, 0.20);
+    const {withdrawal,pursued,loss:retreatLoss}=withdrawalPreview(s,a,back,{lossScale,pursued:pursuedOnField});
+    detachFrontOrder(s,a);
     a.territoryId = back;
     a.order = null;
-    a.lastWithdrawalTurn = s.turn;
+    a.lastWithdrawalTurn = s.turn; a.marchedTurn=s.turn;
     a.withdrawalCapability = withdrawal;
     if (retreatLoss > 0) applyArmyCasualties(a, retreatLoss);
-    return { to: back, loss: retreatLoss, pursued };
+    const lost=Math.max(0,before-countArmiesMen([a]));if(e)recordEngagementLoss(e,e.attackerId===a.owner?'attacker':'defender',lost);
+    return { to: back, loss: retreatLoss, pursued,lost };
   }
+  if(e)recordEngagementLoss(e,e.attackerId===a.owner?'attacker':'defender',before);
   a.units = {}; releaseGeneral(s, a); delete s.armies[a.id];
   return null;
 }
@@ -2062,7 +2159,7 @@ export function siegeOutlook(s, tid, planId) {
   const t = s.territories?.[tid], city = s.cities?.[tid], by = city?.siege?.by;
   const besiegers = by ? Object.values(s.armies || {}).filter(a => a.owner === by && a.territoryId === tid && !isFleet(a) && !isAirGroup(a)) : [];
   if (!besiegers.length) return null;
-  const { engines, dmg, eat, bySea, camp } = siegeRates(s, t, city, besiegers, planId === undefined ? city.siege.plan : planId), wall = city.walls ? city.wallHp ?? 100 : 0;
+  const { engines, dmg:baseDamage, eat, bySea, camp } = siegeRates(s, t, city, besiegers, planId === undefined ? city.siege.plan : planId), dmg=baseDamage*phasePower(s,by,phaseCost(besiegers)), wall = city.walls ? city.wallHp ?? 100 : 0;
   const stores = city.foodStore ?? foodStoreCap(city), men = countArmiesMen(besiegers), y = years(s, t.owner) / paceMult(s), medical = campCare(besiegers);
   return { engines, bySea, wallTurns: wall > 0 && dmg > 0 ? Math.ceil(wall / dmg) : 0, foodTurns: Math.max(1, Math.ceil(stores / Math.max(0.01, eat))),
     wallHit: Math.min(wall, dmg), stores: clamp(stores / Math.max(1, foodStoreCap(city)), 0, 1), eaten: eat / Math.max(1, foodStoreCap(city)),
@@ -2111,7 +2208,8 @@ export function stormOutlook(s, tid) {
   const t = s.territories?.[tid], city = s.cities?.[tid], by = city?.siege?.by;
   const besiegers = by ? Object.values(s.armies || {}).filter(a => a.owner === by && a.territoryId === tid && !isFleet(a) && !isAirGroup(a)) : [];
   if (!besiegers.length) return null;
-  const standing = (city.walls || 0) > 0 && (city.wallHp ?? 100) > 0 && !wallsOverrun(city, merge(besiegers)), { aS, gS, need } = stormForces(s, t, city, besiegers, standing), on = standing ? 'walls' : 'open';
+  const standing = (city.walls || 0) > 0 && (city.wallHp ?? 100) > 0 && !wallsOverrun(city, merge(besiegers)), { aS:attack, gS:defense, need } = stormForces(s, t, city, besiegers, standing), on = standing ? 'walls' : 'open';
+  const aS=attack*phasePower(s,by,phaseCost(besiegers)),gS=defense*phasePower(s,t.owner,phaseCost([garrisonForce(city)],{food:false}));
   return { chance: clamp((STORM_ROLL[1] - gS * need / Math.max(0.01, aS)) / (STORM_ROLL[1] - STORM_ROLL[0]), 0, 1), standing, winLoss: stormLoss(true, on, aS / Math.max(0.01, gS * need)), failLoss: stormLoss(false, on, aS / Math.max(0.01, gS * need)) };
 }
 /**
@@ -2142,11 +2240,13 @@ export function siegeTurn(s, t, city, besiegers, r) {
     if (walled) say({ kind: 'siege', text: `${s.civilizations[att].displayName} lays siege to ${city.name}.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 2 : 0 });
   }
   if (overrun && !city.siege.turns) say({ kind: 'siege', text: `The old walls of ${city.name} cannot stop these weapons: ${s.civilizations[att].displayName} attacks the city itself.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 2 : 0 });
-  city.siege.turns++; city.siege.walled = walled;
+  city.siege.turns++; city.siege.walled = walled;city.siege.phaseTurn=s.turn;
+  const costs={[att]:payPhaseCost(s,att,phaseCost(besiegers)),[t.owner]:payPhaseCost(s,t.owner,phaseCost([garrisonForce(city)],{food:false}))};
+  city.siege.lastPhaseCosts=costs;recordPhaseCosts(city.siege,costs);
   const works = siegeWorkEffects(city.siege);
   if (works.burn && Object.keys(city.garrison || {}).length) { // small losses gather until they count
     city.siege.burnt = (city.siege.burnt || 0) + works.burn;
-    if (city.siege.burnt >= 0.15) { garrisonCasualties(city, city.siege.burnt); city.siege.burnt = 0; }
+    if (city.siege.burnt >= 0.15) { const before=countArmiesMen([garrisonForce(city)]);garrisonCasualties(city, city.siege.burnt);city.siege.burnt=0;const lost=before-countArmiesMen([garrisonForce(city)]);city.siege.garrisonAttrition=(city.siege.garrisonAttrition||0)+lost;casualtiesToPopulation(s,t.owner,lost); }
   }
   if (standing && works.gate && r.chance(works.gate * (city.foodStore != null && city.foodStore < foodStoreCap(city) * SIEGE.hungryStores ? 1.6 : 1))) {
     city.wallHp = 0; city.siege.opened = true;
@@ -2154,7 +2254,8 @@ export function siegeTurn(s, t, city, besiegers, r) {
   }
   const storming = !standing || city.siege.opened || besiegers.some(a => a.order.assault);
   if (storming) {
-    const { levy, aS, gS, need } = stormForces(s, t, city, besiegers, standing);
+    const { levy, aS:attack, gS:defense, need } = stormForces(s, t, city, besiegers, standing);
+    const aS=attack*costs[att].power,gS=defense*costs[t.owner].power;
     const attDep = countArmiesMen(besiegers), defDep = countArmiesMen([garrisonForce(city)]) + countUnitsMen(levy);
     const aRoll = aS * r.range(...STORM_ROLL), dRoll = gS * need;
     const siegeDuration = { ...siegeSpan(s, city) };
@@ -2166,7 +2267,8 @@ export function siegeTurn(s, t, city, besiegers, r) {
       const defStats = breakdownCasualties({ deployed: defDep, remaining: 0, isWinner: false, encircled: true, decisive: true });
       const stormReport = recordBattleReport(s, { territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: true, attStats, defStats, ratio: dRoll / Math.max(1, aRoll), odds: aS / Math.max(0.01, gS * need), attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: walled ? 'Breach Assault' : 'City Storming', encircled: true, ...siegeDuration });
       stormXp(s, besiegers, true); siegeDeeds(s, { besiegers, tid: t.id, how: 'stormed', report: stormReport }, say);
-      if (stormReport) { stormReport.openUnits = { a: { ...au }, d: { ...city.garrison, ...levy } }; stormReport.fallen = fallenCommanders(s, besiegers, { won: true, share: aLoss, tid: t.id }); }
+      recordBattleStats(s,{attArmies:besiegers,defArmies:[],attackerId:att,defenderId:t.owner,attackerWins:true,attKia:attStats.killed,defKia:defStats.killed,captives:defStats.captured});
+      if (stormReport) {stormReport.combatCosts=city.siege.combatCosts;stormReport.campAttrition=city.siege.attritionLost||0;stormReport.openUnits = { a: { ...au }, d: { ...city.garrison, ...levy } }; stormReport.fallen = fallenCommanders(s, besiegers, { won: true, share: aLoss, tid: t.id }); }
       casualtiesToPopulation(s, att, attStats.killed);
       casualtiesToPopulation(s, t.owner, defStats.killed);
       setGarrison(city); capture(s, t, att, besiegers[0].order.fate, r); return;
@@ -2179,7 +2281,8 @@ export function siegeTurn(s, t, city, besiegers, r) {
     const defStats = breakdownCasualties({ deployed: defDep, remaining: defRem, isWinner: true });
     const failReport = recordBattleReport(s, { territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: false, attStats, defStats, ratio: aRoll / Math.max(1, dRoll), odds: aS / Math.max(0.01, gS * need), attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: 'Repelled Assault', ...siegeDuration });
     stormXp(s, besiegers, false); siegeDeeds(s, { besiegers, tid: t.id, how: 'thrown_back' }, say);
-    if (failReport) { failReport.openUnits = { a: { ...au }, d: { ...city.garrison, ...levy } }; failReport.fallen = fallenCommanders(s, besiegers, { won: false, share: loss, tid: t.id }); }
+    recordBattleStats(s,{attArmies:besiegers,defArmies:[],attackerId:att,defenderId:t.owner,attackerWins:false,attKia:attStats.killed,defKia:defStats.killed,captives:attStats.captured});
+    if (failReport) {failReport.combatCosts=city.siege.combatCosts;failReport.campAttrition=city.siege.attritionLost||0;failReport.openUnits = { a: { ...au }, d: { ...city.garrison, ...levy } }; failReport.fallen = fallenCommanders(s, besiegers, { won: false, share: loss, tid: t.id }); }
     casualtiesToPopulation(s, att, attStats.killed);
     casualtiesToPopulation(s, t.owner, defStats.killed);
     say({ kind: 'siege', text: `${walled ? 'The storming of' : 'The assault on'} ${city.name} is thrown back.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 2 : 0 });
@@ -2191,9 +2294,9 @@ export function siegeTurn(s, t, city, besiegers, r) {
     const ends = id => { const o = siegeOutlook(s, t.id, id); return o ? Math.min(o.wallTurns || 0, o.foodTurns) : Infinity; };
     city.siege.plan = ends('walls') <= ends('starve') ? 'walls' : 'starve';
   }
-  const { dmg, eat, camp } = siegeRates(s, t, city, besiegers);
+  const rates=siegeRates(s,t,city,besiegers),dmg=rates.dmg*costs[att].power,eat=rates.eat,camp=rates.camp;
   city.wallHp = Math.max(0, (city.wallHp ?? 100) - dmg);
-  city.foodStore = (city.foodStore ?? foodStoreCap(city)) - eat;
+  city.foodStore = Math.max(0,(city.foodStore ?? foodStoreCap(city)) - eat);
   city.damage = Math.min(100, (city.damage || 0) + 2);
   // R10: disease and short rations thin the besieging camp. Staying in supply, medical support and a
   // quicker end (engines, a blockade, a storm) all reduce it. Small shares accumulate until they bite.
@@ -2204,23 +2307,24 @@ export function siegeTurn(s, t, city, besiegers, r) {
     const before = countArmiesMen([a]);
     applyArmyCasualties(a, a.siegeAttrition);
     a.siegeAttrition = 0;
-    city.siege.attritionLost = (city.siege.attritionLost || 0) + Math.max(0, before - countArmiesMen([a]));
+    const lost=Math.max(0,before-countArmiesMen([a]));city.siege.attritionLost=(city.siege.attritionLost||0)+lost;casualtiesToPopulation(s,att,lost);
   }
   if (city.foodStore <= 0) {
     const garrisonMen = countArmiesMen([garrisonForce(city)]);
     say({ kind: 'siege', text: `${city.name} surrenders from starvation.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 3 : 1 });
     // R10: a siege that ends in surrender is reported like a storm, with the camp's losses to disease.
     const attNow = countArmiesMen(besiegers), lostToCamp = city.siege.attritionLost || 0;
-    const attStats = breakdownCasualties({ deployed: attNow + lostToCamp, remaining: attNow, isWinner: true, medSavePct: supportOf(au).casualtyPct });
-    const defStats = breakdownCasualties({ deployed: garrisonMen, remaining: 0, isWinner: false, encircled: true });
-    casualtiesToPopulation(s, att, attStats.killed);
-    casualtiesToPopulation(s, t.owner, defStats.killed);
-    recordBattleReport(s, {
+    // Camp deaths were already charged when incurred. A surrender captures the living garrison, not fictitious killed soldiers.
+    const attStats={deployed:attNow+lostToCamp,remaining:attNow,lost:lostToCamp,killed:lostToCamp,wounded:0,captured:0,recovered:0};
+    const defStats={deployed:garrisonMen,remaining:0,lost:garrisonMen,killed:0,wounded:0,captured:garrisonMen,recovered:0};
+    recordBattleStats(s,{attArmies:besiegers,defArmies:[],attackerId:att,defenderId:t.owner,attackerWins:true,attKia:attStats.killed,defKia:0,captives:garrisonMen});
+    const surrenderReport=recordBattleReport(s, {
       territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: true,
       attStats, defStats,
       ratio: 0.3, attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: 'Starved Into Surrender', encircled: true,
       ...siegeSpan(s, city),
     });
+    if(surrenderReport)surrenderReport.combatCosts=city.siege.combatCosts;
     stormXp(s, besiegers, true); siegeDeeds(s, { besiegers, tid: t.id, how: 'starved' }, say);
     setGarrison(city);
     capture(s, t, att, besiegers[0].order.fate, r);
@@ -2278,14 +2382,14 @@ function raid(s, t, raiders, r) {
   if (s.cities[t.id]?.damage >= 100) { s.cities[t.id].ruins = true; s.cities[t.id].buildings = []; s.cities[t.id].walls = 0; news(s)({ kind: 'raid', text: `${s.cities[t.id].name} is burned to the ground.`, civIds: [att, t.owner], territoryId: t.id, importance: 2 }); }
 }
 /** Ownership transfers immediately, with bounded integration based on pre-transfer loyalty and affinity. */
-export function capture(s, t, newOwner, fate = 'occupy', r) {
+export function capture(s, t, newOwner, fate = 'occupy', r, {treaty=false}={}) {
   const oldOwner = t.owner; const city = s.cities[t.id];
   const oldCiv = s.civilizations[oldOwner], newCiv = s.civilizations[newOwner];
   const startingIntegration=occupationIntegration(s,t,newOwner,fate);
   const takers = Object.values(s.armies).filter(a => a.owner === newOwner && a.territoryId === t.id && a.order?.targetId === t.id);
-  const prize = city && !city.ruins && takers.length ? plunder(s, { by: newOwner, tid: t.id, kind: fate, armies: takers }, news(s)) : { taken: 0, soldiers: 0 };
-  const claimed = noteCapture(s, t.id, oldOwner, newOwner); noteGoalCapture(s, oldOwner, newOwner); // the loser keeps a claim; a claim the winner held is fulfilled
-  { const war = s.diplomacy[pairKey(newOwner, oldOwner)]; if (war?.status === 'war') (war.gains ??= {})[t.id] = newOwner; } // named in the peace treaty
+  const prize = !treaty && city && !city.ruins && takers.length ? plunder(s, { by: newOwner, tid: t.id, kind: fate, armies: takers }, news(s)) : { taken: 0, soldiers: 0 };
+  const claimed = noteCapture(s, t.id, oldOwner, newOwner); if(!treaty)noteGoalCapture(s, oldOwner, newOwner); // the loser keeps a claim; a claim the winner held is fulfilled
+  { const war = s.diplomacy[pairKey(newOwner, oldOwner)]; if (!treaty&&war?.status === 'war') (war.gains ??= {})[t.id] = newOwner; } // named in the peace treaty
   changeRuler(s, t, newOwner); t.automation = !newCiv?.isPlayer; t.governorId = null;
   if (t.priorities) t.priorities = null;
   if (t.colony) t.colony = newOwner; // a captured colony stays a colony, of its new master
@@ -2299,18 +2403,21 @@ export function capture(s, t, newOwner, fate = 'occupy', r) {
   if (claimed) rulerDeed(s, newOwner, 'land_retaken', 1, news(s));
   if (claimed) t.integration = Math.min(100, t.integration + CLAIM_RULES.integrationBonus); // land we had a claim on settles faster
   if (city) {
-    city.siege = null; city.foodStore = 20; setGarrison(city);
+    city.siege = null;if(!treaty)city.foodStore=20;else if(s.resources[oldOwner])s.resources[oldOwner].manpower=(s.resources[oldOwner].manpower||0)+countArmiesMen([garrisonForce(city)])/1000;setGarrison(city);
     s.production[t.id] = { queue: [] };
     if (fate === 'sack') { t.pop *= 0.8; city.damage = Math.min(100, city.damage + 30); }
     if (fate === 'raze') { city.ruins = true; city.buildings = []; city.walls = 0; city.level = 1; t.pop *= 0.4; }
     else if (city.level > 1 && r?.chance(0.5)) city.level -= 1;
   }
   townsOnCapture(s, t.id, fate, r);
-  for (const a of Object.values(s.armies)) if (a.territoryId === t.id && a.owner === newOwner && a.order?.targetId === t.id) a.order = null;
+  for (const a of Object.values(s.armies)) if (a.territoryId === t.id && a.owner === newOwner && a.order?.targetId === t.id) {
+    const goal=a.order.routeTargetId;
+    if(goal&&atWar(s,newOwner,s.territories[goal]?.owner)){a.order.targetId=goal;delete a.order.routeTargetId;}else a.order=null;
+  }
   for (const gp of Object.values(s.greatPeople)) if (gp.role === 'governor' && gp.assignment === t.id) { gp.role = 'none'; gp.assignment = null; }
-  const verb = fate === 'raze' ? 'razes' : fate === 'sack' ? 'sacks' : 'captures';
+  const verb = treaty?'receives by treaty':fate === 'raze' ? 'razes' : fate === 'sack' ? 'sacks' : 'captures';
   news(s)({ kind: 'conquest', text: `${newCiv.displayName} ${verb} ${city?.name ?? terr(t.id).name} from ${oldCiv.displayName}${plunderLine(prize)}.`, civIds: [newOwner, oldOwner], territoryId: t.id, importance: (newCiv.isPlayer || oldCiv.isPlayer) ? 3 : 1 });
-  warScore(s, newOwner, oldOwner, 5);
+  if(!treaty)warScore(s,newOwner,oldOwner,5);
   if (oldCiv.capitalId === t.id) {
     const rest = ownedBy(s, oldOwner).sort((a, b) => b.pop - a.pop);
     oldCiv.capitalId = rest[0]?.id ?? null;
@@ -2331,12 +2438,29 @@ function destroyCiv(s, civId, by) {
   for (const gp of Object.values(s.greatPeople)) if (gp.civId === civId) gp.alive = false;
   for (const k of Object.keys(s.diplomacy)) if (k.split('|').includes(civId)) delete s.diplomacy[k];
   news(s)({ kind: 'fall', text: `${c.displayName} ${c.isTribe ? 'is' : 'are'} no more${by ? `, conquered by ${s.civilizations[by].displayName}` : ''}.`, civIds: [civId, by], importance: c.isPlayer ? 3 : (c.isTribe ? 0 : 2) });
+  finalizeDefunctNation(s,civId,by);
   pruneLeagues(s);
   if (c.isPlayer) s.victoryStatus = { outcome: 'defeat', turn: s.turn + 1 };
 }
+/** Defunct reserves are archived, not left looking spendable in a live ledger. */
+function finalizeDefunctNation(s,id,by=null){
+ const c=s.civilizations[id];if(!c||c.alive)return;
+ if(!c.defeatRecord)c.defeatRecord={turn:s.turn+1,by,treasury:{...(s.resources[id]||{})},legacy:legacyScoreForCiv(s,id).score};
+ for(const key of Object.keys(s.resources[id]||{}))s.resources[id][key]=0;
+}
+export function dissolveLandlessNations(s){
+ const held=new Set(Object.values(s.territories||{}).filter(t=>t.owner).map(t=>t.owner));
+ for(const [id,c] of Object.entries(s.civilizations||{})){
+  if(!c.alive){finalizeDefunctNation(s,id);continue;}
+  const offworld=(s.space?.[id]?.colonies||[]).some(col=>(col.arriveTurn||0)<=(s.turn||0));
+  if(c.isPlayer||held.has(id)||c.exile||offworld){delete c.landlessSince;continue;}
+  c.landlessSince??=s.turn;
+  if(s.turn-c.landlessSince>=2)destroyCiv(s,id,null);
+ }
+}
 function warScore(s, winner, loser, pts) {
   const rel = s.diplomacy[pairKey(winner, loser)]; if (!rel || rel.status !== 'war') return;
-  rel.warScore = rel.warScore || {}; rel.warScore[winner] = (rel.warScore[winner] || 0) + pts;
+  awardWarScore(rel,winner,pts);
 }
 
 /* ---------- 10. diplomacy ---------- */
@@ -2415,7 +2539,7 @@ export function declareWar(s, aggressorId, targetId, say = news(s), goal = null)
   if (!me || !them) return;
   const rel = relation(s, aggressorId, targetId);
   if (rel.status === 'alliance' || rel.trade || (rel.truceUntil || 0) > s.turn) rulerDeed(s, aggressorId, 'betrayals', 1, say);
-  rel.status = 'war'; rel.trade = false; rel.intelligenceSharing = false; rel.since = s.turn; rel.warScore = {}; delete rel.gains;
+  rel.status = 'war'; rel.trade = false; rel.intelligenceSharing = false; rel.since = s.turn; rel.warScore = {}; delete rel.gains;delete rel.treaty;
   boundOpinion(s, targetId, aggressorId, 'war_declared', { atMost: -50 });
   boundOpinion(s, aggressorId, targetId, 'war_fought', { atMost: -50 });
   const g = applyWarGoal(s, rel, aggressorId, targetId, goal, say);
@@ -2454,8 +2578,9 @@ function resolveDiplomacy(s, o) {
     case 'fabricate_claim': startForge(s, me.id, o.territoryId, say); break;
     case 'renounce_claims': renounceClaims(s, me.id, them.id, say); break;
     case 'propose_peace': {
-      if (them.isPlayer) { pushOffer(s, them.id, { kind: 'peace', fromCivId: me.id }); break; }
-      if (aiAcceptsPeace(s, them.id, me.id)) { if (!me.isPlayer) cedeBorderLands(s, me.id, them.id); makePeace(s, me.id, them.id); }
+      const evaluation=evaluatePeaceDeal(s,me.id,them.id,{});
+      if(them.isPlayer&&evaluation.valid){pushOffer(s,them.id,{kind:'peace',fromCivId:me.id});break;}
+      if(evaluation.willAccept)makePeace(s,me.id,them.id);
       else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} refuse peace.`, civIds: [me.id, them.id], importance: 2, public: true });
       break;
     }
@@ -2600,7 +2725,7 @@ function pushOffer(s, toCivId, offer) {
   const c = s.civilizations[toCivId];
   const id = `offer-${s.turn}-${offer.fromCivId}-${offer.kind}`;
   if (c.offers.some(x => x.id === id)) return;
-  c.offers.push({ id, ...offer, expiresTurn: offerExpiresTurn(s.turn) });
+  c.offers.push({ id, ...offer, expiresTurn: offerExpiresTurn(s.turn, s) });
   const says = offer.kind === 'org' ? `invites you to join ${s.organisations?.[offer.orgId]?.name ?? 'its league'}` : OFFER_SAYS[offer.kind] || 'proposes an alliance';
   news(s)({ kind: 'offer', text: `${s.civilizations[offer.fromCivId].displayName} ${says}. See Diplomacy.`, civIds: [toCivId, offer.fromCivId], importance: 3 });
 }
@@ -2611,7 +2736,7 @@ function resolveOffer(s, o) {
   if (o.type === 'decline_offer') { addOpinion(s, offer.fromCivId, o.civId, 'declined', -5); return; }
   if (!s.civilizations[offer.fromCivId]?.alive) return;
   const rel = relation(s, o.civId, offer.fromCivId);
-  if (offer.kind === 'peace' && rel.status === 'war') makePeace(s, o.civId, offer.fromCivId);
+  if (offer.kind === 'peace' && rel.status === 'war') {const ev=evaluatePeaceDeal(s,offer.fromCivId,o.civId,{});if(ev.valid)makePeace(s,o.civId,offer.fromCivId);}
   if (offer.kind === 'peace_deal' && rel.status === 'war') { const result = executePeaceDeal(s, offer.fromCivId, o.civId, offer.deal || {}, makePeace, news(s), capture, { agreed: true }); if (!result.ok) news(s)({ kind: 'diplomacy', text: result.reason || 'The peace settlement is no longer valid.', civIds: [o.civId, offer.fromCivId], importance: 2 }); return; }
   if (offer.kind === 'trade' && rel.status !== 'war') {
     if (tradeAgreements(s, o.civId).length >= tradeCapacity(s, o.civId)) { news(s)({ kind: 'trade', text: 'You have no free trade route for that agreement.', civIds: [o.civId], importance: 2 }); return; }
@@ -2630,15 +2755,6 @@ function resolveOffer(s, o) {
   }
   if ((offer.kind === 'alliance' || offer.kind === 'protection') && rel.status === 'peace') { rel.status = 'alliance'; mutualOpinion(s, o.civId, offer.fromCivId, 'agreement', 15); news(s)({ kind: 'diplomacy', text: `${civ.displayName} ${offer.kind === 'protection' ? 'take the ' + s.civilizations[offer.fromCivId].displayName + ' under protection' : 'ally with ' + s.civilizations[offer.fromCivId].displayName}.`, civIds: [o.civId, offer.fromCivId], importance: 2, public: true }); }
 }
-/** Between AI nations a clear winner takes at the peace table what its war score pays for, and nothing else limits it
- *  (CEO, 27 Dec 2026), so borders move and empires can form. */
-function cedeBorderLands(s, a, b) {
-  const rel = s.diplomacy[pairKey(a, b)]; if (!rel || rel.status !== 'war') return;
-  const sa = rel.warScore?.[a] || 0, sb = rel.warScore?.[b] || 0;
-  const [win, lose] = sa >= sb ? [a, b] : [b, a];
-  if (Math.abs(sa - sb) < 4 || s.civilizations[lose]?.isPlayer || s.civilizations[win]?.isPlayer) return;
-  for (const tid of settlementFor(s, win, lose, terr).annex || []) if (s.territories[tid]?.owner === lose) capture(s, s.territories[tid], win, 'occupy', null);
-}
 export function makePeace(s, a, b) {
   const rel = relation(s, a, b);
   { const gap = (rel.warScore?.[a] || 0) - (rel.warScore?.[b] || 0); if (rel.status === 'war' && Math.abs(gap) >= 4) rulerDeed(s, gap > 0 ? a : b, 'war_won', 1, news(s)); }
@@ -2646,7 +2762,10 @@ export function makePeace(s, a, b) {
   rel.status = 'peace'; rel.truceUntil = s.turn + (campaignOf(s) === 'isles' ? ISLES_TRUCE : 10); rel.warScore = {}; delete rel.gains;
   boundOpinion(s, a, b, 'peace', { atLeast: -20 }); boundOpinion(s, b, a, 'peace', { atLeast: -20 });
   for (const ar of Object.values(s.armies)) if (!isFleet(ar) && ((ar.owner === a && s.territories[ar.territoryId]?.owner === b) || (ar.owner === b && s.territories[ar.territoryId]?.owner === a))) { retreatHome(s, ar); }
-  for (const c of Object.values(s.cities)) if (c.siege && (c.siege.by === a || c.siege.by === b)) c.siege = null;
+  for(const c of Object.values(s.cities)){const owner=s.territories[c.territoryId]?.owner;if(c.siege&&((c.siege.by===a&&owner===b)||(c.siege.by===b&&owner===a)))c.siege=null;}
+  for(const ar of Object.values(s.armies)){const enemy=ar.owner===a?b:ar.owner===b?a:null;if(enemy&&ar.order&&['attack','raid'].includes(ar.order.stance)&&s.territories[ar.order.targetId]?.owner===enemy)ar.order=null;}
+  for(const f of Object.values(s.fronts||{}))if((f.owner===a&&f.enemy===b)||(f.owner===b&&f.enemy===a)){for(const id of [...f.armies])if(s.armies[id])detachFrontOrder(s,s.armies[id],f.id);releaseFrontCommander(s,f);delete s.fronts[f.id];}
+  for(const e of Object.values(s.activeEngagements||{}))if([e.attackerId,e.defenderId].includes(a)&&[e.attackerId,e.defenderId].includes(b))pruneActiveEngagements(s,e.key);
   for (const cid of [a, b]) { const c = s.civilizations[cid]; if (c) { c.warExhaustion = Math.max(0, (c.warExhaustion || 0) - 25); c.postWarBoomUntil = (s.turn || 0) + 5; } }
   news(s)({ kind: 'peace', text: `${s.civilizations[a].displayName} and ${s.civilizations[b].displayName} make peace.`, civIds: [a, b], importance: (s.civilizations[a].isPlayer || s.civilizations[b].isPlayer) ? 3 : 0 });
 }
@@ -2815,7 +2934,7 @@ function createTurnReport(s) {
 }
 
 export function scoreUpdate(s) {
-  for (const id of civIds(s)) {
+  for (const id of Object.keys(s.civilizations)) {
     const result = legacyScoreForCiv(s, id);
     s.civilizations[id].score = result.score;
     s.civilizations[id].legacy = result.score;
@@ -2853,7 +2972,7 @@ export function createSystems() {
     productionAndConstruction: (s) => withModsCache(s, () => productionAndConstruction(s)),
     researchAndEraChecks: (s) => withModsCache(s, () => researchAndEraChecks(s)),
     militaryUpdates,
-    diplomacyUpdates: (s) => { diplomacyUpdates(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); advanceCanals(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit, army => army.owner === s.playerCivilizationId ? Math.min(0.12, (dutyActor(s,army.owner,'supply')?.skill||0)*0.02) : 0, (id, u) => repairCost(s, id, u)); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); scoredOnce(s, () => { scoreUpdate(s); applyVictoryCheck(s, news(s)); }); },
+    diplomacyUpdates: (s) => { diplomacyUpdates(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); advanceCanals(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit, army => army.owner === s.playerCivilizationId ? Math.min(0.12, (dutyActor(s,army.owner,'supply')?.skill||0)*0.02) : 0, (id, u) => repairCost(s, id, u)); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); dissolveLandlessNations(s); for(const rel of Object.values(s.diplomacy||{}))normalizeWarScores(rel); scoredOnce(s, () => { scoreUpdate(s); applyVictoryCheck(s, news(s)); }); },
     calendarAdvances,
     createTurnReport: (s) => createTurnReport(s),
   };
@@ -2942,7 +3061,7 @@ export function initializeBattleLabEngagement(s, attacker, defender, naval=false
     deployedAttacker:countArmiesMen([attacker]),deployedDefender:countArmiesMen([defender]),
     unitStacksAttacker:unitCount(attacker.units),unitStacksDefender:unitCount(defender.units),
     startedTurn:s.turn,rounds:0,elapsedYears:0,phase:first,nextPhase:first,phaseDepth:combatPhases(profile).length,
-    combatProfile:profile,status:'active',attackerEncircled:false,defenderEncircled:false};
+    combatProfile:profile,status:'active',attackerEncircled:false,defenderEncircled:false,casualtyLedger:{attacker:0,defender:0}};
   return key;
 }
 export function advanceBattleLab(s, domain) {

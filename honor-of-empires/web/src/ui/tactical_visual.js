@@ -82,7 +82,7 @@ function fieldPiece(type,units,state,x,y,dir,color,naval){
  const role=naval?'ship':type==='armor'||type==='walker'?'armor':type==='artillery'?'artillery':type==='cavalry'?'cavalry':type==='bow'||type==='rifle'?'ranged':'line';
  const url=assetFor(naval?'naval':'land',actual.era,role,actual.id);
  const size=naval?68:55;
- return '<g transform="translate('+x+' '+y+') scale('+dir+' 1)"><svg x="'+(-size/2)+'" y="'+(-size/2)+'" width="'+size+'" height="'+size+'" viewBox="0 0 96 96" overflow="hidden"><image href="'+url+'" width="384" height="96"/></svg></g>';
+ return '<g transform="translate('+x+' '+y+') scale('+dir+' 1)"><svg x="'+(-size/2)+'" y="'+(-size/2)+'" width="'+size+'" height="'+size+'" viewBox="0 0 256 256" overflow="hidden"><image href="'+url+'" width="1024" height="256"/></svg></g>';
 }
 const shot=(x,y,tx,ty,color,motion,delay,arc=false)=>{
  const path=arc?'M'+x+' '+y+' Q'+((x+tx)/2)+' '+(Math.min(y,ty)-45)+' '+tx+' '+ty:'M'+x+' '+y+' L'+tx+' '+ty;

@@ -1,3 +1,5 @@
+import { legendFor, legendEraEligible } from '../data/legend_catalog.js';
+import { foundingFlagMarkup } from './founding_flags.js';
 import { TECH_YEAR } from '../data/tech_dates.js';
 import { INTERWAR_FEATURED, isInterwar, openingKey } from '../data/interwar.js';
 import { ROSTER } from '../data/roster.js';
@@ -62,20 +64,8 @@ export function nationListHtml(era,placement,year=null){
  return nationGroups(era,placement,year).map(([label,list])=>'<section class="nation-group"><h4>'+esc(label)+' <small>'+list.length+'</small></h4><div class="nation-rows">'+list.map(n=>
   '<button type="button" class="nation-row" data-nation-id="'+esc(n.id)+'" data-find="'+esc(plainText(n.name+' '+(shortName(n)===n.name?'':shortName(n))+' '+(n.capitalName||'')))+'" aria-pressed="false">'+flagSvg(n,'md')+'<span class="nr-text"><b>'+esc(n.name)+'</b><small>'+esc(n.historical?lands(n)+' · '+(n.capitalName||terrName(n.capitalId)):n.cultureGroup)+'</small></span></button>').join('')+'</div></section>').join('');
 }
-// Original founding-peoples flag sprites: full 3:2 cloth fields with culture-specific heraldry.
-const foundingHeraldry = {
- 'Woodland People':['#204c39','#d6b569','<path d="M18 3 9 14h5l-4 4h6v4h4v-4h6l-4-4h5z"/><path d="M4 19h5m18 0h5" stroke="currentColor" fill="none"/>'],
- 'Mountain People':['#354e68','#e9e1ce','<path d="m3 20 11-15 6 9 4-6 9 12z"/><path d="m10 10 4-5 5 7-5-2-2 3z" fill="#a7c1d3"/>'],
- 'Plains People':['#936b27','#f4dc8f','<path d="M18 3c-4 4-4 8 0 10 4-2 4-6 0-10zm-1 11C9 9 7 11 9 15l8 5zm2 0c8-5 10-3 8 1l-8 5z"/><path d="M18 11v11" stroke="currentColor" stroke-width="1.4"/>'],
- 'Coastal People':['#24557e','#e7ddbb','<path d="M5 16h26l-5 5H10zM18 3v13h-9l9-12zm2 1 9 11h-9z"/><path d="M3 22q3-2 6 0t6 0t6 0t6 0t6 0" stroke="currentColor" fill="none" stroke-width=".8"/>'],
- 'Desert People':['#a06d35','#ffdf92','<circle cx="18" cy="8" r="4"/><path d="M3 21 14 13l6 5 5-4 8 7z"/><path d="M18 2v2m-6 4h-2m14 0h2m-3-4 2-2m-12 2-2-2" stroke="currentColor" fill="none"/>'],
- 'Arctic People':['#496d86','#edf4ef','<path d="M18 3v18M10 7l16 10M10 17 26 7M18 7l-3-2m3 2 3-2M18 17l-3 2m3-2 3 2M14 10l-4 1m4-1V6M22 14l4-1m-4 1v4M14 14l-4-1m4 1v4M22 10l4 1m-4-1V6" stroke="currentColor" stroke-width="1.4" fill="none"/>']
-};
-export function foundingFlagHtml(people){
- const [field,ink,charge]=foundingHeraldry[people]||foundingHeraldry['Woodland People'];
- const id='p7-'+people.toLowerCase().replace(/[^a-z]/g,'');
- return '<span class="hoe-flag lg"><svg viewBox="0 0 36 24" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#000" stop-opacity=".23"/><stop offset=".28" stop-color="#fff" stop-opacity=".14"/><stop offset=".57" stop-color="#000" stop-opacity=".13"/><stop offset=".85" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient></defs><rect width="36" height="24" fill="'+field+'"/><rect x="1" y="1" width="34" height="22" fill="none" stroke="'+ink+'" stroke-width=".7"/><g color="'+ink+'" fill="'+ink+'">'+charge+'</g><rect width="36" height="24" fill="url(#'+id+')"/></svg></span>';
-}
+/** Selection uses the same vector artwork as the live founding realm. */
+export function foundingFlagHtml(people){return foundingFlagMarkup(people,'lg')||foundingFlagMarkup('Woodland People','lg');}
 export function foundingCardHtml(people){
  return '<button type="button" class="people nation-roster-card" data-people="'+esc(people)+'" aria-pressed="false" aria-label="'+esc(people)+'"><span class="nation-crest">'+foundingFlagHtml(people)+'</span><span class="pname">'+esc(people.replace(' People',''))+'</span></button>';
 }
@@ -84,7 +74,7 @@ export function featuredCardHtml(n){
 }
 export function eraStartBriefHtml(eraId,n=null){
  const cfg=eraStartConfig(eraId,{historical:!!n?.historical,startYear:n?.year??null});
- if(!cfg.profile)return '';
+ if(!cfg.profile)return '<details class="nation-more"><summary>What you start with</summary><p>A village, its local garrison and a small founding force. Pottery is known; research and public works grow from this beginning.</p></details>';
  const p=cfg.profile,level=CITY_LEVELS.find(l=>l.level===p.capitalLevel);
  const buildings=p.capital.filter(id=>BUILDING_BY_ID[id]&&!BUILDING_BY_ID[id].coastal&&(!BUILDING_BY_ID[id].requires||cfg.known.includes(BUILDING_BY_ID[id].requires))).map(id=>BUILDING_BY_ID[id].name);
  const forces={...cfg.units};forces[p.garrison]=(forces[p.garrison]||0)+1;
@@ -116,11 +106,13 @@ export function nationDossierHtml(n,capital=null){
  const signature=unit?unitCardArt(unit,{people:n.people,displayName:n.name,nationId:n.id,rosterId:n.rosterId},unique):null,borders=n.historical?bordersImage(n):null;
  const images=[...(capital?[['Capital',capital]]:[]),...(signature?[['Forces',signature]]:[]),['Era',eraBannerArt(n.era)],...(borders?[['Borders',borders]]:[]),...(n.era==='ancient'?peoplePreviewImages(n.people).slice(0,2).map((src,i)=>[['Heritage','Culture'][i],src]):[])];
  const overlord=n.overlordId?historicalRealms(n.era,n.year).find(x=>x.id===n.overlordId):null;
- const note=n.historical&&!n.matchedRosterId?'Origin':n.dated?'Historical source polity':n.id.startsWith('nat_add_')?'Background':'How it can rise in play';
+ const note=n.historical&&!n.matchedRosterId?'Origin':n.dated?'Historical source polity':n.id.startsWith('nat_add_')?'Background':'Origins and inspiration (flavour)';
  const facts=[...(overlord?[['Bound to',overlord.name]]:[]),...(n.otherCentury?[['Borders','At its height, laid over the world of '+n.yearLabel.replace(/^around /,'')]]:[]),['Government effects',gov?.text||'Determined by campaign'],['Heritage and homeland',n.people+' · '+homeland(n)],['Cultural strengths',cultural?.strength||'Varies with campaign'],['Public works',/\(([^)]+)\)/.exec(cultural?.uniqueBuild||'')?.[1].replace(' & ',' · ')||'Standard'],...(n.dated?[['Source year',n.year]]:[])];
+ const eligibleFigures=(n.greatPeople||[]).filter(name=>legendEraEligible(legendFor(name),n.era));
+ const otherFigures=(n.greatPeople||[]).filter(name=>!eligibleFigures.includes(name));
  const more=n.historical&&!n.matchedRosterId?'A state of the time, drawn on the map with the borders of '+n.yearLabel+'.':n.dated?'Cliopatria province-center assignment. Government, banner and capital are game approximations.':n.trigger||'';
  return '<article class="nation-dossier">'+galleryHtml(images)+'<dl class="nation-facts">'+facts.map(factRow).join('')+'</dl>'+
  (unique?'<section class="nation-unit">'+(signature?'<img src="'+esc(signature)+'" alt="">':'')+'<div><span class="nation-kicker">SIGNATURE UNIT'+(unit&&n.historical&&(TECH_YEAR[unit.requires]??-9999)>n.year+15?' · LATER, FROM ABOUT '+TECH_YEAR[unit.requires]:'')+'</span><strong>'+esc(unique.name)+'</strong><p>'+esc(stat)+'</p>'+(unit?'<small>In place of: '+esc(unit.name)+'</small>':'')+'</div></section>':'')+
  eraStartBriefHtml(n.era,n)+
- (more||n.greatPeople?.length||n.flag?'<details class="nation-more"><summary>History and identity</summary>'+(more?'<p><b>'+note+':</b> '+esc(more)+'</p>':'')+(n.greatPeople?.length?'<p><b>Great people:</b> '+esc(n.greatPeople.join(' · '))+'</p>':'')+(n.flag?'<p><b>Heraldry:</b> '+esc(n.flag)+'</p>':'')+'</details>':'')+'</article>';
+ (more||n.greatPeople?.length||n.flag?'<details class="nation-more"><summary>History and identity</summary>'+(more?'<p><b>'+note+':</b> '+esc(more)+'</p>':'')+(eligibleFigures.length?'<p><b>Figures available in this era:</b> '+esc(eligibleFigures.join(' · '))+'</p>':'')+(otherFigures.length?'<p><b>Figures of this heritage from other eras:</b> '+esc(otherFigures.join(' · '))+'</p>':'')+(n.greatPeople?.length?'<p>Historical figures are unique worldwide. Related nations can share a heritage; a named figure can serve only one nation at a time. Generated candidates remain available.</p>':'')+(n.flag?'<p><b>Heraldry:</b> '+esc(n.flag)+'</p>':'')+'</details>':'')+'</article>';
 }

@@ -1,5 +1,5 @@
 import { deedList } from './deeds_ui.js';
-import { UNIT_BY_ID } from '../data/rules.js';
+import { UNIT_BY_ID, ASSIMILATION } from '../data/rules.js';
 import { personRankDisplay } from './rank_badges.js';
 import { militaryBranch } from '../data/military_ranks.js';
 import { attributeCards } from './phase104_art.js';
@@ -29,7 +29,7 @@ import { terr } from '../sim/world.js';
 import { treasurySummary, loanLimit, canSetTax, canSetExemption } from '../sim/taxation.js';
 import { EXEMPTIONS, LOANS, INFLATION, TAX_KINDS } from '../data/taxation.js';
 import { realmYield } from '../sim/effects.js';
-import { civPace } from '../sim/util.js';
+import { civPace, shortDuration } from '../sim/util.js';
 import { orderCost } from '../sim/orders.js';
 import { clergyLadder, isMissionaryFaith, institutionKindFor, faithHeadOf, headTitle, headedFaiths, missionTargetOk, religiousUnity } from '../sim/religion.js';
 import { faithShares } from '../sim/faith_shares.js';
@@ -110,7 +110,9 @@ export function decisionsPanelHtml(state, civId, { probe, category = null } = {}
       const o = { type: 'decision', decisionId: d.id };
       const v = probe ? probe(o) : true;
       const last = LD.lastUsed?.[d.id];
-      h += `<div class="row phase102-law-card ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name)}</b><span>${esc(d.text||'')}</span><span class="cost">${esc(costLine(orderCost(state,{...o,civId})))} · ${d.project ? ((LD.projects || []).includes(d.id) ? 'great work, built' : 'great work, built once') : d.canal ? 'great work, built once' : `cooldown ${d.cooldown} turns`}${last != null && !d.project && !d.canal ? ` · last used turn ${last}` : ''}</span></div>${orderBtn(o, 'PROCLAIM', probe)}${optionHelp(d.name, d.text, v !== true && v)}</div>`;
+      const duration = d.adoptWays ? ASSIMILATION.turns : d.turns;
+      const detail = duration ? (d.text||'').replace(new RegExp('\\b'+duration+' turns?\\b','g'), shortDuration(state,duration)+' turns') : d.text;
+      h += `<div class="row phase102-law-card ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name)}</b><span>${esc(detail||'')}</span><span class="cost">${esc(costLine(orderCost(state,{...o,civId})))} · ${d.project ? ((LD.projects || []).includes(d.id) ? 'great work, built' : 'great work, built once') : d.canal ? 'great work, built once' : `cooldown ${shortDuration(state, d.cooldown)} turns`}${last != null && !d.project && !d.canal ? ` · last used turn ${last}` : ''}</span></div>${orderBtn(o, 'PROCLAIM', probe)}${optionHelp(d.name, detail, v !== true && v)}</div>`;
     }
   }
   return h;
@@ -127,6 +129,7 @@ export function stabilityPanelHtml(state, civId, { probe } = {}) {
   h += `<div class="st-now"><i style="--v:${b.total}%"></i><small>Revolt below ${REBELS.threshold}</small><small>Unrest below ${UNREST.threshold}</small><small>Calm</small></div><div class="st-bars">`;
   for (const r of b.rows) { const v = r.kind === 'base' ? 0 : r.value, w = Math.min(50, Math.abs(v) / reach * 50); h += `<div class="st-bar"><span>${esc(r.label)}</span><i><u class="${tone(v)}" style="width:${w}%;${v < 0 ? 'right:50%' : 'left:50%'}"></u></i><b class="${tone(v)}">${r.kind === 'base' ? r.value : sign(r.value)}</b></div>`; }
   h += '</div>';
+  h += '<details class="rc03-expand" data-rc03-expand="stability"><summary>Stability+</summary><div class="rc03-expand-body">';
   const a = b.admin;
   h += `<div class="sec">GOVERNING CAPACITY · ${a.load} OF ${a.capacity} ${optionHelp('Governing capacity', 'How much land your officials can look after. Land beyond that makes the country less stable, by 15 at most.', 'Your officials can manage: ' + a.rows.map(r => `${r.label} ${sign(r.value)}`).join(', ') + '.', 'Your land needs: ' + a.loadRows.map(r => `${r.label} ${r.value}`).join(', ') + '.', { helps: COUNTERS.admin })}</div><p class="note">${a.penalty ? `Your country is too large for its officials. This costs ${a.penalty} stability.` : 'Your officials can manage all your land.'}</p>`;
 
@@ -162,11 +165,11 @@ export function stabilityPanelHtml(state, civId, { probe } = {}) {
     h += `<div class="sec">MOST RESTLESS PROVINCES</div>`;
     for (const o of restless) h += `<div class="row"><div class="main"><b>${esc((state.cities[o.x.id]?.name ?? terr(o.x.id)?.name ?? o.x.id).toUpperCase())}</b><span>${o.c.map(r => `${esc(r.label)} (${sign(r.value)})`).join(' · ')}</span></div></div>`;
   }
-  return h;
+  return h + '</div></details>';
 }
 
 /** R06b — land tax, tariffs and tithe, exemptions, loans, inflation and law upkeep. */
-export function treasuryPanelHtml(state, civId, { probe, pending = [] } = {}) {
+export function treasuryPanelHtml(state, civId, { probe, pending = [], section = 'all' } = {}) {
   const civ = state.civilizations[civId]; if (!civ) return '';
   const ry = realmYield(state, civId); const gross = Math.max(0, ry.gold * civPace(state, civId));
   const T = treasurySummary(state, civId, ry);
@@ -175,7 +178,7 @@ export function treasuryPanelHtml(state, civId, { probe, pending = [] } = {}) {
   const rows = [
     ['land', `Gold from the population. Above 50% costs stability and growth (see Stability).`],
     ['trade', `Your share of trade: ${sign((T.tariffs.goldMult - 1) * 100)}% trade gold${T.tariffs.tradePct ? `, ${sign(T.tariffs.tradePct)}% route value, ${sign(T.tariffs.stability)} stability` : ''}.`],
-    ['church', `${Math.round(ry.tithe || 0)} gold a year from the faithful${T.titheStability ? `, ${sign(T.titheStability)} stability` : ''}.`],
+    ['church', `${Math.round((ry.tithe || 0)*civPace(state,civId))} gold a turn from the faithful${T.titheStability ? `, ${sign(T.titheStability)} stability` : ''}.`],
   ];
   for (const [kind, text] of rows) {
     const rate = T.taxes[kind]; const can = canSetTax(state, civId, kind, rate);
@@ -186,30 +189,36 @@ export function treasuryPanelHtml(state, civId, { probe, pending = [] } = {}) {
       ? `<button class="act sm slide-undo" data-a="cancel" data-id="${esc(queued.orderId)}">UNDO</button>` : '') + `<input type="range" min="0" max="${Math.max(0, ...rates.filter(next => canSetTax(state, civId, kind, next) === true))}" step="1" value="${queued ? queued.rate : rate}" aria-label="${esc(TAX_KINDS[kind].name)} rate" data-treasury-rate="${kind}" data-slide-text="" data-unit="%" ${changeable ? '' : 'disabled'}>`;
     h += `<div class="row slide-row ${changeable ? '' : 'locked'}"><div class="main"><b>${esc(TAX_KINDS[kind].name.toUpperCase())} · ${queued ? `${rate}% → <output>${queued.rate}%</output> <span class="pill queued">ORDERED</span>` : `<output>${rate}%</output>`}</b><small>${esc(text)}</small></div>${control}${optionHelp(TAX_KINDS[kind].name, text, can !== true && can, !changeable && can === true && canSetTax(state, civId, kind, 100))}</div>`;
   }
+  h += '<details class="rc03-expand" data-rc03-expand="taxes"><summary>Taxes+</summary><div class="rc03-expand-body">';
   h += `<div class="sec">EXEMPTIONS</div>`;
   for (const e of EXEMPTIONS) {
     const on = T.exemptions.includes(e.id); const can = canSetExemption(state, civId, e.id, !on);
     h += `<div class="row ${on || can === true ? '' : 'locked'}"><div class="main"><b>${esc(e.name.toUpperCase())}${on ? ' <span class="pill">GRANTED</span>' : ''}</b></div>${orderBtn({ type: 'set_tax_exemption', exemptionId: e.id, on: !on }, on ? 'REVOKE' : 'GRANT', probe)}${optionHelp(e.name, e.text, can !== true && can)}</div>`;
   }
+  h+='</div></details>';const taxPanel=h;h='';
   const lim = loanLimit(state, civId, gross);
-  h += `<div class="sec">LOANS ${optionHelp('Loans', `Borrow gold now and pay it back over ${LOANS.term} turns.`, { steps: ['Borrow only what you need.', 'Keep enough income to pay every turn.'], tip: `If you miss a payment, you lose ${Math.abs(LOANS.defaultStability)} stability for a while and get no loan for ${LOANS.creditBan} turns. Banking lowers the interest. Loans raise prices.` })}</div><p class="note">${T.debt ? `You owe ${T.debt.owed} gold and pay ${T.debt.perTurn} a turn for ${T.debt.turnsLeft} more turns. ` : 'You have no debt. '}You can borrow up to ${lim} gold at ${Math.round(T.rate * 100)}% interest.${T.creditBanUntil && T.creditBanUntil > state.turn ? ` Nobody lends to you until turn ${T.creditBanUntil}.` : ''}</p>`;
+  h += `<div class="sec">LOANS ${optionHelp('Loans', `Borrow gold now and pay it back over ${T.profile.term} turns.`, { steps: ['Borrow only what you need.', 'Keep enough income to pay every turn.'], tip: `If you miss a payment, you lose ${Math.abs(LOANS.defaultStability)} stability for a while and get no loan for ${shortDuration(state, LOANS.creditBan)} turns. Banking lowers the interest. Loans raise prices.` })}</div><p class="note">${esc(T.profile.name)} · ${T.profile.term} turns for new credit. ${T.debt ? `You owe ${T.debt.owed} gold. ${T.debt.restructured?'Restructured: payments depend on available income. ':`Scheduled payment ${T.debt.perTurn} gold a turn for ${T.debt.turnsLeft} more turns. `}` : 'You have no debt. '}Unpaid bills: ${Math.round(civ.economyStatus?.arrears||0)} gold. ${T.pressure.stress?'Excessive debt or missed payments reduce stability and increase corruption. ':''}You can borrow up to ${lim} gold at ${Math.round(T.rate * 100)}% interest.${T.creditBanUntil && T.creditBanUntil > state.turn ? ` Nobody lends to you until turn ${T.creditBanUntil}.` : ''}</p>`;
   if (lim >= 10) { const amt = Math.max(10, Math.round(lim * 0.25)), can = probe ? probe({ type: 'take_loan', amount: amt }) : true; h += `<div class="slide"><label>Amount <output>${amt} gold</output><input type="range" min="10" max="${lim}" step="1" value="${amt}" data-slide-text="" data-unit=" gold" aria-label="Loan in gold" ${can === true ? '' : 'disabled'}></label><button class="act" data-loan data-a="order" data-o='${esc(JSON.stringify({ type: 'take_loan', amount: amt }))}' ${can === true ? '' : `disabled title="${esc(can)}"`}>BORROW ${amt}</button></div>`; }
-  if (T.debt) h += orderBtn({ type: 'repay_loan' }, `REPAY ${T.debt.owed} GOLD`, probe, true);
-  h += `<div class="sec">INFLATION · ${T.inflation} ${optionHelp('Inflation', 'When prices rise, your gold buys less.', { steps: ['Pay back loans.', `Do not hoard: keep less gold than ${INFLATION.hoardTurns} turns of income.`, 'A Currency Reform lowers it by 15 at once.'], tip: `It falls by ${INFLATION.decay} a turn by itself, and faster with Banking and Economics.` })}</div><p class="note">${T.inflation ? `You earn ${Math.round(T.inflationLoss * 100)}% less gold because of it.` : 'Prices are stable.'}</p>`;
+  if(T.debt){h+=orderBtn({type:'repay_loan'},`REPAY ${Math.round(T.debt.owed)} GOLD`,probe,true);const partial=Math.min(T.debt.owed,Math.floor((state.resources[civId]?.gold||0)*.25));if(partial>0&&partial<T.debt.owed)h+=orderBtn({type:'repay_loan',amount:partial},`PAY ${partial} GOLD EARLY`,probe);}
+  const oldBills=civ.economyStatus?.arrears||0;if(oldBills>0){const amount=Math.min(oldBills,Math.floor((state.resources[civId]?.gold||0)*.5));if(amount>0)h+=orderBtn({type:'repay_loan',kind:'arrears',amount},`PAY ${Math.round(amount)} GOLD TOWARD BILLS`,probe);h+='<p class="note">Current expenses come first. Up to one quarter of gross income clears old bills automatically.</p>';}
+
+  const loanPanel=h;h='';
+  h += `<div class="sec">INFLATION · ${T.inflation} ${optionHelp('Inflation', 'When prices rise, your gold buys less.', { steps: ['Pay back loans.', `Do not hoard: keep less gold than ${shortDuration(state, INFLATION.hoardTurns)} turns of income.`, 'A Currency Reform lowers it by 15 at once.'], tip: `It falls by ${INFLATION.decay} a turn by itself, and faster with Banking and Economics.` })}</div><p class="note">${T.inflation ? `You earn ${Math.round(T.inflationLoss * 100)}% less gold because of it.` : 'Prices are stable.'}</p>`;
   if (T.inflation) h += orderBtn({ type: 'decision', decisionId: 'currency_reform' }, 'CURRENCY REFORM', probe);
-  h += `<div class="sec">LAW UPKEEP ${optionHelp('Law upkeep', 'Your first law is free. Every other law costs influence for as long as it is in force.', { steps: ['Repeal laws you no longer need.'], tip: 'Civil Service and Bureaucracy each lower the cost by a quarter.' })}</div><p class="note">${T.lawUpkeep ? `Your laws cost ${T.lawUpkeep} influence a year.` : 'Your laws cost nothing yet.'}</p>`;
-  return h;
+  const healthPanel=h;
+  h += `<div class="sec">LAW UPKEEP ${optionHelp('Law upkeep', 'Your first law is free. Every other law costs influence for as long as it is in force.', { steps: ['Repeal laws you no longer need.'], tip: 'Civil Service and Bureaucracy each lower the cost by a quarter.' })}</div><p class="note">${T.lawUpkeep ? `Your laws cost ${Math.round(T.lawUpkeep*civPace(state,civId)*10)/10} influence a turn.` : 'Your laws cost nothing yet.'}</p>`;
+  return section==='taxes'?taxPanel:section==='loans'?loanPanel:section==='health'?healthPanel:taxPanel+loanPanel+h;
 }
 
 /** R07 — the realm's faiths: shares by province, clergy ranks, the head of the faith, missions, institutions,
  *  pilgrimages. Buttons use the existing data-a="rel-act" dispatch (data-ract, data-target). */
-export function religionPanelHtml(state, civId) {
+export function religionPanelHtml(state, civId, section = 'all') {
   const civ = state.civilizations[civId]; if (!civ) return '';
   const f = FAITH_BY_ID[civ.faith];
   if (!f) return `<p class="note">Adopt a faith first. It then spreads through your land over time.</p>`;
   const act = (ract, label, target = '', help = '') => `<span class="tactic-action"><button class="act" data-a="rel-act" data-ract="${ract}"${target ? ` data-target="${esc(target)}"` : ''}>${label}</button>${help ? optionHelp(label, help) : ''}</span>`;
   const name = (tid) => state.cities?.[tid]?.name ?? terr(tid)?.name ?? tid;
-  let h = `<div class="sec">${esc(f.name.toUpperCase())} · ${religiousUnity(state, civId)}% OF YOUR PEOPLE</div>`;
+  let h = section==='all'?`<div class="sec">${esc(f.name.toUpperCase())} · ${religiousUnity(state, civId)}% OF YOUR PEOPLE</div>`:'';
   h += optionHelp(f.name, isMissionaryFaith(civ.faith) ? 'Missions and clergy may work in foreign provinces.' : 'Missions and clergy work within your own realm.', `Clergy ranks: ${clergyLadder(civ.faith).join(' → ')}.`);
   const head = faithHeadOf(state, civ.faith); const H = FAITH_HEADS[civ.faith];
   if (H) {
@@ -219,18 +228,24 @@ export function religionPanelHtml(state, civId) {
       for (const c of same.slice(0, 6)) h += `<div class="row"><div class="main"><b>${esc(c.displayName.toUpperCase())}</b></div>${act('head_blessing', 'BLESS', c.id)}${act('head_censure', 'CENSURE', c.id)}${H.unique ? act('excommunicate', 'EXCOMMUNICATE', c.id) : ''}</div>`;
     }
   }
+  if(section==='offices')return h;
+  if(section!=='all')h='';
   const mine = Object.values(state.territories).filter(t => t.owner === civId);
-  const mixed = mine.map(t => ({ t, sh: faithShares(t) })).filter(o => (o.sh[civ.faith] || 0) < 0.98).sort((a, b) => (a.sh[civ.faith] || 0) - (b.sh[civ.faith] || 0)).slice(0, 8);
-  if (mixed.length) {
-    h += `<div class="sec">PROVINCES OF MANY FAITHS</div>`;
+  const mixed = mine.map(t => ({ t, sh: faithShares(t) })).filter(o => (o.sh[civ.faith] || 0) < 0.98).sort((a, b) => (a.sh[civ.faith] || 0) - (b.sh[civ.faith] || 0));
+  if (section!=='institutions'&&mixed.length) {
+    h += `<div class="sec">PROVINCES OF MANY FAITHS · ${mixed.length}</div><p class="note">Missions cost 15 influence and 40 gold. Existing missions continue until the indicated turn.</p>`;
     for (const { t, sh } of mixed) {
       const mix = Object.entries(sh).sort((a, b) => b[1] - a[1]).map(([id, v]) => `${esc(FAITH_BY_ID[id]?.name ?? id)} ${Math.round(v * 100)}%`).join(' · ');
-      h += `<div class="row"><div class="main"><b>${esc(name(t.id).toUpperCase())}</b><span>${mix}</span>${t.mission ? `<span class="cost">Mission at work until turn ${t.mission.until}</span>` : ''}</div>${missionTargetOk(state, civId, t.id) === true ? act('send_mission', 'MISSION', t.id, REL_ACTIONS.send_mission.text) : ''}</div>`;
+      h += `<div class="row"><div class="main"><b>${esc(name(t.id).toUpperCase())}</b><span>${mix}</span>${t.mission ? `<span class="cost">Mission at work until turn ${t.mission.until}</span>` : ''}</div>${missionTargetOk(state, civId, t.id) === true ? act('send_mission', 'MISSION', t.id, REL_ACTIONS.send_mission.text.replace('6% of its people a turn',`${6 * REL_ACTIONS.send_mission.turns / shortDuration(state,REL_ACTIONS.send_mission.turns)}% of its people a turn`).replace('8 turns',`${shortDuration(state,REL_ACTIONS.send_mission.turns)} turns`)) : ''}</div>`;
     }
   }
+  if(section==='convert')return h||'<p class="note">No mixed provinces need a mission.</p>';
+  if(section==='institutions')h='';
   const kind = institutionKindFor(civ.faith);
   h += `<div class="sec">${esc(INSTITUTIONS[kind].name.replace(/([^aeiou])y$/i, '$1ie').toUpperCase())}S ${optionHelp(INSTITUTIONS[kind].name, REL_ACTIONS.found_institution.text, 'Cost: 20 influence, 120 gold, 40 stone.')}</div>`;
-  const cand = mine.filter(t => !t.faithInstitution && state.cities[t.id]).sort((a, b) => (b.pop || 0) - (a.pop || 0)).slice(0, 4);
+  const built=mine.filter(t=>t.faithInstitution);
+  h+='<p class="note">'+built.length+' established institutions. They support local faith and provide local bonuses.</p>'+built.map(t=>'<div class="row"><div class="main"><b>'+esc(name(t.id))+'</b><span>'+esc(INSTITUTIONS[t.faithInstitution.kind]?.name||'Faith institution')+'</span></div></div>').join('');
+  const cand = mine.filter(t => !t.faithInstitution && state.cities[t.id]&&!state.cities[t.id].ruins).sort((a, b) => (b.pop || 0) - (a.pop || 0));
   h += `<div class="acts">${cand.map(t => act('found_institution', `FOUND IN ${esc(name(t.id).toUpperCase())}`, t.id)).join('')}${act('pilgrimage', 'PILGRIMAGE · 60 GOLD', '', REL_ACTIONS.pilgrimage.text)}</div>`;
   return h;
 }
@@ -258,7 +273,7 @@ export function diplomacyPanelHtml(state, viewerId, otherId, { probe, compact = 
   // claims, both ways
   const mine = claimsOf(state, viewerId, { holder: otherId }), theirs = claimsOf(state, otherId, { holder: viewerId });
   const forging = state.claimForge?.[viewerId];
-  h += `<div class="sec">CLAIMS ${optionHelp('Claims', 'A claim says that a piece of land should be yours. It gives you a good reason for war.', { steps: ['Forge a claim on land at your border.', `Wait ${CLAIMS.forgeTurns} turns. The other nation will notice.`, 'Declare war for it, and take the land in the peace treaty.'], tip: `Claimed land costs ${Math.round((1 - CLAIMS.peaceDiscount) * 100)}% less in a peace treaty and settles ${CLAIMS.integrationBonus}% faster. You also get claims on land you lose, on your own people abroad and on holy places.` })}</div>`;
+  h += `<div class="sec">CLAIMS ${optionHelp('Claims', 'A claim says that a piece of land should be yours. It gives you a good reason for war.', { steps: ['Forge a claim on land at your border.', `Wait ${shortDuration(state, CLAIMS.forgeTurns)} turns. The other nation will notice.`, 'Declare war for it, and take the land in the peace treaty.'], tip: `Claimed land costs ${Math.round((1 - CLAIMS.peaceDiscount) * 100)}% less in a peace treaty and settles ${CLAIMS.integrationBonus}% faster. You also get claims on land you lose, on your own people abroad and on holy places.` })}</div>`;
   for (const c of mine) h += `<div class="row"><div class="main"><b>${esc(name(c.tid).toUpperCase())}</b><span>Your claim: ${esc(claimKindName(c.kind))}${c.until ? ` · until turn ${c.until}` : ''}</span></div></div>`;
   for (const c of theirs) h += `<div class="row"><div class="main"><b>${esc(name(c.tid).toUpperCase())}</b><span>Their claim on your land: ${esc(claimKindName(c.kind))}${c.until ? ` · until turn ${c.until}` : ''}</span></div></div>`;
   if (forging) h += `<p class="note">Your officials are preparing a claim on ${esc(name(forging.tid))}. It is ready on turn ${forging.done}.</p>`;
@@ -306,16 +321,26 @@ export function diplomacyPanelHtml(state, viewerId, otherId, { probe, compact = 
 
 /** Espionage refinement — your spy network in one nation, its growth, and every operation with its odds or the
  *  reason it is closed. Buttons use the existing one-tap dispatch (data-a="covert-op" data-c data-op). */
+/** Re-evaluate affordability and every gate on each render; preserve catalog order within groups. */
+export function espionageActionRows(state,civId,targetId){
+ const res=state.resources?.[civId]||{};
+ return COVERT_OPS.map((op,index)=>{
+  const cost=covertOpCost(state,civId,op.id),od=covertOdds(state,civId,targetId,op.id);
+  let ok=covertOpReady(state,civId,targetId,op.id);
+  if(ok===true&&(state.espionageCooldown?.[civId+'>'+targetId]??-1)>=state.turn)ok='Already ran an operation here this turn';
+  if(ok===true&&op.id==='steal_tech'&&(state.espionageCooldown?.[civId+'>steal_tech']??-1)>=state.turn)ok='Technology theft already attempted this turn';
+  if(ok===true&&((res.gold||0)<cost.gold||(res.influence||0)<cost.influence))ok='Needs '+cost.gold+' gold and '+cost.influence+' influence';
+  return {op,index,ok,cost,od};
+ }).sort((a,b)=>Number(b.ok===true)-Number(a.ok===true)||a.index-b.index);
+}
 export function espionagePanelHtml(state, civId, targetId) {
   const them = state.civilizations[targetId]; if (!them || !state.civilizations[civId]) return '';
   const lvl = networkLevel(state, civId, targetId);
   const pct = (x) => `${Math.round(x * 100)}%`;
   let h = `<div class="sec">SPY NETWORK IN ${esc(them.displayName.toUpperCase())} · ${Math.round(lvl)} OF ${NETWORK.cap} ${optionHelp('Your spies here', 'A larger network opens bigger missions and is caught less often.', { steps: ['Set up a network. It grows every turn.', 'Run a mission when its chance is good.', 'Look at their lands once the network is deep enough.'], tip: `You can have ${networkSlots(state, civId)} networks at a time and use ${networksOf(state, civId).length}.` })}</div>`;
   h += `<p class="note">${lvl ? `Grows by ${networkGrowth(state, civId, targetId)} a turn. Your skill: ${tradecraft(state, civId)}. Their defense: ${counterIntel(state, targetId)}.${lvl >= NETWORK.revealAt ? ' You can see their lands.' : ` At ${NETWORK.revealAt} you see their lands.`}` : 'You have no spies here yet.'}</p>`;
-  h += COVERT_OPS.map(op => {
-    const ok = covertOpReady(state, civId, targetId, op.id);
-    const c = covertOpCost(state, civId, op.id); const od = covertOdds(state, civId, targetId, op.id);
-    return `<div class="row${ok === true ? '' : ' locked'}"><div class="main"><b>${op.icon || ''} ${esc(op.name.toUpperCase())}</b><span>${esc(op.text)}</span><span class="cost">${c.gold} gold · ✶${c.influence} · ${pct(od.success)} success · ${od.detect ? `${pct(caughtChance(od))} caught` : 'cannot be caught'}${op.network && !/network/i.test(String(ok)) ? ` · needs network ${op.network}` : ''}${ok === true ? '' : ` · ${esc(ok)}`}</span></div>${ok === true ? `<button class="act" data-a="covert-op" data-c="${esc(targetId)}" data-op="${esc(op.id)}">RUN</button>` : ''}</div>`;
+  h += '<div class="sec">ESPIONAGE ACTIONS</div>'+espionageActionRows(state,civId,targetId).map(({op,ok,cost:c,od})=>{
+    return `<div class="row rc06-spy-action${ok===true?'':' locked'}" data-op-status="${ok===true?'available':'unavailable'}" data-op-id="${esc(op.id)}"><div class="main"><b>${op.icon||''} ${esc(op.name.toUpperCase())}</b><span>${esc(op.text)}</span><span class="cost">${c.gold} gold · ✶${c.influence} · ${pct(od.success)} success · ${od.detect?`${pct(caughtChance(od))} caught`:'cannot be caught'}</span><span class="rc06-spy-status ${ok===true?'good':'why'}">${ok===true?'✓ AVAILABLE':esc(ok)}</span></div><button class="act" data-a="covert-op" data-c="${esc(targetId)}" data-op="${esc(op.id)}" ${ok===true?'':'disabled'}>RUN</button></div>`;
   }).join('');
   h += `<div class="sec">COUNTERINTELLIGENCE ${optionHelp('Counterintelligence', 'Other nations spy on you too. This is how you stop them.', { helps: ESPIONAGE_COUNTERS.foreign_spies })}</div>`;
   return h;

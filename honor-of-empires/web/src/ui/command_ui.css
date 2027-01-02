@@ -45,18 +45,10 @@ html body #game.imperial-prototype .sheet.page:has(#sheet-tabs:empty) #sheet-b{g
 
 /* ---------- parts, leaves ---------- */
 html body #game .fit-chips{display:flex;gap:4px;min-width:0;flex:1 1 auto;overflow:auto hidden;scrollbar-width:none;padding:1px}
-html body #game :is(.fit-chips,.fit-pager,.fit-foot)[hidden]{display:none!important}
+html body #game .fit-chips[hidden]{display:none!important}
 html body #game .fit-chips button{all:unset;box-sizing:border-box;cursor:pointer;touch-action:manipulation;flex:0 1 auto;min-width:44px;max-width:210px;height:30px;padding:0 10px;display:inline-block;line-height:28px;border-radius:15px;border:1px solid #ffffff38;background:#00000080;color:#f6e6c0;font:700 10.5px/28px var(--v6-caps,Georgia,serif);letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 html body #game .fit-chips button[aria-pressed="true"]{background:linear-gradient(#f8e2a8,#c99c4f);color:#2a1c08;border-color:#f8e2a8;flex-shrink:.35}
-html body #game :is(.fit-chips,.fit-pager,.ec-tile,.ov-tile,.sy-link,.sy-all) button:focus-visible,html body #game :is(.ec-tile,.ov-tile,.sy-link):focus-visible{outline:2px solid #ffd86b;outline-offset:1px}
-html body #game .fit-pager{flex:none;display:flex;align-items:center;gap:2px;color:#f6e6c0;font:700 12px/1 system-ui,sans-serif;margin-left:auto}
-html body #game .fit-pager+.x.help{margin-left:0}
-html body #game .fit-pager[hidden]+.x.help{margin-left:auto}
-html body #game .fit-pager span{min-width:32px;text-align:center}
-html body #game .fit-pager button{all:unset;box-sizing:border-box;cursor:pointer;touch-action:manipulation;width:36px;height:30px;display:grid;place-items:center;font:700 22px/1 system-ui,sans-serif;border-radius:6px;border:1px solid #f8e2a870;background:#0008;color:#ffe6a6}
-html body #game .fit-pager button:disabled{opacity:.3}
-html body #game .fit-foot{grid-area:foot;display:flex;align-items:center;padding:0 14px 3px}
-html body #game .fit-foot input{width:100%;height:22px;margin:0;accent-color:#c99c4f}
+html body #game :is(.fit-chips,.ec-tile,.ov-tile,.sy-link,.sy-all) button:focus-visible,html body #game :is(.ec-tile,.ov-tile,.sy-link):focus-visible{outline:2px solid #ffd86b;outline-offset:1px}
 
 html body #game.imperial-prototype .sheet.page #sheet-b{grid-area:body;min-height:0;max-height:none;overflow:hidden;padding:7px 10px;box-sizing:border-box;font-size:13.5px}
 html body #game .fit-root{height:100%}
@@ -228,7 +220,6 @@ html body #game.imperial-prototype .sheet.page #sheet-b .ov-id>.act{flex:0 1 aut
 
 /* ---------- third pass ---------- */
 html body #game .fit-flow .echo,html body #game .fit-mark{display:none!important}
-html body #game.imperial-prototype .sheet.page .sheet-h .fit-pager:not([hidden])+.x.help{margin-left:0}
 html body #game .fit-strip{display:flex;gap:8px;align-items:center}
 html body #game .fit-strip>*{flex:1 1 0;min-width:0}html body #game .fit-strip>.rec-pills{flex-grow:1.7}html body #game .fit-strip>.laws-help{flex:none;order:9}
 html body #game.imperial-prototype .hud-nav .nav{font-size:clamp(10px,1.5vw,14px)!important}
@@ -422,7 +413,7 @@ html body #game.imperial-prototype .sheet.page #sheet-b .ab-orders .cmd-tiles{gr
 html body #game.imperial-prototype .sheet.page #sheet-b .ab-orders .cmd-tiles .act{height:auto;min-height:40px;max-height:84px}
 html body #game.imperial-prototype .sheet.page #sheet-b .ab-orders .cmd-tiles:has(.act:nth-child(7)){grid-template-columns:repeat(3,minmax(0,1fr))}
 /* two forces a row */
-@media (min-width:701px){html body #game .fit-flow:has(.phase6-army-row){columns:2!important}}
+@media (min-width:701px){html body #game .fit-flow:has(>.phase6-army-row){display:flex;flex-wrap:wrap;gap:0 10px;align-content:flex-start}html body #game .fit-flow:has(>.phase6-army-row)>*{flex:0 0 100%;min-width:0}html body #game .fit-flow>.phase6-army-row{flex:0 0 calc(50% - 5px);box-sizing:border-box}}
 @media (orientation:portrait) and (max-width:700px){#game .ab{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}#game .ab-lead{display:grid;grid-template-columns:84px 1fr auto;text-align:left}html body #game.imperial-prototype .sheet.page #sheet-b .ab-lead .commander-select{grid-row:1/4;height:96px}#game .ab-gauges{grid-column:2/4}html body #game.imperial-prototype .sheet.page #sheet-b .ab-orders .cmd-tiles{grid-template-columns:repeat(4,minmax(0,1fr))!important}html body #game.imperial-prototype .sheet.page #sheet-b .ab-orders .cmd-tiles .act{height:62px}}
 
 /* ---------- the seat of power ---------- */
@@ -596,3 +587,84 @@ html body #game .au-card .au-nm,html body #game .ab-troops .army-strip .au-card 
 html body #game .au-card .au-nm,html body #game .ab-troops .army-strip .au-card .au-nm{left:1px!important;right:1px!important;letter-spacing:-.01em;font-size:clamp(10px,calc((100cqw - 3px)/(var(--w,8)*.61)),13px)!important}
 @media (orientation:landscape) and (max-width:1000px){#game .ab{grid-template-columns:minmax(0,.72fr) minmax(0,1.7fr) minmax(0,1.02fr)!important}#game .ab-lead{padding-inline:5px!important}}
 html body #game.imperial-prototype .sheet.page #sheet-b .ab-orders .cmd-tiles:has(.act:nth-child(7)) .act{font-size:10px!important}
+
+/* RC-08: keep the existing panels' placement; make their contents wrap and scroll vertically. */
+html body #game .rc08-name-pair{display:inline-flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:5px;max-width:100%;min-width:0;vertical-align:middle}
+html body #game .rc08-name-pair>span{min-width:0;overflow-wrap:anywhere;white-space:normal}
+html body #game .rc08-name-pair>.phase6-pencil,html body #game .ab-name>.phase6-pencil{position:static!important;flex:0 0 32px!important;min-width:32px;min-height:32px;align-self:center;margin:0!important}
+html body #game .ab-name{display:flex!important;flex-direction:row!important;align-items:center;min-width:0;gap:5px}
+html body #game .ab-name b{overflow-wrap:anywhere;white-space:normal;min-width:0}
+html body #game .phase8-nation-title{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;min-width:0}
+html body #game .rc08-rename .card{max-width:min(100%,420px);box-sizing:border-box}
+html body #game .rc08-rename input{display:block;width:100%;min-width:0;min-height:44px;padding:9px;box-sizing:border-box;background:#091321!important;color:#fff9e9!important;-webkit-text-fill-color:#fff9e9!important;caret-color:#fff!important;border:1px solid #d6b46b!important;font:500 16px/1.4 system-ui,sans-serif!important;opacity:1!important}
+html body #game .rc08-rename input:focus{outline:2px solid #e4c479;outline-offset:2px}
+html body #game .rc08-rename input::selection{background:#4472a2;color:white}
+html body #game .rc08-organization{max-width:100%;min-width:0;padding:8px 0}
+html body #game .rc08-posts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
+html body #game .rc08-command-post{border:1px solid #9e8b63;border-radius:8px;padding:8px;min-width:0;max-width:100%;overflow-wrap:anywhere}
+html body #game .rc08-command-post.vacant{border-style:dashed}
+html body #game .rc08-post-head{display:flex;align-items:center;gap:8px;min-width:0}
+html body #game .rc08-post-head>div{display:flex;flex-direction:column;min-width:0}
+html body #game .rc08-post-head .commander-select{flex:0 0 52px;width:52px;height:64px;overflow:hidden}
+html body #game .rc08-post-head img{width:100%;height:100%;object-fit:contain}
+html body #game .rc08-command-post ul{padding-inline-start:18px;margin:5px 0}
+html body #game .rc08-management{min-width:0;max-width:100%}
+html body #game .rc08-disband-footer{display:flex;justify-content:flex-end;margin-top:8px;padding:6px 0}
+html body #game .rc08-disband{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;display:grid;place-items:center;padding:0!important}
+html body #game .rc08-disband span{font-size:21px;line-height:1}
+html body #game .ab .rc08-map-link{display:flex;flex-direction:column;gap:5px;min-width:0}
+html body #game .mc-title{align-items:center;flex-wrap:wrap}
+html body #game .mc-title .act{margin-left:auto}
+html body #game .cp-arms{grid-auto-rows:minmax(36px,auto)!important;overflow-y:auto!important;overflow-x:hidden!important;align-content:start!important}
+html body #game .cp .cp-arms button{min-width:0!important;min-height:36px!important;max-height:none!important;white-space:normal!important;overflow-wrap:anywhere;text-align:left;line-height:1.2!important}
+html body #game .cp .cp-arms button span{min-width:0;white-space:normal!important;overflow-wrap:anywhere}
+html body #game .cp .cp-arms button :is(.em,img.wt-ico){width:18px!important;height:18px!important;flex:0 0 18px!important}
+html body #game .cp-orders{display:flex!important;flex-direction:column;overflow-y:auto!important;overflow-x:hidden!important;min-width:0;gap:5px}
+html body #game .cp-orders .wt-card{display:flex!important;flex-direction:column;overflow:visible!important;min-width:0;flex:none}
+html body #game .cp-orders .wt-card header{display:flex;align-items:center;flex-wrap:wrap;min-width:0;gap:4px;overflow-wrap:anywhere}
+html body #game .cp-orders .wt-card header b{white-space:normal!important;min-width:0;overflow-wrap:anywhere}
+html body #game .cp-orders .wt-body{overflow:visible!important;min-width:0}
+html body #game .cp-orders footer p{display:block!important;-webkit-line-clamp:unset!important;white-space:normal!important;overflow-wrap:anywhere;overflow:visible!important}
+html body #game .cp-orders :is(.wt-f,footer,.rc07-relations-actions){min-width:0;max-width:100%;flex-wrap:wrap}
+html body #game .cp-orders select{min-width:0;max-width:100%}
+@media(max-width:850px){html body #game .cp:is([data-arms="7"],[data-arms="8"],[data-arms="9"],[data-arms="10"],[data-arms="11"]) .cp-arms{width:136px!important}}
+
+html body #game .ab{height:auto!important;min-height:210px;align-items:stretch;margin-bottom:8px}
+html body #game .ab-troops header,html body #game .ab-troops footer{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+html body #game .ab-troops .army-strip{min-height:78px;grid-auto-flow:row!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,62px),1fr))!important;grid-template-rows:none!important;grid-auto-rows:minmax(86px,auto)!important;overflow:visible!important}
+html body #game .ab-troops .army-strip .au-card{min-height:86px!important}
+html body #game .rc08-roll-rename{flex:0 0 32px;min-width:32px;min-height:32px;align-self:center;margin:0!important}
+html body #game .phase6-army-row.roll:has(.rc08-roll-rename){grid-template-columns:44px minmax(0,1fr) auto!important}
+html body #game .roll-main .rc08-army-link{all:unset;cursor:pointer;min-width:0;max-width:100%;color:inherit}
+html body #game .roll-main .rc08-army-link b{white-space:normal;overflow-wrap:anywhere}
+html body #game .gpp-card summary .rc08-name-pair{min-width:0;max-width:100%}
+html body #game .phase6-army-row.roll .roll-main{min-width:0}
+html body #game .rc08-map-link p{white-space:normal;overflow-wrap:anywhere}
+
+/* RC09: existing art, symmetric framing and legible central headings. */
+html body #game .rc09-popup-header{position:relative;text-align:center;padding:12px 18px;margin:0 0 10px;border:1px solid var(--rc09-edge,#c5a26a);border-radius:6px;background-image:linear-gradient(90deg,#0b121cc2,#0b121cf2 40%,#0b121cf2 60%,#0b121cc2),var(--rc09-header);background-size:cover;background-position:center;color:#fff6df;min-width:0;overflow:hidden}
+html body #game .rc09-popup-header:before,html body #game .rc09-popup-header:after{content:"";position:absolute;inset:4px auto 4px 4px;width:9px;border:1px solid var(--rc09-edge,#c5a26a);border-right:0;border-radius:3px;pointer-events:none}
+html body #game .rc09-popup-header:after{left:auto;right:4px;transform:scaleX(-1)}
+html body #game .rc09-popup-header h2{margin:0!important;padding:0!important;font:700 clamp(17px,2.7vw,24px)/1.18 Georgia,serif!important;text-transform:uppercase;color:#fff6df!important;white-space:normal!important;overflow-wrap:anywhere;text-shadow:0 2px 3px #000;background:none!important;letter-spacing:.025em}
+html body #game .rc09-popup-header p{margin:4px 0 0;color:#f2e2c3;text-align:center;font:500 12px/1.3 system-ui,sans-serif;overflow-wrap:anywhere}
+html body #game .rc09-popup-header[data-era=bronze]{--rc09-edge:#b9865b}
+html body #game .rc09-popup-header[data-era=iron]{--rc09-edge:#b4b9c1}
+html body #game .rc09-popup-header[data-era=medieval]{--rc09-edge:#d9bd83}
+html body #game .rc09-popup-header[data-era=renaissance]{--rc09-edge:#dabd83}
+html body #game .rc09-popup-header[data-era=industrial]{--rc09-edge:#b8c6a7}
+html body #game .rc09-popup-header[data-era=modern]{--rc09-edge:#8eb5ca}
+html body #game .rc09-popup-header[data-era=future]{--rc09-edge:#79d9e9;background-image:linear-gradient(90deg,#082131b8,#061522f2 40%,#061522f2 60%,#082131b8),var(--rc09-header)}
+html body #game .rc09-popup-header:is([data-era=modern],[data-era=future]) h2{font-family:system-ui,sans-serif!important}
+html body #game .sheet-h[data-era] #sheet-title{min-width:0;white-space:normal!important;overflow-wrap:anywhere;line-height:1.16!important;text-align:center}
+html body #game .war-declare .wd-sides>div{min-width:0;text-align:center;overflow-wrap:anywhere}
+html body #game .war-declare .wd-sides b{white-space:normal;overflow-wrap:anywhere}
+html body #game .rc09-report-button{position:relative}
+html body #game #report-count:not([hidden]){position:absolute;right:-3px;top:-3px;min-width:16px;padding:1px 3px;border-radius:10px;background:#932d27;color:#fff;font:700 10px/1.2 system-ui,sans-serif;text-align:center}
+html body #game .rc09-report-flyout{top:calc(var(--hud-b,60px) + 8px);max-height:calc(100% - var(--hud-b,60px) - var(--nav-t,48px) - 20px);width:min(310px,calc(100% - 65px));display:flex;flex-direction:column;overflow:hidden}
+html body #game .rc09-report-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 8px}
+html body #game .rc09-report-heading button{flex:0 0 36px;min-height:36px}
+html body #game .rc09-report-list{min-height:0;overflow-y:auto;overflow-x:hidden}
+html body #game .rc09-report-list button{display:flex;flex-direction:column;align-items:flex-start;white-space:normal!important;overflow-wrap:anywhere;min-width:0;width:100%;padding:8px;text-align:left;gap:3px}
+html body #game .rc09-report-list button small{font-size:11px;line-height:1.3}
+html body #game .rc09-unread{font-size:10px;color:#ffe5a6}
+html body #game .bt-gen .portrait :is(svg,img){max-width:100%;max-height:100%;object-fit:contain}

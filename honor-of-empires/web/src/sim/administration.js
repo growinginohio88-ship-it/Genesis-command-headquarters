@@ -154,6 +154,7 @@ function computeStability(state, civId) {
   if (we >= 25) push('War exhaustion', -Math.min(12, Math.floor(we / 8)), 'war');
   const fu = faithUnrest(state, civId, cm);
   if (fu) push('Provinces of another faith', -fu, 'faith');
+  const debtLoss=civ.financialPressure?.stability||0;if(debtLoss)push('Debt and unpaid bills',-debtLoss,'debt');
   const integrityLoss=corruptionEffects(state,civId).stability;
   if(integrityLoss)push('Institutional corruption',-integrityLoss,'corruption');
   const modRows = stabilityModifierRows(state, civId);

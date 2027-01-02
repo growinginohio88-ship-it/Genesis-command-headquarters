@@ -6,8 +6,8 @@ import { GOVERNMENT_CATALOG, ROSTER_GOVERNMENT_OVERRIDES } from '../honor-of-emp
 import { GOVERNMENT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { nationGovernment } from '../honor-of-empires/web/src/sim/world.js';
 
-test('ENG-016: all 335 historical roster governments resolve to an era-valid game government', () => {
-  assert.equal(ROSTER.length, 335);
+test('ENG-016: all 336 historical roster governments resolve to an era-valid game government', () => {
+  assert.equal(ROSTER.length, 336);
   const catalogById = new Map(GOVERNMENT_CATALOG.map(g => [g.id, g]));
   const missingMappings = [];
   const mismatchedEra = [];

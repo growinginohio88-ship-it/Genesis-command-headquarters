@@ -1,0 +1,39 @@
+name: Honor of Empires — RC-01 browser map profile (no APK)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hoe-rc01-profile-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  map-profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Focused map, input, cache and camera regression checks
+        run: node --experimental-default-type=module --test tests/rc01_map_input.test.mjs tests/rc01_map_performance_capture.test.mjs tests/u11_performance.test.mjs tests/phase9_map_ui.test.mjs
+      - name: Matched post-RC10 audit — exact full source before and after, every era and length
+        env:
+          RC01_AUDIT: '1'
+        run: |
+          git fetch --no-tags --depth=1 origin d6460a208cf09a0c044a7c4b73ea1adc01f9b13f
+          git worktree add --detach /tmp/hoe-rc-audit-before d6460a208cf09a0c044a7c4b73ea1adc01f9b13f
+          RC01_PROFILE_OUTPUT=rc01-browser-evidence/before node --experimental-default-type=module tests/rc01_map_browser_profile.mjs /tmp/hoe-rc-audit-before
+          RC01_PROFILE_OUTPUT=rc01-browser-evidence/after node --experimental-default-type=module tests/rc01_map_browser_profile.mjs
+          node tests/rc01_map_profile_compare.mjs
+      - name: Preserve diagnostic evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hoe-rc01-map-profile-${{ github.sha }}
+          path: rc01-browser-evidence/
+          if-no-files-found: warn

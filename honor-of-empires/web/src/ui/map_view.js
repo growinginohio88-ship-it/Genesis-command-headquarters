@@ -1,3 +1,5 @@
+import { damageText } from '../sim/strike_damage.js';
+import { bindMapInput } from './map_input.js';
 /**
  * World map view: Canvas 2D renderer with on-demand redraw.
  * - Political / terrain / population / culture / military / resources map modes
@@ -65,10 +67,13 @@ import { TerrainGL, PASS } from './terrain_gl.js';
 import { getFogPattern, getOccupationPattern, drawSelectionRing, drawEraVignette } from './map_polish.js';
 import { MapVFXEngine, selectWarfareEffects } from './map_vfx.js';
 import { drawFooting, footing, groundOf } from './sprite_ground.js';
+import { drawMarkerOutline } from './sprite_depth.js';
 import { armyMarkerWidth } from './army_formations.js';
 import { flagSvg, portraitArt } from './art.js';
 const commanderCache=new Map();
-const mapFlagCache=new Map(), DOT_FLAG_ZOOM=4.6; // below this only capitals and the selected city fly a flag
+const mapFlagCache=new Map(), DOT_FLAG_ZOOM=4.6;
+// Keep decoded flags bounded without dropping active downloads.
+function trimMapFlags(){for(const [k,v] of mapFlagCache){if(mapFlagCache.size<=512)break;if(v.pic||v.failed)mapFlagCache.delete(k);}} // below this only capitals and the selected city fly a flag
 import { cityStatuses, armyStatuses, STATUS } from './map_status.js';
 import { LANDMARKS } from '../data/landmarks.js';
 /* painted terrain (Core Build 0.16): one shared WebGL painter; a plain relief image only if WebGL is missing */
@@ -289,11 +294,33 @@ export function glideOf(drawn, cam, scale, W, H) {
   const covers = k < 1.5 && k > 0.6 && (W / 2 + drawn.ox) * k >= W / 2 + Math.abs(dx) - .5 && (H / 2 + drawn.oy) * k >= H / 2 + dy - .5 && (H / 2 + drawn.ob) * k >= H / 2 - dy - .5;
   return { k, dx, dy, covers };
 }
+/** Keep exact vector paths and sprite resolution; reduce only procedural terrain pixels
+ * while moving on a device that has already demonstrated slow full paints. */
+export function terrainGestureScale(base,width,height,interactive){
+ if(!interactive)return base;
+ return Math.min(base,.5,Math.sqrt(140000/Math.max(1,width*height)));
+}
+/** Invert the projection of the actual painted frame, not an unpainted target camera. */
+export function flatScreenPoint(sx,sy,W,H,tilt){
+ const a=tilt*Math.PI/180;if(a<=0)return {x:sx,y:sy};
+ const Otx=W/2,Oty=H*.9,P=PERSPECTIVE;
+ const v=P*(sy-Oty)/(P*Math.cos(a)+(sy-Oty)*Math.sin(a)),k=P/(P-v*Math.sin(a));
+ return {x:Otx+(sx-Otx)/k,y:Oty+v};
+}
+export function paintedPickPoint(drawn,glide,sx,sy){
+ const p=flatScreenPoint(sx,sy,drawn.W,drawn.H,drawn.tilt||0),k=glide?.k||1;
+ const x=(p.x-drawn.W/2-(glide?.dx||0))/k,y=(p.y-drawn.H/2-(glide?.dy||0))/k;
+ return {flat:{x:x+drawn.W/2+drawn.ox,y:y+drawn.H/2+drawn.oy},
+  world:{x:wrapMapX(drawn.x+x/drawn.s),y:drawn.y+y/drawn.s},scale:drawn.s*k};
+}
 export class MapView {
   /** Stop the render loop and release observers/listeners (call when leaving a campaign). */
   destroy() {
-    this.dead = true; if (this.raf !== null) cancelAnimationFrame(this.raf); this.raf = null; this.ro?.disconnect();
+    this.dead = true; this.cancelCameraAnimation(); this.mapInput?.destroy(); this.armyGroupCache = null; this.landPathCache = null; this.fogPathCache=null; this.occupationCache=null; this.borderCache=null;this.anchorCache=null;this.displayGlide=null; if (this.raf !== null) cancelAnimationFrame(this.raf); this.raf = null; this.ro?.disconnect();
     for (const [tgt, ev, fn] of this.envHandlers || []) tgt.removeEventListener(ev, fn);
+    for(const entry of this.flagCache?.values()||[])entry.owners?.delete(this);
+    for(const entry of mapFlagCache.values())entry.owners?.delete(this);
+    this.flagCache?.clear();
     this.envHandlers = []; this.offSpriteLoad?.(); this.offSpriteLoad = null; terrainListeners.delete(this.onTerrain); this.host.replaceChildren?.();
   }
   constructor(host, { onTap, onArmyTap, onBattleTap, onZoomChange, onCityOpen, isTargeting, onBeforeTap, onShot } = {}) {
@@ -323,6 +350,7 @@ export class MapView {
     this.onTap = onTap; this.onBeforeTap=onBeforeTap; this.onCityOpen = onCityOpen; this.isTargeting = isTargeting; this.cityFocus = null; this.onArmyTap = onArmyTap; this.onBattleTap = onBattleTap; this.onZoomChange = onZoomChange;
     this.battleMarkers = []; this.activeBattleMarkers = []; this.basicCounters = false;   // Release 1.0: historic battle markers, basic counters option
     this.dirty = true; this.badges = []; this.hits = []; this.raf = null; this.lastFx = 0;
+    this.paintSamples=[];this.frameSamples=[];this.coverageRepaints=0;this.terrainPasses=0;this.terrainPixels=0;this.gestureTerrainPaints=0;this.canvasResizes=0;
     this.pop = document.createElement('div'); this.pop.className = 'map-pop'; this.pop.hidden = true; host.append(this.pop);
     for (const ev of ['pointerdown', 'pointerup', 'wheel']) this.pop.addEventListener(ev, e => e.stopPropagation());
     this.tiltOn = true;
@@ -336,24 +364,28 @@ export class MapView {
   scheduleFrame() {
     if (this.dead || this.raf !== null) return;
     this.raf = requestAnimationFrame(t => {
+      if (this.dead) { this.raf = null; return; }
+      this.mapInput?.flush();
       this.raf = null;
-      if (this.dead) return;
+      if(this.lastScheduledFrame!=null){this.frameSamples.push(t-this.lastScheduledFrame);if(this.frameSamples.length>240)this.frameSamples.shift();}
+      this.lastScheduledFrame=t;
       if (this.handDraw) { this.noteDrawCost(t - this.handDraw); this.handDraw = 0; }
       // marching armies and new plans are part of the painting: on a slow device they move in fewer, larger steps
       const due=!this.slowDraw||t-(this.paintedAt||0)>Math.min(500,2.5*(this.drawCost||0));
       if((this.planBorn||this.digBorn)&&due)this.dirty=true;
       if(this.marchAnimations?.size){for(const [id,m] of this.marchAnimations)if(t>=m.end||!this.fxOn())this.marchAnimations.delete(id);if(due||!this.marchAnimations.size)this.dirty=true;}
       if (this.gliding && !this.dirty) this.glideFrame(t);
-      if (this.dirty) { this.dirty = false; this.paintedAt = t; if (this.gliding || this.marchAnimations?.size) this.handDraw = t; beginDepthFrame(6); this.draw(); this.fxDirty = true; if (depthPending() && !(this.gliding && this.slowDraw)) this.dirty = true; }
+      if (this.dirty) { this.dirty = false; this.paintedAt = t; if (this.gliding || this.marchAnimations?.size) this.handDraw = t; beginDepthFrame(6); const paintStart=performance.now(); this.draw(); const paintMs=performance.now()-paintStart;this.paintSamples.push(paintMs);if(paintMs>27&&!this.slowDraw)this.noteDrawCost(paintMs);if(this.paintSamples.length>240)this.paintSamples.shift(); this.fxDirty = true; if (depthPending() && !(this.gliding && this.slowDraw)) this.dirty = true; }
       // Keep the main map asleep when static; only moving effects request another frame.
       const moving = this.animating(t);
       if (!this.glided && (this.fxDirty || (moving && t - this.lastFx > (this.fxAirPatrols?.length && !this.slowDraw ? 15 : 32)))) {   // aircraft move at 60 fps for smoothness
         const dt = this.lastFx ? Math.min(0.1, (t - this.lastFx) / 1000) : 0.016;
         this.lastFx = t; this.fxDirty = false; this.drawFx(dt, t);
       }
-      if (this.dirty || this.gliding || this.fxDirty || this.animating(t) || this.marchAnimations?.size || this.planBorn || this.digBorn) this.scheduleFrame();
+      if (this.dirty || this.gliding || this.fxDirty || this.animating(t) || this.marchAnimations?.size || this.planBorn || this.digBorn) this.scheduleFrame();else this.lastScheduledFrame=null;
     });
   }
+  performanceSummary(){const stats=a=>{const v=[...a].sort((x,y)=>x-y);return {count:v.length,median:v[Math.floor((v.length-1)*.5)]??null,p95:v[Math.floor((v.length-1)*.95)]??null,max:v.at(-1)??null};};return {paintMs:stats(this.paintSamples),frameIntervalMs:stats(this.frameSamples),coverageRepaints:this.coverageRepaints,decodedFlags:mapFlagCache.size,terrainPasses:this.terrainPasses,terrainPixels:this.terrainPixels,gestureTerrainPaints:this.gestureTerrainPaints,canvasResizes:this.canvasResizes};}
   invalidate() { this.dirty = true; this.scheduleFrame(); }
   /**
    * The camera is moved by hand. A quick device repaints the map every frame as always. Where that is too slow, the
@@ -361,6 +393,7 @@ export class MapView {
    * painted again only when its edge would show, when the zoom has changed much, or when the hand rests.
    */
   moveByHand() {
+    this.cancelCameraAnimation();
     this.handStill = 0; this.handAt = performance.now(); this.gliding = true;
     if (!this.slowDraw || !this.drawn) this.dirty = true;
     this.scheduleFrame();
@@ -373,9 +406,10 @@ export class MapView {
   glideFrame(t) {
     if (++this.handStill > 3 && t - this.handAt > 160) { this.settle(); return; }
     const g = glideOf(this.drawn, this.cam, this.scale(), this.W, this.H);
-    // an edge about to show asks for a new painting, but on a very slow device never faster than it can keep up with
-    if (!g.covers && t - this.paintedAt > Math.min(700, 2.5 * (this.drawCost || 0))) { this.dirty = true; return; }
-    this.glided = true;
+    // Never slide a painted frame far enough to expose an unpainted viewport.
+    // scheduleFrame paints immediately below, in the same animation callback.
+    if (!g.covers) { this.coverageRepaints++; this.dirty = true; return; }
+    this.glided = true;this.displayGlide=g;
     for (const c of [this.canvas, this.fxc]) { c.style.transformOrigin = `${this.W / 2 + this.ox}px ${this.H / 2 + this.oy}px`; c.style.transform = `translate(${g.dx.toFixed(2)}px,${g.dy.toFixed(2)}px) scale(${g.k.toFixed(4)})`; }
   }
   /** A picture finished loading: paint it in now, or when the hand rests. */
@@ -387,7 +421,9 @@ export class MapView {
     const r = this.host.getBoundingClientRect();
     this.W = Math.max(1, r.width); this.H = Math.max(1, r.height);
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.ox = 0; this.oy = 0; this.sizeCanvas(true);
+    // Resizing a canvas clears it. Defer allocation until the replacement is painted.
+    if(!this.drawn)this.sizeCanvas(true);else this.resizePending=true;
+    this.gliding=false;
     this.clamp(); this.invalidate();
   }
   /** Tilted, the far part of the flat canvas shrinks toward the middle, so the canvas is drawn larger than the screen
@@ -403,6 +439,7 @@ export class MapView {
     const pad = this.tiltPad(), spare = this.gliding && this.slowDraw, side = spare ? GLIDE_SPARE : 0;
     const ox = Math.max(pad.ox, side), oy = Math.max(pad.oy, side), ob = side;
     if (!force && ox === this.ox && oy === this.oy && ob === this.ob) return;
+    this.canvasResizes=(this.canvasResizes||0)+1;
     this.ox = ox; this.oy = oy; this.ob = ob; this.CW = this.W + 2 * ox; this.CH = this.H + oy + ob;
     const c = this.canvas;
     c.width = Math.round(this.CW * this.dpr); c.height = Math.round(this.CH * this.dpr);
@@ -418,7 +455,9 @@ export class MapView {
     this.cam.y = Math.max(Math.min(hh, MAP_HEIGHT / 2), Math.min(MAP_HEIGHT - hh, this.cam.y));
   }
   tilt() { return this.tiltOn ? MAX_TILT * sm(7, 13, this.cam.z) : 0; }
+  invalidateKnowledgeCaches(){this.armyGroupCache=null;this.fogPathCache=null;this.occupationCache=null;this.borderKnowledgeDirty=true;this.anchorKnowledgeDirty=true;this.ownBattles=null;}
   setState(state, pending = []) {
+    this.invalidateKnowledgeCaches();
     const prior=this.state;
     if(prior && state && state!==prior){
       if(state.turn!==prior.turn||!this.marchAnimations)this.marchAnimations=new Map();
@@ -436,7 +475,7 @@ export class MapView {
     }
     this.takeShots(state); this.bornPlans(prior, state);
     this.state = state; this.pending = pending;
-    if(this.cityFocus&&(!state?.cities?.[this.cityFocus]||state?.territories?.[this.cityFocus]?.owner!==state?.playerCivilizationId))this.clearCityFocus(); this.statusCache = new Map(); this.flagCache = new Map(); this.invalidate();
+    if(this.cityFocus&&(!state?.cities?.[this.cityFocus]||state?.territories?.[this.cityFocus]?.owner!==state?.playerCivilizationId))this.clearCityFocus(); if(state!==prior){this.statusCache = new Map();for(const entry of this.flagCache.values())entry.owners?.delete(this);this.flagCache = new Map();} this.invalidate();
     if (state && state.turn !== this.lastTurn) { const first = this.lastTurn == null; this.lastTurn = state.turn; if (!first) this.onNewTurn(state); }
   }
   /** Map effects: 'full' (animated) or 'minimal' (still; pop-ups only). Reduce Motion also keeps the map still. */
@@ -460,16 +499,16 @@ export class MapView {
   }
   /** New bombardments in the state (state.bombardFire) become scenes on the effects layer. A loaded game replays none. */
   takeShots(state) {
-    const key = q => [q.turn, q.kind, q.from, q.target, q.owner].join('|'), list = state?.bombardFire || [], known = this.shotsSeen;
+    const key = q => [q.turn, q.seq??0, q.kind, q.from, q.target, q.owner].join('|'), list = state?.bombardFire || [], known = this.shotsSeen;
     if (!known || !this.state || this.state.playerCivilizationId !== state?.playerCivilizationId) { this.shotsSeen = new Set(list.map(key)); this.fxShots = []; return; }
     const fresh = list.filter(q => !known.has(key(q)) && (q.owner === state.playerCivilizationId || q.enemyId === state.playerCivilizationId || q.kind === 'nuclear' || (this.isVisible(q.target) && this.isVisible(q.from))));
     this.shotsSeen = new Set(list.map(key)); this.fxShots ??= [];
     const moving = this.fxOn(), age = q => ERA_INDEX[state.civilizations[q.owner]?.eraId] ?? 0, mine = q => q.owner === state.playerCivilizationId || q.enemyId === state.playerCivilizationId;
-    const says = q => q.down ? '✕ Shot down' : q.wide ? 'Missed the mark' : q.kind === 'nuclear' ? '☢ Nuclear strike' : q.share >= .02 ? `−${Math.round(q.share * 100)}% troops${q.structure >= 5 ? ` · defenses −${Math.round(q.structure)}` : ''}` : q.structure >= 2 ? `Defenses −${Math.round(q.structure)}` : '✹ Bombarded';
+    const says = q => q.down ? '✕ Shot down · No damage' : (q.wide?'Off target · ':'')+(q.kind==='nuclear'?'☢ ':'')+damageText(q.damage,{compact:true});
     if (fresh.length) { warmShots(); warmWeapons(); }
     const begin = (q, i) => { const wait = moving ? .15 + i * .45 : 0; this.fxQueue.push({ tid: q.target, text: says(q), color: q.down || q.wide ? '#dfe7ea' : '#fff3df', at: performance.now() / 1000 + (moving ? wait + impactAt(q.kind) + .75 : 0), up: 58 }); this.onShot?.({ ...q, age: age(q), mine: mine(q), order: i }, wait, impactAt(q.kind), moving); return wait; };
     if (!moving) { fresh.slice(0, MAX_SHOTS).forEach(begin); this.invalidateFx(); return; }
-    fresh.slice(0, MAX_SHOTS).forEach((q, i) => this.fxShots.push({ ...q, id: key(q), begin: () => begin(q, i), seed: (q.target.length * 7 + i * 13 + q.turn) % 97 + rndOf(q.target) }));
+    fresh.slice(0, MAX_SHOTS).forEach((q, i) => {if(q.kind==='orbital'){this.fxQueue.push({tid:q.target,text:says(q),color:'#fff3df',at:performance.now()/1000,up:58});return;}this.fxShots.push({ ...q, id: key(q), begin: () => begin(q, i), seed: (q.target.length * 7 + i * 13 + q.turn) % 97 + rndOf(q.target) });});
     this.fxShots = this.fxShots.slice(-MAX_SHOTS); if (fresh.length) this.invalidateFx();
   }
   /** Bring a shot into view: both ends on screen and far enough apart to follow. The map stays put if they already are. */
@@ -615,7 +654,7 @@ export class MapView {
     const owned=new Map(owners),realms={...civs};
     for(const id of playerTerritories||[])owned.set(id,'preview-player');
     realms['preview-player']={isPlayer:true,displayName:'Your realm',previewColor:playerColor};
-    this.campaignPreview={owners:owned,civs:realms,era};
+    this.campaignPreview={owners:owned,civs:realms,era};this.borderKnowledgeDirty=true;
     this.invalidate();
   }
   fitTo(ids) {
@@ -645,14 +684,40 @@ export class MapView {
     if (sx < 40 || sx > this.W - right - 40) dx = sx - (this.W - right) / 2;
     if (!dx && !dy) return;
     const from = { ...this.cam }, to = { x: from.x + dx / s, y: from.y + dy / s }; const t0 = performance.now();
-    const calm = document.body.classList.contains('no-motion'); const step = (t) => { const k = calm ? 1 : sm(0, 1, (t - t0) / 280); this.cam = { ...this.cam, x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k }; this.clamp(); this.invalidate(); if (k < 1 && !this.dead) requestAnimationFrame(step); };
+    this.cancelCameraAnimation(); const motion = this.cameraMotion;
+    const calm = document.body.classList.contains('no-motion'); const step = (t) => { if (this.dead || this.cameraMotion !== motion) return; const k = calm ? 1 : sm(0, 1, (t - t0) / 280); this.cam = { ...this.cam, x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k }; this.clamp(); this.invalidate(); if (k < 1 && !this.dead) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
-  animateTo(id, z, ms = 900) {
+  cancelCameraAnimation() { this.cameraMotion = (this.cameraMotion || 0) + 1; }
+  /** Current rendered sprite anchor, including stacked armies, harbours and marching units. */
+  armyMapPoint(id) {
+    const army = this.state?.armies?.[id]; if (!army) return null;
+    const marching = this.marchPosition(id); if (marching) return marching;
+    const badge = this.badges?.find(b => (b.armyId === id || b.stack?.includes(id)) && b.territoryId === army.territoryId);
+    const drawn = this.drawn;
+    if (badge && drawn?.s > 0) return {
+      x: wrapMapX(drawn.x + (badge.x - (drawn.W ?? this.W) / 2 - drawn.ox) / drawn.s),
+      y: drawn.y + (badge.y - (drawn.H ?? this.H) / 2 - drawn.oy) / drawn.s
+    };
+    return pointOf(army.territoryId);
+  }
+  animateToArmy(id, z, ms = 900) {
+    const army = this.state?.armies?.[id]; if (!army) return;
+    this.animateTo(army.territoryId, z, ms, () => this.armyMapPoint(id));
+  }
+  animateTo(id, z, ms = 900, spritePoint = null) {
     if (document.body.classList.contains('no-motion')) ms = 1;
-    const g = pointOf(id); if (!g) return;
-    const from = { ...this.cam }, to = { x: this.cam.x + wrapMapDeltaX(this.cam.x, g.x), y: g.y, z }; const t0 = performance.now();
-    const step = (t) => { const k = sm(0, 1, (t - t0) / ms); this.cam = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, z: from.z + (to.z - from.z) * k }; this.clamp(); this.invalidate(); if (k < 1 && !this.dead) requestAnimationFrame(step); };
+    const initial = spritePoint?.() || pointOf(id); if (!initial) return;
+    this.cancelCameraAnimation(); const motion = this.cameraMotion;
+    const from = { ...this.cam }, t0 = performance.now(); let finalFrames = 0;
+    const step = t => {
+      if (this.dead || this.cameraMotion !== motion) return;
+      const target = spritePoint?.() || initial, k = sm(0, 1, (t - t0) / ms);
+      this.cam = { x: from.x + wrapMapDeltaX(from.x, target.x) * k, y: from.y + (target.y - from.y) * k, z: from.z + (z - from.z) * k };
+      this.clamp(); this.invalidate();
+      // Once the target zoom is painted, center its actual sprite rather than its city's former position.
+      if (k < 1 || (spritePoint && finalFrames++ < 2)) requestAnimationFrame(step);
+    };
     requestAnimationFrame(step);
   }
 
@@ -675,7 +740,8 @@ export class MapView {
 
   /** Pick: armies first, then territory; tap assist returns candidates for tiny territories. */
   pickAt(sx, sy) {
-    const fl = this.unTiltScreen(sx, sy);
+    const painted=this.drawn?.W&&this.drawn?.H?paintedPickPoint(this.drawn,this.displayGlide,sx,sy):null;
+    const fl = painted?.flat||this.unTiltScreen(sx, sy);
     const cityAction=this.hits.find(h=>h.info.kind==='city_open'&&Math.hypot(h.x-fl.x,h.y-fl.y)<=h.r+4);
     if(cityAction)return {sprite:cityAction.info};
     for (const bm of this.activeBattleMarkers || []) if (Math.hypot(bm.x - fl.x, bm.y - fl.y) <= bm.r + 4) return { battleId: bm.battleId };
@@ -685,8 +751,8 @@ export class MapView {
     if (army) { for (const h of this.hits) if (h.info.kind === 'city' && Math.abs(h.x - fl.x) <= h.r && Math.abs(h.y - fl.y) <= h.r) town = Math.min(town, Math.hypot(h.x - fl.x, h.y - fl.y)); if (ad <= town) return { armyId: army.armyId, stack: army.stack }; }
     for (const bm of this.battleMarkers) if (Math.hypot(bm.x - fl.x, bm.y - fl.y) <= bm.r + 7) return { battleId: bm.battleId };
     for (let i = this.hits.length - 1; i >= 0; i--) { const h = this.hits[i]; if (Math.hypot(h.x - fl.x, h.y - fl.y) <= h.r + 4) return { sprite: h.info }; }
-    const m = this.toMap(sx, sy);
-    const s = this.scale();
+    const m = painted?.world||this.toMap(sx, sy);
+    const s = painted?.scale||this.scale();
     let hit = null;
     const cell = GEO.grid.get(Math.floor(m.x / GEO.CELL) * 1000 + Math.floor(m.y / GEO.CELL)) || [];
     for (const g of cell) if (m.x >= g.x0 && m.x <= g.x1 && m.y >= g.y0 && m.y <= g.y1 && this.pick.isPointInPath(g.path, m.x, m.y)) { hit = g; break; }
@@ -709,31 +775,8 @@ export class MapView {
   unTiltScreen(sx, sy) { const m = this.toMap(sx, sy); return this.toScreenFlat(m.x, m.y); }
 
   /* ---------- input: pan, pinch, wheel, tap ---------- */
-  bindInput() {
-    const el = this.canvas; const ptr = new Map(); let moved = false, start = null, pinch = null;
-    el.style.touchAction = 'none';
-    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptr.size === 1) { moved = false; start = { x: e.clientX, y: e.clientY, cam: { ...this.cam } }; } if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: this.cam.z }; moved = true; } });
-    el.addEventListener('pointermove', e => {
-      if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (ptr.size === 1 && start) {
-        const dx = e.clientX - start.x, dy = e.clientY - start.y;
-        if (Math.abs(dx) + Math.abs(dy) > 7) moved = true;
-        if (moved) { const s = this.scale(); const k = 1 / Math.cos(this.tilt() * Math.PI / 180); this.cam.x = start.cam.x - dx / s; this.cam.y = start.cam.y - dy / s * k; this.clamp(); this.moveByHand(); }
-      } else if (ptr.size === 2 && pinch) {
-        const [a, b] = [...ptr.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
-        const r = this.host.getBoundingClientRect(); const cx = (a.x + b.x) / 2 - r.left, cy = (a.y + b.y) / 2 - r.top;
-        this.zoomAround(cx, cy, pinch.z * d / Math.max(1, pinch.d));
-      }
-    });
-    const up = e => {
-      const wasSingle = ptr.size === 1; ptr.delete(e.pointerId);
-      if (ptr.size < 2) pinch = null;
-      if (wasSingle && !moved && start) { const r = this.host.getBoundingClientRect(); this.handleTap(e.clientX - r.left, e.clientY - r.top); }
-      if (ptr.size === 0) { start = null; this.settle(); } else if (ptr.size === 1) { const p = [...ptr.values()][0]; start = { x: p.x, y: p.y, cam: { ...this.cam } }; }
-    };
-    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', e => { ptr.delete(e.pointerId); pinch = null; start = null; this.settle(); });
-    el.addEventListener('wheel', e => { e.preventDefault(); const r = this.host.getBoundingClientRect(); this.zoomAround(e.clientX - r.left, e.clientY - r.top, this.cam.z * Math.exp(-e.deltaY * 0.0016)); }, { passive: false });
-  }
+  bindInput() { this.mapInput = bindMapInput(this); }
+
   zoomAround(sx, sy, z) {
     const before = this.toMap(sx, sy);
     this.cam.z = Math.max(1, Math.min(MAX_ZOOM, z));
@@ -795,6 +838,7 @@ export class MapView {
 
   /* ---------- fog of war (0.30): the player's intelligence picture ---------- */
   setIntelligence(intel) {
+    this.invalidateKnowledgeCaches();
     this.intel = intel || null;
     this.visSet = intel ? new Set(intel.visible || []) : null;
     this.expSet = intel ? new Set(intel.explored || []) : null;
@@ -857,9 +901,10 @@ export class MapView {
   draw() {
     const ctx = this.ctx, W = this.W, H = this.H, dpr = this.dpr, s = this.scale(), z = this.cam.z;
     const tilt = this.tilt();
-    this.sizeCanvas();
+    this.sizeCanvas(this.resizePending);this.resizePending=false;
     const CW = this.CW, CH = this.CH;
-    this.drawn = { x: this.cam.x, y: this.cam.y, s, ox: this.ox, oy: this.oy, ob: this.ob || 0 };
+    this.drawn = { x: this.cam.x, y: this.cam.y, s, W, H, tilt, ox: this.ox, oy: this.oy, ob: this.ob || 0 };
+    this.displayGlide=null;
     if (this.glided) { this.glided = false; this.canvas.style.transform = this.fxc.style.transform = ''; }
     this.wrap.style.transform = tilt > 0.1 ? `perspective(${PERSPECTIVE}px) rotateX(${tilt.toFixed(2)}deg)` : '';
     this.fog.style.opacity = String(Math.min(1, tilt / MAX_TILT));
@@ -877,10 +922,11 @@ export class MapView {
     // the GL view: it may render a little below device resolution on very dense screens; the 2-D canvas scales it up
     // adaptive: a slow phone drops the painting's resolution until frames are quick again
     this.glRes ??= Math.min(dpr, 1.5);
-    const gr = this.glRes, gw = Math.max(1, Math.round(CW * gr)), gh = Math.max(1, Math.round(CH * gr));
+    const reduced=!!(this.gliding&&this.slowDraw),gr = terrainGestureScale(this.glRes,CW,CH,reduced), gw = Math.max(1, Math.round(CW * gr)), gh = Math.max(1, Math.round(CH * gr));
     const t0 = performance.now();
     const rise = RISE * (tilt / MAX_TILT);   // mountains stand up as the view tilts
-    const glView = (pass, detail) => T.render(pass, gw, gh, -tx / s, -ty / s, 1 / (s * gr), detail, rise);
+    if(reduced)this.gestureTerrainPaints=(this.gestureTerrainPaints||0)+1;
+    const glView = (pass, detail) => {this.terrainPasses=(this.terrainPasses||0)+1;this.terrainPixels=(this.terrainPixels||0)+gw*gh;return T.render(pass, gw, gh, -tx / s, -ty / s, 1 / (s * gr), detail, rise);};
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const sea = gl && glView(PASS.SEA, td);
     if (sea) ctx.drawImage(sea, 0, 0, CW * dpr, CH * dpr);
@@ -906,25 +952,26 @@ export class MapView {
     if (relief > 0) { ctx.fillStyle = 'rgba(10,14,8,.75)'; for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.translate(0, 5 * relief / s); for (const g of vis) ctx.fill(g.path); ctx.restore(); } }
     // painted land, clipped to the territory outlines so the coasts stay crisp
     let land = null;
-    if (td > 0) { land = new Path2D(); for (const g of vis) for (const off of wrapOffsets) land.addPath(g.path, off ? new DOMMatrix().translate(off, 0) : new DOMMatrix()); }
+    if (td > 0) land = this.landInView(vis, wrapOffsets);
+    let landPainted=false;
     if (gl && td > 0) {
       const img = glView(PASS.LAND, td);
-      ctx.save(); ctx.clip(land); ctx.setTransform(1, 0, 0, 1, 0, 0); for (const off of wrapOffsets) ctx.drawImage(img, off * s * dpr, 0, CW * dpr, CH * dpr); ctx.restore();
+      if(img){ctx.save(); ctx.clip(land); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(img, 0, 0, CW * dpr, CH * dpr); ctx.restore();landPainted=true;}
     }
     // map-mode colours: solid when zoomed out; a wash over the painted land when zoomed in.
     // Terrain mode shows each territory's terrain colour, then only the painting (no colours, no borders).
     for (const g of vis) {
       const owned = !!this.knownTerritory(g.id)?.owner;
-      const a = terrainMode ? 1 - td : 1 - td * (this.mode === 'political' ? (owned ? 0.58 : 0.9) : 0.5);
+      const a = !landPainted ? 1 : terrainMode ? 1 - td : 1 - td * (this.mode === 'political' ? (owned ? 0.58 : 0.9) : 0.5);
       if (a <= 0.01) continue;
-      ctx.globalAlpha = (gl && td > 0) || !td ? a : 1;
+      ctx.globalAlpha = a;
       ctx.fillStyle = this.fillFor(g, tz); for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.fill(g.path); ctx.restore(); }
     }
     ctx.globalAlpha = 1;
     // relief laid over the map-mode colours, so mountains and valleys read in every mode once zoomed in
     if (td > 0 && !terrainMode) {
       ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = td;
-      if (gl) { const img = glView(PASS.SHADE, td); ctx.clip(land); ctx.setTransform(1, 0, 0, 1, 0, 0); for (const off of wrapOffsets) ctx.drawImage(img, off * s * dpr, 0, CW * dpr, CH * dpr); }
+      if (gl) { const img = glView(PASS.SHADE, td); if(img){ctx.clip(land); ctx.setTransform(1, 0, 0, 1, 0, 0);ctx.drawImage(img, 0, 0, CW * dpr, CH * dpr);} }
       else if (shadeReady) { ctx.clip(land); for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.drawImage(SHADE_IMG, 0, 0, MAP_WIDTH, MAP_HEIGHT); ctx.restore(); } }
       ctx.restore();
     } else if (td > 0 && terrainMode && !gl && shadeReady) {
@@ -932,35 +979,25 @@ export class MapView {
     }
     // province borders (terrain mode drops them as the painting takes over)
     ctx.lineJoin = 'round';
-    const pb = terrainMode ? 0.55 * (1 - td) : 0.55;
+    const pb = terrainMode && landPainted ? 0.55 * (1 - td) : 0.55;
     if (z > 1.6 && pb > 0.02) { ctx.strokeStyle = `rgba(20,28,36,${pb})`; ctx.lineWidth = Math.max(0.35 / s, 0.25); for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); for (const g of vis) ctx.stroke(g.path); ctx.restore(); } }
     // rivers: the great rivers first, the smaller ones as you zoom in
     for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); this.drawRivers(ctx, s, vx0 - off, vy0, vx1 - off, vy1, td); ctx.restore(); }
-    if (gl) {
+    if (gl&&!reduced) {
       const ms = performance.now() - t0; this.glMs = (this.glMs ?? ms) * 0.7 + ms * 0.3;
       if (this.glMs > 34 && this.glRes > 0.6) { this.glRes = Math.max(0.6, this.glRes * 0.8); this.glMs = 20; }
       else if (this.glMs < 12 && this.glRes < Math.min(dpr, 1.5)) this.glRes = Math.min(Math.min(dpr, 1.5), this.glRes * 1.1);
     }
     // fog of war: unexplored land is concealed; explored land keeps a dimmed, remembered map
     if (this.expSet) {
-      let dark = null, dim = null;
-      for (const off of wrapOffsets) for (const g of vis) {
-        const target = !this.isExplored(g.id) ? (dark ??= new Path2D()) : !this.isVisible(g.id) ? (dim ??= new Path2D()) : null;
-        if (target) target.addPath(g.path, off ? new DOMMatrix().translate(off, 0) : new DOMMatrix());
-      }
+      const {dark,dim}=this.fogPaths(vis,wrapOffsets);
       // 0.35: unexplored land wears the era's fog (parchment, then charts, then the dark of radar and the holo-table)
       if (dark) { const pat = getFogPattern(ctx, this.era()); try { pat.setTransform(new DOMMatrix().scale(1 / s)); } catch { } ctx.fillStyle = 'rgba(9,14,20,.9)'; ctx.fill(dark); ctx.fillStyle = pat; ctx.fill(dark); }
       if (dim) { ctx.fillStyle = 'rgba(12,18,25,.5)'; ctx.fill(dim); }
     }
     // occupation (0.35, Hearts of Iron style): land where an enemy army stands is hatched in the occupier's colour
     if (this.state && ['political', 'military', 'terrain'].includes(this.mode)) {
-      const st = this.state, occ = new Map();
-      for (const a of Object.values(st.armies)) {
-        if (isZone(a.territoryId) || isFleetA(a) || (a.owner !== st.playerCivilizationId && !this.isVisible(a.territoryId))) continue;
-        const o = st.territories[a.territoryId]?.owner; if (!o || o === a.owner) continue;
-        if (st.diplomacy[[o, a.owner].sort().join('|')]?.status !== 'war') continue;
-        if (!occ.has(a.territoryId)) occ.set(a.territoryId, a.owner);
-      }
+      const st=this.state,occ=this.occupiedTerritories();
       for (const g of vis) {
         const by = occ.get(g.id); if (!by) continue; const civ = st.civilizations[by]; if (!civ) continue;
         const col = civ.isPlayer ? '#2f6fd0' : this.armyRelation(st, civ) === 'enemy' ? '#c8322a' : hsl(civ.color, -8);
@@ -1170,24 +1207,8 @@ export class MapView {
   drawSkiesAndBattles(ctx, vis, s) {
     const st = this.state; if (!st) return;
     const a = sprAlpha(this.cam.z, LOD.CITY_SPRITE_START, LOD.CITY_SPRITE_FULL); if (a <= 0) return;
-    const visIds = new Set(vis.map(g => g.id));
     ctx.save(); ctx.globalAlpha = a;
-    // battles: this turn's land battles the player can see
-    const seen = new Set();
-    for (const n of st.newsLog || []) {
-      if (n.kind !== 'battle' || n.turn !== st.turn || !n.territoryId || seen.has(n.territoryId)) continue;
-      const tid = n.territoryId; seen.add(tid);
-      if (!visIds.has(tid) || !this.isVisible(tid)) continue;
-      if (this.cam.z < CITY_MODEL_ZOOM || this.ownBattleAt(tid)) continue;   // far out it is only clutter; our own battle has its own sign
-      const g = GEO.byId.get(tid); if (!g) continue;
-      const o = st.territories[tid]?.owner, img = battleSprite(o ? st.civilizations[o] : null, tid); if (!img) continue;
-      const w = Math.min(g.inner * s * 0.7, 24 * spriteZoomFactor(this.cam.z)), h = w * img.height / img.width;
-      const p = this.toScreenFlat(g.lx, g.ly), mark = this.cityMarkerLayout?.get(tid), x = p.x, y = mark?.mode === 'sprite' ? mark.bounds.bottom + 20 + h / 2 : p.y + Math.min(g.inner * s * 0.35, w * 0.8);
-      drawFooting(ctx, img, x - w / 2, y - h / 2, w, h); drawDepthSprite(ctx, img, x - w / 2, y - h / 2, w, h);
-      this.hit(x, y, w * 0.45, { kind: 'battle', tid, img });
-      this.fxBattles.push({ tid, x, y: y - h * 0.1, era: (o && st.civilizations[o]?.eraId) || this.era() });
-      if ((st.cities[tid]?.buildings || []).includes('shield_generator')) this.fxShields.push({ x, y: y - h * 0.3 });
-    }
+    // Completed battle reports live in the report toolbar; live engagements and historic monuments are drawn separately.
     // air wings based in cities
     for (const g of vis) {
       if (!this.isVisible(g.id)) continue;
@@ -1235,6 +1256,42 @@ export class MapView {
       }
     }
   }
+  /** Reuse the exact immutable land clip until its visible territories or wrap copies change. */
+  fogPaths(vis,offsets){
+    const c=this.fogPathCache;
+    if(c&&c.vis.length===vis.length&&c.offsets.length===offsets.length&&c.vis.every((g,i)=>g===vis[i])&&c.offsets.every((o,i)=>o===offsets[i]))return c;
+    let dark=null,dim=null;
+    for(const off of offsets){const transform=off?new DOMMatrix().translate(off,0):null;for(const g of vis){
+      const target=!this.isExplored(g.id)?(dark??=new Path2D()):!this.isVisible(g.id)?(dim??=new Path2D()):null;
+      if(target){if(transform)target.addPath(g.path,transform);else target.addPath(g.path);}
+    }}
+    this.fogPathBuilds=(this.fogPathBuilds||0)+1;
+    return this.fogPathCache={vis:vis.slice(),offsets:offsets.slice(),dark,dim};
+  }
+  occupiedTerritories(){
+    if(this.occupationCache)return this.occupationCache;
+    const st=this.state,occ=new Map();
+      for (const a of Object.values(st.armies)) {
+        if (isZone(a.territoryId) || isFleetA(a) || (a.owner !== st.playerCivilizationId && !this.isVisible(a.territoryId))) continue;
+        const o = st.territories[a.territoryId]?.owner; if (!o || o === a.owner) continue;
+        if (st.diplomacy[[o, a.owner].sort().join('|')]?.status !== 'war') continue;
+        if (!occ.has(a.territoryId)) occ.set(a.territoryId, a.owner);
+      }
+
+    return this.occupationCache=occ;
+  }
+  landInView(vis, offsets = [0]) {
+    const cache = this.landPathCache;
+    if (cache && cache.vis.length === vis.length && cache.offsets.length === offsets.length &&
+        cache.vis.every((g,i) => g === vis[i]) && cache.offsets.every((off,i) => off === offsets[i])) return cache.path;
+    const path = new Path2D(), transforms = offsets.map(off => off ? new DOMMatrix().translate(off,0) : null);
+    for (const g of vis) for (const transform of transforms) {
+      if (transform) path.addPath(g.path,transform); else path.addPath(g.path);
+    }
+    this.landPathBuilds = (this.landPathBuilds || 0) + 1;
+    this.landPathCache = {vis:vis.slice(),offsets:offsets.slice(),path};
+    return path;
+  }
   drawNationBorders(ctx, vis, s, wrapOffsets = [0]) {
     const st = this.state, preview = this.campaignPreview; if (!st && !preview) return;
     const owner = id => preview ? preview.owners.get(id) : this.knownTerritory(id)?.owner;
@@ -1243,14 +1300,13 @@ export class MapView {
     // scenario, a loaded save, the start preview): one owner lookup per land per frame decides that, nothing else.
     const list = GEO.list, sig = this.borderSig ??= new Array(list.length);
     let c = this.borderCache, stale = !c || c.preview !== preview;
-    for (let k = 0; k < list.length; k++) { const o = owner(list[k].id) || null; if (sig[k] !== o) { sig[k] = o; stale = true; } }
+    if(stale||this.borderKnowledgeDirty!==false){for (let k = 0; k < list.length; k++) { const o = owner(list[k].id) || null; if (sig[k] !== o) { sig[k] = o; stale = true; } }this.borderKnowledgeDirty=false;}
     if (stale) {
       c = this.borderCache = { preview, model: nationBorderModel(id => sig[GEO.rank.get(id)]), look: 0, view: null };
     }
     // Only what is in view is outlined, and only lands that touch a border are clipped to: a realm of a hundred lands
     // costs no more than the stretch of its border on the screen. Kept until other lands come into view.
-    let look = vis.length; for (const g of vis) look = (Math.imul(look, 31) + GEO.rank.get(g.id) + 1) | 0;
-    if (!c.view || c.look !== look) { c.look = look; c.view = bordersInView(c.model, vis, id => sig[GEO.rank.get(id)]); }
+    if (!c.view || c.vis?.length!==vis.length || !c.vis.every((g,i)=>g===vis[i])) { c.vis=vis.slice();c.view = bordersInView(c.model, vis, id => sig[GEO.rank.get(id)]); }
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const off of wrapOffsets) {
       ctx.save(); if (off) ctx.translate(off, 0);
@@ -1318,8 +1374,9 @@ export class MapView {
   }
   /** Where nations' names belong: the middle of each large connected block of a nation's known land. */
   nationAnchors() {
+    if(this.anchorKnowledgeDirty===false&&this.anchorCache)return this.anchorCache.blocks;
     const list = GEO.list, owners = list.map(g => this.knownTerritory(g.id)?.owner || ''), key = owners.join(',');
-    if (this.anchorCache?.key === key) return this.anchorCache.blocks;
+    this.anchorKnowledgeDirty=false;if (this.anchorCache?.key === key) return this.anchorCache.blocks;
     const seen = new Set(), byOwner = new Map();
     list.forEach((g, k) => {
       const o = owners[k]; if (!o || seen.has(g.id)) return;
@@ -1742,8 +1799,8 @@ export class MapView {
     ctx.save();
     if (fleet) {   // a hull sits in its own wake, not on a shadow above the water
       ctx.fillStyle = 'rgba(196,222,232,.34)'; ctx.beginPath(); ctx.ellipse(x, foot.bottom - h * 0.05, w * 0.52, Math.max(1.6, h * 0.11), 0, 0, 7); ctx.fill();
-      ctx.fillStyle = 'rgba(4,16,28,.42)'; ctx.beginPath(); ctx.ellipse(x, foot.bottom - h * 0.03, w * 0.42, Math.max(1, h * 0.065), 0, 0, 7); ctx.fill();
-    } else drawFooting(ctx, sp, left, top, w, h, 0.34);
+      ctx.fillStyle = 'rgba(4,16,28,.23)'; ctx.beginPath(); ctx.ellipse(x, foot.bottom - h * 0.03, w * 0.42, Math.max(1, h * 0.065), 0, 0, 7); ctx.fill();
+    } else drawFooting(ctx, sp, left, top, w, h, 0.18);
     if (sel || rel === 'enemy' || rel === 'ally') {
       ctx.strokeStyle = sel ? '#fff3c4' : RIM; ctx.globalAlpha = sel ? 1 : 0.75; ctx.lineWidth = sel ? 1.8 : 1.1;
       ctx.beginPath(); ctx.ellipse(foot.x, foot.y, foot.rx * 1.12, foot.ry * 1.18, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
@@ -1752,7 +1809,7 @@ export class MapView {
     const fw = Math.max(9, Math.min(26, w * 0.56)), fh = fw * 2 / 3, px = fleet ? left + w * 0.2 : left + w * 0.72, pTop = top - fh * (fleet ? 0.25 : 0.62);
     ctx.lineCap = 'round'; ctx.strokeStyle = '#2b2115'; ctx.lineWidth = Math.max(1, w * 0.045);
     ctx.beginPath(); ctx.moveTo(px, pTop - 0.5); ctx.lineTo(px, top + h * 0.45); ctx.stroke();
-    ctx.imageSmoothingQuality = 'high'; ctx.drawImage(sp, left, top, w, h);   // plain art: shading darkens figures this small
+    ctx.imageSmoothingQuality = 'high'; drawMarkerOutline(ctx,sp,left,top,w,h); ctx.drawImage(sp, left, top, w, h);   // plain art: shading darkens figures this small
     this.drawArmyFlag(ctx, civ, px, pTop, fw, fh);
     // strength, at the foot of the formation
     ctx.font = `800 ${(7.6 * k).toFixed(1)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1799,18 +1856,21 @@ export class MapView {
     if (!civ) return null;
     let entry = this.flagCache.get(civ.id); if (entry) return entry;
     const markup = flagSvg(civ, 'sm'); entry = markup && mapFlagCache.get(markup);
+    if(entry){mapFlagCache.delete(markup);mapFlagCache.set(markup,entry);}
     if (markup && !entry) {
       const svg = markup.match(/<svg[\s\S]*?<\/svg>/)?.[0]; entry = { pic: null, owners: new Set() }; mapFlagCache.set(markup, entry);
       if (svg) {
         const img = new Image(), external = svg.match(/<image[^>]*href="([^"]+)"/), made = entry;
         img.onload = () => {
           const c = document.createElement('canvas'); c.width = 96; c.height = 64; const g = c.getContext('2d');
-          g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, 96, 64); made.pic = c; for (const v of made.owners) v.invalidate(); made.owners.clear();
+          g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, 96, 64); made.pic = c; for (const v of made.owners) if(!v.dead)v.invalidate(); made.owners.clear();trimMapFlags();
         };
+        img.onerror=()=>{made.failed=true;for(const v of made.owners)if(!v.dead)v.invalidate();made.owners.clear();trimMapFlags();};
         img.src = external ? external[1] : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="64" '));
-      }
+      }else entry.failed=true;
+      trimMapFlags();
     }
-    if (entry && !entry.pic) entry.owners.add(this);
+    if (entry && !entry.pic && !entry.failed && !this.dead) entry.owners.add(this);
     if (entry) this.flagCache.set(civ.id, entry);
     return entry;
   }
@@ -1839,28 +1899,41 @@ export class MapView {
     const t=(d-m.lengths[i-1])/Math.max(0.00001,m.lengths[i]-m.lengths[i-1]),a=m.pts[i-1],b=m.pts[i];
     return {x:wrapMapX(a.x+wrapMapDeltaX(a.x,b.x)*t),y:a.y+(b.y-a.y)*t};
   }
+  /** Immutable session state lets camera frames reuse grouping and unit totals.
+   * Explicit setState/setIntelligence calls also invalidate same-object tool updates.
+   */
+  armyGroups() {
+    const st = this.state, marches = this.marchAnimations, marchCount = marches?.size || 0, cache = this.armyGroupCache;
+    if (cache && cache.state === st && cache.visible === this.visSet && cache.marches === marches && cache.marchCount === marchCount) return cache;
+    const places = new Map(), totals = new Map();
+    for (const a of Object.values(st.armies)) {
+      if (a.owner !== st.playerCivilizationId && !this.isVisible(a.territoryId)) continue;
+      const civ = st.civilizations[a.owner]; if (!civ) continue;
+      const fleet = isFleetA(a), marchingId = marches?.has(a.id) ? a.id : null;
+      const key = marchingId ? `m|${a.id}` : `${a.owner}|${fleet ? 'f' : 'l'}`;
+      if (!places.has(a.territoryId)) places.set(a.territoryId, new Map());
+      const groups = places.get(a.territoryId);
+      if (!groups.has(key)) groups.set(key, { civ, fleet, marchingId, list: [] });
+      groups.get(key).list.push(a);
+      totals.set(a.id, Object.values(a.units).reduce((sum,n) => sum+n,0));
+    }
+    this.armyGroupBuilds = (this.armyGroupBuilds || 0) + 1;
+    return this.armyGroupCache = {state:st,visible:this.visSet,marches,marchCount,places,totals};
+  }
   drawArmies(ctx, s) {
     const st = this.state; this.badges = []; if (!st) return;
     const z = this.cam.z;
     if(z<CITY_DOT_ZOOM&&this.mode==='political'&&!this.isTargeting?.())return;
-    // one marker per nation, place and arm; an army on the march keeps its own
-    const places = new Map();
-    for (const a of Object.values(st.armies)) {
-      if (a.owner !== st.playerCivilizationId && !this.isVisible(a.territoryId)) continue;
-      const civ = st.civilizations[a.owner]; if (!civ) continue;
-      const fleet = isFleetA(a), marching = this.marchPosition(a.id), key = marching ? `m|${a.id}` : `${a.owner}|${fleet ? 'f' : 'l'}`;
-      if (!places.has(a.territoryId)) places.set(a.territoryId, new Map());
-      const groups = places.get(a.territoryId); if (!groups.has(key)) groups.set(key, { civ, fleet, marching, list: [] });
-      groups.get(key).list.push(a);
-    }
-    const total = a => Object.values(a.units).reduce((q, w) => q + w, 0), jobs = [];
+    const { places, totals } = this.armyGroups();
+    const total = a => totals.get(a.id) || 0, jobs = [];
     for (const [tid, groups] of places) {
       const point = pointOf(tid); if (!point) continue;
       const atSea = isZone(tid), g = atSea ? null : GEO.byId.get(tid), mark = this.cityMarkerLayout?.get(tid);
       const cityHalf = mark?.mode === 'sprite' ? mark.w * 0.4 : mark?.mode === 'dot' ? mark.r : 0, room = g ? g.inner * s : Infinity;
       const order = [...groups.values()].sort((p, q) => (q.civ.isPlayer ? 1 : 0) - (p.civ.isPlayer ? 1 : 0));
       let onLand = 0, afloat = 0;
-      for (const { civ, fleet, marching, list } of order) {
+      for (const { civ, fleet, marchingId, list } of order) {
+        const marching = marchingId ? this.marchPosition(marchingId) : null;
         list.sort((p, q) => Number(q.id === this.selectedArmy) - Number(p.id === this.selectedArmy) || total(q) - total(p) || String(p.id).localeCompare(String(q.id)));
         const a = list[0], sum = list.reduce((q, b) => q + total(b), 0);
         const { n, label } = civ.isPlayer ? { n: sum, label: String(sum) } : this.armySize(a, total(a));
@@ -1890,6 +1963,7 @@ export class MapView {
       else if (!fleet && this.basicCounters) this.drawCounter(ctx, a, civ, x, y - 5, n, label, ids);
       else this.drawArmyMarker(ctx, a, civ, rel, x, y, g, s, { n, label, fleet, stack: ids.length, ids });
     }
+    for (const badge of this.badges) badge.territoryId = st.armies[badge.armyId]?.territoryId;
     this.drawSightings(ctx);
     this.drawHistoricBattles(ctx);   // Release 1.0
     this.drawFrontlines(ctx);        // Release 1.0

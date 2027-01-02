@@ -11,7 +11,7 @@ import { productionFacility, airRoleProfile, navalRole } from './military_indust
  */
 import { INDUSTRIAL_DOCTRINES, isDroneUnit } from './warfare_24.js';
 import { townsOf, townSlots, townSites, townLevelCap, aiTownFocus } from './towns.js';
-import { breakthroughShortfall } from './research.js';
+import { breakthroughShortfall, researchPath, validateResearchPlan } from './research.js';
 import { LANDMARK_BY_TID } from '../data/landmarks.js';
 import { TECHS, TECH_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, ERA_BY_ID, FEUDAL, settleCost, DIFFICULTY, difficultyOf } from '../data/rules.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
@@ -23,7 +23,7 @@ import { unitManpower, menOf, realmYield } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
 import { ZONES, zonesOf, pointOf, canalLinks, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetLiftPersonnel, armyLiftPersonnel, usedLiftPersonnel, transportFleetForVoyage, navalZoneBlocker, activeNavalFleet, isEscortFleet, isLiftFleet } from './sea.js';
 import { COLONY } from '../data/rules.js';
-import { pairKey, hashString, civPace } from './util.js';
+import { pairKey, hashString, civPace, isShortGame } from './util.js';
 import { aiEmpireReady } from './transform.js';
 import { DOOM_TRACKS, SPACE_BODIES, MEGAPROJECTS } from '../data/future.js';
 import { WONDERS } from '../data/wonders.js';
@@ -491,7 +491,7 @@ export function planAI(s, expectedTurn) {
     const atWarNow = enemiesNow(s, id).length > 0;
     const population = mine.reduce((sum, t) => sum + (t.pop || 0), 0);
     const foodStress = (st.food || 0) < Math.max(12, population * 0.25);
-    const financialStress = (st.gold || 0) < Math.max(35, mine.length * 5);
+    const financialStress = (st.gold || 0) < Math.max(35, mine.length * 5) || (civ.financialPressure?.stress||0)>=8 || (civ.economyStatus?.unpaid||0)>0;
     const fuelReady = u => industrialProductionReady(s,id,u) && Object.keys(u.fuel || {}).every(k => !civ.shortages?.[k] && (st[k] || 0) >= (u.fuel[k] || 0));
     const arch = AI_ARCHETYPES[civ.aiArchetype || 'balanced'] || AI_ARCHETYPES.balanced;
     const administration = adminCapacity(s,id);
@@ -536,6 +536,9 @@ export function planAI(s, expectedTurn) {
       return false;
     };
     const jitter = (k) => (hashString(`${id}:${expectedTurn}:${k}`) % 1000) / 1000;
+    // In peace a realm in persistent arrears may stand down an idle formation. Never
+    // force this on the player or disband an engaged army; the usual validator applies.
+    if(!atWarNow&&(civ.economyMissedTurns||0)>=3){const idle=(armiesByOwner.get(id)||[]).filter(a=>!a.order&&s.territories[a.territoryId]?.owner===id);if(idle.length>1)emit({type:'disband',armyId:idle.sort((a,b)=>unitCount(a.units)-unitCount(b.units))[0].id});}
     // A single national factory unlocks advanced equipment; pursue one through normal paid construction.
     if (!civ.isTribe && knows(s,id,'industrialization') && !hasIndustrialProduction(s,id) && !financialStress && !foodStress && !mine.some(t=>(s.production[t.id]?.queue||[]).some(q=>q.kind==='building'&&['factory','nanoforge'].includes(q.id)))) {
       const sites=mine.filter(t=>s.cities[t.id]&&!s.cities[t.id].ruins&&!s.cities[t.id].siege).sort((a,b)=>Number(b.id===civ.capitalId)-Number(a.id===civ.capitalId)||b.pop-a.pop||a.id.localeCompare(b.id));
@@ -579,11 +582,14 @@ export function planAI(s, expectedTurn) {
         const w = (t) => techCost(s, id, t) * (t.breakthrough ? 0.45 : 1) * archW(t) * strategicResearchWeight(t.branch,priorities) * (t.branch === 'military' ? 1.2 - civ.ai.aggression * 0.5 : 1) * fw(t) * doctrineWeight(t) * (0.8 + jitter(t.id) * 0.4);
         const wt = new Map(avail.map(t => [t.id, w(t)])); // score once, then sort
         avail.sort((a, b) => wt.get(a.id) - wt.get(b.id));
-        emit({ type: 'research', techId: avail[0].id });
+        // Queue a legal breakthrough route in Short; the same orders and prerequisites
+        // are available to the player. Fall back to the existing strategic pick if blocked.
+        const goalTech = isShortGame(s) && TECHS.find(t=>t.era===civ.eraId && t.breakthrough && t.advancesTo && !R.known.includes(t.id));
+        if (!goalTech || !validateResearchPlan(s,id,goalTech.id,researchPath(s,id,goalTech.id)) || !emit({type:'research',techId:goalTech.id,path:true})) emit({ type: 'research', techId: avail[0].id });
       }
     }
     // Respond to shortages without imposing indiscriminate tax increases.
-    if (!civ.isTribe && knows(s, id, 'currency')) {
+    if (!civ.isTribe) {
       const tax = civ.taxRate ?? 50, stability = nationStability(s, id);
       const reserve = (st.gold || 0) / Math.max(1, mine.length);
       // Wartime and expansion need revenue; prosperous and unstable realms buy calm.
@@ -766,7 +772,7 @@ export function planAI(s, expectedTurn) {
       let room = armyCap - combatUnitCount(a.units), spare = groundIn({ id: a.territoryId }); if (room < 1 || spare < 2) continue;
       spare = Math.floor(spare * Math.max(.3, Math.min(.75, (enemies.length ? .65 : .4) / Math.max(.7, T.attack))) * wit);
       const pool = Object.entries(c.garrison).filter(([u, n]) => n > 0 && u !== 'militia' && UNIT_BY_ID[u] && !UNIT_BY_ID[u].naval && !UNIT_BY_ID[u].air && !UNIT_BY_ID[u].levy && !isSupportUnit(u)).sort((x, y) => UNIT_BY_ID[y[0]].attack - UNIT_BY_ID[x[0]].attack || x[0].localeCompare(y[0]));
-      for (const [u, n] of pool) { const take = Math.min(n, room, spare, 20); if (take < 1) break; if (emit({ type: 'reinforce_army', armyId: a.id, unitId: u, count: take })) { room -= take; spare -= take; } }
+      for (const [u, n] of pool) { const take = Math.min(n, room, spare); if (take < 1) break; if (emit({ type: 'reinforce_army', armyId: a.id, unitId: u, count: take })) { room -= take; spare -= take; } }
     }
     // armies sharing a territory join up when combined combat & support stay within tech caps
     const seenAt = new Map();

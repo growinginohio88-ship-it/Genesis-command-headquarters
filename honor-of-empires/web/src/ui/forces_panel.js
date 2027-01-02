@@ -24,7 +24,7 @@ export function forcesHtml(st, pid) {
 /** The switch for buying missing fuel every turn. */
 export function fuelContractsHtml(st, pid) {
   const civ = st.civilizations[pid]; if (!['industrial', 'modern', 'future'].includes(civ.eraId) || !st.research[pid].known.includes('currency')) return '';
-  return `<div class="acts"><button class="act ${civ.fuelContracts ? 'primary' : ''}" data-a="fuel-contracts" aria-pressed="${!!civ.fuelContracts}">BUY MISSING FUEL: ${civ.fuelContracts ? 'ON' : 'OFF'}</button>${optionHelp('Buy missing fuel', 'Your machines need fuel. When this is on, the fuel you do not make yourself is bought every turn at the market price.')}</div>`;
+  return `<div class="acts"><button class="act ${civ.fuelContracts !== false ? 'primary' : ''}" data-a="fuel-contracts" aria-pressed="${civ.fuelContracts !== false}">BUY MISSING FUEL: ${civ.fuelContracts !== false ? 'ON' : 'OFF'}</button>${optionHelp('Buy missing fuel', 'Your machines need fuel. When this is on, the fuel you do not make yourself is bought every turn at the market price.')}</div>`;
 }
 /** rows: [{ offer: { kind, count, name, cost }, ok: true or the reason it cannot be ordered }] */
 export function missileStoreHtml(st, pid, rows, costText) {

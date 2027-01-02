@@ -1,9 +1,11 @@
+import {targetImpact,targetKindReason,usefulImpact,hitTerritory,noteBombardment} from './field_works.js';
 /** Future Era systems (Chief Engineer, Core Build 0.9).
  *  - The Doomsday Clock: doomsday technologies push the world toward midnight; counters, treaties and time pull it back.
  *  - Six catastrophes, one per doomsday track; the Extinction Event at midnight (off-world colonies survive: the Exodus).
  *  - The space programme: launches to orbit, the planets and the stars; colonies grow and ship goods home.
  *  - Megaprojects, WMD strikes and disarmament treaties.
  *  Orders are validated and applied here and wired into orders.mjs; futureUpdates runs each turn after diplomacy. */
+import { strikeSnapshot, strikeDamage, damageText } from './strike_damage.js';
 import { DOOM, DOOM_TRACKS, DOOM_TRACK_OF, DOOM_START_TECHS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, FUTURE_TECH, futureTechCost, minutesToMidnight } from '../data/future.js';
 import { victoryClockPressure } from './victory_watch.js';
 import { knownInEra, hasResearchInfrastructure } from './research.js';
@@ -13,7 +15,7 @@ import { TECH_YEAR, AHEAD_OF_TIME } from '../data/tech_dates.js';
 import { changeRuler, knows, civMods, withModsCache, unitCost, unitManpower, obsoleteRecruitmentTarget } from './effects.js';
 import { withLegacyCache } from './legacy_score.js';
 import { terr, makeCiv } from './world.js';
-import { pairKey, clamp, toSigned, releaseGeneral } from './util.js';
+import { pairKey, clamp, toSigned, releaseGeneral, shortDuration } from './util.js';
 import { addOpinion, boundOpinion } from './opinion.js';
 import { applyArmyCasualties, garrisonCasualties, setGarrison } from './military_xp.js';
 import { RETURN_ORDERS } from '../data/return_to_earth.js';
@@ -152,7 +154,7 @@ export function colonyExpeditionCandidates(s,id,source){
 }
 function departExpedition(s,o,ctx){
   const S=spaceW(s,o.civId),a=colAt(s,o.civId,o.bodyId),n=o.count,u=o.unitId;
-  const e={originBodyId:a.body,targetBodyId:o.targetBodyId,targetCivId:o.targetCivId,unitId:u,count:n,hp:a.hp?.[u]??1,xp:a.xp?.[u]||0,assault:o.type==='assault_colony',arriveTurn:s.turn+expeditionDuration(SPACE_BODY_BY_ID[a.body],SPACE_BODY_BY_ID[o.targetBodyId])};
+  const e={originBodyId:a.body,targetBodyId:o.targetBodyId,targetCivId:o.targetCivId,unitId:u,count:n,hp:a.hp?.[u]??1,xp:a.xp?.[u]||0,assault:o.type==='assault_colony',arriveTurn:s.turn+shortDuration(s,expeditionDuration(SPACE_BODY_BY_ID[a.body],SPACE_BODY_BY_ID[o.targetBodyId]))};
   a.units[u]-=n;if(!a.units[u]){delete a.units[u];if(a.hp)delete a.hp[u];if(a.xp)delete a.xp[u];}
   (S.expeditions??=[]).push(e);
   ctx.news({kind:'space',text:SPACE_BODY_BY_ID[a.body].name+' dispatches '+n+' '+UNIT_BY_ID[u].name+' to '+SPACE_BODY_BY_ID[e.targetBodyId].name+'.',civIds:[o.civId],importance:s.civilizations[o.civId].isPlayer?2:0});
@@ -257,7 +259,7 @@ export function validateFuture(s, o, civ, dup) {
       if(col.arriveTurn>s.turn)return 'Outpost is still en route';
       if(col.level>=SPACE.maxLevel)return 'Outpost is fully developed';
       if(col.development)return 'Development already underway';
-      if(naturalColonyGrowthTurn(col)<=s.turn+4)return 'Natural growth will finish within four turns';
+      if(naturalColonyGrowthTurn(col,s)<=s.turn+shortDuration(s,4))return `Natural growth will finish within ${shortDuration(s,4)} turns`;
       if(o.expectedLevel!==col.level)return 'Outpost level has changed; review the development cost';
       return dup(p=>p.bodyId===b.id)?'Development already ordered':true;
     }
@@ -324,9 +326,11 @@ export function validateFuture(s, o, civ, dup) {
       return dup(p => p.type === 'proxy_arms') ? 'One proxy arms transfer per turn' : true;
     }
     case 'kinetic_strike': {
-      if (!knows(s, o.civId, 'orbital_mechanics') || !arrived(s, o.civId, 'orbit')) return 'Requires a Low Orbit Station';
+      if (civ.eraId!=='future'||!knows(s, o.civId, 'orbital_mechanics') || !arrived(s, o.civId, 'orbit')) return 'Requires a Low Orbit Station';
       const t = s.territories[o.territoryId]; if (!t?.owner || !s.civilizations?.[t.owner]?.alive) return 'Choose territory held by a living enemy nation';
       if (!atWar(s, o.civId, t.owner)) return 'You can only strike a nation you are at war with';
+      const kind=o.targetKind||'combined',why=targetKindReason(s,t.id,kind);if(why!==true)return why;
+      if(!usefulImpact(targetImpact(s,t.id,kineticEstimate(s,t.id),kind),kind))return 'No useful orbital damage remains this turn.';
       const last = doomOf(s).lastKinetic?.[o.civId];
       if (last != null && s.turn - last < DOOM.kinetic.cooldown) return `Orbital rods reload on turn ${last + DOOM.kinetic.cooldown}`;
       return dup(p => p.type === 'kinetic_strike') ? 'One orbital strike per turn' : true;
@@ -341,26 +345,26 @@ export function applyFuture(s, o, ctx) {
     case 'transfer_colony_force': case 'assault_colony': departExpedition(s,o,ctx);break;
     case 'launch_colony': {
       const b = SPACE_BODY_BY_ID[o.bodyId];
-      spaceW(s, o.civId).colonies.push({ body: b.id, level: 1, launchTurn: s.turn, arriveTurn: s.turn + b.voyage });
-      ctx.news({ kind: 'space', cinematic: b.interstellar ? 'hyperspace' : 'launch', text: `${civ.displayName} launch${civ.isPlayer ? '' : 'es'} a mission to ${b.ring === 'Interstellar' ? b.name : b.ring}: ${b.name}. Arrival in ${b.voyage} turn${b.voyage > 1 ? 's' : ''}.`, civIds: [civ.id], importance: civ.isPlayer ? 2 : (b.interstellar ? 1 : 0) });
+      spaceW(s, o.civId).colonies.push({ body: b.id, level: 1, launchTurn: s.turn, arriveTurn: s.turn + shortDuration(s,b.voyage) });
+      ctx.news({ kind: 'space', cinematic: b.interstellar ? 'hyperspace' : 'launch', text: `${civ.displayName} launch${civ.isPlayer ? '' : 'es'} a mission to ${b.ring === 'Interstellar' ? b.name : b.ring}: ${b.name}. Arrival in ${shortDuration(s,b.voyage)} turn${shortDuration(s,b.voyage) > 1 ? 's' : ''}.`, civIds: [civ.id], importance: civ.isPlayer ? 2 : (b.interstellar ? 1 : 0) });
       break;
     }
     case 'develop_colony': {
       const col=spaceW(s,o.civId).colonies.find(c=>c.body===o.bodyId);
-      col.development={targetLevel:col.level+1,completeTurn:s.turn+4};
+      col.development={targetLevel:col.level+1,completeTurn:s.turn+shortDuration(s,4)};
       ctx.news({kind:'space',text:SPACE_BODY_BY_ID[col.body].name+' begins expansion to level '+col.development.targetLevel+'.',civIds:[o.civId],importance:civ.isPlayer?2:0});
       break;
     }
     case 'fortify_colony':
     case 'recruit_colony': {
       const col=spaceW(s,o.civId).colonies.find(c=>c.body===o.bodyId);
-      col.militaryProject=o.type==='fortify_colony'?{kind:'defense',completeTurn:s.turn+3,targetLevel:(col.defenseLevel||0)+1}:{kind:'unit',unitId:o.unitId,completeTurn:s.turn+Math.max(2,UNIT_BY_ID[o.unitId].years||2)};
+      col.militaryProject=o.type==='fortify_colony'?{kind:'defense',completeTurn:s.turn+shortDuration(s,3),targetLevel:(col.defenseLevel||0)+1}:{kind:'unit',unitId:o.unitId,completeTurn:s.turn+shortDuration(s,Math.max(2,UNIT_BY_ID[o.unitId].years||2))};
       ctx.news({kind:'space',text:SPACE_BODY_BY_ID[col.body].name+' begins '+(o.type==='fortify_colony'?'shield construction':UNIT_BY_ID[o.unitId].name+' production')+'.',civIds:[o.civId],importance:civ.isPlayer?2:0});
       break;
     }
     case 'build_megaproject': {
       const p = MEGAPROJECT_BY_ID[o.projectId];
-      spaceW(s, o.civId).project = { id: p.id, turnsLeft: p.turns, total: p.turns };
+      spaceW(s, o.civId).project = { id: p.id, turnsLeft: shortDuration(s,p.turns), total: shortDuration(s,p.turns) };
       ctx.news({ kind: 'space', text: `${civ.displayName} begin${civ.isPlayer ? '' : 's'} the ${p.name}.`, civIds: [civ.id], importance: civ.isPlayer ? 2 : 1 });
       break;
     }
@@ -401,20 +405,13 @@ export function applyFuture(s, o, ctx) {
     }
     case 'kinetic_strike': {
       const t = s.territories[o.territoryId]; const victim = s.civilizations[t.owner];
-      const city = s.cities[t.id];
-      const hasSam = (city?.garrison?.sam_battery || 0) > 0 || Object.values(s.armies).some(a => a.territoryId === t.id && a.owner === t.owner && (a.units?.sam_battery || 0) > 0);
-      const mult = (knows(s, t.owner, 'planetary_shield') ? 0.35 : 1) * (hasSam ? 0.7 : 1);
-      t.pop = Math.max(0.3, t.pop * (1 - DOOM.kinetic.popLoss * mult));
-      t.devastation = Math.min(100, (t.devastation || 0) + DOOM.kinetic.devastation * mult);
-      if (city && !city.ruins) { city.walls = Math.max(0, (city.walls || 0) - 2); city.damage = Math.min(100, (city.damage || 0) + 45 * mult); }
-      for (const a of Object.values(s.armies)) if (a.territoryId === t.id && a.owner === t.owner) {
-        for (const [u, n] of Object.entries(a.units)) { const left = Math.floor(n * (1 - DOOM.kinetic.armyLoss * mult)); if (left > 0) a.units[u] = left; else delete a.units[u]; }
-      }
+      const city=s.cities[t.id],kind=o.targetKind||'combined',damage=applyKineticImpact(s,o.civId,t.id,kind);
+      noteBombardment(s,{kind:'orbital',from:t.id,target:t.id,owner:o.civId,enemyId:t.owner,damage,targetKind:kind});
       const D = doomW(s);
       D.lastKinetic = { ...(D.lastKinetic || {}), [o.civId]: s.turn };
       raiseClock(D, o.civId, DOOM.kinetic.clock);
       addOpinion(s, victim.id, o.civId, 'orbital', DOOM.kinetic.opinion);
-      ctx.news({ kind: 'war', text: `Kinetic orbital rods strike ${city?.name ?? terr(t.id).name} (${victim.displayName}), shattering fortifications without fallout.`, civIds: [o.civId, victim.id], importance: 2 });
+      ctx.news({ kind: 'war', text: `Kinetic orbital rods strike ${city?.name ?? terr(t.id).name} (${victim.displayName}), shattering fortifications without fallout. ${damageText(damage)}.`, civIds: [o.civId, victim.id], importance: 2 });
       break;
     }
   }
@@ -438,11 +435,15 @@ export function nuclearReady(s, civId) {
 }
 export function launchNuclearStrike(s, civId, tid, news, intercepted = false) { warheadFalls(s, civId, tid, knows(s, civId, 'fusion_warheads') ? 'fusion_warheads' : 'atomic', news || (() => {}), intercepted); }
 /** A WMD strike (or a catastrophe's warhead) on one territory. */
+/** Conventional orbital rods retain their separate station, defense, cost and reload rules. */
+export function kineticEstimate(s,tid){const t=s.territories[tid],city=s.cities[tid];const sam=(city?.garrison?.sam_battery||0)>0||Object.values(s.armies).some(a=>a.territoryId===tid&&a.owner===t.owner&&(a.units?.sam_battery||0)>0);const mult=(knows(s,t.owner,'planetary_shield')?.35:1)*(sam?.7:1);return {share:DOOM.kinetic.armyLoss*mult,structure:45*mult,digs:true,precise:true,mult};}
+function applyKineticImpact(s,id,tid,kind){const t=s.territories[tid],before=strikeSnapshot(s,tid,t.owner),e=kineticEstimate(s,tid),impact=targetImpact(s,tid,e,kind);hitTerritory(s,tid,id,{...e,targetKind:kind});if(kind==='combined')t.pop=Math.max(0,t.pop*(1-DOOM.kinetic.popLoss*e.mult*Math.min(1,impact.structure/Math.max(1,e.structure))));return strikeDamage(before,strikeSnapshot(s,tid,t.owner));}
+export function forecastKineticDamage(s,id,tid,kind){return applyKineticImpact(structuredClone(s),id,tid,kind);}
 function strike(s, tid, weapon, news, by = null) {
-  const t = s.territories[tid]; const owner = t.owner; const mt = terr(tid);
+  const t = s.territories[tid]; const owner = t.owner; const mt = terr(tid);const before=strikeSnapshot(s,tid,owner,true);
   const hasSam = owner && (((s.cities[tid]?.garrison?.sam_battery || 0) + (s.cities[tid]?.garrison?.aa_battery || 0)) > 0 || Object.values(s.armies).some(a => a.territoryId === tid && a.owner === owner && ((a.units?.sam_battery || 0) + (a.units?.aa_battery || 0)) > 0));
   const m = (owner && knows(s, owner, 'planetary_shield') ? DOOM.strike.shieldMult : 1) * (hasSam ? 0.65 : 1) * (weapon === 'atomic' ? DOOM.atomic.mult : 1);
-  t.pop = Math.max(0.3, t.pop * (1 - DOOM.strike.popLoss * m));
+  t.pop = Math.max(0, t.pop * (1 - DOOM.strike.popLoss * m));
   t.devastation = Math.min(100, (t.devastation || 0) + DOOM.strike.devastation * m * (weapon === 'orbital_bombardment' ? 0.4 : 1));
   const city = s.cities[tid];
   if (city && !city.ruins) {
@@ -455,7 +456,7 @@ function strike(s, tid, weapon, news, by = null) {
   for (const a of Object.values(s.armies)) if (a.territoryId === tid && !Object.keys(a.units).length) { releaseGeneral(s, a); delete s.armies[a.id]; }
   const who = by ? s.civilizations[by] : null;
   const what = weapon === 'orbital_bombardment' ? 'Kinetic rods fall from orbit on' : weapon === 'atomic' ? 'A nuclear warhead strikes' : 'A fusion warhead strikes';
-  news({ kind: 'doom', text: `${who ? `${who.displayName}: ` : ''}${what} ${city?.name ?? mt.name}${owner ? ` (${s.civilizations[owner].displayName})` : ''}.${owner && knows(s, owner, 'planetary_shield') ? ' The planetary shield takes most of the blow.' : ''}`, civIds: [by, owner].filter(Boolean), territoryId: tid, importance: s.civilizations[owner]?.isPlayer || who?.isPlayer ? 3 : 2 });
+  news({ kind: 'doom', text: `${who ? `${who.displayName}: ` : ''}${what} ${city?.name ?? mt.name}${owner ? ` (${s.civilizations[owner].displayName})` : ''}.${owner && knows(s, owner, 'planetary_shield') ? ' The planetary shield takes most of the blow.' : ''} ${damageText(strikeDamage(before,strikeSnapshot(s,tid,owner,true)))}.`, civIds: [by, owner].filter(Boolean), territoryId: tid, importance: s.civilizations[owner]?.isPlayer || who?.isPlayer ? 3 : 2 });
 }
 
 /* ---------- research hook: Future Tech is repeatable ---------- */
@@ -566,8 +567,8 @@ export function futureUpdates(s, r, news, { destroyCiv, spawnArmy }) {
 }
 
 /** Passive growth remains available; paid development advances the next level sooner. */
-export function naturalColonyGrowthTurn(col){
-  return Math.max(col.arriveTurn+SPACE.growTurns*col.level,(col.lastDevelopmentTurn??col.arriveTurn)+SPACE.growTurns);
+export function naturalColonyGrowthTurn(col,state=null){
+  return Math.max(col.arriveTurn+shortDuration(state,SPACE.growTurns*col.level),(col.lastDevelopmentTurn??col.arriveTurn)+shortDuration(state,SPACE.growTurns));
 }
 export function spaceProgramme(s, news) {
   for (const [civId, S] of Object.entries(s.space || {})) {
@@ -589,7 +590,7 @@ export function spaceProgramme(s, news) {
           col.lastDevelopmentTurn=s.turn+1;delete col.development;
           if(c.isPlayer)news({kind:'space',text:b.name+' development completed (level '+col.level+').',civIds:[civId],importance:2});
         }
-      }else if(col.level<SPACE.maxLevel&&s.turn+1>=naturalColonyGrowthTurn(col)){
+      }else if(col.level<SPACE.maxLevel&&s.turn+1>=naturalColonyGrowthTurn(col,s)){
         col.level++;
         if(c.isPlayer)news({kind:'space',text:b.name+' grows (level '+col.level+').',civIds:[civId],importance:2});
       }

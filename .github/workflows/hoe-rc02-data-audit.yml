@@ -1,0 +1,65 @@
+name: Honor of Empires — RC-02 data and audio audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  data-audio-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install audio decoder
+        run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - name: Record source
+        run: mkdir -p rc-evidence && git rev-parse HEAD > rc-evidence/source-sha.txt
+      - name: Audit Great People consistency and remaining provisional data
+        id: people
+        continue-on-error: true
+        run: node --experimental-default-type=module honor-of-empires/tools/rc02_great_people_audit.mjs
+      - name: Audit decoded peaks of existing music
+        id: music
+        continue-on-error: true
+        run: python3 honor-of-empires/tools/rc02_music_audit.py
+      - name: Check existing runtime music trims
+        if: ${{ steps.music.outcome == 'success' }}
+        run: node --experimental-default-type=module honor-of-empires/tools/rc02_music_runtime_audit.mjs
+      - name: Measure Legacy opening feasibility
+        run: node --experimental-default-type=module honor-of-empires/tools/rc02_legacy_probe.mjs
+      - name: Preserve audit findings
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hoe-rc02-data-audio-${{ github.sha }}
+          path: rc-evidence/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Enforce audit success after preserving evidence
+        if: ${{ steps.people.outcome != 'success' || steps.music.outcome != 'success' }}
+        run: exit 1
+
+  cultural-playthrough:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      HOE_RC02_LONG_PROBE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Record exact source
+        run: mkdir -p rc-evidence && git rev-parse HEAD > rc-evidence/source-sha.txt
+      - name: Play seeded Long cultural campaigns through real orders
+        run: node --experimental-default-type=module honor-of-empires/tools/rc02_legacy_probe.mjs
+      - name: Preserve outcomes even when victory is not demonstrated
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hoe-rc02-cultural-playthrough-${{ github.sha }}
+          path: rc-evidence/
+          if-no-files-found: error
+          retention-days: 30

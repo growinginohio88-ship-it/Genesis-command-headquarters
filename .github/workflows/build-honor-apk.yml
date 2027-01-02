@@ -39,7 +39,7 @@ concurrency:
 
 env:
   VERSION_CODE: ${{ github.run_number }}
-  VERSION_NAME: "1.1-final-alpha"
+  VERSION_NAME: "1.1"
   RELEASE_TAG: "honor-of-empires-test"
   HOE_COMPACT_MEDIA: '0'
   HOE_BETA_COMPACT: ${{ github.event_name != 'workflow_dispatch' && '1' || (inputs.compact_media && '1' || '0') }}
@@ -259,7 +259,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu software -feature -Vulkan -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none -memory 2048 -cores 2
           script: |
-            adb install -r HonorOfEmpires-1.1-final-alpha-test.apk
+            adb install -r "HonorOfEmpires-${VERSION_NAME}-test.apk"
             # Android is still starting its own services when the emulator reports ready; let it finish, as on a phone in use.
             sleep 45
             adb logcat -c
@@ -306,7 +306,7 @@ jobs:
       - name: Extract actual Android web assets
         run: |
           mkdir -p /tmp/imperial-v5-apk
-          unzip -q HonorOfEmpires-1.1-final-alpha-test.apk 'assets/public/*' -d /tmp/imperial-v5-apk
+          unzip -q "HonorOfEmpires-${VERSION_NAME}-test.apk" 'assets/public/*' -d /tmp/imperial-v5-apk
           rm -rf honor-of-empires/native/www
           mv /tmp/imperial-v5-apk/assets/public honor-of-empires/native/www
       - run: npm install --no-save --package-lock=false playwright@1.51.1

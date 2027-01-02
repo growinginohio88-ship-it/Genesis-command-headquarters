@@ -41,7 +41,7 @@ async function checksum(text) {
 function metadataFor(env) {
   const l = env?.label || {};
   return {
-    nation: l.nation || 'Unknown nation',
+    nation: l.nation || env?.committedState?.civilizations?.[env?.committedState?.playerCivilizationId]?.displayName || 'Unknown nation',
     campaignId: env?.campaignId || env?.committedState?.campaignId || null,
     era: env?.committedState?.calendar?.eraId || env?.committedState?.civilizations?.[env?.committedState?.playerCivilizationId]?.eraId || null,
     turn: Number.isFinite(l.turn) ? l.turn : Number(env?.committedState?.turn || 0),
@@ -50,7 +50,7 @@ function metadataFor(env) {
     territories: Number.isFinite(l.territories) ? l.territories : null,
     build: env?.build || l.build || null,
     schemaVersion: env?.schemaVersion ?? null,
-    savedAt: env?.savedAt || new Date().toISOString(),
+    savedAt: env?.savedAt || null,
   };
 }
 function validatePayload(payloadText) {
@@ -123,7 +123,7 @@ class LocalStorageSaveRepository {
     this.storage = storage; this.durable = false; this.persistenceRetained = false; this.storageVerified = false; this.fallbackReason = cause?.message || 'IndexedDB unavailable';
     for (const [legacy, id] of [['auto','autosave:1'],['1','manual:1'],['2','manual:2'],['3','manual:3']]) {
       const old = storage.getItem(SAVE_PREFIX + legacy), key = this.key(id);
-      if (old != null && storage.getItem(key) == null) storage.setItem(key, old);
+      if (old != null && storage.getItem(key) == null && !storage.getItem(key + ':legacyDeleted')) storage.setItem(key, old);
     }
   }
   key(id) { return SAVE_PREFIX + 'repo_' + id.replace(/[^a-z0-9:_-]/gi, '_'); }
@@ -131,9 +131,9 @@ class LocalStorageSaveRepository {
     const payloadText = this.storage.getItem(this.key(id));
     if (payloadText == null) return null;
     let env;
-    try { env = validatePayload(payloadText); } catch { return { id, kind: id.startsWith('manual:') ? 'manual' : 'autosave', corrupt: true, payloadText, savedAt: '' }; }
-    const record = makeRecord(id, id.startsWith('manual:') ? 'manual' : 'autosave', payloadText, env, await checksum(payloadText));
-    record.savedAt = this.storage.getItem(this.key(id) + ':savedAt') || record.savedAt;
+    try { env = validatePayload(payloadText); } catch { return { id, kind: id.startsWith('manual:') ? 'manual' : id === 'recovery:active' ? 'recovery' : 'autosave', corrupt: true, payloadText, savedAt: '' }; }
+    const record = makeRecord(id, id.startsWith('manual:') ? 'manual' : id === 'recovery:active' ? 'recovery' : 'autosave', payloadText, env, await checksum(payloadText));
+    record.savedAt = this.storage.getItem(this.key(id) + ':savedAt') || env.savedAt || '';
     record.metadata.displayName = this.storage.getItem(this.key(id) + ':displayName') || null;
     return record;
   }
@@ -178,10 +178,10 @@ class LocalStorageSaveRepository {
     this.storage.setItem(this.key(id) + ':displayName', name);
     return this.getRecord(id);
   }
-  async saveAutosave(session) {
+  async saveAutosave(session, { protect = [] } = {}) {
     const { text } = encodeSession(session);
     const cursorKey = this.key('autosave-cursor');
-    const index = Number(this.storage.getItem(cursorKey) || 0) % AUTOSAVE_IDS.length;
+    const index = nextAutosaveIndex(this.storage.getItem(cursorKey), protect);
     const id = AUTOSAVE_IDS[index], key = this.key(id), previous = this.storage.getItem(key);
     const timeKey = key + ':savedAt', previousTime = this.storage.getItem(timeKey), previousCursor = this.storage.getItem(cursorKey);
     try {
@@ -240,6 +240,10 @@ class LocalStorageSaveRepository {
   }
   async deleteRecord(id) {
     if (!AUTOSAVE_IDS.includes(id) && !MANUAL_IDS.includes(id)) throw new Error('Only ordinary save slots can be deleted');
+    const legacy = id === 'autosave:1' ? 'auto' : LEGACY_MANUAL.find(slot => id === 'manual:' + slot);
+    if (legacy && this.storage.getItem(SAVE_PREFIX + legacy) != null) {
+      this.storage.setItem(this.key(id) + ':legacyDeleted', '1');
+    }
     this.storage.removeItem(this.key(id));
     this.storage.removeItem(this.key(id) + ':savedAt');
     this.storage.removeItem(this.key(id) + ':displayName');
@@ -262,6 +266,11 @@ class LocalStorageSaveRepository {
       this.storage.setItem(key, String(payloadText).trim());
       if (this.storage.getItem(key) !== String(payloadText).trim()) throw new Error('Imported save verification failed');
       validatePayload(this.storage.getItem(key));
+      if (this.storage.getItem(key + ':displayName')) {
+        let previousCampaign;
+        try { previousCampaign = metadataFor(decodeStoredSave(previous)).campaignId; } catch {}
+        if (!previousCampaign || previousCampaign !== metadataFor(env).campaignId) this.storage.removeItem(key + ':displayName');
+      }
     } catch (error) {
       try { if (previous == null) this.storage.removeItem(key); else this.storage.setItem(key, previous); } catch {}
       try { if (previousTime == null) this.storage.removeItem(timeKey); else this.storage.setItem(timeKey, previousTime); } catch {}
@@ -420,12 +429,18 @@ export class SaveRepository {
     const tx = this.db.transaction('saves', 'readwrite');
     const done = transactionDone(tx);
     const store = tx.objectStore('saves');
-    const record = { ...current, metadata: { ...(current.metadata || {}), displayName: name }, revision: (current.revision || 0) + 1 };
+    // The checksum was verified outside this transaction. Do not write an obsolete snapshot.
+    const latest = await requestResult(store.get(id));
+    if (!latest || latest.revision !== current.revision || latest.payloadText !== current.payloadText) {
+      await done;
+      throw new Error('Save slot changed while renaming. Reopen it and try again.');
+    }
+    const record = { ...latest, metadata: { ...latest.metadata, displayName: name }, revision: (latest.revision || 0) + 1 };
     store.put(record);
     await done;
     return record;
   }
-  async saveAutosave(session) {
+  async saveAutosave(session, { protect = [] } = {}) {
     // The worker packs the save and reads it back while the player goes on (sim/thinking.js); without one the page does it.
     const quiet = session.thinking && !session.thinking.dead ? envelopeOf(session) : null, packed = quiet ? await session.thinking.pack(quiet) : null;
     const { env, text } = packed ? { env: quiet, text: packed } : encodeSession(session);
@@ -435,7 +450,7 @@ export class SaveRepository {
     const meta = tx.objectStore('meta');
     const saves = tx.objectStore('saves');
     const pointer = await requestResult(meta.get('autosaveCursor'));
-    const nextIndex = ((Number(pointer?.value) || 0) % AUTOSAVE_IDS.length);
+    const nextIndex = nextAutosaveIndex(pointer?.value, protect);
     const id = AUTOSAVE_IDS[nextIndex];
     const old = await requestResult(saves.get(id));
     const { stageId, targetId, ...candidateRecord } = candidate;
@@ -522,9 +537,11 @@ export class SaveRepository {
       try {
         const env = validatePayload(raw);
         const id = slot === 'auto' ? 'autosave:1' : 'manual:' + (LEGACY_MANUAL.indexOf(String(slot)) + 1);
+        if (storage.getItem(SAVE_PREFIX + 'repo_' + id + ':legacyDeleted')) continue;
         const existing = await this.getRecord(id);
         if (!existing) {
           const candidate = await this.stage(id, slot === 'auto' ? 'autosave' : 'manual', raw, env);
+          candidate.savedAt = env.savedAt || ''; // preserve the capture date, not the migration date
           await this.commitCandidate(candidate, { overwrite: false });
           imported++;
         }
@@ -559,6 +576,31 @@ export class SaveRepository {
     return recovery;
   }
   async getManualSlots() { return Promise.all(MANUAL_IDS.map(id => this.getRecord(id))); }
+}
+
+/** Continue considers ordinary slots and recovery, never protected era milestones.
+ * Capture time, not asynchronous write completion or import time, determines recency.
+ * A deliberate rewind becomes current only after its loaded session is checkpointed.
+ */
+export async function latestContinue(repository) {
+  const records = await repository.list();
+  const recovery = await repository.getRecord('recovery:active');
+  const candidates = [...records.filter(r => AUTOSAVE_IDS.includes(r.id) || MANUAL_IDS.includes(r.id)), ...(recovery ? [recovery] : [])].filter(r => !r.corrupt);
+  const timestamp = r => Date.parse(r.metadata?.savedAt || r.savedAt || '') || 0;
+  candidates.sort((a,b) => timestamp(b) - timestamp(a) || String(a.campaignId).localeCompare(String(b.campaignId)) || (b.metadata?.turn || 0) - (a.metadata?.turn || 0) || a.id.localeCompare(b.id));
+  for (const record of candidates) {
+    const env = await repository.getEnvelope(record.id);
+    if (env && !env.corrupt && env.campaignId === record.campaignId) return record;
+  }
+  return null;
+}
+function nextAutosaveIndex(cursor, protect) {
+  const start = ((Number(cursor) || 0) % AUTOSAVE_IDS.length + AUTOSAVE_IDS.length) % AUTOSAVE_IDS.length;
+  for (let offset = 0; offset < AUTOSAVE_IDS.length; offset++) {
+    const index = (start + offset) % AUTOSAVE_IDS.length;
+    if (!protect.includes(AUTOSAVE_IDS[index])) return index;
+  }
+  throw new Error('No autosave slot is available without overwriting the selected save');
 }
 
 export const SAVE_RECORD_IDS = Object.freeze({ autosaves: AUTOSAVE_IDS, manuals: MANUAL_IDS });

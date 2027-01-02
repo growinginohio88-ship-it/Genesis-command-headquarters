@@ -14,7 +14,7 @@ import { learnTech, canLearn } from './tech.js';
  * Design rule (Mark): every penalty has several counters; ESPIONAGE_COUNTERS (data/espionage.js) lists them.
  */
 import { TECH_BY_ID, ERA_BY_ID } from '../data/rules.js';
-import { hashString, pairKey } from './util.js';
+import { hashString, pairKey, shortGrowthMultiplier, shortDuration } from './util.js';
 import { sponsorPrivateersOn } from './piracy.js';
 import { addStabilityModifier, restlessness, restlessnessCauses } from './administration.js';
 import { addOpinion, opinionOf } from './opinion.js';
@@ -147,7 +147,7 @@ export function counterIntel(state, civId) { return techSum(state, civId, NETWOR
 export function networkGrowth(state, civId, targetId) {
   const cover = state.diplomacy?.[pairKey(civId, targetId)]?.trade ? NETWORK.tradeCover : 0;
   const v = NETWORK.baseGrowth + tradecraft(state, civId) + cover - counterIntel(state, targetId) / 2;
-  return Math.round(Math.max(NETWORK.minGrowth, v) * 10) / 10;
+  return Math.round(Math.max(NETWORK.minGrowth, v) * 10) / 10 * shortGrowthMultiplier(state);
 }
 function setNetwork(state, civId, targetId, level) {
   state.spyNetworks ??= {}; state.spyNetworks[civId] ??= {};
@@ -171,7 +171,7 @@ function updateNetworks(state, say) {
       n.strength = Math.min(NETWORK.cap, n.strength + networkGrowth(state, civId, targetId));
       n.updatedTurn = state.turn || 0;
       const chance = Math.min(NETWORK.exposeMax, NETWORK.exposeBase + Math.max(0, counterIntel(state, targetId) - tradecraft(state, civId)) * NETWORK.exposePerPoint);
-      if ((state.turn || 0) - (n.since ?? -99) > NETWORK.safeTurns && roll(state, 'expose', civId, targetId) < chance) {
+      if ((state.turn || 0) - (n.since ?? -99) > shortDuration(state, NETWORK.safeTurns) && roll(state, 'expose', civId, targetId) < chance) {
         n.strength = n.strength * (1 - NETWORK.exposedLoss);
         addOpinion(state, targetId, civId, 'spies', NETWORK.exposeOpinion);
         const civ = state.civilizations[civId];

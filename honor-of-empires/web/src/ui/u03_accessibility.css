@@ -1,0 +1,179 @@
+/* HOE-U03: no new HUD anchors; keep the map-first six-tab layout and existing rail. */
+html #game.imperial-prototype{--v5-nav-height:calc(45px + var(--nav-foot,0px))}
+html body #game.imperial-prototype .hud-nav .nav{height:44px!important;min-height:44px!important;min-width:0;justify-content:center!important}
+html body #game.imperial-prototype .hud-nav .nav .nl{font-size:11px!important;line-height:13px!important;letter-spacing:0!important}
+html body #game.imperial-prototype .sheet.page #sheet-tabs{overflow:hidden!important;min-width:0}
+html body #game.imperial-prototype .sheet.page #sheet-tabs button[data-tab]{font-size:11px!important;white-space:normal!important;line-height:1.15!important;min-width:0!important;min-height:44px!important;max-height:48px!important;padding:3px 4px!important}
+html body #game.imperial-prototype .sheet.page #sheet-tabs button>span{white-space:normal!important;overflow-wrap:anywhere;overflow:visible!important;text-overflow:clip!important}
+#game .u03-rail-select{display:none;min-width:0;max-width:100%;box-sizing:border-box}
+#game .u03-rail-select span{font-size:11px;font-weight:700;color:#f3e2b8}
+#game .u03-rail-select select{display:block;width:100%;min-width:0;max-width:100%;min-height:44px;font-size:13px;color:#291d0f;background:#fff4d8;border:1px solid #a68a4c;border-radius:5px;padding:4px}
+/* Crowded portrait and landscape: keep the selector in the SAME rail, not an offscreen strip. */
+@media (orientation:landscape) and (max-height:560px){
+ html body #game.imperial-prototype .sheet.page #sheet-tabs:is([data-tab-count="5"],[data-tab-count="6"],[data-tab-count="7"],[data-tab-count="8"],[data-tab-count="9"])>button[data-tab]{display:none!important}
+ html body #game.imperial-prototype .sheet.page #sheet-tabs:is([data-tab-count="5"],[data-tab-count="6"],[data-tab-count="7"],[data-tab-count="8"],[data-tab-count="9"])>.u03-rail-select{display:grid!important;gap:4px;width:100%;padding:4px}
+}
+@media (orientation:portrait) and (max-width:700px){
+ html body #game.imperial-prototype .sheet.page #sheet-tabs[data-tab-count]{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:3px;overflow:hidden!important}
+ html body #game.imperial-prototype .sheet.page #sheet-tabs:is([data-tab-count="7"],[data-tab-count="8"],[data-tab-count="9"]){grid-template-columns:repeat(4,minmax(0,1fr))}
+ html body #game.imperial-prototype .sheet.page #sheet-tabs button[data-tab]{max-height:none!important;min-height:44px!important;height:auto!important;font-size:11px!important;justify-content:center!important}
+}
+/* Text stays readable; only explicit lists/details/trees scroll, not horizontal core content. */
+html body #game .fit-strip>:is(.phase102-law-categories,.rec-pills,.rec-tools,.nt-bar){flex-wrap:wrap!important;overflow:hidden!important;min-width:0}
+html body #game .fit-strip .nt-bar input{flex:1 1 150px;min-height:44px!important}
+html body #game .fit-strip :is(button,select){min-height:36px!important;max-width:100%;white-space:normal!important}
+html body #game .fit-flow{overflow:hidden!important;touch-action:pan-y}
+html body #game .sheet-b :is(.u03-advice,.u03-briefing,.u03-faith-status,.u03-facts,.u03-shortcuts){min-width:0;max-width:100%;overflow-wrap:anywhere;box-sizing:border-box}
+html body #game .sheet-b :is(.u03-advice,.u03-briefing,.u03-faith-status) p{font-size:14px!important;line-height:1.4!important;margin:4px 0}
+html body #game .sheet-b .u03-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:4px 0}
+html body #game .sheet-b .u03-facts>div{border:1px solid #b08d57;border-radius:6px;padding:7px;background:#fff8e6;color:#302413;display:grid;gap:3px;break-inside:avoid}
+html body #game .sheet-b .u03-facts b{font-size:20px;line-height:1.15}
+html body #game .sheet-b .u03-facts small{font-size:13px}
+html body #game.imperial-prototype .sheet.page #sheet-b :is(.u03-shortcuts,.u03-briefing,.fit-back,.u03-faith-status) .act{min-height:44px!important;font-size:12px!important;line-height:1.2!important;white-space:normal!important;max-width:100%}
+html body #game.imperial-prototype .sheet.page #sheet-b :is([data-a="spy-open"],[data-a="hire-officer"],[data-a="formation-choice"],[data-a="council-matter"]){min-height:44px!important;white-space:normal!important;line-height:1.2!important;font-size:12px!important}
+html body #game .u03-shortcuts{display:flex;flex-wrap:wrap;gap:6px}
+html body #game .u03-briefing{border:1px solid #a68a4c;background:#f9ecd0;color:#302413;padding:8px;border-radius:7px;margin:7px 0}
+html body #game .u03-briefing h3{font-size:16px;margin:0 0 6px}
+html body #game .u03-advice{border-inline-start:4px solid #526b7e;padding:6px 8px;margin:6px 0;background:#fff8e5;border-radius:4px}
+html body #game .u03-advice.l3{border-inline-start-color:#982f21}.u03-advice.l2{border-inline-start-color:#a57a24}
+html body #game .u03-faith-heading{display:flex;align-items:center;gap:10px;min-width:0;padding:4px 0 8px}
+html body #game .u03-faith-heading>div{display:grid;gap:3px;min-width:0}
+html body #game .u03-faith-heading b{font-size:17px;line-height:1.25;white-space:normal}
+html body #game .u03-faith-mark{width:25px;height:25px;color:#8a5f23;flex:none;vertical-align:middle;margin-right:4px}
+html body #game .u03-faith-heading .u03-faith-mark{width:48px;height:48px;margin:0;border:1px solid #b3935e;border-radius:7px;background:linear-gradient(#fff4d4,#dbb97e);padding:5px}
+html body #game .u03-unity{height:9px;border-radius:5px;background:#dbcfb7;overflow:hidden;margin:7px 0}
+html body #game .u03-unity i{display:block;height:100%;background:#426a43}
+html body #game .sheet button:focus-visible,html body #game .sheet select:focus-visible,html body #game .hud-nav button:focus-visible{outline:2px solid #e0ad43!important;outline-offset:-2px}
+html body #game .sheet :is(#sheet-help,#sheet-x){min-width:40px!important;min-height:40px!important;touch-action:manipulation}
+html body #game .sheet .gpp-tabs{flex-wrap:wrap;overflow:hidden}
+html body #game .sheet .gpp-tabs button,html body #game .sheet .gpp-card .act{min-height:44px!important}
+/* In-place faith cards use existing era header art. No lateral scrolling or overflow of labels. */
+html body #game .u03-faith-status{break-inside:auto!important}
+html body #game .u03-faith-status .acts{flex-wrap:wrap}
+
+html body #game .u03-faith-banner{width:100%;height:68px;object-fit:cover;border-radius:5px;margin-bottom:6px;display:block}
+html body #game .chooser-options button,html body #game .chooser>button,html body #game .sheet :is([data-a="faith-choice"],[data-a="rel-act"]){min-height:44px!important;white-space:normal!important}
+/* Keep all six labels readable at 360 CSS pixels without changing their order/anchors. */
+@media (orientation:portrait) and (max-width:430px){
+ html body #game.imperial-prototype .hud-nav{padding-inline:3px!important;gap:2px!important}
+ html body #game.imperial-prototype .hud-nav .nav{padding-inline:1px!important;gap:1px!important}
+ html body #game.imperial-prototype .hud-nav .nav .nl{font-family:system-ui,sans-serif!important;font-size:10px!important;font-weight:700!important;letter-spacing:0!important;max-width:100%;white-space:nowrap!important;overflow:visible!important}
+ html body #game.imperial-prototype .sheet.page #sheet-tabs button[data-tab]>span{font-size:10px!important;overflow-wrap:normal;word-break:normal;hyphens:none}
+}
+@media (orientation:landscape) and (max-height:380px){
+ html body #game.imperial-prototype .sheet.page #sheet-tabs[data-tab-count="4"]>button[data-tab]{display:none!important}
+ html body #game.imperial-prototype .sheet.page #sheet-tabs[data-tab-count="4"]>.u03-rail-select{display:grid!important;gap:4px;width:100%;padding:4px}
+}
+/* The high-frequency order buttons use the same minimum touch height as section navigation. */
+html body #game.imperial-prototype .sheet.page #sheet-b :is(.phase6-recruit-row,.works-row,.u03-advice,.u03-shortcuts) .act,html body #game.imperial-prototype .sheet.page #sheet-b :is([data-a="phase6-recruit"],[data-a="faith-choice"],[data-a="rel-act"]){min-height:44px!important;touch-action:manipulation}
+
+/* RC-03: selectors stay in the existing rail and headings, never a sideways carousel. */
+html body #game .rc03-policy-select{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;padding:6px 8px;border:1px solid #b08d57;border-radius:7px;background:#fff6e0;color:#352815;font-weight:700;font-size:12px;max-width:100%;box-sizing:border-box}
+html body #game .rc03-policy-select select{min-width:0;width:100%;max-width:100%;min-height:44px;font:inherit;color:#352815;background:#fffaf0;border:1px solid #a48959;border-radius:5px;padding:5px 8px}
+html body #game .rc03-expand{border:1px solid #b08d57;border-radius:6px;margin:8px 0;min-width:0;max-width:100%;box-sizing:border-box;break-inside:auto!important}
+html body #game .rc03-expand summary{padding:10px;min-height:44px;box-sizing:border-box;cursor:pointer;font-weight:700;font-size:14px;background:#e6d5af;color:#392b17}
+html body #game .rc03-expand-body{padding:4px 8px;min-width:0;overflow-wrap:anywhere}
+html body #game .cc-room .rc03-council-briefing{position:absolute;top:12px;left:calc(50% + 50px);z-index:5;min-height:44px;max-width:calc(50% - 54px);white-space:normal;overflow-wrap:anywhere;font-size:11px;padding:4px 7px}
+
+/* RC-03: content flows down within a named section; never sideways across book leaves. */
+html body #game .fit-flow,html body #game #sheet-b .fit-flow:has(>.nt){columns:auto!important;column-count:auto!important;column-width:auto!important;column-gap:0!important;overflow-x:hidden!important;overflow-y:auto!important;min-width:0!important;max-width:100%;touch-action:pan-y!important;overscroll-behavior-x:none}
+html body #game .fit-flow .fit-w{min-width:0;max-width:100%!important}
+html body #game .fit-flow :is(.row,.acts,.note,.slide,details,article,.card,.phase102-mission,.phase102-person){break-inside:auto!important}
+html body #game .fit-chips{overflow:hidden!important;min-width:0}
+html body #game .fit-chips select{max-width:100%;min-width:0;min-height:36px}
+html body #game .fit-flow .fit-mark{display:none!important}
+html body #game .fit-flow :is(.acts,.stat-strip,.yield-strip,.phase102-law-categories){flex-wrap:wrap!important;min-width:0;max-width:100%}
+html body #game .fit-flow :is(.kv dd,.row .main,.note){overflow-wrap:anywhere;min-width:0}
+
+/* RC-03 research retains every technology but removes the off-screen graph canvas. */
+html body #game .rc03-research{position:relative;min-width:0;max-width:100%;height:auto!important;overflow:visible!important}
+html body #game .rc03-research .phase6-tree-scroll{height:auto!important;max-height:none!important;min-width:0;max-width:100%;overflow:visible!important;touch-action:pan-y!important}
+html body #game .rc03-tech-tree{width:100%!important;height:auto!important;min-width:0!important;max-width:100%!important;display:block!important;position:relative!important;zoom:1!important}
+html body #game .rc03-tech-branch[hidden]{display:none!important}
+html body #game .rc03-tech-branch{min-width:0;margin:8px 0 14px}
+html body #game .rc03-tech-branch h3{font-size:14px;margin:0 0 6px;color:inherit}
+html body #game .rc03-tech-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:8px;min-width:0}
+html body #game .rc03-tech-tree .phase6-tech-node{position:static!important;width:auto!important;height:auto!important;min-width:0!important;max-width:100%!important}
+html body #game .rc03-tech-tree .tc{width:100%!important;min-width:0!important;max-width:100%;height:auto!important;min-height:62px;white-space:normal!important}
+html body #game .rc03-tech-requires{display:block;font-size:11px;line-height:1.3;overflow-wrap:anywhere;padding:3px 6px}
+html body #game .rc03-tech-tree .tc-tx{min-width:0;white-space:normal}
+html body #game #sheet-tabs .ctabs{min-width:0;max-width:100%;overflow:visible!important;flex-wrap:wrap!important}
+
+/* RC-03: make former card carousels responsive instead of hiding their tail.
+   The existing resource popover and map remain accessible at their existing anchors. */
+html body #game :is(.qstrip,.rec-pills,.phase104-armory-units){flex-wrap:wrap!important;overflow:visible!important;min-width:0;max-width:100%}
+html body #game .gg-list{grid-auto-flow:row!important;grid-auto-columns:auto!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,176px),1fr))!important;overflow-x:hidden!important;overflow-y:auto!important;scroll-snap-type:none!important}
+html body #game .gg-card{scroll-snap-align:none;min-width:0;max-width:100%}
+html body #game .forces-scroll{overflow-x:hidden!important;overflow-y:auto!important}
+html body #game .army-strip:not(.ab-troops .army-strip){flex-wrap:wrap!important;overflow:visible!important;max-width:100%;min-width:0}
+html body #game .tt-s{overflow-x:hidden!important;overflow-y:auto!important}
+html body #game .tt-s>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+html body #game.imperial-prototype .sheet.page.fills #sheet-b{overflow-x:hidden!important;overflow-y:auto!important}
+html body #game.imperial-prototype .sheet.page #sheet-tabs{overflow-x:hidden!important;max-width:100%;min-width:0}
+html body #game.imperial-prototype .sheet.page #sheet-tabs:not([data-tab-count]){overflow:visible!important}
+html body #game.imperial-prototype .hud-top .resbar{overflow:visible!important;min-width:0}
+html body #game #res-strat{overflow:visible!important;flex-wrap:wrap!important}
+
+/* RC-05: unified vertical faith and frontier council, no sideways carousel. */
+html body #game :is(.rc05-faith-page,.rc05-frontier,.rc05-frontier-work,.rc05-colony-card){min-width:0;max-width:100%;box-sizing:border-box}
+html body #game :is(.rc05-faith-page,.rc05-frontier) details>summary{min-height:44px;padding:9px;box-sizing:border-box;cursor:pointer}
+html body #game .rc05-frontier-head{padding:10px;background:linear-gradient(150deg,#3c5160,#202c3b);color:#f4e6c4;border:1px solid #bca16f;border-radius:8px}
+html body #game .rc05-frontier-head>div{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+html body #game .rc05-frontier-head b{font-size:16px;letter-spacing:.06em}
+html body #game .rc05-frontier-head .note{color:inherit}
+html body #game .rc05-frontier-desks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:7px;margin:10px 0}
+html body #game .rc05-frontier-desk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:112px;min-width:0;white-space:normal;text-align:center;padding:6px}
+html body #game .rc05-frontier-desk svg{width:100%!important;max-width:108px;height:auto!important;flex:none!important}
+html body #game .rc05-frontier-desk small{font-size:11px}
+html body #game .rc05-colony-card{border:1px solid #b79b68;border-radius:7px;padding:8px;margin:7px 0}
+html body #game .rc05-frontier-work .row{flex-wrap:wrap;min-width:0}
+html body #game .rc05-frontier-work .row .main{min-width:0;overflow-wrap:anywhere}
+html body #game .rc05-frontier-work .acts{flex-wrap:wrap;min-width:0}
+
+/* RC-06: status remains legible independent of era palette and color vision.
+   Preserve technology art and branch hues; status symbols never rely on color. */
+html body #game .rc06-tech-key{display:flex;flex-wrap:wrap;gap:5px}
+html body #game .rc06-tech-status{display:inline-flex;align-items:center;gap:4px;width:fit-content;max-width:100%;padding:2px 6px;border:1px solid currentColor;border-radius:4px;font:700 10px/1.3 system-ui,sans-serif!important;letter-spacing:.035em;color:#f7f5eb!important;background:#263741!important;white-space:normal}
+html body #game .rc06-tech-status i{font-style:normal;font-size:13px;line-height:1}
+html body #game .rc06-tech-status[data-state=known]{background:#174b37!important;color:#e1ffe9!important;border-radius:10px}
+html body #game .rc06-tech-status[data-state=open]{background:#164967!important;color:#ecfbff!important;border-radius:2px}
+html body #game .rc06-tech-status[data-state=needed]{background:#69480e!important;color:#fff4d6!important;border-style:dashed;border-radius:2px}
+html body #game .rc06-tech-status[data-state=locked]{background:#373c43!important;color:#f3f3f3!important;border-style:double;border-radius:0}
+html body #game .rc06-tech-status[data-state=current]{background:#24596a!important;color:#d6ffff!important;border-width:2px}
+html body #game .rc06-tech-status[data-state=queued]{background:#503d6e!important;color:#fff1ff!important;border-style:dotted}
+html body #game .rc03-tech-tree .tc[data-tech-status]{opacity:1!important;min-height:78px}
+html body #game .rc03-tech-tree .tc[data-tech-status=known]{border-left:4px solid #62b98b!important}
+html body #game .rc03-tech-tree .tc[data-tech-status=open]{border-left:4px solid #61badd!important}
+html body #game .rc03-tech-tree .tc[data-tech-status=needed]{border-left:4px dashed #cda259!important}
+html body #game .rc03-tech-tree .tc[data-tech-status=locked]{border-left:4px double #9c9fa7!important}
+html body #game .rc06-influence-balance{margin:8px 0;padding:6px;border:1px solid #a78c58;border-radius:6px;min-width:0}
+html body #game .rc06-influence-balance header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px}
+html body #game .rc06-spending,.rc06-treasury-popup{min-width:0;max-width:100%}
+html body #game .rc06-spending details>summary{min-height:44px;cursor:pointer}
+html body #game .rc06-spy-status{font-weight:700;overflow-wrap:anywhere}
+html body #game .rc06-spy-action .main{min-width:0}
+html body #game .rc06-treasury-popup .row{flex-wrap:wrap;min-width:0}
+html body #game .rc06-treasury-popup input[type=range]{max-width:100%}
+
+/* RC-07 command controls and territory selection */
+html body #game .rc07-capabilities{padding-inline-start:22px;line-height:1.5;columns:auto}
+html body #game .rc07-relations-actions{display:flex;flex-wrap:wrap;gap:4px}
+html body #game .rc07-orbit-ops>summary{min-height:40px;cursor:pointer}
+html body #game .rc07-site-picker{min-width:0;max-width:100%}
+html body #game .rc07-site-picker select{max-width:100%;width:100%;min-height:44px}
+
+/* Page chooser: whole names on the side rail, one line above the research tree */
+@media (orientation:landscape) and (max-height:560px){
+ html body #game.imperial-prototype .sheet.page:not(.tabs-top) #sheet-tabs[data-tab-count]:not(:empty):has(>.u03-rail-select){width:150px;padding:5px 4px}
+ html body #game.imperial-prototype .sheet.page:not(.tabs-top) #sheet-tabs .u03-rail-select{padding:0!important}
+ html body #game.imperial-prototype .sheet.page:not(.tabs-top) #sheet-tabs .u03-rail-select select{padding:4px 2px;font-size:12px;letter-spacing:-.01em}
+ html body #game.imperial-prototype .sheet.page.tabs-top #sheet-tabs>.u03-rail-select{display:flex!important;align-items:center;gap:8px;padding:0!important}
+ html body #game.imperial-prototype .sheet.page.tabs-top #sheet-tabs .u03-rail-select select{min-height:36px;padding-block:2px}
+ html body #game.imperial-prototype .sheet.page #sheet-b .gh-act{padding-block:1px!important}
+ html body #game .gh-act b{font-size:12px;line-height:1.05}html body #game .gh-act small{font-size:10.5px!important;line-height:1.08}
+}
+html body #game .ov-id .ov-sub{min-width:0;flex:1 1 90px}
+html body #game .cp .cp-arms button span{overflow-wrap:normal;letter-spacing:-.02em!important}
+/* A flag stands beside the name of its nation, never on a line of its own */
+html body #game b.flag-inline{display:flex!important;align-items:center;gap:7px;flex-wrap:wrap}
+html body #game b.flag-inline>:is(.hoe-flag,svg){flex:none}

@@ -100,7 +100,7 @@ export function legacyScores(state, onlyId = null) {
 /** Rank every non-tribal civilization by the canonical Legacy score. */
 export function rankLegacyScores(state) {
   const rows = Object.entries(state.civilizations || {})
-    .filter(([, civ]) => !civ.isTribe)
+    .filter(([, civ]) => civ.alive && !civ.isTribe)
     .map(([civId, civ]) => {
       const result = legacyScoreForCiv(state, civId);
       return { civId, name: civ.displayName || civ.name || civId, alive: !!civ.alive, ...result };

@@ -1,3 +1,4 @@
+import { foundingFlagMarkup, isFoundingBanner } from './founding_flags.js';
 import { isEarlyModern, lookOf } from './era_look.js';
 import { stateFlag, cultureFlag, namedFlag } from './state_flags.js';
 import { detailedCharge, clothFinish } from './phase101_art.js';
@@ -179,6 +180,7 @@ function pickPalette(flagText, baseCss, seed) {
 const p7FlagFinish = '<path d="M0 0H4L8 24H0ZM12 0H15L20 24H17ZM28 0H32L36 24H33Z" fill="#000" opacity=".12"/><path d="M5 0H8L12 24H9ZM19 0H21L26 24H23Z" fill="#fff" opacity=".10"/><path d="M0 0H36V24H0Z M1 1V23H35V1Z" fill="#21180e" fill-rule="evenodd" opacity=".25"/><path d="M1 1h34M1 1v22" stroke="#fff5c8" stroke-width=".65" opacity=".55"/><path d="M1 23h34M35 1v22" stroke="#382b1c" stroke-width=".7" opacity=".55"/><path d="M4 1v22M12 1v22M22 1v22M32 1v22" stroke="#fff" stroke-width=".6" opacity=".08"/><path d="M5 1v22M13 1v22M23 1v22M33 1v22" stroke="#000" stroke-width=".65" opacity=".09"/>';
 export function flagSvg(entity, size = 'sm') {
   if (!entity) return '';
+  if (isFoundingBanner(entity)) return foundingFlagMarkup(entity.people,size,entity.displayName||entity.name||entity.people);
   const node = entity.nodeId ? TRANSFORMATION_BY_ID[entity.nodeId] : null;
   const evolvedRoster=node&&(ROSTER_BY_NAME.get(node.name.toLowerCase())||ROSTER_BY_ID.get(node.id));
   const ancientRosterId = node ? (evolvedRoster?.rosterId||'') : entity.rosterId || (entity.id ? String(entity.id).toUpperCase() : '');
@@ -196,7 +198,10 @@ export function flagSvg(entity, size = 'sm') {
 
   const flagText = entity.customBanner ? (entity.flagDescription||'') : node?.flag || evolvedRoster?.flag || entity.flag || entity.flagDescription || roster?.flag || '';
   const name = entity.displayName || entity.name || roster?.name || 'Realm';
-  const named = !entity.customBanner && !node && namedFlag(entity);
+  // The fictional 2050 continuation keeps the existing blue-and-white national flag.
+  // This also works after a national transformation, without overriding a custom banner.
+  const futureIsrael = !entity.customBanner && String(roster?.id || node?.id || entity.rosterId || entity.id).toLowerCase()==='nat_add_081';
+  const named = futureIsrael ? '<rect width="36" height="24" fill="#fff"/><path d="M0 4H36M0 20H36" stroke="#0038B8" stroke-width="3"/><path d="M18 7L23 15.7H13Z M18 17L13 8.3H23Z" fill="none" stroke="#0038B8" stroke-width="1.1"/>' : !entity.customBanner && !node && namedFlag(entity);
   const paintedFlag = !named && !entity.customBanner && LATER_FLAG_PATH_BY_NATION_ID[String(roster?.id || (!node && entity.rosterId) || '').toLowerCase()];
   if (paintedFlag) return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true"><image href="${A}${paintedFlag}" x="0" y="0" width="36" height="24" preserveAspectRatio="xMidYMid slice"/><rect x=".4" y=".4" width="35.2" height="23.2" fill="none" stroke="#c4a76e" stroke-width=".55"/></svg></span>`;
   const real = named || !entity.customBanner && !node && (stateFlag(entity.historicalRealmId || entity.id) || stateFlag(roster?.id || entity.rosterId) || (!roster && !entity.flagDescription && !entity.flag && (entity.proceduralRealm || entity.historicalRealmId || /^realm_/.test(entity.id)) ? cultureFlag(entity, hashStr(name)) : ''));

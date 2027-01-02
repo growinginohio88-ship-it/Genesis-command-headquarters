@@ -57,7 +57,7 @@ test('Galactic operation dispatch has one handler and displays the corresponding
 test('all space destinations and megaprojects have distinct static thumbnails',()=>{
  assert.deepEqual([...SPACE_ART_IDS].sort(),[...SPACE_BODIES,...MEGAPROJECTS].map(x=>x.id).sort());
  const thumbs=SPACE_ART_IDS.map(spaceArtThumb);
- assert.equal(new Set(thumbs).size,16);
+ assert.equal(new Set(thumbs).size,20);assert.ok(!thumbs.includes(spaceArtThumb('overseas')));assert.match(spaceArtThumb('overseas'),/viewBox="0 0 160 120"/);
  for(const thumb of thumbs){assert.match(thumb,/viewBox="0 0 160 120"/);assert.doesNotMatch(thumb,/<animate/);}
  assert.equal(spaceArtThumb('invalid'),'');
 });

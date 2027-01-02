@@ -7,7 +7,7 @@
 import { CANALS, CANAL_BY_ID, CANAL_RULES } from '../data/canals.js';
 import { canalPasses } from './sea.js';
 import { terr } from './world.js';
-import { toSigned, pairKey } from './util.js';
+import { toSigned, pairKey, shortDuration } from './util.js';
 import { opinionOf } from './opinion.js';
 
 const R = CANAL_RULES;
@@ -22,12 +22,16 @@ export const canalState = (s, id) => s.canals?.open?.[id] ? 'open' : s.canals?.w
 export const canalsOnLand = (tid) => CANALS.filter(c => c.land === tid);
 
 /** Dredgers and levies shorten the work in turns as well as in years. */
-const longest = (c, w) => Math.max(R.minTurns, Math.round(R.maxTurns * w.years / c.years));
+const longest = (s,c,w) => Math.max(shortDuration(s,R.minTurns), shortDuration(s,Math.round(R.maxTurns*w.years/c.years)));
 /** How far the digging has come (0..1), and about how many years are left. */
 export function canalProgress(s, id) {
   const w = s.canals?.works?.[id]; if (!w) return null;
-  const done = Math.max(0, Math.min(1, Math.max((year(s) - w.startYear) / w.years, (s.turn - w.turn) / longest(CANAL_BY_ID[id], w))));
-  return { share: Math.min(done, (s.turn - w.turn + 1) / R.minTurns), yearsLeft: Math.max(1, Math.round(w.years * (1 - done))) };
+  const done = Math.max(0, Math.min(1, Math.max((year(s) - w.startYear) / w.years, (s.turn - w.turn) / longest(s,CANAL_BY_ID[id],w))));
+  const min=shortDuration(s,R.minTurns), elapsed=s.turn-w.turn;
+  const yearsLeft=Math.max(0,w.years-(year(s)-w.startYear));
+  const calendarEstimate=Math.ceil(yearsLeft/Math.max(1/12,s.calendar?.step||1/12));
+  const turnsLeft=Math.max(1,min-elapsed,Math.min(longest(s,CANAL_BY_ID[id],w)-elapsed,calendarEstimate));
+  return { share:Math.min(done,(elapsed+1)/min), yearsLeft:Math.max(1,Math.round(w.years*(1-done))),turnsLeft };
 }
 
 /** A rich, friendly sea power that would buy half of the shares. The player is never asked to pay unasked. */
@@ -108,7 +112,7 @@ export function advanceCanals(s, say) {
     if (!holder || atWar(s, holder, w.builderId) || s.cities?.[c.land]?.siege) { w.startYear += Math.max(0, year(s) - w.seen); w.turn++; w.seen = year(s); continue; }
     w.seen = year(s);
     const turns = s.turn - w.turn;
-    if (turns < R.minTurns || (year(s) - w.startYear < w.years && turns < longest(c, w))) continue;
+    if (turns < shortDuration(s,R.minTurns) || (year(s) - w.startYear < w.years && turns < longest(s,c,w))) continue;
     delete W[c.id];
     // the builder never answered the first card: the work is done, so the question is gone
     const E = s.histEvents, dig = `canal_${c.id}_dig`;

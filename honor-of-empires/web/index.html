@@ -656,6 +656,14 @@ body::before {
 
             <div class="cs-options">
               <section class="setup-block">
+                <h3>GAME LENGTH</h3>
+                <div class="seg" id="game-length-seg" role="group" aria-label="Game length">
+                  <button aria-pressed="true" data-length="long">LONG GAME</button>
+                  <button aria-pressed="false" data-length="short">SHORT GAME</button>
+                </div>
+                <p class="idline" id="game-length-note">Original pace. More time to build your empire.</p>
+              </section>
+              <section class="setup-block">
                 <h3>DIFFICULTY</h3>
                 <div class="cs-levels" id="difficulty-tiles" role="group" aria-label="Difficulty"></div>
                 <label id="difficulty-choice-label" for="difficulty-slider" class="cs-sr">CLASSIC</label><input id="difficulty-slider" type="range" min="0" max="3" step="1" value="1" aria-labelledby="difficulty-choice-label" tabindex="-1" aria-hidden="true">
@@ -930,7 +938,7 @@ body::before {
         </details>
         <details class="entry">
           <summary>HOW TO WIN <span class="chev">▾</span></summary>
-          <p class="txt">Five roads to victory, tracked under Menu → Victory Paths. All of them are decided at the end of history: they open when you and most of the world have reached the Modern era. Imperial Domination: hold 40% of all inhabited land. Wonder &amp; Legacy: raise 8 World Wonders and reach 10,000 Legacy. World Hegemony: ally or vassalize half of all living nations while holding 5,000 Influence. Galactic Hegemony: 3 colonies beyond Earth and a Future megaproject. Every victory is absolute: no free rival may come close to you on that field. In any earlier age there is one road only, and it is very hard: conquer 75% of the whole world, or be the last nation standing. Later starts and other difficulty levels change these numbers; Victory Paths in the menu shows yours. Ascension: survive the Extinction Event among the stars. Rival nations race for the same goals — and a nation that comes close to winning, yours included, finds the world turning against it.</p>
+          <p class="txt">Five roads to victory, tracked under Menu → Victory Paths. All of them are decided at the end of history: they open when you and most of the world have reached the Modern era. Imperial Domination: hold 40% of all inhabited land. Wonder &amp; Legacy: build up to 8 new World Wonders (limited by those available at your start) and earn at least 2,000 new Legacy, or half your opening Legacy if that is higher. World Hegemony: ally or vassalize half of all living nations and gain Influence beyond your opening reserves. Galactic Hegemony: develop off-world colonies and complete Future megaprojects. Every victory is absolute: no free rival may come close to you on that field. In any earlier age there is one road only, and it is very hard: conquer 75% of the whole world. Later starts and other difficulty levels change these numbers; Victory Paths in the menu shows yours. Ascension: survive the Extinction Event among the stars. Rival nations race for the same goals — and a nation that comes close to winning, yours included, finds the world turning against it.</p>
         </details>
         <details class="entry">
           <summary>DIFFICULTY <span class="chev">▾</span></summary>
@@ -995,6 +1003,7 @@ body::before {
     <link rel="stylesheet" href="./src/ui/map_buttons.css" />
     <link rel="stylesheet" href="./src/ui/great_people.css" />
     <link rel="stylesheet" href="./src/ui/final_polish.css" />
+    <link rel="stylesheet" href="./src/ui/u03_accessibility.css" />
     <script src="./src/ui/media_compatibility.js"></script>
     <script type="module" src="./src/ui/main.js"></script>
   </body>

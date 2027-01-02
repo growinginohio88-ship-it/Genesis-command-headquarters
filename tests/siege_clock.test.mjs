@@ -24,7 +24,7 @@ function siege({ attack = true, wall = 100, food = 60, foeRich = false, garrison
 test('a phase wears down walls, food and camp as a turn does, and nothing else in the world moves', () => {
   const g = siege(), before = structuredClone(g.S.state), out = siegeOutlook(g.S.state, g.tid); assert.equal(g.phase().ok, true);
   const s = g.S.state, c = g.city(); assert.equal(c.siege.turns, 4); assert.ok(Math.abs(100 - c.wallHp - out.wallHit) < 1e-9); assert.ok(c.foodStore < 60);
-  assert.equal(s.turn, before.turn); assert.deepEqual(s.calendar, before.calendar); assert.deepEqual(s.resources, before.resources); assert.deepEqual(s.production, before.production); assert.deepEqual(s.research, before.research);
+  assert.equal(s.turn, before.turn); assert.deepEqual(s.calendar, before.calendar); for(const [id,res] of Object.entries(s.resources))for(const [k,v] of Object.entries(res))assert.ok(Math.abs(v-before.resources[id][k]+(c.siege.lastPhaseCosts[id]?.paid[k]||0))<1e-8,`${id} ${k}: local expenditure only`); assert.deepEqual(s.production, before.production); assert.deepEqual(s.research, before.research);
   for (const id of Object.keys(before.cities)) if (id !== g.tid) assert.deepEqual(s.cities[id], before.cities[id]); for (const id of Object.keys(before.armies)) if (id !== 'army-s') assert.deepEqual(s.armies[id], before.armies[id]);
 });
 test('a siege can be fought to its end on one turn: by hunger, or through the breach', () => {

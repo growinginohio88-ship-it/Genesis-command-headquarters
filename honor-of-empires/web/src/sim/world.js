@@ -1,3 +1,4 @@
+import { culturalWonderSlots } from './cultural_victory.js';
 import { peopleOfLand } from './transform.js';
 import { seatFirst } from './succession.js';
 import { validateStartingTechs } from './starting_research.js';
@@ -889,9 +890,10 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   pushNews(state, { kind: 'founding', text: start.era.id === 'ancient' ? `${player.displayName} is founded in ${pTerr.name}.` : `${player.displayName} stands among the nations of the world, governed from ${(state.cities[homelandId]?.name || pTerr.name).replace(/\.$/, '')}.`, civIds: [player.id], territoryId: homelandId, importance: 3 });
   // Legacy is shown from the first turn, and victory in a later-era start is measured from where each nation begins.
   const held = {}; let inhabited = 0; for (const t of Object.values(state.territories)) if (t.owner) { inhabited++; held[t.owner] = (held[t.owner] || 0) + 1; }
+  const wondersAvailable=culturalWonderSlots(state);
   for (const [id, r] of legacyScores(state)) {
     const c = state.civilizations[id]; c.score = r.score;
-    if (start.era.id !== 'ancient') c.victoryStart = { land: Math.round((held[id] || 0) / Math.max(1, inhabited) * 1000) / 10, legacy: r.score, scale: 2 };
+    c.victoryStart = { land: start.index===0?0:Math.round((held[id] || 0) / Math.max(1, inhabited) * 1000) / 10, legacy: start.index===0?0:r.score, influence:state.resources[id]?.influence||0, wondersAvailable, scale: 2 };
   }
   return state;
 }

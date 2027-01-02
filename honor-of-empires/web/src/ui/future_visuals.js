@@ -4,8 +4,8 @@ export const FUTURE_OPERATION_IDS = Object.freeze(['orbital_drop','turbolaser_ba
 export const FUTURE_SCENE_IDS = Object.freeze(['land','air','naval','orbital','development','capture',...FUTURE_OPERATION_IDS]);
 const labels = {land:'Future ground engagement',air:'Future air engagement',naval:'Future naval engagement',orbital:'Orbital fleet engagement',development:'Future city development',capture:'Future transfer of control',orbital_drop:'Orbital drop deployment',turbolaser_barrage:'Orbital plasma barrage',ion_cannon:'Ion disruption',orbital_blockade:'Orbital sector blockade'};
 export function futureBattleKind(rep) {
-  if(rep?.eraId !== 'future') return null;
-  return rep.orbital ? 'orbital' : rep.air ? 'air' : rep.naval ? 'naval' : rep.siege ? null : 'land';
+  if((rep?.sceneEraId||rep?.eraId) !== 'future') return null;
+  return rep.orbital||rep.domain==='orbital' ? 'orbital' : rep.air||rep.domain==='air' ? 'air' : rep.naval||rep.domain==='naval' ? 'naval' : rep.siege||rep.domain==='siege' ? null : 'land';
 }
 export function futureCityKind(event, era, hasCity) {
   if(era !== 'future' || !hasCity) return null;
@@ -51,11 +51,16 @@ export function futureSceneHtml(kind,prefs,reduced=false){
  return '<figure class="wo025-scene future-theatre">'+futureSceneSvg(kind,!prefs?.motion&&!reduced)+'<figcaption>'+labels[kind]+' · schematic illustration, not a tactical replay</figcaption></figure>';
 }
 
-export const SPACE_ART_IDS = Object.freeze(['orbit','moon','mars','asteroids','venus','outer_moons','proxima','barnard','tau_ceti','trappist','kepler','space_elevator','orbital_ring','generation_ark','global_mind','dyson_swarm']);
+export const SPACE_ART_IDS = Object.freeze(['orbit','moon','mars','asteroids','venus','outer_moons','proxima','barnard','tau_ceti','trappist','kepler','space_elevator','orbital_ring','generation_ark','global_mind','dyson_swarm','mercury','triton','deep_space_relay','restoration_grid']);
 const globe=(x,y,r,fill,detail='')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="#a8b8b5" stroke-width="1.5"/>'+detail;
 const station='<path d="M44 61h72m-36-21v42" stroke="#d4b984" stroke-width="4"/><rect x="23" y="46" width="27" height="30" fill="#375e82" stroke="#9bb4be"/><rect x="110" y="46" width="27" height="30" fill="#375e82" stroke="#9bb4be"/><rect x="66" y="51" width="28" height="20" rx="5" fill="#94a5ab" stroke="#e0d0a5"/><path d="M28 56h17m-17 10h17m70-10h17m-17 10h17" stroke="#b0b9a9"/>';
 const base=(x=80,y=85)=>'<g transform="translate('+x+' '+y+')"><path d="M-27 0h54v12h-54z" fill="#738d96" stroke="#d0c39d"/><path d="M-19 0a12 12 0 0 1 24 0M10 0v-13h13V0" fill="#9eb5b8" stroke="#d3d3ba"/><path d="M-21 6h12m14 0h17" stroke="#d5b779" stroke-width="2"/></g>';
 const worlds={
+mercury:globe(80,64,43,'#857b6b','<path d="M38 77Q80 52 122 77" stroke="#b9ad92" stroke-width="5" fill="none"/><g fill="#565047"><circle cx="57" cy="48" r="10"/><circle cx="98" cy="56" r="8"/><circle cx="75" cy="88" r="9"/></g>')+base(80,94)+'<path d="M16 98l21-16 14 8-20 18zM111 90l20-13 14 9-20 14z" fill="#6ca0b7" stroke="#e3d4a8"/>',
+triton:globe(119,27,25,'#365c9c','<path d="M96 22h46m-45 9h42" stroke="#6b92cb" stroke-width="3"/>')+globe(63,72,40,'#b8c8ce','<path d="M27 66l22-12 17 18 22-5 12 16-22 15-27-11z" fill="#748f9f"/>')+base(57,98)+'<path d="M83 98V78m-11-8 20 8-12 8z" stroke="#dccb9e" stroke-width="2" fill="#9ebbc9"/>',
+deep_space_relay:'<path d="M80 98V54M54 100h52" stroke="#d2c5a4" stroke-width="5"/><path d="M36 31Q48 82 103 50L36 31Z" fill="#819cae" stroke="#e5d4a3" stroke-width="2"/><path d="M66 49L111 19" stroke="#e7d7b0" stroke-width="3"/><g fill="none" stroke="#76d5e4"><path d="M104 10q17 1 24 15M109 3q23 2 32 22M114 0q28 3 38 25"/></g>'+globe(28,96,14,'#397084'),
+restoration_grid:globe(80,63,43,'#366e82','<path d="M45 50l24-20 16 8 15 23-20 13-21-5-10 18-13-13zm40 36 19-13 17 5-16 19-16 5z" fill="#83ad76"/><g stroke="#e3d5a3" fill="none" opacity=".9"><ellipse cx="80" cy="63" rx="29" ry="43"/><path d="M38 63h84M45 40h70M45 85h70"/></g>')+'<g fill="#d7c894">'+[[80,20],[38,63],[122,63],[80,106],[80,63]].map(([x,y])=>'<rect x="'+(x-3)+'" y="'+(y-3)+'" width="6" height="6"/>').join('')+'</g>',
+overseas:'<rect width="160" height="120" fill="#315773"/><path d="M0 81Q32 63 58 82T115 80T160 80V120H0Z" fill="#1f425a"/><path d="M103 93l12-23 25-11 20 11v50h-57z" fill="#6c8b62"/><path d="M14 84h76l-12 12H30z" fill="#6b442c" stroke="#d2b682"/><path d="M51 83V19l30 54H55zM45 29L20 74h25z" fill="#ead8b0" stroke="#8a7255"/><path d="M51 19l23 7-23 7" fill="#b18b49"/><path d="M119 83V62h17v21M115 62l12-12 13 12" fill="#dfcba0" stroke="#65513c"/>',
 orbit:globe(80,99,51,'#315b76','<path d="M29 89Q60 68 91 78T130 89" fill="none" stroke="#739e91" stroke-width="8"/>')+station,
 moon:globe(80,65,40,'#7f8584','<g fill="#5c6265"><circle cx="58" cy="43" r="11"/><circle cx="90" cy="60" r="8"/><circle cx="68" cy="80" r="6"/></g>')+base(80,94),
 mars:globe(80,58,39,'#ad674e','<path d="M45 45Q75 36 104 50M48 74Q85 53 111 65" stroke="#784a45" stroke-width="7" fill="none"/>')+base(80,91),
@@ -74,6 +79,6 @@ global_mind:'<g stroke="#a8bcae" stroke-width="1.8" fill="none"><path d="M80 18L
 dyson_swarm:'<circle cx="80" cy="62" r="24" fill="#d9ae5d" stroke="#f1dba0" stroke-width="3"/><g stroke="#9db6bd" fill="none"><ellipse cx="80" cy="62" rx="62" ry="24" transform="rotate(24 80 62)"/><ellipse cx="80" cy="62" rx="62" ry="24" transform="rotate(-48 80 62)"/></g>'+Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return '<rect x="'+(76+54*Math.cos(a)).toFixed(1)+'" y="'+(59+40*Math.sin(a)).toFixed(1)+'" width="8" height="6" fill="#7b9bb0" stroke="#e3d2a4"/>';}).join('')
 };
 export function spaceArtThumb(id){
- if(!SPACE_ART_IDS.includes(id))return '';
+ if(!SPACE_ART_IDS.includes(id)&&id!=='overseas')return '';
  return '<svg aria-hidden="true" viewBox="0 0 160 120" width="76" height="57" style="display:block;flex:0 0 76px;border:1px solid #8b7955;border-radius:5px;background:#101e31" xmlns="http://www.w3.org/2000/svg"><rect width="160" height="120" fill="#14263a"/><g fill="#cbd9d0" opacity=".55"><circle cx="13" cy="15" r="1"/><circle cx="145" cy="17" r="1.5"/><circle cx="137" cy="98" r="1"/><circle cx="29" cy="105" r="1"/></g>'+worlds[id]+'</svg>';
 }

@@ -85,8 +85,9 @@ export function assignJuniorCommander(state, civId, armyId, gpId) {
   if (!army || army.owner !== civId) return { ok: false, reason: 'Army not found.' };
   if (!gp || gp.civId !== civId || !gp.alive) return { ok: false, reason: 'Commander not available.' };
   if (gp.role && gp.role!=='none' && gp.role!=='junior_commander') return {ok:false,reason:'Return this officer to reserve before reassignment.'};
+  if (gp.assignment && gp.assignment!==armyId) return {ok:false,reason:'Return this officer to reserve before reassignment.'};
   if (army.generalId === gpId) return { ok: false, reason: 'Already commanding this army as Main General.' };
-  army.juniorIds = (army.juniorIds || []).filter(id => validOfficer(state,army,id));
+  army.juniorIds = [...new Set(army.juniorIds || [])].filter(id => id!==army.generalId&&validOfficer(state,army,id)&&state.greatPeople[id].role==='junior_commander');
   if (army.juniorIds.includes(gpId)) return { ok: false, reason: 'Already assigned as a Junior Commander here.' };
   if (army.juniorIds.length >= cap) return { ok: false, reason: `Maximum ${cap} Junior Commanders reached (${cap === 2 ? 'research Telegraph for 4' : 'cap reached'}).` };
 
@@ -107,7 +108,7 @@ export function removeJuniorCommander(state, civId, armyId, gpId) {
   if (!army || army.owner !== civId) return { ok: false, reason: 'Army not found.' };
   army.juniorIds = (army.juniorIds || []).filter(x => x !== gpId);
   const gp = state.greatPeople?.[gpId];
-  if (gp && gp.assignment === armyId) { gp.role = null; gp.assignment = null; }
+  if (gp && gp.civId===civId && gp.assignment === armyId && gp.role==='junior_commander') { gp.role = 'none'; gp.assignment = null; }
   return { ok: true, summary: 'Junior Commander reassigned to reserve.' };
 }
 
@@ -143,18 +144,18 @@ export function promoteJuniorIfGeneralLost(state, army, newsFn) {
 }
 
 /** Record battle wins, defeats, KIA inflicted/suffered & captives on Nation, Army, General & Junior Commanders. */
-export function recordBattleStats(state, { attArmies, defArmies, attackerWins, attKia, defKia, captives }) {
+export function recordBattleStats(state, { attArmies, defArmies, attackerId=null,defenderId=null,attackerWins, attKia, defKia, captives }) {
   const bump = (obj, won, kiaInflicted, kiaSuffered, caps) => {
     if (!obj) return;
-    obj.stats ??= { wins: 0, defeats: 0, kiaInflicted: 0, kiaSuffered: 0, captives: 0 };
+    obj.stats = {wins:0,defeats:0,kiaInflicted:0,kiaSuffered:0,captives:0,...obj.stats};
     if (won) obj.stats.wins++;
     else obj.stats.defeats++;
     obj.stats.kiaInflicted += Math.round(kiaInflicted || 0);
     obj.stats.kiaSuffered += Math.round(kiaSuffered || 0);
     obj.stats.captives += Math.round(caps || 0);
   };
-  const attCivs = new Set(attArmies.map(a => a.owner));
-  const defCivs = new Set(defArmies.map(a => a.owner));
+  const attCivs = new Set([...attArmies.map(a=>a.owner),attackerId].filter(Boolean));
+  const defCivs = new Set([...defArmies.map(a=>a.owner),defenderId].filter(Boolean));
   for (const cid of attCivs) bump(state.civilizations?.[cid], attackerWins, defKia, attKia, attackerWins ? captives : 0);
   for (const cid of defCivs) bump(state.civilizations?.[cid], !attackerWins, attKia, defKia, !attackerWins ? captives : 0);
 

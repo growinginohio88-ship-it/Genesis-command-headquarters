@@ -15,7 +15,7 @@ import { MAP, terr } from './world.js';
 import { addOpinion } from './opinion.js';
 import { knows } from './effects.js';
 import { eraScale } from './statecraft.js';
-import { pairKey } from './util.js';
+import { pairKey, shortDuration } from './util.js';
 
 const cultureOf = (civ) => civ ? (civ.isPlayer ? 'player' : civ.cultureId) : null;
 const nameOf = (state, tid) => state.cities?.[tid]?.name ?? terr(tid)?.name ?? tid;
@@ -130,10 +130,10 @@ export function canForgeClaim(state, civId, tid) {
 }
 export function startForge(state, civId, tid, say) {
   const holder = state.territories[tid].owner; const now = state.turn || 0;
-  state.claimForge ??= {}; state.claimForge[civId] = { tid, target: holder, done: now + CLAIMS.forgeTurns };
+  state.claimForge ??= {}; state.claimForge[civId] = { tid, target: holder, done: now + shortDuration(state, CLAIMS.forgeTurns) };
   addOpinion(state, holder, civId, 'claims_forged', CLAIMS.forgeOpinion);
   const civ = state.civilizations[civId], h = state.civilizations[holder];
-  if (civ?.isPlayer || h?.isPlayer) say?.({ kind: 'diplomacy', text: `${civ.displayName} begin${civ.isPlayer ? '' : 's'} forging a claim on ${nameOf(state, tid)} (${h.displayName}); ready in ${CLAIMS.forgeTurns} turns.`, civIds: [civId, holder], territoryId: tid, importance: 2 });
+  if (civ?.isPlayer || h?.isPlayer) say?.({ kind: 'diplomacy', text: `${civ.displayName} begin${civ.isPlayer ? '' : 's'} forging a claim on ${nameOf(state, tid)} (${h.displayName}); ready in ${shortDuration(state, CLAIMS.forgeTurns)} turns.`, civIds: [civId, holder], territoryId: tid, importance: 2 });
 }
 export function canRenounce(state, civId, targetId) {
   return claimsOf(state, civId, { holder: targetId }).length || state.claimForge?.[civId]?.target === targetId ? true : 'You hold no claims on their land';

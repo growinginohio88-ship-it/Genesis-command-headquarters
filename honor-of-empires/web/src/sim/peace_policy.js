@@ -23,7 +23,7 @@ export function willingToSettle(s,civId,otherId,myStr,theirStr){
  // the stronger side does not sign away land after one lost battle: it brings up its armies first
  if(margin<0&&myStr>theirStr*1.4&&turns<24&&we<45)return false;
  const goalBias=g&&!g.joined&&goalHeld(s,rel)?(g.by===civId?6:3):0;
- const mood=s.civilizations[civId]?.isPlayer||!s.civilizations[civId]?.temper?1:temperOf(s,civId).peace; // a warmonger fights on, a cautious leader settles
+ const mood=!s.civilizations[civId]?.temper?1:temperOf(s,civId).peace; // a warmonger fights on, a cautious leader settles
  const pressure=mood*(turns/4)+mood*we/5+(myStr<theirStr*.6?10:0)-(myStr>theirStr*1.5?5:0)+goalBias;
  return pressure>margin+6;
 }

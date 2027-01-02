@@ -24,8 +24,8 @@ import { ownership, stillMemo, isStill, ties } from './still.js';
 import { deedNationEffects, deedLandEffects } from './deeds.js';
 import { POP_SCALE, MOBILISABLE } from '../data/expansion_11.js';
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
-import { terr } from './world.js';
-import { civPace } from './util.js';
+import { terr, pushNews } from './world.js';
+import { civPace, shortEconomyMultiplier } from './util.js';
 import { MAP_WIDTH } from '../data/active_map.js';
 import { SPACE_BODY_BY_ID, MEGAPROJECT_BY_ID, FUTURE_TECH, DOOM } from '../data/future.js';
 import { TECHS, ERAS } from '../data/rules.js';
@@ -339,9 +339,18 @@ export function beginDemographicTransition(state, civId, nextEra) {
   const fromPopulation = populationScaleForCiv(state, civId);
   const fromManpower = manpowerFactorForCiv(state, civId);
   const ratio = Math.max(popScale(nextEra) / fromPopulation, manpowerFactor(nextEra) / fromManpower, 1);
-  // Bound growth to 25% per campaign turn; even small transitions take four turns.
-  const turns = Math.max(4, Math.ceil(Math.log(ratio) / Math.log(1.25)));
-  civ.demographicTransition = { eraId: nextEra, startTurn: Number(state.turn) || 0, turns, fromPopulation, fromManpower };
+  // F-15: the era changes immediately; people and mobilization change gradually.
+  const turns = Math.max(4, Math.ceil(Math.log(ratio) / Math.log(1.02)));
+  civ.demographicTransition = { eraId: nextEra, startTurn: Number(state.turn) || 0, turns, fromPopulation, fromManpower, maxGrowth: .02 };
+  if(state.meta)pushNews(state,{kind:'population',text:`${civ.displayName||'This nation'} begins a demographic transition. Population and mobilization scales change by at most 2% per turn; the new era does not multiply its people overnight.`,civIds:[civId],importance:civ.isPlayer?2:0});
+}
+/** Resume an older fast transition from its current value, without a jump on load. */
+export function migrateDemographicTransition(state,civId){
+ const c=state.civilizations?.[civId],tr=c?.demographicTransition;
+ if(!tr||tr.eraId!==c.eraId||tr.maxGrowth===.02)return;
+ const fromPopulation=populationScaleForCiv(state,civId),fromManpower=manpowerFactorForCiv(state,civId);
+ const ratio=Math.max(popScale(c.eraId)/fromPopulation,manpowerFactor(c.eraId)/fromManpower,1);
+ c.demographicTransition={eraId:c.eraId,startTurn:Number(state.turn)||0,turns:Math.max(4,Math.ceil(Math.log(ratio)/Math.log(1.02))),fromPopulation,fromManpower,maxGrowth:.02};
 }
 /** People (thousands) one unit of population stands for in a land: its nation's age, and how densely peopled it is. */
 export const folkScale = (state, t, civId = t?.owner) => populationScaleForCiv(state, civId) * densityOf(t);
@@ -497,7 +506,7 @@ function computeRealmYield(state, civId) {
   // R06: unrest below 40 stability costs up to 20% of gold, research and influence (martial law halves it)
   tot.tithe = titheGold(_civ, tot.pop); tot.gold += tot.tithe; // R06b: the church tax
   const infl = inflationLoss(_civ); if (infl) { tot.inflationLoss = infl; tot.gold *= 1 - infl; tot.trade *= 1-infl; } // R06b: inflation eats gold income
-  tot.lawUpkeep = lawUpkeep(state, civId); tot.influence -= tot.lawUpkeep || 0; // R06b: laws cost influence, from the store when the year's income is not enough
+  tot.lawUpkeep = lawUpkeep(state, civId); // RC-06: apply fixed law bill after income losses, never discount it through corruption.
   const unrest = unrestLoss(state, civId);
   const earned = tot.influence > 0; // unrest and corruption take from what is earned; they do not make laws cheaper
   if (unrest) { tot.unrestLoss = unrest; tot.gold *= 1 - unrest; tot.trade *= 1-unrest; tot.research *= 1 - unrest; if (earned) tot.influence *= 1 - unrest; }
@@ -506,6 +515,7 @@ function computeRealmYield(state, civId) {
   const leakedGold=Math.min(Math.max(0,tot.gold),Math.max(0,tot.gold-tot.trade)*integrity.gold+leakedTrade);
   tot.trade-=leakedTrade;tot.gold-=leakedGold;tot.corruptionLoss=leakedGold;
   tot.research*=1-integrity.research;if(earned)tot.influence*=1-integrity.influence;
+  tot.influenceBeforeLaws=tot.influence;tot.influence-=tot.lawUpkeep||0;
   const upkeepMult = 1 + (cm.upkeepPct || 0) / 100; // discounts were already taken one after another (stackUpkeep)
   for (const a of ownedArmies(state,civId)) addUpkeep(tot, a.units, upkeepMult);
   for (const c of ownedCities(state,civId)) addUpkeep(tot, c.garrison, upkeepMult * 0.6);
@@ -514,6 +524,10 @@ function computeRealmYield(state, civId) {
   for(const e of state.space?.[civId]?.expeditions||[])addUpkeep(tot,{[e.unitId]:e.count},upkeepMult);
   // Procurement leakage is a financial cost, not additional biological food consumption.
   tot.upkeepGold *= 1+integrity.military;
+  tot.equipmentServiceGold=(tot.equipmentServiceGold||0)*(1+integrity.military);
+  tot.militaryGold=tot.upkeepGold;
+  const warLogistics=nationAtWar(state,civId)?tot.militaryGold*(.08+.025*eraIdx):0;
+  tot.warLogisticsGold=warLogistics;tot.upkeepGold+=warLogistics;
   // Mines and wells: wages, pit props and machines, a fixed sum each turn for every deposit with its works.
   const known = r => knows(state, civId, r.reveal), perYear = 1 / Math.max(0.01, civPace(state, civId));
   for (const t of ownedLand(state, civId)) {
@@ -527,7 +541,7 @@ function computeRealmYield(state, civId) {
   // Spending programmes are paid like upkeep, as a share of income (sim/spending.js).
   if ((ERA_INDEX[_civ?.eraId] ?? 0) >= 5) for (const c of ownedCities(state, civId)) if (!c.ruins) for (const b of c.buildings) tot.upkeepGold += BUILDING_BY_ID[b]?.upkeep?.gold || 0; // plants that cost money to run
   const _dev = developmentShare(TECH_BY_ID[state.research?.[civId]?.current]); if (_dev) { tot.developmentGold = Math.max(0, tot.gold) * _dev; tot.upkeepGold += tot.developmentGold; }
-  { const svc = publicServices(_civ?.eraId, tot.gold) * (state.warRoad?.flags?.[`reich:${civId}`] != null && Number(state.calendar?.year) < 1946 ? 0.2 : nationAtWar(state, civId) ? 0.5 : 1); /* in wartime the schools and offices wait; the Reich chose guns before butter */ if (svc > 0) { tot.servicesGold = svc; tot.upkeepGold += svc; } }
+  { const svc = publicServices(_civ?.eraId, tot.gold); /* War does not automatically create a free civilian-budget saving. */ if (svc > 0) { tot.servicesGold = svc; tot.upkeepGold += svc; } }
   if (_civ?.programmes) { tot.programmeGold = Math.max(0, tot.gold) * programmeShare(_civ); tot.upkeepGold += tot.programmeGold; }
   return tot;
 }
@@ -541,7 +555,12 @@ export function publicServices(eraId, gold) { const m = SERVICES.middle[eraId]; 
 function addUpkeep(tot, units, mult) {
   for (const [u, n] of Object.entries(units || {})) {
     const def = UNIT_BY_ID[u]; if (!def) continue;
-    tot.upkeepGold += (def.upkeep.gold || 0) * n * mult;
+    const base=def.upkeep.gold||0;
+    // Routine servicing of powered equipment is part of upkeep, not a second
+    // repair charge. Value-based floor only for fuel-dependent Industrial+ units.
+    const service=requiresIndustrialProduction(def)?Math.max(0,(def.cost.gold||0)*.0125-base):0;
+    tot.equipmentServiceGold=(tot.equipmentServiceGold||0)+service*n*mult;
+    tot.upkeepGold += (base+service)*n*mult;
     tot.upkeepFood += (def.upkeep.food || 0) * n * mult;
   }
 }
@@ -625,6 +644,8 @@ export function strategicIncome(state, civId) {
   for (const k of Object.keys(idle)) idle[k] *= burnMult;
   let extraCap = 0;
   for (const c of ownedCities(state,civId)) if (!c.ruins) for (const b of c.buildings) extraCap += BUILDING_BY_ID[b]?.effects?.fuelCap || 0;
+  const flow = shortEconomyMultiplier(state);
+  if(flow!==1) { for(const k of Object.keys(out)) out[k]*=flow; for(const k of Object.keys(burn)) burn[k]*=flow; for(const k of Object.keys(idle)) idle[k]*=flow; }
   const cap = Object.fromEntries(STRATEGIC.map(r => [r.id, RES.capBase + RES.capPerDeposit * deposits[r.id] + extraCap]));
   return { income: out, deposits, burn, idle, cap, works, revealed: STRATEGIC.filter(known).map(r => r.id) };
 }
@@ -837,6 +858,19 @@ export const armySpeed = (state, army) => {
   const _sp = (sp); return Math.max(1, _sp + docSpeed + (OP_STANCES[army?.opStance]?.speed || 0));
 };
 
+/** Work capacity of one city on one campaign turn, before unit-specific facilities.
+ * Shared by simulation and UI. Work units are internal, never displayed as years.
+ */
+export function cityProductionWork(state, tid) {
+  const owner=state.territories?.[tid]?.owner;
+  if(!owner || !state.cities?.[tid] || state.cities[tid].ruins) return 0;
+  const tm=territoryMods(state,tid), cm=civMods(state,owner);
+  let speed=1+((tm.buildSpeed||0)+(cm.buildSpeed||0)+(knows(state,owner,'construction')?20:0))/100;
+  speed*=1-corruptionEffects(state,owner).construction;
+  if(state.cities[tid].siege) speed*=.3;
+  speed*=1-Math.max(0,Math.min(100,state.cities[tid].damage||0))*.005;
+  return civPace(state,owner)*speed;
+}
 export function cityLevelInfo(level) { return CITY_LEVELS.find(c => c.level === level) ?? CITY_LEVELS[0]; }
 export function nextCityLevel(state, tid) {
   const city = state.cities[tid]; if (!city) return null;

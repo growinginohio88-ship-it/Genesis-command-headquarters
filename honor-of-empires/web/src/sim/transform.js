@@ -6,6 +6,7 @@ import { cultureLeads, culturesOfRealm } from '../data/nation_lines.js';
 import { ROSTER } from '../data/roster.js';
 import { TECH_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, BUILDING_BY_ID, DECISION_BY_ID, ERAS } from '../data/rules.js';
 import { terr } from './world.js';
+import { invalidateMods } from './effects.js';
 import { ROSTER_HOMELANDS } from '../data/roster_homelands.js';
 
 /** How far a nation's homeland lies from a place, in degrees; 0 for a what-if nation, which may arise anywhere. */
@@ -18,6 +19,12 @@ export function homelandDistance(node, place) {
 export const currentNode = (state, civId) => state.nationTransformations?.[civId]?.current ?? null;
 
 const NODE_OF_ROSTER = new Map(TRANSFORMATIONS.flatMap(n => [[n.id, n], ...(n.rosterId ? [[n.rosterId, n]] : [])]));
+export function foundingForm(state,civId){
+ const c=state.civilizations?.[civId];return NODE_OF_ROSTER.get(c?.nationId)||NODE_OF_ROSTER.get(c?.rosterId)||null;
+}
+export function activeNationalForm(state,civId){
+ const cur=currentNode(state,civId);return TRANSFORMATION_BY_ID[cur]||foundingForm(state,civId);
+}
 /** Where a nation stands on its path. A nation that opened the campaign in a later age stands in that age, as itself. */
 export function pathPosition(state, civId) {
   const civ = state.civilizations[civId], cur = currentNode(state, civId);
@@ -86,8 +93,9 @@ export function transformOptions(state, civId) {
     const reasons = [];
     // the what-if nations of an adopted people (Terrain Assimilation) are entered at your current tier: tier-1 nations sideways, tier-2 from any nation
     const foreign = !mine(n);
-    const isNext = n.ancientCulture ? cur === 'root' && !foreign : foreign ? (n.tier === curTier + 1 || (n.tier === 1 && curTier === 1)) : n.offshoot ? leadsTo(here, n, cultures) : n.tier === curTier + 1 && (cultures || !n.cultureLines || lines.has(n.people)) && cultureLeads(cultures, n);
+    const isNext = n.id===cur ? false : n.ancientCulture ? cur === 'root' && !foreign : foreign ? (n.tier === curTier + 1 || (n.tier === 1 && curTier === 1)) : n.offshoot ? leadsTo(here, n, cultures) : n.tier === curTier + 1 && (cultures || !n.cultureLines || lines.has(n.people)) && cultureLeads(cultures, n);
     if (n.locked) reasons.push('Arrives in a later era');
+    if (n.tier > (ERAS.findIndex(e=>e.id===civ.eraId))) reasons.push('Requires the '+ERAS[n.tier].name);
     if (!isNext) reasons.push(n.ancientCulture ? (cur === 'root' ? 'Another people\'s culture' : 'Your people already took an Ancient identity') : n.tier === curTier + 1 && !cultureLeads(cultures, n) ? 'Belongs to another culture' : n.offshoot ? `Splits off from ${n.from.map(f => TRANSFORMATION_BY_ID[f]?.name).filter(Boolean).slice(0, 2).join(' or ')}` : n.tier <= curTier ? 'Another path was taken' : 'Follows an earlier transformation');
     if (n.cultures && !(capital && n.cultures.includes(capital.cultureId))) reasons.push('Your capital is outside this people\'s homeland');
     const r = n.requires || {}, goals = [], goal = (done, text) => { goals.push({ done: !!done, text }); if (!done) reasons.push(`Requires ${text}`); };
@@ -138,6 +146,7 @@ export function applyTransformation(state, civId, nodeId) {
     civ.displayName = n.name;
     const joined = unionPeoples(n.name); if (joined) civ.unionOf = joined; // both peoples serve a state that was joined by decision
     civ.nodeId = n.id; // display identity tracks the actual evolved nation, not its founding roster
+    civ.uniqueUnit = n.uniqueUnit || null;
     if (!civ.customBanner && n.flag) civ.flagDescription = n.flag;
     if (!civ.customBanner && n.color) civ.color = hexToHsl(n.color); // roster colours (master bundle map_color_hex)
     // master bundle evolution state: the nation's government becomes available, and (once a state faith exists) its faith
@@ -147,6 +156,7 @@ export function applyTransformation(state, civId, nodeId) {
     rec.current = nodeId;
   }
   rec.history.push({ id: rec.current, turn: state.turn, from: oldName });
+  invalidateMods(civId);
   return { oldName, newName: civ.displayName };
 }
 
@@ -157,7 +167,7 @@ const ROSTER_BY_RID = Object.fromEntries(ROSTER.map(r => [r.rosterId, r]));
 export function nationUniqueUnit(state, civId) {
   const cur = currentNode(state, civId);
   const fromNode = cur && TRANSFORMATION_BY_ID[cur]?.uniqueUnit;
-  if (fromNode) return fromNode;
+  if (cur && TRANSFORMATION_BY_ID[cur]) return fromNode || null;
   const civ = state.civilizations?.[civId];
   if (!civ) return null;
   if (civ.uniqueUnit) return civ.uniqueUnit.replaces ? civ.uniqueUnit : resolveUniqueUnit(civ.uniqueUnit);
@@ -167,8 +177,8 @@ export function nationUniqueUnit(state, civId) {
 
 /** A nation's unique unit for a role (master bundle unique_unit: { name, replaces, attackPct, defensePct, terrain, terrainBonusPct, siegeBonusPct }). */
 export function uniqueUnitFor(state, civId, unitId) {
-  const model=nationalEquipmentFor(state,civId,unitId);if(model)return model;
-  const civ=state.civilizations?.[civId],national=NATIONAL_EQUIPMENT[civ?.nationId]||NATIONAL_EQUIPMENT[String(civ?.rosterId||'').toLowerCase()]||[];
+  const form=activeNationalForm(state,civId),model=nationalEquipmentFor(state,civId,unitId,form);if(model)return model;
+  const national=NATIONAL_EQUIPMENT[form?.id]||NATIONAL_EQUIPMENT[String(form?.rosterId||'').toLowerCase()]||[];
   const u = nationUniqueUnit(state, civId);
   if (u && u.replaces === unitId && !national.some(n=>n.replaces===unitId)) return u;
   return culturalUniqueFor(state, civId, unitId);
@@ -241,7 +251,7 @@ export function peopleOfLand(t) {
 }
 export function transformationEffects(state, civId) {
   const cur = currentNode(state, civId);
-  if (!cur) return null;
+  if (!cur) return foundingForm(state,civId)?.effects || null;
   const now = effectsOfForm(cur), past = heritageForms(state, civId); if (!past.length) return now;
   const out = { ...now }; for (const id of past) for (const [k, v] of Object.entries(effectsOfForm(id) || {})) if (typeof v === 'number' && v) out[k] = Math.round(((out[k] || 0) + v * HERITAGE.share) * 1000) / 1000;
   return out;
@@ -252,5 +262,5 @@ const effectsOfForm = id => id === AI_EMPIRE.id ? AI_EMPIRE.effects : TRANSFORMA
 export const HERITAGE = { share: 0.25, forms: 2 };
 export function heritageForms(state, civId) {
   const rec = state.nationTransformations?.[civId]; if (!rec?.current) return [];
-  return [...new Set((rec.history || []).map(h => h.id))].filter(id => id !== rec.current && effectsOfForm(id)).slice(-HERITAGE.forms);
+  return [...new Set([foundingForm(state,civId)?.id,...(rec.history || []).map(h => h.id)])].filter(id => id && id !== rec.current && effectsOfForm(id)).slice(-HERITAGE.forms);
 }

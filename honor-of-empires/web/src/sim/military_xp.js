@@ -1,3 +1,4 @@
+import { shortGrowthMultiplier } from './util.js';
 /**
  * Military Progression, Equipment Upgrades, Veterancy & Soldier-Health Engine (Build 1.1).
  * Modeled after Rome: Total War's iconic unit card system:
@@ -239,7 +240,9 @@ export function reinforceArmiesFromManpower(state, menPerUnitFn, bonusRate = () 
     if(!state.civilizations?.[owner]?.alive||!state.research?.[owner]?.known?.includes('orbital_mechanics'))continue;
     for(const col of space.colonies||[])if(col.arriveTurn<=state.turn&&col.level>=2)holders.push({army:col,owner,satellite:true});
   }
+  const engaged=new Set(Object.values(state.activeEngagements||{}).flatMap(e=>[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].filter(id=>state.armies[id]?.territoryId===e.territoryId)));
   for (const {army,owner,satellite} of holders) {
+    if(engaged.has(army.id))continue;
     if (!army?.hp || !army.units) continue;
     if (state.civilizations?.[owner]?.unpaidTurn === state.turn) continue; // nobody enlists with a nation that cannot pay its troops
     const t = state.territories?.[army.territoryId];
@@ -264,7 +267,7 @@ export function reinforceArmiesFromManpower(state, menPerUnitFn, bonusRate = () 
       if (!Number.isFinite(menPerUnit) || menPerUnit <= 0) continue;
 
       const missingFrac = 1 - curHp;
-      const wantFrac = Math.min(missingFrac, healRate);
+      const wantFrac = Math.min(missingFrac, healRate * shortGrowthMultiplier(state));
       const maxMen = n * menPerUnit;
       const wantMen = maxMen * wantFrac;
       const wantManpower = wantMen / 1000; // 1 manpower = 1,000 soldiers

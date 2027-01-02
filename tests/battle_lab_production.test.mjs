@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {GameUI,siegeBox} from '../honor-of-empires/web/src/ui/game_ui.js';
 import {createBattleLab,stepBattleLab,domainAvailable} from '../honor-of-empires/web/src/lab/battle_lab_model.js';
 import {readFileSync} from 'node:fs';
-globalThis.document={createElement:()=>({innerHTML:'',addEventListener(){},querySelector(){return null}}),body:{classList:{contains:()=>false}}};
+globalThis.document={createElement:()=>({innerHTML:'',addEventListener(){},querySelector(q){if(q==='.deck-drawer')return {hidden:true,closest:()=>({dataset:{}})};if(q==='[data-domain-next]')return {innerHTML:''};return null;}}),body:{classList:{contains:()=>false}}};
 globalThis.requestAnimationFrame=()=>{};
 assert.equal(domainAvailable('ancient','air'),false);assert.equal(domainAvailable('ancient','orbital'),false);assert.equal(domainAvailable('ancient','trench'),false);
 for(const domain of ['land','naval','trench','siege','air','orbital']){

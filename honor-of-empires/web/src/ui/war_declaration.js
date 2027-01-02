@@ -11,6 +11,7 @@ import { forcesFacing, warFoes } from '../sim/war_table.js';
 import { pairKey } from '../sim/util.js';
 import { flagSvg } from './art.js';
 import { mapActionIcon } from './map_buttons.js';
+import { popupHeader, presentationEra } from './rc09_presentation.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const men = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(Math.round(n));
@@ -40,7 +41,7 @@ export function openWarDeclaration(ui, foe, then = null) {
   const m = document.createElement('div'); m.className = 'modal war-declare';
   const draw = () => {
     const g = list[pick], total = f.us.men + f.them.men || 1;
-    m.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-label="Declare war on ${esc(them.displayName)}"><h2>DECLARE WAR</h2>
+    m.innerHTML = `<div class="card" data-era="${presentationEra(st.civilizations[pid].eraId)}" role="dialog" aria-modal="true" aria-label="Declare war on ${esc(them.displayName)}">${popupHeader(st.civilizations[pid].eraId,"military","Declare war")}
       <div class="wd-sides"><div>${flagSvg(st.civilizations[pid], 'md')}<b>${esc(st.civilizations[pid].displayName)}</b><span>${men(f.us.men)} soldiers · ${lands(pid)} lands</span></div><div>${flagSvg(them, 'md')}<b>${esc(them.displayName)}</b><span>${f.them.armies ? men(f.them.men) + ' soldiers seen' : 'army not seen'} · ${lands(foe)} lands</span></div></div>
       <i class="wd-bar" style="--us:${Math.round(f.us.men / total * 100)}%" aria-hidden="true"></i>
       ${aid.length ? `<p class="note wd-aid"><b>Will fight beside them:</b> ${esc(aid.slice(0, 4).map(id => st.civilizations[id].displayName).join(', '))}${aid.length > 4 ? ` and ${aid.length - 4} more` : ''}.</p>` : '<p class="note wd-aid">They have no ally who would join them.</p>'}

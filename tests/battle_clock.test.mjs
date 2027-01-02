@@ -8,14 +8,14 @@ import { MAP, terr } from '../honor-of-empires/web/src/sim/world.js';
 import { ZONES } from '../honor-of-empires/web/src/sim/sea.js';
 import { countArmiesMen } from '../honor-of-empires/web/src/sim/battle_reports.js';
 
-const settings = { difficulty: 'Classic', aiDensity: 'Low', aiMix: 'Balanced Mix', naturalDisasters: false, wondersEnabled: true, pace: 'Standard', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', startEra: 'medieval', people: 'woodland', seed: 5 };
+const settings = { difficulty: 'Classic', aiDensity: 'Low', aiMix: 'Balanced Mix', naturalDisasters: false, wondersEnabled: true, pace: 'Standard', gameLength: process.env.HOE_GAME_LENGTH || 'long', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', startEra: 'medieval', people: 'woodland', seed: 5 };
 const preview = previewWorld(settings);
 const session = Session.newGame({ settings, people: settings.people, playerName: 'Clock', homelandId: preview.eligible[0], seed: preview.seed, world: preview.world });
 const pid = session.playerId;
 const force = (id, owner, territoryId, order, units) => ({ id, owner, name: id, territoryId, units: { ...units }, hp: Object.fromEntries(Object.keys(units).map(u => [u, 1])), xp: Object.fromEntries(Object.keys(units).map(u => [u, 0])), morale: 100, fatigue: 0, organization: 100, generalId: null, order });
 
 /** What only a turn may change. (Manpower and influence also answer the battle: the wounded come home, a victory is told.) */
-const stores = s => JSON.stringify(Object.values(s.resources).map(r => [r.gold, r.food, r.wood, r.stone]));
+const stores = s => Object.fromEntries(Object.entries(s.resources).map(([id,r])=>[id,{gold:r.gold,food:r.food,wood:r.wood,stone:r.stone,oil:r.oil??0}]));
 /** A battle one round old, on land or at sea. */
 function battle(naval = false) {
   const s = structuredClone(session.state); s.turn = Math.max(1, s.turn); s.armies = {}; s.activeEngagements = {};
@@ -34,7 +34,7 @@ function battle(naval = false) {
 }
 
 for (const naval of [false, true]) test(`${naval ? 'a sea' : 'a land'} battle can be fought to its end within one turn`, () => {
-  const { s, key, e } = battle(naval), turn = s.turn, calendar = JSON.stringify(s.calendar), purse = stores(s), years = [];
+  const { s, key, e } = battle(naval), turn = s.turn, calendar = JSON.stringify(s.calendar), purse = stores(s), paid=structuredClone(e.combatCosts||{}), research=JSON.stringify(s.research), years = [];
   let n = 0, last = countArmiesMen(Object.values(s.armies)), out;
   do {
     out = SY.fightBattleRound(s, pid, key); assert.equal(out.ok, true); n++; years.push(e.elapsedYears);
@@ -42,7 +42,7 @@ for (const naval of [false, true]) test(`${naval ? 'a sea' : 'a land'} battle ca
   } while (!out.over && n < 60);
   assert.equal(out.over, true, 'the battle ends');
   assert.ok(n > 1, 'over several rounds'); assert.equal(e.rounds, n + 1);
-  assert.equal(s.turn, turn); assert.equal(JSON.stringify(s.calendar), calendar); assert.equal(stores(s), purse, 'no income, no upkeep');
+  assert.equal(s.turn, turn); assert.equal(JSON.stringify(s.calendar), calendar); for(const [id,res] of Object.entries(stores(s)))for(const [k,value] of Object.entries(res)){const phasePaid=(e.combatCosts?.[id]?.[k]||0)-(paid[id]?.[k]||0);assert.ok(Math.abs(value-purse[id][k]+phasePaid)<1e-8,`${id} ${k}: only recorded local expenditure`);} assert.equal(JSON.stringify(s.research),research);
   assert.equal(new Set(years).size, 1, 'no years pass between the rounds of one turn');
   assert.equal(SY.fightBattleRound(s, pid, key).ok, false, 'a battle that is over cannot be fought on');
 });

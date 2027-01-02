@@ -50,7 +50,7 @@ export function fieldOrders(lab,{resolved=false}={}){
    else if(domain==='orbital')tactic=s.civilizations[id]?.galacticDoctrine||'orbital_default';
    else if(domain==='siege')tactic=side==='blue'?(a?.order?.assault?'assault':'siege_wait'):'hold';
    else if(a?.order?.stance==='retreat')tactic='withdraw';
-   else if(id===(lab.viewPlayerId||lab.playerId)&&a&&engagementControlOf(s,a)!=='delegate'){tactic=tacticOf(s,a,a.units);plan=a.battlePlan||'standard';}
+   else if(id===(lab.viewPlayerId||lab.playerId)&&a&&engagementControlOf(s,a)!=='delegate'){tactic=tacticOf(s,a,a.units,{defending:side==='red'});plan=a.battlePlan||'standard';}
    // An enemy or delegated commander has not selected the coming phase's order yet.
    if(id!==(lab.viewPlayerId||lab.playerId)&&!['air','orbital','siege'].includes(domain))tactic=null;
   }
@@ -103,18 +103,18 @@ const STAND={line:.93,ranged:.93,support:.93,cavalry:.88,armor:.74,artillery:.78
 function figure(domain,era,g,x,y,size,animate,dug,damaged=false){
  const foot=STAND[g.role]??.9,flying=['air','bomber','orbital','gunship'].includes(g.role);
  let under='';
- if(g.role==='ship')under='<path d="M'+(-size*.62)+' '+(size*.09)+'Q'+(-size*.3)+' '+(-size*.02)+' '+(size*.42)+' '+(size*.02)+'Q'+(-size*.2)+' '+(size*.17)+' '+(-size*.62)+' '+(size*.2)+'Z" fill="#cfeef0" opacity=".32"/><ellipse cx="'+(size*.02)+'" cy="'+(size*.05)+'" rx="'+(size*.4)+'" ry="'+(size*.07)+'" fill="#03141d" opacity=".45"/>';
+ if(g.role==='ship')under='<path d="M'+(-size*.62)+' '+(size*.03)+'Q'+(-size*.3)+' '+(-size*.02)+' '+(size*.42)+' '+(size*.02)+'Q'+(-size*.2)+' '+(size*.17)+' '+(-size*.62)+' '+(size*.2)+'Z" fill="#cfeef0" opacity=".32"/><ellipse cx="'+(size*.02)+'" cy="'+(size*.02)+'" rx="'+(size*.4)+'" ry="'+(size*.07)+'" fill="#03141d" opacity=".25"/>';
  else if(domain==='air'||g.role==='gunship')under='<ellipse cx="'+(-size*.12)+'" cy="'+(size*.95)+'" rx="'+(size*.3)+'" ry="'+(size*.1)+'" fill="#06101a" opacity=".22"/>';
- else if(!flying)under='<ellipse cx="0" cy="'+(-size*.01)+'" rx="'+(size*(['line','ranged','support'].includes(g.role)?.25:.4))+'" ry="'+(size*(['line','ranged','support'].includes(g.role)?.075:.11))+'" fill="#0b0a06" opacity=".42"/>';
+ else if(!flying)under='<ellipse cx="0" cy="'+(-size*.01)+'" rx="'+(size*(['line','ranged','support'].includes(g.role)?.25:.4))+'" ry="'+(size*(['line','ranged','support'].includes(g.role)?.075:.11))+'" fill="#0b0a06" opacity=".20"/>';
  return '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')">'+under+token(domain,era,g.role,g.id,{animate,size,foot,unitRole:g.unitRole,inFiringBay:dug,damaged})+'</g>';
 }
 /** Places every detachment: ranks behind the front, guns to the rear; a garrison behind its wall, men in their trenches. */
 const FIELD_KIND={line:'foot',ranged:'shot',support:'shot',artillery:'guns',cavalry:'horse',armor:'armor',gunship:'armor'};
 function placeForce(groups,side,domain,shape,front,works,tactic=null){
  // In the open field the detachments stand in the formation their commander chose (ui/field_formation.js).
- if(domain==='land'&&!works.trenchX.length&&FORMATION[tactic]&&groups.length){
+ if((domain==='land'||domain==='naval'||domain==='trench'&&side==='blue')&&!(side==='red'&&works.trenchX.length)&&FORMATION[tactic]&&groups.length){
   const dir=side==='blue'?1:-1,{W,H,top}=shape,near=side==='blue'?front-36:front+36,far=side==='blue'?28:W-28,mid=(H+top)/2+6,span=(H-top)/2-24,k=clamp(Math.min(W/11,(H-top)/Math.min(6,groups.length))/40,.6,1.35);
-  return arrange(groups.map(g=>({g,kind:FIELD_KIND[g.role]||'foot'})),tactic).map(b=>({g:b.g,k,col:9,row:b.y<0?0:shape.rows,wing:!!b.wing,x:near-dir*b.x*Math.min(Math.abs(near-far),W*.4),y:mid+b.y*span}));
+  return arrange(groups.map(g=>({g,kind:domain==='naval'?'ship':FIELD_KIND[g.role]||'foot'})),tactic).map(b=>({g:b.g,k,col:9,row:b.y<0?0:shape.rows,wing:!!b.wing,x:near-dir*b.x*Math.min(Math.abs(near-far),W*.4),y:mid+b.y*span}));
  }
  const dir=side==='blue'?1:-1,{W,H,top,rows}=shape,n=groups.length;if(!n)return [];
  const cols=Math.max(1,Math.ceil(n/rows)),order=side==='red'&&works.trenchX.length?DUG_DEPTH:DEPTH,sorted=[...groups].sort((a,b)=>(order[a.role]??1)-(order[b.role]??1));
@@ -134,14 +134,14 @@ function formation(initial,before,after,side,domain,era,shape,front,works,order,
   const beforeReady=Math.max(0,Math.min(1,priorHp?.[g.id]??1)),afterReady=Math.max(0,Math.min(1,hp?.[g.id]??1));
   const count=(n,ready)=>n>0?Math.max(1,Math.ceil(spots.length*n/g.capacity*ready)):0,beforeN=count(g.before,beforeReady),afterN=count(g.after,afterReady),unitEra=TECH_BY_ID[UNIT_BY_ID[g.id]?.requires]?.era||UNIT_BY_ID[g.id]?.era||era;
   const dug=side==='red'&&works.trenchX[col]!==undefined;
-  const drawn=spots.map((p,q)=>({p,q})).filter(({q})=>q<Math.max(beforeN,afterN)&&(q<afterN||animate)).sort((a,b)=>a.p[1]-b.p[1]).map(({p,q})=>'<g class="'+(q>=afterN?'ov-casualty':'ov-survivor')+'" style="--delay:'+(1.4+q*.03)+'s">'+figure(domain,unitEra,g,p[0],p[1],kit.size,animate,dug,g.after<g.before||afterReady<beforeReady)+'</g>').join('');
+  const drawn=spots.map((p,q)=>({p,q})).filter(({q})=>q<Math.max(beforeN,afterN)&&(q<afterN||animate)).sort((a,b)=>a.p[1]-b.p[1]).map(({p,q})=>'<g class="'+(q>=afterN?'ov-casualty':'ov-survivor')+'" style="--delay:'+(1.4+q*.03)+'s">'+figure(domain,unitEra,g,p[0],p[1],kit.size,animate,dug,q>=afterN||(q===afterN-1&&afterReady<beforeReady))+'</g>').join('');
   const travel=dug?0:['hold','unknown'].includes(order.kind)?0:order.kind==='withdraw'?26:['fire','siege'].includes(order.kind)?6:26;
   const dx=dir*(order.kind==='withdraw'?-travel:travel)*(seafaring?.7:1),dy=order.kind==='flank'?(row<shape.rows/2?-14:14):flying?(row%2?7:-7):seafaring?(row%2?5:-5):0;
   const wide=g.role==='ship'?44:36,width=wide*g.after/g.capacity*afterReady,barY=g.role==='ship'?15:flying?22:13;
   const base=seafaring||domain==='air'?'':domain==='orbital'?'<ellipse rx="30" ry="21" fill="#b9c8ff" fill-opacity=".13" stroke="'+color+'" stroke-opacity=".55"/>':'<ellipse cy="1" rx="27" ry="11" fill="'+color+'" fill-opacity=".3" stroke="'+color+'" stroke-opacity=".9" stroke-width="1.3"/>';
   const lip=dug&&!['artillery','armor','cavalry'].includes(g.role)?'<path d="M-29 8Q-15 1 0 3T29 6V12Q0 15-29 12Z" fill="'+(era==='future'?'#737b84':'#6a5636')+'" stroke="#241c10" stroke-width=".8"/>':'';
   const body=mode==='symbols'?(['air','orbital'].includes(domain)||!FIELD_KIND[g.role]&&g.role!=='ship'?'<rect x="-22" y="-20" width="44" height="29" rx="3" fill="#102032" stroke="'+color+'" stroke-width="1.6"/><g transform="translate(0 -4) scale(1.5)">'+symbol(g.role,g.id,domain)+'</g>':tileSvg(g.role==='ship'?'ship':signOf(FIELD_KIND[g.role],UNIT_BY_ID[g.id]),side==='blue'?'#2c5f9b':'#a5281c',0,-8,52,{left:null,era,count:g.after,damage:Math.min(3,Math.floor((1-g.after/Math.max(1,g.capacity)*afterReady)*5))})):base+'<g transform="scale('+dir+' 1)">'+drawn+'</g>'+lip;
-  return '<g class="ov-formation '+side+'" tabindex="0" role="button" aria-label="'+esc(g.name+' '+g.after+'/'+g.capacity+' stacks')+'" data-role="'+g.role+'" data-unit="'+esc(g.id)+'" data-before="'+g.before+'" data-after="'+g.after+'" data-name="'+esc(g.name)+'" data-readiness="'+Math.round(afterReady*100)+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+k.toFixed(3)+')"><title>'+esc(g.name+' • detachment '+g.index+' • '+g.after+'/'+g.capacity+' stacks')+'</title>'+
+  return '<g class="ov-formation '+side+'" tabindex="0" role="button" aria-label="'+esc(g.name+' '+g.after+'/'+g.capacity+' stacks')+'" data-role="'+g.role+'" data-unit="'+esc(g.id)+'" data-detachment="'+g.index+'" data-before="'+g.before+'" data-after="'+g.after+'" data-name="'+esc(g.name)+'" data-readiness="'+Math.round(afterReady*100)+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+k.toFixed(3)+')"><title>'+esc(g.name+' • detachment '+g.index+' • '+g.after+'/'+g.capacity+' stacks')+'</title>'+
    '<g class="'+(animate?'ov-marching':'')+'" style="--dx:'+dx+'px;--dy:'+dy+'px;--stagger:'+(i%5*.10)+'s">'+body+
    '<rect x="'+(-wide/2+8)+'" y="'+barY+'" width="'+wide+'" height="4" rx="1.6" fill="#0d151c" stroke="#0d151c" stroke-width="1"/><rect class="'+(animate?'ov-depleting':'')+'" style="--strength-before:'+wide*g.before/g.capacity*beforeReady+'px;--strength-after:'+width+'px" x="'+(-wide/2+8)+'" y="'+barY+'" width="'+width+'" height="4" rx="1.6" fill="'+color+'"/>'+
    '<text x="'+(-wide/2+4)+'" y="'+(barY+5.4)+'" text-anchor="end" class="ov-count" fill="#fff6df">'+g.after+'</text></g></g>';

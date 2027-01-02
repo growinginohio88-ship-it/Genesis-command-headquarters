@@ -1,5 +1,5 @@
 import { corruptionOf,corruptionDecisionValue } from './corruption.js';
-import { hashString } from './util.js';
+import { hashString, shortDuration } from './util.js';
 import { CORRUPTION_LAW_MODS } from '../data/corruption.js';
 /**
  * R04 — Laws and decisions: capacity, gating, exclusive groups, lapsing, decision specials and AI hooks (Claude).
@@ -235,7 +235,7 @@ export function aiDecisionChoice(state, civId, affordable, warSnapshot, { offici
   for (const d of DECISIONS) {
     if (d.hidden || d.adoptWays || d.deterrent || d.levies || !d.category || (official && d.canal)) continue;
     if (d.requires && !knows(state, civId, d.requires)) continue;
-    const last = LD.lastUsed?.[d.id]; if (last != null && state.turn - last < d.cooldown) continue;
+    const last = LD.lastUsed?.[d.id]; if (last != null && state.turn - last < shortDuration(state, d.cooldown)) continue;
     if ((LD.active || []).some(a => a.id === d.id && a.until > state.turn)) continue;
     let v = scoreEffects(weights, d.effects) * (d.turns ? Math.min(1.5, d.turns / 8) : 1);
     if (d.special === 'sell_surplus') v = (st.wood || 0) + (st.stone || 0) > 600 ? 25 : 0;

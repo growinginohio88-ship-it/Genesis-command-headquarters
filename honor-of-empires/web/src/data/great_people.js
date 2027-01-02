@@ -22,8 +22,9 @@ export const GP_BALANCE = {
   reservePerCities: 5,         // and one more in reserve for every five cities
   // every city counts as a governor's post: a large nation may fill them all
   maxGeneralPosts: 20,
-  recruitBase: 40, recruitPerLiving: 6, recruitLivingMax: 20, // the price stops rising after this many people
-  recruitPerTier: 15, recruitLegendary: 60,
+  // RC-04: ordinary tiers I–II are free; only exceptional talent costs influence.
+  candidateBuffer: 20, freeTier: 2, recruitTierCosts: [0, 0, 0, 40, 100, 250], recruitLegendary: 300,
+  recruitBase: 0, recruitPerLiving: 0, recruitLivingMax: 20, recruitPerTier: 0,
   xpPerTurn: 1, xpTraitMatch: 0.5, xpReserve: 0.25,
   tierXp: [0, 12, 30, 55, 90],  // career tier thresholds (tier 1..5)
   tierEffect: 0.12,             // each tier above 1 adds 12% to a person's trait and seat effects

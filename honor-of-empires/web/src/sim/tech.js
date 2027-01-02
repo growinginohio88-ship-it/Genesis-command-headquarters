@@ -2,7 +2,8 @@
  *  the same consequences: the era breakthrough, Future-era hooks, and a clean research queue. */
 import { TECH_BY_ID, ERA_BY_ID } from '../data/rules.js';
 import { onTechLearned } from './future.js';
-import { nextFromQueue, techEraAvailable, breakthroughShortfall } from './research.js';
+import { nextFromQueue, techEraAvailable, breakthroughShortfall, knownInEra } from './research.js';
+import { isShortGame } from './util.js';
 import { invalidateMods, beginDemographicTransition } from './effects.js';
 
 const eraIndex = (id) => ERA_BY_ID[id]?.index ?? 0;
@@ -39,6 +40,7 @@ export function learnTech(state, civId, techId, newsFn = null) {
   if (tech.breakthrough && tech.advancesTo && ERA_BY_ID[tech.advancesTo] && !ERA_BY_ID[tech.advancesTo].locked && eraIndex(tech.advancesTo) > eraIndex(civ.eraId)) {
     beginDemographicTransition(state, civId, tech.advancesTo);
     civ.eraId = tech.advancesTo;
+    if(isShortGame(state)) civ.shortResearchEntry = {era:civ.eraId,known:knownInEra(state,civId,civ.eraId),earnedEntry:true};
     advancedTo = tech.advancesTo;
     newsFn?.({ kind: 'era', text: `${civ.displayName} enters the ${ERA_BY_ID[tech.advancesTo].name}.`, civIds: [civId], importance: civ.isPlayer ? 3 : (civ.isTribe ? 0 : 1) });
   }

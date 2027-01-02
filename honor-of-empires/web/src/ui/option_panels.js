@@ -1,3 +1,4 @@
+import { shortDuration } from '../sim/util.js';
 /**
  * Panels for the choices added on 22 December 2026: spending programmes, overtime, hired companies, buying land
  * and the sea canals. Each builder takes the state, the player's id and { probe, pending } and returns HTML; the
@@ -46,7 +47,7 @@ export function spendingPanelHtml(state, civId, ctx = {}) {
   }
   if (knows(state, civId, COMPANIES.requires)) {
     const offer = companyOffer(state, civId), o = { type: 'hire_company' };
-    if (offer) h += `<div class="sec">SOLDIERS FOR HIRE</div><div class="row"><div class="main"><b>${esc(offer.name.toUpperCase())}${pill(o, ctx)}</b><span>${offer.count}× ${esc(UNIT_BY_ID[offer.unitId]?.name)}, already seasoned (rank ${COMPANIES.rank}). They gather at your capital.</span><span class="cost">${n(offer.price)} gold, no manpower</span>${whyNot(o, ctx)}</div>${button(o, 'HIRE', ctx, 'primary')}${optionHelp(offer.name, 'Soldiers for gold. They need no manpower and no special resources from you.', `One company every ${COMPANIES.cooldown} turns.`, 'You then pay them every turn, like your own soldiers.')}</div>`;
+    if (offer) h += `<div class="sec">SOLDIERS FOR HIRE</div><div class="row"><div class="main"><b>${esc(offer.name.toUpperCase())}${pill(o, ctx)}</b><span>${offer.count}× ${esc(UNIT_BY_ID[offer.unitId]?.name)}, already seasoned (rank ${COMPANIES.rank}). They gather at your capital.</span><span class="cost">${n(offer.price)} gold, no manpower</span>${whyNot(o, ctx)}</div>${button(o, 'HIRE', ctx, 'primary')}${optionHelp(offer.name, 'Soldiers for gold. They need no manpower and no special resources from you.', `One company every ${shortDuration(state, COMPANIES.cooldown)} turns.`, 'You then pay them every turn, like your own soldiers.')}</div>`;
   }
   return h;
 }
@@ -70,17 +71,18 @@ export function wonderOvertimeHtml(state, civId, wonderId, ctx = {}) {
 
 /** The ledger's SPENDING page: everything a full treasury can buy, in one place. */
 export function spendingPageHtml(state, civId, ctx = {}) {
-  let h = spendingPanelHtml(state, civId, ctx);
+  const fold=(id,title,html)=>'<details class="rc03-expand" data-rc03-expand="spending-'+id+'"><summary>'+title+'</summary><div class="rc03-expand-body">'+html+'</div></details>';
+  let h = fold('programmes','Spending programs &amp; hiring',spendingPanelHtml(state,civId,ctx));
   const gold = state.resources?.[civId]?.gold || 0, built = state.lawsAndDecisions?.[civId]?.projects || [];
   if (knows(state, civId, OVERTIME.requires)) {
     const work = Object.values(state.territories).filter(t => t.owner === civId && overtimePrice(state, t.id) != null).map(t => t.id).sort((a, b) => overtimePrice(state, a) - overtimePrice(state, b));
-    h += `<div class="sec">WORKS IN PROGRESS</div>` + (work.length ? work.slice(0, 6).map(tid => overtimeRowHtml(state, civId, tid, ctx, state.cities?.[tid]?.name ?? terr(tid).name)).join('') + (work.length > 6 ? `<p class="note">${work.length - 6} more: open a city to hurry its queue.</p>` : '') : '<p class="note">Nothing is being built or trained.</p>');
+    h += fold('works','Works in progress',work.length?work.map(tid=>overtimeRowHtml(state,civId,tid,ctx,state.cities?.[tid]?.name??terr(tid).name)).join(''):'<p class="note">Nothing is being built or trained.</p>');
   }
-  const works = GREAT_PROJECTS.filter(p => knows(state, civId, p.requires) && !built.includes(p.id)).slice(-4).reverse();
-  if (works.length) h += `<div class="sec">GREAT PROJECTS</div>` + works.map(p => { const o = { type: 'decision', decisionId: p.id }; return `<div class="row"><div class="main"><b>${esc(p.name.toUpperCase())}${pill(o, ctx)}</b><span>${esc(p.text)}</span><span class="cost">${costWords(orderCost(state, { ...o, civId }))}</span>${whyNot(o, ctx)}</div>${button(o, '<i class="hammer" role="img" aria-label="Build"></i>', ctx)}</div>`; }).join('');
+  const works = GREAT_PROJECTS.filter(p => knows(state, civId, p.requires) && !built.includes(p.id)).reverse();
+  if (works.length) h += fold('projects','Great projects',works.map(p => { const o = { type: 'decision', decisionId: p.id }; return `<div class="row"><div class="main"><b>${esc(p.name.toUpperCase())}${pill(o, ctx)}</b><span>${esc(p.text)}</span><span class="cost">${costWords(orderCost(state, { ...o, civId }))}</span>${whyNot(o, ctx)}</div>${button(o, '<i class="hammer" role="img" aria-label="Build"></i>', ctx)}</div>`; }).join(''));
   if (knows(state, civId, LAND_SALE.requires)) {
     const sale = Object.values(state.territories).filter(t => t.owner && t.owner !== civId && canBuyLand(state, civId, t.id) === true).map(t => t.id).sort((a, b) => landPrice(state, civId, a) - landPrice(state, civId, b));
-    h += `<div class="sec">PROVINCES FOR SALE ${saleHelp()}</div>` + (sale.length ? sale.slice(0, 6).map(tid => saleRow(state, civId, tid, ctx, true)).join('') : '<p class="note">No neighbor would sell a province now.</p>');
+    h += fold('land','Provinces for sale',saleHelp()+(sale.length?sale.map(tid=>saleRow(state,civId,tid,ctx,true)).join(''):'<p class="note">No neighbor would sell a province now.</p>'));
   }
   return `<p class="note">Treasury: <b>${n(gold)} gold</b>.</p>` + h;
 }
@@ -122,7 +124,7 @@ export function canalPanelHtml(state, civId, tid, ctx = {}) {
     }
     if (st === 'works') {
       const w = state.canals.works[c.id], p = canalProgress(state, c.id);
-      h += `<div class="sec">${esc(c.name.toUpperCase())} · BEING DUG</div><div class="row"><div class="main"><b>${Math.round(p.share * 100)}% DONE</b><div class="bar"><i style="width:${Math.round(p.share * 100)}%"></i></div><span>About ${p.yearsLeft} more year${p.yearsLeft === 1 ? '' : 's'}. Built by ${esc(nameOf(state, w.builderId))}${w.partnerId ? ` with money from ${esc(nameOf(state, w.partnerId))}` : ''}. The work rests while the land is under siege.</span></div></div>`;
+      h += `<div class="sec">${esc(c.name.toUpperCase())} · BEING DUG</div><div class="row"><div class="main"><b>${Math.round(p.share * 100)}% DONE</b><div class="bar"><i style="width:${Math.round(p.share * 100)}%"></i></div><span>About ${p.turnsLeft} more turn${p.turnsLeft === 1 ? '' : 's'}. Built by ${esc(nameOf(state, w.builderId))}${w.partnerId ? ` with money from ${esc(nameOf(state, w.partnerId))}` : ''}. The work rests while the land is under siege.</span></div></div>`;
       continue;
     }
     const o = state.canals.open[c.id], mine = holder === civId, tolls = canalEffects(state, civId), may = canalPasses(state, civId, c);

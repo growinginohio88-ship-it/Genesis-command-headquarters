@@ -1,3 +1,4 @@
+import { shortDuration, isShortGame } from './util.js';
 import { attributeFactor } from './person_attributes.js';
 import { corruptionEffects } from './corruption.js';
 /**
@@ -347,7 +348,7 @@ export function religionPressure(state, say) {
   for (const t of Object.values(state.territories || {})) {
     if (t.mission) {
       if (t.mission.until <= now) { delete t.mission; }
-      else shiftFaith(t, t.mission.faith, SHARES.missionStep*(1-corruptionEffects(state,t.mission.civId||t.owner).faith));
+      else shiftFaith(t, t.mission.faith, SHARES.missionStep*(t.mission.stepMultiplier || 1)*(1-corruptionEffects(state,t.mission.civId||t.owner).faith));
     }
     if (t.faithInstitution && (faithShares(t)[t.faithInstitution.faith] || 0) < 1) {
       if (t.owner && state.civilizations[t.owner]?.faith !== t.faithInstitution.faith && t.faithInstitution.civId !== t.owner) { /* a foreign institution under hostile rule still teaches, more slowly */ shiftFaith(t, t.faithInstitution.faith, SHARES.institutionStep / 2*(1-corruptionEffects(state,t.faithInstitution.civId||t.owner).faith)); }
@@ -403,10 +404,11 @@ export function religiousActionR07(state, civId, action, payload = {}, newsFn = 
   if (action === 'send_mission') {
     const tid=payload.targetId,quote=quoteReligiousMission(state,civId,tid);if(!quote.ok)return quote;
     const p=pay(quote.cost);if(p!==true)return {ok:false,reason:p};
-    state.territories[tid].mission = { faith: civ.faith, civId, until: (state.turn || 0) + C.turns };
+    const duration = shortDuration(state, C.turns);
+    state.territories[tid].mission = { faith: civ.faith, civId, until: (state.turn || 0) + duration, ...(isShortGame(state) ? {stepMultiplier:C.turns/duration} : {}) };
     const owner = state.territories[tid].owner;
     if (owner && owner !== civId) { const key = [civId, owner].sort().join('|'); if (state.civilizations[owner]?.faith && state.civilizations[owner].faith !== civ.faith) addOpinion(state, owner, civId, 'missionaries', -5, { create: false }); }
-    return { ok: true, summary: `Missionaries of ${FAITH_BY_ID[civ.faith]?.name} set out for ${tname(tid)} (${C.turns} turns).` };
+    return { ok: true, summary: `Missionaries of ${FAITH_BY_ID[civ.faith]?.name} set out for ${tname(tid)} (${duration} turns).` };
   }
   if (action === 'found_institution') {
     const tid = payload.targetId || civ.capitalId; const t = state.territories[tid];

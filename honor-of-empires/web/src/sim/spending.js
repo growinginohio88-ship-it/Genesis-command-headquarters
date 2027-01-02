@@ -10,7 +10,7 @@ import { terr } from './world.js';
 import { knows, availableUnits, territoryYield, realmYield } from './effects.js';
 import { aiMissileSeries } from './bombardment.js';
 import { addOpinion, opinionOf } from './opinion.js';
-import { civPace, pairKey, hashString } from './util.js';
+import { civPace, pairKey, hashString, shortDuration, shortEconomyMultiplier } from './util.js';
 import { paceBuildMult } from './wonders.js';
 
 const eraIdx = (s, civId) => ERA_BY_ID[s.civilizations?.[civId]?.eraId]?.index ?? 0;
@@ -127,7 +127,7 @@ export function companyOffer(s, civId) {
 export function canHireCompany(s, civId) {
   const civ = s.civilizations[civId];
   if (!knows(s, civId, COMPANIES.requires)) return `Requires ${techName(COMPANIES.requires)}`;
-  if (civ.companyHiredTurn != null && s.turn - civ.companyHiredTurn < COMPANIES.cooldown) return `No other company is for hire until turn ${civ.companyHiredTurn + COMPANIES.cooldown}`;
+  if (civ.companyHiredTurn != null && s.turn - civ.companyHiredTurn < shortDuration(s, COMPANIES.cooldown)) return `No other company is for hire until turn ${civ.companyHiredTurn + shortDuration(s, COMPANIES.cooldown)}`;
   const cap = civ.capitalId; if (!cap || s.territories[cap]?.owner !== civId || s.cities[cap]?.siege) return 'Your capital must be free to receive them';
   return companyOffer(s, civId) ? true : 'No soldiers are for hire';
 }
@@ -172,7 +172,7 @@ export function landPrice(s, buyerId, tid) {
   const core = home && (t.cultureId ?? terr(tid).cultureId) === home ? LAND_SALE.coreMarkup : 1;
   const op = opinionOf(s, sellerId, buyerId); const mood = op >= 40 ? 0.85 : op >= 10 ? 1 : 1.25;
   const level = s.cities[tid]?.ruins ? 1 : s.cities[tid]?.level || 1;
-  return Math.ceil((LAND_SALE.floor[era] * (1 + 0.4 * (level - 1)) + income * LAND_SALE.turnsOfIncome) * core * mood);
+  return Math.ceil((LAND_SALE.floor[era] * (1 + 0.4 * (level - 1)) + income / shortEconomyMultiplier(s) * LAND_SALE.turnsOfIncome) * core * mood);
 }
 
 /* ---------- AI ---------- */

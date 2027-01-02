@@ -1,0 +1,19 @@
+# HOE-U01 — Campaign lifecycle and saves
+Status: source implementation and focused regression acceptance complete; integrated on the master improvement development branch. Full native and end-to-end acceptance deferred to U12 by explicit CEO instruction. No APK/AAB build or publication requested or performed for U01.
+
+## Baseline
+Parent a5fdcfb0e9bad149d20dfe00ba4fa19302db9639 (U00 candidate, includes all applicable #274 fixes on canonical main d4fa278777318ba0cb9cd047a52e2792cdd704b2). Preserve Batch 8, all 335 roster entries and all eight eras. No assets, economy, pacing, monetization, signing or original layout anchors altered.
+
+## Changes
+- Title New Game resets abandoned setup, selected nation/people, customization, transient lists and flags, and opens Setup (not People). Deliberate Homeland Back and return from Premium are preserved.
+- The existing in-campaign menu offers New Game; confirmation saves the current session before leaving. Campaign exit and explicit Load drain outstanding saves, stop autoplay, block overlapping transitions and preserve current state on a write failure. Initial autosave is awaited before fresh campaign launch.
+- Continue uses one shared selector for ordinary manual saves, autosaves and active recovery. Capture timestamp, not import or asynchronous write-completion time, determines recency. Corrupt/missing records and protected era milestones cannot become Continue. The title subtitle and recovery prompt identify campaign, slot and turn. Historical imports remain available through Load without automatically replacing the current campaign.
+- Explicit Load reads the chosen slot, protects its autosave ID against rotation during the outgoing checkpoint, then checkpoints the loaded session in a different slot; this makes an intentional rewind current. Named manual saves remain intact. Map-switch notes carry protected IDs through reload.
+- Existing IndexedDB and fallback repository formats retained. Both use the same Continue policy. Legacy migration keeps the capture date. Game-length schema: settings.gameLength and meta.settings.gameLength use long/short; legacy defaults to long. No pace changes or Short Game selector implemented yet (U02).
+
+## Verification
+All four changed runtime modules passed Node syntax checks. Repository test with all 24 original/U00 cases plus four new U01 cases: 28 passed, 0 failed. New cases run both fake IndexedDB and in-memory localStorage fallback, exercising stale autosave/Turn 1 manual save, restart, rename, newer auto, older import, recovery, deletion, corrupt payload, milestone exclusion, exact load preservation and mode migration. Separate menu lifecycle test: 3 passed, 0 failed (actual extracted New Game/transition/load functions with minimal DOM and dependency doubles). Earlier focused run: 7 top-level Node results passed, 0 failed (campaign settings, navigation, lifecycle, save repository, save/load acceptance); the save repository was rerun with exact U00 regression additions as reported above. Existing save/load acceptance also reports 9 internal passes, including queued-order validation, five-turn save/load continuity, quota failure and intelligence. No weakening of previous tests.
+Changed blob hashes match locally tested source and test files. No real browser/physical Android or actual WebView lifecycle tested in this work order. Final acceptance covers real offline launch, Android background/resume, all UI pages, tutorial/world switching, long sessions, and integrated 25-turn Short Game pacing.
+
+## Rollback
+Revert this U01 commit on the integration branch if necessary; retain U00 parent. Do not merge the earlier U00/#274 patches separately into the development branch. Do not target main with per-work-order PRs that trigger the APK workflow. Consolidated build and release gates remain U12.

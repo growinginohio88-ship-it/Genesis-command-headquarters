@@ -221,7 +221,7 @@ const PEOPLE_FIX = Object.fromEntries([
   ...['Republic of Korea', 'Neo-Joseon Cyber-Republic'].map(n => [n, 'Mountain People']),
 ]);
 /** Duplicates kept only so old saves still load: never offered as a new choice. */
-const RETIRED = new Set(['babylon', 'Lusophone Atlantic Syndicate', 'Industrial Kingdom of Sweden',
+const RETIRED = new Set(['babylon',
   // generic placeholders, replaced by real nations of the same land and age (roster_additions.js)
   'Highland Clans', 'Highland Kingdom', 'Mountain Confederacy', 'High Kingdom', 'Plains Chiefdom', 'Horse Lords', 'Plains Kingdom', 'Plains Empire',
   'Forest Confederacy', 'Woodland Kingdom', 'Forest Realm', 'Caravan Tribes', 'Caravan Kingdom', 'Sultanate of the Sands', 'Northern Folk',
@@ -282,7 +282,12 @@ for (const n of TRANSFORMATIONS) {
   const own = n.abilityOf && ABILITIES[n.abilityOf];
   const a = own ? { key: n.abilityOf, name: own[0], why: own[1], effects: scaleAbility(own[2], n.tier) } : abilityFor(n.name, n.people, n.tier);
   const needs = (n.text || '').match(/(Requires[^.]*\.|[Nn]eeds \d+ territories\.?)/g) || [];
-  n.lore = n.text; n.ability = a.name; n.abilityKey = a.key; n.effects = a.effects;
+  n.lore = n.text; n.ability = a.name; n.abilityKey = a.key;
+  // Authored national traits and the named ability both belong to this tier.
+  // These replace the previous transformation, rather than accumulating ancestors.
+  n.baseEffects = { ...(n.effects || {}) }; n.abilityEffects = { ...a.effects };
+  n.effects = { ...n.baseEffects };
+  for (const [key, value] of Object.entries(n.abilityEffects)) n.effects[key] = (n.effects[key] || 0) + value;
   if (!n.history && n.lore) { const h = n.lore.replace(/(Requires[^.]*\.|[Nn]eeds \d+ territories\.?|Fallback:\s*)/g, '').trim(); if (h) n.history = h; }
   n.text = `${a.name}: ${a.why}${needs.length ? ' ' + needs.join(' ') : ''}`;
 }
@@ -306,7 +311,7 @@ for (const n of TRANSFORMATIONS) {
 /** Does the first nation lead to the second? One age on along a shared or following culture; an offshoot also in the same age as its parent. */
 export function leadsTo(a, b, cultures = a.cultureLines) {
   if (b.retired || b.ancientCulture) return false;
-  if (b.offshoot) return b.from.includes(a.id) || (b.tier === a.tier + 1 && !!cultures?.some(c => b.cultureLines.includes(c)));
+  if (b.offshoot) return b.from.includes(a.id) || (b.tier === a.tier + 1 && !!cultures?.some(c => b.cultureLines?.includes(c)));
   return b.tier === a.tier + 1 && (b.cultureLines || a.people === b.people) && cultureLeads(cultures, b);
 }
 for (const n of TRANSFORMATIONS) if (n.offshoot && !n.retired) {
