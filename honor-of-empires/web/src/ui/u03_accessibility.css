@@ -99,3 +99,18 @@ html body #game .rc03-tech-tree .tc{width:100%!important;min-width:0!important;m
 html body #game .rc03-tech-requires{display:block;font-size:11px;line-height:1.3;overflow-wrap:anywhere;padding:3px 6px}
 html body #game .rc03-tech-tree .tc-tx{min-width:0;white-space:normal}
 html body #game #sheet-tabs .ctabs{min-width:0;max-width:100%;overflow:visible!important;flex-wrap:wrap!important}
+
+/* RC-03: make former card carousels responsive instead of hiding their tail.
+   The existing resource popover and map remain accessible at their existing anchors. */
+html body #game :is(.qstrip,.rec-pills,.phase104-armory-units){flex-wrap:wrap!important;overflow:visible!important;min-width:0;max-width:100%}
+html body #game .gg-list{grid-auto-flow:row!important;grid-auto-columns:auto!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,176px),1fr))!important;overflow-x:hidden!important;overflow-y:auto!important;scroll-snap-type:none!important}
+html body #game .gg-card{scroll-snap-align:none;min-width:0;max-width:100%}
+html body #game .forces-scroll{overflow-x:hidden!important;overflow-y:auto!important}
+html body #game .army-strip:not(.ab-troops .army-strip){flex-wrap:wrap!important;overflow:visible!important;max-width:100%;min-width:0}
+html body #game .tt-s{overflow-x:hidden!important;overflow-y:auto!important}
+html body #game .tt-s>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+html body #game.imperial-prototype .sheet.page.fills #sheet-b{overflow-x:hidden!important;overflow-y:auto!important}
+html body #game.imperial-prototype .sheet.page #sheet-tabs{overflow-x:hidden!important;max-width:100%;min-width:0}
+html body #game.imperial-prototype .sheet.page #sheet-tabs:not([data-tab-count]){overflow:visible!important}
+html body #game.imperial-prototype .hud-top .resbar{overflow:visible!important;min-width:0}
+html body #game #res-strat{overflow:visible!important;flex-wrap:wrap!important}
