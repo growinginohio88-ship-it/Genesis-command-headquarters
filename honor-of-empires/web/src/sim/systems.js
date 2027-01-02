@@ -2033,7 +2033,8 @@ const shareOf = (units, pred) => { let n = 0, k = 0; for (const [u, c] of Object
 export function tacticOf(s, army, units, context={}) {
   const commanded = army.battleCommand?.tactic; // R10: a delegated general's choice for this round
   if (commanded && tacticEligibility(s, army, commanded,context) === true) return commanded;
-  const mine = army.tactic && !army.auto ? currentTactic(s, army, army.tactic) : null; // a retired formation goes over to the one that replaced it
+  const manualBattle=s.civilizations[army.owner]?.isPlayer&&['command','observe'].includes(army.battleControl);
+  const mine = army.tactic && (!army.auto||manualBattle) ? currentTactic(s, army, army.tactic) : null; // a retired formation goes over to the one that replaced it
   if (mine && tacticEligibility(s, army, mine,context) === true) return mine;
   if (isFleet(army)) return tacticsFor(s,army).filter(([id])=>tacticEligibility(s,army,id,context)===true).sort(([a],[b])=>Math.max(tacticMult(b,null,units,false),tacticMult(b,null,units,true))-Math.max(tacticMult(a,null,units,false),tacticMult(a,null,units,true))||a.localeCompare(b))[0]?.[0]||null;
   if(!s.civilizations[army.owner]?.isPlayer||army.auto){

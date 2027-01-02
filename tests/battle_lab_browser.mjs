@@ -19,16 +19,56 @@ try{await mkdir('battle-lab-evidence',{recursive:true});for(const [width,height]
   const detail=label+' '+JSON.stringify(dims);assert.equal(dims.display,'grid',detail);assert.ok(dims.x>=-1&&dims.y>=-1&&dims.x+dims.width<=width+1&&dims.y+dims.height<=height+1,detail);assert.ok(dims.scrollHeight<=dims.clientHeight+2&&dims.scrollWidth<=dims.clientWidth+2,detail);assert.ok(dims.footer&&dims.footer.top>=-1&&dims.footer.bottom<=height+1,detail);assert.ok(dims.field&&dims.field.width>50&&dims.field.height>50,detail);
  }
 
- const scenarios=[...['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'].map(era=>[era,'land']),...['naval','trench','siege','air'].map(domain=>['industrial',domain]),...['naval','trench','siege','air','orbital'].map(domain=>['future',domain])];
+ const scenarios=await page.evaluate(async()=>{const {DOMAINS,domainAvailable}=await import('./src/lab/battle_lab_model.js');const {ERAS}=await import('./src/data/rules.js');return ERAS.flatMap(e=>DOMAINS.filter(d=>domainAvailable(e.id,d)).map(d=>[e.id,d]));});
  for(const [era,domain] of scenarios){
   await page.locator('#era').selectOption(era);await page.locator('#domain').selectOption(domain);await page.locator('#start').click();
   await page.screenshot({path:'battle-lab-evidence/'+era+'-'+domain+'-'+width+'x'+height+'-before.png'});
-  if(await page.locator('[data-engage-advance]').count()){await verifyDeck(domain+' before advance');await page.locator('[data-engage-visual="symbols"]').click();assert.equal(await page.locator('[data-engage-visual="symbols"]').getAttribute('aria-pressed'),'true');await page.locator('[data-deck-panel="orders"]').click();const firstPlan=page.locator('[data-engage-plan]:not([disabled]):visible').first();if(await firstPlan.count()){await firstPlan.click();assert.equal(await page.locator('[data-engage-visual="symbols"]').getAttribute('aria-pressed'),'true','Order changes must preserve the tactical viewing mode');}const drawerClose=page.locator('[data-deck-panel="close"]:visible');if(await drawerClose.count())await drawerClose.click();await page.locator('[data-engage-advance]:visible').click();}
+  if(await page.locator('[data-engage-advance]').count()){
+   await verifyDeck(domain+' before advance');
+   const deck=page.locator('.hoe-combat-deck:visible'),drawer=deck.locator('.deck-drawer');
+   const phase=await deck.locator('.deck-title .yr').innerText();
+   await deck.evaluate(e=>e.dataset.rc10Identity='unchanged');
+   await page.locator('[data-engage-visual="symbols"]').click();
+   const initial=await deck.locator('[data-engage-overhead]').innerHTML();
+   await deck.locator('[data-deck-panel="orders"]').click();await drawer.waitFor({state:'visible'});
+   const cancel=drawer.locator('[data-deck-panel="close"]');
+   await cancel.click();assert.equal(await drawer.isVisible(),false);assert.equal(await deck.locator('[data-engage-overhead]').innerHTML(),initial);
+   // Outside tap on advance is dismissal only.
+   await deck.locator('[data-deck-panel="orders"]').click();await deck.locator('[data-engage-advance]').click();
+   assert.equal(await drawer.isVisible(),false);assert.equal(await deck.locator('.deck-title .yr').innerText(),phase);
+   for(let k=0;k<2;k++){
+    await deck.locator('[data-deck-panel="orders"]').click();
+    const available=drawer.locator('[data-engage-tactic]:not([disabled])[aria-pressed="false"]:visible').first();
+    if(await available.count()){
+     const chosen=await available.getAttribute('data-tactic');
+     const before=await deck.locator('[data-engage-overhead]').innerHTML();
+     await available.click();
+     assert.equal(await drawer.isVisible(),false,'Formation popup must retract on selection');
+     assert.equal(await deck.getAttribute('data-rc10-identity'),'unchanged','Battle deck must not be replaced');
+     assert.equal(await deck.locator('.deck-title .yr').innerText(),phase);
+     assert.notEqual(await deck.locator('[data-engage-overhead]').innerHTML(),before,'Actual tactical map should reflect the selected order');
+     assert.equal(await deck.locator('[data-engage-visual="symbols"]').getAttribute('aria-pressed'),'true');
+     await page.screenshot({path:'battle-lab-evidence/'+era+'-'+domain+'-'+width+'x'+height+'-formation-'+k+'-'+chosen+'.png'});
+    }else await cancel.click();
+   }
+   if(await deck.locator('[data-deck-panel="tactics"]').count()){
+    await deck.locator('[data-deck-panel="tactics"]').click();
+    const disabled=drawer.locator('[data-engage-plan]:disabled:visible').first();
+    if(await disabled.count())assert.ok(await disabled.isDisabled());
+    const choice=drawer.locator('[data-engage-plan]:not([disabled]):visible').first();
+    if(await choice.count()){await choice.click();assert.equal(await drawer.isVisible(),false);assert.equal(await deck.getAttribute('data-rc10-identity'),'unchanged');}else await cancel.click();
+   }
+   await deck.locator('[data-deck-panel="command"]').click();await drawer.locator('[data-engage-delegate]').click();
+   assert.equal(await drawer.isVisible(),false);assert.equal(await deck.getAttribute('data-rc10-identity'),'unchanged');assert.equal(await deck.locator('.deck-title .yr').innerText(),phase);
+   await deck.locator('[data-deck-panel="command"]').click();await drawer.locator('[data-engage-command]').click();assert.equal(await drawer.isVisible(),false);
+   await verifyDeck(domain+' after selection');
+   await deck.locator('[data-engage-advance]').click();
+  }
   else await page.locator('#next').click();
   await page.locator('#game .modal h2').waitFor();assert.match(await page.locator('#status').innerText(),/Round 1|Battle concluded/);
   if(['land','naval','trench','air','orbital'].includes(domain)||domain==='siege'&&await page.locator('[data-siege-next]').count())await verifyDeck(domain+' after advance');
   if(domain==='siege')assert.ok(await page.locator('[data-siege-next]:visible,[data-bact="close"]:visible').count(),'Siege must open a live command deck or a completed battle report');
-  if(['air','orbital'].includes(domain)){await page.locator('[data-report-orders]:visible').click();assert.ok(await page.locator('[data-domain-order]:visible').count(),'Future mission/doctrine choices must be present');await page.locator('.deck-drawer [data-report-orders]:visible').click();}
+  if(['air','orbital'].includes(domain)){const deck=page.locator('.hoe-combat-deck:visible');await deck.evaluate(e=>e.dataset.rc10Identity='domain');const before=await deck.locator('[data-engage-overhead]').innerHTML(),phase=await deck.locator('.deck-title .yr').innerText();await deck.locator('.deck-footer [data-report-orders]').click();assert.ok(await deck.locator('[data-domain-order]:visible').count());const choice=deck.locator('[data-domain-order]:not([disabled]):visible').first();if(await choice.count()){await choice.click();assert.equal(await deck.locator('.deck-drawer').isVisible(),false);assert.equal(await deck.getAttribute('data-rc10-identity'),'domain');assert.equal(await deck.locator('.deck-title .yr').innerText(),phase);assert.equal(await deck.locator('[data-engage-overhead]').innerHTML(),before);}else await deck.locator('.deck-drawer [data-report-orders]').click();}
   await page.screenshot({path:'battle-lab-evidence/'+era+'-'+domain+'-'+width+'x'+height+'.png'});
   const close=page.locator('[data-engage-close]:visible, [data-siege-close]:visible, [data-report-close]:visible, [data-bact="close"]:visible, .hoe-event-modal [data-i]:visible').last();await close.click();
   console.log(domain,width,height,'PASS');

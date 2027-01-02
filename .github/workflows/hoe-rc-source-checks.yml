@@ -11,7 +11,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: hoe-rc-source-${{ github.ref }}-${{ github.sha }}
+  group: hoe-rc-source-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   rc02-recovery:

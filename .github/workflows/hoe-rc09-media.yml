@@ -27,7 +27,7 @@ jobs:
       - name: Audio verification and listen file
         run: node honor-of-empires/tools/rc09_audio_evidence.mjs
       - name: Engine and renderer regression
-        run: node --experimental-default-type=module --test tests/rc09_presentation.test.mjs tests/battle_lab.test.mjs tests/battle_phases_r10.test.mjs tests/campaign_battle_view.test.mjs tests/art_future_visuals.test.mjs tests/art_wo025_cinematics.test.mjs
+        run: node --experimental-default-type=module --test tests/rc09_presentation.test.mjs tests/rc10_same_screen_battle.test.mjs tests/battle_lab.test.mjs tests/battle_phases_r10.test.mjs tests/campaign_battle_view.test.mjs tests/art_future_visuals.test.mjs tests/art_wo025_cinematics.test.mjs
       - name: Install browser
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1

@@ -256,7 +256,8 @@ html body #game.imperial-prototype .modal .card.hoe-combat-deck.deck-domain-repo
 html body #game.imperial-prototype .modal .card.hoe-combat-deck.deck-domain-report .deck-footer .act{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.1}
 
 /* RC10 subordinate option panel, bounded to one side; battlefield remains visible. */
-html body #game.imperial-prototype .modal .card.hoe-combat-deck .rc10-footer{grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .rc10-footer{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-flow:column}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .rc10-footer:has([data-deck-panel=tactics]){grid-template-columns:repeat(6,minmax(0,1fr))}
 html body #game.imperial-prototype .modal .card.hoe-combat-deck .rc10-footer .act{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.1}
 html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-drawer.rc10-popover{inset:auto auto 51px var(--rc10-left,6px)!important;width:min(282px,48%);max-width:calc(100% - 12px);max-height:calc(100% - 108px);height:auto;padding:7px;box-sizing:border-box;overflow:hidden}
 html body #game.imperial-prototype .modal .card.hoe-combat-deck .rc10-popover .deck-drawer-body{flex:0 1 auto;overflow-y:auto;overflow-x:hidden;max-width:100%;min-height:0}
@@ -276,3 +277,9 @@ html body #game .rc10-popover :is(.gpp-card,.row,.army-strip,.acts){min-width:0;
 html body #game .rc10-popover .army-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));grid-auto-flow:row;overflow:visible}
 html body #game .rc10-popover .gpp-card{grid-template-columns:minmax(0,1fr) auto}
 html body #game .rc10-popover .gpp-card .gpp-ratings{grid-column:1/-1}
+
+html body #game .rc10-domain-picture{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;white-space:normal;text-align:left;font-size:11px}
+html body #game .rc10-domain-picture svg{width:48px;height:28px;flex:0 0 48px}
+html body #game .rc10-domain-picture small{display:block;line-height:1.15;font-size:10px}
+html body #game .rc10-popover input[type=number]{width:64px;min-height:36px;max-width:100%}
+@media(max-width:550px) and (orientation:portrait){html body #game.imperial-prototype .modal .card.hoe-combat-deck .rc10-footer:has([data-deck-panel=tactics]){grid-template-columns:repeat(3,minmax(0,1fr))}}

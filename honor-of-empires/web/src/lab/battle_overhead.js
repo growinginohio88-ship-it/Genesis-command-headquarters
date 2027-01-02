@@ -50,7 +50,7 @@ export function fieldOrders(lab,{resolved=false}={}){
    else if(domain==='orbital')tactic=s.civilizations[id]?.galacticDoctrine||'orbital_default';
    else if(domain==='siege')tactic=side==='blue'?(a?.order?.assault?'assault':'siege_wait'):'hold';
    else if(a?.order?.stance==='retreat')tactic='withdraw';
-   else if(id===(lab.viewPlayerId||lab.playerId)&&a&&engagementControlOf(s,a)!=='delegate'){tactic=tacticOf(s,a,a.units);plan=a.battlePlan||'standard';}
+   else if(id===(lab.viewPlayerId||lab.playerId)&&a&&engagementControlOf(s,a)!=='delegate'){tactic=tacticOf(s,a,a.units,{defending:side==='red'});plan=a.battlePlan||'standard';}
    // An enemy or delegated commander has not selected the coming phase's order yet.
    if(id!==(lab.viewPlayerId||lab.playerId)&&!['air','orbital','siege'].includes(domain))tactic=null;
   }
