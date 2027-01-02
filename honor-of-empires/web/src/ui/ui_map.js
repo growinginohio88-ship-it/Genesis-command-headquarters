@@ -21,7 +21,7 @@ export const SECTIONS = Object.freeze([
 
 /** Where a page lives now, for every address used before the reorganisation. */
 const MOVED = Object.freeze({
-  'military:strategy':['military','command'],
+  'military:strategy':['military','command'], 'army:cmd':['army','roster'], 'army:orders':['army','roster'],
   'realm:doomsday': ['diplomacy', 'doomsday'], 'realm:space': ['realm', 'colonies'], 'realm:ideology': ['realm', 'faith'],
   'realm:decisions': ['realm', 'laws'], 'realm:victory': ['victory', null], 'realm:chronicle': ['history', null], 'realm:ages': ['era-map', null],
 });
@@ -30,9 +30,9 @@ export function routePage(panel, tab) { return MOVED[panel + ':' + tab] || [pane
 /** Panels that float over the map as a small window; every other panel is a full page. */
 export const POPUP_PANELS = new Set(['territory']);
 /** Pages drawn to fill the window by their own design; page_fit.js leaves them whole. */
-export const FILL_PAGES = new Set(['realm:gov', 'military:operations', 'army:roster', 'economy:market', 'economy:balance', 'realm:overview', 'systems']);
+export const FILL_PAGES = new Set(['realm:gov', 'military:operations', 'economy:market', 'economy:balance', 'realm:overview', 'systems']);
 /** One large picture or tree: shown whole, as it was drawn, and scrolled (CEO, 24 December 2026). */
-export const SCROLL_PAGES = new Set(['research', 'realm:council', 'realm:people', 'realm:path', 'realm:faith', 'realm:monasteries', 'realm:colonies', 'economy:spending', 'economy:taxes', 'diplomacy:espionage', 'military:command', 'military:garrisons', 'military:fronts', 'era-map', 'news']);
+export const SCROLL_PAGES = new Set(['research', 'army:roster', 'realm:council', 'realm:people', 'realm:path', 'realm:faith', 'realm:monasteries', 'realm:colonies', 'economy:spending', 'economy:taxes', 'diplomacy:espionage', 'military:command', 'military:garrisons', 'military:fronts', 'era-map', 'news']);
 export const pageKey = (panel, tab) => panel && tab ? panel + ':' + tab : panel || '';
 export const scrollsWhole = (panel, tab) => SCROLL_PAGES.has(panel) || SCROLL_PAGES.has(pageKey(panel, tab));
 export const fillsWindow = (panel, tab) => FILL_PAGES.has(panel) || FILL_PAGES.has(pageKey(panel, tab));

@@ -19,7 +19,7 @@ export function realmOverviewHtml(ui, { esc, fmt, change, pplN, portraitArt, fla
   const go = (panel, tab = '') => `data-a="ui-go" data-panel="${panel}" data-tab="${tab}"`, more = k => `data-a="resource-details" data-res="${k}"`;
   return `<div class="ov">
     <div class="ov-id imperial-realm-hero">${lead ? `<img src="${portraitArt(lead, civ)}" alt="">` : ''}<div>
-      <h2 class="phase8-nation-title"><button class="phase7-flag-edit" data-a="customize-banner" aria-label="Customize flag">${flagSvg(civ, 'lg')}</button><span>${esc(civ.displayName)}</span><button class="phase6-pencil" data-a="rename" data-kind="civ" data-id="${pid}" aria-label="Rename nation">✎</button></h2>
+      <h2 class="phase8-nation-title"><button class="phase7-flag-edit" data-a="customize-banner" aria-label="Customize flag">${flagSvg(civ, 'lg')}</button><span class="rc08-name-pair"><span>${esc(civ.displayName)}</span><button class="phase6-pencil" data-a="rename" data-kind="civ" data-id="${pid}" aria-label="Rename nation">✎</button></span></h2>
       <p>${lead ? esc(lead.name) + ' · ' : ''}${esc(ERA_BY_ID[civ.eraId].name)}</p><p>${esc(heritage)}</p></div>
       <button class="act" ${go('realm', 'gov')}>${esc(GOVERNMENT_BY_ID[civ.government].name)} ›</button></div>
     <div class="ov-tiles">
