@@ -31,6 +31,11 @@ jobs:
         id: music
         continue-on-error: true
         run: python3 honor-of-empires/tools/rc02_music_audit.py
+      - name: Check existing runtime music trims
+        if: ${{ steps.music.outcome == 'success' }}
+        run: node --experimental-default-type=module honor-of-empires/tools/rc02_music_runtime_audit.mjs
+      - name: Measure Legacy opening feasibility
+        run: node --experimental-default-type=module honor-of-empires/tools/rc02_legacy_probe.mjs
       - name: Preserve audit findings
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

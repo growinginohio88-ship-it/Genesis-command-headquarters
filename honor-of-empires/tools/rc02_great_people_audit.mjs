@@ -18,7 +18,7 @@ for (const row of LEGEND_MANIFEST) {
   if (row.fictional && (row.homeEra !== 'future' || eras.slice(0, -1).some(era => legendEraEligible(row, era)))) fail('fictional figure in a historical pool');
   if (!row.fictional && legendEraEligible(row, 'future')) fail('historical figure in future-only pool');
   counts[row.homeEra] = (counts[row.homeEra] || 0) + 1;
-  if (row.traitBasis !== 'editorial_override' || row.eraBasis !== 'editorial_override')
+  if (!row.fictional && (row.traitBasis === 'description_role' || row.eraBasis === 'source_era_provisional'))
     provisional.push({ id: row.id, name: row.name, traitBasis: row.traitBasis, eraBasis: row.eraBasis });
 }
 for (const [track, info] of Object.entries(CAREER_TRACKS))

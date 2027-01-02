@@ -580,8 +580,7 @@ export const settleCost = (ownedCount, capacity = 0) => {
   return { influence: Math.round(10 + 2 * within + 3 * beyond), gold: Math.round(30 + 4 * within + 6 * beyond), manpower: 0.5 };
 };
 export const ASSIMILATION = { share: 0.5, turns: 15 };
-/** A better formation retires an older one, as soon as this army can fight that way (CEO, 27 Dec 2026). No age offers more
- *  than six or seven, and an army that used the old one goes over to the new one by itself (sim/tactics.js). */
+/** A better formation retires an older one, as soon as this army can fight that way (CEO, 27 Dec 2026). Expanded era-specific choices remain available; an army that used the old one goes over to the new one by itself (sim/tactics.js). */
 export const TACTIC_REPLACES = {
   spear_wall: ['hold'], shield_wall: ['hold', 'spear_wall'], feigned_retreat: ['loose_formation'], breaking_barrage: ['engine_volley'], volley_fire: ['skirmish', 'feigned_retreat', 'shield_wall'], grand_battery: ['breaking_barrage', 'engine_volley'],
   creeping_barrage: ['grand_battery', 'breaking_barrage'], armored_breakthrough: ['charge', 'volley_fire'], defense_in_depth: ['hold'], precision_fires: ['creeping_barrage', 'grand_battery'], dispersed_cells: ['loose_formation'], rail_barrage: ['precision_fires'],
@@ -594,7 +593,7 @@ export const TACTICS = {
   loose_formation: { name: 'Loose Formation', era: 'ancient', lastEra: 'future', group: 'Defense', defPct: 12, beats: ['skirmish', 'volley_fire', 'engine_volley', 'breaking_barrage', 'grand_battery', 'creeping_barrage', 'precision_fires'], text: 'Spread out under fire. Beats Skirmish and every barrage. 12% stronger in defense; ridden down by Charge.' },
   chariot_charge: { name:'Chariot Charge', era:'bronze', lastEra:'iron', requires:'chariotry', group:'Assault', composition:'chariots', compositionPct:18, beats:['skirmish','loose_formation'], text:'Chariots break scattered troops on open ground. Requires chariots; spears counter them.' },
   combined_line: { name:'Combined Line', era:'iron', lastEra:'medieval', requires:'iron_working', group:'Defense', composition:'combined', compositionPct:12, beats:['charge','chariot_charge'], text:'Infantry, missiles and support troops fight together. Requires all three roles.' },
-  shield_screen: { name:'Shield Screen', era:'future', requires:'planetary_shield', group:'Defense', composition:'shield', compositionPct:16, beats:['precision_fires','volley_fire'], text:'Shield projectors protect the formation. Rail barrages counter this screen.' },
+  shield_screen: { name:'Shield Screen', era:'future', requires:'planetary_shield', group:'Defense', composition:'shield', compositionPct:16, beats:['skirmish','precision_fires','volley_fire'], text:'Shield projectors protect the formation against ranged skirmishers and precision fire. Rail barrages counter this screen.' },
   spear_wall: { name: 'Spear Wall', era: 'bronze', group: 'Defense', defPct: 16, beats: ['charge','chariot_charge'], text: 'Form a spear wall. Counters Charge and adds 16% defending strength.' },
   shield_wall: { name: 'Shield Wall', era: 'iron', group: 'Defense', defPct: 16, beats: ['charge', 'skirmish'], text: 'Overlap shields. Counters Skirmish and adds 16% defending strength.' },
   feigned_retreat: { name: 'Feigned Retreat', era: 'medieval', requires: 'chivalry', group: 'Maneuver', atkPct: 8, beats: 'charge', text: 'Draw a charge out of formation. Adds 8% attacking strength.' },
