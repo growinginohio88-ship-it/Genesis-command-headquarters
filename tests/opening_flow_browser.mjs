@@ -103,6 +103,7 @@ try{
   await page.locator('[data-nav="cities"]').click();
   await page.locator('#sheet-b [data-a="city-manage-quick"][data-t="'+cap+'"]').click();
   const tabs=page.locator('#sheet-tabs .ctabs button');
+  await tabs.first().waitFor({state:'visible'});
   assert.deepEqual(await tabs.allTextContents(),['BUILD','GARRISON','EXPAND']);
   const tabBoxes=await tabs.evaluateAll(es=>es.map(e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height}}));
   assert.ok(tabBoxes.every(b=>Math.abs(b.w-tabBoxes[0].w)<=2)&&(tabBoxes.every(b=>Math.abs(b.y-tabBoxes[0].y)<=2)||tabBoxes.every(b=>Math.abs(b.x-tabBoxes[0].x)<=2)),tag+' city tabs: '+JSON.stringify(tabBoxes));
@@ -262,7 +263,7 @@ try{
     }
     // Laws, the ledger and the Economy pages are walked in tests/map/phase1_6_browser_acceptance.mjs.
     await chooseTab('laws');
-    assert.ok(await page.locator('#sheet-b [data-a="law-category"]').count()>0,'laws must show category buttons');
+    assert.ok(await page.locator('#sheet-b [data-policy-category="laws"]').count()>0,'laws must have a native category selector');
     await chooseTab('council');
     await page.screenshot({path:'opening-screens/'+tag+'-8-council.png'});
     await page.evaluate(() => window.__ui.s.commitImmediate(st => {
