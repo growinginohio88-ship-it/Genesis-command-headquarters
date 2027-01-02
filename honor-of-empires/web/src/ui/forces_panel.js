@@ -1,5 +1,5 @@
 /** The armed forces in real numbers: what the nation has, what it costs, how it compares, and the missile store. */
-import { forcesOf, inDollars, arsenalOf } from '../sim/real_powers.js';
+import { forcesOf, arsenalOf } from '../sim/real_powers.js';
 import { realmYield } from '../sim/effects.js';
 import { civPace } from '../sim/util.js';
 import { optionHelp } from './option_help.js';
@@ -7,13 +7,12 @@ import { optionHelp } from './option_help.js';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => n >= 1e6 ? (n / 1e6).toFixed(2) + ' million' : Math.round(n).toLocaleString('en-US');
 const short = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1000) + 'k' : Math.round(n).toLocaleString('en-US');
-const money = b => b >= 1000 ? `$${(b / 1000).toFixed(1)} trillion` : b >= 1 ? `$${Math.round(b)} billion` : `$${Math.round(b * 1000)} million`;
 const LABEL = [['soldiers', 'Field soldiers'], ['guard', 'Home guard'], ['tanks', 'Tanks'], ['aircraft', 'Combat aircraft'], ['carriers', 'Aircraft carriers'], ['warships', 'Warships'], ['submarines', 'Submarines'], ['longRange', 'Intercontinental missiles'], ['missiles', 'Other missiles'], ['warheads', 'Nuclear warheads']];
 /** Upkeep without the shares paid for research and national programmes. */
 const defence = y => y.upkeepGold - (y.developmentGold || 0) - (y.programmeGold || 0) - (y.servicesGold || 0);
 
 export function forcesHtml(st, pid) {
-  const f = forcesOf(st, pid), y = realmYield(st, pid), cost = defence(y), pace = civPace(st, pid), usd = inDollars(st, cost), arms = st.civilizations[pid].arms || {}, scale = Math.round((arms.scale || 0) * 100), own = Math.round((arms.own || 0) * 100);
+  const f = forcesOf(st, pid), y = realmYield(st, pid), cost = defence(y), pace = civPace(st, pid), arms = st.civilizations[pid].arms || {}, scale = Math.round((arms.scale || 0) * 100), own = Math.round((arms.own || 0) * 100);
   const all = Object.values(st.civilizations).filter(c => c.alive !== false && !c.isTribe).map(c => ({ c, y: realmYield(st, c.id) })).sort((a, b) => b.y.gold - a.y.gold);
   const shown = all.slice(0, 8), me = all.find(r => r.c.id === pid); if (me && !shown.includes(me)) shown.push(me);
   const table = shown.map(({ c, y }) => { const x = forcesOf(st, c.id); return `<tr${c.id === pid ? ' class="me"' : ''}><th scope="row">${esc(c.displayName)}</th>${[y.gold * civPace(st, c.id), x.soldiers + x.guard, x.tanks, x.aircraft, x.carriers + x.warships + x.submarines, x.longRange + x.missiles, x.warheads].map(n => `<td>${short(n)}</td>`).join('')}</tr>`; }).join('');

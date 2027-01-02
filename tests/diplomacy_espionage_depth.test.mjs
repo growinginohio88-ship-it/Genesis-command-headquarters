@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { advanceSpyNetworks, covertOpEligibility, executeCovertOp, spyNetwork } from '../honor-of-empires/web/src/sim/espionage.js';
-import { availableWarGoals, diplomaticView, recordOpinionReason } from '../honor-of-empires/web/src/sim/diplomacy_depth.js';
+import { espionageTurn, covertOpEligibility, executeCovertOp, spyNetwork } from '../honor-of-empires/web/src/sim/espionage.js';
+import { addOpinion } from '../honor-of-empires/web/src/sim/opinion.js';
+import { availableWarGoals, diplomaticView } from '../honor-of-empires/web/src/sim/diplomacy_depth.js';
 
 const state = () => ({
   turn: 10, rngState: 'depth', meta: { seed: 1, nextIds: {} },
@@ -23,14 +24,14 @@ test('spy networks grow and unlock individual operations', () => {
   const established = executeCovertOp(s, 'a', 'b', 'recon');
   assert.ok(established.ok);
   assert.equal(spyNetwork(s, 'a', 'b').strength, 20);
-  advanceSpyNetworks(s);
+  espionageTurn(s);
   assert.ok(spyNetwork(s, 'a', 'b').strength > 20);
   assert.equal(covertOpEligibility(s, 'a', 'b', 'steal_maps'), true);
 });
 
 test('directional opinions keep reasons and fabricated claims unlock a claim war goal', () => {
   const s = state();
-  recordOpinionReason(s, 'b', 'a', 'gift', 'Sent us gold', 12, 10);
+  addOpinion(s, 'b', 'a', 'gift', 12, { create: false });
   assert.equal(diplomaticView(s, 'b', 'a').opinion, 17);
   assert.equal(diplomaticView(s, 'a', 'b').opinion, 5);
   s.claims = { a: { tb: { targetId: 'b', source: 'espionage' } } };

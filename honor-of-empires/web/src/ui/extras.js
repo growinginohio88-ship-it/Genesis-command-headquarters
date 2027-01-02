@@ -96,7 +96,6 @@ export const HANDBOOK = [
   { id: 'access', title: 'Text size and motion', text: 'In Menu → Options you can make text larger and turn off most movement. Both are remembered.' },
 ];
 export const HANDBOOK_BY_ID = Object.fromEntries(HANDBOOK.map(h => [h.id, h]));
-export function topicForPanel(panel) { return (HANDBOOK.find(h => h.see?.includes(panel)) ?? HANDBOOK[0]).id; }
 
 /** First-turn coach marks: where to look and what to do. `sel` is the element to ring. */
 export const COACH = [

@@ -4,7 +4,7 @@ const W = '../honor-of-empires/web/src/';
 const { TACTICS, TECH_BY_ID } = await import(W + 'data/rules.js');
 const { FORMATION, deploy, blocksOf, formationPicture } = await import(W + 'ui/field_formation.js');
 const { DRILL_TECHS, drillLevel, drillMult, nextDrill } = await import(W + 'sim/drill.js');
-const { tacticsShown, beatsOf } = await import(W + 'ui/battle_moments.js');
+const { tacticsShown } = await import(W + 'ui/battle_moments.js');
 test('every tactic has a formation, and every regiment gets a place on the field', () => {
   const land = { men_at_arms: 6, knights: 4, crossbowmen: 3, trebuchet: 2 }, sea = { galleon: 5 };
   for (const [id, t] of Object.entries(TACTICS)) {
@@ -30,7 +30,7 @@ test('drill grows with technologies that already exist and strengthens a formati
 });
 test('the scene shows the tactics of the round that decided the battle', () => {
   const rep = { winnerId: 'a', attackerId: 'a', defenderId: 'b', phases: [{ attackerLost: 1, defenderLost: 2, attackerTactics: ['charge'], defenderTactics: ['hold'] }, { attackerLost: 1, defenderLost: 9, attackerTactics: ['flank'], defenderTactics: ['hold'] }] };
-  assert.deepEqual(tacticsShown(rep), { attacker: 'flank', defender: 'hold' }); assert.equal(beatsOf(rep, 'a')[0].text, 'FROM THE FLANK!');
+  assert.deepEqual(tacticsShown(rep), { attacker: 'flank', defender: 'hold' });
   assert.deepEqual(tacticsShown({ ...rep, siege: true }), { attacker: 'storm', defender: 'hold' });
 });
 test('a military tile shows its sign, its strength and its cracks', async () => {

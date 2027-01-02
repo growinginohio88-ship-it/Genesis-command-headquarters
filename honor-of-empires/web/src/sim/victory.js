@@ -1,4 +1,4 @@
-import { culturalTargets, LEGACY_SCORE_TARGET, LEGACY_WONDERS } from './cultural_victory.js';
+import { culturalTargets } from './cultural_victory.js';
 export { LEGACY_SCORE_TARGET, LEGACY_WONDERS } from './cultural_victory.js';
 /**
  * Honor of Empires — Build 2.0 Multi-Path Victory Conditions & Campaign Legacy Hall.
@@ -19,7 +19,6 @@ import { advanceVictoryWatch } from './victory_watch.js';
  * One road stays open in every age, and it is meant to be very hard: conquer nearly the whole world.
  */
 export const ENDGAME_ERA = 6;
-export const LEGACY_MIN_ERA = ENDGAME_ERA;
 export const WORLD_MIN_ERA = ENDGAME_ERA;
 /** Share of ALL land on Earth, settled or not, that wins before the endgame. */
 export const WORLD_CONQUEST_PCT = 75;
@@ -32,13 +31,6 @@ export const RIVAL_SHARE = { domination: .5, exodus: .5, cultural: 2 / 3, diplom
 export const CLOSED_PATH_CAP = 45;
 export const endgameOpen = (eraIdx, worldEra) => eraIdx >= 7 || (eraIdx >= ENDGAME_ERA && worldEra >= WORLD_MIN_ERA);
 
-export const VICTORY_PATHS = [
-  { id: 'ascension',  name: 'Ascension',           icon: '✦', desc: 'Survive the Extinction Event through colonies beyond Earth.' },
-  { id: 'domination', name: 'Imperial Domination', icon: '⚔', desc: 'From the Modern era: hold 40% of all inhabited land (a later start: at least 35% more than you began with), with no free rival more than half as strong or as large. In any earlier age only the conquest of 75% of the whole world wins.' },
-  { id: 'exodus',     name: 'Galactic Hegemony',   icon: '🚀', desc: 'Build an off-world civilization and complete Future Megaprojects. Later starts also require developed colonies and interstellar settlements. No independent rival may have more than half your operational space capacity (developed colonies and completed megaprojects).' },
-  { id: 'cultural',   name: 'Wonder & Legacy',     icon: '★', desc: 'From the Modern era: raise 8 new World Wonders, or all that remain buildable in a dated start. Earn at least 2,000 new Legacy and, for larger starts, half your opening Legacy. Difficulty adjusts the new achievements. No rival may have more than two thirds of your Legacy.' },
-  { id: 'diplomatic', name: 'World Hegemony',      icon: '🕊', desc: 'From the Modern era: half of all living nations are your allies or vassals, you earn 5,000 Influence beyond your opening reserves, and no nation outside your bloc has more than half as much.' },
-];
 
 /** True when this nation's own strikes would be (or were) the end of the world (see raiseClock in future.js). */
 export const endedTheWorld = (state, civId) => { const D = state.doomsday; return !!D && (D.extinct ? !!D.culprits?.includes(civId) : (D.blame?.[civId] || 0) >= DOOM.guilt); };
@@ -93,7 +85,6 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
   const megas = new Set((sp.done || []).filter(id => MEGAPROJECT_BY_ID[id])).size;
 
   const builtWonders = _cache ? (_cache.wondersByCiv.get(civId) || 0) : Object.values(state.wonders?.built || {}).filter(w => w.owner === civId && raisedInPlay(w)).length;
-  const histWins = _cache ? (_cache.histWinsByCiv.get(civId) || 0) : (state.historicBattles || []).filter(b => b.winnerId === civId).length;
   const legacy = legacyScoreForCiv(state, civId).score;
 
   const others = Math.max(0, _cache.livingNonTribeCount - (civ.isTribe ? 0 : 1)), partners = _cache.partners.get(civId) || 0;

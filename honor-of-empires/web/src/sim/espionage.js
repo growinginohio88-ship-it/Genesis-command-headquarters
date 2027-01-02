@@ -115,7 +115,6 @@ export function spyBonus(state, civId) {
   for (const gp of ownership(state)?.people.get(civId) || (isStill(state) ? [] : Object.values(state.greatPeople || {}))) {
     if (gp.civId === civId && gp.alive && gp.trait === 'spymaster') bonus += 0.14;
   }
-  const council = state.councils?.[civId] || {};
   if (hasSpyOffice(state, civId)) bonus += 0.10;
   return Math.min(0.30, bonus);
 }
@@ -182,8 +181,6 @@ function updateNetworks(state, say) {
     if (!Object.keys(map).length) delete state.spyNetworks[civId];
   }
 }
-/** Networks deepen while maintained (the first network build's name for espionageTurn). */
-export function advanceSpyNetworks(state, say) { espionageTurn(state, say); }
 
 /** A province of theirs a forged claim could name: one next to our land we do not claim yet, else their capital. */
 function spyClaimTarget(state, civId, targetId) {

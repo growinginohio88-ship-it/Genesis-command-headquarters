@@ -21,13 +21,13 @@ import { cancelTerritoryAutomationRequests, cancelArmyAutomationRequests, cancel
  */
 import { TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, settleCost, CITY_LEVELS, INFLUENCE_COSTS as IC, DECISION_BY_ID, BALANCE, ROAD, ASSIMILATION, FEUDAL, ERA_BY_ID, COLONY, RAIL, FRONT, SIEGE, IDEOLOGY, ORG } from '../data/rules.js';
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
-import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
+import { terr, createCity, cultureOfCiv } from './world.js';
 import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecraft.js';
 import { withStillWorld } from './still.js';
-import { unitManpower, menOf, manpowerFactorForCiv, realmYield, nationStability, folkScale } from './effects.js';
+import { unitManpower, manpowerFactorForCiv, realmYield, nationStability, folkScale } from './effects.js';
 import { tacticEligibility } from './tactics.js';
 import { tooEarlyFor } from '../data/interwar.js';
-import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, holyOrderLockReason, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
+import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, holyOrderLockReason, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canalLinks, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors, navalZoneBlocker, activeNavalFleet, fleetLiftPersonnel, armyLiftPersonnel, isEscortFleet } from './sea.js';
 import { pairKey, civPace, releaseGeneral, shortDuration } from './util.js';
 import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed, infrastructureShortfall, buildingCostFor } from './research.js';
@@ -44,7 +44,7 @@ import { townOrderCost, validateTownOrder, applyTownOrder } from './towns.js';
 import { WONDER_BY_ID, validateWonderOrder, startWonder } from './wonders.js';
 import { validateEventChoice, applyEventChoice, registerOrderApi } from './events.js';
 import { EQUIP_TIERS, cityEquipTier, cityStartRank, transferArmyUnitProgression, addToArmy, addToGarrison, takeFromGarrison, setGarrison } from './military_xp.js';
-import { COUNCIL_SEAT_BY_ID, isSeatUnlocked, assignCouncilSeat, promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
+import { isSeatUnlocked, assignCouncilSeat, promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { recruitCost, bestCandidate, canGainGreatPerson, clergyPosts, appointGovernors } from './great_people.js';
 import { officeCommands, officeRunsCities, formationLed } from './duties.js';
 import { seatDef, remapCouncilOnGovernmentChange, councilSeatTitle } from './government_councils.js';

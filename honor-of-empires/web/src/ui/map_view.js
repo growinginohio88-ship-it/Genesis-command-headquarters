@@ -43,7 +43,7 @@ import { canalState, canalProgress } from '../sim/canals.js';
 import { findPath, findFleetPath } from '../sim/orders.js';
 import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { mapInfo } from './map_info.js';
-import { ERA_INDEX, onSpriteLoad, medallion, drawMedallion, sprite, RING, armySprite, fleetSprite, citySprite, siegeCampSprite, improvementSprites, aircraftSprite, flightSprite, battleSprite, bridgeSprite, resourceNodeSprite, drawRoadPaths, LOD, sprAlpha } from './map_sprites.js';
+import { ERA_INDEX, onSpriteLoad, drawMedallion, sprite, RING, armySprite, fleetSprite, citySprite, siegeCampSprite, improvementSprites, aircraftSprite, flightSprite, bridgeSprite, resourceNodeSprite, drawRoadPaths, LOD, sprAlpha } from './map_sprites.js';
 const TERR_BY = new Map(TERRITORIES.map(t => [t.id, t])); const terrOf = (id) => TERR_BY.get(id);
 import { FAITH_BY_ID } from '../data/faiths.js';
 import { armySupplyStatus } from '../sim/war_depth.js';
@@ -74,7 +74,7 @@ const commanderCache=new Map();
 const mapFlagCache=new Map(), DOT_FLAG_ZOOM=4.6;
 // Keep decoded flags bounded without dropping active downloads.
 function trimMapFlags(){for(const [k,v] of mapFlagCache){if(mapFlagCache.size<=512)break;if(v.pic||v.failed)mapFlagCache.delete(k);}} // below this only capitals and the selected city fly a flag
-import { cityStatuses, armyStatuses, STATUS } from './map_status.js';
+import { cityStatuses, armyStatuses } from './map_status.js';
 import { LANDMARKS } from '../data/landmarks.js';
 /* painted terrain (Core Build 0.16): one shared WebGL painter; a plain relief image only if WebGL is missing */
 let TERRAIN = null, SHADE_IMG = null, shadeReady = false;
@@ -165,7 +165,6 @@ const PERSPECTIVE = 1400, MAX_TILT = 28, RISE = 2.4;
 /** Deepest zoom (0.31: was 22). The painted terrain keeps adding detail as you go in. */
 const MAX_ZOOM = 60;
 const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-function hash(a, b) { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 export const hsl = (c, dl = 0, a = 1) => `hsla(${c.h},${c.s}%,${Math.max(5, Math.min(95, c.l + dl))}%,${a})`;
 
 /* ---------- static geometry ---------- */
@@ -450,7 +449,7 @@ export class MapView {
   scale() { return this.baseScale() * this.cam.z; }
   clamp() {
     this.cam.z = Math.max(1, Math.min(MAX_ZOOM, this.cam.z));
-    const s = this.scale(), hw = this.W / 2 / s, hh = this.H / 2 / s;
+    const s = this.scale(), hh = this.H / 2 / s;
     this.cam.x = wrapMapX(this.cam.x);
     this.cam.y = Math.max(Math.min(hh, MAP_HEIGHT / 2), Math.min(MAP_HEIGHT - hh, this.cam.y));
   }
@@ -2313,7 +2312,6 @@ function drawObjectiveMark(ctx, x, y, r, color) {
   ctx.lineWidth = 2.4; ctx.strokeStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r * 0.36, 0, Math.PI * 2); ctx.fill();
 }
-const ERA_IDX = { ancient: 0, bronze: 1, iron: 2, medieval: 3, renaissance: 4, industrial: 5, world_wars: 5, modern: 6, future: 7 };
 const TERR_ADJ = new Map(TERRITORIES.map(t => [t.id, t.adj || []]));
 function hashStr(s) { let h = 0; for (let i = 0; i < String(s).length; i++) h = (h * 31 + String(s).charCodeAt(i)) | 0; return Math.abs(h); }
 function hex(h) { if (h.startsWith('#')) return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; return null; }
@@ -2330,5 +2328,4 @@ function parseColor(c) {
   const out = hex(v) || (v.match(/\d+/g) || []).slice(0, 3).map(Number);
   colorCache.set(c, out); return out;
 }
-const SP = 4.2;
 export { UNIT_BY_ID };

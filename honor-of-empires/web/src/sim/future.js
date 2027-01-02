@@ -6,7 +6,7 @@ import {targetImpact,targetKindReason,usefulImpact,hitTerritory,noteBombardment}
  *  - Megaprojects, WMD strikes and disarmament treaties.
  *  Orders are validated and applied here and wired into orders.mjs; futureUpdates runs each turn after diplomacy. */
 import { strikeSnapshot, strikeDamage, damageText } from './strike_damage.js';
-import { DOOM, DOOM_TRACKS, DOOM_TRACK_OF, DOOM_START_TECHS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, FUTURE_TECH, futureTechCost, minutesToMidnight } from '../data/future.js';
+import { DOOM, DOOM_TRACKS, DOOM_START_TECHS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECT_BY_ID, futureTechCost, minutesToMidnight } from '../data/future.js';
 import { victoryClockPressure } from './victory_watch.js';
 import { knownInEra, hasResearchInfrastructure } from './research.js';
 import { DOCTRINE_GROUP_OF, DOCTRINE_EXTRA_MULT, INFRA_DISCOUNT } from '../data/tech_tiers.js';

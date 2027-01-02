@@ -11,7 +11,7 @@ import { grossGold, programmeLevel, programmeShare, eraNameOf, overtimePrice, wo
 import { CANAL_DECISIONS, CANAL_RULES } from '../data/canals.js';
 import { canalsOnLand, canalState, canalProgress, canalHolder, canalDecisionShown, canalEffects, canalPasses } from '../sim/canals.js';
 import { orderCost } from '../sim/orders.js';
-import { TECH_BY_ID, UNIT_BY_ID, BUILDING_BY_ID, CITY_LEVELS, cityRank } from '../data/rules.js';
+import { TECH_BY_ID, UNIT_BY_ID, BUILDING_BY_ID, cityRank } from '../data/rules.js';
 import { terr } from '../sim/world.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

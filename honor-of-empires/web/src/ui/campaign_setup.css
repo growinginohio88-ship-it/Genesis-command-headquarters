@@ -73,10 +73,6 @@ html body #panel-new .btn:focus-visible::before{box-shadow:inset 0 0 0 3px #fff6
 .forces-table :is(th:first-child){text-align:left}
 .forces-table .me{background:#e7bd5c59}
 .forces-table .me :is(th,td){font-weight:700}
-#panel-new .cs-years{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
-#panel-new .cs-years[hidden]{display:none}
-#panel-new .cs-years button{min-height:44px;padding:4px 8px;text-align:center;justify-content:center;border:1px solid #9b813f8c;background:#0a1428;font:700 13px/1.2 var(--serif);color:#d8cba9}
-#panel-new .cs-years button[aria-pressed=true]{border-color:#ffe3a0;box-shadow:0 0 0 1px #ffe3a0;color:#ffe7a8}
 #panel-new .cs-eras img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.75) brightness(.62)}
 #panel-new .cs-eras button::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,#030812e6,transparent 80%)}
 #panel-new .cs-eras :is(span,small){position:relative;z-index:2;display:block;white-space:nowrap}

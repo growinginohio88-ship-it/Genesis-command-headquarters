@@ -36,12 +36,5 @@ export function tileInner(kind, color, { damage = 0, left = 1, count = 1, era = 
 export const TILE_RATIO = 46 / 64;
 /** Inline, centered on x, y. */
 export const tileSvg = (kind, color, x, y, w, options) => `<svg x="${(x - w / 2).toFixed(1)}" y="${(y - w * TILE_RATIO / 2).toFixed(1)}" width="${w}" height="${(w * TILE_RATIO).toFixed(1)}" viewBox="0 0 64 46">${tileInner(kind, color, options)}</svg>`;
-/** The same tile as a picture for a canvas. */
-const pictures = new Map();
-export function tileImage(kind, color, options) {
-  const key = [kind, color, options.damage || 0, options.count || 1, isDivision(options.era)].join('|'); let img = pictures.get(key);
-  if (!img) { if (pictures.size > 160) pictures.clear(); img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="184" viewBox="0 0 64 46">${tileInner(kind, color, { ...options, left: null })}</svg>`); pictures.set(key, img); }
-  return img.complete && img.naturalWidth ? img : null;
-}
 /** Pieces of a broken tile, as shares of its face; together they are the whole tile. */
 export const SHARDS = [[[0, 0], [.62, 0], [.56, .25], [.42, .3], [0, .34]], [[.62, 0], [1, 0], [1, .52], [.74, .46], [.56, .5], [.56, .25]], [[0, .34], [.42, .3], [.56, .25], [.56, .5], [.38, .44], [.25, .3], [.18, .56], [0, .52]], [[0, .52], [.18, .56], [.25, .3], [.38, .44], [.36, .68], [.31, 1], [0, 1]], [[.38, .44], [.56, .5], [.6, .68], [.52, 1], [.31, 1], [.36, .68]], [[.56, .5], [.74, .46], [1, .52], [1, 1], [.52, 1], [.6, .68]]];

@@ -19,7 +19,6 @@ import {
   combatReadinessMultiplier,
   engagementPhaseForRound,
   engagementPhaseIntensity,
-  tacticalCommandExecution,
   delegatedBattlePlan,
   combatProfile, combatPhases, domainPhase, domainForceProfile, domainPhaseModifier, sharedCombatProfile,
   engagementShouldCollapse,
@@ -241,8 +240,6 @@ test('delegated plans respect research and condition; direct command always has 
   assert.equal(delegatedBattlePlan(s, army, 'main_engagement'), 'shock_assault');
   assert.equal(delegatedBattlePlan(s, {...army, lowSupply: true}, 'main_engagement'), 'hold_line');
   assert.equal(delegatedBattlePlan(s, army, 'assessment'), 'hold_line');
-  assert.ok(tacticalCommandExecution(s, army) > 0);
-  assert.ok(tacticalCommandExecution(s, {...army, generalId: 'g'}) > tacticalCommandExecution(s, army));
 });
 
 

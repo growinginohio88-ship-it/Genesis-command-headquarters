@@ -6,7 +6,7 @@ import { OP_STANCES } from '../data/sandbox_traits.js';
 import { TACTICS, tacticBeats } from '../data/rules.js';
 import { SPOILS } from '../sim/plunder.js';
 import { tacticsFor, tacticEligibility, currentTactic } from '../sim/tactics.js';
-import { knows, isFleet, isAirGroup } from '../sim/effects.js';
+import { isFleet, isAirGroup } from '../sim/effects.js';
 import { TECH_BY_ID } from '../data/rules.js';
 import { combatBackground } from './tactical_visual.js';
 import { flagSvg } from './art.js';
@@ -24,7 +24,6 @@ const POSTURE = {
 const card = ({ on, name, facts, attrs, off = '' }) => `<button class="conduct${on ? ' on' : ''}" aria-pressed="${!!on}" ${attrs} ${off ? 'disabled' : ''}><b>${esc(name)}</b><span>${off ? `<em>${esc(off)}</em>` : facts}</span></button>`;
 /** Names of the tactics this one beats, and is beaten by, among those that can meet it in this age. */
 export function rivalsOf(id, pool) { const beats = pool.filter(x => tacticBeats(id, x)), loses = pool.filter(x => tacticBeats(x, id)); return { beats, loses }; }
-const names = ids => ids.slice(0, 2).map(x => TACTICS[x].name).join(', ');
 
 /** The formation a sensible general would choose for this army, against what the enemy did last if that is known. */
 export function bestFormation(st, a, ids, theirs = null, defending = null) {
@@ -38,7 +37,7 @@ export function bestFormation(st, a, ids, theirs = null, defending = null) {
 export function formationPicker(ui, a, { attrs, theirs = null, defending = null } = {}) {
   const st = ui.st, all = tacticsFor(st, a), list = all.filter(([id]) => tacticEligibility(st, a, id) === true), pool = list.map(x => x[0]); if (!list.length) return '';
   const best = bestFormation(st, a, pool, theirs, defending), era = st.civilizations[a.owner]?.eraId, tiles = ui.prefs?.battleView === 'tiles', pending = ui.pendingFor(o => o.type === 'set_tactic' && o.armyId === a.id).at(-1)?.tactic;
-  const own = pending || (a.tactic && currentTactic(st, a, a.tactic)), now = own && pool.includes(own) ? own : tacticOf(st, a, a.units), t = TACTICS[now], r = rivalsOf(now, pool), all3 = ids => ids.map(x => TACTICS[x].name).join(', ');
+  const own = pending || (a.tactic && currentTactic(st, a, a.tactic)), now = own && pool.includes(own) ? own : tacticOf(st, a, a.units), t = TACTICS[now], r = rivalsOf(now, pool);
   const verdict = id => theirs && tacticBeats(id, theirs) ? 'win' : theirs && tacticBeats(theirs, id) ? 'lose' : '';
   const word = { win: 'BEATS THEM', lose: 'LOSES TO THEM' }[verdict(now)], civ = st.civilizations[a.owner], gp = a.generalId && st.greatPeople?.[a.generalId], naval = isFleet(a), ground = combatBackground(naval ? 'naval' : 'land', era, terr(a.territoryId)?.terrain);
   const chips = (ids, cls, label) => ids.length ? `<div class="fm-row ${cls}"><small>${label}</small>${ids.map(x => `<span>${esc(TACTICS[x].name)}</span>`).join('')}</div>` : '';

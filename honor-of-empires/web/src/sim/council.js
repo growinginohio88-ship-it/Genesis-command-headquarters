@@ -65,8 +65,6 @@ export function councilEffects(state, civId) {
     if (!gp || !gp.alive || gp.civId !== civId) continue;
     const seat = COUNCIL_SEAT_BY_ID[seatId];
     if (!seat || !isSeatUnlocked(state, civId, seat)) continue; // unique government seats are counted below
-    const lv = gpLevel(gp, state, civId);
-    const traitMatch = seat.preferredTraits?.includes(gp.trait) ? 1.3 : 1.0;
     const mult = councilSeatScale(gp,state,civId,seat);
     for (const [k, v] of Object.entries(seat.baseEffects || {})) {
       if (typeof v === 'number') out[k] = (out[k] || 0) + Math.round(v * mult);

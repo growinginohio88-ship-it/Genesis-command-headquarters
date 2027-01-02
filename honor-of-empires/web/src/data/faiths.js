@@ -57,8 +57,6 @@ export const BRANCH_REGIONS = { REL_ORTHODOX: ['balkan', 'anatolian', 'aegean', 
 export const FAITH_BY_ID = Object.fromEntries(FAITHS.map(f => [f.id, f]));
 /** The old ways a region's land holds at the start of the game. */
 export const REGION_FOLK = Object.fromEntries(FAITHS.filter(f => f.folk).flatMap(f => f.origin.map(r => [r, f.id])));
-/** A region's own organised tradition, newest first, among faiths available to a civ (used by the AI). */
-export const REGION_FAITH = Object.fromEntries(Object.keys(REGION_FOLK).map(r => [r, FAITHS.filter(f => !f.folk && f.origin.includes(r)).sort((a, b) => b.eraIndex - a.eraIndex)[0]?.id ?? REGION_FOLK[r]]));
 export const FAITH_RULES = { conversionBase: 0.03, perBuildingFaith: 0.04, perSameNeighbour: 0.015, foreignSpread: 0.006, unrest: 15, changeCost: 60, changeStability: 15, changeCooldown: 30, opinionSame: 0.3, opinionOther: -0.2 };
 /** Ideologies (Modern Era) from the bundle registry (IDEO_*): one small emphasis each. */
 const IFX = { IDEO_LIBERALISM: { tradePct: 20, researchPct: 5 }, IDEO_SOCIALISM: { buildSpeed: 20, stability: 5 }, IDEO_NATIONALISM: { manpowerPct: 20, attackPct: 5 }, IDEO_TECHNOCRACY: { researchPct: 20 }, IDEO_ECOCENTRISM: { foodPct: 15, growthPct: 5, stability: 3 }, IDEO_STELLAR_MANIFEST: { spacePct: 30, launchPct: -25, stability: 3 } };

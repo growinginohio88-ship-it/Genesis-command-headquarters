@@ -73,7 +73,6 @@ export function nationAtWar(state, civId) {
   const t = ties(state); if (t) return t.war.has(civId);
   if (_modsScope?.state === state) return (_modsScope.wars ??= warringNations(state)).has(civId);
   if (Object.isFrozen(state)) { let wars = _warsFrozen.get(state); if (!wars) _warsFrozen.set(state, wars = warringNations(state)); return wars.has(civId); }
-  const all = state.diplomacy || {};
   return relationsOf(state, civId, r => r.status === 'war', true) > 0;
 }
 /** Known-tech lookups through a Set kept beside each `known` array (rebuilt when the array grows). */
@@ -843,7 +842,6 @@ export const supportUnitCount = (units) => Object.entries(units || {}).reduce((a
 /** Soldiers per unit: a regiment of 500 early on, ten thousand per division by the World Wars. */
 export { menPerUnit } from './command_structure.js';
 export const menOf = (units, hp = null) => Object.entries(units || {}).reduce((a, [u, n]) => a + (UNIT_BY_ID[u]?.naval ? 0 : Math.round(n * menPerUnit(u) * (hp ? Math.max(0.05, Math.min(1, hp[u] ?? 1)) : 1))), 0);
-export const landCount = (units) => Object.entries(units || {}).reduce((a, [u, n]) => a + (UNIT_BY_ID[u]?.naval ? 0 : n), 0);
 export const armySpeed = (state, army) => {
   let sp = Infinity;
   for (const [u, n] of Object.entries(army.units)) if (n > 0) sp = Math.min(sp, UNIT_BY_ID[u]?.speed ?? 1);

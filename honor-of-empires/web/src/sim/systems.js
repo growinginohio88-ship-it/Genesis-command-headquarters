@@ -1,12 +1,12 @@
 import { awardWarScore, normalizeWarScores } from './war_score.js';
 import { phaseCost, payPhaseCost, phasePower } from './combat_cost.js';
-import { strikeSnapshot, strikeDamage, damageText } from './strike_damage.js';
+import { damageText } from './strike_damage.js';
 import { reconcileAt, reconcileEngagement } from './engagement_roster.js';
 import { detachFrontOrder } from './army_orders.js';
 import { recruitmentPopulation } from './recruitment.js';
 import { loseAirframes, loseGarrisonWings } from './air_attrition.js';
 import { battleFormationSnapshot } from './battle_formation_snapshot.js';
-import { militaryProductionSpeed, airRoleProfile, navalCompositionModifier, airBaseReadiness, aircraftPerWing, navalRole } from './military_industry.js';
+import { militaryProductionSpeed, airRoleProfile, navalCompositionModifier, airBaseReadiness, navalRole } from './military_industry.js';
 import { advanceCorruption,corruptionEffects,corruptionScandal } from './corruption.js';
 import { stabilityBreakdown } from './administration.js';
 import { applyVictoryCheck, victoryRace } from './victory.js';
@@ -18,7 +18,7 @@ import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost, staffAiCommands, staffFrontCommands, releaseFrontCommander, frontCommandMultiplier, frontPlanMultiplier } from './command_structure.js';
 import { GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply, refreshArmySupply } from './war_depth.js';
 import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, withdrawalCapabilityForArmy, engagementShouldCollapse, airCombatLossShare, engagementPhaseIntensity, sharedCombatProfile, combatPhases, domainForceProfile, domainPhaseModifier, battleTempo, battleDurationLabel, battleRound, phaseStage, assessEngagement, commanderSkill } from './combat_operations.js';
-import { prepareBattleRound, clearBattleRound, phaseArmyMultiplier, generalsWithdraw, engagementControlOf, withdrawalTerms, recordWithdrawal, averageMorale, logBattleRound } from './battle_command.js';
+import { prepareBattleRound, clearBattleRound, phaseArmyMultiplier, generalsWithdraw, withdrawalTerms, recordWithdrawal, averageMorale, logBattleRound } from './battle_command.js';
 import { ROUGH, OVERMATCH, WALL_AGE, AIR_DUEL } from '../data/combat.js';
 import { platformClassOf, modernizationEffects, airSuperiorityCap, airDefenseAdjustedPower, orbitalSupremacyCap, orbitalSupremacyMultipliers, modernizationOrbitalPower, modernizationOrbitalPowerPct } from './modernization.js';
 import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
@@ -40,23 +40,22 @@ import { offerExpiresTurn, isOfferExpired } from './diplomacy_offers.js';
  * Turn systems plugged into the approved GameCore pipeline (baseline §3, steps 4–11, 13).
  * Every system mutates only the working state GameCore hands it.
  */
-import { difficultyOf, AIR, ORG, IDEOLOGY, RAIL, FRONT, COLONY, ASSIMILATION, TACTICS, tacticBeats, TACTIC_RULES, FEUDAL, GOVERNMENT_BY_ID, LAW_BY_ID, BALANCE, BUILDING_BY_ID, completedBuildingList, UNIT_BY_ID, TECH_BY_ID, TECHS, ERA_BY_ID, ERAS, CITY_LEVELS, cityRank, GOVERNMENTS, ROAD, TRADE, SIEGE } from '../data/rules.js';
+import { difficultyOf, AIR, RAIL, COLONY, ASSIMILATION, TACTICS, tacticBeats, TACTIC_RULES, FEUDAL, GOVERNMENT_BY_ID, BALANCE, BUILDING_BY_ID, completedBuildingList, UNIT_BY_ID, TECH_BY_ID, ERA_BY_ID, ERAS, CITY_LEVELS, cityRank, GOVERNMENTS, ROAD, TRADE, SIEGE } from '../data/rules.js';
 import { CULTURE_BY_ID, GREAT_PERSON_TRAITS, TRAIT_BY_ID } from '../data/cultures.js';
 import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { nationalFoodCap, storedFood, resolveStrategicEconomy } from './resource_flow.js';
 import { medianResearchEra, researchPointsPerTurn } from './research_pace.js';
-import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '../data/faiths.js';
+import { FAITHS, FAITH_BY_ID, FAITH_RULES, REGION_FOLK } from '../data/faiths.js';
 import { MAP, terr, createCity, pushNews, makeCiv, eraStartConfig } from './world.js';
-import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult, isShortGame, shortDuration, shortGrowthMultiplier, campaignMovementBudget } from './util.js';
-import { repairCost, wallHold, wallsOverrun, strategicIncome, nationAtWar, battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements, cityProductionWork, menPerUnit } from './effects.js';
-import { colonyCluster, validateOrder, applyOrder, sequenceOrders, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
-import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, zoneLinks, canalLinks, canSailDeep, voyageRange, voyagePath, liftForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet, usedLiftPersonnel } from './sea.js';
+import { createRng, advanceCalendar, yearsPerTurn, yearLabel, pairKey, clamp, hashString, civPace, civYears, paceMult, isShortGame, shortDuration, shortGrowthMultiplier, campaignMovementBudget } from './util.js';
+import { repairCost, wallHold, wallsOverrun, strategicIncome, nationAtWar, battlePlanOf, withModsCache, supportOf, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, availableBuildings, buildingReplaces, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements, cityProductionWork, menPerUnit } from './effects.js';
+import { colonyCluster, validateOrder, applyOrder, sequenceOrders, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
+import { ZONES, isZone, zonesOf, zoneOk, zoneLinks, canalLinks, canSailDeep, voyageRange, voyagePath, liftForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet, usedLiftPersonnel } from './sea.js';
 import { planAI, knownPower, strategicPriorities, musterOrders } from './ai.js';
-import { willingToSettle } from './peace_policy.js';
 import { executeCovertOp, espionageTurn, aiSpyChoice } from './espionage.js';
 import { peopleOfLand, uniqueUnitFor } from './transform.js';
-import { TRANSFORMATION_BY_ID, COLONIAL_NAMES } from '../data/transformations.js';
-import { futureUpdates, techCost, onTechLearned } from './future.js';
+import { COLONIAL_NAMES } from '../data/transformations.js';
+import { futureUpdates, techCost } from './future.js';
 import { enterExile, restoreFromExile } from './exile.js';
 import { advanceWonders } from './wonders.js';
 import { advanceHistoricalEvents, registerFrictionActions } from './events.js';
@@ -65,7 +64,7 @@ import { applyArmyCasualties, grantArmyExperience, grantCommanderExperience, eng
 import { armyAvgRank, isEncircled, garrisonForce, garrisonCasualties, addToGarrison, setGarrison } from './military_xp.js';
 import { countArmiesMen, countUnitsMen, breakdownCasualties, recordBattleReport } from './battle_reports.js';
 import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
-import { aiLawChoice, aiDecisionChoice, lapseInvalidLaws } from './laws.js';
+import { aiLawChoice, aiDecisionChoice } from './laws.js';
 import { pruneLeagues, unrestTurn, taxGrowthPct, addStabilityModifier, REBEL_UNIT, occupationIntegration, occupationRecoveryMultiplier } from './administration.js';
 import { treasuryTurn, aiTreasuryOrders, refreshFinancialPressure } from './taxation.js';
 import { withGreatPeopleIndex, seedStartingPeople, growTalent, candidateOf, careerTick, recruitCandidate, autoAppoint, appointGovernors, aiRecruit, recordLegacy, releaseFromPost } from './great_people.js';
@@ -80,7 +79,7 @@ import { storyOrders, alliesWait, siegeHaste } from './isles_rules.js';
 import { ISLES_TRUCE } from '../data/isles_campaign.js';
 import { eraCalendarStep } from './calendar.js';
 import { drillMult } from './drill.js';
-import { battleDeeds, siegeDeeds, deedsTurn, rulerDeed, battleCircumstance, circumstanceMult, CIRCUMSTANCES, deedStrengthPct, deedLossMult, deedSiegeMult, deedSettle } from './deeds.js';
+import { battleDeeds, siegeDeeds, deedsTurn, rulerDeed, battleCircumstance, circumstanceMult, deedStrengthPct, deedLossMult, deedSiegeMult, deedSettle } from './deeds.js';
 import { plunder, plunderLine } from './plunder.js';
 import { temperTurn } from './temperament.js';
 import { advanceConfiguredDisasters, casualtiesToPopulation } from './statecraft.js';
@@ -97,7 +96,7 @@ import { breachShare, engineShare, tacticEligibility, currentTactic, tacticsFor,
 import { trenchProtectionFactor } from './field_works.js';
 import { allianceEligibility, opinionOf, addOpinion, mutualOpinion, boundOpinion, opinionYear, opinionContext, resentLeader, opinionWhy } from './opinion.js';
 import { noteCapture, claimsTurn, aiForgeChoice, startForge, renounceClaims } from './claims.js';
-import { applyWarGoal, joinWarGoal, warGoalTurn, noteGoalCapture, settleWarGoal, goalName, warGoalOf } from './war_goals.js';
+import { applyWarGoal, joinWarGoal, warGoalTurn, noteGoalCapture, settleWarGoal, goalName } from './war_goals.js';
 import { WAR_GOALS, OPINION as OPINION_RULES, CLAIMS as CLAIM_RULES } from '../data/diplomacy.js';
 /* ---------- helpers ---------- */
 const civIds = (s) => Object.keys(s.civilizations).filter(id => s.civilizations[id].alive);
@@ -1204,7 +1203,6 @@ function researchAndEraChecks(s) {
   const medianEra = medianResearchEra(s);
   const books = withStillWorld(s, () => new Map(civIds(s).map(id => [id, realmYield(s, id)]))); // what is learned this turn pays from the next
   for (const id of civIds(s)) {
-    const y = pace(s, id);
     const R = s.research[id]; const civ = s.civilizations[id];
     if (isShortGame(s) && civ.shortResearchEntry?.era !== civ.eraId) civ.shortResearchEntry = {era:civ.eraId, known:R.known.filter(k=>TECH_BY_ID[k]?.era===civ.eraId && !TECH_BY_ID[k]?.repeatable).length};
     // a tech already known (gained another way) or no longer valid is dropped rather than researched twice
@@ -2796,9 +2794,6 @@ function knownArmyPower(s, targetId, observerId) {
     p += unitsStrength(s, targetId, g, { attacking: false, health: seen ? garrisonForce(c2) : undefined }) * 0.5;
   }
   c.by.set(key, p); return p;
-}
-export function aiAcceptsPeace(s,civId,otherId){
- return willingToSettle(s,civId,otherId,knownPower(s,civId,civId),knownPower(s,otherId,civId));
 }
 
 function diplomacyUpdates(s) {

@@ -84,7 +84,6 @@ export const FUTURE_AGES = []; // all eight eras of the master bundle are now bu
 // each age's strategic resource joins its list of systems (0.11)
 for (const r of STRATEGIC) { const e = ERAS.find(x => x.id === r.era); if (e) (e.systems ??= []).push({ name: `${r.icon} ${r.name}`, tech: r.reveal, text: r.text, resource: true, ...(r.id === 'oil' ? { arrives: true } : {}) }); }
 export const ERA_BY_ID = Object.fromEntries(ERAS.map(e => [e.id, e]));
-export const CORE_BUILD_LAST_ERA = 'future';
 
 export const BRANCHES = LANES; // six lanes since 0.15 (tech_tree.mjs)
 
@@ -221,9 +220,6 @@ applyCosts(TECHS);
 // Key (gate) technologies had no description: say what they give and why they matter (0.23)
 for (const t of TECHS) if (t.gate && !t.text) t.text = `${(effectText(t.effects) || 'A step forward').replace(/^./, c => c.toUpperCase())}. A key step: the era breakthrough needs it.`;
 
-// Phase 9.5: one era cost table paired with the actual RP curve.
-// Avoid stacking old cost multipliers calibrated against a different research system.
-export const ERA_PACE_11 = { ancient: 1.05, bronze: 1.30, iron: 1.50, medieval: 1.70, renaissance: 1.85, industrial: 2.00, modern: 2.10, future: 2.10 };
 for (const t of TECHS) { const x = TECH_EFFECTS_11[t.id]; if (!x) continue; t.effects = { ...(t.effects || {}) }; for (const [k, v] of Object.entries(x[0])) t.effects[k] = (t.effects[k] || 0) + v; t.text = `${t.text || ''} ${x[1]}`.trim(); }
 // Tech pacing plan (Dec 2026): split techs into Tiers I/II/III and price every node for ~2.5 typical turns.
 // ERA_PACE_11 is retained for reference only; node costs now come from applyNodeCosts.
@@ -572,7 +568,6 @@ export const difficultyOf = (state) => DIFFICULTY[state?.meta?.settings?.difficu
 /** Share of territories initially held by established AI nations. */
 export const AI_DENSITY = { Low: 0.18, Medium: 0.5, Full: 0.92 };
 
-export const SETTLE_COST = { influence: 8, gold: 30, manpower: 0.5 };
 /** Settling grows dearer as a realm grows, but every point of governing capacity (government, laws, tech, governors,
  *  faith, cities, councils) keeps new villages at the lighter rate. Only land beyond capacity costs the full rate. */
 export const settleCost = (ownedCount, capacity = 0) => {

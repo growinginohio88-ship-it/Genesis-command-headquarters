@@ -17,7 +17,6 @@ import { isZone } from './sea.js';
 
 const eraIdx = (s, civId) => ERA_BY_ID[s.civilizations?.[civId]?.eraId]?.index ?? 0;
 const owned = (s, civId) => Object.values(s.territories).filter(t => t.owner === civId);
-const relKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 /** Cost and goods multiplier for decisions that grow with the age. */
 export const eraScale = (s, civId) => 1 + 0.5 * eraIdx(s, civId);
 const RECENT = 10;

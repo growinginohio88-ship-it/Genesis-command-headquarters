@@ -8,7 +8,8 @@ import { canLearn } from '../honor-of-empires/web/src/sim/tech.js';
 import { breakthroughNeed, breakthroughShortfall, eraTechCount, BREAKTHROUGH_SHARE, BREAKTHROUGH_SHARE_BY_ERA, researchPath, validateResearchPlan } from '../honor-of-empires/web/src/sim/research.js';
 import { validateOrder } from '../honor-of-empires/web/src/sim/orders.js';
 import { runReligiousAction } from '../honor-of-empires/web/src/sim/religion.js';
-import { declareWar, aiAcceptsPeace } from '../honor-of-empires/web/src/sim/systems.js';
+import { evaluatePeaceDeal } from '../honor-of-empires/web/src/sim/peace.js';
+import { declareWar } from '../honor-of-empires/web/src/sim/systems.js';
 
 const ancient = TECHS.filter(t => t.era === 'ancient' && !t.repeatable);
 const closure = (id, out = new Set()) => { const t = TECH_BY_ID[id]; if (!t || out.has(id)) return out; out.add(id); t.requires.forEach(r => closure(r, out)); return out; };
@@ -82,9 +83,9 @@ test('the AI no longer accepts peace just because a war passed 12 turns', () => 
   const s = civState([], { civs: { e: { id: 'e', alive: true, displayName: 'E' } } });
   s.turn = 30;
   s.diplomacy['c|e'] = { status: 'war', since: 17, warScore: { c: 12, e: 2 } };
-  assert.equal(aiAcceptsPeace(s, 'c', 'e'), false, 'a winning AI keeps fighting at 13 turns');
+  assert.equal(evaluatePeaceDeal(s, 'e', 'c', {}).willAccept, false, 'a winning AI keeps fighting at 13 turns');
   s.civilizations.c.warExhaustion = 80;
-  assert.equal(aiAcceptsPeace(s, 'c', 'e'), true, 'an exhausted nation makes peace');
+  assert.equal(evaluatePeaceDeal(s, 'e', 'c', {}).willAccept, true, 'an exhausted nation makes peace');
 });
 
 

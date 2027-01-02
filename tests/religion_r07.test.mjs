@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FAITHS, FAITH_BY_ID } from '../honor-of-empires/web/src/data/faiths.js';
 import { CLERGY_LADDERS, FAITH_HEADS, INSTITUTIONS, REL_ACTIONS } from '../honor-of-empires/web/src/data/religion_r07.js';
-import { faithShares, shiftFaith, syncShares, religionOverlay } from '../honor-of-empires/web/src/sim/faith_shares.js';
+import { faithShares, shiftFaith, syncShares } from '../honor-of-empires/web/src/sim/faith_shares.js';
 import { clergyLadder, isMissionaryFaith, missionTargetOk, runReligiousAction, religionPressure, updateFaithHeads, faithHeadOf, institutionKindFor, religionEffects, ensureReligionState } from '../honor-of-empires/web/src/sim/religion.js';
 import { faithAvailable, faithUnrest, territoryMods } from '../honor-of-empires/web/src/sim/effects.js';
 import { careerRankTitle } from '../honor-of-empires/web/src/sim/great_people.js';
@@ -124,15 +124,6 @@ test('pilgrimage needs a holy site and pays its foreign keeper', () => {
   const g = s.resources.d.gold;
   assert.ok(runReligiousAction(s, 'c', 'pilgrimage', {}).ok);
   assert.ok(s.resources.d.gold > g);
-});
-
-test('the religious map overlay hides shares in fogged provinces', () => {
-  const s = world(); const cap = s.civilizations.c.capitalId; const far = byName('Mecca');
-  s.territories[far].faiths = { REL_EARTH_MOTHER: 0.7, REL_SUNNI: 0.3 };
-  const ov = religionOverlay(s, 'c', { visible: new Set([cap]), remembered: { [far]: { faith: 'REL_EARTH_MOTHER' } } });
-  assert.ok(ov[cap].shares && ov[cap].majority === 'REL_CATHOLIC');
-  assert.equal(ov[far].shares, null); assert.equal(ov[far].stale, true);
-  assert.equal(Object.keys(ov).length, Object.values(s.territories).filter(t => t.owner === 'c').length + 1, 'only own, visible or remembered provinces');
 });
 
 test('live campaign: shares, missions, institutions and heads of faith appear; the panel renders', async () => {

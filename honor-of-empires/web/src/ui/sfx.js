@@ -112,6 +112,11 @@ function swordClash(ac, t, pitch = 1.0, vol = 0.09) {
   tone(ac, { type: 'sine', f0: 4120 * pitch, f1: 3500 * pitch, t: t + 0.004, dur: 0.11, gain: vol * 0.35, attack: 0.002 });
 }
 
+/** A struck bell: the strike note and the three partials that make it a bell */
+function bell(ac, f, t, dur, gain) {
+  for (const [ratio, loud, long] of [[0.5, 0.45, 1], [1, 1, 0.9], [1.2, 0.35, 0.6], [2.76, 0.22, 0.3]]) tone(ac, { type: 'sine', f0: f * ratio, t, dur: dur * long, gain: gain * loud, attack: 0.003 });
+}
+
 /** Deep cannon / artillery explosion */
 function cannonBoom(ac, t, vol = 0.16) {
   tone(ac, { type: 'sine', f0: 115, f1: 32, t, dur: 0.42, gain: vol, attack: 0.004 });
@@ -508,6 +513,26 @@ export function dispatchSfx(tier = 'tap', eraId = 'ancient', extra = null) {
       const ac = getCtx(); if (!ac) return;
       tone(ac, { type: 'sawtooth', f0: 760, f1: 88, t: 0, dur: 0.5, gain: 0.12, attack: 0.008 });
       cannonBoom(ac, 0.18, 0.15);
+      return;
+    }
+    case 'press_war': {
+      // A heavy plate struck: lower and harder than an ordinary press, heard before the horn.
+      const ac = getCtx(); if (!ac) return;
+      tone(ac, { type: 'sine', f0: 128, f1: 44, dur: 0.2, gain: 0.16, attack: 0.002 });
+      noiseBurst(ac, { dur: 0.07, gain: 0.09, filter: 'bandpass', freq: 900, freqEnd: 300, q: 1.4 });
+      return;
+    }
+    case 'press_peace': {
+      // One small bell.
+      const ac = getCtx(); if (!ac) return;
+      bell(ac, 880, 0, 0.5, 0.05);
+      return;
+    }
+    case 'peace': {
+      // Bells over a warm held chord. Nothing else in the game rings like this.
+      const ac = getCtx(); if (!ac) return;
+      [[784, 0], [659.25, 0.28], [587.33, 0.56], [392, 0.84], [523.25, 1.25]].forEach(([f, t]) => bell(ac, f, t, 1.5, 0.075));
+      [261.63, 329.63, 392].forEach(f => tone(ac, { type: 'sine', f0: f, t: 1.2, dur: 1.9, gain: 0.03, attack: 0.3 }));
       return;
     }
     case 'era': {

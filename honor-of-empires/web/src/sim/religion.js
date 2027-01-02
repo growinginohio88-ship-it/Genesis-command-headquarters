@@ -407,7 +407,7 @@ export function religiousActionR07(state, civId, action, payload = {}, newsFn = 
     const duration = shortDuration(state, C.turns);
     state.territories[tid].mission = { faith: civ.faith, civId, until: (state.turn || 0) + duration, ...(isShortGame(state) ? {stepMultiplier:C.turns/duration} : {}) };
     const owner = state.territories[tid].owner;
-    if (owner && owner !== civId) { const key = [civId, owner].sort().join('|'); if (state.civilizations[owner]?.faith && state.civilizations[owner].faith !== civ.faith) addOpinion(state, owner, civId, 'missionaries', -5, { create: false }); }
+    if (owner && owner !== civId) {  if (state.civilizations[owner]?.faith && state.civilizations[owner].faith !== civ.faith) addOpinion(state, owner, civId, 'missionaries', -5, { create: false }); }
     return { ok: true, summary: `Missionaries of ${FAITH_BY_ID[civ.faith]?.name} set out for ${tname(tid)} (${duration} turns).` };
   }
   if (action === 'found_institution') {

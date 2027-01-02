@@ -20,23 +20,22 @@
 export const DEPTH_MODES = Object.freeze(['off', 'depth', 'lit']);
 let mode = 'lit';   // CEO choice 2026-12-11: fake depth + sun light on by default
 const DEFAULT_SUN = Object.freeze({ x: -0.62, y: -0.62, z: 0.48 });
-let sun = norm(DEFAULT_SUN), sunKey = keyOf(sun), version = 0;
+let sun = norm(DEFAULT_SUN), sunKey = keyOf(sun);
 
 function norm(v) { const l = Math.hypot(v.x, v.y, v.z) || 1; return { x: v.x / l, y: v.y / l, z: v.z / l }; }
 function keyOf(v) { return `${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}`; }
 
 export function spriteDepthMode() { return mode; }
-export function setSpriteDepthMode(m) { if (!DEPTH_MODES.includes(m) || m === mode) return false; mode = m; version++; resetLightingCache(); return true; }
+export function setSpriteDepthMode(m) { if (!DEPTH_MODES.includes(m) || m === mode) return false; mode = m; resetLightingCache(); return true; }
 export function spriteSun() { return sun; }
 /** Move the sun: azimuth in degrees (0 = from screen-right, 90 = from screen-bottom, 225 = from the north-west) and elevation in degrees. */
 export function setSpriteSun(azimuthDeg = 225, elevationDeg = 28.7) {
   const a = azimuthDeg * Math.PI / 180, e = elevationDeg * Math.PI / 180;
-  sun = norm({ x: Math.cos(a) * Math.cos(e), y: Math.sin(a) * Math.cos(e), z: Math.sin(e) }); sunKey = keyOf(sun); version++; resetLightingCache();
+  sun = norm({ x: Math.cos(a) * Math.cos(e), y: Math.sin(a) * Math.cos(e), z: Math.sin(e) }); sunKey = keyOf(sun); resetLightingCache();
 }
-export function resetSpriteSun() { sun = norm(DEFAULT_SUN); sunKey = keyOf(sun); version++; resetLightingCache(); }
+export function resetSpriteSun() { sun = norm(DEFAULT_SUN); sunKey = keyOf(sun); resetLightingCache(); }
 /** Changes whenever the mode or sun changes, so callers can key their own caches on it. */
 export function spriteDepthKey() { return `${mode}|${sunKey}`; }
-export function spriteDepthVersion() { return version; }
 
 /* ---------- pixel work (pure, DOM-free) ---------- */
 
@@ -254,7 +253,6 @@ export function silhouetteSprite(src) {
   ctx.drawImage(src, 0, 0); ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = 'rgb(14,11,18)'; ctx.fillRect(0, 0, c.width, c.height);
   SILHOUETTES.set(src, c); return c;
 }
-export function clearSpriteDepthCache() { SHADED = new WeakMap(); SHADOWS = new WeakMap(); CROPS = new WeakMap(); SILHOUETTES = new WeakMap(); }
 
 /** Small high-contrast outline around map armies/fleets. Retains the exact art and
  * the ground anchor; one cached silhouette is reused across zooms. */

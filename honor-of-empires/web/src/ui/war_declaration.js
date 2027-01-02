@@ -8,7 +8,6 @@ import { defendersOf } from '../sim/opening_ties.js';
 import { availableWarGoals } from '../sim/war_goals.js';
 import { orderCost, validateOrder, atWar } from '../sim/orders.js';
 import { forcesFacing, warFoes } from '../sim/war_table.js';
-import { pairKey } from '../sim/util.js';
 import { flagSvg } from './art.js';
 import { mapActionIcon } from './map_buttons.js';
 import { popupHeader, presentationEra } from './rc09_presentation.js';

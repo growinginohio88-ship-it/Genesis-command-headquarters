@@ -78,7 +78,6 @@ const formation=(units,naval)=>[...new Set(units.map(u=>unitStyle(u,naval)))].sl
 function fieldPiece(type,units,state,x,y,dir,color,naval){
  const actual=units.find(u=>unitStyle(u,naval)===type);
  if(!actual)return shape(type,x,y,dir,color,naval?1.3:1.5);
- const d=UNIT_BY_ID[actual.id]||{};
  const role=naval?'ship':type==='armor'||type==='walker'?'armor':type==='artillery'?'artillery':type==='cavalry'?'cavalry':type==='bow'||type==='rifle'?'ranged':'line';
  const url=assetFor(naval?'naval':'land',actual.era,role,actual.id);
  const size=naval?68:55;

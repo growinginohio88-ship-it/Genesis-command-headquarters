@@ -1,4 +1,4 @@
-import { TACTICS, TECH_BY_ID } from '../data/rules.js';
+import { TECH_BY_ID } from '../data/rules.js';
 import { tacticsFor, tacticEligibility } from '../sim/tactics.js';
 import { tacticOf } from '../sim/systems.js';
 import { formationPicture, SAY } from './field_formation.js';

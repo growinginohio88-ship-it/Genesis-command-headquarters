@@ -189,8 +189,6 @@ export function resIcon(id) {
   const r = RES_GLYPH[id]; if (!r) return '';
   return NS('gi-res', '0 0 32 32', `<circle cx="16" cy="16" r="15" fill="url(#gi-gold)"/><circle cx="16" cy="16" r="13.2" fill="url(#gi-navy)"/><circle cx="16" cy="16" r="12.7" fill="none" stroke="${r[1]}" stroke-opacity=".55"/><path d="M5 13A12 12 0 0 1 25 7" fill="none" stroke="#fff" stroke-opacity=".24" stroke-width="1.2"/><g style="--ink:${r[1]}">${glyphBox(r[0], 4.8, 4.8, 1.12)}</g>`, id);
 }
-export const ROLE_PROBE = { inf: 'militia', spear: 'spearmen', ranged: 'archers', cav: 'horsemen', lightcav: 'horse_archers', elephant: 'war_elephants', siege: 'catapult', art: 'artillery_corps', armor: 'armored_division', gunship: 'attack_helicopter', support: 'medical_corps', at: 'anti_tank_battalion', aa: 'aa_battery', air: 'fighter_wing', naval: 'battleship' };
-export const roleIcon = (role) => { const id = ROLE_PROBE[role]; const u = UNIT_BY_ID[id] || (role === 'art' ? UNIT_BY_ID.field_artillery : null); return u ? unitIcon(u) : ''; };
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const RES_IDS = Object.keys(RES_GLYPH);
 
@@ -236,24 +234,6 @@ export const dipIcon = (key) => {
 
 
 /* Government symbols use a compact archetype vocabulary; exact government IDs map to stable silhouettes. */
-const GOV_GLYPH = {
-  council: `<circle class="ink" cx="20" cy="8" r="4"/><circle class="ink" cx="9" cy="15" r="3.5"/><circle class="ink" cx="31" cy="15" r="3.5"/><path class="ink" d="M12 34 Q12 23 20 23 Q28 23 28 34 Z"/><path class="ink" d="M2 34 Q2 24 9 24 Q13 24 15 28 L15 34 Z M25 28 Q27 24 31 24 Q38 24 38 34 L25 34 Z"/><path class="acc" d="M7 37 H33 V39 H7 Z"/>`,
-  crown: `<path class="ink" d="M4 12 L12 19 L20 7 L28 19 L36 12 L32 33 H8 Z"/><circle class="acc" cx="4" cy="10" r="3"/><circle class="acc" cx="20" cy="5" r="3"/><circle class="acc" cx="36" cy="10" r="3"/><path class="cut" d="M10 27 H30"/>`,
-  horse: `<path class="ink" d="M8 34 L9 17 L17 9 L26 10 L34 18 L31 25 L26 24 L24 34 L20 34 L19 24 L14 25 L13 34 Z"/><path class="cut" d="M17 12 L13 4 L22 9 M27 13 L35 8"/><circle class="acc" cx="27" cy="17" r="2"/><path class="acc" d="M6 7 L11 3 L14 8 L11 13 Z"/>`,
-  temple: `<path class="ink" d="M3 14 L20 4 L37 14 Z"/><path class="ink" d="M6 17 H34 V21 H6 Z M8 22 H12 V33 H8 Z M18 22 H22 V33 H18 Z M28 22 H32 V33 H28 Z M4 34 H36 V38 H4 Z"/><path class="cut" d="M20 9 V13"/>`,
-  forum: `<path class="ink" d="M3 13 L20 4 L37 13 Z"/><path class="ink" d="M5 16 H35 V19 H5 Z M7 21 H11 V33 H7 Z M18 21 H22 V33 H18 Z M29 21 H33 V33 H29 Z M3 35 H37 V38 H3 Z"/><path class="acc" d="M15 8 H25 V10 H15 Z"/>`,
-  gear: `<circle class="ink" cx="20" cy="20" r="11"/><circle class="cut" cx="20" cy="20" r="5"/><path class="ink" d="M17 2 H23 L24 8 L16 8 Z M17 32 H23 L24 38 L16 38 Z M2 17 H8 L8 24 L2 23 Z M32 17 H38 L38 23 L32 24 Z M7 6 L12 11 L8 15 L3 10 Z M29 25 L34 30 L30 35 L25 30 Z M30 5 L35 10 L30 15 L25 10 Z M8 25 L13 30 L8 35 L3 30 Z"/><circle class="acc" cx="20" cy="20" r="2"/>`,
-  network: `<circle class="acc" cx="20" cy="8" r="4"/><circle class="ink" cx="8" cy="30" r="4"/><circle class="ink" cx="32" cy="30" r="4"/><circle class="ink" cx="20" cy="23" r="4"/><path class="line" d="M18 12 L10 26 M22 12 L30 26 M12 30 H16 M24 30 H28 M20 12 V19"/>`,
-  globe: `<circle class="ink" cx="20" cy="20" r="16"/><path class="cut" d="M4 20 H36 M20 4 Q9 20 20 36 M20 4 Q31 20 20 36 M7 11 H33 M7 29 H33"/><path class="acc" d="M20 2 L22 6 L27 7 L23 10 L24 15 L20 12 L16 15 L17 10 L13 7 L18 6 Z"/>`,
-};
-const GOV_ARCHETYPE = {
-  tribal_council: 'council', tribal_despotism: 'crown', tribal_horde: 'horse', chiefdom: 'crown',
-  theocracy: 'temple', city_state: 'forum', despotic_empire: 'crown', monarchy: 'crown',
-  republic: 'forum', absolute_monarchy: 'crown', constitutional_monarchy: 'crown',
-  democratic_republic: 'forum', vanguard_state: 'gear', military_junta: 'gear',
-  corporate_directorate: 'network', planetary_hegemony: 'globe', synth_collective: 'network',
-  feudal_monarchy: 'crown',
-};
 const GOVERNMENT_GLYPH_IDS = new Set([
   'tribal_council','tribal_despotism','tribal_horde','chiefdom','theocracy','city_state',
   'despotic_empire','monarchy','republic','absolute_monarchy','constitutional_monarchy',

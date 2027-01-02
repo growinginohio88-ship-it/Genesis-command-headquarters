@@ -145,10 +145,6 @@ export function engagementPhaseIntensity(phase) {
   return ({ opening: 0.8, main_engagement: 1.15, maneuver: 1.0, assessment: 0.75, naval_contact:.7,naval_exchange:1.2,naval_position:1,naval_reorganize:.75,preparation:.8,offensive:1.2,exploitation:1.05,consolidation:.7,network_contest:.75,precision_strike:1.2,multi_domain_maneuver:1.05,systems_recovery:.7,orbital_detection:.65,orbital_contest:1,orbital_strike:1.2,orbital_recovery:.7 })[phase] ?? 1;
 }
 
-/** Command execution scales with existing commander competence; unled forces still attempt orders. */
-export function tacticalCommandExecution(state, army) {
-  return 0.65 + commanderBonus(state, army) / 16 * 0.35;
-}
 
 /** Where an army stands in its current battle: whether it defends, and its side's pressure (100 = even). */
 function engagementContextOf(state, army) {

@@ -1,5 +1,5 @@
 import { legendFor, legendById, legendKey, legendEraEligible, eligibleLegends, legendCandidate } from '../data/legend_catalog.js';
-import { assignPortrait, migratePortraits, choosePortrait } from '../data/portrait_library.js';
+import { assignPortrait, migratePortraits } from '../data/portrait_library.js';
 import { personAttributes, attributeFactor, seatAttribute } from './person_attributes.js';
 /**
  * R02 — Great People: talent pool, unified cap, careers, culture names and automation (Claude, 5 Dec 2026).
@@ -20,7 +20,7 @@ import { personAttributes, attributeFactor, seatAttribute } from './person_attri
  * Candidates are compact: an ordinary candidate is just a serial number, and everything about them (name, trait,
  * starting tier) is derived from the campaign seed. Only legendary candidates store their name.
  */
-import { GP_BALANCE, TRACK_OF_TRAIT, PREFERRED_POST, CAREER_TRACKS, CULTURE_RANKS, CULTURE_NAMES, eraBand, historicalTraitFor } from '../data/great_people.js';
+import { GP_BALANCE, TRACK_OF_TRAIT, PREFERRED_POST, CAREER_TRACKS, CULTURE_RANKS, eraBand } from '../data/great_people.js';
 import { generatedPersonIdentity } from '../data/person_identity.js';
 import { CULTURE_BY_ID, GREAT_PERSON_TRAITS, TRAIT_BY_ID } from '../data/cultures.js';
 import { ERA_BY_ID } from '../data/rules.js';
@@ -218,8 +218,6 @@ function generatedTrait(state, civId, h) {
   return TRAIT_IDS[TRAIT_IDS.length - 1];
 }
 
-/** Culture-correct generated name from curated lists (data/great_people.js). */
-export function generatedNameFor(cultureId, h) { return generatedPersonIdentity(cultureId,h).name; }
 
 /** A candidate as the player sees it. Ordinary candidates are derived from the seed; legends carry their stored name. */
 export function candidateOf(state, civId, serial, sources = null) {

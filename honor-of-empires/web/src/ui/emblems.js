@@ -107,7 +107,6 @@ const ART = {
 /** Which painted emblem of the age stands for an action. */
 const PAINTED = { move: 'move', attack: 'attack', defend: 'defend', raid: 'raid', front: 'front', bombard: 'guns', missile: 'missiles', drones: 'drones' };
 const DRAWN = { move: 'move', attack: 'swords', defend: 'shield', raid: 'fire', front: 'swords', manage: 'standard', build: 'hammer', recruit: 'helmet', govern: 'crown', bombard: 'cannon', missile: 'missile', superiority: 'superiority' };
-export const hasEmblem = k => !!ART[DRAWN[k] || k];
 /** The engraved emblem alone, as SVG. */
 export function engraved(k, era = 'iron') {
   defs(); const e = METAL[era] ? era : 'iron';
@@ -155,6 +154,5 @@ export function drawSwords(ctx, x, y, size, color = '#fff', edge = 'rgba(0,0,0,.
 export const EMBLEM_CSS = EMBLEM_AGES.map(e => `.em-${e}{--ed:${METAL[e][3]};--hi:${METAL[e][0]};--ac:${METAL[e][4]}}.em-${e} .f{fill:url(#em-f-${e})}.em-${e} .s{fill:url(#em-s-${e})}.em-${e} .a{fill:url(#em-a-${e})}`).join('')
   + '.em{width:1.35em;height:1.35em;vertical-align:-.28em;overflow:visible;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}.em path,.em circle,.em ellipse{stroke:var(--ed);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}.em .d{fill:var(--ed);stroke:none}'
   + '.em .h{fill:none;stroke:var(--hi);stroke-width:1.5;opacity:.8}.em .l{fill:none;stroke:var(--ed);stroke-width:1.5}.em .l1{fill:none;stroke:var(--hi);stroke-width:1.4}.em .l2{fill:none;stroke:var(--ed);stroke-width:5}.em .l3{fill:none;stroke:var(--ed);stroke-width:3}.em-in{display:inline-block;line-height:0}.em-art{object-fit:contain}';
-export const EMBLEM_NAMES = Object.keys(ART);
 
 export function dressStyle() { if (typeof document === 'undefined' || !document.head || document.getElementById('emblem-css')) return; defs(); const s = document.createElement('style'); s.id = 'emblem-css'; s.textContent = EMBLEM_CSS; document.head.append(s); }

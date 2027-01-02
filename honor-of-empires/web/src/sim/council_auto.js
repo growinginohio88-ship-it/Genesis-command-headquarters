@@ -17,7 +17,7 @@ import { opinionOf } from './opinion.js';
 import { invalidateMods, isFleet, isAirGroup, strategicIncome, nationStability, knows } from './effects.js';
 import { aiLawChoice, aiDecisionChoice } from './laws.js';
 import { aiTreasuryOrders, landTaxWish } from './taxation.js';
-import { dutyActor, holderOf, seatActs, officeCanAct, seatSkill, noteDeed } from './duties.js';
+import { dutyActor, holderOf, seatActs, officeCanAct, noteDeed } from './duties.js';
 import { aiSpyChoice, COVERT_OP_BY_ID } from './espionage.js';
 import { bestCandidate, canGainGreatPerson, recruitCost } from './great_people.js';
 import { aiMissileSeries, MISSILE_BY_ID } from './bombardment.js';
@@ -251,7 +251,3 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
   }
 }
 
-/** Skill improves lawful execution, not permission to evade costs. */
-export function councilAutomationSkill(state,civId,seatId) {
-  return isCouncilAuto(state,civId,seatId) ? seatSkill(state,civId,seatId) : 0;
-}

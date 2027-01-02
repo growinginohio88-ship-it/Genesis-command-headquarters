@@ -1,8 +1,4 @@
-import { deedList } from './deeds_ui.js';
-import { UNIT_BY_ID, ASSIMILATION } from '../data/rules.js';
-import { personRankDisplay } from './rank_badges.js';
-import { militaryBranch } from '../data/military_ranks.js';
-import { attributeCards } from './phase104_art.js';
+import { ASSIMILATION } from '../data/rules.js';
 import { dipIcon } from './icons.js';
 import { corruptionOf,corruptionEffects,corruptionScandal,corruptionPressure,corruptionRisk } from '../sim/corruption.js';
 import { civMods } from '../sim/effects.js';
@@ -16,11 +12,7 @@ import { civMods } from '../sim/effects.js';
  */
 import { optionHelp } from './option_help.js';
 const firstUp = t => t.charAt(0).toUpperCase() + t.slice(1);
-import { TRAIT_BY_ID } from '../data/cultures.js';
 import { GP_BALANCE } from '../data/great_people.js';
-import { COUNCIL_SEATS } from '../data/council.js';
-import { isSeatUnlocked } from '../sim/council.js';
-import { councilDefFor, councilNameFor, councilSeatTitle, unlockedGovernmentSeats, governmentSeats } from '../sim/government_councils.js';
 import { lawCapacity, canEnactLaw, lawsByCategory, decisionsByCategory } from '../sim/laws.js';
 import { postsOf, talentSources } from '../sim/great_people.js';
 import { stabilityBreakdown, unrestLoss, restlessnessCauses, rebelStrength, canSecede, COUNTERS } from '../sim/administration.js';
@@ -31,7 +23,7 @@ import { EXEMPTIONS, LOANS, INFLATION, TAX_KINDS } from '../data/taxation.js';
 import { realmYield } from '../sim/effects.js';
 import { civPace, shortDuration } from '../sim/util.js';
 import { orderCost } from '../sim/orders.js';
-import { clergyLadder, isMissionaryFaith, institutionKindFor, faithHeadOf, headTitle, headedFaiths, missionTargetOk, religiousUnity } from '../sim/religion.js';
+import { clergyLadder, isMissionaryFaith, institutionKindFor, faithHeadOf, missionTargetOk, religiousUnity } from '../sim/religion.js';
 import { faithShares } from '../sim/faith_shares.js';
 import { FAITH_HEADS, INSTITUTIONS, REL_ACTIONS } from '../data/religion_r07.js';
 import { FAITH_BY_ID } from '../data/faiths.js';
@@ -44,7 +36,6 @@ import { COVERT_OPS, covertOpReady, covertOdds, caughtChance, covertOpCost, netw
 import { NETWORK, ESPIONAGE_COUNTERS } from '../data/espionage.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fx = (o) => Object.entries(o || {}).map(([k, v]) => `${v > 0 ? '+' : ''}${v}${/Pct$/.test(k) ? '%' : ''} ${k.replace(/Pct$/, '').replace(/([A-Z])/g, ' $1').toLowerCase()}`).join(', ') || 'none';
 const orderBtn = (o, label, probe, primary = false) => {
   const v = probe ? probe(o) : true;
   return `<button class="act${primary ? ' primary' : ''}" data-a="order" data-o='${esc(JSON.stringify(o))}' ${v === true ? '' : `disabled title="${esc(v)}"`}>${label}</button>`;
@@ -55,24 +46,6 @@ export function greatPeopleHelpHtml(state,civId){
   const posts=postsOf(state,civId),src=talentSources(state,civId);
   const list=(rows,num)=>`<dl class="kv">${rows.filter(r=>r.value>0).map(r=>`<dt>${esc(firstUp(r.label))}</dt><dd>${num(r.value)}</dd>`).join('')}</dl>`;
   return `<h4>Posts you can fill</h4>${list(posts.rows,v=>v)}<p>New council seats, armies, cities and temples open more posts.</p><h4>How fast new people appear</h4>${list(src.rows,v=>v.toFixed(2))}<p>Real people from history are rare.</p><h4>Growing in office</h4><p>Everybody learns while they serve, faster in a post that suits them. There are five levels, and each one makes their bonus ${Math.round(GP_BALANCE.tierEffect*100)}% stronger.</p>`;
-}
-/** R03 — the government's own council: function seats under their government titles, plus the unique seats. */
-export function governmentCouncilPanelHtml(state, civId, { probe } = {}) {
-  const civ = state.civilizations[civId];
-  const council = state.councils?.[civId] || {};
-  const def = councilDefFor(civ.government);
-  const people = Object.values(state.greatPeople || {}).filter(g => g.civId === civId && g.alive);
-  const seats = [...COUNCIL_SEATS.filter(s => isSeatUnlocked(state, civId, s)), ...unlockedGovernmentSeats(state, civId)];
-  const locked = governmentSeats(civ.government).filter(s => !isSeatUnlocked(state, civId, s));
-  let h = `<div class="sec">${esc(councilNameFor(state, civId).toUpperCase())}</div>`;
-  if (def) h += `<p class="note">Under this government: ${Object.entries(def.functionBonus || {}).map(([k, v]) => `${esc(councilSeatTitle(state, civId, k))} adds ${fx(v)}`).join(' · ')}. If the government changes, everybody keeps their seat or moves to a fitting one.</p>`;
-  for (const seat of seats) {
-    const holder = state.greatPeople?.[council[seat.id]];
-    const fits = people.filter(g => g.id !== holder?.id && (seat.preferredTraits || []).includes(g.trait)).slice(0, 3);
-    h += `<div class="row"><div class="main"><b>${esc(councilSeatTitle(state, civId, seat.id).toUpperCase())}${seat.unique ? ' <span class="pill">' + esc(civ.government?.replace(/_/g, ' ').toUpperCase()) + '</span>' : ''}</b><span>${esc(seat.area || '')}${seat.text ? ' · ' + esc(seat.text) : ''}</span><span class="cost">${holder?.alive ? `Held by ${esc(holder.name)} (${esc(TRAIT_BY_ID[holder.trait]?.name || holder.trait)})` : 'Vacant'} · best suited: ${(seat.preferredTraits || []).map(t => esc(TRAIT_BY_ID[t]?.name || t)).join(', ')}</span></div><div class="acts">${fits.map(g => orderBtn({ type: 'assign_council', seatId: seat.id, gpId: g.id }, `APPOINT ${esc(g.name.split(' ')[0].toUpperCase())}`, probe)).join('')}${holder?.alive ? orderBtn({ type: 'assign_council', seatId: seat.id, gpId: null }, 'RELIEVE', probe) : ''}</div></div>`;
-  }
-  if (locked.length) h += `<p class="note">Seats still to come: ${locked.map(s => `${esc(councilSeatTitle(state, civId, s.id))} (${esc(s.unlockTech ? s.unlockTech.replace(/_/g, ' ') + ' or ' : '')}${esc(s.unlockEra)} era)`).join(' · ')}.</p>`;
-  return h;
 }
 
 const costLine = (c) => Object.entries(c || {}).map(([k, v]) => `${v} ${k}`).join(', ') || 'free';

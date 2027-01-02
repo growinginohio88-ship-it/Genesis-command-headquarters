@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GOVERNMENTS,PEOPLES,TECH_BY_ID,LAW_BY_ID,DECISION_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { FAITHS } from '../honor-of-empires/web/src/data/faiths.js';
-import { CORRUPTION_GOVERNMENTS,CORRUPTION_CULTURES,CORRUPTION_FAITHS,CORRUPTION_FAITH_PRACTICES,CORRUPTION_TECHS,CORRUPTION_LAWS,CORRUPTION_DECISIONS } from '../honor-of-empires/web/src/data/corruption.js';
+import { CORRUPTION_GOVERNMENTS,CORRUPTION_CULTURES,CORRUPTION_FAITHS,CORRUPTION_TECHS,CORRUPTION_LAWS,CORRUPTION_DECISIONS } from '../honor-of-empires/web/src/data/corruption.js';
 import { corruptionOf,corruptionPressure,corruptionEffects,corruptionRisk,integrityRoll,advanceCorruption,corruptionDecisionReady,applyCorruptionDecision,corruptionDecisionValue } from '../honor-of-empires/web/src/sim/corruption.js';
 function fixture(stability=80){return {turn:1,settings:{eventsMode:'Off'},civilizations:{c:{id:'c',alive:true,stability,government:'tribal_council',people:'Woodland People',taxRate:50}},territories:{a:{id:'a',owner:'c',integration:100}},research:{c:{known:[]}},greatPeople:{},lawsAndDecisions:{c:{laws:[]}},resources:{c:{gold:100,influence:100}}};}
 test('complete government, culture, faith and policy registry coverage',()=>{
  for(const g of GOVERNMENTS)assert.ok(CORRUPTION_GOVERNMENTS[g.id],g.id);
  for(const p of Object.keys(PEOPLES))assert.ok(CORRUPTION_CULTURES[p],p);
- for(const f of FAITHS){assert.ok(CORRUPTION_FAITHS[f.family],f.id);assert.ok(CORRUPTION_FAITH_PRACTICES[f.id],f.id);assert.ok(TECH_BY_ID[CORRUPTION_FAITH_PRACTICES[f.id][1]],f.id+' oversight tech');}
+ for(const f of FAITHS){assert.ok(CORRUPTION_FAITHS[f.family],f.id);}
  for(const p of [...CORRUPTION_LAWS,...CORRUPTION_DECISIONS])assert.ok(TECH_BY_ID[p.requires],p.id+' prerequisite');
  for(const p of CORRUPTION_LAWS)assert.ok(LAW_BY_ID[p.id]);
  for(const p of CORRUPTION_DECISIONS)assert.ok(DECISION_BY_ID[p.id]);

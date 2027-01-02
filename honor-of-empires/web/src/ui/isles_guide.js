@@ -62,7 +62,7 @@ export class IslesGuide extends NationalAdvisor {
   }
   advance(skipped = false) { clearTimeout(this.next); this.cheered = false; const r = this.commit(d => storyNext(d, skipped)); if (r?.paid) slip(this.ui, { icon: 'coins', head: 'WELL DONE', line: 'The treasury thanks you.', chips: [{ text: `+${r.paid} gold`, good: true }] }); if (!this.beat) { this.finish(); return; } this.show(); }
   press(e) {
-    const k = e.target.closest('[data-ig]')?.dataset.ig; if (!k) return; const b = this.beat;
+    const k = e.target.closest('[data-ig]')?.dataset.ig; if (!k) return; 
     if (k === 'fold') { this.small = !this.small; this.show(); } else if (k === 'skip') this.advance(true); else if (k === 'show') this.navigate();
     else if (k === 'end') this.ui.modal('END THE GUIDE?', '', '<p class="note">The campaign goes on without it. The Isles are still yours to win.</p>', [['CANCEL', null], ['END GUIDE', () => this.skipAll()]]);
   }

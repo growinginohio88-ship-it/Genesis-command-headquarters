@@ -6,11 +6,7 @@ import { militaryRankTitle, rankTrackFor } from '../data/military_ranks.js';
 const BADGE='./src/assets/ranks/';
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(n)=>Math.max(1,Math.min(10,Math.floor(Number(n)||1)));
-const civOf=(era,culture)=>typeof era==='object'&&era?era:{eraId:era||'ancient',cultureId:culture||''};
 export function commanderRankFromGp(gp){return clamp(gp?.commanderRank||1+Math.floor((gp?.xp||0)/2));}
-export function unitRankTitle(rank=0,era='ancient',culture='',branch='army'){return militaryRankTitle('troop',clamp(Number(rank)+1),civOf(era,culture),branch);}
-export function commanderRankTitle(rank=1,civ={},branch='army'){return militaryRankTitle('commander',clamp(rank),civ,branch);}
-export function officerRankTitle(rank=1,civ={},branch='army'){return militaryRankTitle('officer',clamp(rank),civ,branch);}
 export const rankBadgeSrc=(track,level)=>BADGE+(track==='troop'?'unit':'commander')+'_'+String(clamp(level)).padStart(2,'0')+'.webp';
 function badge(track,level,civ,branch){
  const n=clamp(level),label=militaryRankTitle(track,n,civ,branch);

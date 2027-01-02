@@ -1,38 +1,10 @@
-/**
- * Battle moments (27 Dec 2026): three seconds between the turn and the battle report in which the fight is felt. The two
- * lines meet on their own ground, the tactic that decided it is called out, walls break, commanders fall. Everything shown
- * happened in the simulation: the ground, the troops, the tactics and the losses all come from the report. A tap skips it.
- */
-import { TACTICS, tacticBeats } from '../data/rules.js';
 import { flagSvg, eraBannerArt } from './art.js';
 
 /** Short pulses in milliseconds: buzz, rest, buzz. Works where the phone and the player allow it. */
 export const BUZZ = { tap: 8, clash: [30, 40, 30], charge: [15, 25, 15, 25, 15, 25, 60], wall: [120, 40, 160], fall: [200, 80, 60], win: [30, 60, 30, 60, 90], loss: [220], impact: 45 };
 export function buzz(prefs, kind) { if (prefs?.vibration === false) return false; try { return !!navigator.vibrate?.(BUZZ[kind] || kind); } catch { return false; } }
 
-const CALL = {
-  charge: 'CHARGE!', hold: 'THE LINE HOLDS', flank: 'FROM THE FLANK!', skirmish: 'ARROWS AND STONES', loose_formation: 'SPREAD OUT!', spear_wall: 'SPEARS UP!', shield_wall: 'SHIELD WALL!', feigned_retreat: 'IT WAS A TRAP!',
-  volley_fire: 'FIRE!', trench_defense: 'OVER THE TOP!', armored_breakthrough: 'TANKS THROUGH!', defense_in_depth: 'DEFENSE IN DEPTH', engine_volley: 'LOOSE THE ENGINES!', breaking_barrage: 'THE ENGINES STRIKE', grand_battery: 'THE GRAND BATTERY', creeping_barrage: 'BEHIND THE BARRAGE', precision_fires: 'TARGET DESTROYED', rail_barrage: 'RAIL BARRAGE', dispersed_cells: 'EVERYWHERE AT ONCE',
-  boarding: 'BOARD THEM!', escort_screen: 'THE SCREEN HOLDS', standoff_fire: 'BROADSIDE!', wolfpack: 'WOLFPACK', asw_hunt: 'DEPTH CHARGES!', carrier_strike: 'AIRCRAFT INBOUND', missile_salvo: 'MISSILES AWAY',
-};
 const winnerSide = rep => rep.winnerId === rep.attackerId ? 'attacker' : 'defender';
-/** The price on both sides, in soldiers. */
-function tollOf(rep, pid) { const lost = x => Math.max(0, Math.round((x?.deployed || 0) - (x?.remaining ?? x?.deployed ?? 0))), n = x => x.toLocaleString('en-US'), mine = rep.attackerId === pid ? rep.att : rep.def, theirs = rep.attackerId === pid ? rep.def : rep.att; return mine?.deployed && theirs?.deployed && !rep.naval ? `We lost ${n(lost(mine))}. They lost ${n(lost(theirs))}.` : ''; }
-/** What to call out, in order: [{ text, sub, kind }]. At most three beats, the outcome last. */
-export function beatsOf(rep, playerId) {
-  const won = rep.winnerId === playerId, out = [], side = winnerSide(rep);
-  if (rep.siege) out.push(rep.attackerWins ? { text: /starv/i.test(rep.tacticText || '') ? 'THE GATES OPEN' : /breach/i.test(rep.tacticText || '') ? 'THE WALL IS BREACHED!' : 'INTO THE CITY!', kind: 'wall' } : { text: 'THROWN BACK FROM THE WALLS', kind: 'wall' });
-  else {
-    const shown = tacticsShown(rep), id = shown[side], other = shown[side === 'attacker' ? 'defender' : 'attacker'], a = TACTICS[id]?.name, b = TACTICS[other]?.name;
-    // Say why: this line is where a player learns what beats what.
-    const why = a && b && tacticBeats(id, other) ? `${a} beats ${b}` : a && b && tacticBeats(other, id) ? `${b} beats ${a}, but they were too strong` : a && b ? `${a} against ${b}` : '';
-    out.push({ text: CALL[id] || 'THE LINES MEET', sub: why, tone: why.includes(' beats ') && !why.includes('too strong') ? (won ? 'good' : 'bad') : '', kind: ['charge', 'armored_breakthrough', 'flank'].includes(id) ? 'charge' : 'clash' });
-  }
-  const mine = (rep.fallen || []).find(f => f.civId === playerId) || (rep.fallen || [])[0];
-  if (mine) out.push({ text: `${mine.name.toUpperCase()} FALLS`, sub: mine.civId === playerId ? 'Your commander died with his soldiers' : 'Their commander is dead', kind: 'fall' });
-  out.push({ text: String(won ? rep.winRankLabel || 'Victory' : rep.loseRankLabel || 'Defeat').toUpperCase(), sub: tollOf(rep, playerId) || rep.highlight || '', kind: won ? 'win' : 'loss', final: true, won });
-  return out;
-}
 /** The tactics of the round that decided it: what each side is seen doing. A storm has its own picture. */
 export function tacticsShown(rep) {
   if (rep.siege) return { attacker: 'storm', defender: 'hold' };

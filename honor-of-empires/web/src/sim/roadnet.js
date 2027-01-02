@@ -19,14 +19,12 @@ for (const r of ROADS) {
   LINES.set(`${r.a}|${r.b}`, { pts, ferry: !!r.f });
   (NEIGH.get(r.a) ?? NEIGH.set(r.a, []).get(r.a)).push(r.b); (NEIGH.get(r.b) ?? NEIGH.set(r.b, []).get(r.b)).push(r.a);
 }
-export const ROAD_COUNT = ROADS.length;
 /** The path from city a to city b as [[x, y], ...] (a's end first), or null when they are not neighbours. */
 export function roadLine(a, b) {
   let e = LINES.get(`${a}|${b}`); if (e) return e;
   e = LINES.get(`${b}|${a}`); if (!e) return null;
   const r = { pts: e.pts.slice().reverse(), ferry: e.ferry }; LINES.set(`${a}|${b}`, r); return r;
 }
-export const roadNeighbours = (id) => NEIGH.get(id) ?? [];
 /** A chain of territory ids as one polyline of map points, following the road paths where they exist. `at(id)` gives a city site. */
 export function followRoads(ids, at) {
   const out = [];

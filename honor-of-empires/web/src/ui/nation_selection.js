@@ -1,7 +1,7 @@
 import { legendFor, legendEraEligible } from '../data/legend_catalog.js';
 import { foundingFlagMarkup } from './founding_flags.js';
 import { TECH_YEAR } from '../data/tech_dates.js';
-import { INTERWAR_FEATURED, isInterwar, openingKey } from '../data/interwar.js';
+import { INTERWAR_FEATURED, isInterwar } from '../data/interwar.js';
 import { ROSTER } from '../data/roster.js';
 import { PEOPLES, GOVERNMENT_BY_ID, UNIT_BY_ID, BUILDING_BY_ID, CITY_LEVELS } from '../data/rules.js';
 import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';

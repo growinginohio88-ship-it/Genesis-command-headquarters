@@ -205,7 +205,7 @@ export function quoteFieldWork(state, civId, tid, workId) {
 export function buildFieldWork(state, civId, tid, workId) {
   const q=quoteFieldWork(state,civId,tid,workId);
   if(!q.ok)return q;
-  const t=state.territories[tid],res=state.resources[civId],w=FIELD_WORK_BY_ID[workId];
+  const t=state.territories[tid], res=state.resources[civId];
   for(const [k,n] of Object.entries(q.cost))res[k]-=n;
   t.fieldWorks ??= {};
   t.fieldWorks[workId]=q.level+1;
@@ -238,7 +238,6 @@ export function quoteFrontWorks(state, civId, tids, workId) {
 export function buildFrontWorks(state, civId, tids, workId) {
   const q = quoteFrontWorks(state, civId, tids, workId); if (!q.ok) return q;
   let n = 0; for (const tid of q.tids) if (buildFieldWork(state, civId, tid, workId).ok) n++;
-  const w = FIELD_WORK_BY_ID[workId];
   return { ok: n > 0, built: n, summary: `${fieldWorkTier(state, civId, workId).name}${q.maxLevel > 1 ? ' Lv.' + (q.level + 1) : ''} built on ${n} of ${q.count} border territories.` };
 }
 

@@ -24,7 +24,7 @@ import { TECH_BY_ID } from '../data/rules.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { WO020_UNIT_CARD_IDS, WO020_SHIP_CARD_IDS } from './unit_card_manifest.js';
 import { TECH_ICON_PATH_BY_ID, ANCIENT_FLAG_PATH_BY_ROSTER_ID, ANCIENT_EMBLEM_PATH_BY_ROSTER_ID } from '../data/art_asset_paths.js';
-import { LATER_FLAG_PATH_BY_NATION_ID, LATER_EMBLEM_PATH_BY_NATION_ID } from '../data/later_heraldry.js';
+import { LATER_FLAG_PATH_BY_NATION_ID } from '../data/later_heraldry.js';
 
 const A = './src/assets/';
 
@@ -176,8 +176,6 @@ function pickPalette(flagText, baseCss, seed) {
 /**
  * Generates an inline historical cloth-textured SVG flag for a civ, roster entry, or transformation node.
  */
-// Original scalable textile finish; preserve the exact heraldic field and charges.
-const p7FlagFinish = '<path d="M0 0H4L8 24H0ZM12 0H15L20 24H17ZM28 0H32L36 24H33Z" fill="#000" opacity=".12"/><path d="M5 0H8L12 24H9ZM19 0H21L26 24H23Z" fill="#fff" opacity=".10"/><path d="M0 0H36V24H0Z M1 1V23H35V1Z" fill="#21180e" fill-rule="evenodd" opacity=".25"/><path d="M1 1h34M1 1v22" stroke="#fff5c8" stroke-width=".65" opacity=".55"/><path d="M1 23h34M35 1v22" stroke="#382b1c" stroke-width=".7" opacity=".55"/><path d="M4 1v22M12 1v22M22 1v22M32 1v22" stroke="#fff" stroke-width=".6" opacity=".08"/><path d="M5 1v22M13 1v22M23 1v22M33 1v22" stroke="#000" stroke-width=".65" opacity=".09"/>';
 export function flagSvg(entity, size = 'sm') {
   if (!entity) return '';
   if (isFoundingBanner(entity)) return foundingFlagMarkup(entity.people,size,entity.displayName||entity.name||entity.people);
@@ -289,27 +287,7 @@ export function ancientEmblemArt(entity) {
   return path ? `${A}${path}` : '';
 }
 
-/** Painted shield of any nation that has one, of its own age. */
-export function nationEmblemArt(entity) {
-  if (!entity || entity.customBanner) return '';
-  const ancient = !entity.nodeId && ancientEmblemArt(entity); if (ancient) return ancient;
-  const node = entity.nodeId ? TRANSFORMATION_BY_ID[entity.nodeId] : null;
-  const roster = node ? ROSTER_BY_NAME.get(node.name.toLowerCase()) || ROSTER_BY_ID.get(node.id) : ROSTER_BY_ID.get(entity.rosterId) || ROSTER_BY_ID.get(entity.id) || ROSTER_BY_NAME.get((entity.displayName || entity.name || '').toLowerCase());
-  const id = String(roster?.id || (!node && entity.rosterId) || '').toLowerCase();
-  const path = LATER_EMBLEM_PATH_BY_NATION_ID[id] || (roster && ANCIENT_EMBLEM_PATH_BY_ROSTER_ID[roster.rosterId]);
-  return path ? `${A}${path}` : '';
-}
 
-/** Shield emblem artwork; nations without a painted shield keep their procedural identity treatment. */
-export function emblemSvg(entity, size = 'sm') {
-  if (!entity) return '';
-  const fullPath = nationEmblemArt(entity);
-  if (!fullPath) return '';
-  const path = fullPath.replace(A, '');
-  const dimensions = size === 'lg' ? 34 : size === 'md' ? 28 : 22;
-  const name = entity.displayName || entity.name || 'Ancient Realm';
-  return `<span class="hoe-emblem ${size}" title="${name.replace(/"/g, '&quot;')}" style="display:inline-flex;align-items:center;justify-content:center;width:${dimensions}px;height:${dimensions}px;vertical-align:middle;margin-left:3px"><img src="${A}${path}" alt="" width="${dimensions}" height="${dimensions}" style="display:block;width:100%;height:100%;object-fit:contain"/></span>`;
-}
 
 export function portraitArt(gp, civ) {
   if (!gp) return `${A}great_people/vacant.svg`;
@@ -478,31 +456,8 @@ export function unitCardArt(unit, civ, uniqueUnit) {
 }
 
 /* ── Strategic Map 3D Ship Models (cached for Canvas2D MapView) ── */
-const MAP_SHIP_CACHE = new Map();
 
-export function mapShipSrc(army, eraId) {
-  const keys = Object.keys(army?.units || {}).join(' ').toLowerCase();
-  if (/ironclad|destroyer|battleship|cruiser|dreadnought|carrier|sub|nuclear/.test(keys) || ['industrial', 'world_wars', 'modern', 'future'].includes(eraId)) {
-    return `${A}map_ships/ironclad.png`;
-  }
-  if (/frigate|man_of_war|ship_of_the_line|galleon/.test(keys)) return `${A}map_ships/frigate.png`;
-  if (/caravel|carrack|explorer/.test(keys) || eraId === 'renaissance') return `${A}map_ships/caravel.png`;
-  if (/cog|longship|dhow/.test(keys) || eraId === 'medieval') return `${A}map_ships/cog.png`;
-  if (/trade|merchant|transport/.test(keys)) return `${A}map_ships/merchant.png`;
-  return `${A}map_ships/galley.png`;
-}
 
-export function getMapShipImage(src, onLoad) {
-  let rec = MAP_SHIP_CACHE.get(src);
-  if (!rec) {
-    const img = new Image();
-    rec = { img, ready: false };
-    img.onload = () => { rec.ready = true; onLoad?.(); };
-    img.src = src;
-    MAP_SHIP_CACHE.set(src, rec);
-  }
-  return rec.ready ? rec.img : null;
-}
 
 /* ── Technology Square Icons ── */
 export function techSquareArt(tech) {
@@ -707,7 +662,7 @@ export function armyUnitStripHtml(units, civ, unitById, uniqueFn, army = null, m
   const entries = Object.entries(units || {}).filter(([, n]) => n > 0);
   if (!entries.length) return '';
   const eqW = army?.equip?.w || 0, eqA = army?.equip?.a || 0;
-  const wMeta = EQUIP_TIERS[eqW], aMeta = EQUIP_TIERS[eqA];
+  const wMeta = EQUIP_TIERS[eqW];
   return `<div class="army-strip">` + entries.map(([uid, cnt]) => {
     const u = unitById[uid];
     if (!u) return '';
@@ -728,47 +683,9 @@ export function armyUnitStripHtml(units, civ, unitById, uniqueFn, army = null, m
 }
 
 /* ── Core Build 0.27: Era-Specific 3D Miniature Map Army Sprites ── */
-const MAP_ARMY_CACHE = new Map();
 
-export function mapArmyEraTier(eraId) {
-  switch (lookOf(eraId)) {
-    case 'ancient':
-    case 'bronze':
-      return 'ancient';
-    case 'iron':
-      return 'classical';
-    case 'medieval':
-      return 'medieval';
-    case 'renaissance':
-      return 'renaissance';
-    case 'industrial':
-    case 'world_wars':
-      return 'industrial';
-    case 'modern':
-    case 'future':
-      return 'future';
-    default:
-      return 'ancient';
-  }
-}
 
-export function mapArmySrc(eraId, relation) {
-  const tier = mapArmyEraTier(eraId);
-  const side = relation === 'enemy' ? 'enemy' : 'friendly';
-  return `${A}map_armies/${side}_${tier}.png`;
-}
 
-export function getMapArmyImage(src, onLoad) {
-  let rec = MAP_ARMY_CACHE.get(src);
-  if (!rec) {
-    const img = new Image();
-    rec = { img, ready: false };
-    img.onload = () => { rec.ready = true; onLoad?.(); };
-    img.src = src;
-    MAP_ARMY_CACHE.set(src, rec);
-  }
-  return rec.ready ? rec.img : null;
-}
 
 export function wonderArt(wonder) {
   return wonder ? `${A}wonders/${wonder.id}.webp` : `${A}wonders/great_pyramid.webp`;

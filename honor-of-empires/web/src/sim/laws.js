@@ -10,7 +10,7 @@ import { CORRUPTION_LAW_MODS } from '../data/corruption.js';
  * Enacting a law of an exclusive group replaces the others of that group (one order, one cost).
  */
 import { canalDecisionShown } from './canals.js';
-import { LAWS, LAW_BY_ID, DECISIONS, DECISION_BY_ID, TECH_BY_ID, ERA_BY_ID, GOVERNMENT_BY_ID, BALANCE } from '../data/rules.js';
+import { LAWS, LAW_BY_ID, DECISIONS, TECH_BY_ID, ERA_BY_ID, GOVERNMENT_BY_ID, BALANCE } from '../data/rules.js';
 import { LAW_CAPACITY, LAW_CATEGORIES } from '../data/laws_r04.js';
 import { unlockedGovernmentSeats } from './government_councils.js';
 import { growTalent } from './great_people.js';

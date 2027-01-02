@@ -1,7 +1,7 @@
 /* The siege war mode (siege_mode.js, siege_field.js): one painted scene, places on it instead of a list, and the race
    between the walls and the granaries underneath. Colours come from the deck's era tokens. */
 .siege-mode.modal.hoe-battle-overlay{z-index:12}
-html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck{grid-template-rows:auto minmax(0,1fr) auto;--sg-ink:#f6e8c8;--sg-gold:#f0d28a;--sg-dark:#15100a}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck.siege-deck{grid-template-rows:auto minmax(0,1fr) auto;--sg-ink:#f6e8c8;--sg-gold:#f0d28a}
 html body #game .siege-deck .sg-main{position:relative;display:flex;flex-direction:column;gap:4px;min-height:0;min-width:0}
 html body #game .siege-deck .sg-scene{position:relative;flex:1 1 0;min-height:0;overflow:hidden;border:1px solid var(--deck-metal);border-radius:4px;background:#5d6a3c}
 html body #game .siege-deck .sg-canvas{position:absolute;inset:0}

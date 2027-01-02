@@ -7,19 +7,19 @@
  */
 import { ERA_BY_ID, SIEGE } from '../data/rules.js';
 import { APPROACH, MODES } from '../data/council_duties.js';
-import { knows, isFleet, menOf } from '../sim/effects.js';
+import { knows, isFleet } from '../sim/effects.js';
 import { atWar } from '../sim/orders.js';
-import { FIELD_WORK_BY_ID, FRONT_WORKS, fieldWorkTier, quoteFrontWorks, buildFrontWorks, quoteFieldWork, buildFieldWork } from '../sim/field_works.js';
+import { FIELD_WORK_BY_ID, FRONT_WORKS, fieldWorkTier, quoteFrontWorks, buildFrontWorks } from '../sim/field_works.js';
 import { frontPowers, frontCandidates, sharedBorder } from '../sim/front_ops.js';
-import { missilesOf, dronesOf, MISSILE_BY_ID, seriesOffer, canBuildSeries, launchSitePlace } from '../sim/bombardment.js';
+import { missilesOf, dronesOf } from '../sim/bombardment.js';
 import { arsenalOf } from '../sim/real_powers.js';
 import { AIR_MISSIONS, setAirMission, availableLandDoctrines } from '../sim/warfare_24.js';
 import { GALACTIC_DOCTRINES, galacticOpCost, executeGalacticOp, setGalacticDoctrine } from '../sim/galactic_war.js';
 import { tacticsFor, tacticEligibility } from '../sim/tactics.js';
 import { applyPlayerAutomationPolicy, orbitalPresence } from '../sim/systems.js';
-import { AIMS, LAND_PLANS, SEA_PLANS, armsOpen, fireAll, firePlan, fireSources, forcesFacing, landOrders, orbitalOps, orbitalTarget, seaOrders, setWarBoldness, setWarMode, tableArmies, warBoldness, warFoes, warMode } from '../sim/war_table.js';
+import { AIMS, LAND_PLANS, SEA_PLANS, armsOpen, fireAll, firePlan, forcesFacing, landOrders, orbitalOps, orbitalTarget, seaOrders, setWarBoldness, setWarMode, tableArmies, warBoldness, warFoes, warMode } from '../sim/war_table.js';
 import { STANCE_LABEL, editFront, openFrontArmies, frontView, refreshFronts, showFront, frontForecast } from './front_command.js';
-import { phase102Banner, phase102Emblem, phase102Arm } from './phase102_art.js';
+import { phase102Emblem, phase102Arm } from './phase102_art.js';
 import { flagSvg } from './art.js';
 import { drawCommandRoom } from './command_room.js';
 import { emblem as mark } from './emblems.js';
@@ -154,7 +154,7 @@ function planOf(ui, x, id) {
 }
 /** Overview has no order-generating controls; the existing operations page retains all commands. */
 export function militaryInformationHtml(ui) {
-  const st=ui.st,pid=ui.s.playerId,civ=st.civilizations[pid],f=forcesFacing(st,pid,null),foes=warFoes(st,pid).filter(x=>x.war);
+  const st=ui.st, pid=ui.s.playerId, f=forcesFacing(st,pid,null), foes=warFoes(st,pid).filter(x=>x.war);
   const armies=Object.values(st.armies||{}).filter(a=>a.owner===pid), engaged=Object.values(st.activeEngagements||{}).filter(e=>[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].some(id=>st.armies[id]?.owner===pid));
   const go=(panel,tab,label)=>`<button class="act" data-a="ui-go" data-panel="${panel}" data-tab="${tab}">${label}</button>`;
   return `<div class="sec">MILITARY INFORMATION</div><div class="u03-facts"><div><small>Field strength</small><b>${big(f.us.men)}</b></div><div><small>Formations</small><b>${armies.length}</b></div><div><small>Wars</small><b>${foes.length}</b></div><div><small>Active battles</small><b>${engaged.length}</b></div></div>
@@ -242,5 +242,3 @@ export function onWarChange(ui, el, mapConfirmed=false) {
   else { m[key] = el.type === 'range' ? Number(v) : v; ui.renderSheet(); }
   return true;
 }
-/** How many arms are open, for tests and the guide. */
-export const warEraIndex = era => ERA_BY_ID[era]?.index ?? 0;

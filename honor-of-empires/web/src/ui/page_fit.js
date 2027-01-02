@@ -31,14 +31,14 @@ export class PageFit {
   const ui=this.ui,panel=ui.panel,tab=ui.tab?.[panel],sheet=ui.$('sheet');
   if(!panel||!this.body.clientHeight)return;
   const popup=POPUP_PANELS.has(panel),whole=scrollsWhole(panel,tab),fills=fillsWindow(panel,tab);
-  sheet.classList.toggle('page',!popup);sheet.classList.toggle('fills',fills);sheet.classList.toggle('scrolls',whole);sheet.classList.toggle('tabs-top',panel==='research');
+  sheet.classList.toggle('page',!popup);sheet.classList.toggle('fills',fills);sheet.classList.toggle('scrolls',whole);
   const key=[pageKey(panel,tab),panel==='diplomacy'?ui.selCiv||'':'',panel==='cityview'?ui.$('sheet-title').textContent:'',ui.pickLeader?'pick':''].join('|');
   if(key!==this.key){this.key=key;this.part=null;this.top=0;this.body.scrollTop=0;}
   try{
    if(popup||whole||fills){this.groups=[];this.bar();return;}
    if(resized&&this.body.querySelector(':scope > .fit-root'))this.unwrap();
    if(!this.body.querySelector(':scope > .fit-root'))this.build();else this.measure();
-  }finally{this.obs.takeRecords();}
+  }finally{this.picker();this.obs.takeRecords();}
  }
  unwrap(){const nodes=this.blocks||[];this.body.replaceChildren(...nodes.map(b=>b.node));this.kept=nodes;}
  collect(parent,chain,out){for(const node of [...parent.childNodes]){
@@ -108,9 +108,11 @@ export class PageFit {
   if(!quiet)this.ui.advisor?.refresh?.();
  }
  bar(){
-  const many=this.groups.length>1;this.chips.hidden=!many;this.ui.$('sheet').classList.remove('crowded');
+  const many=this.groups.length>1;this.chips.hidden=!many;
   this.chips.innerHTML=many?'<select aria-label="Part of this page">'+this.groups.map((g,i)=>'<option value="'+i+'">'+safe(g.title)+'</option>').join('')+'</select>':'';
  }
+ /** The row under the title: the pages of the section (held sideways) and the parts of a long page. */
+ picker(){const ui=this.ui,pages=ui.$('sheet-page'),paged=!!ui.$('sheet-tabs').querySelector('[data-tab]');pages.hidden=!paged;ui.$('sheet-pick').hidden=!paged&&this.chips.hidden;}
  reveal(el){
   const i=this.groups.findIndex(g=>g.flow?.contains(el));if(i<0){if(!this.body.contains(el))return false;}
   else if(i!==this.at)this.show(i,true);

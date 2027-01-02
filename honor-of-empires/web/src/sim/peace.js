@@ -109,7 +109,6 @@ export function refusesWhitePeace(state, targetId, proposerId) {
 export const YIELD_SHARE = 0.8;
 /** Terms the proposer gives up (deal.yield): accepted when they are worth most of what the winner could take. */
 function evaluateYield(state, proposerId, targetId, deal) {
-  const target = state.civilizations[targetId];
   const budget = peaceBudget(state, targetId, proposerId), totalCost = dealValue(state, targetId, proposerId, deal), need = Math.ceil(budget * YIELD_SHARE);
   const foreign = (Array.isArray(deal.annex)?deal.annex:[]).some(tid => state.territories?.[tid]?.owner !== proposerId);
   const valid=!foreign&&totalCost<=budget;const willAccept=valid&&(totalCost>=need||!refusesWhitePeace(state,targetId,proposerId));
@@ -132,10 +131,10 @@ export function evaluatePeaceDeal(state, proposerId, targetId, deal = {}) {
   for (const tid of annex) totalCost += territoryPeaceCost(state, tid, targetId, proposerId);
   for (const c of ['reparations', 'vassalize', 'humiliate']) if (deal[c]) totalCost += clauseCost(state, proposerId, targetId, c);
 
-  const whitePeace = totalCost === 0;
+  const whitePeace = totalCost === 0; // a breakaway nation already has what it wants: it accepts peace from the first day
   const turns = Math.max(0, (state.turn || 0) - (rel?.since || 0));
   const foreign=annex.some(tid=>state.territories?.[tid]?.owner!==targetId);
-  const valid=!foreign&&(whitePeace?(budget>0||turns>=4):totalCost<=budget);
+  const valid=!foreign&&(whitePeace?(budget>0||turns>=4||warGoalOf(rel)?.id==='independence'):totalCost<=budget);
   const refuses=whitePeace&&refusesWhitePeace(state,targetId,proposerId);
   const willAccept=valid&&!refuses;
 

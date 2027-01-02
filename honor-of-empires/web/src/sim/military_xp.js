@@ -9,7 +9,7 @@ import { shortGrowthMultiplier } from './util.js';
  *  - Era Warfare Doctrines: Distinct tactical mechanics for Musket Volley, Trench Warfare, and Combined Arms.
  */
 import { townEffects } from './towns.js';
-import { BUILDING_BY_ID, UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
+import { BUILDING_BY_ID, UNIT_BY_ID } from '../data/rules.js';
 import { ensureGoldCommanderSkill, isArmyInSupply } from './war_depth.js';
 import { isArmorUnit } from './warfare_24.js';
 
@@ -88,7 +88,6 @@ export function eraWarfareBonus(state, civId, units, { attacking, vs = null, nav
   if (naval || air) return { pct: 0, label: null };
   const known = state.research?.[civId]?.known || [];
   const has = (pred) => Object.entries(units || {}).some(([u, n]) => n > 0 && pred(UNIT_BY_ID[u] || {}, u));
-  const vsHas = (pred) => Object.entries(vs || {}).some(([u, n]) => n > 0 && pred(UNIT_BY_ID[u] || {}));
 
   // Modern / Future Combined Arms (infantry + armor + artillery/support)
   if (known.includes('combined_arms')) {

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EVENT_TREES, EVENT_TREE_INDEX } from '../honor-of-empires/web/src/data/event_trees.js';
 import { EVENT_BY_ID } from '../honor-of-empires/web/src/data/events.js';
-import { advanceHistoricalEvents, applyEventChoice, choiceLockReason, eventFlags, eventTreeChronicle, observeWorldConflicts, eventEffects } from '../honor-of-empires/web/src/sim/events.js';
+import { advanceHistoricalEvents, applyEventChoice, choiceLockReason, eventFlags, observeWorldConflicts, eventEffects } from '../honor-of-empires/web/src/sim/events.js';
 import { ERAS, TECH_BY_ID, GOVERNMENT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { MAP, terr } from '../honor-of-empires/web/src/sim/world.js';
 import { claimsTurn, claimOn, forgeCost } from '../honor-of-empires/web/src/sim/claims.js';
@@ -103,9 +103,8 @@ test('the Industrial WW2 tree can run from Munich to the bomb and records diverg
   const s = state('industrial');
   const visited = play(s, 'tree_ww2_munich', historical);
   assert.deepEqual(visited, ['tree_ww2_munich', 'tree_ww2_sides', 'tree_ww2_uranium', 'tree_ww2_bomb']);
-  const [chron] = eventTreeChronicle(s, 'p');
-  assert.equal(chron.steps.length, 4);
-  assert.equal(chron.divergences, 0);
+  assert.equal(Object.values(s.histEvents.paths.p)[0].length, 4);
+  assert.ok(Object.values(s.histEvents.paths.p)[0].every(x => x.historical));
 
   const coup = state('industrial');
   const path = play(coup, 'tree_ww2_munich', ev => ev.id === 'tree_ww2_munich' ? 1 : 0);
@@ -402,7 +401,6 @@ test('Future stories do not count fictional choices as historical divergences', 
   const ev = EVENT_BY_ID.tree_digital_citizens_petition;
   s.histEvents.pending.p = { id: ev.id, chainId: ev.id, choices: ev.choices };
   assert.equal(applyEventChoice(s,'p',ev.id,0,null),true);
-  assert.equal(eventTreeChronicle(s,'p').find(x=>x.treeId==='tree_digital_citizens').divergences,0);
 });
 
 test('new science fiction roots and legacy first contact require researched capability', () => {

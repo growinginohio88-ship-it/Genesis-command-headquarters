@@ -3,7 +3,7 @@ import { UNIT_BY_ID } from '../data/rules.js';
 import { knows } from '../sim/effects.js';
 import { airSuperiorityCap } from '../sim/modernization.js';
 import { aircraftPerWing } from '../sim/military_industry.js';
-import { isDroneUnit, AIR_MISSIONS } from '../sim/warfare_24.js';
+import { AIR_MISSIONS } from '../sim/warfare_24.js';
 import { armOfUnit, droneMissionOf, GROUP_MISSIONS, isDroneGroup, missionsFor } from '../sim/air_command.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,12 +26,6 @@ export function missionName(id, arm) { const m = GROUP_MISSIONS[id]; return m ? 
 export function groupMissionText(st, a, placeName) {
   const arm = isDroneGroup(a) ? 'drones' : 'air', own = a.airOrder;
   return own ? own.tid ? `Guarding ${placeName(st, own.tid)}` : missionName(own.mission, arm) : `Following the ${arm === 'drones' ? 'drone force' : 'air force'}`;
-}
-/** Buttons that give one group its own order. */
-export function groupMissionHtml(st, a, placeName) {
-  const arm = isDroneGroup(a) ? 'drones' : 'air', own = a.airOrder?.mission, pid = a.owner;
-  const b = (id, name, text) => `<button class="act ${(own || '') === id ? 'primary' : ''}" aria-pressed="${(own || '') === id}" data-a="group-mission" data-id="${esc(a.id)}" data-mission="${id}" title="${esc(text)}">${esc(name.toUpperCase())}</button>`;
-  return `<div class="acts">${b('', arm === 'drones' ? 'With the drone force' : 'With the air force', 'Follows the order given to the whole arm.')}${missionsFor(st, pid, arm, a.units).map(m => b(m.id, missionName(m.id, arm), m.text)).join('')}</div><p class="note">${esc(own ? a.airOrder.tid ? `Guarding ${placeName(st, a.airOrder.tid)}. ${GROUP_MISSIONS.guard.text}` : GROUP_MISSIONS[own].text : 'Follows the order given to the whole arm.')}</p>`;
 }
 export function armPageHtml(st, pid, arm, row) {
   const f = armForces(st, pid, arm), civ = st.civilizations[pid], drones = arm === 'drones';

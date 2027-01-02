@@ -25,7 +25,6 @@ function h32(...parts) {
 }
 const ownedOf = (state, civId) => { const o = ownership(state); return o ? o.land.get(civId) || [] : Object.values(state.territories).filter(t => t.owner === civId); };
 const peopleOf = (state, civId) => { const o = ownership(state); return o ? o.people.get(civId) || [] : Object.values(state.greatPeople || {}).filter(g => g.civId === civId); };
-const atWarWith = (state, civId) => Object.entries(state.diplomacy || {}).filter(([k, r]) => r.status === 'war' && k.split('|').includes(civId)).length;
 
 /* ---------- Governing capacity ---------- */
 /** Load of one province: roads, rail, colonies and granted autonomy all lighten it. */

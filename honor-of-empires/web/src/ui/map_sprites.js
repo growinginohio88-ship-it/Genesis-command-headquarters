@@ -428,8 +428,6 @@ export function flightSpritePath(civ, territoryId) {
 }
 /** A nation's aircraft in flight, for the animated air cover over fronts (null while loading). */
 export function flightSprite(civ, territoryId) { return fileSprite(flightSpritePath(civ, territoryId)); }
-/** Supply train behind an army that carries support companies (engineers, surgeons, machine-guns…). */
-export function supplySprite(civ, territoryId) { return sprite('exp_09_nodes_support', artCulture(civ, territoryId), 'supply_engineers', { eraId: civ?.eraId, territoryId }); }
 /** Battle fought here this turn. */
 export function battleSprite(civ, territoryId) { return sprite('exp_06_damage_siege', artCulture(civ, territoryId), 'battle_clash'); }
 /** A bridge where a road crosses a river; an undeveloped deposit. */
@@ -443,13 +441,6 @@ export function resourceNodeSprite(territoryId) { return sprite('exp_09_nodes_su
 export const LOD = { ARMY_EMBLEM_END: 2.9, ARMY_SPRITE_START: 2.1, ICONS_START: 1.9, ICONS_FULL: 2.3, CITY_SPRITE_START: 3.2, CITY_SPRITE_FULL: 3.9, WORK_ICONS: 3.6, IMPROVEMENTS: 6.5 };
 export const sprAlpha = (z, a, b) => Math.max(0, Math.min(1, (z - a) / (b - a)));
 
-/** Emblem palette for a diplomatic relation; neutral nations keep their own colour. */
-export function emblemPalette(rel, civColorCss) {
-  if (rel === 'player') return 'player';
-  if (rel === 'enemy') return 'enemy';
-  if (rel === 'ally') return 'ally';
-  return civColorCss ? { fill: civColorCss, trim: '#d4cfc2' } : 'neutral';
-}
 
 /* ---------- detailed icons ---------- */
 const MEDALS = new Map();

@@ -12,7 +12,6 @@ import { councilEffects, assignCouncilSeat } from '../honor-of-empires/web/src/s
 import { postsOf, clergyPosts } from '../honor-of-empires/web/src/sim/great_people.js';
 import { validateOrder } from '../honor-of-empires/web/src/sim/orders.js';
 import { Session, previewWorld } from '../honor-of-empires/web/src/sim/session.js';
-import { governmentCouncilPanelHtml } from '../honor-of-empires/web/src/ui/statecraft_panels.js';
 
 const FUNCTIONS = COUNCIL_SEATS.map(s => s.id);
 const STATECRAFT_KEYS = new Set(['clergyPosts', 'gpTalent', 'lawSlots', 'adminCapacity']);
@@ -105,7 +104,7 @@ test('orders accept the current government\'s seats only', () => {
   assert.match(String(validateOrder({ type: 'assign_council', civId: 'c', seatId: 'g:high_priest', gpId: 'a', orderId: 'o2', expectedTurn: 5 }, st, [])), /Unknown council seat/);
 });
 
-test('a live campaign: AI councils fill unique seats and the panel renders', async () => {
+test('a live campaign: AI councils fill unique seats', async () => {
   const opts = { difficulty: 'Classic', aiDensity: 'Low', aiMix: 'Balanced Mix', naturalDisasters: true, wondersEnabled: true, pace: 'Standard', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', customFlagMotif: '', customTraits: [], startEra: 'medieval', selectedNationId: null, people: 'Woodland People', seed: 303 };
   const pv = previewWorld(opts);
   const s = Session.newGame({ settings: opts, people: opts.people, playerName: 'R03', homelandId: pv.eligible[0], seed: pv.seed, world: pv.world });
@@ -113,7 +112,6 @@ test('a live campaign: AI councils fill unique seats and the panel renders', asy
   const st = s.state;
   const filled = Object.values(st.councils || {}).flatMap(c => Object.keys(c)).filter(k => k.startsWith('g:')).length;
   assert.ok(filled > 0, 'some AI nation staffed a government seat');
-  assert.match(governmentCouncilPanelHtml(st, s.playerId, { probe: () => true }), /assign_council/);
   assert.ok(governmentSeats('feudal_monarchy').every(x => x.id.startsWith('g:')));
 });
 

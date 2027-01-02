@@ -16,7 +16,6 @@ import { MAP, terr } from './world.js';
 export const ZONES = new Map(SEA_ZONES.map(z => [z.id, z]));
 export const isZone = (id) => typeof id === 'string' && id.charCodeAt(0) === 90; // 'Z'
 export const zonesOf = (tid) => TERRITORY_ZONES[tid] || [];
-export const hasSeaAccess = (tid) => zonesOf(tid).length > 0;
 
 /** Total embarked land-unit capacity carried by a fleet's dedicated transport vessels. */
 /** Real operational fleet presence, shared by supply, voyage checks and blockades. */
