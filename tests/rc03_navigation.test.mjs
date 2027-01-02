@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { ROSTER } from '../honor-of-empires/web/src/data/roster.js';
+import { historicalRealms, historicalNationAnchor, terr } from '../honor-of-empires/web/src/sim/world.js';
+import { Session, previewWorld } from '../honor-of-empires/web/src/sim/session.js';
+import { flagSvg } from '../honor-of-empires/web/src/ui/art.js';
+import { realmYield, peopleOf } from '../honor-of-empires/web/src/sim/effects.js';
+import { TRANSFORMATION_BY_ID } from '../honor-of-empires/web/src/data/transformations.js';
+const read=name=>readFileSync(new URL('../honor-of-empires/web/src/ui/'+name,import.meta.url),'utf8');
+const futureId='nat_add_081';
+test('Future Israel is an independent playable fictional continuation with retained roster identities',async()=>{
+ const r=ROSTER.find(n=>n.id===futureId),modern=ROSTER.find(n=>n.id==='nat_add_049');
+ assert.equal(r.era,'future');assert.equal(r.rosterId,'NAT_ADD_081');assert.equal(r.offshootOf,modern.name);
+ assert.deepEqual(historicalNationAnchor(r),historicalNationAnchor(modern));
+ const n=historicalRealms('future').find(x=>x.id===futureId);
+ assert.ok(n);assert.equal(n.capitalName,'Jerusalem');assert.ok(n.territories.length>0);
+ assert.ok(n.territories.every(id=>terr(id).country==='Israel'));
+ for(const other of historicalRealms('future').filter(x=>x.id!==futureId&&!x.otherCentury))
+   assert.ok(other.territories.every(id=>!n.territories.includes(id)),other.name);
+ const settings={seed:17,aiDensity:'Medium',nationSize:'Single',placement:'Realistic',startEra:'future',selectedNationId:n.id,people:n.people,difficulty:'Classic',gameLength:'long'};
+ const p=previewWorld(settings);assert.deepEqual(p.eligible,[n.capitalId]);
+ const s=Session.newGame({settings,people:n.people,playerName:n.name,homelandId:p.eligible[0],seed:p.seed,world:p.world});
+ const id=s.playerId,c=s.state.civilizations[id];
+ assert.equal(c.rosterId,r.rosterId);assert.equal(c.eraId,'future');assert.equal(s.state.cities[c.capitalId].name,'Jerusalem');
+ assert.ok(peopleOf(s.state,id)>0);const y=realmYield(s.state,id);assert.ok(Number.isFinite(y.gold)&&Number.isFinite(y.upkeepGold));
+ assert.deepEqual(Object.values(s.state.territories).filter(t=>t.owner===id).map(t=>t.id).sort(),[...n.territories].sort());
+ assert.match(flagSvg(c),/M18 7L23 15.7H13Z/);assert.match(flagSvg(TRANSFORMATION_BY_ID[futureId]),/#0038B8/);
+ assert.equal((await s.endTurn()).advanced,true);
+ const loaded=Session.fromEnvelope(s.envelope());assert.ok(loaded.session,loaded.error);assert.equal(loaded.session.state.civilizations[id].rosterId,r.rosterId);
+});
+test('RC-03 navigation removes horizontal leaf paging and retains named section controls',()=>{
+ const fit=read('page_fit.js'),ui=read('game_ui.js'),css=read('u03_accessibility.css'),overview=read('realm_overview.js');
+ assert.doesNotMatch(fit,/addEventListener\('touchend'|addEventListener\('wheel'|columnWidth\s*=/);
+ assert.match(fit,/aria-label="Part of this page"/);assert.match(fit,/this.pager.hidden=true;this.foot.hidden=true/);
+ assert.match(ui,/data-policy-category/);assert.match(ui,/data-tech-branch/);
+ assert.match(ui,/stability-ledger/);assert.match(overview,/data-metric="legacy"/);
+ for(const key of ['gold','influence','manpower'])assert.ok(overview.includes("more('"+key+"')"));
+ for(const key of ['people','research','corruption'])assert.ok(overview.includes('data-metric="'+key+'"'));
+ const statecraft=read('statecraft_panels.js');assert.match(statecraft,/data-rc03-expand="stability"/);assert.match(statecraft,/data-rc03-expand="taxes"/);
+ assert.match(read('council_chamber.js'),/data-a="council-briefing"/);assert.match(css,/column-count:auto!important/);
+});
