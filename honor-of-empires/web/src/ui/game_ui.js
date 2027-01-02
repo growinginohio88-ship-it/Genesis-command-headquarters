@@ -12,7 +12,7 @@ import { townNameIn } from '../data/interwar.js';
 import { lookFromState } from './era_look.js';
 import { Thinking } from '../sim/thinking.js';
 import { playBattleMoment, buzz } from './battle_moments.js';
-import { mattersOf, needsHtml, urgentCount } from './needs.js';
+import { mattersOf, needsHtml, urgentCount, councilGuidanceHtml } from './needs.js';
 import { conductHtml, formationPage, formationPicker, drillLine } from './army_conduct.js';
 import { SPOILS } from '../sim/plunder.js';
 import { deedChips, deedList, groundLine, fallenLine } from './deeds_ui.js';
@@ -2140,7 +2140,7 @@ export class GameUI {
     const groups = laws ? lawsByCategory(this.st,this.s.playerId) : decisionsByCategory(this.st,this.s.playerId);
     const options = Object.keys(groups).filter(key => groups[key].length);
     const category = options.includes(this.tab[kind + 'Category']) ? this.tab[kind + 'Category'] : options[0];
-    const select = `<div class="phase102-law-categories" data-strip>${options.map(key=>`<button class="act ${key===category?'primary':''}" data-a="law-category" data-kind="${kind}" data-cat="${esc(key)}">${esc(key.replaceAll('_',' '))}</button>`).join('')}</div>`;
+    const select = options.length ? `<label class="rc03-policy-select" data-strip><span>${laws?'LAW':'DECREE'} CATEGORY</span><select data-policy-category="${kind}" aria-label="${laws?'Law':'Decree'} category">${options.map(key=>`<option value="${esc(key)}" ${key===category?'selected':''}>${esc(key.replaceAll('_',' '))}</option>`).join('')}</select></label>` : '';
     const render = laws ? lawsPanelHtml : decisionsPanelHtml;
     return select + render(this.st, this.s.playerId, { category, probe: o => this.probe(o) });
   }
@@ -2154,18 +2154,19 @@ export class GameUI {
     const overseas = knows(st,pid,'cartography')||Object.values(st.territories).some(t=>t.owner===pid&&t.colony), space = knows(st,pid,'orbital_mechanics')||!!st.space?.[pid], ideas = knows(st,pid,'mass_media');
     const primary = [['overview','OVERVIEW'],['gov','GOVERNMENT'],['stability','STABILITY'],['council','COUNCIL'],['laws','LAWS &amp; DECREES'],['people','GREAT PEOPLE'],['faith',ideas?'BELIEFS':'RELIGION'],...(overseas||space?[['colonies',space?'FRONTIER':'COLONIES']]:[])];
     // reached from the overview or from another page, not from the rail
-    const hidden = ['ambitions','path','wonders'];
+    const hidden = ['ambitions','path','wonders','stability-ledger'];
     let tab = [...primary.map(x=>x[0]),...hidden].includes(this.tab.realm) ? this.tab.realm : 'overview';
     this.tab.realm=tab;
-    this.tab.realmNav=primary.some(x=>x[0]===tab)?tab:'overview';
+    this.tab.realmNav=tab==='stability-ledger'?'stability':primary.some(x=>x[0]===tab)?tab:'overview';
     this.setTabs(primary,'realmNav');
-    const subNav=hidden.includes(tab)?'<div class="fit-back"><button class="act sm" data-a="realm-sub" data-sub="overview">← OVERVIEW</button></div>':'';
+    const subNav=hidden.includes(tab)?'<div class="fit-back"><button class="act sm" data-a="realm-sub" data-sub="'+(tab==='stability-ledger'?'stability':'overview')+'">← '+(tab==='stability-ledger'?'STABILITY':'OVERVIEW')+'</button></div>':'';
     let h = '';
     if (tab === 'overview') {
       const node = currentNode(st, pid);
       h = realmOverviewHtml(this, { esc, fmt, change, pplN, portraitArt, flagSvg, lead: st.greatPeople?.[civ.leaderGpId], heritage: (civ.historicalRealmId ? peopleLabel(civ) + ' people' : civ.people) + (node ? ' → ' + TRANSFORMATION_BY_ID[node]?.name : '') });
     } else if (tab === 'council') h = this.vCouncil();
-    else if (tab === 'stability') h = stabilityPanelHtml(st, pid, { probe: o => this.probe(o) });
+    else if (tab === 'stability') h = '<button class="act primary" data-a="stability-ledger">STABILITY LEDGER</button>'+stabilityPanelHtml(st, pid, { probe: o => this.probe(o) });
+    else if (tab === 'stability-ledger') h = systemsHtml(this);
     else if (tab === 'wonders') h = this.vWonders();
     else if (tab === 'ambitions') h = this.vAmbitions();
     else if (tab === 'faith') h = this.campaignPageHtml('faith',(ideas?'<div class="sec">IDEOLOGY</div>'+this.vIdeology()+'<div class="sec">RELIGION</div>':'')+this.vFaith());
@@ -2187,7 +2188,7 @@ export class GameUI {
       if (this.pickLeader) h = this.vPickLeader(gps);
       else h = (this.peopleReturn ? '<div class="fit-back"><button class="act" data-a="return-officer">← RETURN TO ARMY ORGANIZER</button></div>' : '') + greatPeoplePageHtml(st, pid, { portraitArt, view: this.peopleView, sort: this.peopleSort });
     }
-    return ['Realm', subNav + (tab==='people'?this.campaignPageHtml('people',h):h)];
+    return [tab==='stability-ledger'?'Stability Ledger':'Realm', subNav + (tab==='people'?this.campaignPageHtml('people',h):h)];
   }
   /** ECONOMY: the money of the realm. The pages are built in economy_pages.js. */
   vEconomy() {
@@ -2922,6 +2923,13 @@ export class GameUI {
     if (a === 'split-modal') { this.openSplitArmyModal(b.dataset.id); return; }
     if (a === 'inline-addjr') { const res = this.s.commitImmediate(d => assignJuniorCommander(d, this.s.playerId, b.dataset.id, b.dataset.gp)); this.toast(res.ok ? res.summary : res.reason, !res.ok); if (res.ok) this.refresh(); return; }
     if (a === 'inline-rmjr') { this.modal('REMOVE OFFICER?','','<p class="note">The officer returns to the reserve.</p>',[['CANCEL',null],['REMOVE',()=>{const res=this.s.commitImmediate(d=>removeJuniorCommander(d,this.s.playerId,b.dataset.id,b.dataset.gp));this.toast(res.ok?res.summary:res.reason,!res.ok);if(res.ok)this.refresh();}]]);return; }
+    if(a==='stability-ledger'){this.systemNode='stability';this.tab.realm='stability-ledger';this.openPanel('realm');return;}
+    if(a==='realm-metric'){this.openRealmMetric(b.dataset.metric,b);return;}
+    if(a==='council-briefing'){
+      const list=mattersOf(this),m=this.modal('Council Briefing','Current matters',councilGuidanceHtml(list)||'<p class="note">No current matters require your attention.</p>',[['CLOSE',null]],{informational:true,returnFocus:b});
+      m.addEventListener('click',e=>{const button=e.target.closest('[data-a="council-matter"]');if(!button)return;const item=mattersOf(this).find(x=>x.id===button.dataset.id);m.remove();if(item)this.openMatter(item.go);else this.toast('This matter has been resolved.');});
+      return;
+    }
     if (a === 'resource-details') { this.openResourceDetails(b.dataset.res); return; }
     if (a === 'open-ledger') { this.openLedgerModal(b.dataset.ltab || 'resources'); return; }
     if (a === 'domain-report') {
@@ -3911,6 +3919,17 @@ export class GameUI {
   }
 
   /** Build 3.2: Unified Tap-Any-Resource Empire Ledger & Stats Hub (4 Tabs + Progressive Known Nations Intel). */
+  openRealmMetric(key,trigger){
+    const st=this.st,pid=this.s.playerId,c=this.player(),y=realmYield(st,pid),R=st.research[pid]||{};
+    const owned=Object.values(st.territories).filter(t=>t.owner===pid),rows={
+      people:[['POPULATION',pplN(peopleOf(st,pid))],['TERRITORIES',owned.length],['CITIES',owned.filter(t=>st.cities[t.id]&&!st.cities[t.id].ruins).length],['AVAILABLE MANPOWER',headcount(st.resources[pid].manpower||0)]],
+      research:[['RESEARCH PER TURN',fmt(researchPointsPerTurn(st,pid,y))+' RP'],['TECHNOLOGIES KNOWN',R.known?.length||0],['CURRENT RESEARCH',esc(TECH_BY_ID[R.current]?.name||'Nothing chosen')],['PROGRESS',fmt(R.progress||0)+' RP']],
+      corruption:[['CORRUPTION',corruptionOf(st,pid)+'%'],['GOLD LOST PER TURN',goods('gold',(y.corruptionLoss||0)*civPace(st,pid))],['STABILITY',nationStability(st,pid)+' / 100']]
+    }[key];
+    if(!rows)return;
+    const title={people:'Population Ledger',research:'Research Ledger',corruption:'Corruption Ledger'}[key];
+    this.modal(title,'','<dl class="kv">'+rows.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>',[['CLOSE',null]],{informational:true,returnFocus:trigger});
+  }
   openResourceDetails(key){
     const st=this.st,pid=this.s.playerId,res=st.resources[pid],y=realmYield(st,pid),pace=civPace(st,pid);
     const base={food:[y.food*pace,(y.foodUse+y.upkeepFood)*pace],wood:[y.wood*pace,0],stone:[y.stone*pace,0],gold:[y.gold*pace,y.upkeepGold*pace],manpower:[y.manpower*pace,0],influence:[y.influence*pace,0]};
