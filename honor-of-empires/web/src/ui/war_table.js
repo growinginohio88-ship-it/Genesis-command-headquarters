@@ -13,7 +13,7 @@ import { FIELD_WORK_BY_ID, FRONT_WORKS, fieldWorkTier, quoteFrontWorks, buildFro
 import { frontPowers, frontCandidates, sharedBorder } from '../sim/front_ops.js';
 import { missilesOf, dronesOf, MISSILE_BY_ID, seriesOffer, canBuildSeries, launchSitePlace } from '../sim/bombardment.js';
 import { arsenalOf } from '../sim/real_powers.js';
-import { AIR_MISSIONS, setAirMission } from '../sim/warfare_24.js';
+import { AIR_MISSIONS, setAirMission, availableLandDoctrines } from '../sim/warfare_24.js';
 import { GALACTIC_DOCTRINES, galacticOpCost, executeGalacticOp, setGalacticDoctrine } from '../sim/galactic_war.js';
 import { tacticsFor, tacticEligibility } from '../sim/tactics.js';
 import { applyPlayerAutomationPolicy, orbitalPresence } from '../sim/systems.js';
@@ -82,7 +82,7 @@ function landCard(ui, x) {
   const now = free[0]?.tactic || '', body = select('plan', 'Order', Object.entries(LAND_PLANS).map(([id, v]) => [id, v.name]), m.plan)
     + (known.size > 1 ? select('tactic', 'Fight by', [['', 'Every man for himself'], ...known], known.has(now) && free.every(a => a.tactic === now) ? now : '') : '') + slider('share', 'Send', `${m.share}%`, 25, 100, 25, m.share);
   const foot = p.reason || (p.attacks ? `${some(p.armies, 'army', 'armies')}: ${m.plan === 'raid' ? 'raid' : 'attack'} ${some(p.attacks, 'territory', 'territories')}${p.gather ? `, ${p.gather} gathering` : ''}.${p.tired ? ` ${p.tired} must rest.` : ''}` : p.gather ? `${some(p.gather, 'army', 'armies')} on the way.` : `${some(p.armies, 'army', 'armies')} will march.`);
-  return card('land', emblem(m.plan === 'raid' ? 'raid' : m.plan === 'march' ? 'attack' : 'defend', era), arms.fronts ? 'Armies' : 'Armies', some(free.length, 'army', 'armies'), body, foot, button('land', WORD[era], p.orders.length > 0, p.reason));
+  return card('land', emblem(m.plan === 'raid' ? 'raid' : m.plan === 'march' ? 'attack' : 'defend', era), arms.fronts ? 'Armies' : 'Armies', some(free.length, 'army', 'armies'), body, foot, button('land', WORD[era], p.orders.length > 0, p.reason)+'<button class="act sm" data-a="ui-go" data-panel="military" data-tab="army">ARMIES</button>');
 }
 function frontCard(ui, x) {
   const { st, pid, m, foe, arms } = x, pw = frontPowers(st, pid), views = ui.frontViews || refreshFronts(ui), v = views.find(f => f.enemy === foe && !f.closing), era = st.civilizations[pid].eraId, name = pw.fronts ? 'The front' : 'Trench line';
@@ -90,7 +90,7 @@ function frontCard(ui, x) {
   if (!v) { const near = frontCandidates(st, pid, foe, new Set(views.flatMap(f => f.armies))).filter(c => Number.isFinite(c.steps)).length;
     return card('front', emblem(pw.fronts ? 'front' : 'trenches', era), name, 'none yet', '', near ? `${some(near, 'army', 'armies')} can hold this border together.` : 'No free army can reach this border.', button('front-new', pw.fronts ? 'FORM A FRONT' : 'HOLD A TRENCH LINE', near > 0 && views.length < 6)); }
   const body = pw.fronts ? select('front', 'Order', ['hold', 'fallback', ...(pw.advance ? ['advance', 'spearhead'] : [])].map(s => [s, STANCE_LABEL[s][0] + STANCE_LABEL[s].slice(1).toLowerCase()]), v.stance) : '';
-  return card('front', emblem(arms.fronts ? 'front' : 'trenches', era), v.name, some(v.armies.length, 'army', 'armies'), body, frontForecast(st, v), button('front-map', 'ON THE MAP', true, '', '') + button('front-armies', 'ARMIES', true, '', ''));
+  return card('front', emblem(arms.fronts ? 'front' : 'trenches', era), v.name, some(v.armies.length, 'army', 'armies'), body, frontForecast(st, v), button('front-map', 'ON THE MAP', true, '', '') + '<button class="act sm" data-a="ui-go" data-panel="military" data-tab="fronts">FRONTS</button><button class="act sm" data-a="rename" data-kind="front" data-id="'+esc(v.id)+'">RENAME</button>');
 }
 function siegeCard(ui, x) {
   const { st, pid } = x, list = Object.values(st.cities).filter(c => c.siege?.by === pid), plans = knows(st, pid, SIEGE.planTech), plan = new Set(list.map(c => ui.pendingFor(o => o.type === 'siege_plan' && o.territoryId === c.territoryId)[0]?.plan || c.siege.plan || ''));
@@ -117,9 +117,8 @@ function fireCard(ui, x, kind) {
     const list = dronesOf(st, pid), d = newest(list, m.drone), p = firePlan(st, pid, 'drones', { ...o, weapon: d.id, limit: m.drones }, pending), w = firePlan(st, pid, 'dronewings', o, pending);
     return card('drones', arm('drones', x), 'Drones', `${d.cost.gold} gold each`, weaponPicture(d.id) + select('drone', 'Type', list.map(v => [v.id, v.name]), d.id) + slider('drones', 'Send', String(m.drones), 1, 10, 1, m.drones), p.reason || `${p.shots.length} in reach, ${p.cost.toLocaleString('en-US')} gold.`, button('fire-drones', 'SEND', p.shots.length > 0, p.reason, 'danger') + (w.sources ? button('fire-dronewings', 'STRIKE WITH GROUPS', w.shots.length > 0, w.reason, 'danger') : ''));
   }
-  const list = missilesOf(st, pid), w = newest(list, m.missile), p = firePlan(st, pid, 'missiles', { ...o, weapon: w.id, limit: m.missiles }, pending), sites = fireSources(st, pid, 'missiles', w.id).length;
-  const offer = seriesOffer(st, pid, w.id), may = sites ? ui.pendingFor(q => q.type === 'build_missiles' && q.kind === w.id).length ? 'Ordered for this turn.' : canBuildSeries(st, pid, w.id) : false, at = sites ? null : launchSitePlace(st, pid) || st.civilizations[pid].capitalId, site = at && quoteFieldWork(st, pid, at, 'missile_site');
-  return card('missiles', arm('missiles', x), 'Missiles', `${arsenalOf(st, pid)[w.id] || 0} in store`, weaponPicture(w.id) + select('missile', 'Type', list.map(v => [v.id, v.name]), w.id) + (sites > 1 ? slider('missiles', 'Launch', String(Math.min(m.missiles, sites)), 1, Math.min(12, sites), 1, m.missiles) : ''), p.reason || `${some(p.shots.length, 'launch', 'launches')} ready, ${p.cost ? p.cost.toLocaleString('en-US') + ' gold' : 'from the store'}.${MISSILE_BY_ID[w.id].nuclear && st.civilizations[pid].nuclear ? ' Nuclear warheads: only from a site on the map.' : ''}`, button('fire-missiles', 'LAUNCH', p.shots.length > 0, p.reason, 'danger') + (sites ? button('store', `STORE +${offer.count}`, may === true, String(may), '') : button('site', 'BUILD A SITE', site?.ok === true, site?.reason || 'No enemy within range.', '')));
+  const list=missilesOf(st,pid),w=newest(list,m.missile);
+  return card('missiles',arm('missiles',x),'Missile Store',String(arsenalOf(st,pid)[w.id]||0)+' in store',weaponPicture(w.id),'Purchase missiles or construct a site. Launch operations use the selected site on the campaign map.','<button class="act primary" data-a="open-missile-store">MISSILE STORE</button><button class="act" data-a="missile-site-picker">BUILD A SITE</button>');
 }
 function orbitCard(ui, x) {
   const { st, pid, m, foe, pending } = x, ops = orbitalOps(), op = ops.find(o => o.id === m.op) || ops[0], t = orbitalTarget(st, pid, op.id, { foe, aim: m.aim }, pending), now = st.civilizations[pid].galacticDoctrine || '';
@@ -136,7 +135,9 @@ function staffCard(ui, x) {
   const body = slider('bold', 'How bold', APPROACH[x.bold].name, 0, 4, 1, x.bold)
     + `<label class="wt-f"><span>Who fights <output>${mode === null ? 'You' : mode === 'mixed' ? 'Office by office' : { manual: 'You', ask: 'Officials ask you', alone: 'Officials alone' }[mode]}</output></span><input type="range" data-wt="mode" min="0" max="2" step="1" value="${at < 0 ? mode === null ? 0 : 1 : at}" ${mode === null ? 'disabled' : ''}></label>`
     + (fire ? select('aim', 'Aim all fire at', Object.entries(AIMS), m.aim) : '');
-  return `<section class="wt-card" data-arm="staff"><header>${mark('medal', x.era)}<b>Your staff</b></header><div class="wt-body">${body}</div><footer><p>${esc(APPROACH[x.bold].text || (mode === null ? 'Nobody serves as your war minister.' : ''))}</p><div>${mode === null ? '<button class="act sm primary" data-a="council-seat" data-seat="war">APPOINT A WAR MINISTER</button>' : ''}</div></footer></section>`;
+  const doctrines=availableLandDoctrines(st,pid),current=st.civilizations[pid].industrialDoctrine;
+  const doctrineControls=doctrines.length?'<details><summary>LAND DOCTRINE</summary><div class="acts">'+doctrines.map(d=>'<button class="act '+(current===d.id?'primary':'')+'" data-a="set-ind-doc" data-doc="'+esc(d.id)+'" title="'+esc(d.desc)+'">'+esc(d.name)+(current===d.id?' ✓':'')+'</button>').join('')+'</div></details>':'';
+  return `<section class="wt-card" data-arm="staff"><header>${mark('medal', x.era)}<b>Your staff</b></header><div class="wt-body">${body}${doctrineControls}</div><footer><p>${esc(APPROACH[x.bold].text || (mode === null ? 'Nobody serves as your war minister.' : ''))}</p><div>${mode === null ? '<button class="act sm primary" data-a="council-seat" data-seat="war">APPOINT A WAR MINISTER</button>' : ''}</div></footer></section>`;
 }
 const CARD = { front: frontCard, land: landCard, siege: siegeCard, guns: (u, x) => fireCard(u, x, 'guns'), sea: (u, x) => fireCard(u, x, 'sea'), air: (u, x) => fireCard(u, x, 'air'), drones: (u, x) => fireCard(u, x, 'drones'), missiles: (u, x) => fireCard(u, x, 'missiles'), orbit: orbitCard, works: worksCard, staff: staffCard };
 /** The plan on the table, as arrows and shots for the map room. */
@@ -157,7 +158,7 @@ export function militaryInformationHtml(ui) {
   const armies=Object.values(st.armies||{}).filter(a=>a.owner===pid), engaged=Object.values(st.activeEngagements||{}).filter(e=>[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].some(id=>st.armies[id]?.owner===pid));
   const go=(panel,tab,label)=>`<button class="act" data-a="ui-go" data-panel="${panel}" data-tab="${tab}">${label}</button>`;
   return `<div class="sec">MILITARY INFORMATION</div><div class="u03-facts"><div><small>Field strength</small><b>${big(f.us.men)}</b></div><div><small>Formations</small><b>${armies.length}</b></div><div><small>Wars</small><b>${foes.length}</b></div><div><small>Active battles</small><b>${engaged.length}</b></div></div>
-  <p class="note">${foes.length?'At war with '+foes.map(x=>esc(st.civilizations[x.id]?.displayName||x.id)).join(', '):'Your nation is at peace.'} Select an area to manage forces or view details.</p><div class="sec">GO TO</div><div class="acts u03-shortcuts">${go('military','army','ARMIES')}${armsOpen(st,pid).sea||armies.some(isFleet)?go('military','fleet','FLEET'):''}${go('military','strategy','STRATEGY &amp; REPORTS')}${go('diplomacy','war','WAR &amp; PEACE')}${go('military','operations','OPERATIONAL ORDERS')}${go('realm','council','DELEGATION')}</div>`;
+  <p class="note">${foes.length?'At war with '+foes.map(x=>esc(st.civilizations[x.id]?.displayName||x.id)).join(', '):'Your nation is at peace.'} Select an area to manage forces or view details.</p><div class="sec">GO TO</div><div class="acts u03-shortcuts">${go('military','army','ARMIES')}${armsOpen(st,pid).sea||armies.some(isFleet)?go('military','fleet','FLEET'):''}${go('military','garrisons','GARRISONS')}<button class="act" data-a="open-armory">ARMORY</button>${go('diplomacy','war','WAR &amp; PEACE')}${go('military','operations','OPERATIONAL ORDERS')}${go('realm','council','DELEGATION')}</div>`;
 }
 export function warTableHtml(ui) {
   const x = setup(ui), { st, pid, m, foes, foe, war, arms } = x, civ = st.civilizations[pid], era = x.era = civ.eraId, [title, line] = WAR_AGES[era] || WAR_AGES.modern, f = forcesFacing(st, pid, foe), list = armsHere(x), now = list.includes(m.arm) ? m.arm : war && list.includes('front') ? 'front' : 'land', them = foe ? st.civilizations[foe] : null, total = f.us.men + f.them.men || 1;
@@ -169,9 +170,9 @@ export function warTableHtml(ui) {
     <nav class="cp-arms" aria-label="Arms">${list.map(id => `<button data-a="war-arm" data-arm-pick="${id}" aria-pressed="${id === now}">${ARM_ART[id](x)}<span>${ARM_NAME[id]}</span></button>`).join('')}</nav>
     <div class="cp-room"><canvas data-command-room aria-label="The theater of war"></canvas>
       ${foes.length ? `<label class="cp-foe"><span>${war ? 'WAR' : 'PEACE'}</span><select data-wt="foe" aria-label="Which nation">${foes.map(c => `<option value="${esc(c.id)}" ${c.id === foe ? 'selected' : ''}>${esc(st.civilizations[c.id].displayName)}${c.war ? ' · at war' : ''}</option>`).join('')}</select></label>` : ''}
-      ${!war ? (foe && warOpen(ui, foe) === true ? warButton(foe) : warButton('', 'CHOOSE A WAR')) : ''}
+      ${era==='future'&&them?'':!war ? (foe && warOpen(ui, foe) === true ? warButton(foe) : warButton('', 'CHOOSE A WAR')) : ''}
       ${arms.guns && war ? button('fire-all', arms.air ? 'ALL ARMS: FIRE' : 'ALL GUNS: FIRE', true, '', 'danger cp-all') : ''}</div>
-    <div class="cp-orders">${CARD[now](ui, x)}</div></div>`;
+    <div class="cp-orders">${era==='future'&&them?'<dl class="kv rc07-orbital-relations"><dt>OWNER</dt><dd>'+esc(them.displayName)+'</dd><dt>RELATIONS</dt><dd>'+esc(war?'At war':st.diplomacy?.[[pid,foe].sort().join('|')]?.status||'Peace')+'</dd></dl><div class="acts rc07-relations-actions">'+(war||warOpen(ui,foe)!==true?'<button class="act sm" disabled>DECLARE WAR</button>':warButton(foe))+'<button class="act sm" data-a="peace-conf" data-c="'+esc(foe)+'" '+(war?'':'disabled')+'>PEACE</button><button class="act sm" data-a="nation" data-c="'+esc(foe)+'">DIPLOMACY</button></div>':''}${now==='orbit'?'<details class="rc07-orbit-ops" open><summary>ORBITAL OPERATIONS</summary>'+CARD[now](ui,x)+'</details>':CARD[now](ui,x)}</div></div>`;
 }
 /** Draw the map room once the page stands, and keep a modern plot alive. */
 export function dressCommandRoom(ui) {
@@ -216,8 +217,8 @@ export function onWarClick(ui, b) {
     ui.toast(r.accepted ? `${some(ids.length, 'army', 'armies')} will hold the border.` : r.reason, !r.accepted); refreshFronts(ui); ui.refresh();
   } else if (act === 'front-map' || act === 'front-armies') { const v = (ui.frontViews || refreshFronts(ui)).find(f => f.enemy === foe && !f.closing); if (v) act === 'front-map' ? showFront(ui, v.id) : openFrontArmies(ui, v); }
   else if (act === 'orbit') { const op = orbitalOps().find(o => o.id === m.op) || orbitalOps()[0], t = orbitalTarget(st, pid, op.id, { foe, aim: m.aim }, x.pending); if (!t.tid) { ui.toast(t.reason, true); return true; } if (commit(ui, d => executeGalacticOp(d, pid, t.tid, op.id, news(ui, d))).ok) { ui.playCue?.('orbital'); ui.map?.triggerEffect?.(op.id, t.tid); } }
-  else if (act === 'store') { const w = newest(missilesOf(st, pid), m.missile), q = seriesOffer(st, pid, w.id), r = ui.s.order({ type: 'build_missiles', kind: w.id }); ui.toast(r.accepted ? `${q.count} × ${w.name} join the store: ${priceText(q.cost)}.` : r.reason, !r.accepted); ui.refresh(); }
-  else if (act === 'site') { const at = launchSitePlace(st, pid) || st.civilizations[pid].capitalId; if (commit(ui, d => buildFieldWork(d, pid, at, 'missile_site')).ok) ui.playCue?.('build', ui.player().eraId); }
+  else if(act==='store')ui.openMissileStore();
+  else if(act==='site')ui.openMissileTerritoryPicker('site',null);
   else if (act === 'fire-all') fire(ui, ['guns', ...(x.arms.sea ? ['ships'] : []), ...(x.arms.air ? ['air'] : [])]);
   else if (act.startsWith('fire-')) fire(ui, [act.slice(5)]);
   return true;

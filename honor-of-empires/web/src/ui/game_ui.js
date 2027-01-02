@@ -1,3 +1,4 @@
+import { instantReason } from '../sim/instant_orders.js';
 import { battlePlansHtml, withdrawalHtml, withdrawalChoices } from './engagement_orders.js';
 import { eraBriefing } from '../data/era_identity.js';
 import { activeNationalForm } from '../sim/transform.js';
@@ -869,6 +870,7 @@ export class GameUI {
   }
   onMapTap(tid, cands) {
     this.$('modes').hidden = true;
+    if(this.targeting?.missilePurchase){if(tid&&this.targeting.valid.has(tid)){const choice=this.targeting.missilePurchase;this.cancelTargeting();this.openMissileTerritoryPicker(choice.mode,choice.kind,tid);}else if(tid)this.toast('Choose a highlighted owned territory.',true);return;}
     if (this.targeting?.fleet && tid && !this.targeting.valid.has(tid) && !isZone(tid)) tid = zonesOf(tid).find(z => this.targeting.valid.has(z)) ?? tid;
     if (this.targeting) { if (tid && this.targeting.valid.has(tid)) this.issueMove(tid); else if (tid) this.toast('Not a valid destination for this command.', true); return; }
     if (!tid) { this.clearMapCommand(); this.map.selected = null; this.map.selectedArmy = null; this.map.dirty = true; this.map.invalidate(); return; }
@@ -985,9 +987,36 @@ export class GameUI {
     if(src.nuclear)return 'Severe damage · tap for estimate';
     return 'Est. '+damageText(forecastStrikeDamage(st,this.s.playerId,src,tid),{compact:true});
   }
-  missileStoreHtml() {
-    const st = this.st, pid = this.s.playerId, kinds = [...missilesOf(st, pid).map(m => m.id), ...(st.civilizations[pid].nuclear ? ['warheads'] : [])];
-    return missileStoreHtml(st, pid, kinds.map(k => ({ offer: seriesOffer(st, pid, k), ok: this.pendingFor(o => o.type === 'build_missiles' && o.kind === k).length ? 'Ordered for this turn.' : canBuildSeries(st, pid, k) })), costText);
+  missileSiteOptions(mode,kind){
+    const st=this.st,pid=this.s.playerId;
+    return Object.values(st.territories).filter(t=>t.owner===pid&&(mode==='site'||t.fieldWorks?.missile_site)).map(t=>{
+      const o={type:'build_missiles',kind,territoryId:t.id,civId:pid,expectedTurn:st.turn,orderId:'probe'};
+      const q=mode==='site'?quoteFieldWork(st,pid,t.id,'missile_site'):{cost:seriesOffer(st,pid,kind)?.cost,reason:instantReason(st,o,this.s.pending)};
+      return {id:t.id,name:placeName(st,t.id),cost:q.cost||{},ok:mode==='site'?q.ok:q.reason===true,reason:q.reason};
+    }).sort((a,b)=>Number(b.ok)-Number(a.ok)||a.name.localeCompare(b.name));
+  }
+  missileStoreHtml(){
+    const st=this.st,pid=this.s.playerId,kinds=[...missilesOf(st,pid).map(m=>m.id),...(st.civilizations[pid].nuclear?['warheads']:[])];
+    return missileStoreHtml(st,pid,kinds.map(k=>{const rows=this.missileSiteOptions('series',k);return {offer:seriesOffer(st,pid,k),ok:rows.some(r=>r.ok)?true:rows[0]?.reason||'Build a missile site first.'};}),costText);
+  }
+  openMissileStore(trigger){
+    const m=this.modal('Missile Store','','<button class="act" data-a="missile-site-picker">CONSTRUCT SILO</button>'+this.missileStoreHtml(),[['CLOSE',null]],{informational:true,returnFocus:trigger});
+    m.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(b.dataset.a==='build-missiles'||b.dataset.a==='missile-site-picker'){m.remove();this.openMissileTerritoryPicker(b.dataset.a==='build-missiles'?'series':'site',b.dataset.m||null);}});
+  }
+  openMissileTerritoryPicker(mode,kind,selected=null){
+    if(!['site','series'].includes(mode)||mode==='series'&&!seriesOffer(this.st,this.s.playerId,kind))return;
+    const rows=this.missileSiteOptions(mode,kind),chosen=rows.find(r=>r.id===selected)||rows.find(r=>r.ok)||rows[0],title=mode==='site'?'Construct missile silo':'Purchase missile series';
+    const back=()=>this.openMissileStore();
+    const m=this.modal(title,'Choose an owned territory','<div class="rc07-site-picker"><label>Territory <select data-site-select aria-label="Territory">'+rows.map(r=>'<option value="'+esc(r.id)+'" '+(r.id===chosen?.id?'selected':'')+'>'+esc(r.name+(r.ok?'':' — unavailable'))+'</option>').join('')+'</select></label><p data-site-quote class="note"></p><div class="acts"><button class="act" data-site-map>CHOOSE ON MAP</button><button class="act primary" data-site-confirm>CONFIRM</button></div></div>',[['BACK',back],['CANCEL',null]],{informational:true});
+    const select=m.querySelector('[data-site-select]'),confirm=m.querySelector('[data-site-confirm]'),mapButton=m.querySelector('[data-site-map]'),turn=this.st.turn;
+    const quote=()=>{const r=this.missileSiteOptions(mode,kind).find(r=>r.id===select.value);m.querySelector('[data-site-quote]').textContent=r?(r.name+' · '+costText(r.cost)+(r.ok?'': ' · '+r.reason)):'No owned eligible territory.';confirm.disabled=!r?.ok;mapButton.disabled=!this.missileSiteOptions(mode,kind).some(r=>r.ok);return r;};
+    select.addEventListener('change',quote);quote();
+    mapButton.onclick=()=>{const valid=new Set(this.missileSiteOptions(mode,kind).filter(r=>r.ok).map(r=>r.id));if(!valid.size)return;m.remove();this.clearMapCommand();this.closeSheet(true);this.targeting={missilePurchase:{mode,kind},valid};this.map.highlight=valid;this.map.dirty=true;this.map.invalidate();this.showBanner('CHOOSE AN OWNED TERRITORY',()=>{this.cancelTargeting();this.openMissileTerritoryPicker(mode,kind,select.value);});};
+    let submitted=false;confirm.onclick=()=>{if(submitted||turn!==this.st.turn){if(turn!==this.st.turn)this.toast('Turn changed. Reopen the selection.',true);return;}const r=quote();if(!r?.ok)return;submitted=true;confirm.disabled=true;
+      const res=mode==='site'?this.s.commitImmediate(d=>buildFieldWork(d,this.s.playerId,r.id,'missile_site')):this.order({type:'build_missiles',kind,territoryId:r.id});
+      if(!(res?.accepted||res?.ok)){submitted=false;this.toast(res?.reason||'Order rejected',true);quote();return;}
+      m.remove();if(mode==='site'){this.playCue('build',this.player().eraId);this.toast(res.summary);this.refresh();}this.tab.military='operations';this.openPanel('military');this.openMissileStore();
+    };
   }
   strikeName(src) { return src.kind === 'missile' ? (src.nuclear ? 'NUCLEAR ' : '') + MISSILE_BY_ID[src.missile].name.toUpperCase() : src.kind === 'air' ? 'AIR STRIKE' : src.kind === 'drone' ? DRONE_BY_ID[src.drone].name.toUpperCase() : 'BOMBARD'; }
   /** A tap on a target: show the likely effect first, fire on the second tap. */
@@ -1172,6 +1201,7 @@ export class GameUI {
 
   /* ---------- sheets ---------- */
   openPanel(k) {
+    if(this.targeting?.missilePurchase)this.cancelTargeting();
     closeTurnBox(this);
     this.clearMapCommand();
     if (k === 'menu') { this.gameMenu(); return; }
@@ -2791,6 +2821,8 @@ export class GameUI {
     if(a==='law-category'){this.tab[b.dataset.kind+'Category']=b.dataset.cat;this.renderSheet();return;}
     if(a==='phase102-trench'){const ar=st.armies[b.dataset.id];if(!ar||ar.owner!==this.s.playerId)return;const work=b.dataset.work||'trenches';if(!work){this.toast('Trench works unavailable.',true);return;}const result=this.s.commitImmediate(d=>buildFieldWork(d,this.s.playerId,ar.territoryId,work));if(result?.ok)this.refresh();this.toast(result?.ok?result.summary:result?.reason||'Cannot entrench here.',!result?.ok);return;}
     if (a === 'automation-management') { this.openAutomationManagement(); return; }
+    if(a==='open-missile-store'){this.openMissileStore(b);return;}
+    if(a==='missile-site-picker'){this.openMissileTerritoryPicker('site',null);return;}
     if (a === 'open-armory') { this.openArmory(); return; }
     if(a==='armory-action'){const selected=this.armoryActions?.[Number(b.dataset.armoryAction)]||[];let n=0;this.s.batch(()=>{for(const o of selected)if(this.s.order(o).accepted)n++;});this.toast(n+' of '+selected.length+' orders carried out.');this.renderSheet();return;}
     if (a === 'choose-governor') { this.chooseGovernor(b.dataset.t); return; }
@@ -3062,7 +3094,7 @@ export class GameUI {
     if (a === 'front-join') { joinFront(this, b.dataset.id, b.dataset.front); return; }
     if (a === 'front-leave') { leaveFront(this, b.dataset.id); return; }
     if (a === 'drone') { this.startStrike({ kind: 'drone', id: b.dataset.id, drone: b.dataset.m }); return; }
-    if (a === 'build-missiles') { this.order({ type: 'build_missiles', kind: b.dataset.m }); this.renderSheet(); return; }
+    if (a === 'build-missiles') { this.openMissileTerritoryPicker('series',b.dataset.m); return; }
     if (a === 'missile') { this.startStrike({ kind: 'missile', id: b.dataset.t, missile: b.dataset.m, nuclear: !!b.dataset.n }); return; }
     if (a === 'bombard-pick') { this.startBombard(b.dataset.id); return; }
     if (a === 'front-commander') { this.chooseFrontOfficer(b.dataset.id); return; }

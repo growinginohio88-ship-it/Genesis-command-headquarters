@@ -155,3 +155,10 @@ html body #game .rc06-spy-status{font-weight:700;overflow-wrap:anywhere}
 html body #game .rc06-spy-action .main{min-width:0}
 html body #game .rc06-treasury-popup .row{flex-wrap:wrap;min-width:0}
 html body #game .rc06-treasury-popup input[type=range]{max-width:100%}
+
+/* RC-07 command controls and territory selection */
+html body #game .rc07-capabilities{padding-inline-start:22px;line-height:1.5;columns:auto}
+html body #game .rc07-relations-actions{display:flex;flex-wrap:wrap;gap:4px}
+html body #game .rc07-orbit-ops>summary{min-height:40px;cursor:pointer}
+html body #game .rc07-site-picker{min-width:0;max-width:100%}
+html body #game .rc07-site-picker select{max-width:100%;width:100%;min-height:44px}
