@@ -1,20 +1,20 @@
 /* Buttons and the title bar, for every age. Loaded last on purpose: this is the one place that decides their shape.
    CEO, 1 Jan 2027: square or rectangular buttons, in 3D, that go down when pressed and stay down when chosen;
    the important ones have a look of their own, and DECLARE WAR keeps the one it had. */
-html body #game.imperial-prototype .sheet.page .sheet-h{padding:3px 8px 6px!important;min-height:0!important;flex-wrap:nowrap}
+html body #game.imperial-prototype .sheet .sheet-h{padding:3px 8px 6px!important;min-height:0!important;flex-wrap:nowrap}
 html body #game.imperial-prototype .sheet .sheet-h #sheet-title{order:1;flex:1 1 auto;min-width:0;margin:0;padding:0 4px;text-align:center;text-transform:uppercase;font-size:17px!important;line-height:1.15;overflow-wrap:anywhere;text-shadow:0 1px 0 var(--v6-lo,#8a5a18),0 2px 4px #000!important}
-html body #game.imperial-prototype .sheet.page .sheet-h #sheet-x{order:2;margin:0}
-html body #game.imperial-prototype .sheet.page .sheet-h #sheet-help{order:0;margin:0}
-html body #game#game#game .sheet.page .sheet-h .x{width:40px!important;min-width:40px!important;height:32px!important;min-height:32px!important}
+html body #game.imperial-prototype .sheet .sheet-h #sheet-x{order:2;margin:0}
+html body #game.imperial-prototype .sheet .sheet-h #sheet-help{order:0;margin:0}
+html body #game#game#game .sheet .sheet-h .x{width:40px!important;min-width:40px!important;height:32px!important;min-height:32px!important}
 
 /* ---------- one shape: a raised plate ---------- */
 #game{--up:inset 0 1px 0 #ffffff66,inset 0 -2px 0 #0000002e,0 3px 0 var(--edge,#1d1206),0 5px 6px #0007;--down:inset 0 3px 5px #0009,0 0 0 var(--edge,#1d1206)}
-html body #game#game#game :is(button.act,.campaign-shortcut,.map-ctl .fab,.sheet-h .x,.ma-plate,.chk,.rpill,.mp-x,.tbtn,.endturn,.ov-tile,.mc-row button,.fit-strip button,.gpp-tabs button,.nt-bar button,.option-help span){border-radius:5px!important}
-html body #game#game#game :is(button.act,.campaign-shortcut,.map-ctl .fab,.sheet-h .x,.chk,.ov-tile){box-shadow:var(--up)!important;transition:transform .05s,box-shadow .05s}
+html body #game#game#game :is(button.act,.campaign-shortcut,.map-ctl .fab,.sheet-h .x,.ma-plate,.chk,.rpill,.mp-x,.tbtn,.endturn,.ov-tile,.mc-row button,.fit-strip button,.gpp-tabs button,.nt-bar button,.option-help,.option-help span,.phase7-tech-help,.rc08-help,.ec-tile,.cb-gov){border-radius:5px!important}
+html body #game#game#game :is(button.act,.campaign-shortcut,.map-ctl .fab,.sheet-h .x,.chk,.ov-tile,.ec-tile){box-shadow:var(--up)!important;transition:transform .05s,box-shadow .05s}
 html body #game#game#game .ma-plate{box-shadow:0 0 0 1px #1c0f04,inset 0 1px 0 #ffffff55,0 4px 0 #120a03,0 6px 8px #000a!important;transition:transform .05s,box-shadow .05s}
 html body #game#game#game button.ma-btn{border-radius:5px!important}
 /* pressed */
-html body #game#game#game :is(button.act,.campaign-shortcut,.map-ctl .fab,.sheet-h .x,.chk,.ov-tile):not(:disabled):active{transform:translateY(3px)!important;box-shadow:var(--down)!important;filter:brightness(.93)}
+html body #game#game#game :is(button.act,.campaign-shortcut,.map-ctl .fab,.sheet-h .x,.chk,.ov-tile,.ec-tile):not(:disabled):active{transform:translateY(3px)!important;box-shadow:var(--down)!important;filter:brightness(.93)}
 html body #game#game#game button.ma-btn:not(:disabled):active .ma-plate{transform:translateY(4px)!important;box-shadow:0 0 0 1px #1c0f04,inset 0 3px 6px #000b!important;filter:none}
 /* chosen: it stays down */
 html body #game#game#game :is(button.act,.campaign-shortcut,.map-ctl .fab,.chk):is([aria-pressed="true"],[aria-expanded="true"],[aria-checked="true"],.on){transform:translateY(2px);box-shadow:inset 0 2px 4px #0008,0 1px 0 var(--edge,#1d1206)!important}
@@ -41,10 +41,10 @@ html body #game#game#game button.act:is([data-ract="call_holy_war"]){--edge:#260
 html body #game#game#game button.act:is([data-a="gov-pick"],[data-o*='"type":"set_government"'],[data-o*='"type":"toggle_law"'][data-o*='"on":true'],[data-o*='"type":"decision"']){--edge:#35101e;--ic:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M12 2 22 7v2H2V7ZM4 11h3v7H4ZM10.500 11h3v7h-3ZM17 11h3v7h-3ZM2 20h20v2H2Z'/></svg>");color:#ffffff!important;background:linear-gradient(#a8607a,#67283f)!important;border-color:#35101e!important;text-shadow:none!important}
 /* trade */
 html body #game#game#game button.act:is([data-a="ui-go"][data-panel="diplomacy"][data-tab="trade"],[data-o*='"action":"propose_trade"']){--edge:#553504;--ic:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 4v1.200c1.500.2 2.600 1 2.900 2.300h-2.200c-.3-.5-.9-.8-1.700-.8-1 0-1.600.4-1.600 1 0 1.900 5.900.5 5.900 4.400 0 1.500-1.300 2.500-3.300 2.700V18h-2v-1.200c-1.900-.2-3.100-1.100-3.300-2.700H10c.2.700.9 1.100 2 1.100s1.800-.4 1.800-1.100c0-1.900-5.900-.5-5.900-4.300 0-1.400 1.200-2.400 3.100-2.600V6Z'/></svg>");color:#2a1900!important;background:linear-gradient(#f0c766,#b27c1e)!important;border-color:#553504!important;text-shadow:none!important}
-html body #game#game#game button.act:is([data-a="peace-conf"],[data-pact="sign"],.make-peace,[data-a="settle"],[data-a="expand-city"],[data-a="frontier-charter"],[data-o*='"type":"colonize"'],[data-o*='"type":"upgrade_city"'],[data-o*='"type":"research"'],[data-a="research-plan"],[data-a="phase6-recruit"],[data-a="recruit-menu"],[data-a="roster-recruit-menu"],[data-a="form-menu"],[data-a="fleet-menu"],[data-o*='"type":"form_army"'],[data-a="missile"],[data-a="wmd"],[data-a="drone"],[data-a="galactic-op"],[data-o*='"type":"kinetic_strike"'],[data-o*='"type":"bombard'],[data-o*='"type":"launch'],[data-ract="call_holy_war"],[data-a="gov-pick"],[data-o*='"type":"set_government"'],[data-o*='"type":"toggle_law"'][data-o*='"on":true'],[data-o*='"type":"decision"'],[data-a="ui-go"][data-panel="diplomacy"][data-tab="trade"],[data-o*='"action":"propose_trade"'])::before{content:"";display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px;flex:none;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+html body #game#game#game button.act:is([data-a="peace-conf"],[data-pact="sign"],.make-peace,[data-a="settle"],[data-a="expand-city"],[data-a="frontier-charter"],[data-o*='"type":"colonize"'],[data-o*='"type":"upgrade_city"'],[data-o*='"type":"research"'],[data-a="research-plan"],[data-a="phase6-recruit"],[data-a="recruit-menu"],[data-a="roster-recruit-menu"],[data-a="form-menu"],[data-a="fleet-menu"],[data-o*='"type":"form_army"'],[data-a="missile"],[data-a="wmd"],[data-a="drone"],[data-a="galactic-op"],[data-o*='"type":"kinetic_strike"'],[data-o*='"type":"bombard'],[data-o*='"type":"launch'],[data-ract="call_holy_war"],[data-a="gov-pick"],[data-o*='"type":"set_government"'],[data-o*='"type":"toggle_law"'][data-o*='"on":true'],[data-o*='"type":"decision"'],[data-a="ui-go"][data-panel="diplomacy"][data-tab="trade"],[data-o*='"action":"propose_trade"']):not(:has(>:is(svg,img,i,.em)))::before{content:"";display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px;flex:none;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 
 /* ---------- room for the plates ---------- */
-html body #game.imperial-prototype .sheet.page #sheet-b .fit-flow>button.act.primary:first-child:has(+.kv){display:flex;align-items:center;justify-content:center;margin:0 0 8px}
+html body #game.imperial-prototype .sheet.page #sheet-b .fit-flow>button.act:first-child{display:flex;align-items:center;justify-content:center;margin:0 0 8px}
 /* the shortest phones: the four government orders read on one line each, and the dial gives up its height first */
 @media (orientation:landscape) and (max-height:385px){
  html body #game.imperial-prototype .sheet.page #sheet-b .gh-act{display:flex!important;flex-direction:row;justify-content:flex-start;gap:6px;padding:0 6px!important}
@@ -53,7 +53,14 @@ html body #game.imperial-prototype .sheet.page #sheet-b .fit-flow>button.act.pri
  html body #game .gh{grid-template-columns:minmax(130px,.8fr) minmax(0,1.1fr) minmax(0,1.5fr)!important}
  html body #game .gh>section{overflow:hidden auto;scrollbar-width:none}html body #game .gh-meter{grid-template-rows:auto minmax(30px,1fr) auto auto auto;align-content:start}
 }
-html body #game#game#game :is(.nt-bar,.sheet-b) input[type="search"]{border-radius:5px!important}
+html body #game#game#game :is(.nt-bar,.sheet-b,#sheet-b) input[type="search"]{border-radius:5px!important}
 html body #game#game#game .nt-bar button{--edge:#6b4b1c;box-shadow:var(--up)!important}
 html body #game#game#game .nt-bar button:is(:active,[aria-pressed="true"],.on){transform:translateY(2px);box-shadow:var(--down)!important}
-@media (max-width:385px){html body #game#game#game .hud-nav .nav{font-size:9.5px!important;letter-spacing:0!important}}
+html body #game .sheet:not(.page) #sheet-page{display:none}html body #game .sheet:not(.page) .sheet-pick:not(:has(#sheet-chips:not([hidden]))){display:none}
+html body #game .sheet details.auto>summary{position:relative;padding-right:30px;list-style:none;cursor:pointer}html body #game .sheet details.auto>summary::-webkit-details-marker{display:none}
+html body #game .sheet details.auto>summary::after{content:"";position:absolute;right:12px;top:50%;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg)}html body #game .sheet details.auto[open]>summary::after{transform:translateY(-30%) rotate(225deg)}
+@media (max-width:385px){html body #game#game.imperial-prototype .hud-nav .nav .nl{font-size:9.4px!important;letter-spacing:-.03em!important}}
+html body #game#game .modal .hoe-event-modal>*{flex-shrink:0}
+@media (orientation:portrait){html body #game .fit-strip:has(>.laws-help)>:not(.laws-help){margin-right:44px!important}}
+html body #game .part-tabs.shown{display:flex;flex-wrap:wrap}
+html body #game#game .rc03-policy-select{padding:3px 8px}html body #game#game .rc03-policy-select select{min-height:34px;padding-block:2px}

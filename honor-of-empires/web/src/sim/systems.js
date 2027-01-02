@@ -2923,7 +2923,8 @@ function createTurnReport(s) {
   return {
     turn: s.turn, year: yearLabel(s.calendar), eraId: s.calendar.eraId,
     headlines: groupOffers(gatherReports(items.filter(n => n.importance >= 2 && (n.civIds || []).includes(player)))),
-    worldHeadlines: items.filter(n => n.importance >= 1 && !(n.civIds || []).includes(player)).slice(0, 12).map(n => n.text),
+    // What other nations' spies did is theirs to know; the player hears of it only when an agent is caught at home.
+    worldHeadlines: items.filter(n => n.importance >= 1 && n.kind !== 'intelligence' && !(n.civIds || []).includes(player)).slice(0, 12).map(n => n.text),
     rejected: REJECTED.filter(x => x.civId === player),
   };
 }

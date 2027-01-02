@@ -36,6 +36,9 @@ html body #game #hq-list button[data-hq]>svg,html body #game #hq-list button[dat
 
 /* with six buttons or more the names stand above the inner ones, where no other button covers them */
 html body #game .mc-arch .ma-up small{top:auto;bottom:calc(100% + 2px)}
+/* the two ends of the fan sit just above the army bar, so their names go outwards */
+html body #game .mc-arch .ma-left small{top:50%;left:auto;right:calc(100% + 4px);transform:translateY(-50%)}
+html body #game .mc-arch .ma-right small{top:50%;left:calc(100% + 4px);transform:translateY(-50%)}
 /* on a phone held sideways the opening card scrolls inside and its button is always in view */
 @media(orientation:landscape) and (max-height:480px){
  html body #game#game .campaign-shortcuts .hq-list{top:-98px;max-height:calc(100dvh - 118px);overflow:auto}

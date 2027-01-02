@@ -1172,7 +1172,7 @@ export class GameUI {
     if(x<0||x>root.width||y<top||y>bottom){this.mcArch.hidden=true;return;}
     this.mcArch.hidden=false;const buttons=[...this.mcArch.children],many=buttons.length>4,radius=many?Math.min(150,Math.max(112,root.width*.36)):Math.min(111,Math.max(74,root.width*.25)),tall=many?Math.min(radius*.92,Math.max(80,bottom-top-(buttons.length>5?92:70))):radius*.72,cx=Math.min(root.width-radius-25,Math.max(radius+25,x)),flip=y-top<tall&&bottom-y>tall,cy=flip?Math.min(bottom-tall-28,y+10):Math.max(top+tall+(buttons.length>5?43:23),Math.min(bottom-46,y-10));
     this.mcArch.style.left=cx+'px';this.mcArch.style.top=cy+'px';
-    buttons.forEach((b,i)=>{const half=many?1.5:1.14,a=buttons.length===1?0:-half+2*half*i/(buttons.length-1);b.style.left=Math.sin(a)*radius+'px';b.style.top=(flip?1:-1)*Math.cos(a)*tall+'px';b.classList.toggle('ma-up',buttons.length>5&&!flip&&i>0&&i<buttons.length-1);});
+    buttons.forEach((b,i)=>{const half=many?1.5:1.14,a=buttons.length===1?0:-half+2*half*i/(buttons.length-1);b.style.left=Math.sin(a)*radius+'px';b.style.top=(flip?1:-1)*Math.cos(a)*tall+'px';const fan=buttons.length>5&&!flip,end=buttons.length-1;b.classList.toggle('ma-up',fan&&i>0&&i<end);b.classList.toggle('ma-left',fan&&i===0);b.classList.toggle('ma-right',fan&&i===end);});
   }
   mapCommandAction(action,id){
     const ctx=this.mapCommand;if(!ctx)return;
@@ -1330,7 +1330,7 @@ export class GameUI {
     const mine = t.owner === pid;
     const tTab = mine ? this.setTabs([['actions', 'CITY'], ['works', '<i class="hammer" aria-hidden="true"></i>BUILD'], ['info', 'DETAILS']], 'territory') : 'info';
     const marchableGarrison = Object.entries(city?.garrison || {}).reduce((sum, [u, n]) => sum + (u !== 'militia' && !UNIT_BY_ID[u]?.naval && (!isSupportUnit(u) || maxSupportUnits(st, pid) > 0) && n > 0 ? n : 0), 0);
-    const quickBar = mine ? `<div class="acts compact-bar"><button class="act sm primary" data-a="city" data-t="${tid}"><img src="${phase102Emblem('cities',this.player().eraId)}" alt="" style="width:22px;height:22px;object-fit:contain;vertical-align:middle"> CITY</button><button class="act sm" data-a="recruit-menu" data-t="${tid}">⚔ RECRUIT</button>${marchableGarrison > 0 ? `<button class="act sm" data-a="form-menu" data-t="${tid}">⚑ RAISE ARMY</button>` : ''}${city?.ruins ? `<button class="act sm primary" data-a="order" data-o='${JSON.stringify({ type: 'rebuild_ruins', territoryId: tid })}'>🔨 REBUILD</button>` : ''}</div>` : '';
+    const quickBar = mine ? `<div class="acts compact-bar"><button class="act sm primary" data-a="city" data-t="${tid}"><img src="${phase102Emblem('cities',this.player().eraId)}" alt="" style="width:22px;height:22px;object-fit:contain;vertical-align:middle"> CITY</button><button class="act sm" data-a="recruit-menu" data-t="${tid}">RECRUIT</button>${marchableGarrison > 0 ? `<button class="act sm" data-a="form-menu" data-t="${tid}">RAISE ARMY</button>` : ''}${city?.ruins ? `<button class="act sm primary" data-a="order" data-o='${JSON.stringify({ type: 'rebuild_ruins', territoryId: tid })}'>🔨 REBUILD</button>` : ''}</div>` : '';
     const summaryStrip = `<div class="stat-strip"><span>${mt.terrain[0].toUpperCase() + mt.terrain.slice(1)}${mt.coastal ? ' · ⚓' : ''}</span><span>👥 ${ppl(st, t)}/${pplN(capacity(st, tid) * scaleOf(st, t))}</span>${city && t.owner ? `<span>${city.ruins ? '🏚 Ruins' : '🏛 ' + cityRank(city.level, st.civilizations[t.owner]?.eraId)}${city.walls ? ' · 🏰' + city.walls : ''}</span>` : ''}${t.roads >= 2 ? '<span>🚂 Rail</span>' : t.roads > 0 ? '<span>🛤 Road</span>' : ''}</div>`;
     if (mine && tTab === 'actions') {
       const y = territoryYield(st, tid), pace = civPace(st, this.s.playerId);
@@ -1777,7 +1777,7 @@ export class GameUI {
           <span class="${ev.willAccept ? 'good' : 'bad'}"><b>${ev.willAccept ? 'WILL ACCEPT ✓' : offering ? 'NOT ENOUGH ✗' : ev.totalCost ? 'TOO DEMANDING ✗' : 'THEY REFUSE ✗'}</b></span>
         </div>
         <div class="acts" style="justify-content:center;margin:8px 0" role="group" aria-label="Terms"><button class="act sm ${offering ? '' : 'primary'}" aria-pressed="${!offering}" data-pside="demand">YOU DEMAND</button><button class="act sm ${offering ? 'primary' : ''}" aria-pressed="${offering}" data-pside="offer">YOU OFFER</button></div>
-        <p class="note">${esc(offering&&!giving?'Choose what you would give up for peace.':ev.reason)}. ${deal.annex.length} provinces will ${offering?'leave':'join'} your realm. Land already taken stays with its current owner.</p>
+        <p class="note">${esc(offering&&!giving?'Choose what you would give up for peace.':ev.reason.replace(/\.*$/,'.'))} ${deal.annex.length} provinces will ${offering?'leave':'join'} your realm. Land already taken stays with its current owner.</p>
         <div class="sec">TREATY CLAUSES</div>
         <div class="peace-clauses">
           ${Object.values(PEACE_CLAUSES).map(cl => `<label class="pc-row"><input type="checkbox" data-cl="${cl.id}" ${deal[cl.id] ? 'checked' : ''}><span><b>${esc(offering ? ({ reparations: 'Pay Reparations', vassalize: 'Accept Vassalage', humiliate: 'Disarm and Submit' })[cl.id] : cl.name)}</b> (${offering ? clauseCost(st, targetId, pid, cl.id) : clauseCost(st, pid, targetId, cl.id)} pts) — ${esc(offering ? OFFER_TEXT[cl.id] : cl.text)}</span></label>`).join('')}
@@ -2120,7 +2120,11 @@ export class GameUI {
     const groups = laws ? lawsByCategory(this.st,this.s.playerId) : decisionsByCategory(this.st,this.s.playerId);
     const options = Object.keys(groups).filter(key => groups[key].length);
     const category = options.includes(this.tab[kind + 'Category']) ? this.tab[kind + 'Category'] : options[0];
-    const select = options.length ? `<label class="rc03-policy-select" data-strip><span>${laws?'LAW':'DECREE'} CATEGORY</span><select data-policy-category="${kind}" aria-label="${laws?'Law':'Decree'} category">${options.map(key=>`<option value="${esc(key)}" ${key===category?'selected':''}>${esc(key.replaceAll('_',' '))}</option>`).join('')}</select></label>` : '';
+    const named = key => { const t = key.replaceAll('_', ' '); return t[0].toUpperCase() + t.slice(1); };
+    // A few categories are tabs; many are a dropdown.
+    const select = !options.length ? '' : options.length <= 6
+      ? `<div class="part-tabs shown" data-strip role="group" aria-label="${laws?'Law':'Decree'} category">${options.map(key=>`<button data-a="law-category" data-kind="${kind}" data-cat="${esc(key)}" aria-pressed="${key===category}">${esc(named(key))}</button>`).join('')}</div>`
+      : `<label class="rc03-policy-select" data-strip><span>${laws?'LAW':'DECREE'} CATEGORY</span><select data-policy-category="${kind}" aria-label="${laws?'Law':'Decree'} category">${options.map(key=>`<option value="${esc(key)}" ${key===category?'selected':''}>${esc(named(key))}</option>`).join('')}</select></label>`;
     const render = laws ? lawsPanelHtml : decisionsPanelHtml;
     return select + render(this.st, this.s.playerId, { category, probe: o => this.probe(o) });
   }
@@ -3415,7 +3419,7 @@ export class GameUI {
       const i=actions.push(eligible)-1;
       return '<button class="act" data-a="armory-action" data-armory-action="'+i+'">'+esc(label)+'</button>';
     };
-    let html='<div class="phase102-hero"><img src="'+phase102Banner('armory',this.player().eraId)+'" alt=""><span>National arsenal</span></div><div class="sec">EQUIPMENT</div>';
+    let html='<div class="phase102-hero"><img src="'+phase102Banner('armory',this.player().eraId)+'" alt=""><span>National arsenal</span></div>';
     const tracks=modernizationTracks(st,pid).filter(t=>t.branch===branch);
     if((ERA_BY_ID[this.player().eraId]?.index??0)>=5){
       html+='<div class="sec">NATIONAL UPGRADES</div><p class="note">Pay once. All your machines get it, old and new.</p>';
@@ -3430,7 +3434,8 @@ export class GameUI {
     }
     const upgrades=list.flatMap(a=>Object.keys(a.units||{}).filter(u=>upgradeTarget(st,pid,u)).map(unitId=>({type:'upgrade_units',armyId:a.id,unitId})));
     const rearms=list.map(a=>({type:'rearm_army',armyId:a.id}));
-    html+='<div class="acts">'+button(upgrades,'UPGRADE ALL')+button(rearms,'REARM ARMIES')+'</div>';
+    const all=button(upgrades,'UPGRADE ALL')+button(rearms,'REARM ARMIES');
+    if(all)html+='<div class="sec">EQUIPMENT</div><div class="acts">'+all+'</div>';
     let previousDomain=null;for(const army of list.sort((a,b)=>Number(isFleet(a))*2+Number(isAirGroup(a))-Number(isFleet(b))*2-Number(isAirGroup(b)))){const domain=isFleet(army)?'Navy':isDroneGroup(army)?'Drones':isAirGroup(army)?'Air force':'Land forces';if(domain!==previousDomain){html+='<div class="sec">'+domain+'</div>';previousDomain=domain;}
       const city=st.cities?.[army.territoryId];
       const rows=[];

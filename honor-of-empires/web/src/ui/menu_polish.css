@@ -35,6 +35,9 @@ body.no-motion #stage::before,body:has(#game:not([hidden])) #stage::before,body:
 /* All current setup controls remain in the DOM and retain their IDs/defaults. */
 
 @media(orientation:landscape) and (max-height:620px){#stage .menu-wrap{padding:8px 16px 4px;}#stage nav.menu{gap:6px;}#stage .menu .plaque+.plaque{margin-top:0;}#stage .menu .plaque-in{min-height:44px;padding:5px 9px;}#stage .menu .plaque .lbl{font-size:.95rem;}#stage .plaque .sprig{height:26px;}}
+/* seven plaques and the credits line, all in sight on a short phone */
+@media(orientation:landscape) and (max-height:430px){#stage .menu-wrap{padding-block:6px 2px;}#stage nav.menu{gap:5px;}#stage .menu .plaque-in{min-height:38px;padding-block:2px;}}
+@media(orientation:landscape) and (max-height:380px){#stage nav.menu{gap:4px;}#stage .menu .plaque-in{min-height:34px;padding-block:1px;}#stage .menu .plaque .lbl{font-size:.88rem;line-height:1.1}#stage .menu .plaque small{line-height:1;}}
 
 /* Campaign nation gallery: six featured choices, complete roster and live dossier. */
 
