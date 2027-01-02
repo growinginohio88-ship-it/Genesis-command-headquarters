@@ -45,13 +45,13 @@ import { WONDER_BY_ID, validateWonderOrder, startWonder } from './wonders.js';
 import { validateEventChoice, applyEventChoice, registerOrderApi } from './events.js';
 import { EQUIP_TIERS, cityEquipTier, cityStartRank, transferArmyUnitProgression, addToArmy, addToGarrison, takeFromGarrison, setGarrison } from './military_xp.js';
 import { COUNCIL_SEAT_BY_ID, isSeatUnlocked, assignCouncilSeat, promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
-import { recruitCost, canGainGreatPerson, clergyPosts, appointGovernors } from './great_people.js';
+import { recruitCost, bestCandidate, canGainGreatPerson, clergyPosts, appointGovernors } from './great_people.js';
 import { officeCommands, officeRunsCities, formationLed } from './duties.js';
 import { seatDef, remapCouncilOnGovernmentChange, councilSeatTitle } from './government_councils.js';
 import { canEnactLaw, applyLawToggle, lawsReplacedBy, lawCapacity, lapseInvalidLaws } from './laws.js';
 import { armyAvgRank } from './military_xp.js';
 import { FRONT_STANCES, frontName } from './front_ops.js';
-import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders, releaseFrontCommander } from './command_structure.js';
+import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders, assignJuniorCommander, releaseFrontCommander } from './command_structure.js';
 import { COVERT_OP_BY_ID, covertOpCost, covertOpReady } from './espionage.js';
 import { evaluatePeaceDeal } from './peace.js';
 import { addStabilityModifier, adminCapacity } from './administration.js';
@@ -229,6 +229,22 @@ export function validateOrder(o, state, pending = []) {
   return affordable(state, o.civId, cost, own, o.orderId);
 }
 
+function juniorVacancies(state,civId,armyId){
+ const a=state.armies?.[armyId];if(!a||a.owner!==civId)return 0;
+ const attached=new Set((a.juniorIds||[]).filter(id=>{const g=state.greatPeople?.[id];return g?.alive&&g.civId===civId&&g.role==='junior_commander'&&g.assignment===armyId;}));
+ return Math.max(0,maxJuniorCommanders(state,civId)-attached.size);
+}
+function appointmentTarget(state,civId,kind,id,pending=[]){
+ if(kind==='junior_commander'){
+  const waiting=pending.filter(p=>p.civId===civId&&((p.type==='seek_great_person'&&p.appointment?.kind===kind&&p.appointment.id===id)||(p.type==='assign_gp'&&p.role===kind&&p.targetId===id))).length;
+  return juniorVacancies(state,civId,id)>waiting?true:'No available junior command in this formation';
+ }
+ if(kind==='council'){const seat=seatDef(state,civId,id);return seat&&isSeatUnlocked(state,civId,seat)?true:'Council seat is unavailable';}
+ if(kind==='general')return state.armies?.[id]?.owner===civId?true:'Unknown army';
+ if(kind==='governor')return ownsT(state,civId,id)&&state.cities?.[id]&&!state.cities[id].ruins?true:'No owned city at this location';
+ if(kind==='clergy')return ownsT(state,civId,id)&&clergyPosts(state,civId)>Object.values(state.greatPeople||{}).filter(g=>g.alive&&g.civId===civId&&g.role==='clergy').length?true:'No available clergy post';
+ return 'Unknown appointment';
+}
 function validateBody(o, state, civ, dup) {
   switch (o.type) {
     case 'modernize': return dup(p=>p.refitId===o.refitId) ? 'Refit already queued' : modernizationLockReason(state,o.civId,o.refitId);
@@ -327,7 +343,8 @@ function validateBody(o, state, civ, dup) {
       const pool = state.talent?.[o.civId]?.pool || [];
       if (!pool.length) return 'No candidates in your talent pool yet. Population, schools, temples and learning bring more.';
       if (o.candidate != null && !pool.includes(o.candidate)) return 'That candidate is no longer available';
-      if (!canGainGreatPerson(state, o.civId, dup.orders?.filter(p => p.type === 'seek_great_person' && p.civId === o.civId && p.orderId !== o.orderId).length || 0)) return `Every post is filled (${maxGreatPeopleCap(state, o.civId)} people in service). Unlock a council seat, raise an army, found a city or release someone first.`;
+      if (!canGainGreatPerson(state, o.civId, dup.orders?.filter(p => p.type === 'seek_great_person' && p.civId === o.civId && p.orderId !== o.orderId).length || 0)) return `Every post is filled (${maxGreatPeopleCap(state, o.civId)} people in service). Unlock a council seat, raise an army or found a city first.`;
+      if(o.appointment)return appointmentTarget(state,o.civId,o.appointment.kind,o.appointment.id,(dup.orders||[]).filter(p=>p.orderId!==o.orderId));
       return true;
     }
     case 'set_gp_automation': return true;
@@ -641,6 +658,10 @@ function validateBody(o, state, civ, dup) {
       const gp = state.greatPeople[o.gpId]; if (!gp || gp.civId !== o.civId || !gp.alive) return 'Unknown Great Person';
       if (o.role === 'governor') return ownsT(state, o.civId, o.targetId) ? true : 'Not your territory';
       if (o.role === 'general') return state.armies[o.targetId]?.owner === o.civId ? true : 'Unknown army';
+      if(o.role==='junior_commander'){
+        if((gp.role&&gp.role!=='none')||gp.assignment)return 'Return this officer to reserve before reassignment';
+        return appointmentTarget(state,o.civId,o.role,o.targetId,(dup.orders||[]).filter(p=>p.orderId!==o.orderId));
+      }
       if (o.role === 'front_commander') return state.fronts?.[o.targetId]?.owner===o.civId&&(!gp.role||gp.role==='none'||gp.role==='front_commander')?true:'Choose a reserve officer and your army group';
       if (o.role === 'leader' || o.role === 'none') return true;
       if (o.role === 'clergy' && o.targetId && !ownsT(state, o.civId, o.targetId)) { const ok = missionTargetOk(state, o.civId, o.targetId); if (ok !== true && !/already/.test(ok)) return ok; } // R07: abroad only for missionary faiths
@@ -847,6 +868,12 @@ export function pay(state, civId, cost) { const s = state.resources[civId]; for 
 function copyStrikeClocks(to,from){for(const k of ['lastBarrageTurn','lastDroneTurn','lastStrikeTurn'])if(from?.[k]!=null)to[k]=Math.max(to[k]??-1,from[k]);}
 export function applyOrder(state, o, ctx) {
   const civ = state.civilizations[o.civId];
+  // Resolve the automatic candidate BEFORE deducting its price. A null-candidate
+  // legacy order must not pay for one candidate and then hire a cheaper one.
+  if(o.type==='seek_great_person'&&o.candidate==null){
+    const pick=bestCandidate(state,o.civId,Math.max(0,state.resources[o.civId]?.influence||0));
+    if(!pick)return;o={...o,candidate:pick.serial};
+  }
   // World Wonder construction owns its one-time deduction inside startWonder(),
   // which also validates the full pre-payment balance. All other ordinary orders
   // use the shared payment path; transform charges in applyTransformation().
@@ -911,7 +938,15 @@ export function applyOrder(state, o, ctx) {
       if (!civ.isTribe) ctx.news({ kind: 'government', text: `${civ.displayName} adopts ${GOVERNMENT_BY_ID[o.govId].name}.`, civIds: [civ.id], importance: civ.isPlayer ? 2 : 1 }); break;
     case 'toggle_law': applyLawToggle(state, o.civId, o.lawId, !!o.on); break;
     case 'integrate': { const t = state.territories[o.territoryId]; t.integration = Math.min(100, (t.integration ?? 100) + IC.integrateStep); break; }
-    case 'seek_great_person': ctx.spawnGreatPerson(o.civId, o.candidate ?? null); break;
+    case 'seek_great_person': {
+      const gp=ctx.spawnGreatPerson(o.civId,o.candidate??null,!!o.appointment);
+      if(o.appointment&&gp){
+        const {kind,id}=o.appointment;
+        if(kind==='council')assignCouncilSeat(state,o.civId,id,gp.id);
+        else assignGreatPerson(state,{civId:o.civId,gpId:gp.id,role:kind,targetId:id});
+      }
+      break;
+    }
     case 'canal_passage': setPassage(state, o.civId, o.canalId, o.policy, ctx.news); break;
     case 'set_gp_automation': civ.gpAutomation = !!o.enabled; break;
     case 'set_governor_choice': civ.leaderPicksGovernors = !!o.enabled; if (o.enabled) appointGovernors(state, o.civId); break;
@@ -1097,6 +1132,7 @@ export function reclaimArmyCommand(state, army) {
 }
 export function assignGreatPerson(state, o) {
   const gp = state.greatPeople[o.gpId];
+  if(o.role==='junior_commander')return assignJuniorCommander(state,o.civId,o.targetId,o.gpId);
   // clear previous role
   if(gp.role==='front_commander'&&state.fronts?.[gp.assignment]?.commanderId===gp.id)delete state.fronts[gp.assignment].commanderId;
   if(gp.role==='junior_commander'){const old=state.armies?.[gp.assignment];if(old)old.juniorIds=(old.juniorIds||[]).filter(id=>id!==gp.id);}
