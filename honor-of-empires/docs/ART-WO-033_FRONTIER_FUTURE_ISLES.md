@@ -360,3 +360,6 @@ Ask Muse for the full-size originals first. If they still exist, nothing needs t
 | Strips behind page titles | 206 | 640×80 | 2560×320 |
 
 If the originals are gone, paint one council hall, one temple and six strips for each of the eight eras, 64 pictures in all. The six strips are Realm, Economy, Military, Cities, Research and Diplomacy. Each strip is dark and quiet in the middle, where the title sits.
+
+## License (WO-033 and WO-034)
+2 January 2027: the CEO reports that Muse states the delivered pictures are openly licensed and free to use. The written terms for commercial use have not been filed yet.
