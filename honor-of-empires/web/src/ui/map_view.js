@@ -297,7 +297,7 @@ export function glideOf(drawn, cam, scale, W, H) {
 export class MapView {
   /** Stop the render loop and release observers/listeners (call when leaving a campaign). */
   destroy() {
-    this.dead = true; this.cancelCameraAnimation(); this.mapInput?.destroy(); this.armyGroupCache = null; if (this.raf !== null) cancelAnimationFrame(this.raf); this.raf = null; this.ro?.disconnect();
+    this.dead = true; this.cancelCameraAnimation(); this.mapInput?.destroy(); this.armyGroupCache = null; this.landPathCache = null; if (this.raf !== null) cancelAnimationFrame(this.raf); this.raf = null; this.ro?.disconnect();
     for (const [tgt, ev, fn] of this.envHandlers || []) tgt.removeEventListener(ev, fn);
     for(const entry of this.flagCache?.values()||[])entry.owners?.delete(this);
     for(const entry of mapFlagCache.values())entry.owners?.delete(this);
@@ -928,7 +928,7 @@ export class MapView {
     if (relief > 0) { ctx.fillStyle = 'rgba(10,14,8,.75)'; for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.translate(0, 5 * relief / s); for (const g of vis) ctx.fill(g.path); ctx.restore(); } }
     // painted land, clipped to the territory outlines so the coasts stay crisp
     let land = null;
-    if (td > 0) { land = new Path2D(); for (const g of vis) for (const off of wrapOffsets) land.addPath(g.path, off ? new DOMMatrix().translate(off, 0) : new DOMMatrix()); }
+    if (td > 0) land = this.landInView(vis, wrapOffsets);
     let landPainted=false;
     if (gl && td > 0) {
       const img = glView(PASS.LAND, td);
@@ -1257,6 +1257,19 @@ export class MapView {
         if (z > 7 && w * s > 3) { ctx.strokeStyle = `rgba(190,220,240,${0.25 * a})`; ctx.lineWidth = w * 0.3; ctx.stroke(c.path); }
       }
     }
+  }
+  /** Reuse the exact immutable land clip until its visible territories or wrap copies change. */
+  landInView(vis, offsets = [0]) {
+    const cache = this.landPathCache;
+    if (cache && cache.vis.length === vis.length && cache.offsets.length === offsets.length &&
+        cache.vis.every((g,i) => g === vis[i]) && cache.offsets.every((off,i) => off === offsets[i])) return cache.path;
+    const path = new Path2D(), transforms = offsets.map(off => off ? new DOMMatrix().translate(off,0) : null);
+    for (const g of vis) for (const transform of transforms) {
+      if (transform) path.addPath(g.path,transform); else path.addPath(g.path);
+    }
+    this.landPathBuilds = (this.landPathBuilds || 0) + 1;
+    this.landPathCache = {vis:vis.slice(),offsets:offsets.slice(),path};
+    return path;
   }
   drawNationBorders(ctx, vis, s, wrapOffsets = [0]) {
     const st = this.state, preview = this.campaignPreview; if (!st && !preview) return;

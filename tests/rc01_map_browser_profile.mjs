@@ -72,7 +72,7 @@ try{
     runs.push({gesture,cameraStart,cameraEnd:{...m.cam},synthetic:true,frames:stats(intervals),eventBurstMs:stats(dispatch),hostRectReads:rectangles-beforeRects,zoomCallbacks:window.zoomCallbacks-beforeZoom,methodCalls:Object.fromEntries(Object.keys(counts).map(k=>[k,counts[k]-(before[k]||0)]))});
    }
    const snapshot={era,viewport:[m.W,m.H],territories:Object.keys(m.state.territories).length,armies:Object.keys(m.state.armies).length,
-    camera:{...m.cam},armyGroupBuilds:m.armyGroupBuilds??null,runs,stages:Object.fromEntries(Object.entries(stage).map(([k,v])=>[k,stats(v)])),cache:window.cacheStats(),
+    camera:{...m.cam},armyGroupBuilds:m.armyGroupBuilds??null,landPathBuilds:m.landPathBuilds??null,runs,stages:Object.fromEntries(Object.entries(stage).map(([k,v])=>[k,stats(v)])),cache:window.cacheStats(),
     platform:'Headless Chromium on Linux CI, 4x CPU throttle; synthetic gestures; NOT Android or physical-device evidence'};
    for(const undo of originals.reverse())undo();return snapshot;
   },era);

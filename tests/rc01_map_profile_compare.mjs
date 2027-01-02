@@ -11,7 +11,7 @@ const result=before.map((b,i)=>{
   return {gesture:r.gesture,before:{p95Ms:r.frames.p95,p99Ms:r.frames.p99,layoutReads:r.hostRectReads,zoomCallbacks:r.zoomCallbacks,cameraUpdates:r.methodCalls.moveByHand},
    after:{p95Ms:next.frames.p95,p99Ms:next.frames.p99,layoutReads:next.hostRectReads,zoomCallbacks:next.zoomCallbacks,cameraUpdates:next.methodCalls.moveByHand}};
  });
- return {era:a.era,territories:a.territories,armies:a.armies,runs,armyGroupBuilds:a.armyGroupBuilds,
+ return {era:a.era,territories:a.territories,armies:a.armies,runs,armyGroupBuilds:a.armyGroupBuilds,landPathBuilds:a.landPathBuilds,
   armyDrawBefore:b.stages.drawArmies,armyDrawAfter:a.stages.drawArmies,
   limitation:'Matched synthetic browser/CPU-throttled CI comparison only; not physical Android, GPU or 30/60 FPS acceptance.'};
 });

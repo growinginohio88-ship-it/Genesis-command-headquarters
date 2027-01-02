@@ -111,3 +111,24 @@ test('unit lookup finishes at its sprite and camera cancellation stops queued an
   if(priorRAF===undefined)delete globalThis.requestAnimationFrame;else globalThis.requestAnimationFrame=priorRAF;
  }
 });
+
+test('land clipping reuses identical geometry and allocates transforms only for nonzero world wraps',()=>{
+ const previousPath=globalThis.Path2D,previousMatrix=globalThis.DOMMatrix;
+ let matrices=0,paths=0;
+ globalThis.Path2D=class{constructor(){paths++;this.parts=[];}addPath(path,transform){this.parts.push({path,offset:transform?.offset??0});}};
+ globalThis.DOMMatrix=class{constructor(){matrices++;}translate(x){this.offset=x;return this;}};
+ try{
+  const v=Object.create(MapView.prototype),a={path:'a'},b={path:'b'},vis=[a,b];
+  const first=v.landInView(vis,[0]);assert.equal(paths,1);assert.equal(matrices,0);
+  assert.deepEqual(first.parts,[{path:'a',offset:0},{path:'b',offset:0}]);
+  for(let i=0;i<100;i++)assert.equal(v.landInView([a,b],[0]),first);
+  assert.equal(paths,1);assert.equal(v.landPathBuilds,1);
+  const wrapped=v.landInView(vis,[0,MAP_WIDTH]);assert.notEqual(wrapped,first);assert.equal(matrices,1);
+  assert.deepEqual(wrapped.parts,[{path:'a',offset:0},{path:'a',offset:MAP_WIDTH},{path:'b',offset:0},{path:'b',offset:MAP_WIDTH}]);
+  const changed=v.landInView([a],[0,MAP_WIDTH]);assert.notEqual(changed,wrapped);
+  assert.equal(v.landPathCache.vis.length,1);assert.equal(v.landPathBuilds,3);
+ }finally{
+  if(previousPath===undefined)delete globalThis.Path2D;else globalThis.Path2D=previousPath;
+  if(previousMatrix===undefined)delete globalThis.DOMMatrix;else globalThis.DOMMatrix=previousMatrix;
+ }
+});
