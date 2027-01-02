@@ -29,7 +29,7 @@ export function armsOpen(s, pid) {
     siege: Object.values(s.cities || {}).some(c => c.siege?.by === pid),
     works: FRONT_WORKS.some(id => knows(s, pid, FIELD_WORK_BY_ID[id].requires)),
     guns: knows(s, pid, BOMBARD_TECH), sea: knows(s, pid, 'sailing') || armies.some(isFleet),
-    air: knows(s, pid, 'aviation'), missiles: missilesOf(s, pid).length > 0, drones: dronesOf(s, pid).length > 0, orbit: knows(s, pid, 'orbital_mechanics'),
+    air: knows(s, pid, 'aviation'), missiles: Object.values(MISSILE_BY_ID).some(m => knows(s, pid, m.requires)) || missilesOf(s, pid).length > 0, drones: Object.values(DRONE_BY_ID).some(d => knows(s, pid, d.requires)) || dronesOf(s, pid).length > 0, orbit: knows(s, pid, 'orbital_mechanics'),
   };
 }
 /** Opponents for the list: enemies first, then neighbours by the length of the border. */

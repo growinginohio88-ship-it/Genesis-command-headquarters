@@ -282,7 +282,12 @@ for (const n of TRANSFORMATIONS) {
   const own = n.abilityOf && ABILITIES[n.abilityOf];
   const a = own ? { key: n.abilityOf, name: own[0], why: own[1], effects: scaleAbility(own[2], n.tier) } : abilityFor(n.name, n.people, n.tier);
   const needs = (n.text || '').match(/(Requires[^.]*\.|[Nn]eeds \d+ territories\.?)/g) || [];
-  n.lore = n.text; n.ability = a.name; n.abilityKey = a.key; n.effects = a.effects;
+  n.lore = n.text; n.ability = a.name; n.abilityKey = a.key;
+  // Authored national traits and the named ability both belong to this tier.
+  // These replace the previous transformation, rather than accumulating ancestors.
+  n.baseEffects = { ...(n.effects || {}) }; n.abilityEffects = { ...a.effects };
+  n.effects = { ...n.baseEffects };
+  for (const [key, value] of Object.entries(n.abilityEffects)) n.effects[key] = (n.effects[key] || 0) + value;
   if (!n.history && n.lore) { const h = n.lore.replace(/(Requires[^.]*\.|[Nn]eeds \d+ territories\.?|Fallback:\s*)/g, '').trim(); if (h) n.history = h; }
   n.text = `${a.name}: ${a.why}${needs.length ? ' ' + needs.join(' ') : ''}`;
 }

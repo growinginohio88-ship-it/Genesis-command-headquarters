@@ -39,7 +39,7 @@ concurrency:
 
 env:
   VERSION_CODE: ${{ github.run_number }}
-  VERSION_NAME: "1.1-final-alpha"
+  VERSION_NAME: "1.1"
   RELEASE_TAG: "honor-of-empires-test"
   HOE_COMPACT_MEDIA: '0'
   HOE_BETA_COMPACT: ${{ github.event_name != 'workflow_dispatch' && '1' || (inputs.compact_media && '1' || '0') }}

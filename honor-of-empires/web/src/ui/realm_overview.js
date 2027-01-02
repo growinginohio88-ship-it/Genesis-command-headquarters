@@ -32,6 +32,6 @@ export function realmOverviewHtml(ui, { esc, fmt, change, pplN, portraitArt, fla
       ${tile('MANPOWER', headcount(res.manpower ?? 0), change(y.manpower * pace, headcount(Math.abs(y.manpower * pace))) + ' a turn', more('manpower'))}
       ${tile('RESEARCH', fmt(researchPointsPerTurn(st, pid, y)), now ? esc(now.name) : '<span class="why">Nothing chosen</span>', 'data-a="ui-go" data-panel="research"', { mood: now ? '' : 'bad' })}
     </div>
-    <div class="ov-go"><button class="act primary" data-a="ui-go" data-panel="systems">NATIONAL STABILITY</button><button class="act" data-a="realm-sub" data-sub="ambitions">MISSIONS</button><button class="act" data-a="realm-sub" data-sub="path">NATIONAL PATH</button><button class="act" data-a="automation-management">AUTO</button><button class="act" data-a="open-ledger" data-ltab="nation">LEDGER</button></div>
+    <div class="ov-go"><button class="act primary" data-a="ui-go" data-panel="systems">NATIONAL STABILITY</button><button class="act" data-a="realm-sub" data-sub="ambitions">MISSIONS</button><button class="act" data-a="realm-sub" data-sub="path">NATIONAL PATH</button><button class="act" data-a="realm-sub" data-sub="wonders">WORLD WONDERS</button><button class="act" data-a="automation-management">AUTO</button><button class="act" data-a="open-ledger" data-ltab="nation">LEDGER</button></div>
   </div>`;
 }

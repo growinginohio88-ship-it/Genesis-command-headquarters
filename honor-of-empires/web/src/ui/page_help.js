@@ -85,7 +85,7 @@ export const PAGE_HELP = Object.freeze({
   'cities': page('Cities of the Realm', 'All your cities in one list.',
     ['Open a city to build, train troops or let it grow.', 'Tap the map button to find it on the map.', 'Appoint a governor to have it run for you.'],
     'A city without work in its queue is a good place to start.'),
-  'military:command': page('Military Information','Read your forces, wars and active battles without giving orders.',['Open Army to manage a formation.','Open War & Peace for diplomacy.','Operational Orders opens the existing command room.']),
+  'military:command': page('Military Information','Read your forces, wars and active battles without giving orders.',['Open Army to manage a formation.','Open War & Peace for diplomacy.','Operational Orders opens the existing command room.'],'Open Operational Orders when you are ready to issue commands.'),
   'military:operations': page('Operational Orders', 'The whole war on one page.',
     ['Choose your opponent.', 'Set who fights: you, your officials after asking you, or your officials alone.', 'Give each part of your forces its order.'],
     'New cards appear with their technology: guns, fronts, aircraft, drones, missiles and orbit. Your single armies are listed below them.'),

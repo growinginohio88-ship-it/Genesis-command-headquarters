@@ -23,7 +23,7 @@ export const OPENING_TIES = {
       { kind: 'trade', name: 'Southern African Community', members: 'South Africa|Namibia|Botswana|Zimbabwe|Zambia|Mozambique|Angola|Malawi|Madagascar|Mauritius' },
       { kind: 'world', name: 'United Nations', members: '*', except: 'Taiwan|Cascadia' },
     ],
-    allies: 'United States+Japan|United States+Republic of Korea|United States+Republic of the Philippines|United States+Commonwealth of Australia|Commonwealth of Australia+New Zealand|People\'s Republic of China+North Korea|Russian Federation+North Korea|Islamic Republic of Pakistan+Kingdom of Saudi Arabia',
+    allies: 'United States+Japan|United States+Republic of Korea|United States+Republic of the Philippines|United States+Australia|Australia+New Zealand|People\'s Republic of China+North Korea|Russian Federation+North Korea|Islamic Republic of Pakistan+Kingdom of Saudi Arabia',
     hostile: "Russian Federation+Ukraine -90|Republic of Korea+North Korea -70|State of Israel+Islamic Republic of Iran -85|United States+Islamic Republic of Iran -65|Republic of India+Islamic Republic of Pakistan -65|People's Republic of China+Taiwan -60|United States+North Korea -60|Japan+North Korea -45|Armenia+Azerbaijan -30|Federal Democratic Republic of Ethiopia+Eritrea -40|Algeria+Kingdom of Morocco -40|Russian Federation+United Kingdom -45|Russian Federation+Republic of Poland -45|Russian Federation+United States -30|Russian Federation+Georgia -45|Cuba+United States -40|Venezuela+Guyana -35|Sudan+South Sudan -30|People's Republic of China+Republic of India -20|People's Republic of China+Japan -20|Lebanon+State of Israel -50|Yemen+Kingdom of Saudi Arabia -35|Afghanistan+Islamic Republic of Pakistan -35",
   },
   industrial: {

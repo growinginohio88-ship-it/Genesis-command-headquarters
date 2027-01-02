@@ -52,7 +52,14 @@ export function weighPopulations(era, realms) {
 
 const SMALLER = Object.fromEntries(Object.entries(SMALLER_POPULATION).map(([era, rows]) => [era, new Map(rows.split('|').map(r => { const cut = r.lastIndexOf(' '); return [r.slice(0, cut), Number(r.slice(cut + 1))]; }))]));
 /** Millions of people a nation really had on the opening date, or null where no estimate is given. */
-export const realPopulation = (era, name, year = null) => { const then = REAL_POPULATION[era]?.[name] ?? SMALLER[era]?.get(name) ?? null; return era === PRESENT_DAY.era && (year == null || year === PRESENT_DAY.year) ? PRESENT_POPULATION[name] ?? (then && then * PRESENT_POPULATION.usual) : then; };
+export const realPopulation = (era, name, year = null) => {
+  // Keep the modern display-name correction compatible with older saved names.
+  const canonical = era === PRESENT_DAY.era && name === 'Commonwealth of Australia' ? 'Australia' : name;
+  const historicalName = canonical === 'Australia' && era === PRESENT_DAY.era ? 'Commonwealth of Australia' : canonical;
+  const then = REAL_POPULATION[era]?.[canonical] ?? REAL_POPULATION[era]?.[historicalName] ?? SMALLER[era]?.get(canonical) ?? null;
+  return era === PRESENT_DAY.era && (year == null || year === PRESENT_DAY.year)
+    ? PRESENT_POPULATION[canonical] ?? (then && then * PRESENT_POPULATION.usual) : then;
+};
 /** Where a nation's people live: few in the ice, the desert and the high mountains, many round the capital. */
 const LIVABLE = { arctic: .04, desert: .3, mountains: .5, jungle: .5, woodland: .9, plains: 1 };
 /** Real people of the American states, in millions (estimates for 2025), for the ages in which the Union fills the continent. */

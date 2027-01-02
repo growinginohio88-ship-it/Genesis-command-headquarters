@@ -1,3 +1,4 @@
+import { stormOutlook } from './systems.js';
 import { movementOrder, detachFrontOrder, releaseFrontMember, isMovementOrder, assignsFront, committedContact } from './army_orders.js';
 import { recruitmentPopulationReason } from './recruitment.js';
 import { formationJoinReason, joinFormations } from './formation_merge.js';
@@ -575,6 +576,7 @@ function validateBody(o, state, civ, dup) {
       const city = state.cities[a.territoryId];
       if (!city?.siege || city.siege.by !== o.civId) return 'This army is not besieging a city';
       if (a.order?.assault) return 'Already storming';
+      if ((stormOutlook(state, a.territoryId)?.chance ?? 0) <= 0) return 'No chance of taking this city. Breach the walls, weaken the defenders or bring more troops.';
       return dup(p => p.armyId === o.armyId) ? 'Already ordered' : true;
     }
     case 'disband': { const a = state.armies[o.armyId]; return !a || a.owner !== o.civId ? 'Unknown army' : inActiveBattle(state, a.id) ? BATTLE_LOCK : true; }
@@ -743,7 +745,7 @@ function validateBody(o, state, civ, dup) {
         case 'end_arms_reduction': return rel.armsReduction ? true : 'No arms-reduction treaty is active';
         case 'withdraw_disarmament': return rel.status === 'war' ? 'Disarmament withdrawal requires peace' : rel.disarmament ? true : 'No bilateral disarmament treaty is active';
         case 'propose_trade': {
-          if (rel.status === 'war') return 'At war'; if (rel.trade) return 'Agreement exists';
+          if (rel.status === 'war') return 'At war'; if (rel.trade) return `Agreement exists with ${other.displayName || other.name || o.targetCivId}. Review or cancel the route in Diplomacy > Trade, or choose another nation.`;
           if (!knows(state, o.civId, 'currency')) return 'Trade agreements require Currency';
           if (!knows(state, o.targetCivId, 'currency')) return `${other.displayName} do not know Currency yet`;
           if (tradeAgreements(state, o.civId).length >= tradeCapacity(state, o.civId)) return `All ${tradeCapacity(state, o.civId)} trade routes in use (Markets, a Harbor and Trade Networks add more)`;

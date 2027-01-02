@@ -58,7 +58,7 @@ html body #game .chooser-options button,html body #game .chooser>button,html bod
 @media (orientation:portrait) and (max-width:430px){
  html body #game.imperial-prototype .hud-nav{padding-inline:3px!important;gap:2px!important}
  html body #game.imperial-prototype .hud-nav .nav{padding-inline:1px!important;gap:1px!important}
- html body #game.imperial-prototype .hud-nav .nav .nl{font-family:system-ui,sans-serif!important;font-size:9.5px!important;font-weight:700!important;letter-spacing:0!important;max-width:100%;white-space:nowrap!important;overflow:visible!important}
+ html body #game.imperial-prototype .hud-nav .nav .nl{font-family:system-ui,sans-serif!important;font-size:10px!important;font-weight:700!important;letter-spacing:0!important;max-width:100%;white-space:nowrap!important;overflow:visible!important}
  html body #game.imperial-prototype .sheet.page #sheet-tabs button[data-tab]>span{font-size:10px!important;overflow-wrap:normal;word-break:normal;hyphens:none}
 }
 @media (orientation:landscape) and (max-height:380px){

@@ -51,7 +51,7 @@ French Republic: 3600 4700 68 118 200 270 0 1 21 5 4 3 64 0 250 290
 Italian Republic: 2700 3850 48 100 150 200 0 2 17 8 0 3 0 0 0 0
 Canada: 2400 2750 37 23 74 85 0 0 12 4 0 0 0 0 0 0
 Federative Republic of Brazil: 2400 5200 24 215 290 180 0 0 8 5 0 2 0 0 0 0
-Commonwealth of Australia: 2100 2050 36 30 75 100 0 0 10 6 0 3 0 0 50 0
+Australia: 2100 2050 36 30 75 100 0 0 10 6 0 3 0 0 50 0
 Republic of Korea: 1930 3500 48 385 2150 440 0 0 26 21 0 4 0 0 1500 0
 Kingdom of Spain: 2080 2950 40 75 330 150 0 1 11 2 0 3 0 0 0 0
 Islamic Republic of Pakistan: 410 1750 11 560 2500 400 0 0 9 5 0 0 0 60 200 170
@@ -96,7 +96,7 @@ export const PRESENT_DAY = { era: 'modern', year: 2026, knowledge: 0.85 }; // kn
 /** Millions of people in 2026, by the name shown. Nations not listed grew by `usual` since 2000. */
 import { SMALL_PEOPLE_2026 } from './opening_powers.js';
 export const PRESENT_POPULATION = { usual: 1.35, ...SMALL_PEOPLE_2026, "People's Republic of China": 1405, 'Republic of India': 1465, 'United States': 347, 'Russian Federation': 144, 'Federative Republic of Brazil': 213, Canada: 41, 'French Republic': 67, Japan: 123, 'United Kingdom': 70,
-  'Federal Republic of Germany': 84, 'Commonwealth of Australia': 27, 'Republic of Indonesia': 286, 'Kingdom of Spain': 49, Turkey: 88, 'Argentine Republic': 46, 'Italian Republic': 59, 'Arab Republic of Egypt': 118, 'Islamic Republic of Iran': 92, 'United Mexican States': 132,
+  'Federal Republic of Germany': 84, 'Australia': 27, 'Republic of Indonesia': 286, 'Kingdom of Spain': 49, Turkey: 88, 'Argentine Republic': 46, 'Italian Republic': 59, 'Arab Republic of Egypt': 118, 'Islamic Republic of Iran': 92, 'United Mexican States': 132,
   'Islamic Republic of Pakistan': 255, 'DR Congo': 113, 'Republic of Kazakhstan': 21, 'South Africa': 65, 'Kingdom of Saudi Arabia': 35, Sudan: 52, 'Republic of Korea': 52, Iraq: 47, 'Federal Republic of Nigeria': 238, Tanzania: 71, Ukraine: 39, 'Republic of Peru': 35, Chile: 20, Algeria: 47,
   Myanmar: 55, Colombia: 53, 'Republic of Poland': 37, 'Socialist Republic of Vietnam': 101, 'Kingdom of Thailand': 72, Bangladesh: 176, 'Republic of the Philippines': 117, Denmark: 6, 'Federal Democratic Republic of Ethiopia': 135, 'State of Israel': 9.6, 'United Arab Emirates': 11, Malaysia: 36, Belgium: 11.8, 'Kingdom of the Netherlands': 18.4, 'Kingdom of Sweden': 10.7, 'Kingdom of Norway': 5.6, 'Republic of Finland': 5.6, 'Swiss Confederation': 9.1, 'Kingdom of Morocco': 38.5, 'North Korea': 26.6, Taiwan: 23, Romania: 19, Hungary: 9.6, Bulgaria: 6.6, Greece: 10, Serbia: 6.6, Syria: 26 };
 
