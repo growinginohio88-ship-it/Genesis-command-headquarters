@@ -218,6 +218,36 @@ try{
   assert.equal(await page.locator('#sheet-tabs [data-tab="air"]').count(),Number(canShowAir));
   if(era==='ancient')assert.equal(canShowAir,false);
   await page.screenshot({path:'opening-screens/'+tag+'-military.png'});
+  // RC08: a real Command page, not duplicated order buttons. Rename via visible input.
+  const armyLink=page.locator('.phase6-army-row [data-a="army"]').first();
+  const armyId=await armyLink.getAttribute('data-id');
+  await armyLink.click();
+  await page.locator('.rc08-organization').waitFor({state:'visible'});
+  assert.equal(await page.locator('#sheet-tabs [data-tab="cmd"],#sheet-tabs [data-tab="orders"]').count(),0);
+  assert.equal(await page.locator('#sheet-b [data-a="target"],#sheet-b [data-a="bombard-pick"]').count(),0);
+  await noSideways('RC08 command');
+  const rename=page.locator('.ab-name [data-a="rename"]');
+  await rename.click();
+  const input=page.getByRole('dialog',{name:'Rename',exact:true}).getByRole('textbox',{name:'New name'});
+  await input.waitFor({state:'visible'});
+  assert.equal(await input.evaluate(e=>document.activeElement===e),true);
+  const style=await input.evaluate(e=>({text:getComputedStyle(e).webkitTextFillColor,back:getComputedStyle(e).backgroundColor,caret:getComputedStyle(e).caretColor}));
+  assert.notEqual(style.text,style.back);assert.notEqual(style.caret,style.back);
+  const newName='RC08 Guard '+era;await input.fill(newName);await page.screenshot({path:'opening-screens/'+tag+'-rc08-rename.png'});await input.press('Enter');
+  assert.equal(await page.evaluate(id=>window.__ui.st.armies[id].name,armyId),newName);
+  const pencilBox=await page.locator('.ab-name').evaluate(e=>{const a=e.querySelector('b').getBoundingClientRect(),b=e.querySelector('button').getBoundingClientRect();return {a:a.top,aBottom:a.bottom,b:b.top,bBottom:b.bottom,right:a.right,left:b.left};});
+  assert.ok(pencilBox.b<pencilBox.aBottom&&pencilBox.bBottom>pencilBox.a&&pencilBox.left>=pencilBox.right-2);
+  const disband=page.locator('.rc08-disband');await disband.scrollIntoViewIfNeeded();assert.ok(await disband.evaluate(e=>{const b=e.getBoundingClientRect();return b.width>=44&&b.height>=44;}));
+  await disband.click();await page.getByRole('dialog',{name:'Disband '+newName+'?',exact:true}).getByRole('button',{name:'CANCEL',exact:true}).click();
+  assert.equal(await page.evaluate(id=>!!window.__ui.st.armies[id],armyId),true);
+  await page.screenshot({path:'opening-screens/'+tag+'-rc08-command.png'});
+  await page.locator('.rc08-map-link [data-a="army-view"]').click();
+  await page.locator('.mc-overlay .mc-bar').waitFor({state:'visible'});
+  await page.locator('[data-mc="more-orders"]').click();
+  const mapOrders=page.getByRole('dialog',{name:'Map orders',exact:true});await mapOrders.waitFor({state:'visible'});await mapOrders.getByRole('button',{name:'CLOSE',exact:true}).click();
+  // A menu opening must immediately clear the selected force controls.
+  await page.locator('#campaign-menu').click();assert.equal(await page.locator('.mc-overlay').isVisible(),false);await page.locator('#campaign-menu').click();
+  await page.locator('[data-nav="military"]').click();assert.equal(await page.evaluate(()=>window.__ui.tab.military),'operations');await chooseTab('army');
   await page.locator('#sheet-b [data-a="open-armory"]').click();
   const armory=page.locator('#sheet-b');
   assert.equal(await page.evaluate(()=>window.__ui.panel),'armory');

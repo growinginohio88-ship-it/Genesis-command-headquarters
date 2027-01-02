@@ -1072,7 +1072,7 @@ export function applyOrder(state, o, ctx) {
     }
     case 'reinforce_engagement':
     case 'merge_armies': joinFormations(state,o,ctx); break;
-    case 'disband': { const a = state.armies[o.armyId]; const mp = Object.entries(a.units || {}).reduce((sum,[u,n]) => sum + n * unitManpower(u) * Math.max(0, Math.min(1, a.hp?.[u] ?? 1)), 0) * 0.5; state.resources[o.civId].manpower += mp; releaseGeneral(state, a); delete state.armies[o.armyId]; break; }
+    case 'disband': { const a = state.armies[o.armyId]; const mp = Object.entries(a.units || {}).reduce((sum,[u,n]) => sum + n * unitManpower(u) * Math.max(0, Math.min(1, a.hp?.[u] ?? 1)), 0) * 0.5; state.resources[o.civId].manpower += mp; detachFrontOrder(state,a); releaseGeneral(state, a); delete state.armies[o.armyId]; break; }
     case 'army_stop': { const a = state.armies[o.armyId]; if (civ.isPlayer) {a.automationOverride=false;reclaimArmyCommand(state,a);} detachFrontOrder(state,a); a.order = null; break; }
     case 'army_move': { const a=state.armies[o.armyId]; if(civ.isPlayer&&!o.delegatedCommand){a.automationOverride=false;reclaimArmyCommand(state,a);} if(!o.delegatedCommand||o.stance==='retreat')detachFrontOrder(state,a); a.order = movementOrder({...o,fate:o.fate||'occupy'},o.delegatedCommand?{delegatedCommand:true}:{}); break; }
     case 'assign_gp': assignGreatPerson(state, o); break;

@@ -61,7 +61,7 @@ export const CARD_HELP = {
   missiles: ['Expensive weapons that strike far away.', { steps: ['Build a missile site.', 'Fill your store in peace.', 'Choose a type and launch.'], tip: 'Better types reach further, up to the ICBM. Enemy missile defenses can shoot them down.' }],
   orbit: ['Strikes from space on the enemy.', { steps: ['Choose a doctrine for the war in space.', 'Choose a strike and press STRIKE.'], tip: 'The more ships and stations you have in orbit, the more you can do.' }],
 };
-const card = (id, art, title, count, body, foot, acts) => `<section class="wt-card" data-arm="${id}"><header>${art}<b>${esc(title)}</b>${optionHelp(title, ...CARD_HELP[id])}<span>${esc(count)}</span></header>${body ? `<div class="wt-body">${body}</div>` : ''}<footer><p>${esc(foot)}</p><div>${acts}</div></footer></section>`;
+const card = (id, art, title, count, body, foot, acts, edit='') => `<section class="wt-card" data-arm="${id}"><header>${art}<b class="rc08-name-pair"><span>${esc(title)}</span>${edit}</b>${optionHelp(title, ...CARD_HELP[id])}<span>${esc(count)}</span></header>${body ? `<div class="wt-body">${body}</div>` : ''}<footer><p>${esc(foot)}</p><div>${acts}</div></footer></section>`;
 const arm = (k, x) => `<img class="wt-ico arm" src="${phase102Arm(k, x.st.civilizations[x.pid].eraId)}" alt="">`;
 /** The painting of a missile or a drone (assets/cards/weapons). */
 export const weaponPicture = id => `<img class="wt-weapon" src="./src/assets/cards/weapons/${id}.webp" alt="" loading="lazy">`;
@@ -90,7 +90,7 @@ function frontCard(ui, x) {
   if (!v) { const near = frontCandidates(st, pid, foe, new Set(views.flatMap(f => f.armies))).filter(c => Number.isFinite(c.steps)).length;
     return card('front', emblem(pw.fronts ? 'front' : 'trenches', era), name, 'none yet', '', near ? `${some(near, 'army', 'armies')} can hold this border together.` : 'No free army can reach this border.', button('front-new', pw.fronts ? 'FORM A FRONT' : 'HOLD A TRENCH LINE', near > 0 && views.length < 6)); }
   const body = pw.fronts ? select('front', 'Order', ['hold', 'fallback', ...(pw.advance ? ['advance', 'spearhead'] : [])].map(s => [s, STANCE_LABEL[s][0] + STANCE_LABEL[s].slice(1).toLowerCase()]), v.stance) : '';
-  return card('front', emblem(arms.fronts ? 'front' : 'trenches', era), v.name, some(v.armies.length, 'army', 'armies'), body, frontForecast(st, v), button('front-map', 'ON THE MAP', true, '', '') + '<button class="act sm" data-a="ui-go" data-panel="military" data-tab="fronts">FRONTS</button><button class="act sm" data-a="rename" data-kind="front" data-id="'+esc(v.id)+'">RENAME</button>');
+  return card('front', emblem(arms.fronts ? 'front' : 'trenches', era), v.name, some(v.armies.length, 'army', 'armies'), body, frontForecast(st, v), button('front-map', 'ON THE MAP', true, '', '') + '<button class="act sm" data-a="ui-go" data-panel="military" data-tab="fronts">FRONTS</button>',v.isNew?'':'<button class="phase6-pencil" data-a="rename" data-kind="front" data-id="'+esc(v.id)+'" aria-label="Rename front or army group">✎</button>');
 }
 function siegeCard(ui, x) {
   const { st, pid } = x, list = Object.values(st.cities).filter(c => c.siege?.by === pid), plans = knows(st, pid, SIEGE.planTech), plan = new Set(list.map(c => ui.pendingFor(o => o.type === 'siege_plan' && o.territoryId === c.territoryId)[0]?.plan || c.siege.plan || ''));
