@@ -70,3 +70,5 @@ export const ISLES_RULERS = {
 };
 /** Historical captains who already serve when the campaign opens. */
 export const ISLES_CAPTAINS = { nat_medieval_094: ['William Wallace', 'Robert the Bruce'] };
+/** Real people who take the ordinary seats of the first court: realm, then the talent each of them is known for. */
+export const ISLES_COURT = { nat_medieval_094: { administrator: 'John Comyn', cleric: 'William Lamberton', defender: 'Edward Bruce' }, [ENGLAND]: { defender: 'Aymer de Valence' } };

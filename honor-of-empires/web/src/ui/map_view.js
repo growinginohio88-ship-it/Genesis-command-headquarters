@@ -43,7 +43,8 @@ import { canalState, canalProgress } from '../sim/canals.js';
 import { findPath, findFleetPath } from '../sim/orders.js';
 import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { mapInfo } from './map_info.js';
-import { ERA_INDEX, onSpriteLoad, drawMedallion, sprite, RING, armySprite, fleetSprite, citySprite, siegeCampSprite, improvementSprites, aircraftSprite, flightSprite, bridgeSprite, resourceNodeSprite, drawRoadPaths, LOD, sprAlpha } from './map_sprites.js';
+import { hasActivePlanetaryShield } from '../sim/galactic_war.js';
+import { ERA_INDEX, onSpriteLoad, drawMedallion, sprite, RING, armySprite, fleetSprite, citySprite, siegeCampSprite, improvementSprites, aircraftSprite, flightSprite, bridgeSprite, resourceNodeSprite, futureSprite, drawRoadPaths, LOD, sprAlpha } from './map_sprites.js';
 const TERR_BY = new Map(TERRITORIES.map(t => [t.id, t])); const terrOf = (id) => TERR_BY.get(id);
 import { FAITH_BY_ID } from '../data/faiths.js';
 import { armySupplyStatus } from '../sim/war_depth.js';
@@ -1120,11 +1121,11 @@ export class MapView {
       const dep = depositsOf(terrOf(g.id)).some(id => known.has(STRATEGIC_BY_ID[id].reveal));
       const airbase = Object.entries(city.garrison || {}).some(([u, n]) => n > 0 && UNIT_BY_ID[u]?.air);
       const wonder = wonderAtTerritory(st, g.id);
-      const hasSpaceProgram = civ.capitalId === g.id && (st.space?.[civ.id]?.done?.length > 0);
-      const list = improvementSprites(civ, g.id, city, { hasDeposit: dep, railway: (t.roads || 0) >= 2, airbase, wonder }, city.siege ? 3 : 4);
+      const voyage = civ.capitalId === g.id && (st.space?.[civ.id]?.colonies || []).some(c => c.arriveTurn > st.turn), hasSpaceProgram = civ.capitalId === g.id && (voyage || st.space?.[civ.id]?.done?.length > 0);
+      const list = improvementSprites(civ, g.id, city, { hasDeposit: dep, railway: (t.roads || 0) >= 2, airbase, wonder, shield: hasActivePlanetaryShield(st, g.id) }, city.siege ? 3 : 4);
       if (hasSpaceProgram) {   // Future megaprojects are distinct from historical World Wonders.
         const done = st.space?.[civ.id]?.done || [], tether = done.filter(d => d === 'space_elevator' || d === 'orbital_ring'), spire = done.filter(d => ['dyson_swarm', 'global_mind', 'generation_ark'].includes(d));
-        const megas = [tether.length && { img: sprite('vfx_landmarks', 'any', 'future_orbital_tether'), mega: tether, title: 'Orbital Tether' }, spire.length && { img: sprite('vfx_landmarks', 'any', 'future_energy_spire'), mega: spire, title: 'Energy Spire' }].filter(m => m && m.img);
+        const megas = [voyage && { img: futureSprite('colony_ship'), mega: [], title: 'Colony Ship' }, tether.length && { img: sprite('vfx_landmarks', 'any', 'future_orbital_tether'), mega: tether, title: 'Orbital Tether' }, spire.length && { img: sprite('vfx_landmarks', 'any', 'future_energy_spire'), mega: spire, title: 'Energy Spire' }].filter(m => m && m.img);
         for (const mega of megas.slice(0, 2)) {
           while (list.length >= 4) list.pop();
           list.push({ ...mega, type: 'megaproject' });
@@ -1978,6 +1979,8 @@ export class MapView {
     if(this.cam.z<LOD.ARMY_SPRITE_START)return;
     const st=this.state;if(!st)return;ctx.save();ctx.lineJoin='round';
     const fronted=new Set((this.frontViews||[]).filter(v=>!v.closing).flatMap(v=>v.outlook.line)); // drawn along the front itself
+    if(this.era()==='future'&&!this.futureArt){this.futureArt=true;futureSprite('dropship_flying');futureSprite('orbital_fleet');} // ready before the first landing
+    const landed=new Map(Object.values(st.armies||{}).filter(a=>a.lastDropTurn!=null&&a.dropSupplyUntil>st.turn&&!a.order).map(a=>[a.territoryId,a]));
     for(const g of vis){
       if(!this.isVisible(g.id))continue;
       const t=st.territories[g.id],fw=t?.fieldWorks||{},city=st.cities[g.id], p=this.toScreenFlat(g.lx,g.ly);
@@ -2002,8 +2005,14 @@ export class MapView {
         if(fw.missile_site)drawLaunchSite(ctx,p.x-near*.72,p.y-near*.68,k,fieldWorkTier(st,t.owner,'missile_site').level);
         if(fw.orbital_gun)this.addGunSite(ctx,g.id,'orbital_gun','orbit',p.x+near,p.y-1,k);
       }
+      if((t?.orbitalBlockadeUntil||0)>st.turn){const img=futureSprite('orbital_fleet');if(img){const w=Math.min(74,46*spriteZoomFactor(this.cam.z)),h=w*img.height/img.width;ctx.globalAlpha=.95;ctx.drawImage(img,p.x-w/2,p.y-30-h,w,h);ctx.globalAlpha=1;}}
       if(t?.blockadedBy || (t?.orbitalBlockadeUntil||0)>st.turn){ctx.strokeStyle='#d98a71';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(p.x,p.y,18,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}
-      if(city?.buildings?.includes('shield_generator') && (city.shieldDisabledUntil||0)<=st.turn && !city.ruins){ctx.strokeStyle='#78d8e8';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,21,Math.PI,Math.PI*2);ctx.stroke();}
+      if(city?.buildings?.includes('shield_generator') && (city.shieldDisabledUntil||0)<=st.turn && !city.ruins){if(this.cam.z<Math.max(CITY_MODEL_ZOOM,LOD.WORK_ICONS)){const img=futureSprite('shield_dome');if(img)ctx.drawImage(img,p.x-44,p.y-18,26,26*img.height/img.width);}}
+      const camp=landed.get(g.id);if(camp){ // a landing: the burnt circle with its crates, and the ship while it is still on the ground
+        const k=Math.max(.8,Math.min(1.9,.9*spriteZoomFactor(this.cam.z))),cx=p.x-30*k,cy=p.y+30*k,zone=futureSprite('drop_zone'),ship=camp.lastDropTurn>=st.turn-1&&futureSprite('dropship_landed');
+        if(zone)ctx.drawImage(zone,cx-17*k,cy-17*k*zone.height/zone.width,34*k,34*k*zone.height/zone.width);
+        if(ship)ctx.drawImage(ship,cx-13*k,cy-4*k-20*k*ship.height/ship.width,26*k,26*k*ship.height/ship.width);
+      }
     }
     ctx.restore();
   }
@@ -2123,7 +2132,7 @@ export class MapView {
     else if (kind === 'build') { this.vfx.spawnPopup(p.x, p.y - 18, '✓', '#f5e6c4', vp); this.vfx.spawnDevelopment(p.x,p.y,vp,lod); }
     else if (kind === 'peace') this.vfx.spawnPopup(p.x, p.y - 18, '☮ Peace', '#bfe8c8', vp);
     else if (kind === 'war') this.vfx.spawnPopup(p.x, p.y - 18, 'War', '#ff8a7a', vp);
-    else if (['orbital_drop','turbolaser_barrage','ion_cannon','orbital_blockade'].includes(kind)) this.vfx.spawnFutureOperation(p.x,p.y,kind,vp,lod);
+    else if (['orbital_drop','turbolaser_barrage','ion_cannon','orbital_blockade'].includes(kind)) this.vfx.spawnFutureOperation(p.x,p.y,kind,vp,lod,kind==='orbital_drop'?futureSprite('dropship_flying'):kind==='orbital_blockade'?futureSprite('orbital_fleet'):null);
     else if (/orbital|kinetic/.test(kind)) this.vfx.spawnOrbitalStrike(p.x, p.y, vp, lod);
     else if (kind === 'shield') this.vfx.spawnHexShieldPulse(p.x, p.y, vp, lod);
     else {

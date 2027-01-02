@@ -89,11 +89,11 @@ export class MapVFXEngine {
     Object.assign(p,{active:true,kind:'campaign_event',eventKind:kind,x,y,age:0,life:1.1,size:14,
       color:kind==='capture'?'#e2c081':kind==='air'?'#b8daef':'#81b9d2',alpha:0.8});
   }
-  spawnFutureOperation(x,y,operation,viewport,lodTier='tactical') {
+  spawnFutureOperation(x,y,operation,viewport,lodTier='tactical',art=null) {
     if(this.perfMode==='minimal'||lodTier==='strategic'||!inBounds(x,y,viewport,60))return;
     if(!['orbital_drop','turbolaser_barrage','ion_cannon','orbital_blockade'].includes(operation))return;
     const p=this._allocParticle();
-    Object.assign(p,{active:true,kind:'future_operation',operation,x,y,age:0,life:1.65,size:18,
+    Object.assign(p,{active:true,kind:'future_operation',operation,x,y,age:0,art,life:operation==='orbital_drop'&&art?2.4:1.65,size:18,
       color:operation==='turbolaser_barrage'?'#e3b18a':operation==='orbital_blockade'?'#e0c68c':'#88dedf',alpha:0.8});
   }
   /** Aircraft pass above the actual supported sector, not across arbitrary map territory. */
@@ -220,6 +220,16 @@ function column(g, x, y, height, width, rgb, a) {
 }
 const OPERATION = {
   orbital_drop(g, p, t) {
+    if (p.art) { // dropships come in low out of the north-west and set down one after another
+      for (let j = 0; j < 3; j++) {
+        const u = Math.min(1, Math.max(0, (t - j * .09) / .5)), k = 1 - (1 - u) ** 2, tx = p.x + [0, -25, 24][j], ty = p.y + [-3, 7, 9][j], x = tx - 150 * (1 - k), y = ty - 92 * (1 - k), w = 42 - 7 * k, h = w * p.art.height / p.art.width; if (t < j * .09) continue;
+        g.globalAlpha = .3 * k; g.fillStyle = '#0a0d12'; g.beginPath(); g.ellipse(x + 30 * (1 - k), ty + 8, w * .4, w * .13, 0, 0, TAU); g.fill();
+        if (u < 1) glow(g, x - w * .36, y - h * .1, 9 + 5 * (1 - k), '255,176,96', .9);
+        g.globalAlpha = Math.min(1, u * 6, (1 - t) * 5); g.drawImage(p.art, x - w / 2, y - h / 2, w, h);
+        if (u >= 1) { const v = Math.min(1, (t - j * .09 - .5) / .3); glow(g, x, ty + 6, 24, '214,196,160', .7 * (1 - v)); }
+      }
+      return;
+    }
     for (let j = 0; j < 3; j++) {
       const u = (t - j * .1) / .5, x = p.x + (j - 1) * 17, y = p.y + (j % 2 ? -3 : 4); if (u < 0) continue;
       if (u < 1) { const h = 90 * (1 - u * u); streak(g, x, y - h - 26, x, y - h, 'rgb(255,170,90)', 2.4, .8); glow(g, x, y - h, 11, '255,190,120', .9); g.globalAlpha = 1; g.fillStyle = '#39434b'; g.strokeStyle = '#d8e6ea'; g.lineWidth = .9; g.beginPath(); g.moveTo(x, y - h + 6); g.lineTo(x + 4, y - h - 1); g.lineTo(x + 2.600, y - h - 7); g.lineTo(x - 2.600, y - h - 7); g.lineTo(x - 4, y - h - 1); g.closePath(); g.fill(); g.stroke(); }
@@ -238,7 +248,7 @@ const OPERATION = {
     ring(g, p.x, p.y, 12 + t * 44, '#c9f1ff', 2.4 * fade, a); frame(g, 'plasma_hit', t * 6, p.x, p.y, 74, { alpha: .95 });
   },
   orbital_blockade(g, p, t, fade) {
-    const a = Math.min(1, t * 6, fade * 2); glow(g, p.x, p.y, 48, '224,198,140', a * .4, 26); ring(g, p.x, p.y, 34, p.color, 1.6, a);
+    const a = Math.min(1, t * 6, fade * 2); if (p.art) { const w = 84, h = w * p.art.height / p.art.width; g.globalAlpha = a; g.drawImage(p.art, p.x - w / 2, p.y - 46 - h / 2 - (1 - Math.min(1, t * 3)) * 30, w, h); } glow(g, p.x, p.y, 48, '224,198,140', a * .4, 26); ring(g, p.x, p.y, 34, p.color, 1.6, a);
     for (let j = 0; j < 5; j++) { const q = j / 5 * TAU + t * 3, x = p.x + Math.cos(q) * 34, y = p.y + Math.sin(q) * 34 * .55; glow(g, x, y, 9, '255,224,160', a); g.globalAlpha = a; g.fillStyle = '#fff3d2'; g.beginPath(); g.arc(x, y, 2, 0, TAU); g.fill(); }
   },
 };

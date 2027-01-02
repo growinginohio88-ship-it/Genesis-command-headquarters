@@ -1,4 +1,3 @@
-import { ART_ON_ORDER } from '../data/art_on_order.js';
 import { unitTitle } from '../sim/force_names.js';
 import { foundingFlagMarkup, isFoundingBanner } from './founding_flags.js';
 import { isEarlyModern, lookOf } from './era_look.js';
@@ -57,6 +56,11 @@ const WO_RUNTIME_UNIT_ART = Object.freeze({
   longship: 'cards/ships/longship.webp'
 });
 const WO_RUNTIME_BUILDING_ART = Object.freeze({
+  dropship_yard: 'buildings/dropship_yard.webp',
+  planetary_defense_net: 'buildings/planetary_defense_net.webp',
+  orbital_tether_port: 'buildings/orbital_tether_port.webp',
+  colony_ministry: 'buildings/colony_ministry.webp',
+  containment_vault: 'buildings/containment_vault.webp',
   brick_kiln: 'buildings/brick_kiln.webp',
   timber_yard: 'buildings/timber_yard.webp',
   sawmill: 'buildings/sawmill.webp',
@@ -284,18 +288,19 @@ export function flagSvg(entity, size = 'sm') {
 
 
 
+/** Nobody here yet: an empty helmet for an army, an empty chair for an office. */
+export const vacantArt = (office = false) => `${A}great_people/vacant${office ? '_office' : ''}.webp`;
 export function portraitArt(gp, civ) {
-  if (!gp) return `${A}great_people/vacant.webp`;
+  if (!gp) return vacantArt();
   return forgedPortraitFor(gp, civ).src;
 }
 
 /* ── Cultural Unit & Ship Recruitment Card Art ── */
 /* ── Core Build 0.36 (merge): dedicated illustrated cards for 47 units and 7 ships (Gemini round 3). An exact unit id
  *    gets its own card; every other unit keeps the archetype art chosen below. ── */
-const UNIT_CARDS = new Set(["aa_battery", "anti_tank_battalion", "artillery_corps", "assault_walker", "atgm_team", "attack_helicopter", "catapult", "cavalry_division", "chariots", "composite_archers", "crossbowmen", "cuirassiers", "dragoons", "drone_swarm", "engineer_battalion", "field_surgeons", "fighter_wing", "horsemen", "hover_tank", "levy", "longbowmen", "machine_gun_company", "mech_infantry", "medical_corps", "men_at_arms", "militia", "motorised_infantry", "nanite_medics", "orbital_battlestation", "pike_and_shot", "pikemen", "plasma_artillery", "point_defense", "railgun_at", "recon_battalion", "rifle_division", "sam_battery", "shield_projector", "siege_engineers", "sp_artillery", "spearmen", "special_forces", "starfighter_wing", "strategic_bomber", "swordsmen", "trebuchet", "warriors"]);
-const SHIP_CARDS = new Set(["battleship", "cog", "laser_frigate", "missile_cruiser", "railgun_cruiser", "submarine", "void_dreadnought"]);
+const UNIT_CARDS = new Set(["dropship_assault", "dropship_heavy", "jump_troopers", "void_marines", "desert_raiders", "oath_guard", "synth_hunters", "shield_breaker", "colony_militia", "schiltron", "gallowglass", "hobelar", "welsh_longbow", "kern", "knight_banneret", "war_wolf", "aa_battery", "anti_tank_battalion", "artillery_corps", "assault_walker", "atgm_team", "attack_helicopter", "catapult", "cavalry_division", "chariots", "composite_archers", "crossbowmen", "cuirassiers", "dragoons", "drone_swarm", "engineer_battalion", "field_surgeons", "fighter_wing", "horsemen", "hover_tank", "levy", "longbowmen", "machine_gun_company", "mech_infantry", "medical_corps", "men_at_arms", "militia", "motorised_infantry", "nanite_medics", "orbital_battlestation", "pike_and_shot", "pikemen", "plasma_artillery", "point_defense", "railgun_at", "recon_battalion", "rifle_division", "sam_battery", "shield_projector", "siege_engineers", "sp_artillery", "spearmen", "special_forces", "starfighter_wing", "strategic_bomber", "swordsmen", "trebuchet", "warriors"]);
+const SHIP_CARDS = new Set(["birlinn", "boarding_frigate", "battleship", "cog", "laser_frigate", "missile_cruiser", "railgun_cruiser", "submarine", "void_dreadnought"]);
 export function shipCardArt(unit) {
-  if (ART_ON_ORDER.cards[unit?.id]) return `${A}${ART_ON_ORDER.cards[unit.id]}`;
   if (unit?.id==='troopship_convoy') return `${A}cards/ships/troopship_convoy.webp`;
   // WO-020 is the later dedicated card delivery. Both naval and recruitment
   // routes must select the same card, before any earlier archetype override.
@@ -327,7 +332,6 @@ export function unitCardArt(unit, civ, uniqueUnit) {
   if(unit?.id==='med_pod_dropship')return `${A}cards/units/med_pod_dropship.webp`;
   if(unit?.id==='troopship_convoy')return `${A}cards/ships/troopship_convoy.webp`;
   if (!unit) return `${A}units/legionary.webp`;
-  if (ART_ON_ORDER.cards[unit.id]) return `${A}${ART_ON_ORDER.cards[unit.id]}`;
   // National cards above remain first. Prefer later dedicated WO-020 art
   // over the earlier WO-002/004/005/006 assignments for the same unit.
   if (WO020_UNIT_CARD_IDS.has(unit.id)) return `${A}cards/units/${unit.id}.webp`;
@@ -457,6 +461,8 @@ export function unitCardArt(unit, civ, uniqueUnit) {
 
 
 /* ── Technology Square Icons ── */
+/** The landing technologies have one painting for all their tiers. */
+const DROP_TECHS = new Set(['drop_doctrine', 'global_lift', 'jump_packs', 'drop_denial', 'void_boarding', 'colony_charters', 'shield_breaking', 'earth_accord']);
 export function techSquareArt(tech) {
   if (!tech) return `${A}tech/aqueduct.webp`;
   // The delivered icon library contains dedicated artwork for every active
@@ -464,13 +470,11 @@ export function techSquareArt(tech) {
   // rule bypassed 368 delivered images. Only unknown/compatibility nodes use
   // their parent icon or the generic fallback.
   const id = String(tech.id || '').toLowerCase();
-  const ordered = ART_ON_ORDER.techs[id] || ART_ON_ORDER.techs[TECH_BY_ID[id]?.tierOf];
-  if (ordered) return `${A}${ordered}`;
   const exact = TECH_ICON_PATH_BY_ID[id];
   if (exact) return `${A}${exact}`;
   const canonical = TECH_BY_ID[id];
   const parent = TECH_ICON_PATH_BY_ID[String(canonical?.tierOf || canonical?.iconOf || tech.tierOf || tech.iconOf || '').toLowerCase()];
-  if (canonical && parent) return `${A}${parent.slice(0,parent.lastIndexOf('/')+1)}HOE_ICON_TECH_${id.toUpperCase()}_01.webp`;
+  if (canonical && parent && !DROP_TECHS.has(canonical.tierOf)) return `${A}${parent.slice(0,parent.lastIndexOf('/')+1)}HOE_ICON_TECH_${id.toUpperCase()}_01.webp`;
   if (parent) return `${A}${parent}`;
   return techSquareArtFallback(tech);
 }
@@ -525,7 +529,6 @@ export function techSquareArtFallback(tech) {
 
 /* ── Province Building Cards ── */
 export function buildingCardArt(b) {
-  if (ART_ON_ORDER.buildings[b?.id]) return `${A}${ART_ON_ORDER.buildings[b.id]}`;
   if(b?.id==='naval_dockyard')return `${A}buildings/shipyard.webp`;
   const direct = WO_RUNTIME_BUILDING_ART[b?.id];
   if (direct) return `${A}${direct}`;
@@ -771,5 +774,5 @@ export const artUrl = p => { try { return new URL(p, document.baseURI).href; } c
 /** A scene of the War for the Isles. `evt:` names a finished picture of the great campaign that suits it. */
 export function islesSceneArt(id) {
   if (String(id).startsWith('evt:')) return `${A}events/${id.slice(4)}.webp`;
-  return `${A}${ART_ON_ORDER.scenes[id] || `events/isles_${id}.webp`}`;
+  return `${A}events/isles_${id}.webp`;
 }

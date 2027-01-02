@@ -363,3 +363,6 @@ If the originals are gone, paint one council hall, one temple and six strips for
 
 ## License (WO-033 and WO-034)
 2 January 2027: the CEO reports that Muse states the delivered pictures are openly licensed and free to use. The written terms for commercial use have not been filed yet.
+
+## Delivery
+2 January 2027: P2, P3 and P5 arrived in nine packages. All 282 pictures matched their checksums and are in the game. Technology tiers share one painting. `tests/art_wo033.test.mjs` checks that each picture is present and used.

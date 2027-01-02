@@ -15,6 +15,7 @@ import { seatRuler } from './succession.js';
 import { isFleet, isAirGroup, unitCount } from './effects.js';
 import { campaignOf } from '../data/active_map.js';
 import { UNIT_BY_ID } from '../data/rules.js';
+import { TRACK_OF_TRAIT } from '../data/great_people.js';
 import { absorb, cede } from './war_road.js';
 
 const PID = s => s.playerCivilizationId, lands = s => Object.values(s.territories).filter(t => t.owner === PID(s)).length;
@@ -136,7 +137,7 @@ function applyFx(d, f, beat) {
   if (f.army) muster(f.army.units, f.army.name); if (f.fleet) { const port = ports(d)[0]; if (port) d.armies[muster({ [f.fleet === true ? 'birlinn' : f.fleet]: 2 }, 'The Galleys of the Isles')].territoryId = port; }
   const person = name => Object.values(d.greatPeople).find(p => p.civId === pid && p.alive !== false && p.name === name);
   if (f.lose) { const p = person(f.lose); if (p) { assignGreatPerson(d, { gpId: p.id, role: 'none' }); p.alive = false; p.diedTurn = d.turn; } }
-  if (f.gp) { const had = new Set(Object.keys(d.greatPeople)); ctx.spawnGreatPerson(pid, null); const id = Object.keys(d.greatPeople).find(x => !had.has(x)), p = d.greatPeople[id]; if (p) Object.assign(p, { name: f.gp.name, portraitName: f.gp.name, trait: f.gp.trait, track: 'military', historical: true, tier: 4 }); }
+  if (f.gp) { const had = new Set(Object.keys(d.greatPeople)); ctx.spawnGreatPerson(pid, null); const id = Object.keys(d.greatPeople).find(x => !had.has(x)), p = d.greatPeople[id]; if (p) Object.assign(p, { name: f.gp.name, portraitName: f.gp.name, trait: f.gp.trait, track: TRACK_OF_TRAIT[f.gp.trait] || 'military', historical: true, tier: 4 }); }
   if (f.ruler) { const p = f.ruler.gp && person(f.ruler.gp); seatRuler(d, pid, p ? { id: 'gp:' + p.id, gpId: p.id, name: p.name, age: 32, traitId: f.ruler.trait, from: 'great' } : { id: 'story_' + beat.id, name: f.ruler.name || f.ruler.gp, age: f.ruler.age || 32, traitId: f.ruler.trait, from: 'story' }); }
 }
 /**

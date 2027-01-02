@@ -385,6 +385,87 @@ export const HISTORICAL_EVENTS = [
       { label: 'Open Scientific Network', note: '+40% research (12 turns), +70 influence', instant: { influence: 70 }, mod: { turns: 12, effects: { researchPct: 40 } } },
     ]
   },
+  // ---- the Future, 2 January 2027: many worlds and one Earth
+  {
+    id: 'evt_future_sand_wall', era: 'future', minTurn: 30, reqTech: 'terraforming',
+    title: 'The Wall of Sand', subtitle: 'A World That Bites',
+    text: 'On your driest colony a wall of sand four miles high is moving at the speed of a train. Six mining crews are still outside, and so is a season’s harvest.',
+    choices: [
+      { label: 'Bring the crews home', note: '+10 stability, −120 gold', instant: { gold: -120, stability: 10 } },
+      { label: 'Save the harvest first', note: '+260 gold, −8 stability', instant: { gold: 260, stability: -8 } },
+      { label: 'Learn to ride the storm', note: '+12% attack for 12 turns', instant: {}, mod: { turns: 12, effects: { attackPct: 12 } } },
+    ]
+  },
+  {
+    id: 'evt_future_senate', era: 'future', minTurn: 34, reqTech: 'planetary_governance',
+    title: 'One Empty Chair', subtitle: 'The Assembly of Worlds',
+    text: 'Every settled world has sent a voice to the round hall, and every voice is talking. The chair in the middle has been left empty for you.',
+    choices: [
+      { label: 'Sit down and listen', note: '+50 influence, +6 stability', instant: { influence: 50, stability: 6 } },
+      { label: 'Stand, and speak first', note: '+20 influence, +10% gold for 12 turns', instant: { influence: 20 }, mod: { turns: 12, effects: { goldPct: 10 } } },
+      { label: 'Leave it empty, for everyone', note: '+15 stability', instant: { stability: 15 } },
+    ]
+  },
+  {
+    id: 'evt_future_refugee_fleet', era: 'future', minTurn: 18, reqTech: 'orbital_logistics',
+    title: 'The Ragged Fleet', subtitle: 'Forty Ships, One Carrier',
+    text: 'Forty old ships are following one burnt carrier toward your space. Their captain says that they are not asking for a world. They are asking for a year.',
+    choices: [
+      { label: 'Open the ports', note: '+12% soldiers for 16 turns, −150 food', instant: { food: -150 }, mod: { turns: 16, effects: { manpowerPct: 12 } } },
+      { label: 'Give them fuel and a map', note: '+30 influence, −80 gold', instant: { gold: -80, influence: 30 } },
+      { label: 'Hire their pilots', note: '+10% attack for 12 turns, −100 gold', instant: { gold: -100 }, mod: { turns: 12, effects: { attackPct: 10 } } },
+    ]
+  },
+  {
+    id: 'evt_future_machine_truce', era: 'future', minTurn: 26, reqTech: 'artificial_consciousness',
+    title: 'Across a Bare Table', subtitle: 'The Machine Sends an Envoy',
+    text: 'The machines have built an envoy a head taller than yours, and sent it alone. It has one question: what would you do in our place?',
+    choices: [
+      { label: 'Answer honestly', note: '+20% research for 12 turns', instant: {}, mod: { turns: 12, effects: { researchPct: 20 } } },
+      { label: 'Offer wages', note: '+12% gold for 14 turns, −4 stability', instant: { stability: -4 }, mod: { turns: 14, effects: { goldPct: 12 } } },
+      { label: 'Ask for the same honesty back', note: '+10 stability, +15 influence', instant: { stability: 10, influence: 15 } },
+    ]
+  },
+  {
+    id: 'evt_future_earth_jewel', era: 'future', minTurn: 40, reqTech: 'cosmic_expansionism',
+    title: 'The Blue Jewel', subtitle: 'What Earth Is Worth',
+    text: 'From the farthest colony, Earth is a blue spark behind the governor’s chair. Children there draw it from stories. Somebody has proposed to charge for visits.',
+    choices: [
+      { label: 'Every child sees it once, free', note: '+12 stability, −160 gold', instant: { gold: -160, stability: 12 } },
+      { label: 'Sell tickets', note: '+300 gold', instant: { gold: 300 } },
+      { label: 'Put it on the coins', note: '+35 influence', instant: { influence: 35 } },
+    ]
+  },
+  {
+    id: 'evt_future_shield_wall', era: 'future', minTurn: 22, reqTech: 'planetary_shield',
+    title: 'The Dome Holds', subtitle: 'Nine Minutes',
+    text: 'Test missiles burst on the new shield for nine minutes, and the capital slept through it. One old general did not. He asks what happens when somebody brings more.',
+    choices: [
+      { label: 'Build a second layer', note: '+18% defense for 14 turns, −150 gold', instant: { gold: -150 }, mod: { turns: 14, effects: { defensePct: 18 } } },
+      { label: 'Let the city celebrate', note: '+12 stability', instant: { stability: 12 } },
+      { label: 'Put the general in charge', note: '+8% attack and +8% defense for 14 turns', instant: {}, mod: { turns: 14, effects: { attackPct: 8, defensePct: 8 } } },
+    ]
+  },
+  {
+    id: 'evt_future_gray_tide', era: 'future', minTurn: 20, reqTech: 'nanofabrication',
+    title: 'The Gray Tide', subtitle: 'It Eats Fences',
+    text: 'A swarm of repair machines has stopped repairing. It is crossing the plain as a silver flood, and behind it there are no fences, no road and no cows.',
+    choices: [
+      { label: 'Burn a line across the plain', note: '+8 stability, −140 food', instant: { food: -140, stability: 8 } },
+      { label: 'Teach it to eat scrap', note: '+14% gold for 12 turns, −6 stability', instant: { stability: -6 }, mod: { turns: 12, effects: { goldPct: 14 } } },
+      { label: 'Study a jar of it', note: '+16% research for 12 turns', instant: {}, mod: { turns: 12, effects: { researchPct: 16 } } },
+    ]
+  },
+  {
+    id: 'evt_future_last_gate', era: 'future', minTurn: 36, reqTech: 'hyperspace_navigation',
+    title: 'The Last Gate', subtitle: 'A Door with No Wall',
+    text: 'A ring is turning between the stars, and the stars inside it are not the ones behind it. The first ship is waiting. Its crew voted, and nobody asked to get off.',
+    choices: [
+      { label: 'Go', note: '+60 influence, −120 gold', instant: { gold: -120, influence: 60 } },
+      { label: 'Send a letter first', note: '+14% research for 14 turns', instant: {}, mod: { turns: 14, effects: { researchPct: 14 } } },
+      { label: 'Guard the door', note: '+12% defense for 16 turns', instant: {}, mod: { turns: 16, effects: { defensePct: 12 } } },
+    ]
+  },
   {
     id: 'evt_war_veteran_corps', era: null, fromEra: 'renaissance', condition: 'at_war',
     title: 'Call of the Old Guard', subtitle: 'Veteran Mobilization',

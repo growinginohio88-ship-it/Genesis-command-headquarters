@@ -180,6 +180,8 @@ function fileSprite(path) {
   return rec.ready ? rec.img : null;
 }
 /** One loaded art file (null until it has arrived; onSpriteLoad tells when). */
+/** Dropships, star fleets and shield domes of the Future, seen from above (ART-WO-033). */
+export const futureSprite = name => fileSprite(`${DIR}future/${name}.webp`);
 export const spriteFile = (path) => path ? fileSprite(path) : null;
 /** Resolve a six-people city tier to its canonical per-people runtime file. */
 export function foundationalCitySpritePath(culture, eraIdOrSheet, level = 2) {
@@ -382,11 +384,12 @@ export function improvementSprites(civ, territoryId, city, ctx = {}, max = 4) {
     const img=replacement?(FOUNDATION_OLD_LOOK[cul]?trimmedSprite(fileSprite(replacement)):fileSprite(replacement)):approved?fileSprite(approved):sprite(sheet,cul,type,{eraId:civ?.eraId,territoryId,terrain:MAP.byId.get(territoryId)?.terrain,...extra});
     out.push({ sheet, type, ids, img });
   };
-  const WALLS = ['palisade', 'stone_walls', 'fortress_walls', 'castle', 'star_fort', 'fortified_line', 'shield_generator'];
+  const WALLS = ['palisade', 'stone_walls', 'fortress_walls', 'castle', 'star_fort', 'fortified_line'];
   // defences: palisade → watchtower; stone walls to castle → border fort; star fort and beyond → heavy defences
   if (walls >= 5) add('exp_07_strategic_hubs', 'heavy_defense', has(...WALLS, 'radar_station'));
   else if (walls >= 2) add('exp_03_forts_infra', 'border_fort', has(...WALLS, 'radar_station'));
   else if (walls >= 1 || b.has('radar_station')) add('exp_03_forts_infra', 'watchtower', has(...WALLS, 'radar_station'));
+  if (ctx.shield) { const img = futureSprite('shield_dome'); if (img && out.length < max) out.push({ type: 'shield_dome', ids: ['shield_generator'], img }); }
   if (ctx.wonder) add('exp_07_strategic_hubs', 'great_wonder', [], { wonderId: ctx.wonder?.wonder?.id || ctx.wonder?.id || ctx.wonderId });
   if (b.has('launch_complex') || ctx.airbase) add('exp_07_strategic_hubs', 'airfield_starport', has('launch_complex'));
   if (ctx.railway && b.has('harbor')) add('exp_09_nodes_support', 'transport_hub', has('harbor', 'fishing_huts'));

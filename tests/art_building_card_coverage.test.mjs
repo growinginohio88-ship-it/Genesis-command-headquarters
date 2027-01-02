@@ -1,4 +1,3 @@
-import { ART_ON_ORDER } from '../honor-of-empires/web/src/data/art_on_order.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
@@ -18,9 +17,9 @@ test('all active building definitions resolve to an existing building-card image
     assert.ok(path.startsWith('./src/assets/buildings/'), `${building.id} resolved outside the building-art directory`);
     const file = path.split('/').pop();
     assert.ok(existsSync(`${ASSET_DIR}/${file}`), `${building.id} resolves to missing art: ${file}`);
-    if (!ART_ON_ORDER.buildings[building.id]) used.add(file);
+    used.add(file);
   }
-  assert.equal(used.size, BUILDINGS.length - Object.keys(ART_ON_ORDER.buildings).length, 'every building must have distinct art');
+  assert.equal(used.size, BUILDINGS.length, 'every building must have distinct art');
 });
 
 test('approved painted replacements are active; remaining legacy building files are not selected', () => {

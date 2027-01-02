@@ -40,8 +40,8 @@
 /* the desk */
 #game .cc-desk{margin-top:8px;padding:10px;border:1px solid var(--p7-edge,#aa905e);border-radius:6px;background:var(--p7-surface,#f7ebd3);color:var(--p7-ink,#312619);display:grid;gap:8px}
 #game .cc-who{display:flex;align-items:center;gap:10px}
-#game .cc-who>img,#game .cc-none{flex:none;width:46px;height:54px;object-fit:cover;border-radius:5px;border:1px solid var(--p7-edge,#aa905e)}
-#game .cc-none{display:grid;place-items:center;font-size:24px;border-style:dashed}
+#game .cc-who>img{flex:none;width:46px;height:54px;object-fit:cover;border-radius:5px;border:1px solid var(--p7-edge,#aa905e)}
+
 #game .cc-who>div{flex:1;min-width:0;display:grid;gap:1px}
 #game .cc-who b{font-size:16px;line-height:1.2}#game .cc-who span{font-size:13px}#game .cc-who small{font-size:12px;line-height:1.35}
 #game .cc-who .act{flex:none}

@@ -21,7 +21,7 @@ const GOV_ICON = { clan: 'fire', dynasty: 'crown', democracy: 'ballot', regime: 
 export function faceOf(st, pid, p) {
   const civ = st.civilizations[pid], gp = p?.gpId && st.greatPeople[p.gpId]; if (gp) return portraitArt(gp, civ);
   const role = { conqueror: 'conqueror', defender: 'defender', builder: 'builder', scholar: 'scholar', merchant: 'merchant', reformer: 'visionary', diplomat: 'diplomat', just: 'administrator' }[p?.traitId] || 'administrator';
-  try { return portraitArt({ id: 'face-' + p.id, name: p.name, portraitName: p.name, civId: pid, cultureId: civ.cultureId, portraitEra: civ.eraId, trait: role, tier: 2, alive: true }, civ); } catch { return portraitArt(null, civ); }
+  try { return portraitArt({ id: 'face-' + p.id, name: p.name, age: p.age, portraitName: p.name, civId: pid, cultureId: civ.cultureId, portraitEra: civ.eraId, trait: role, tier: 2, alive: true }, civ); } catch { return portraitArt(null, civ); }
 }
 export const govName = id => GOVERNMENT_BY_ID[id]?.name || 'Government';
 

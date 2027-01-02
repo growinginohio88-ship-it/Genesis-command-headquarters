@@ -1,4 +1,3 @@
-import { ART_ON_ORDER } from '../honor-of-empires/web/src/data/art_on_order.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -17,7 +16,7 @@ test('nine historical buildings have individually painted and uniquely routed ar
 });
 test('all current building card routes are backed by existing assets and remaining reuse is explicit',()=>{
  const byPath=new Map();
- for(const b of BUILDINGS){const path=buildingCardArt(b);assert.ok(readFileSync(root+path.slice(2)).length>0);if(ART_ON_ORDER.buildings[b.id])continue;if(!byPath.has(path))byPath.set(path,[]);byPath.get(path).push(b.id)}
+ for(const b of BUILDINGS){const path=buildingCardArt(b);assert.ok(readFileSync(root+path.slice(2)).length>0);if(!byPath.has(path))byPath.set(path,[]);byPath.get(path).push(b.id)}
  const shared=[...byPath.values()].filter(x=>x.length>1).map(x=>x.sort().join(',')).sort();
  assert.deepEqual(shared,[],'each building must have an individually routed illustration');
 });

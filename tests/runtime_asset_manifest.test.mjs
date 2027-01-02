@@ -61,11 +61,11 @@ test('legacy regional map-sprite files remain intact while normal cities use the
 test('every historical and chain event resolves to a valid local still', () => {
   // The event trees and the canals came with ART-WO-031 (see tests/art_wo_031.test.mjs).
   const ids = Object.keys(EVENT_BY_ID).filter(id => !EVENT_BY_ID[id].tree && !EVENT_BY_ID[id].canal && !EVENT_BY_ID[id].friction);
-  assert.equal(ids.length, 55);
+  assert.equal(ids.length, 63);
   assert.equal(ids.filter(id => id.startsWith('chain_')).length, 11);
   assert.equal(new Set(ids).size, ids.length);
   const paths = ids.map(id => eventStillSrc(id, EVENT_BY_ID[id].era));
-  assert.equal(new Set(paths).size, 55, 'each event must have dedicated artwork');
+  assert.equal(new Set(paths).size, 63, 'each event must have dedicated artwork');
   for (const id of ids) {
     assert.equal(eventStillSrc(id, EVENT_BY_ID[id].era), `./src/assets/events/${id}.webp`);
     requireWebp(`${ASSETS}/events/${id}.webp`);
@@ -125,8 +125,11 @@ test('staged Phase 1 technology, heraldry and six-people city payload matches it
   assert.equal(new Set(rows.map(row => row.runtime_path)).size, 538, 'runtime paths must be unique');
   assert.equal(new Set(rows.map(row => row.sha256)).size, 538, 'approved artwork must not contain duplicate file content');
   const stagedPaths = new Set(rows.map(row => row.runtime_path));
+  // eight icons came later, with ART-WO-033, and have to be real files of their own
+  const later = new Set(['COLONY_CHARTERS', 'DROP_DENIAL', 'DROP_DOCTRINE', 'EARTH_ACCORD', 'GLOBAL_LIFT', 'JUMP_PACKS', 'SHIELD_BREAKING', 'VOID_BOARDING'].map(id => `tech/icons/future/HOE_ICON_TECH_${id}_01.webp`));
   for (const path of Object.values(TECH_ICON_PATH_BY_ID)) {
-    assert.ok(stagedPaths.has(`honor-of-empires/web/src/assets/${path}`), `missing technology mapping: ${path}`);
+    const file = `honor-of-empires/web/src/assets/${path}`;
+    assert.ok(later.has(path) ? existsSync(file) && !stagedPaths.has(file) : stagedPaths.has(file), `missing technology mapping: ${path}`);
   }
   for (const path of Object.values(ANCIENT_FLAG_PATH_BY_ROSTER_ID)) {
     assert.ok(stagedPaths.has(`honor-of-empires/web/src/assets/${path}`), `missing Ancient flag mapping: ${path}`);

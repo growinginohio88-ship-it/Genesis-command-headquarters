@@ -25,7 +25,7 @@ import { generatedPersonIdentity } from '../data/person_identity.js';
 import { CULTURE_BY_ID, GREAT_PERSON_TRAITS, TRAIT_BY_ID } from '../data/cultures.js';
 import { ERA_BY_ID } from '../data/rules.js';
 import { campaignOf } from '../data/active_map.js';
-import { ISLES_CAPTAINS } from '../data/isles_campaign.js';
+import { ISLES_CAPTAINS, ISLES_COURT } from '../data/isles_campaign.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { COUNCIL_SEATS } from '../data/council.js';
 import { isSeatUnlocked, ensureCouncil, councilEffects } from './council.js';
@@ -547,6 +547,8 @@ export function seedStartingPeople(state, civId, { assign = true } = {}) {
     const gp = recruitCandidate(state, civId, serial, { court: true });
     if (!gp) break;
     gp.trait = role; gp.track = TRACK_OF_TRAIT[role]; gp.tier = 1; gp.careerXp = 0;
+    const known = campaignOf(state) === 'isles' && ISLES_COURT[civ.historicalRealmId]?.[role];
+    if (known && !aliveOf(state, civId).some(p => p.name === known)) gp.name = gp.portraitName = known;
     made++;
   }
   while (T.pool.length < poolTarget) addCandidate(state, civId, used);

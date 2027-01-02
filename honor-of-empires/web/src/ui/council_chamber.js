@@ -10,7 +10,7 @@ import { LEADER, deskOf, dutiesOf, dutyHolder, dutyOn, governmentMode, holderOf,
 import { applyPlayerAutomationPolicy } from '../sim/systems.js';
 import { personAttributes, seatAttribute } from '../sim/person_attributes.js';
 import { automationRequests } from '../sim/automation_approval.js';
-import { portraitArt } from './art.js';
+import { portraitArt, vacantArt } from './art.js';
 import { phase102Banner, phase102Chamber, phase102Office } from './phase102_art.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -105,7 +105,7 @@ function deskHtml(st, civ, seatId, fx) {
   const pid = civ.id, gp = holderOf(st, pid, seatId), seat = seatId === LEADER ? null : seatDef(st, pid, seatId), title = seatId === LEADER ? 'The ruler' : councilSeatTitle(st, pid, seatId);
   const duties = dutiesOf(st, pid, seatId), mode = modeOf(st, pid, seatId), act = officeCanAct(st, pid, seatId), a = deskOf(st, pid, seatId).approach ?? 2, deeds = deskOf(st, pid, seatId).deeds || [];
   const covering = duties.filter(d => dutyHolder(st, pid, d.id)?.covering), attr = seat && gp ? seatAttribute(seat) : null;
-  const who = `<div class="cc-who">${gp ? `<img src="${portraitArt(gp, civ)}" alt="">` : '<span class="cc-none">+</span>'}<div><b>${esc(title)}</b><span>${esc(gp?.name || (seat ? 'Nobody holds this office' : 'No leader chosen yet'))}${attr ? ` · ${esc(attr)} ${personAttributes(gp)[attr]}` : ''}</span><small>${esc(gp && seat ? fx(effectsOf(st, civ, seat, gp)) : seat ? seat.text || seat.area : 'Keeps the duties no official has.')}</small></div>${seat ? `<button class="act sm" data-a="council-seat" data-seat="${esc(seatId)}">${gp ? 'REPLACE' : 'APPOINT'}</button>` : `<button class="act sm" data-a="council-people">GREAT PEOPLE</button>`}</div>`;
+  const who = `<div class="cc-who">${gp ? `<img src="${portraitArt(gp, civ)}" alt="">` : `<img src="${vacantArt(true)}" alt="">`}<div><b>${esc(title)}</b><span>${esc(gp?.name || (seat ? 'Nobody holds this office' : 'No leader chosen yet'))}${attr ? ` · ${esc(attr)} ${personAttributes(gp)[attr]}` : ''}</span><small>${esc(gp && seat ? fx(effectsOf(st, civ, seat, gp)) : seat ? seat.text || seat.area : 'Keeps the duties no official has.')}</small></div>${seat ? `<button class="act sm" data-a="council-seat" data-seat="${esc(seatId)}">${gp ? 'REPLACE' : 'APPOINT'}</button>` : `<button class="act sm" data-a="council-people">GREAT PEOPLE</button>`}</div>`;
   if (!duties.length) return `<section class="cc-desk">${who}<p class="note">${esc(coverText(st, civ, seatId) || (seat?.unique ? 'This office strengthens the realm. It has no orders to give.' : 'Nothing to run yet.'))}</p></section>`;
   const controls = `<div class="cc-ctl"><label><span>Who gives the orders</span><select data-cc="mode" data-seat="${esc(seatId)}" ${gp && act ? '' : 'disabled'}>${MODES.map(m => `<option value="${m.id}" ${m.id === mode ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label><label><span>How bold: <output>${APPROACH[a].name}</output></span><input type="range" min="0" max="4" step="1" value="${a}" data-cc="approach" data-seat="${esc(seatId)}" ${gp ? '' : 'disabled'}></label></div>`;
   const why = !gp ? '<p class="note">Appoint somebody to put this office to work.</p>' : !act ? '<p class="note">Officials act on their own once you know Code of Laws.</p>' : `<p class="note">${esc(MODES.find(m => m.id === mode).text)}${covering.length ? ' Also covers offices that are vacant.' : ''}</p>`;

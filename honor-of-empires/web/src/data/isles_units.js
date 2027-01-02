@@ -1,6 +1,6 @@
 /**
  * Regiments of the War for the Isles, about 1300. They exist only while the tutorial map is played (data/rules.js), and
- * `realms` says whose villages raise them. Pictures: work order ART-WO-033; stand-ins in art_on_order.js.
+ * `realms` says whose villages raise them. Pictures: ART-WO-033.
  */
 const own = name => 'realm_medieval_' + name;
 const S = 'nat_medieval_094', E = 'nat_medieval_116', L = own('house_of_lancaster'), W = own('principality_of_wales'), M = own('marcher_lordships'), I = own('lordship_of_the_isles'), MAN = own('kingdom_of_man'), ORK = own('earldom_of_orkney'), IRE = own('lordship_of_ireland'), U = own('earldom_of_ulster');

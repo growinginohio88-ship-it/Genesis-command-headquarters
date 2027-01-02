@@ -1,4 +1,3 @@
-import { ART_ON_ORDER } from '../data/art_on_order.js';
 import { renderSortieField } from '../lab/battle_overhead.js';
 
 const COMBAT_ART='./src/assets/combat/';
@@ -8,7 +7,7 @@ const VARIANTS=new Set(['ancient_desert','bronze_desert','medieval_woodland','me
 const terrainKey=t=>({forest:'woodland',woods:'woodland',woodland:'woodland',mountains:'mountain',mountain:'mountain',hills:'mountain',desert:'desert',plains:'plains',grassland:'plains',steppe:'plains',tundra:'snow',arctic:'snow',snow:'snow',coastal:'coastal'}[String(t||'').toLowerCase()]);
 /** The ground a battle of the story was fought on (data/isles_story.js), or null where any field of the age will do. */
 const STORY_FIELDS={stirling_bridge:'stirling_bridge',falkirk:'falkirk',falkirk_e:'falkirk',bannockburn:'bannockburn',bannockburn_e:'bannockburn',boroughbridge:'boroughbridge',snowdon_pass:'snowdon_pass',irish_bog:'irish_bog'};
-export function storyFieldArt(id){const f=STORY_FIELDS[id];return f?'./src/assets/'+(ART_ON_ORDER.fields[f]||'combat/backgrounds/field_'+f+'.webp'):null;}
+export function storyFieldArt(id){const f=STORY_FIELDS[id];return f?COMBAT_ART+'backgrounds/field_'+f+'.webp':null;}
 export function combatBackground(domain,era,terrain,port=false){
  era=canonEra(era);const t=terrainKey(terrain);
  let id=domain==='trench'?(era==='future'?'bg_trench_future':era==='modern'?'bg_trench_modern':'bg_trench_mud'):domain==='siege'?(era==='future'?'bg_siege_future':'bg_siege_approach'):domain==='naval'?(port?'bg_naval_harbor':t==='coastal'?'bg_naval_coastal':'bg_naval_open_sea'):domain==='air'?(ERA_ORDER.indexOf(era)>=6?'bg_air_modern':'bg_air_industrial'):domain==='orbital'?'bg_orbital_earth':VARIANTS.has(era+'_'+t)?'bg_land_'+era+'_'+t:t&&t!=='plains'?'bg_terrain_'+t:'bg_land_'+era;

@@ -615,8 +615,7 @@ html body #game .cp-orders select{min-width:0;max-width:100%}
 
 html body #game .ab{height:auto!important;min-height:210px;align-items:stretch;margin-bottom:8px}
 html body #game .ab-troops header,html body #game .ab-troops footer{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
-html body #game .ab-troops .army-strip{min-height:78px;grid-auto-flow:row!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,62px),1fr))!important;grid-template-rows:none!important;grid-auto-rows:minmax(86px,auto)!important;overflow:visible!important}
-html body #game .ab-troops .army-strip .au-card{min-height:86px!important}
+html body #game .sheet .ab-troops .army-strip:has(>*){min-height:78px;grid-auto-flow:row!important;grid-template-columns:repeat(auto-fit,minmax(62px,1fr))!important;grid-template-rows:none!important;grid-auto-rows:clamp(112px,31dvh,210px)!important;overflow:visible!important}
 html body #game .rc08-roll-rename{flex:0 0 32px;min-width:32px;min-height:32px;align-self:center;margin:0!important}
 html body #game .phase6-army-row.roll:has(.rc08-roll-rename){grid-template-columns:44px minmax(0,1fr) auto!important}
 html body #game .roll-main .rc08-army-link{all:unset;cursor:pointer;min-width:0;max-width:100%;color:inherit}

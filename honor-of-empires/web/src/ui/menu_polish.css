@@ -118,7 +118,8 @@ body.no-motion #game.opening-enter .modal:has(.opening-intro){animation:none;}
 
 
 /* The War for the Isles */
-#panel-isles{max-width:760px;}
+#panel-isles{max-width:760px;background:linear-gradient(180deg,#07123166 0,#071231a6 110px,#071231f0 230px,#050d24 300px),url('../assets/keyart/title_isles.webp') 50% 0/max(100%,534px) auto no-repeat,#050d24;}
+#panel-isles .lede{color:#f3ead7}#panel-isles :is(h2,.lede){text-shadow:0 1px 3px #000,0 0 12px #000c;}
 .isles-goal{margin:4px 0 10px;}
 .isles-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
 .isles-choice{display:grid;grid-template-columns:54px 1fr;gap:4px 10px;align-items:start;text-align:left;padding:10px;border:1px solid #b8934a66;border-radius:7px;background:#0b1528aa;color:#f3ead7;font:inherit;cursor:pointer;}
@@ -139,7 +140,7 @@ body.no-motion #game.opening-enter .modal:has(.opening-intro){animation:none;}
 /* the Isles page on a phone held sideways: five nations in a row, the button always in reach */
 @media (orientation:landscape) and (max-height:480px){
 #panel-isles .lede{margin:0 auto 6px;max-width:none;font-size:.92rem}#panel-isles h2{font-size:1.05rem}#panel-isles .isles-goal{display:none}
-#panel-isles .isles-choice:first-child{grid-column:auto}#panel-isles .isles-choices{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#panel-isles .isles-choice{grid-template-columns:36px 1fr;padding:7px;font-size:.86rem;align-content:start}#panel-isles .isles-choice .hoe-flag{width:36px;height:24px}#panel-isles .lede{display:none}#panel-isles .isles-choice small{font-size:.66rem;letter-spacing:0}#panel-isles .isles-choice b{font-size:.84rem;line-height:1.1}#panel-isles .isles-about{min-height:2.7em;margin-top:8px}
+#panel-isles .isles-choice small{letter-spacing:0;font-size:.68rem;overflow-wrap:anywhere}#panel-isles .isles-choice:first-child{grid-column:auto}#panel-isles .isles-choices{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#panel-isles .isles-choice{grid-template-columns:36px 1fr;padding:7px;font-size:.86rem;align-content:start}#panel-isles .isles-choice .hoe-flag{width:36px;height:24px}#panel-isles .lede{display:none}#panel-isles .isles-choice small{font-size:.66rem;letter-spacing:0}#panel-isles .isles-choice b{font-size:.84rem;line-height:1.1}#panel-isles .isles-about{min-height:2.7em;margin-top:8px}
 #panel-isles .isles-options{margin-top:6px}#panel-isles .backrow{margin-top:8px}#panel-isles .btn{min-height:40px}
 }
 

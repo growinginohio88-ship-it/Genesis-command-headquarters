@@ -4,6 +4,14 @@
  * Paths are relative to the runtime assets root (./src/assets/).
  */
 export const TECH_ICON_PATH_BY_ID = Object.freeze({
+  "drop_doctrine": "tech/icons/future/HOE_ICON_TECH_DROP_DOCTRINE_01.webp",
+  "global_lift": "tech/icons/future/HOE_ICON_TECH_GLOBAL_LIFT_01.webp",
+  "jump_packs": "tech/icons/future/HOE_ICON_TECH_JUMP_PACKS_01.webp",
+  "drop_denial": "tech/icons/future/HOE_ICON_TECH_DROP_DENIAL_01.webp",
+  "void_boarding": "tech/icons/future/HOE_ICON_TECH_VOID_BOARDING_01.webp",
+  "colony_charters": "tech/icons/future/HOE_ICON_TECH_COLONY_CHARTERS_01.webp",
+  "shield_breaking": "tech/icons/future/HOE_ICON_TECH_SHIELD_BREAKING_01.webp",
+  "earth_accord": "tech/icons/future/HOE_ICON_TECH_EARTH_ACCORD_01.webp",
   "agriculture": "tech/icons/ancient/HOE_ICON_TECH_AGRICULTURE_01.webp",
   "animal_husbandry": "tech/icons/ancient/HOE_ICON_TECH_ANIMAL_HUSBANDRY_01.webp",
   "archery": "tech/icons/ancient/HOE_ICON_TECH_ARCHERY_01.webp",

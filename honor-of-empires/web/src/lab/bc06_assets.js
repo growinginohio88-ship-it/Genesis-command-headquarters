@@ -25,12 +25,18 @@ const SEA_ART={
  trireme:'heavy_galley',quinquereme:'heavy_galley',heavy_quinquereme:'heavy_galley',dromon:'heavy_galley',galley_fuste:'galley',longship:'galley',
  galleon:'ship_of_line',ship_of_the_line:'ship_of_line',battleship:'battleship',submarine:'submarine',uboat_wolfpack:'uboat',ironclad:'ironclad',troopship_convoy:'ironclad',armoured_cruiser:'cruiser',battlecruiser:'battleship',fleet_carrier_i:'early_carrier',
  missile_cruiser:'missile_cruiser',aegis_cruiser:'missile_cruiser',nuclear_sub:'attack_sub',attack_submarine:'attack_sub',nuclear_submarine:'attack_sub',supercarrier:'supercarrier',amphib_assault_ship:'carrier',
- railgun_cruiser:'railgun_cruiser',void_dreadnought:'railgun_cruiser',laser_frigate:'laser_frigate',cloaked_sub_cruiser:'cloaked_sub',carrier_dreadnought:'supercarrier'
+ railgun_cruiser:'railgun_cruiser',void_dreadnought:'railgun_cruiser',laser_frigate:'laser_frigate',cloaked_sub_cruiser:'cloaked_sub',carrier_dreadnought:'supercarrier',birlinn:'birlinn',boarding_frigate:'boarding_frigate'
 };
 const AIR_ART={
  biplane_fighter:'early_biplane',recon_biplane:'recon',zeppelin_bomber:'zeppelin',interceptor_jet:'early_jet',torpedo_bomber:'prop_bomber',cas_wing:'multirole_jet',multirole_jet:'multirole_jet',stealth_fighter:'stealth_fighter',stealth_bomber:'stealth_bomber',strategic_bomber:'strategic_bomber',gunship_ac130:'gunship',orbital_gunship:'gunship'
 };
 const SEA_ERA={ancient:'galley',bronze:'galley',iron:'galley',medieval:'medieval_warship',renaissance:'renaissance_frigate',industrial:'destroyer',modern:'destroyer',future:'future_surface_ship'};
+// Units painted for themselves (ART-WO-033): their own sheet, and the fallen of the nearest people.
+const OWN_ART={
+ dropship_assault:['future'],dropship_heavy:['future'],shield_breaker:['future'],synth_hunters:['future','mech'],jump_troopers:['future','powered_infantry'],void_marines:['future','powered_infantry'],
+ desert_raiders:['future','infantry'],oath_guard:['future','infantry'],colony_militia:['future','infantry'],
+ schiltron:['medieval','spear'],gallowglass:['medieval','heavy_infantry'],hobelar:['medieval','cavalry'],knight_banneret:['medieval','cavalry'],welsh_longbow:['medieval','crossbow'],kern:['medieval','crossbow'],war_wolf:['medieval']
+};
 export function assetFor(domain,era,role,id='',visual={}){
  id=String(id||'').toLowerCase();if(domain==='trench'||domain==='siege')domain='land';
  const pick=(table)=>Object.hasOwn(table,id)?table[id]:null;let name;
@@ -38,6 +44,7 @@ export function assetFor(domain,era,role,id='',visual={}){
  else if(domain==='naval')name=pick(SEA_ART)||(/submarine|sub_/.test(id)?'submarine':/carrier/.test(id)?'carrier':/destroyer/.test(id)?'destroyer':/cruiser/.test(id)?'cruiser':SEA_ERA[era]||'galley');
  else if(domain==='air')name=pick(AIR_ART)||(/drone|ucav/.test(id)?'ucav':/recon/.test(id)?'recon':/bomber/.test(id)?(era==='industrial'?'prop_bomber':'strategic_bomber'):era==='future'?'future_fighter':era==='modern'?'modern_fighter':'prop_fighter');
  else{
+  if(Object.hasOwn(OWN_ART,id))return root+'miniatures/land/land_'+OWN_ART[id][0]+'_'+id+'.webp';
   if(role==='gunship')return root+'miniatures/air/air_gunship.webp';
   if(id==='awacs_wing')return root+'miniatures/air/air_recon.webp';
   if(!LAND_ART[era])era='ancient';
@@ -53,16 +60,16 @@ export function assetFor(domain,era,role,id='',visual={}){
 }
 /** Batch 8 land art is grounded at 243/256; naval/air/orbital art is centered. */
 // Measured common baseline of the installed four-pose ship sheets, in logical pixels.
-const SHIP_WATERLINE={attack_sub:200,battleship:188,carrier:208,cloaked_sub:199,cruiser:200,destroyer:181,early_carrier:201,future_surface_ship:198,galley:192,heavy_galley:209,ironclad:214,laser_frigate:204,medieval_warship:239,missile_cruiser:204,railgun_cruiser:196,renaissance_frigate:232,ship_of_line:230,submarine:212,supercarrier:191,uboat:190};
+const SHIP_WATERLINE={attack_sub:200,battleship:188,birlinn:236,boarding_frigate:198,carrier:208,cloaked_sub:199,cruiser:200,destroyer:181,early_carrier:201,future_surface_ship:198,galley:192,heavy_galley:209,ironclad:214,laser_frigate:204,medieval_warship:239,missile_cruiser:204,railgun_cruiser:196,renaissance_frigate:232,ship_of_line:230,submarine:212,supercarrier:191,uboat:190};
 export const batch8Foot=url=>url.includes('/miniatures/land/')?243/256:url.includes('/miniatures/naval/')?((SHIP_WATERLINE[url.split('/').at(-1).replace(/^naval_|\.webp$/g,'')]||202)-6)/256:.5;
 // All installed miniatures are four square cells. Canvas crops use natural
 // dimensions, while SVG uses this logical 1024x256 coordinate system.
 export const BATCH8_CELL=256;
 export const batch8FrameView=pose=>`${pose*BATCH8_CELL} 0 ${BATCH8_CELL} ${BATCH8_CELL}`;
-export function batch8Vehicle(url){return !url.includes('/miniatures/land/')||/(?:chariot|cavalry|siege|cannon|artillery|rail_gun|armor|landship|mechanized|hover_tank|mech|drone|support)\.webp$/.test(url);}
+export function batch8Vehicle(url){return !url.includes('/miniatures/land/')||/(?:chariot|cavalry|siege|cannon|artillery|rail_gun|armor|landship|mechanized|hover_tank|mech|drone|support|dropship_\w+|shield_breaker|synth_hunters|hobelar|knight_banneret|war_wolf)\.webp$/.test(url);}
 // Painted bodies for the end of a battle, one 256px picture each, named like the unit's own sheet.
 const FALLEN=new Set('ancient_bow ancient_chariot ancient_spear ancient_sword bronze_bow bronze_chariot bronze_spear bronze_sword iron_bow iron_cavalry iron_heavy_infantry iron_spear medieval_cavalry medieval_crossbow medieval_heavy_infantry medieval_spear renaissance_cavalry renaissance_musket renaissance_pike renaissance_skirmisher industrial_rifle industrial_trench_infantry industrial_machinegun modern_rifle modern_special_infantry future_infantry future_powered_infantry future_mech'.split(' '));
-export function batch8Fallen(url){const m=/\/miniatures\/land\/land_(\w+)\.webp$/.exec(url);return m&&FALLEN.has(m[1])?url.replace('/miniatures/land/','/miniatures/fallen/'):null;}
+export function batch8Fallen(url){const m=/\/miniatures\/land\/land_(\w+)\.webp$/.exec(url);if(!m)return null;const own=OWN_ART[m[1].replace(/^(?:future|medieval)_/,'')],body=own?own[1]&&own[0]+'_'+own[1]:m[1];return FALLEN.has(body)?root+'miniatures/fallen/land_'+body+'.webp':null;}
 export function batch8FrameRect(img,pose=0){
  const w=img?.naturalWidth||img?.width||0,h=img?.naturalHeight||img?.height||0;
  if(!h||w!==4*h)return null;

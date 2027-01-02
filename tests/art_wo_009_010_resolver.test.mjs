@@ -1,4 +1,3 @@
-import { ART_ON_ORDER } from '../honor-of-empires/web/src/data/art_on_order.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -12,20 +11,19 @@ import { techSquareArt, techSquareArtFallback, flagSvg } from '../honor-of-empir
 
 test('WO-009 exact icon manifest covers every active technology ID', () => {
   const ids = Object.keys(TECH_ICON_PATH_BY_ID);
-  // Preserve the 334 base manifest entries and verify all 702 delivered icons.
-  const activeIds = Object.keys(TECH_BY_ID).filter(id => !TECH_BY_ID[id].tierOf && !TECH_BY_ID[id].doctrine && !ART_ON_ORDER.techs[id]);
-  const selected = new Set();
+  // Preserve the 342 base manifest entries and verify all 710 delivered icons.
+  const activeIds = Object.keys(TECH_BY_ID).filter(id => !TECH_BY_ID[id].tierOf && !TECH_BY_ID[id].doctrine);
+  const selected = new Set(), landing = ['drop_doctrine', 'global_lift', 'jump_packs', 'drop_denial', 'void_boarding', 'colony_charters', 'shield_breaking', 'earth_accord'];
   for (const t of Object.values(TECH_BY_ID)) {
     const route=techSquareArt(t);
-    if (ART_ON_ORDER.techs[t.id] || ART_ON_ORDER.techs[t.tierOf]) { assert.ok(existsSync('honor-of-empires/web/'+route.slice(2)),route); continue; }
-    assert.equal(route.split('/').at(-1), `HOE_ICON_TECH_${t.id.toUpperCase()}_01.webp`, t.id);
+    assert.equal(route.split('/').at(-1), `HOE_ICON_TECH_${(landing.includes(t.tierOf) ? t.tierOf : t.id).toUpperCase()}_01.webp`, t.id); // one painting for all tiers of a landing technology
     assert.ok(existsSync('honor-of-empires/web/'+route.slice(2)),route);
     selected.add(route);
   }
-  assert.equal(selected.size,702,'each active technology has its own artwork');
-  assert.equal(ids.length, 334);
-  assert.equal(activeIds.length, 334);
-  assert.equal(new Set(ids).size, 334);
+  assert.equal(selected.size,710,'each active technology has its own artwork');
+  assert.equal(ids.length, 342);
+  assert.equal(activeIds.length, 342);
+  assert.equal(new Set(ids).size, 342);
   assert.deepEqual(ids.slice().sort(), activeIds.slice().sort(), 'every live technology must have exactly one approved icon');
   for (const [id, path] of Object.entries(TECH_ICON_PATH_BY_ID)) {
     assert.match(path, /^tech\/icons\/(ancient|bronze|iron|medieval|renaissance|industrial|modern|future)\/HOE_ICON_TECH_[A-Z0-9_]+_01\.webp$/);

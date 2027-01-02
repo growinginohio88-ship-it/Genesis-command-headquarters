@@ -93,6 +93,13 @@ function pickLeadStory(turnNews, turnBattles, st) {
   return { section: 'The realm', headline: 'A quiet season', deck: 'No battles and no crises were reported.', text: 'Merchants keep to their routes, fields are tended and scholars go on with their work. The council has time to plan.' };
 }
 
+/** A landing from the sky has its own paintings: our own ships away, a city under them, a landing torn apart, or a whole host ashore. */
+function landingPicture(lead, turnNews, pid) {
+  const n = lead.news?.op === 'orbital_drop' ? lead.news : lead.battle && !lead.battle.naval ? turnNews.find(x => x.op === 'orbital_drop' && x.territoryId === lead.territoryId) : null; if (!n) return null;
+  const lost = Number(/(\d+)% were lost/.exec(n.text || '')?.[1] || 0);
+  return `./src/assets/events/future_${lost >= 15 ? 'drop_repelled' : !/lands from the sky/.test(n.text) ? 'drop_launch' : n.civIds?.[0] === pid ? 'far_invasion' : 'drop_city'}.webp`;
+}
+
 /** Render the full Living Era Newspaper HTML for the active tab & turn issue. */
 export function renderNewspaperHtml(st, pid, tab = 'front', issueTurn = null, intel = null, figures = []) {
   const era = st.calendar?.eraId || 'ancient';
@@ -155,7 +162,7 @@ export function renderNewspaperHtml(st, pid, tab = 'front', issueTurn = null, in
   if (tab === 'front') {
     const lead = pickLeadStory(turnNews, turnBattles, st), rest = gather(turnNews.filter(n => n !== lead.news)), mine = n => (n.civIds || []).includes(pid);
     const home = rest.filter(mine), world = rest.filter(n => !mine(n) && (n.importance || 0) >= 1);
-    const picture = lead.eventId ? eventStillSrc(lead.eventId, era) : phase102Banner(PICTURE[lead.section] || 'history', era) || eraBannerArt(era);
+    const picture = landingPicture(lead, turnNews, pid) || (lead.eventId ? eventStillSrc(lead.eventId, era) : phase102Banner(PICTURE[lead.section] || 'history', era) || eraBannerArt(era));
     const powers = Object.values(st.civilizations || {}).filter(c => c.alive).sort((a, b) => (b.score || 0) - (a.score || 0)), place = powers.findIndex(c => c.id === pid), table = powers.slice(0, 5); if (place >= 5) table.push(powers[place]);
     // a short lead is filled out with the state of the nation, as an editor would
     if (figures.length && curTurn === maxTurn && lead.text.length < 120) {
