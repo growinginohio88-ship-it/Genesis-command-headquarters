@@ -44,7 +44,7 @@ import { findPath, findFleetPath } from '../sim/orders.js';
 import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { mapInfo } from './map_info.js';
 import { hasActivePlanetaryShield } from '../sim/galactic_war.js';
-import { ERA_INDEX, onSpriteLoad, drawMedallion, sprite, RING, armySprite, fleetSprite, citySprite, siegeCampSprite, improvementSprites, aircraftSprite, flightSprite, bridgeSprite, resourceNodeSprite, futureSprite, drawRoadPaths, LOD, sprAlpha } from './map_sprites.js';
+import { ERA_INDEX, onSpriteLoad, sprite, armySprite, fleetSprite, citySprite, siegeCampSprite, improvementSprites, aircraftSprite, flightSprite, bridgeSprite, resourceNodeSprite, futureSprite, drawRoadPaths } from './map_sprites.js';
 const TERR_BY = new Map(TERRITORIES.map(t => [t.id, t])); const terrOf = (id) => TERR_BY.get(id);
 import { FAITH_BY_ID } from '../data/faiths.js';
 import { armySupplyStatus } from '../sim/war_depth.js';
@@ -70,6 +70,7 @@ import { MapVFXEngine, selectWarfareEffects } from './map_vfx.js';
 import { drawFooting, footing, groundOf } from './sprite_ground.js';
 import { drawMarkerOutline } from './sprite_depth.js';
 import { armyMarkerWidth } from './army_formations.js';
+import { drawMapSymbol, symbolSize } from './map_symbols.js';
 import { flagSvg, portraitArt } from './art.js';
 const commanderCache=new Map();
 const mapFlagCache=new Map(), DOT_FLAG_ZOOM=4.6;
@@ -486,7 +487,8 @@ export class MapView {
   fxOn() { return this.fxMode === 'full' && !document.body.classList.contains('no-motion') && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; }
   /** The player's era: it sets the look of the fog, the selection ring and the vignette. */
   era() { const st = this.state; return lookOf(this.campaignPreview?.era || st?.civilizations[st.playerCivilizationId]?.eraId || 'ancient'); }
-  lodTier() { const z = this.cam.z; return z < LOD.ARMY_SPRITE_START ? 'strategic' : z < LOD.CITY_SPRITE_START ? 'mid' : 'tactical'; }
+  /** Two layers: far out cities are dots and stars, forces are symbols and nothing else is pictured; close in, the sprites. */
+  lodTier() { return this.cam.z < CITY_MODEL_ZOOM ? 'strategic' : 'tactical'; }
   /** A new turn: this turn's battles flare for a moment; works finished and troops raised rise as pop-ups. */
   onNewTurn(st) {
     this.vfx.setPerfMode(this.fxOn() ? 'full' : 'minimal');
@@ -547,8 +549,8 @@ export class MapView {
     });
     if (still && this.fxScenes.length) setTimeout(() => { if (!this.dead) this.invalidateFx(); }, 400);
   }
-  /** Bring a place into view without changing the zoom more than needed. */
-  watch(tid) { const p = pointOf(tid); if (!p) return; const a = this.toScreenFlat(p.x, p.y); if (a.x > 60 && a.y > 70 && a.x < this.CW - 60 && a.y < this.CH - 70) return; this.cam.x = p.x; this.cam.y = p.y; this.clamp(); this.invalidate(); }
+  /** Bring a place into view, close enough to see what happens there. */
+  watch(tid) { const p = pointOf(tid); if (!p) return; if (this.cam.z < CITY_MODEL_ZOOM) { this.cam.x = p.x; this.cam.y = p.y; this.cam.z = CITY_MODEL_ZOOM; this.clamp(); this.invalidate(); return; } const a = this.toScreenFlat(p.x, p.y); if (a.x > 60 && a.y > 70 && a.x < this.CW - 60 && a.y < this.CH - 70) return; this.cam.x = p.x; this.cam.y = p.y; this.clamp(); this.invalidate(); }
   /** When a plan is new its arrows are drawn as if by hand. */
   bornPlans(prior, state) { const sig = s => Object.values(s?.fronts || {}).filter(f => f.owner === s.playerCivilizationId).map(f => f.id + f.stance + (f.objectiveId || '') + f.armies.join()).join('|') + Object.values(s?.armies || {}).filter(a => a.owner === s.playerCivilizationId && a.order).map(a => a.id + a.order.targetId + a.order.stance).join('|'); if (prior && sig(prior) !== sig(state)) this.planBorn = performance.now(); }
   planGrow() { if (!this.planBorn || !this.fxOn()) return 1; const u = (performance.now() - this.planBorn) / 750; if (u >= 1) { this.planBorn = 0; return 1; } return Math.max(.15, 1 - (1 - u) ** 3); }
@@ -614,8 +616,9 @@ export class MapView {
     else if (this.fxGuns?.length) drawAirDefence(g, this.fxGuns, [], 0, { motion: false });
     for(const flag of this.fxFlags)this.drawCityFlag(g,flag,on?t*.004:null);
     if (on && this.fxAmbient?.length) drawAmbient(g, this.fxAmbient, t / 1000);
-    this.drawScenes(g); if (this.beacon) this.drawBeacon(g, t / 1000);
-    if (on) this.drawShots(g); else this.fxShots = [];
+    const far = lod === 'strategic'; if (far) { g.save(); g.beginPath(); g.rect(0, 0, 0, 0); g.clip(); }   // scenes and strikes run their course unseen on the far map
+    this.drawScenes(g); if (on) this.drawShots(g); else this.fxShots = [];
+    if (far) g.restore(); if (this.beacon) this.drawBeacon(g, t / 1000);
     // what each strike did, over the place it hit, the moment it hits
     const at = performance.now() / 1000, later = this.fxQueue.filter(q => q.at > at); if (later.length) this.fxQueue = this.fxQueue.filter(q => !(q.at > at));
     // pop-ups for this turn's works and recruits, over their cities
@@ -1054,13 +1057,13 @@ export class MapView {
     this.drawSupply(ctx);
     this.drawFronts(ctx);
     this.drawArrows(ctx);
-    if (this.cam.z >= Math.max(CITY_MODEL_ZOOM,LOD.WORK_ICONS)) this.drawImprovements(ctx, vis, s);
+    if (this.cam.z >= CITY_MODEL_ZOOM) this.drawImprovements(ctx, vis, s);
     if(this.cam.z>=CITY_MODEL_ZOOM)this.drawLandmarks(ctx, vis, s);
     }
     if(politicalOverview)this.drawFronts(ctx); // fronts stay visible on the whole-world view
     this.drawLabels(ctx, vis, s);
     if(!politicalOverview){
-    if (this.cam.z >= LOD.CITY_SPRITE_START) this.drawSkiesAndBattles(ctx, vis, s);
+    if (this.cam.z >= CITY_MODEL_ZOOM) this.drawSkiesAndBattles(ctx, vis, s);
     this.drawFrontAirCover(ctx);
     this.drawGood(ctx);
     if(this.campaignPreview)this.drawPreviewCapitals(ctx,vis);
@@ -1098,13 +1101,10 @@ export class MapView {
   drawImprovements(ctx, vis, s) {
     const st = this.state; if (!st || !['political', 'terrain', 'resources', 'trade'].includes(this.mode)) return;
     const z = this.cam.z;
-    const sa = sprAlpha(z, LOD.IMPROVEMENTS - 1, LOD.IMPROVEMENTS), ia = sprAlpha(z, LOD.WORK_ICONS, LOD.WORK_ICONS + 0.5) * (1 - sa);
-    if (sa <= 0 && ia <= 0) return;
     const known = new Set(st.research[st.playerCivilizationId]?.known || []);
     const SLOTS = [[-1.0, -0.02], [-0.62, 0.62], [0.6, 0.66], [-1.5, 0.55]];   // left, lower left, lower right, far left (armies stand to the right)
-    const ir = Math.min(12, 7.5 + (z - LOD.WORK_ICONS) * 1.1);
     for (const g of vis) {
-      if (g.inner * s < (sa > 0.5 ? 60 : 30) || !this.isVisible(g.id)) continue;
+      if (g.inner * s < 60 || !this.isVisible(g.id)) continue;
       const t = st.territories[g.id], city = st.cities[g.id];
       const p = this.toScreenFlat(g.lx, g.ly);
       if (p.x < -120 || p.x > this.CW + 120 || p.y < -120 || p.y > this.CH + 120) continue;
@@ -1113,7 +1113,7 @@ export class MapView {
         if (!depositsOf(terrOf(g.id)).some(id => known.has(STRATEGIC_BY_ID[id].reveal))) continue;
         const img = resourceNodeSprite(g.id); if (!img) continue;
         const info = { kind: 'node', tid: g.id, img };
-        if (sa > 0) { const w = Math.min(15 * spriteZoomFactor(z), g.inner * s * 0.4), h = w * img.height / img.width; const dy = p.y - h * 0.5; ctx.save(); ctx.globalAlpha = sa; drawFooting(ctx, img, p.x - w / 2, dy, w, h); drawDepthSprite(ctx, img, p.x - w / 2, dy, w, h); ctx.restore(); if (sa >= 0.5) this.hit(p.x, p.y, w * 0.45, info); }
+        { const w = Math.min(15 * spriteZoomFactor(z), g.inner * s * 0.4), h = w * img.height / img.width; const dy = p.y - h * 0.5; ctx.save(); drawFooting(ctx, img, p.x - w / 2, dy, w, h); drawDepthSprite(ctx, img, p.x - w / 2, dy, w, h); ctx.restore(); this.hit(p.x, p.y, w * 0.45, info); }
         continue;
       }
       const civ = st.civilizations[t.owner]; if (!civ) continue;
@@ -1132,22 +1132,13 @@ export class MapView {
         }
       }
       if (city.siege) { const camp = siegeCampSprite(civ, g.id); if (camp) list.push({ img: camp, camp: true }); }
-      const ring = RING[this.armyRelation(st, civ)];
       list.forEach(({ img, camp, type, ids, mega, title }, i) => {
         const info = camp ? { kind: 'siege', tid: g.id, img } : mega ? { kind: 'megaproject', tid: g.id, img, ids: mega, title } : { kind: 'works', tid: g.id, type, ids, img };
-        if (sa > 0) {
-          const [ox, oy] = SLOTS[i]; const p8=isPhase8Sprite(img), w = p8 ? this.cityWidth(g,{level:1},s)*improvementFootprint(type) : camp ? iw * 1.15 : iw, h = w * img.height / img.width;
-          const cx = p.x + ox * cw, by = p.y + 3 + oy * cw * 0.5;
-          const top=by-h*(p8?SPRITE_STANDARDS.anchorY:1);
-          ctx.save(); ctx.globalAlpha = sa; drawFooting(ctx, img, cx - w / 2, top, w, h); drawDepthSprite(ctx, img, cx - w / 2, top, w, h); ctx.restore();
-          if (sa >= 0.5) this.hit(cx, top+h*.5, Math.max(9, w * 0.42), info);
-        }
-        if (ia > 0) {
-          // a row of small icons under the city's name
-          const x = p.x + (i - (list.length - 1) / 2) * (ir * 2 + 3), y = p.y + 22 + ir;
-          ctx.save(); ctx.globalAlpha = ia; drawMedallion(ctx, img, ir, camp ? RING.enemy : ring, false, x, y); ctx.restore();
-          if (sa < 0.5) this.hit(x, y, ir, info);
-        }
+        const [ox, oy] = SLOTS[i]; const p8=isPhase8Sprite(img), w = p8 ? this.cityWidth(g,{level:1},s)*improvementFootprint(type) : camp ? iw * 1.15 : iw, h = w * img.height / img.width;
+        const cx = p.x + ox * cw, by = p.y + 3 + oy * cw * 0.5;
+        const top=by-h*(p8?SPRITE_STANDARDS.anchorY:1);
+        drawFooting(ctx, img, cx - w / 2, top, w, h); drawDepthSprite(ctx, img, cx - w / 2, top, w, h);
+        this.hit(cx, top+h*.5, Math.max(9, w * 0.42), info);
       });
     }
   }
@@ -1181,8 +1172,7 @@ export class MapView {
    *  Only on land the player has explored; tap one to see what it gives. */
   drawLandmarks(ctx, vis, s) {
     const st = this.state; if (!st || !['political', 'terrain', 'resources', 'trade', 'culture', 'faith'].includes(this.mode)) return;
-    const z = this.cam.z; if (z < LOD.ICONS_START) return;
-    const ia = sprAlpha(z, LOD.ICONS_START, LOD.ICONS_FULL), sa = sprAlpha(z, LOD.CITY_SPRITE_START, LOD.CITY_SPRITE_FULL);
+    const z = this.cam.z;
     const visIds = new Set(vis.map(g => g.id));
     for (const L of LANDMARKS) {
       if (!visIds.has(L.tid) || !this.isExplored(L.tid)) continue;
@@ -1193,26 +1183,16 @@ export class MapView {
       const g = GEO.byId.get(L.tid), c = this.toScreenFlat(g.lx, g.ly), city = st.cities[L.tid], room = city && this.knownTerritory(L.tid)?.owner ? this.cityWidth(g, city, s) * 0.9 + 14 : 40;   // or of the land's name
       if (room && Math.hypot(p.x - c.x, p.y - c.y) < room) p = { x: c.x - room, y: c.y + 4 };
       const info = { kind: 'landmark', tid: L.tid, img, landmark: L };
-      if (sa < 1 && ia > 0) {
-        const r = Math.min(9, 5 + (z - LOD.ICONS_START) * 1.3);
-        ctx.save(); ctx.globalAlpha = ia * (1 - sa); drawMedallion(ctx, img, r, '#8fe0d0', false, p.x, p.y); ctx.restore();
-        if (sa < 0.5) this.hit(p.x, p.y, r, info);
-      }
-      if (sa > 0) {
-        const w = 17 * spriteZoomFactor(z), h = w * img.height / img.width;   // smaller than the smallest city
-        ctx.save(); ctx.globalAlpha = sa; drawFooting(ctx, img, p.x - w / 2, p.y - h * 0.6, w, h); drawDepthSprite(ctx, img, p.x - w / 2, p.y - h * 0.6, w, h); ctx.restore();
-        if (sa >= 0.5) this.hit(p.x, p.y - h * 0.1, w * 0.42, info);
-        if (z >= 5) {   // its name, small, once there is room
-          this.queueLabel(L.name, p.x, p.y - h * 0.6 - 6, { size: 11, color: '#d9f3ee', prio: 24, italic: true });
-        }
-      }
+      const w = 17 * spriteZoomFactor(z), h = w * img.height / img.width;   // smaller than the smallest city
+      drawFooting(ctx, img, p.x - w / 2, p.y - h * 0.6, w, h); drawDepthSprite(ctx, img, p.x - w / 2, p.y - h * 0.6, w, h);
+      this.hit(p.x, p.y - h * 0.1, w * 0.42, info);
+      this.queueLabel(L.name, p.x, p.y - h * 0.6 - 6, { size: 11, color: '#d9f3ee', prio: 24, italic: true });
     }
   }
   /** Battles fought this turn (a clash on the field) and air wings flying over the cities that base them. */
   drawSkiesAndBattles(ctx, vis, s) {
     const st = this.state; if (!st) return;
-    const a = sprAlpha(this.cam.z, LOD.CITY_SPRITE_START, LOD.CITY_SPRITE_FULL); if (a <= 0) return;
-    ctx.save(); ctx.globalAlpha = a;
+    ctx.save();
     // Completed battle reports live in the report toolbar; live engagements and historic monuments are drawn separately.
     // air wings based in cities
     for (const g of vis) {
@@ -1220,7 +1200,6 @@ export class MapView {
       const t = st.territories[g.id], city = st.cities[g.id]; if (!t?.owner || !city || city.ruins || !city.garrison) continue;
       const civ = st.civilizations[t.owner], img = civ && aircraftSprite(civ, g.id, city.garrison, UNIT_BY_ID); if (!img) continue;
       // parked on the field outside the city: an aircraft that hangs over a town reads as a mistake
-      if (this.cam.z < CITY_MODEL_ZOOM) continue;
       const cw = this.cityWidth(g, city, s), w = cw * 0.46, h = w * img.height / img.width, p = this.toScreenFlat(g.lx, g.ly), x = p.x - cw * 0.98, y = p.y - cw * 0.42;
       drawFooting(ctx, img, x - w / 2, y - h / 2, w, h); drawDepthSprite(ctx, img, x - w / 2, y - h / 2, w, h);
       this.hit(x, y, Math.max(8, w * 0.5), { kind: 'air', tid: g.id, img });
@@ -1366,7 +1345,7 @@ export class MapView {
         let best = null, low = Infinity;
         for (const k of [0, -1.1, 1.1, -2.1, 2.1, -3, 3, -4, 4]) {
           const b = at(q.y + k * h); if (!free(b)) continue;
-          const cost = Math.abs(k) + flags.reduce((n, g) => n + (hits(b, g) ? (g.f.dot > 1 ? 6 : 1.4) : 0), 0); if (cost < low) { low = cost; best = k * h; }
+          const cost = Math.abs(k) + flags.reduce((n, g) => n + (hits(b, g) ? (g.f.dot > 1 ? 6 : 1.4) : 0), 0) + taken.reduce((n, g) => n + (g.army && hits(b, g) ? 2.6 : 0), 0); if (cost < low) { low = cost; best = k * h; }
         }
         if (best === null) continue;
         q.y += best; box = at(q.y); named.push(box);
@@ -1575,7 +1554,7 @@ export class MapView {
     drawRoadPaths(ctx, pavedPaths, 2, k, 'paved');
     drawRoadPaths(ctx, tiers[3], 3, k);
     if (bridges.length) {
-      ctx.save(); ctx.globalAlpha = sprAlpha(this.cam.z, 5, 6);
+      ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, this.cam.z - 5));
       // A bridge carries its own road: laid along it, over the water, and never longer than half a small town.
       const w = Math.min(34, 6.5 * spriteZoomFactor(this.cam.z));
       for (const b of bridges) {
@@ -1799,7 +1778,7 @@ export class MapView {
     const sp = fleet ? fleetSprite(civ, a.territoryId, a) : armySprite(civ, a.territoryId, tier, rel === 'enemy' ? 'enemy' : 'friendly');
     const RIM = { player: '#f6d56a', enemy: '#ff6b60', ally: '#7fe3a8', neutral: '#d8ccb4' }[rel];
     const PILL = { player: '#123a7a', enemy: '#a61b22', ally: '#19663e', neutral: hsl(civ.color, -12) }[rel];
-    if (!sp) { this.drawCompactArmy(ctx, a, civ, rel, x, y - 6, label, fleet, ids); return; }
+    if (!sp) { this.drawArmySymbol(ctx, a, civ, rel, x, y - 6, fleet, ids); return; }
     const h = w * sp.height / sp.width, gr = groundOf(sp), left = x - w / 2, top = y - gr.cy * h, foot = footing(sp, left, top, w, h);
     ctx.save();
     if (fleet) {   // a hull sits in its own wake, not on a shadow above the water
@@ -1811,7 +1790,7 @@ export class MapView {
       ctx.beginPath(); ctx.ellipse(foot.x, foot.y, foot.rx * 1.12, foot.ry * 1.18, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
     }
     // the nation's flag stands behind the men (or flies at the stern), so its foot is hidden by them
-    const fw = Math.max(9, Math.min(26, w * 0.56)), fh = fw * 2 / 3, px = fleet ? left + w * 0.2 : left + w * 0.72, pTop = top - fh * (fleet ? 0.25 : 0.62);
+    const fw = Math.max(8, Math.min(26, w * 0.48)), fh = fw * 2 / 3, px = fleet ? left + w * 0.2 : left + w * 0.72, pTop = top - fh * (fleet ? 0.25 : 0.62);
     ctx.lineCap = 'round'; ctx.strokeStyle = '#2b2115'; ctx.lineWidth = Math.max(1, w * 0.045);
     ctx.beginPath(); ctx.moveTo(px, pTop - 0.5); ctx.lineTo(px, top + h * 0.45); ctx.stroke();
     ctx.imageSmoothingQuality = 'high'; drawMarkerOutline(ctx,sp,left,top,w,h); ctx.drawImage(sp, left, top, w, h);   // plain art: shading darkens figures this small
@@ -1885,17 +1864,11 @@ export class MapView {
     if (pic) ctx.drawImage(pic, x, y, w, h); else { ctx.fillStyle = hsl(civ.color); ctx.fillRect(x, y, w, h); }
     ctx.strokeStyle = 'rgba(29,24,17,.95)'; ctx.lineWidth = Math.max(0.7, w * 0.05); ctx.strokeRect(x, y, w, h);
   }
-  /** Mid zoom, where cities are still dots: an army is a small shield in its nation's colour, a fleet a small sail. */
-  drawCompactArmy(ctx, a, civ, rel, x, y, label, fleet, ids = [a.id]) {
-    const rim = { player: '#ffe9a8', ally: '#7fe3a8', enemy: '#ff6b60', neutral: '#d8ccb4' }[rel] || '#d8ccb4', sel = ids.includes(this.selectedArmy);
-    const w = 7.4, h = 7.8; ctx.save(); ctx.fillStyle = hsl(civ.color, civ.isPlayer ? 6 : -6); ctx.strokeStyle = 'rgba(12,10,8,.9)'; ctx.lineJoin = 'round';
-    ctx.beginPath();
-    if (fleet) { ctx.moveTo(x - w / 2 - 1, y - 0.5); ctx.lineTo(x + w / 2 + 1, y - 0.5); ctx.lineTo(x + w / 2 - 1.6, y + h / 2 - 1); ctx.lineTo(x - w / 2 + 1.6, y + h / 2 - 1); ctx.closePath(); ctx.moveTo(x, y - 1); ctx.lineTo(x, y - h / 2 - 1); ctx.lineTo(x + w * 0.42, y - 1.4); ctx.closePath(); }
-    else { ctx.moveTo(x - w / 2, y - h / 2); ctx.lineTo(x + w / 2, y - h / 2); ctx.lineTo(x + w / 2, y + h * 0.1); ctx.quadraticCurveTo(x + w * 0.38, y + h * 0.36, x, y + h / 2); ctx.quadraticCurveTo(x - w * 0.38, y + h * 0.36, x - w / 2, y + h * 0.1); ctx.closePath(); }
-    ctx.lineWidth = sel ? 4 : 2.6; ctx.stroke(); ctx.lineWidth = sel ? 2.2 : 1.2; ctx.strokeStyle = sel ? '#fff3c4' : rim; ctx.stroke(); ctx.fill();
-    if (ids.length > 1) { ctx.fillStyle = '#fff'; ctx.font = '800 6.5px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(ids.length), x, y - 0.4); }
-    ctx.restore();
-    this.badges.push({ x, y, r: 9, armyId: a.id, stack: ids });
+  /** The far map, where cities are dots and stars: a force is a symbol, never a figure. */
+  drawArmySymbol(ctx, a, civ, rel, x, y, fleet, ids = [a.id]) {
+    const size = symbolSize(this.cam.z), selected = ids.includes(this.selectedArmy), kind = fleet ? 'sea' : isAirGroup(a) ? 'air' : 'land';
+    drawMapSymbol(ctx, x, y, { kind, age: ERA_INDEX[civ.eraId] ?? 0, rel, field: [hsl(civ.color, -8), hsl(civ.color, 8), hsl(civ.color, -24)], size, selected, count: ids.length });
+    this.badges.push({ x, y, r: Math.max(9, size * .6), armyId: a.id, stack: ids });
   }
   marchPosition(id){
     const m=this.marchAnimations?.get(id);if(!m)return null;
@@ -1942,13 +1915,14 @@ export class MapView {
         list.sort((p, q) => Number(q.id === this.selectedArmy) - Number(p.id === this.selectedArmy) || total(q) - total(p) || String(p.id).localeCompare(String(q.id)));
         const a = list[0], sum = list.reduce((q, b) => q + total(b), 0);
         const { n, label } = civ.isPlayer ? { n: sum, label: String(sum) } : this.armySize(a, total(a));
-        const w = z < CITY_MODEL_ZOOM ? 9 : armyMarkerWidth(n >= 8 ? 2 : n >= 4 ? 1 : 0, z, room, fleet);
+        const crowded = !fleet && !marching && mark?.mode === 'dot', w = z < CITY_MODEL_ZOOM || crowded ? symbolSize(z) : armyMarkerWidth(n >= 8 ? 2 : n >= 4 ? 1 : 0, z, room, fleet);
         let x, y;
         if (marching) { const p = this.toScreenFlat(marching.x, marching.y); x = p.x; y = p.y; }
         else if (atSea) { const p = this.toScreenFlat(point.x, point.y); x = p.x + (afloat - (order.length - 1) / 2) * w * 1.5; y = p.y; afloat++; }
         else if (fleet) {   // in harbour: on the water off the nearest shore, never on the land itself
-          const b = harbourOf(g), p = b ? this.toScreenFlat(b.x, b.y) : this.toScreenFlat(point.x, point.y);
-          x = p.x + (b ? b.ux * w * 0.7 - b.uy * afloat * w * 1.2 : 0); y = p.y + (b ? b.uy * w * 0.55 + b.ux * afloat * w * 0.8 : room * 0.6); afloat++;
+          const b = harbourOf(g), p = b ? this.toScreenFlat(b.x, b.y) : this.toScreenFlat(point.x, point.y),
+            out = order.some(o => !o.fleet) ? 1.25 : 0.7;   // further out when troops stand on the same shore
+          x = p.x + (b ? b.ux * w * out - b.uy * afloat * w * 1.2 : 0); y = p.y + (b ? b.uy * w * (out - 0.15) + b.ux * afloat * w * 0.8 : room * 0.6); afloat++;
         } else {            // beside the city, on the same ground line, and inside its own land
           const p = this.toScreenFlat(point.x, point.y), step = w * 1.18, reach = Math.max(cityHalf + w * 0.52, Math.min(cityHalf + w * 0.62 + 2, room * 0.92));
           const col = onLand % 2, line = Math.floor(onLand / 2);
@@ -1956,15 +1930,15 @@ export class MapView {
           y = p.y + (cityHalf ? w * 0.1 : 0) + line * w * 0.75; onLand++;
         }
         if (x < -40 || x > this.CW + 40 || y < -40 || y > this.CH + 40) continue;
-        jobs.push({ a, civ, x, y, g, n, label, fleet, ids: list.map(b => b.id) });
+        jobs.push({ symbol: z < CITY_MODEL_ZOOM || crowded, a, civ, x, y, g, n, label, fleet, ids: list.map(b => b.id) });
         if (z >= CITY_MODEL_ZOOM && !marching && this.fxAmbient.length < 14) { const age = ERA_INDEX[civ.eraId] ?? 0, k = Math.max(.8, Math.min(1.6, w / 26)); if (fleet && (atSea || a.order)) this.fxAmbient.push({ kind: 'station', x, y: y + 2, k, age, seed: rndOf(a.id) }); else if (!fleet && !a.order && age <= 4 && !isAirGroup(a)) this.fxAmbient.push({ kind: 'camp', x: x + w * .72, y: y + w * .2, k: k * .8, age, seed: rndOf(a.id) }); }
       }
     }
     // far ones first, so nearer troops stand in front
     jobs.sort((p, q) => p.y - q.y);
-    for (const { a, civ, x, y, g, n, label, fleet, ids } of jobs) {
+    for (const { symbol, a, civ, x, y, g, n, label, fleet, ids } of jobs) {
       const rel = this.armyRelation(st, civ);
-      if (z < CITY_MODEL_ZOOM) this.drawCompactArmy(ctx, a, civ, rel, x, y, label, fleet, ids);
+      if (symbol) this.drawArmySymbol(ctx, a, civ, rel, x, y, fleet, ids);   // also beside a city too crowded to be more than a dot
       else if (!fleet && this.basicCounters) this.drawCounter(ctx, a, civ, x, y - 5, n, label, ids);
       else this.drawArmyMarker(ctx, a, civ, rel, x, y, g, s, { n, label, fleet, stack: ids.length, ids });
     }
@@ -1976,8 +1950,7 @@ export class MapView {
   }
   /** Actual constructed defenses; no fieldwork is implied by research alone. */
   drawWarfareInfrastructure(ctx,vis){
-    if(this.cam.z<LOD.ARMY_SPRITE_START)return;
-    const st=this.state;if(!st)return;ctx.save();ctx.lineJoin='round';
+    const st=this.state,close=this.cam.z>=CITY_MODEL_ZOOM;if(!st||this.cam.z<2)return;ctx.save();ctx.lineJoin='round';
     const fronted=new Set((this.frontViews||[]).filter(v=>!v.closing).flatMap(v=>v.outlook.line)); // drawn along the front itself
     if(this.era()==='future'&&!this.futureArt){this.futureArt=true;futureSprite('dropship_flying');futureSprite('orbital_fleet');} // ready before the first landing
     const landed=new Map(Object.values(st.armies||{}).filter(a=>a.lastDropTurn!=null&&a.dropSupplyUntil>st.turn&&!a.order).map(a=>[a.territoryId,a]));
@@ -1985,6 +1958,8 @@ export class MapView {
       if(!this.isVisible(g.id))continue;
       const t=st.territories[g.id],fw=t?.fieldWorks||{},city=st.cities[g.id], p=this.toScreenFlat(g.lx,g.ly);
       if(p.x<-30||p.y<-30||p.x>this.CW+30||p.y>this.CH+30)continue;
+      if(t?.blockadedBy || (t?.orbitalBlockadeUntil||0)>st.turn){ctx.strokeStyle='#d98a71';ctx.lineWidth=close?2:1.4;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(p.x,p.y,close?18:9,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}
+      if(!close)continue; // the far map keeps the blockade ring and nothing that is a picture
       const x=p.x-14,y=p.y+19;
       if(fw.trenches&&!fronted.has(g.id)){
         for(let level=0;level<Math.min(3,fw.trenches);level++){
@@ -2005,11 +1980,9 @@ export class MapView {
         if(fw.missile_site)drawLaunchSite(ctx,p.x-near*.72,p.y-near*.68,k,fieldWorkTier(st,t.owner,'missile_site').level);
         if(fw.orbital_gun)this.addGunSite(ctx,g.id,'orbital_gun','orbit',p.x+near,p.y-1,k);
       }
-      if((t?.orbitalBlockadeUntil||0)>st.turn){const img=futureSprite('orbital_fleet');if(img){const w=Math.min(74,46*spriteZoomFactor(this.cam.z)),h=w*img.height/img.width;ctx.globalAlpha=.95;ctx.drawImage(img,p.x-w/2,p.y-30-h,w,h);ctx.globalAlpha=1;}}
-      if(t?.blockadedBy || (t?.orbitalBlockadeUntil||0)>st.turn){ctx.strokeStyle='#d98a71';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(p.x,p.y,18,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}
-      if(city?.buildings?.includes('shield_generator') && (city.shieldDisabledUntil||0)<=st.turn && !city.ruins){if(this.cam.z<Math.max(CITY_MODEL_ZOOM,LOD.WORK_ICONS)){const img=futureSprite('shield_dome');if(img)ctx.drawImage(img,p.x-44,p.y-18,26,26*img.height/img.width);}}
+      if((t?.orbitalBlockadeUntil||0)>st.turn){const img=futureSprite('orbital_fleet');if(img){const w=28*spriteZoomFactor(this.cam.z),h=w*img.height/img.width;ctx.globalAlpha=.95;ctx.drawImage(img,p.x-w/2,p.y-30-h,w,h);ctx.globalAlpha=1;}}
       const camp=landed.get(g.id);if(camp){ // a landing: the burnt circle with its crates, and the ship while it is still on the ground
-        const k=Math.max(.8,Math.min(1.9,.9*spriteZoomFactor(this.cam.z))),cx=p.x-30*k,cy=p.y+30*k,zone=futureSprite('drop_zone'),ship=camp.lastDropTurn>=st.turn-1&&futureSprite('dropship_landed');
+        const k=Math.min(.72*spriteZoomFactor(this.cam.z),Math.max(.4,g.inner*this.scale()/42)),cx=p.x-30*k,cy=p.y+30*k,zone=futureSprite('drop_zone'),ship=camp.lastDropTurn>=st.turn-1&&futureSprite('dropship_landed');
         if(zone)ctx.drawImage(zone,cx-17*k,cy-17*k*zone.height/zone.width,34*k,34*k*zone.height/zone.width);
         if(ship)ctx.drawImage(ship,cx-13*k,cy-4*k-20*k*ship.height/ship.width,26*k,26*k*ship.height/ship.width);
       }
@@ -2044,7 +2017,7 @@ export class MapView {
   /** Air cover over fronts: the player's own, and the enemy's where the player can see it. Labels for the player's
    *  sectors; the aircraft themselves fly on the effects layer (air_patrols.js), or as a quick pass if their art is missing. */
   drawFrontAirCover(ctx){
-    const st=this.state,pid=st?.playerCivilizationId;if(!pid||this.cam.z<LOD.ARMY_SPRITE_START)return;
+    const st=this.state,pid=st?.playerCivilizationId;if(!pid||this.cam.z<CITY_MODEL_ZOOM)return;
     const sites=[];
     for(const f of Object.values(st.fronts||{})){
       const side=f.owner===pid?'player':f.enemy===pid?'enemy':null;if(!side)continue;

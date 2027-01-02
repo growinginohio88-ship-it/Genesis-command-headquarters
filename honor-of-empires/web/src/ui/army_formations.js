@@ -13,10 +13,10 @@ const layouts = [
 ];
 /** On-screen width of an army or fleet at 7x zoom, by strength. A small town is 22 wide and a capital 31, so troops always
  *  read as smaller than the place they stand beside; both grow together as the map is brought closer. */
-export const ARMY_WIDTHS = Object.freeze([12, 14.5, 17]), FLEET_WIDTHS = Object.freeze([15, 17.5, 20]);
+export const ARMY_WIDTHS = Object.freeze([17, 20, 23]), FLEET_WIDTHS = Object.freeze([19, 22, 25]);
 export function armyMarkerWidth(tier, zoom, landRadiusPx = Infinity, naval = false) {
   const base = (naval ? FLEET_WIDTHS : ARMY_WIDTHS)[tier === 2 ? 2 : tier === 1 ? 1 : 0] * Math.max(1, (Number(zoom) || 1) / 7);
-  return naval ? base : Math.min(base, Math.max(10, landRadiusPx * 0.52));
+  return naval ? base : Math.min(base, Math.max(10, landRadiusPx * 0.6));
 }
 export function formationPlan(era, culture, tier) {
   const e = ARMY_ERAS.indexOf(era === 'world_wars' ? 'industrial' : era);
@@ -42,8 +42,10 @@ export function composeArmyFormation(atlas, era, culture, tier, relation = 'frie
   const ctx=canvas.getContext('2d'); if (!ctx) return null;
   ctx.imageSmoothingQuality='high';
   // Paint rows from back to front. The nation's own flag is added by the map, so the men carry no invented banner.
+  // figures this small need more light and contrast than the full-size paintings
+  ctx.filter='brightness(1.4) contrast(1.12) saturate(1.25)';
   for (const [x,y] of plan.positions) ctx.drawImage(atlas,plan.sx,plan.sy,CELL,CELL,x,y,plan.squad,plan.squad);
-  // figures this small need a little more light than the full-size paintings
+  ctx.filter='none';
   if('globalCompositeOperation' in ctx){ctx.globalCompositeOperation='source-atop';ctx.fillStyle='rgba(255,232,190,.17)';ctx.fillRect(0,0,plan.width,plan.height);ctx.globalCompositeOperation='source-over';}
   canvas.spriteKey=key;canvas.isRTK13Army=true;
   if(cache.size>=48) cache.delete(cache.keys().next().value);
