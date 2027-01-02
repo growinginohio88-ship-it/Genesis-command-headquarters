@@ -40,3 +40,7 @@ The banner never stands over the map, a battle, an event, the tutorial, the camp
 7. **License testers** in Play Console: add your own Google account, install from the test track, and buy Premium once. Testers are not charged.
 
 These values are public in any published app and may stand in this repository. Passwords, signing keys and bank details may not.
+
+## Signing
+
+Every build of `main` signs the Play bundle and a release APK with the upload key (`native/tools/sign_release.sh`) and puts both on the `honor-of-empires-test` release. The key comes from four GitHub Actions secrets that only the owner can set: `HOE_KEYSTORE_BASE64`, `HOE_KEYSTORE_PASSWORD`, `HOE_KEY_PASSWORD`, `HOE_KEY_ALIAS`. Without them the build stays unsigned. A key with another certificate is refused. Uploading to Play stays a separate step by the owner.
