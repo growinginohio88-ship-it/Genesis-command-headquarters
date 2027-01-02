@@ -1264,19 +1264,10 @@ export class GameUI {
     this.$('sheet-tabs').innerHTML = ''; delete this.$('sheet-tabs').dataset.tabCount;
     const fn = { territory: this.vTerritory, army: this.vArmy, realm: this.vRealm, cities: this.vCities, military: this.vMilitary, research: this.vResearch, economy: this.vEconomy, systems: ()=>[systemsTitle(this),systemsHtml(this)], diplomacy: this.vDiplomacy, news: this.vNews, armory:this.vArmory, victory: ()=>['Victory Paths',this.campaignPageHtml('victory',this.vVictoryProgress())], history: ()=>['World History',this.campaignPageHtml('history',this.vChronicle())], 'era-map': ()=>['Era Map',this.campaignPageHtml('era-map',this.vAges())] }[p];
     const [title, html] = fn.call(this); this.renderPhase102Header?.(); if (p === 'research' && this.root.querySelector('.tpop-bg')) this.showTechPop(this.selTech);
-    const sc = this.$('sheet-b').querySelector('[data-scroll="tree"]'); const keep = sc ? [sc.scrollLeft,sc.scrollTop] : null; const keepTab = this.tab.research;
+    const sc=this.$('sheet-b').querySelector('[data-scroll="tree"]'),keep=sc?.scrollTop||0,keepTab=this.treeTab;
     this.$('sheet-title').textContent = title; this.$('sheet-title').classList?.toggle('long', title.length > 11); this.$('sheet-title').classList?.toggle('longer', title.length > 18); this.$('sheet-b').innerHTML = html; dressCommandRoom(this);
-    const sc2 = this.$('sheet-b').querySelector('[data-scroll="tree"]');
-    if (sc2) { if (keep != null && keepTab === this.treeTab) {sc2.scrollLeft=keep[0];sc2.scrollTop=keep[1];} else {const n=sc2.querySelector('.tc.current')||sc2.querySelector('.tc.open');if(n){const p=n.closest('.phase6-tech-node')||n;const z=this.techZoom||1;sc2.scrollLeft=Math.max(0,p.offsetLeft*z-40);sc2.scrollTop=Math.max(0,p.offsetTop*z-20);}} this.treeTab = this.tab.research;
-      // Two-finger zoom stays local to the tech graph; single-finger scrolling remains native.
-      if (sc2.addEventListener) {
-        let pinch=null;
-        const distance=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
-        sc2.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;const rect=sc2.getBoundingClientRect(),t=e.touches;pinch={d:Math.max(1,distance(t)),z:this.techZoom||1,x:(t[0].clientX+t[1].clientX)/2-rect.left,y:(t[0].clientY+t[1].clientY)/2-rect.top,left:sc2.scrollLeft,top:sc2.scrollTop};},{passive:true});
-        sc2.addEventListener('touchmove',e=>{if(!pinch||e.touches.length!==2)return;if(e.cancelable)e.preventDefault();const z=Math.max(.65,Math.min(1.25,pinch.z*distance(e.touches)/pinch.d)),ratio=z/pinch.z;this.techZoom=z;const graph=sc2.querySelector('.phase6-tree');if(graph)graph.style.zoom=String(z);sc2.scrollLeft=(pinch.left+pinch.x)*ratio-pinch.x;sc2.scrollTop=(pinch.top+pinch.y)*ratio-pinch.y;const label=this.$('sheet-b').querySelector('[data-a="tech-zoom"][data-step="0"]');if(label)label.textContent=Math.round(z*100)+'%';},{passive:false});
-        const finish=()=>{pinch=null;};sc2.addEventListener('touchend',finish);sc2.addEventListener('touchcancel',finish);
-      }
-    }
+    const sc2=this.$('sheet-b').querySelector('[data-scroll="tree"]');
+    if(sc2){sc2.scrollLeft=0;sc2.scrollTop=keepTab===this.tab.research?keep:0;this.treeTab=this.tab.research;}
   }
   pendingFor(pred) { return this.s.pending.filter(pred); }
 
@@ -2623,18 +2614,15 @@ export class GameUI {
       depths.set(id,d);return d;
     };
     for(const t of list)depth(t.id);
-    const cols=Math.max(0,...depths.values())+1, w=206, rh=88, head=24, pts=new Map();
-    let y=0;
-    for(const l of lanes){
-      const items=list.filter(t=>t.branch===l.id);
-      const buckets=new Map();
-      for(const t of items){const c=depths.get(t.id)||0; if(!buckets.has(c))buckets.set(c,[]);buckets.get(c).push(t);}
-      const rows=Math.max(1,...[...buckets.values()].map(x=>x.length));
-      for(const [c,ts] of buckets)ts.sort((a,b)=>a.name.localeCompare(b.name)).forEach((t,i)=>pts.set(t.id,{x:12+c*w,y:y+head+i*rh}));
-      y+=head+rows*rh+10;
-    }
-    const edges=list.flatMap(t=>t.requires.filter(r=>pts.has(r)&&pts.has(t.id)).map(r=>{const p=pts.get(r),q=pts.get(t.id),x=p.x+180,z=q.x,mid=(x+z)/2;return '<path d="M'+x+','+(p.y+30)+' H'+mid+' V'+(q.y+30)+' H'+z+'" fill="none" stroke="'+(known.has(r)?'#c8a65c':'#667080')+'" stroke-width="1.5"/>'; })).join('');
-    h+='<div class="phase7-tree-wrap"><button class="phase7-tech-help" data-a="tech-help" aria-label="Technology tree help">?</button><div class="phase6-tree-scroll" data-scroll="tree" tabindex="0" aria-label="Technology tree"><div class="phase6-tree" style="zoom:'+(this.techZoom||1)+';width:'+(cols*w+24)+'px;height:'+Math.max(100,y)+'px"><svg class="phase6-tree-lines" width="'+(cols*w+24)+'" height="'+Math.max(100,y)+'" aria-hidden="true">'+edges+'</svg>'+list.map(t=>{const p=pts.get(t.id);return p?'<div class="phase6-tech-node" style="left:'+p.x+'px;top:'+p.y+'px">'+chip(t)+'</div>':''}).join('')+'</div></div>';
+    // RC-03: the same technologies and prerequisite depth, now in vertical
+    // branch sections. A tap still opens the complete prerequisite/order popup.
+    const branchName=l=>l.name||l.label||l.id.replaceAll('_',' ');
+    const activeBranch=lanes.some(l=>l.id===this.techBranch)?this.techBranch:'all';
+    const picker='<label class="rc03-policy-select"><span>RESEARCH BRANCH</span><select data-tech-branch aria-label="Research branch"><option value="all">All branches</option>'+lanes.map(l=>'<option value="'+esc(l.id)+'" '+(l.id===activeBranch?'selected':'')+'>'+esc(branchName(l))+'</option>').join('')+'</select></label>';
+    h+=picker+'<div class="phase7-tree-wrap rc03-research"><button class="phase7-tech-help" data-a="tech-help" aria-label="Technology tree help">?</button><div class="phase6-tree-scroll" data-scroll="tree" tabindex="0" aria-label="Technology branches"><div class="phase6-tree rc03-tech-tree">'+lanes.map(l=>{
+      const items=list.filter(t=>t.branch===l.id).sort((a,b)=>(depths.get(a.id)||0)-(depths.get(b.id)||0)||a.name.localeCompare(b.name));
+      return '<section class="rc03-tech-branch" data-branch="'+esc(l.id)+'" '+(activeBranch==='all'||activeBranch===l.id?'':'hidden')+'><h3>'+esc(branchName(l))+'</h3><div class="rc03-tech-grid">'+items.map(t=>'<div class="phase6-tech-node">'+chip(t)+'<small class="rc03-tech-requires">'+(t.requires.length?'Requires: '+t.requires.map(id=>esc(TECH_BY_ID[id]?.name||id)).join(' · '):'No prerequisite technology')+'</small></div>').join('')+'</div></section>';
+    }).join('')+'</div></div>';
     h+='</div>';this.phase7TechHelp='';
     if(bt)this.phase7TechHelp+='<p class="note">Towards the next age: '+Math.min(knownInEra(st,pid,tab),breakthroughNeed(tab))+' of '+breakthroughNeed(tab)+' technologies.</p>';
     if (!list.length) h += '<p class="note">Nothing to research here yet.</p>';
@@ -3130,6 +3118,7 @@ export class GameUI {
   onSheetChange(e) {
     if (onCouncilChange(this, e.target) || onWarChange(this, e.target)) return;
     const t = e.target;
+    if(t.matches('[data-tech-branch]')){this.techBranch=t.value;this.renderSheet();return;}
     if(t.matches('[data-rec-qty]')){this.updateRecruitQuantity(t);return;}
     if (t.matches('[data-treasury-rate]')) {
       const kind = t.dataset.treasuryRate, rate = Number(t.value); // a new setting replaces the one still waiting
