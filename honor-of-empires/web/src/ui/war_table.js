@@ -203,10 +203,15 @@ function fire(ui, kinds) {
   if (!r.ok) { ui.toast(r.reason, true); return; }
   ui.closeSheet(true); ui.map?.watchShot?.(from, to); ui.refresh(); slip(ui, { icon: { guns: 'bombard', ships: 'bombard', air: 'airstrike', dronewings: 'drones', drones: 'drones', missiles: 'missile' }[kinds[0]], head: kinds.length > 1 ? 'ALL ARMS FIRE' : { guns: 'OPEN FIRE', ships: 'BROADSIDES', air: 'AIR STRIKE', dronewings: 'DRONES AWAY', drones: 'DRONES AWAY', missiles: 'LAUNCH' }[kinds[0]], line: r.summary });
 }
-export function onWarClick(ui, b) {
+export function onWarClick(ui, b, mapConfirmed=false) {
   if (b.dataset.a === 'war-arm') { memory(ui).arm = b.dataset.armPick; ui.renderSheet(); return true; }
   if (b.dataset.a === 'war-pick') return onWarChange(ui, { dataset: { wt: b.dataset.wt }, value: b.dataset.v, type: 'button' });
   if (b.dataset.a !== 'war-act') return false; const act = b.dataset.act, x = setup(ui), { st, pid, m, foe } = x;
+  if(!mapConfirmed&&(['land','sea','storm','works','front-new','orbit','fire-all'].includes(act)||act.startsWith('fire-'))){
+    const plan=planOf(ui,x,m.now||'land'),ids=[...(plan.moves||[]).flatMap(q=>[q.from,q.to]),...(plan.shots||[]).flatMap(q=>[q.from,q.to])];
+    const label=b.textContent?.trim()||act.replaceAll('-',' ').toUpperCase(),choice={dataset:{...b.dataset},textContent:label};
+    ui.reviewWarOrder(label,()=>onWarClick(ui,choice,true),ids);return true;
+  }
   if (act === 'land') send(ui, landOrders(st, pid, landOpts(x)).orders, n => `${some(n, 'army', 'armies')}: ${LAND_PLANS[m.plan].name.toLowerCase()}.`, { raid: 'raid', guard: 'defend', home: 'castle' }[m.plan] || 'attack');
   else if (act === 'sea') send(ui, seaOrders(st, pid, { foe, plan: m.sea }).orders, n => `${some(n, 'fleet')}: ${SEA_PLANS[m.sea].name.toLowerCase()}.`, 'anchor');
   else if (act === 'storm') send(ui, Object.values(st.cities).filter(c => c.siege?.by === pid).flatMap(c => Object.values(st.armies).filter(a => a.owner === pid && a.territoryId === c.territoryId && !isFleet(a)).slice(0, 1)).map(a => ({ type: 'assault', armyId: a.id })), n => `${some(n, 'city', 'cities')} under assault. The walls are stormed as the turn passes.`, 'castle');
@@ -223,8 +228,9 @@ export function onWarClick(ui, b) {
   else if (act.startsWith('fire-')) fire(ui, [act.slice(5)]);
   return true;
 }
-export function onWarChange(ui, el) {
+export function onWarChange(ui, el, mapConfirmed=false) {
   const key = el.dataset?.wt; if (!key) return false; const x = setup(ui), { m, st, pid } = x, v = el.value;
+  if(!mapConfirmed&&['front','siege','air','one'].includes(key)&&v){const choice={dataset:{...el.dataset},value:v,type:el.type};ui.reviewWarOrder('Set '+key+' order: '+v.replaceAll('_',' '),()=>onWarChange(ui,choice,true),[]);return true;}
   if (key === 'mode') commit(ui, d => { const r = setWarMode(d, pid, ['manual', 'ask', 'alone'][Number(v)]); if (r.ok) applyPlayerAutomationPolicy(d); return r; }, MODES[Number(v)].text);
   else if (key === 'bold') { m.bold = Number(v); commit(ui, d => setWarBoldness(d, pid, Number(v))); }
   else if (key === 'tactic') { if (!v) return true; let n = 0; ui.s.batch(() => { for (const a of tableArmies(st, pid)) { if (tacticEligibility(st, a, v) !== true || a.tactic === v) continue; for (const p of ui.pendingFor(p => p.type === 'set_tactic' && p.armyId === a.id)) ui.s.cancel(p.orderId); if (ui.s.order({ type: 'set_tactic', armyId: a.id, tactic: v }).accepted) n++; } }); ui.toast(n ? `${some(n, 'army', 'armies')} will fight that way.` : 'They already fight that way.'); ui.refresh(); }

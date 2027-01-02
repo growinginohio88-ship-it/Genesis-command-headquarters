@@ -870,6 +870,7 @@ export class GameUI {
   }
   onMapTap(tid, cands) {
     this.$('modes').hidden = true;
+    if(this.targeting?.warReview){this.cancelTargeting();return;}
     if(this.targeting?.missilePurchase){if(tid&&this.targeting.valid.has(tid)){const choice=this.targeting.missilePurchase;this.cancelTargeting();this.openMissileTerritoryPicker(choice.mode,choice.kind,tid);}else if(tid)this.toast('Choose a highlighted owned territory.',true);return;}
     if (this.targeting?.fleet && tid && !this.targeting.valid.has(tid) && !isZone(tid)) tid = zonesOf(tid).find(z => this.targeting.valid.has(z)) ?? tid;
     if (this.targeting) { if (tid && this.targeting.valid.has(tid)) this.issueMove(tid); else if (tid) this.toast('Not a valid destination for this command.', true); return; }
@@ -1203,19 +1204,26 @@ export class GameUI {
     this.startTargeting(a.id,action==='blockade'?'attack':action,this.fate||'occupy');
   }
 
+  reviewWarOrder(label,execute,ids=[]){
+    this.cancelTargeting();this.dismissSelectionControls();this.setPlay(0);this.closeSheet(true);
+    const turn=this.st.turn,review={warReview:true,valid:new Set()};this.targeting=review;
+    const known=ids.filter(id=>this.st.territories[id]&&this.map.isExplored(id));if(known.length)this.map.frame(known,{top:70,bottom:80,max:7});
+    this.showBanner(label+' · review on the campaign map',()=>this.cancelTargeting(),['CONFIRM',()=>{if(this.targeting!==review)return;this.cancelTargeting();if(this.st.turn!==turn){this.toast('Turn changed. Review orders again.',true);return;}execute();}]);
+  }
   openMapArmyOrders(a){
     const st=this.st,pid=this.s.playerId;if(a.owner!==pid)return;
     const here=st.territories[a.territoryId],city=st.cities[a.territoryId],fleet=isFleet(a),air=isAirGroup(a);
     const orders=[['HALT',{type:'army_stop',armyId:a.id}],...(here?.owner===pid&&city&&!a.levyUntil?[[fleet?'DOCK IN PORT':'RETURN TO GARRISON',{type:'garrison_army',armyId:a.id}]]:[]),...(!fleet&&!air&&city?.siege?.by===pid?[['STORM WALLS',{type:'assault',armyId:a.id}]]:[])];
-    const buttons=orders.map(([label,o])=>{const v=this.probe(o);return '<button class="act" data-a="order" data-o=\''+esc(JSON.stringify(o))+'\' '+(v===true?'':'disabled title="'+esc(v)+'"')+'>'+label+'</button>';}).join('');
+    const buttons=(air?'<button class="act" data-a="group-mission" data-id="'+esc(a.id)+'" data-mission="">INHERIT AIR FORCE MISSION</button>':'')+orders.map(([label,o])=>{const v=this.probe(o);return '<button class="act" data-a="order" data-o=\''+esc(JSON.stringify(o))+'\' '+(v===true?'':'disabled title="'+esc(v)+'"')+'>'+label+'</button>';}).join('');
     const works=!fleet&&!air&&here?.owner===pid?FIELD_WORKS.filter(w=>['trenches','earthworks'].includes(w.id)&&knows(st,pid,w.requires)).map(w=>{const q=quoteFieldWork(st,pid,a.territoryId,w.id);return '<button class="act" data-a="phase102-trench" data-id="'+esc(a.id)+'" data-work="'+esc(w.id)+'" '+(q.ok?'':'disabled title="'+esc(q.reason)+'"')+'>'+esc(w.name)+' · '+costText(q.cost||{})+'</button>';}).join(''):'';
     const m=this.modal('Map orders',a.name,'<div class="acts">'+buttons+works+'</div>'+(!air&&!fleet?conductHtml(this,a)+armyFrontActions(this,a):''),[['CLOSE',null]],{informational:true});
     m.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;m.remove();this.onSheetClick(e);});
+    m.addEventListener('change',e=>this.onSheetChange(e));
   }
 
   /* ---------- sheets ---------- */
   openPanel(k) {
-    if(this.targeting?.missilePurchase)this.cancelTargeting();
+    if(this.targeting?.missilePurchase||this.targeting?.warReview)this.cancelTargeting();
     closeTurnBox(this);
     this.clearMapCommand();
     if (k === 'menu') { this.gameMenu(); return; }
@@ -2549,7 +2557,7 @@ export class GameUI {
     if(frontPowers(st,pid).any)plan+='<div class="acts"><button class="act" data-a="ui-go" data-panel="military" data-tab="fronts">FRONTS &amp; ARMY GROUPS</button></div>';
     h += `<div class="acts"><button class="act primary" data-a="open-armory">ARMORY</button><button class="act" data-a="ui-go" data-panel="military" data-tab="garrisons">GARRISONS</button><button class="act" data-a="automation-management">AUTO</button></div>`;
     const militaryRow=a=>{const gp=st.greatPeople[a.generalId],hp=Math.round(armyHealthPct(a)),mor=Math.round(a.morale??70),bar=(n,label)=>`<span class="roll-g ${n>=66?'good':n>=40?'mid':'low'}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}" aria-label="${label}" title="${label}"><i style="--v:${n}%"></i></span>`;
-      return `<div class="phase6-army-row roll"><button class="commander-select" data-a="choose-commander" data-id="${a.id}" aria-label="Choose commander">${gp?`<img src="${portraitArt(gp,this.player())}" alt="" loading="lazy">`:p7Icon('none')}</button><button class="roll-main" data-a="army" data-id="${a.id}"><b>${esc(a.name)}${gp?`<img class="rank-badge" src="${rankBadgeSrc('commander',commanderRankFromGp(gp))}" alt="Rank ${commanderRankFromGp(gp)}">`:''}</b><small>${esc(placeName(st,a.territoryId))} · ${isFleet(a)?unitCount(a.units)+' ships':isAirGroup(a)?craftIn(a.units).toLocaleString('en-US')+(isDroneGroup(a)?' drones':' aircraft'):compactMen(menOf(a.units,a.hp))+' men'}</small>${bar(hp,'Strength '+hp+'%')}${bar(Math.round(a.combatResolve??70),'Fighting spirit '+Math.round(a.combatResolve??70)+'/100')}</button><div class="roll-act">${autoBox(this,'army',a.id)}<button class="act sm" data-a="rename" data-kind="army" data-id="${esc(a.id)}" aria-label="Rename ${esc(a.name)}">✎</button><button class="act phase7-square" data-a="army-view" data-id="${a.id}" aria-label="Show on the map"><i class="lens" aria-hidden="true"></i></button></div></div>`;};
+      return `<div class="phase6-army-row roll"><button class="commander-select" data-a="choose-commander" data-id="${a.id}" aria-label="Choose commander">${gp?`<img src="${portraitArt(gp,this.player())}" alt="" loading="lazy">`:p7Icon('none')}</button><button class="roll-main" data-a="army" data-id="${a.id}"><b>${esc(a.name)}${gp?`<img class="rank-badge" src="${rankBadgeSrc('commander',commanderRankFromGp(gp))}" alt="Rank ${commanderRankFromGp(gp)}">`:''}</b><small>${esc(placeName(st,a.territoryId))} · ${isFleet(a)?unitCount(a.units)+' ships':isAirGroup(a)?craftIn(a.units).toLocaleString('en-US')+(isDroneGroup(a)?' drones':' aircraft'):compactMen(menOf(a.units,a.hp))+' men'}</small>${bar(hp,'Strength '+hp+'%')}${bar(Math.round(a.combatResolve??70),'Fighting spirit '+Math.round(a.combatResolve??70)+'/100')}</button><button class="phase6-pencil rc08-roll-rename" data-a="rename" data-kind="army" data-id="${esc(a.id)}" aria-label="Rename ${esc(a.name)}">✎</button><div class="roll-act">${autoBox(this,'army',a.id)}<button class="act phase7-square" data-a="army-view" data-id="${a.id}" aria-label="Show on the map"><i class="lens" aria-hidden="true"></i></button></div></div>`;};
     const ground=armies.filter(a=>!isFleet(a)&&!isAirGroup(a));
     h += '<div class="sec">ARMIES</div>'+(ground.map(militaryRow).join('')||'<p class="note">No field armies. Recruit in a city, then Raise Army from its garrison.</p>');
     const fleetHtml='<div class="acts"><button class="act primary" data-a="upgrade-all-armies" data-domain="fleet">REFIT OLD SHIPS</button><button class="act" data-a="open-armory">ARMORY</button><button class="act" data-a="automation-management">AUTO</button></div>'+(armies.filter(isFleet).map(militaryRow).join('')||'<p class="note">No fleets. Build ships at a Harbor, then Raise Fleet.</p>');
@@ -2784,7 +2792,7 @@ export class GameUI {
     if (a === 'auto-toggle') { this.toggleAuto(b.dataset.kind, b.dataset.id); return; }
     if(a==='formation-choice'){const army=st.armies[b.dataset.id];if(!army||army.owner!==pid)return;const choices=tacticsFor(st,army).filter(([id])=>tacticEligibility(st,army,id)===true).map(([id,t])=>[id,t.name]);if(!choices.length){this.toast('No available formations.',true);return;}this.chooserList('Choose formation',choices,id=>this.order({type:'set_tactic',armyId:army.id,tactic:id}));return;}
     if (a === 'pick-cancel') { this.endPick(); return; }
-    if(a==='pick-relieve'){const P=this.pickLeader;if(!P)return;const id=P.kind==='terr'?st.territories[P.id]?.governorId:st.armies[P.id]?.generalId;const o=P.kind==='council'?{type:'assign_council',seatId:P.id,gpId:null}:{type:'assign_gp',gpId:id,role:'none'};if(P.kind==='council'||id)this.modal('REMOVE APPOINTEE?','','<p class="note">Take this person out of office?</p>',[['CANCEL',null],['CONFIRM',()=>{if(this.order(o).accepted)this.endPick();}]]);return;}
+    if(a==='pick-relieve'){const P=this.pickLeader;if(!P)return;const id=P.kind==='terr'?st.territories[P.id]?.governorId:P.kind==='front'?st.fronts?.[P.id]?.commanderId:P.kind==='leader'?this.player().leaderGpId:st.armies[P.id]?.generalId;const o=P.kind==='council'?{type:'assign_council',seatId:P.id,gpId:null}:{type:'assign_gp',gpId:id,role:'none'};if(P.kind==='council'||id)this.modal('REMOVE APPOINTEE?','','<p class="note">Take this person out of office?</p>',[['CANCEL',null],['CONFIRM',()=>{if(this.order(o).accepted)this.endPick();}]]);return;}
     if (a === 'pick-leader') {
       const P = this.pickLeader; if (!P) return; const gp = st.greatPeople[b.dataset.gp], role = P.kind === 'terr' ? 'governor' : P.kind==='junior'?'junior_commander':P.kind==='front'?'front_commander':P.kind==='leader'?'leader':'general';
       if(!gp?.alive)return;
@@ -3180,7 +3188,7 @@ export class GameUI {
     if(!a||a.owner!==pid)return;
     const cap=maxJuniorCommanders(this.st,pid),filled=new Set((a.juniorIds||[]).filter(id=>{const g=this.st.greatPeople[id];return g?.alive&&g.role==='junior_commander'&&g.assignment===armyId;})).size;
     if(filled>=cap){this.toast('No vacant junior command.',true);return;}
-    this.selArmy=armyId;this.pickLeader={kind:'junior',id:armyId,from:'army',appointmentOnly:true,returnArmy:this.tab.army||'cmd'};this.tab.realm='people';this.openPanel('realm');
+    this.selArmy=armyId;this.pickLeader={kind:'junior',id:armyId,from:'army',appointmentOnly:true,returnArmy:this.tab.army||'roster'};this.tab.realm='people';this.openPanel('realm');
   }
   returnOfficer(){const p=this.peopleReturn;this.peopleReturn=null;if(!p)return;this.peopleView=p.view;if(this.st.armies[p.armyId]?.owner!==this.s.playerId){this.openPanel('military');return;}this.selArmy=p.armyId;this.tab.army=p.tab;this.openPanel('army');}
   endPick() { const P = this.pickLeader, from = P?.from; this.pickLeader = null; if (from === 'cityview') { this.panel='cityview';this.selTerr=P.id;this.cityView=P.id;this.$('sheet-tabs').innerHTML='';this.$('sheet-title').textContent=P.returnTitle||this.st.cities[P.id]?.name||'City';this.rerenderCity?.();this.renderHud(); } else if (from && from !== 'realm') {if(P?.kind==='junior'){this.selArmy=P.id;this.tab.army=P.returnArmy||'cmd';}this.openPanel(from);} else {this.tab.realm=P?.returnRealm||'people';this.renderSheet();this.renderHud();} }
@@ -4083,7 +4091,7 @@ export class GameUI {
   startingGuide() { this.advisor?.choose(); }
   closeCampaignMenu(){this.root.querySelector('.campaign-menu-flyout')?.remove();this.$('campaign-menu')?.setAttribute('aria-expanded','false');}
   gameMenu(){
-    this.dismissSelectionControls();
+    this.cancelTargeting();this.dismissSelectionControls();
     if(this.root.querySelector('.campaign-menu-flyout')){this.closeCampaignMenu();return;}
     this.setPlay(0);
     const m=document.createElement('div');m.className='campaign-menu-flyout';m.setAttribute('role','dialog');m.setAttribute('aria-label','Campaign menu');
