@@ -1894,7 +1894,7 @@ export class GameUI {
     const standing = r?.status === 'war' ? '<span class="pill war">AT WAR</span>' : r?.status === 'alliance' ? '<span class="pill ally">ALLIED</span>' : 'At peace';
     return [`${civ?.displayName ?? 'Unknown'} · ${fleet ? 'Fleet' : 'Army'}`, `<dl class="kv"><dt>STANDING</dt><dd>${standing}</dd><dt>LOCATION</dt><dd>${esc(placeName(st, a.territoryId))}</dd><dt>ESTIMATED SIZE</dt><dd>${band}</dd><dt>COMMANDER</dt><dd>${a.generalId ? 'A general leads it' : 'None seen'}</dd><dt>OBSERVED</dt><dd>Turn ${rep?.turn ?? st.turn}</dd></dl>`];
   }
-  airCommandStaffHtml(a){const st=this.st,pid=this.s.playerId,cap=maxJuniorCommanders(st,pid);if(!cap)return '';const groups=commandGroups(st,a),jrs=(a.juniorIds||[]).filter(id=>st.greatPeople[id]?.alive);const opts=Object.values(st.greatPeople||{}).filter(g=>g.alive&&g.civId===pid&&(!g.role||g.role==='none')&&!g.assignment).map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('');return '<details class="note"><summary>COMMAND STAFF · '+groups.length+' groups</summary>'+groups.map(g=>'<div class="row"><div class="main"><b>'+esc(st.greatPeople[g.officerId]?.name||'Vacant command')+'</b><span>'+g.stacks+' wings · '+g.ready.toLocaleString()+' crew</span></div>'+(g.officerId&&g.officerId!==a.generalId?'<button class="act" data-a="inline-rmjr" data-id="'+a.id+'" data-gp="'+g.officerId+'">REMOVE</button>':'')+'</div>').join('')+(jrs.length<cap&&opts?'<div class="roster-select"><select id="roster-junior" aria-label="Choose officer">'+opts+'</select><button class="act" data-a="roster-junior" data-id="'+a.id+'">ADD OFFICER</button></div>':'')+'</details>';}
+  airCommandStaffHtml(a){const st=this.st,pid=this.s.playerId,cap=maxJuniorCommanders(st,pid);if(!cap)return '';const groups=commandGroups(st,a),jrs=(a.juniorIds||[]).filter(id=>st.greatPeople[id]?.alive);return '<details class="note"><summary>COMMAND STAFF · '+groups.length+' groups</summary>'+groups.map(g=>'<div class="row"><div class="main"><b>'+esc(st.greatPeople[g.officerId]?.name||'Vacant command')+'</b><span>'+g.stacks+' wings · '+g.ready.toLocaleString()+' crew</span></div>'+(g.officerId&&g.officerId!==a.generalId?'<button class="act" data-a="inline-rmjr" data-id="'+a.id+'" data-gp="'+g.officerId+'">REMOVE</button>':'')+'</div>').join('')+(jrs.length<cap?'<button class="act primary" data-a="hire-officer" data-id="'+esc(a.id)+'">CHOOSE JUNIOR OFFICER</button>':'')+'</details>';}
   vArmy() {
     const st = this.st, a = st.armies[this.selArmy], pid = this.s.playerId;
     if (!a) return ['Army', '<p class="note">This army no longer exists.</p>'];
@@ -1991,7 +1991,7 @@ export class GameUI {
     if (org.jrCap > 0) {
       out += `<div class="sec">JUNIOR OFFICERS (${jrs.length}/${org.jrCap})</div>`;
       if (jrs.length) out += jrs.map(j => `<div class="row"><div class="main"><b>${esc(j.name)} ${personRankDisplay(j,civ,militaryBranch(a,UNIT_BY_ID),'officer')}</b><span>${esc(TRAIT_BY_ID[j.trait]?.name || j.trait)} · ${Math.round(officerForceShare(st,a,j.id)*100)}% personnel command</span></div><button class="act" data-a="inline-rmjr" data-id="${a.id}" data-gp="${j.id}">REMOVE</button></div>`).join('');
-      if (jrs.length < org.jrCap && availJrs.length) out += `<div class="acts">${availJrs.slice(0, 3).map(g => `<button class="act" data-a="inline-addjr" data-id="${a.id}" data-gp="${g.id}">+ JR: ${esc(g.name.toUpperCase())}</button>`).join('')}</div>`;
+      if (jrs.length < org.jrCap) out += `<div class="acts"><button class="act primary" data-a="hire-officer" data-id="${esc(a.id)}">CHOOSE JUNIOR OFFICER</button></div>`;
       else if (!jrs.length) out += `<p class="note">No junior officers yet. They lead parts of this army and make it stronger.</p>`;
     }
     if (!a.levyUntil && tot >= 2) {
@@ -2772,7 +2772,7 @@ export class GameUI {
     if (a === 'pick-cancel') { this.endPick(); return; }
     if(a==='pick-relieve'){const P=this.pickLeader;if(!P)return;const id=P.kind==='terr'?st.territories[P.id]?.governorId:st.armies[P.id]?.generalId;const o=P.kind==='council'?{type:'assign_council',seatId:P.id,gpId:null}:{type:'assign_gp',gpId:id,role:'none'};if(P.kind==='council'||id)this.modal('REMOVE APPOINTEE?','','<p class="note">Take this person out of office?</p>',[['CANCEL',null],['CONFIRM',()=>{if(this.order(o).accepted)this.endPick();}]]);return;}
     if (a === 'pick-leader') {
-      const P = this.pickLeader; if (!P) return; const gp = st.greatPeople[b.dataset.gp], role = P.kind === 'terr' ? 'governor' : 'general';
+      const P = this.pickLeader; if (!P) return; const gp = st.greatPeople[b.dataset.gp], role = P.kind === 'terr' ? 'governor' : P.kind==='junior'?'junior_commander':P.kind==='front'?'front_commander':P.kind==='leader'?'leader':'general';
       if(!gp?.alive)return;
       if(P.kind==='council'){const r=this.order({type:'assign_council',seatId:P.id,gpId:gp.id});if(r.accepted)this.endPick();return;}
       if (!(gp.role === role && String(gp.assignment) === String(P.id))) { const r = this.order({ type: 'assign_gp', gpId: gp.id, role, targetId: P.id }); if (!r.accepted) { this.toast(r.reason || 'Cannot appoint.', true); return; } }
@@ -2908,7 +2908,7 @@ export class GameUI {
     if(a==='choose-commander'){const ar=st.armies[b.dataset.id];if(!ar||ar.owner!==this.s.playerId)return;this.pickLeader={kind:'army',id:ar.id,from:this.panel,appointmentOnly:true};this.tab.realm='people';this.openPanel('realm');return;}
     if(a==='legacy-choose-commander'){const ar=st.armies[b.dataset.id];if(!ar||ar.owner!==this.s.playerId)return;const people=Object.values(st.greatPeople||{}).filter(g=>g.alive&&g.civId===this.s.playerId&&(!g.role||g.role==='none')&&!g.assignment);const choices=people.map(g=>[g.name,()=>this.order({type:'assign_gp',gpId:g.id,role:'general',targetId:ar.id})]);if(ar.generalId)choices.unshift(['REMOVE COMMANDER',()=>this.modal('REMOVE COMMANDER?','','<p class="note">Take this person out of command?</p>',[['CANCEL',null],['CONFIRM',()=>this.order({type:'assign_gp',gpId:ar.generalId,role:'none'})]])]);this.modal('SELECT COMMANDER','', '<p class="note">Who should lead?</p>',[...choices,['CANCEL',null]]);return;}
     if(a==='roster-general'){const sel=this.root.querySelector('#roster-general');if(sel?.value)this.order({type:'assign_gp',gpId:sel.value,role:'general',targetId:b.dataset.id});return;}
-    if(a==='roster-junior'){const sel=this.root.querySelector('#roster-junior');if(!sel?.value)return;const res=this.s.commitImmediate(d=>assignJuniorCommander(d,this.s.playerId,b.dataset.id,sel.value));this.toast(res.ok?res.summary:res.reason,!res.ok);if(res.ok){this.selArmy=b.dataset.id;this.refresh();}return;}
+    if(a==='roster-junior'){this.openJuniorPicker(b.dataset.id);return;} // legacy UI route
     if (a === 'split-quick') { this.quickSplitArmy(b.dataset.id, b.dataset.mode); return; }
     if (a === 'split-modal') { this.openSplitArmyModal(b.dataset.id); return; }
     if (a === 'inline-addjr') { const res = this.s.commitImmediate(d => assignJuniorCommander(d, this.s.playerId, b.dataset.id, b.dataset.gp)); this.toast(res.ok ? res.summary : res.reason, !res.ok); if (res.ok) this.refresh(); return; }
@@ -3060,7 +3060,7 @@ export class GameUI {
     if (a === 'nation') { this.selCiv = b.dataset.c; this.tab.diplomacy='all'; this.openPanel('diplomacy'); return; }
     if(a==='spy-open'){this.selCiv=b.dataset.c;this.tab.diplomacy='espionage';this.openPanel('diplomacy');return;}
     if(a==='spy-back'){this.selCiv=null;this.tab.diplomacy='espionage';this.renderSheet();return;}
-    if(a==='hire-officer'){const ar=st.armies[b.dataset.id];if(!ar||ar.owner!==pid)return;this.peopleReturn={armyId:ar.id,tab:this.tab.army||'cmd',view:this.peopleView};this.peopleView='pool';this.pickLeader=null;this.tab.realm='people';this.openPanel('realm');return;}
+    if(a==='hire-officer'){this.openJuniorPicker(b.dataset.id);return;}
     if(a==='return-officer'){this.returnOfficer();return;}
     if (a === 'back-dip') { this.selCiv = null; this.renderSheet(); return; }
     if (a === 'path-view') { this.pathView = b.dataset.v; this.renderSheet(); return; }
@@ -3154,36 +3154,42 @@ export class GameUI {
     if (S.on) { this.order({ type, [key]: id, enabled: false }, `${kind === 'terr' ? (st.cities[id]?.name ?? 'The territory') : st.armies[id].name} returns to your hand.`); this.rerender(); return; }
     this.pickLeader = { kind, id, from: this.panel }; this.tab.realm = 'people'; this.openPanel('realm');
   }
+  openJuniorPicker(armyId){
+    const a=this.st.armies?.[armyId],pid=this.s.playerId;
+    if(!a||a.owner!==pid)return;
+    const cap=maxJuniorCommanders(this.st,pid),filled=new Set((a.juniorIds||[]).filter(id=>{const g=this.st.greatPeople[id];return g?.alive&&g.role==='junior_commander'&&g.assignment===armyId;})).size;
+    if(filled>=cap){this.toast('No vacant junior command.',true);return;}
+    this.selArmy=armyId;this.pickLeader={kind:'junior',id:armyId,from:'army',appointmentOnly:true,returnArmy:this.tab.army||'cmd'};this.tab.realm='people';this.openPanel('realm');
+  }
   returnOfficer(){const p=this.peopleReturn;this.peopleReturn=null;if(!p)return;this.peopleView=p.view;if(this.st.armies[p.armyId]?.owner!==this.s.playerId){this.openPanel('military');return;}this.selArmy=p.armyId;this.tab.army=p.tab;this.openPanel('army');}
-  endPick() { const P = this.pickLeader, from = P?.from; this.pickLeader = null; if (from === 'cityview') { this.panel='cityview';this.selTerr=P.id;this.cityView=P.id;this.$('sheet-tabs').innerHTML='';this.$('sheet-title').textContent=P.returnTitle||this.st.cities[P.id]?.name||'City';this.rerenderCity?.();this.renderHud(); } else if (from && from !== 'realm') this.openPanel(from); else {this.tab.realm=P?.returnRealm||'people';this.renderSheet();this.renderHud();} }
+  endPick() { const P = this.pickLeader, from = P?.from; this.pickLeader = null; if (from === 'cityview') { this.panel='cityview';this.selTerr=P.id;this.cityView=P.id;this.$('sheet-tabs').innerHTML='';this.$('sheet-title').textContent=P.returnTitle||this.st.cities[P.id]?.name||'City';this.rerenderCity?.();this.renderHud(); } else if (from && from !== 'realm') {if(P?.kind==='junior'){this.selArmy=P.id;this.tab.army=P.returnArmy||'cmd';}this.openPanel(from);} else {this.tab.realm=P?.returnRealm||'people';this.renderSheet();this.renderHud();} }
   rerender() { if (this.panel === 'cityview') this.rerenderCity?.(); else if (this.panel) this.renderSheet(); }
-  pickName() { const P = this.pickLeader, st = this.st; return P.kind==='council'?councilSeatTitle(st,this.s.playerId,P.id):P.kind === 'terr' ? (st.cities[P.id]?.name ?? terr(P.id).name) : st.armies[P.id]?.name; }
+  pickName() { const P = this.pickLeader, st = this.st; return P.kind==='council'?councilSeatTitle(st,this.s.playerId,P.id):P.kind === 'terr' ? (st.cities[P.id]?.name ?? terr(P.id).name) : P.kind==='front'?st.fronts?.[P.id]?.name:P.kind==='leader'?this.player().displayName:st.armies[P.id]?.name; }
   /** Great People page in "choose a leader" mode. */
   vPickLeader(gps) {
     const P=this.pickLeader,st=this.st,pid=this.s.playerId;
-    const role=P.kind==='terr'?'governor':P.kind==='council'?'council':'general';
-    const current=role==='governor'?st.territories[P.id]?.governorId:role==='council'?councilOf(st,pid)[P.id]:st.armies[P.id]?.generalId;
+    const role=P.kind==='terr'?'governor':P.kind==='council'?'council':P.kind==='junior'?'junior_commander':P.kind==='front'?'front_commander':P.kind==='leader'?'leader':'general';
+    const current=role==='governor'?st.territories[P.id]?.governorId:role==='council'?councilOf(st,pid)[P.id]:role==='junior_commander'?null:role==='front_commander'?st.fronts?.[P.id]?.commanderId:role==='leader'?this.player().leaderGpId:st.armies[P.id]?.generalId;
     const orderFor=g=>role==='council'?{type:'assign_council',seatId:P.id,gpId:g.id}:{type:'assign_gp',gpId:g.id,role,targetId:P.id};
-    let h='<div class="pick" data-strip><b>'+(role==='governor'?'GOVERNOR OF ':role==='general'?'COMMANDER OF ':'APPOINT ')+esc(this.pickName()||role)+'</b><button class="act" data-a="pick-cancel">CANCEL</button>'+(current?'<button class="act" data-a="pick-relieve">RELIEVE</button>':'')+'</div>';
+    let h='<div class="pick" data-strip><b>'+(role==='governor'?'GOVERNOR OF ':role==='general'?'COMMANDER OF ':role==='junior_commander'?'JUNIOR OFFICER OF ':role==='front_commander'?'GROUP COMMANDER OF ':role==='leader'?'ADVISER OF ':'APPOINT ')+esc(this.pickName()||role)+'</b><button class="act" data-a="pick-cancel">CANCEL</button>'+(current?'<button class="act" data-a="pick-relieve">RELIEVE</button>':'')+'</div>';
     const needs=postNeeds(st,pid,role,P.id),eligible=gps.filter(g=>((!g.role||g.role==='none')&&!g.assignment)||g.id===current).sort((x,y)=>(y.id===current)-(x.id===current)||byFit(needs)(x,y)),best=eligible.find(g=>g.id!==current);
     if(!eligible.length)h+='<p class="note">Nobody is free for this post. You can call somebody new.</p>';
-    h+='<div class="gpp-list">'+eligible.map(g=>{const T=TRAIT_BY_ID[g.trait]||{},v=this.probe(orderFor(g));return '<div class="gpp-card gpp-pick phase102-picker"><span class="gpp-face"><img src="'+portraitArt(g,this.player())+'" alt="" loading="lazy"></span><div class="main"><b>'+esc(g.name)+(g===best?' <span class="pill ally">BEST FOR THIS POST</span>':'')+'</b><small>'+esc(T.name||g.trait||'')+'</small>'+(role==='general'?personRankDisplay(g,this.player(),militaryBranch(st.armies[P.id],UNIT_BY_ID),'commander'):'')+'</div>'+(g.id===current?'<span class="pill">CURRENT</span>':'<button class="act primary" data-a="pick-leader" data-gp="'+esc(g.id)+'" '+(v===true?'':'disabled')+'>APPOINT</button>')+ratingChips(g,needs.key)+'</div>';}).join('')+'</div>';
+    h+='<div class="gpp-list">'+eligible.map(g=>{const T=TRAIT_BY_ID[g.trait]||{},v=this.probe(orderFor(g));return '<div class="gpp-card gpp-pick phase102-picker"><span class="gpp-face"><img src="'+portraitArt(g,this.player())+'" alt="" loading="lazy"></span><div class="main"><b>'+esc(g.name)+(g===best?' <span class="pill ally">BEST FOR THIS POST</span>':'')+'</b><small>'+esc(T.name||g.trait||'')+'</small>'+(['general','junior_commander'].includes(role)?personRankDisplay(g,this.player(),militaryBranch(st.armies[P.id],UNIT_BY_ID),role==='general'?'commander':'officer'):'')+'</div>'+(g.id===current?'<span class="pill">CURRENT</span>':'<button class="act primary" data-a="pick-leader" data-gp="'+esc(g.id)+'" '+(v===true?'':'disabled')+'>APPOINT</button>')+ratingChips(g,needs.key)+'</div>';}).join('')+'</div>';
     return h+candidatesForPost(st,pid,role,P.id);
   }
   /** Open the list of people for one empty post, and come back to Great People afterwards. */
   pickFor(kind, id) {
-    this.pickLeader = { kind: kind === 'governor' ? 'terr' : kind === 'general' ? 'army' : 'council', id, from: 'realm', returnRealm: 'people', appointmentOnly: true };
+    this.pickLeader = { kind: ({governor:'terr',general:'army',junior_commander:'junior',front_commander:'front',leader:'leader',council:'council'})[kind]||'council', id, from: 'realm', returnRealm: 'people', appointmentOnly: true };
     this.renderSheet(); this.$('sheet-b').scrollTop = 0;
   }
   /** Call a candidate and give them the post in one step. */
-  callAndAppoint(serial, kind, id) {
-    const pid = this.s.playerId, before = new Set(Object.keys(this.st.greatPeople || {}));
-    const r = this.s.order({ type: 'seek_great_person', candidate: serial });
-    if (!r.accepted) { this.toast(r.reason || 'Cannot call this person.', true); return; }
-    const gp = Object.values(this.st.greatPeople).find(g => g.civId === pid && g.alive && !before.has(g.id));
-    if (!gp) { this.toast('They will join you when the turn ends.'); this.renderSheet(); return; }
-    const done = kind === 'council' ? this.order({ type: 'assign_council', seatId: id, gpId: gp.id }) : this.order({ type: 'assign_gp', gpId: gp.id, role: kind, targetId: id });
-    if (this.pickLeader && done.accepted && this.pickLeader.appointmentOnly) this.endPick(); else { this.renderSheet(); this.renderHud(); }
+  callAndAppoint(serial,kind,id){
+    // Single validated order: if the post disappears or becomes full, no one
+    // is hired or charged. Automated court cannot steal this appointment.
+    const r=this.order({type:'seek_great_person',candidate:serial,appointment:{kind,id}});
+    if(!r?.accepted)return;
+    if(this.pickLeader?.appointmentOnly)this.endPick();
+    else {this.renderSheet();this.renderHud();}
   }
   applyAccess() {
     const sz = this.prefs.textSize || 0; document.documentElement.classList.toggle('text-lg', sz === 1); document.documentElement.classList.toggle('text-xl', sz === 2);
@@ -3805,8 +3811,7 @@ export class GameUI {
     const pending=orders.map(o=>'<div class="row"><div class="main"><b>'+esc(o.type==='reinforce_army'?'Add '+o.count+' '+(UNIT_BY_ID[o.unitId]?.name||o.unitId):o.type.replaceAll('_',' '))+' <span class="pill queued">QUEUED</span></b></div><button class="act" data-a="cancel" data-id="'+esc(o.orderId)+'">UNDO</button></div>').join('');
     return '<div class="army-roster"><div class="roster-summary"><b>'+esc(a.name)+' <button class="phase6-pencil" data-a="rename" data-kind="army" data-id="'+a.id+'" aria-label="Rename army">✎</button></b><b>'+esc(placeName(st,a.territoryId))+'</b><button class="act sm danger disband-small" data-a="order" data-o=\''+JSON.stringify({type:'disband',armyId:a.id})+'\' aria-label="Disband army">DISBAND</button><span>'+ (fleet?unitCount(a.units)+' ships':menOf(a.units,a.hp).toLocaleString()+' / '+menOf(a.units).toLocaleString()+' soldiers')+'</span><span>Fighting spirit '+Math.round(a.combatResolve??70)+'/100 · '+(isArmyInSupply(st,a)?'In supply':'Low supply')+'</span>'+(fleet?'':'<span>'+combatUnitCount(projected)+'/'+org.cap+' combat · '+supportUnitCount(projected)+'/'+org.supportCap+' support</span>')+'</div><div class="sec">COMMAND STAFF</div><div class="roster-staff">'+(!fleet?autoBox(this,'army',a.id):'')+'<button class="commander-select" data-a="choose-commander" data-id="'+a.id+'" aria-label="Choose commander">'+person(gp,fleet?'ADMIRAL':'COMMANDER')+'</button>' +officers.map(g=>person(g,'OFFICER · '+Math.round(officerForceShare(st,a,g.id)*100)+'%')+'<button class="act" data-a="inline-rmjr" data-id="'+a.id+'" data-gp="'+g.id+'">REMOVE</button>').join('')+'</div>'+(org.jrCap>0?'<details class="note"><summary>COMMAND ORGANIZATION · '+esc(formationLabel(st,a))+'</summary>'+commandGroups(st,a).map(g=>'<div class="row"><div class="main"><b>'+esc(st.greatPeople[g.officerId]?.name||'Vacant command')+'</b><span>'+g.ready.toLocaleString()+' / '+g.personnel.toLocaleString()+' personnel · '+Object.entries(g.units).map(([id,n])=>esc(n+' × '+(uniqueUnitFor(st,pid,id)?.name||UNIT_BY_ID[id].name)+' ('+recruitFormation(id)+')')).join(' · ')+'</span></div></div>').join('')+'</details>':'')+
     ''+
-    (org.jrCap>officers.length?'<button class="act" data-a="hire-officer" data-id="'+esc(a.id)+'">HIRE OFFICERS · GREAT PEOPLE</button>':'')+
-    (org.jrCap>officers.length&&options?'<div class="roster-select"><select id="roster-junior" aria-label="Choose officer">'+options+'</select><button class="act" data-a="roster-junior" data-id="'+a.id+'">ADD OFFICER</button></div>':'')+
+    (org.jrCap>officers.length?'<button class="act primary" data-a="hire-officer" data-id="'+esc(a.id)+'">CHOOSE JUNIOR OFFICER</button>':'')+
     '<div class="imperial-roster-columns"><section><div class="sec">'+(fleet?'SHIPS':isAirGroup(a)?'AIRCRAFT':'ARMY COMPOSITION')+'</div><div class="roster-grid">'+cards+'</div>'+(supportCards?'<div class="sec">ATTACHED SUPPORT</div><div class="roster-grid imperial-support-grid">'+supportCards+'</div>':'')+'</section><section><div class="sec">REINFORCE &amp; RECRUIT</div>'+(validCity?(reserve||'<p class="note">No trained troops are waiting here.</p>')+(train.length?'<div class="acts"><button class="act primary" data-a="roster-recruit-menu" data-id="'+a.id+'" data-t="'+a.territoryId+'">RECRUIT TROOPS</button></div>':'')+'<p class="note">New troops join when trained if the army is still here and has room. Otherwise they wait in the garrison.</p>':'<p class="note">Move to one of your cities to add or train troops.</p>')+'</section></div>'+
     '<div class="acts">'+(!fleet&&!a.levyUntil&&unitCount(a.units)>1?'<button class="act" data-a="split-modal" data-id="'+a.id+'">SPLIT / EDIT</button>':'')+'</div>'+merge+'<div class="acts">'+btn({type:'rearm_army',armyId:a.id},'REARM')+'<button class="act" data-a="army-dossier" data-id="'+a.id+'">RECORDS</button><button class="act" data-a="army-view" data-id="'+a.id+'">VIEW MAP</button></div>'+(pending?'<div class="sec">PENDING CHANGES</div>'+pending:'')+'</div>';
   }
@@ -3842,7 +3847,7 @@ export class GameUI {
       const jrHtml = jrCap === 0
         ? `<p class="note"><b>Iron Working</b> opens two places for junior officers, <b>Telegraph</b> four.</p>`
         : curJrs.map(j => `<div class="row"><div class="main"><b>${esc(j.name)} ${personRankDisplay(j,civ,militaryBranch(curA,UNIT_BY_ID),'officer')}</b><span>${esc(TRAIT_BY_ID[j.trait]?.name || j.trait)} · ${Math.round(officerForceShare(this.st,curA,j.id)*100)}% personnel command · W/L: ${j.stats?.wins || 0}/${j.stats?.defeats || 0}</span></div>${isMine ? `<button class="act" data-rmjr="${j.id}">REMOVE</button>` : ''}</div>`).join('')
-          + (isMine && curJrs.length < jrCap && curAvail.length ? `<div class="acts" style="margin-top:6px">${curAvail.slice(0, 4).map(g => `<button class="act primary" data-addjr="${g.id}">+ ASSIGN ${esc(g.name.toUpperCase())}</button>`).join('')}</div>` : '');
+          + (isMine && curJrs.length < jrCap ? `<div class="acts"><button class="act primary" data-choose-junior>CHOOSE JUNIOR OFFICER</button></div>` : '');
       m.innerHTML = `<div class="card"><h2>${esc(curA.name.toUpperCase())}</h2><div class="yr">${esc(orgLabel.toUpperCase())} · ${cCnt}/${cap} COMBAT · ${sCnt}/${supCap} SUPPORT · MAP SIZE TIER ${tier}/5</div>
         <dl class="kv">
           <dt>COMMANDER</dt><dd>${gp ? `${personRankDisplay(gp,civ,militaryBranch(curA,UNIT_BY_ID),'commander')} <b>${esc(gp.name)}</b> (${esc(TRAIT_BY_ID[gp.trait]?.name || gp.trait)})${gp.goldSkill && GOLD_SKILLS[gp.goldSkill] ? ` · <span class="pill ally">${GOLD_SKILLS[gp.goldSkill].icon} ${esc(GOLD_SKILLS[gp.goldSkill].name)}</span>` : ''}` : 'No Main General'}</dd>
@@ -3890,13 +3895,7 @@ export class GameUI {
         if (res.ok) { this.refresh(); if (this.st.armies[armyId]) render(); else m.remove(); if (res.gone) this.showBattlesEnded(); }
         return;
       }
-      const add = e.target.closest('[data-addjr]');
-      if (add) {
-        const res = this.s.commitImmediate(d => assignJuniorCommander(d, pid, armyId, add.dataset.addjr));
-        this.toast(res.ok ? res.summary : res.reason, !res.ok);
-        if (res.ok) { this.refresh(); render(); }
-        return;
-      }
+      if(e.target.closest('[data-choose-junior]')){m.remove();this.selArmy=armyId;this.tab.army='cmd';this.openJuniorPicker(armyId);return;}
       const rm = e.target.closest('[data-rmjr]');
       if (rm) {
         const res = this.s.commitImmediate(d => removeJuniorCommander(d, pid, armyId, rm.dataset.rmjr));
