@@ -2689,7 +2689,7 @@ export class GameUI {
     if (tab === 'doomsday' && !this.selCiv) return ['Diplomacy', '<div class="sec">THE CLOCK</div>' + this.vDoomsday()];
 
     if (tab === 'war' && !this.selCiv) return ['War & peace', warPeaceHtml(this)];
-    if (tab === 'trade' && !this.selCiv) return ['Trade deals', tradePageHtml(this, this.vTrade())];
+    if (tab === 'trade' && !this.selCiv) return ['Trade deals', '<p class="note">Trade deals open agreements with other nations. Market buys and sells goods; Trade Routes tracks active routes and income; Offers contains incoming proposals.</p><div class="acts"><button class="act sm" data-a="ui-go" data-panel="economy" data-tab="market">MARKET</button><button class="act sm" data-a="ui-go" data-panel="economy" data-tab="trade">TRADE ROUTES</button><button class="act sm" data-a="ui-go" data-panel="diplomacy" data-tab="offers">OFFERS</button></div>'+tradePageHtml(this, this.vTrade())];
     if (tab === 'orgs' && !this.selCiv) return ['Diplomacy', this.vOrganisations()];
     if (tab === 'offers') return ['Diplomacy', (me.offers || []).map(o => `<div class="row"><div class="main"><b>${esc(st.civilizations[o.fromCivId]?.displayName)}</b><span>${o.kind === 'peace' ? 'Offer peace' : o.kind === 'trade' ? 'Propose a trade agreement' : o.kind === 'protection' ? 'Ask for your protection (alliance)' : o.kind === 'vassal' ? 'Demand that you become their vassal (peace, tribute)' : o.kind === 'marriage' ? 'Propose a royal marriage' : o.kind === 'org' ? `Invite you to join the ${esc(st.organisations?.[o.orgId]?.name ?? 'organisation')}` : o.kind === 'map_exchange' ? 'Offer to exchange maps' : o.kind === 'intelligence' ? 'Offer to share military intelligence' : 'Propose an alliance'} · expires turn ${o.expiresTurn}</span></div><button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'accept_offer', offerId: o.id })}'>ACCEPT</button><button class="act" data-a="order" data-o='${JSON.stringify({ type: 'decline_offer', offerId: o.id })}'>DECLINE</button></div>`).join('') || this.vNoOffers()];
     if (tab !== 'espionage' && this.selCiv && st.civilizations[this.selCiv]) return this.vNation(this.selCiv);
@@ -2710,7 +2710,8 @@ export class GameUI {
     const shown = civs.filter(c => q ? c.displayName.toLowerCase().includes(q) : kinds[pick][1](c));
     const strip = `<div class="nt-bar" data-strip>${Object.entries(kinds).map(([k, [l]]) => `<button class="mini ${pick === k && !q ? 'on' : ''}" data-a="nation-kind" data-kind="${k}" aria-pressed="${pick === k && !q}" ${count[k] ? '' : 'disabled'}>${l} <em>${count[k]}</em></button>`).join('')}<input type="search" id="nation-find" placeholder="Find a nation" aria-label="Find a nation" value="${esc(this.nationQuery || '')}" autocomplete="off" enterkeyhint="search"></div>`;
     const tile = c => { const r = rel(c), op = Math.round(r.opinion ?? 0), state = r.status === 'war' ? 'war' : r.status === 'alliance' ? 'ally' : ''; return `<button class="nt" data-a="nation" data-c="${c.id}" data-state="${state}" aria-label="Diplomacy with ${esc(c.displayName)}">${flagSvg(c, 'sm')}<span><b>${esc(c.displayName)}</b><small>${(n => n + (n === 1 ? ' land' : ' lands'))(Object.values(st.territories).filter(t => t.owner === c.id).length)} · ${c.isTribe ? 'Tribe' : esc(ERA_BY_ID[c.eraId].name)}${r.trade ? ' · trade' : ''}</small></span><em class="${op > 0 ? 'p7-up' : op < 0 ? 'p7-down' : ''}">${state === 'war' ? 'WAR' : state === 'ally' ? 'ALLY' : (op > 0 ? '+' : '') + op}</em></button>`; };
-    return ['Diplomacy', civs.length ? strip + (shown.map(tile).join('') || '<p class="note">No nation of that name.</p>') : '<p class="note">No known nations yet.</p>'];
+    const knownNote='<p class="note">'+civs.length+' known nations. The world setup counts all rivals; only nations you have discovered or contacted appear here. Explore or exchange maps to meet more.</p>';
+    return ['Diplomacy', knownNote+(civs.length ? strip + (shown.map(tile).join('') || '<p class="note">No nation of that name.</p>') : '<p class="note">No known nations yet.</p>')];
   }
   /** Nobody is asking: say what may come, and who would listen if you asked first. */
   vNoOffers() {
@@ -2723,7 +2724,7 @@ export class GameUI {
   }
   vTrade() {
     const st = this.st, pid = this.s.playerId, pace = civPace(st, this.s.playerId);
-    if (!knows(st, pid, 'currency')) return '<p class="note">Trade opens with the technology Currency.</p>';
+    if (!knows(st, pid, 'currency')) return '<p class="note">International trade agreements and routes open with Currency research.</p><button class="act sm" data-a="ui-go" data-panel="research">OPEN RESEARCH</button>';
     const routes = Object.values(st.trade?.routes || {}).filter(r => r.a === pid || r.b === pid);
     const y = realmYield(st, pid);
     let h = `<dl class="kv"><dt>ROUTES</dt><dd>${tradeAgreements(st, pid).length} of ${tradeCapacity(st, pid)} in use</dd><dt>INCOME</dt><dd>${ICON.gold}${goods('gold', y.trade * pace)} per turn</dd></dl><div class="sec">ROUTES ${optionHelp('Trade routes', 'Every trade agreement opens a route between two capitals and earns gold.', { steps: ['Offer a trade agreement to a nation that does not dislike you.', 'Build roads and harbors along the way.', 'Switch the map to TRADE to see your routes.'], tip: 'Long routes earn more. War and enemy troops on the way cut them. Markets, a harbor and Trade Networks let you have more.' })}</div>`;
