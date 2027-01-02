@@ -113,12 +113,20 @@ test('losses reach the smallest garrison', () => {
   }
 });
 
-test('an empty treasury costs every force the same share, and no unit vanishes whole', () => {
+test('the first missed payment warns; continued nonpayment costs each force the same share without vanishing units', () => {
   const { s, foe } = world(), city = s.cities[cap]; city.garrison = { spearmen: 1 };
   s.armies.A = soldiers('A', pid, cap, { spearmen: 1 }); s.armies.B = soldiers('B', pid, cap, { spearmen: 10 }); s.armies.C = soldiers('C', foe, cap, { spearmen: 1 });
   s.resources[pid].gold = -1e6; s.resources[foe].gold = 1e6;
   const before = Object.fromEntries(Object.entries(s.armies).map(([id, a]) => [id, menIn(a)])), guard = menIn(garrisonForce(city));
   SY.createSystems().economyAndUpkeep(s);
+  // CEO RC-02 decision: first-payment warning, then losses for persistent nonpayment.
+  for (const id of ['A', 'B']) near(menIn(s.armies[id]), before[id], 1, `army ${id} awaits first payment`);
+  near(menIn(garrisonForce(city)), guard, 1, 'garrison awaits first payment');
+  assert.equal(s.civilizations[pid].economyMissedTurns, 1);
+  assert.ok(s.civilizations[pid].economyStatus.arrears > 0);
+  s.turn++; s.resources[pid].gold = -1e6;
+  SY.createSystems().economyAndUpkeep(s);
+  assert.equal(s.civilizations[pid].economyMissedTurns, 2);
   for (const id of ['A', 'B']) near(menIn(s.armies[id]), before[id] * .85, 5, `army ${id}`);
   near(menIn(garrisonForce(city)), guard * .85, 5, 'garrison');
   assert.equal(menIn(s.armies.C), before.C);

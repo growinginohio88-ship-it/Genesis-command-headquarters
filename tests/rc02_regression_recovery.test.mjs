@@ -51,5 +51,5 @@ test('unlocked missile and drone tools are discoverable before construction but 
   const open = armsOpen(s, lab.playerId);
   assert.equal(open.missiles, true); assert.equal(open.drones, true);
   const plan = firePlan(s, lab.playerId, 'missiles', { foe: lab.enemyId });
-  assert.equal(plan.orders.length, 0); assert.match(plan.reason, /Build a missile site/);
+  assert.equal(plan.shots.length, 0); assert.match(plan.reason, /Build a missile site/);
 });

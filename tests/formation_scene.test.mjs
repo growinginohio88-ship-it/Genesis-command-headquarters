@@ -39,12 +39,14 @@ test('a military tile shows its sign, its strength and its cracks', async () => 
   assert.notEqual(tileInner('foot', '#000', { damage: 3 }), tileInner('foot', '#000')); assert.notEqual(tileInner('foot', '#000'), tileInner('horse', '#000'));
   const area = SHARDS.reduce((n, s) => n + Math.abs(s.reduce((k, p, i) => { const q = s[(i + 1) % s.length]; return k + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2, 0); assert.ok(Math.abs(area - 1) < .02, `the pieces make up the whole tile: ${area}`);
 });
-test('better formations retire older ones; every age keeps a short list in which each choice beats one and loses to one', async () => {
+test('better formations retire older ones; expanded choices stay unique and each beats one and loses to one', async () => {
   const { tacticBeats, TECHS, ERA_BY_ID } = await import(W + 'data/rules.js'), { tacticsFor, currentTactic } = await import(W + 'sim/tactics.js');
   const ages = { ancient: { warriors: 4, archers: 2, horsemen: 1 }, bronze: { hoplites: 4, archers: 2 }, iron: { legionaries: 4, archers: 2, catapult: 1 }, medieval: { men_at_arms: 4, crossbowmen: 2, trebuchet: 1 }, renaissance: { musketeers: 5, cannon: 1 }, industrial: { rifle_division: 5, artillery_corps: 2 }, modern: { main_battle_tank: 2, mech_infantry: 3, sp_artillery: 1 }, future: { hover_tank: 2, powered_armour: 3, plasma_artillery: 1 } };
   for (const [era, units] of Object.entries(ages)) {
     const known = TECHS.filter(t => (ERA_BY_ID[t.era]?.index ?? 9) <= ERA_BY_ID[era].index).map(t => t.id), s = { civilizations: { a: { eraId: era } }, research: { a: { known } }, territories: {} }, army = { owner: 'a', units }, list = tacticsFor(s, army).map(x => x[0]);
-    assert.ok(list.length >= 5 && list.length <= 7, `${era}: ${list.length}`);
+    // CEO RC-02 decision: retain expanded U08 choices, with no arbitrary seven-choice cap.
+    assert.ok(list.length >= 5, `${era}: ${list.length}`);
+    assert.equal(new Set(list).size, list.length, `${era}: duplicate formations`);
     for (const id of list) { assert.ok(list.some(x => tacticBeats(id, x)), `${era} ${id} beats nothing`); assert.ok(list.some(x => tacticBeats(x, id)), `${era} ${id} cannot be beaten`); }
     for (const old of ['hold', 'charge', 'engine_volley']) if (era === 'modern' || era === 'future') assert.ok(list.includes(currentTactic(s, army, old)), `${era} ${old}`);
   }

@@ -149,7 +149,7 @@ export const PAGE_HELP = Object.freeze({
   'diplomacy:war': page('War & Peace', 'Every war you are in, and everyone you could fight.',
     ['Look at the war score: the side with more can ask for more.', 'MAKE PEACE opens the talks. You can demand, or offer something.', 'DECLARE WAR shows who is stronger and who would help them, before you decide.'],
     'After a peace a truce holds for some turns, and nobody may attack.'),
-  'diplomacy:espionage': page('Espionage','Your intelligence networks and covert missions against known nations.',['Choose a rival.','Read the mission requirements and network strength.','Choose an available mission; costs and risks apply.']),
+  'diplomacy:espionage': page('Espionage','Your intelligence networks and covert missions against known nations.',['Choose a rival.','Read the mission requirements and network strength.','Choose an available mission; costs and risks apply.'],'Use trained agents and check the risk before confirming a mission.'),
   'diplomacy:trade': page('Trade Deals', 'Your trade routes, and the nations that would open another.',
     ['See what your routes earn each turn.', 'OFFER TRADE asks a nation at once.'],
     'Markets, a harbor and Trade Networks let you have more routes.'),

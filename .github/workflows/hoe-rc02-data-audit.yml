@@ -1,0 +1,44 @@
+name: Honor of Empires — RC-02 data and audio audit
+on:
+  push:
+    branches: ['hoe/master-improvement-integration']
+    paths:
+      - 'honor-of-empires/web/src/data/**'
+      - 'honor-of-empires/web/src/audio/**'
+      - 'honor-of-empires/tools/rc02_*'
+      - '.github/workflows/hoe-rc02-data-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  data-audio-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install audio decoder
+        run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - name: Record source
+        run: mkdir -p rc-evidence && git rev-parse HEAD > rc-evidence/source-sha.txt
+      - name: Audit Great People consistency and remaining provisional data
+        id: people
+        continue-on-error: true
+        run: node --experimental-default-type=module honor-of-empires/tools/rc02_great_people_audit.mjs
+      - name: Audit decoded peaks of existing music
+        id: music
+        continue-on-error: true
+        run: python3 honor-of-empires/tools/rc02_music_audit.py
+      - name: Preserve audit findings
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hoe-rc02-data-audio-${{ github.sha }}
+          path: rc-evidence/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Enforce audit success after preserving evidence
+        if: ${{ steps.people.outcome != 'success' || steps.music.outcome != 'success' }}
+        run: exit 1
