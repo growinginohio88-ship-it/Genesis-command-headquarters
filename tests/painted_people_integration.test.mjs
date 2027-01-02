@@ -15,8 +15,18 @@ test('full imported library is present and contains no exact duplicates',()=>{
   const generic=PORTRAIT_MANIFEST.filter(r=>!r.named&&r.order!=='ART-WO-032'),peoples=PORTRAIT_MANIFEST.filter(r=>r.order==='ART-WO-032');
   assert.equal(peoples.length,174);
   assert.equal(generic.length,1296);assert.equal(LEGEND_MANIFEST.length,661);
-  const mismatch=LEGEND_MANIFEST.filter(r=>!r.artEligible);
-  assert.equal(PORTRAIT_MANIFEST.length,1957+174-mismatch.length);
+  const legends=new Map(LEGEND_MANIFEST.map(r=>[r.id,r]));
+  const named=PORTRAIT_MANIFEST.filter(r=>r.named);
+  const retained=named.filter(r=>!legends.get(r.id)?.artEligible);
+  // Five superseded paintings remain on disk for provenance but are not eligible for use.
+  assert.deepEqual(retained.map(r=>r.id).sort(),[
+    'legend_bronze_mountain_topa_inca_yupanqui','legend_bronze_mountain_viracocha_inca',
+    'legend_industrial_arctic_georgy_zhukov','legend_industrial_coastal_isoroku_yamamoto',
+    'legend_industrial_plains_dwight_d_eisenhower'
+  ].sort());
+  assert.equal(named.length-retained.length,LEGEND_MANIFEST.filter(r=>r.artEligible).length);
+  assert.equal(PORTRAIT_MANIFEST.length,generic.length+peoples.length+named.length);
+  for(const r of named)assert.ok(legends.has(r.id),r.id);
   assert.equal(all.size,PORTRAIT_MANIFEST.length);
   const hashes=new Set();
   for(const row of PORTRAIT_MANIFEST){
