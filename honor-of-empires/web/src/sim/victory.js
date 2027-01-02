@@ -1,3 +1,5 @@
+import { culturalTargets, LEGACY_SCORE_TARGET, LEGACY_WONDERS } from './cultural_victory.js';
+export { LEGACY_SCORE_TARGET, LEGACY_WONDERS } from './cultural_victory.js';
 /**
  * Honor of Empires — Build 2.0 Multi-Path Victory Conditions & Campaign Legacy Hall.
  * Review fixes: victory is checked in the turn pipeline for every nation (applyVictoryCheck), a rival's win ends
@@ -26,7 +28,6 @@ export const DOMINATION_PCT = 40, DOMINATION_GAIN_PCT = 35;
 export const HEGEMONY_PCT = 50, HEGEMONY_INFLUENCE = 5000;
 /** Every victory is absolute: on the winner's own field no rival may come closer than this share of what the winner has. */
 export const RIVAL_SHARE = { domination: .5, exodus: .5, cultural: 2 / 3, diplomatic: .5 };
-export const LEGACY_SCORE_TARGET = 10000, LEGACY_WONDERS = 8;
 /** While a path is closed its bar stops here, so nobody is called a front-runner for a race that has not begun. */
 export const CLOSED_PATH_CAP = 45;
 export const endgameOpen = (eraIdx, worldEra) => eraIdx >= 7 || (eraIdx >= ENDGAME_ERA && worldEra >= WORLD_MIN_ERA);
@@ -35,7 +36,7 @@ export const VICTORY_PATHS = [
   { id: 'ascension',  name: 'Ascension',           icon: '✦', desc: 'Survive the Extinction Event through colonies beyond Earth.' },
   { id: 'domination', name: 'Imperial Domination', icon: '⚔', desc: 'From the Modern era: hold 40% of all inhabited land (a later start: at least 35% more than you began with), with no free rival more than half as strong or as large. In any earlier age only the conquest of 75% of the whole world wins.' },
   { id: 'exodus',     name: 'Galactic Hegemony',   icon: '🚀', desc: 'Build an off-world civilization and complete Future Megaprojects. Later starts also require developed colonies and interstellar settlements. No independent rival may have more than half your operational space capacity (developed colonies and completed megaprojects).' },
-  { id: 'cultural',   name: 'Wonder & Legacy',     icon: '★', desc: 'From the Modern era: raise 8 World Wonders in play and reach 10,000 Legacy. A later start must also raise its own Legacy by half. No rival may have more than two thirds of your Legacy.' },
+  { id: 'cultural',   name: 'Wonder & Legacy',     icon: '★', desc: 'From the Modern era: raise 8 new World Wonders, or all that remain buildable in a dated start. Earn at least 2,000 new Legacy and, for larger starts, half your opening Legacy. Difficulty adjusts the new achievements. No rival may have more than two thirds of your Legacy.' },
   { id: 'diplomatic', name: 'World Hegemony',      icon: '🕊', desc: 'From the Modern era: half of all living nations are your allies or vassals, you earn 5,000 Influence beyond your opening reserves, and no nation outside your bloc has more than half as much.' },
 ];
 
@@ -112,9 +113,8 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
   const developedGoal=futureStart?6:lateStart?4:0,interstellarGoal=futureStart?2:lateStart?1:0;
   const share=(n,goal)=>goal?Math.min(1,n/goal):1;
   const exodusProgress=lateStart?40*share(activeColonies,colonyGoal)+30*share(megas,megaGoal)+20*share(developedColonies,developedGoal)+10*share(interstellarColonies,interstellarGoal):60*share(activeColonies,colonyGoal)+40*share(megas,megaGoal);
-  const wonderGoal=Math.ceil(LEGACY_WONDERS*scale), legacyStart=origin.legacy||0;
-  const legacyGoal=Math.round(Math.max(LEGACY_SCORE_TARGET,Math.ceil(legacyStart*1.5/100)*100)*scale);
-  const wonderShare=Math.min(1,builtWonders/wonderGoal), legacyShare=share(Math.max(0,legacy-legacyStart),Math.max(1,legacyGoal-legacyStart));
+  const {wonderGoal,legacyStart,legacyGoal,available:culturalAvailable}=culturalTargets(state,civId,scale);
+  const wonderShare=wonderGoal>0?Math.min(1,builtWonders/wonderGoal):0, legacyShare=share(Math.max(0,legacy-legacyStart),Math.max(1,legacyGoal-legacyStart));
   const allianceGoal=Math.min(90,Math.round((lateStart?60:HEGEMONY_PCT)*scale));
   const futureReady=eraIdx>=7;
   const shut = (pct) => open ? pct : Math.min(CLOSED_PATH_CAP, pct);
@@ -152,8 +152,8 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       name: 'Wonder & Legacy',
       icon: '★',
       pct: shut(Math.round(wonderShare * 50 + legacyShare * 50)),
-      detail: `${builtWonders}/${wonderGoal} World Wonders built · ${legacy}/${legacyGoal} Legacy${waits}`,
-      won: open && builtWonders >= wonderGoal && legacy >= legacyGoal,
+      detail: culturalAvailable ? `${builtWonders}/${wonderGoal} new World Wonders built · ${Math.max(0,legacy-legacyStart)}/${legacyGoal-legacyStart} Legacy earned (${legacy}/${legacyGoal} total)${waits}` : 'Wonder & Legacy is unavailable: no new World Wonders can be built in this campaign.',
+      won: culturalAvailable && open && builtWonders >= wonderGoal && legacy >= legacyGoal,
     },
     {
       id: 'diplomatic',

@@ -2,10 +2,12 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { Session, previewWorld } from '../web/src/sim/session.js';
 import { legacyScoreForCiv } from '../web/src/sim/legacy_score.js';
 import { evaluateVictoryProgress } from '../web/src/sim/victory.js';
+import { historicalRealms } from '../web/src/sim/world.js';
 import { WONDERS } from '../web/src/data/wonders.js';
 const rows = [];
 for (const startEra of ['ancient','industrial','modern','future']) {
- const settings={seed:31,startEra,gameLength:'long',difficulty:'Classic',aiDensity:'Low',people:'Woodland People',wondersEnabled:true,naturalDisasters:false,eventsMode:'Off'};
+ const nations=historicalRealms(startEra),nation=nations.find(n=>/United States/.test(n.name))||nations.find(n=>!n.otherCentury);
+ const settings={selectedNationId:nation?.id,placement:'Realistic',seed:31,startEra,gameLength:'long',difficulty:'Classic',aiDensity:'Low',people:nation?.people||'Woodland People',wondersEnabled:true,naturalDisasters:false,eventsMode:'Off'};
  const p=previewWorld(settings),game=Session.newGame({settings,people:settings.people,playerName:'RC02 Legacy probe',homelandId:p.eligible[0],seed:p.seed,world:p.world});
  const s=game.state,id=game.playerId,all=Object.values(s.civilizations).filter(c=>c.alive&&!c.isTribe);
  const remaining=WONDERS.filter(w=>!s.wonders?.built?.[w.id]&&s.wonders?.lost?.[w.id]==null).map(w=>w.id);

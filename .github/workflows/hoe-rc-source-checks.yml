@@ -32,6 +32,8 @@ jobs:
           tests/nation_identity_r08.test.mjs tests/national_paths.test.mjs
           tests/formation_scene.test.mjs tests/soldier_accounting.test.mjs
           tests/u07_finance.test.mjs tests/u08_era_identity.test.mjs
+          tests/rc02_cultural_victory.test.mjs tests/victory_from_start.test.mjs
+          tests/victory_pacing_11.test.mjs
   probe-regression:
     runs-on: ubuntu-latest
     timeout-minutes: 5
