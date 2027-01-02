@@ -1007,7 +1007,7 @@ export class GameUI {
     if(!['site','series'].includes(mode)||mode==='series'&&!seriesOffer(this.st,this.s.playerId,kind))return;
     const rows=this.missileSiteOptions(mode,kind),chosen=rows.find(r=>r.id===selected)||rows.find(r=>r.ok)||rows[0],title=mode==='site'?'Construct missile silo':'Purchase missile series';
     const back=()=>this.openMissileStore();
-    const m=this.modal(title,'Choose an owned territory','<div class="rc07-site-picker"><label>Territory <select data-site-select aria-label="Territory">'+rows.map(r=>'<option value="'+esc(r.id)+'" '+(r.id===chosen?.id?'selected':'')+'>'+esc(r.name+(r.ok?'':' — unavailable'))+'</option>').join('')+'</select></label><p data-site-quote class="note"></p><div class="acts"><button class="act" data-site-map>CHOOSE ON MAP</button><button class="act primary" data-site-confirm>CONFIRM</button></div></div>',[['BACK',back],['CANCEL',null]],{informational:true});
+    const m=this.modal(title,'Choose an owned territory','<div class="rc07-site-picker"><label>Territory <select data-site-select aria-label="Territory">'+rows.map(r=>'<option value="'+esc(r.id)+'" '+(r.id===chosen?.id?'selected':'')+'>'+esc(r.name+(r.ok?'':' — unavailable'))+'</option>').join('')+'</select></label><p data-site-quote class="note"></p><div class="acts"><button class="act" data-site-map>CHOOSE ON MAP</button><button class="act primary" data-site-confirm>CONFIRM</button></div></div>',[['CANCEL',null],['BACK',back]],{informational:true});
     const select=m.querySelector('[data-site-select]'),confirm=m.querySelector('[data-site-confirm]'),mapButton=m.querySelector('[data-site-map]'),turn=this.st.turn;
     const quote=()=>{const r=this.missileSiteOptions(mode,kind).find(r=>r.id===select.value);m.querySelector('[data-site-quote]').textContent=r?(r.name+' · '+costText(r.cost)+(r.ok?'': ' · '+r.reason)):'No owned eligible territory.';confirm.disabled=!r?.ok;mapButton.disabled=!this.missileSiteOptions(mode,kind).some(r=>r.ok);return r;};
     select.addEventListener('change',quote);quote();
@@ -1326,7 +1326,8 @@ export class GameUI {
       return [city && t.owner ? city.name : mt.name, h];
     }
     if (mine && tTab === 'works') return [city && t.owner ? city.name : mt.name, summaryStrip + this.vTerritoryWorks(tid)];
-    let h = `<dl class="kv"><dt>OWNER</dt><dd class="flag-inline">${owner ? `${flagSvg(owner, 'sm')}${esc(owner.displayName)}${owner.isTribe ? ' (tribe)' : ''}` : 'Unclaimed'}</dd>
+    const relation=owner&&!mine?st.diplomacy[pairKey(pid,owner.id)]:null;
+    let h = `<dl class="kv"><dt>OWNER</dt><dd class="flag-inline">${owner ? `${flagSvg(owner, 'sm')}${esc(owner.displayName)}${owner.isTribe ? ' (tribe)' : ''}` : 'Unclaimed'}</dd>${owner&&!mine?`<dt>RELATIONS</dt><dd>${esc(relation?.status==='war'?'At war':relation?.status==='alliance'?'Allied':'Peace')} · opinion ${Math.round(relation?.opinion??0)}</dd>`:''}
       <dt>TERRAIN</dt><dd>${mt.terrain[0].toUpperCase() + mt.terrain.slice(1)}${mt.coastal ? ' · coastal' : ''} · fertility ${mt.fertility}</dd>
       <dt>POPULATION</dt><dd>${ppl(st, t)} / ${pplN(capacity(st, tid) * scaleOf(st, t))} capacity</dd>
       ${(() => { const dep = depositsOf(mt).filter(id => knows(st, pid, STRATEGIC_BY_ID[id].reveal)); if (!dep.length) return ''; return `<dt>DEPOSITS</dt><dd>${dep.map(id => { const R = STRATEGIC_BY_ID[id]; const ext = city?.buildings.includes(R.extract); return `${ICON[id]} ${R.name}${ext ? ' (×2)' : mine ? ` · <span class="why">build a ${BUILDING_BY_ID[R.extract]?.name ?? R.extract} to double</span>` : ''}`; }).join('<br>')}</dd>`; })()}
@@ -1365,10 +1366,10 @@ export class GameUI {
           const canExecute = eligibility === true;
           return `<div class="row"><div class="main"><b>${op.icon} ${esc(op.name)}</b><span class="cost">${Object.entries(cost).map(([key,amount])=>`${goods(key,amount)} ${esc(key[0].toUpperCase()+key.slice(1))}`).join(" · ")}</span><span>${esc(op.text)}</span>${canExecute ? '' : `<span class="why">${esc(eligibility)}</span>`}</div><button class="act sm danger" data-a="galactic-op" data-op="${op.id}" data-t="${tid}" ${canExecute ? '' : 'disabled'}>EXECUTE</button></div>`;
         }).join('');
-        h += `<div class="sec">ORBITAL OPERATIONS ${optionHelp('Orbital operations', 'Attacks on this land from space.', { steps: ['Be at war with the owner.', 'Pick a strike you can pay for.', 'It hits at once.'], tip: 'You need Orbital Mechanics. Some strikes also need ships in orbit.' })}</div>${opsHtml}`;
+        h+=`<div class="acts rc07-relations-actions">${warOpen(this,owner.id)===true?warButton(owner.id):'<button class="act" disabled>DECLARE WAR</button>'}<button class="act" data-a="peace-conf" data-c="${esc(owner.id)}" ${rel?.status==='war'?'':'disabled'}>PEACE</button><button class="act" data-a="nation" data-c="${esc(owner.id)}">DIPLOMACY</button></div><details class="rc07-orbit-ops"><summary>ORBITAL OPERATIONS</summary>${opsHtml}</details>`;
       }
       h += provinceSaleHtml(st, pid, tid, this.optionCtx());
-      h += `<div class="acts"><button class="act" data-a="nation" data-c="${owner.id}">${esc(owner.displayName.toUpperCase())}</button>${warOpen(this, owner.id) === true ? warButton(owner.id) : ''}</div><p class="note">Relations: ${rel?.status === 'war' ? '<span class="pill war">WAR</span>' : rel?.status === 'alliance' ? '<span class="pill ally">ALLIED</span>' : 'peace'} · opinion ${Math.round(rel?.opinion ?? 0)}</p>`;
+      if(!(this.player().eraId==='future'&&knows(st,pid,'orbital_mechanics')))h += `<div class="acts"><button class="act" data-a="nation" data-c="${owner.id}">${esc(owner.displayName.toUpperCase())}</button>${warOpen(this,owner.id)===true?warButton(owner.id):''}</div>`;
     }
     return [city && t.owner ? city.name : mt.name, h];
   }
@@ -2608,7 +2609,7 @@ export class GameUI {
         return `<div class="row"><div class="main"><b>${esc(br.name.toUpperCase())}${br.isLegendary ? ' ★' : ''}</b><span>${esc(br.year)} · ${esc(rLbl)}${br.captives && won && !br.captiveFate ? ` · ${br.captives.toLocaleString()} captives awaiting decision` : br.captiveFate ? ` · ${esc(br.captiveFate)}` : ''}</span></div><button class="act" data-a="goto" data-t="${br.territoryId}">MAP</button><button class="act primary" data-a="battle-report" data-id="${br.id}">REPORT</button></div>`;
       }).join('');
     }
-    return [tab==='command'?'Information':tab==='garrisons'?'Garrisons':'Military',this.campaignPageHtml(tab==='fleet'?'navy':tab==='air'||tab==='drones'?'air':'military',tab==='command'?militaryInformationHtml(this)+plan+airHtml:tab==='garrisons'?garrisonHtml:tab==='fleet'?fleetHtml:tab==='air'||tab==='drones'?airHtml+armPageHtml(st,pid,tab,militaryRow):h)];
+    return [tab==='command'?'Information':tab==='garrisons'?'Garrisons':'Military',this.campaignPageHtml(tab==='fleet'?'navy':tab==='air'||tab==='drones'?'air':'military',tab==='command'?militaryInformationHtml(this)+plan+armyOverview+airHtml:tab==='garrisons'?garrisonHtml:tab==='fleet'?fleetHtml:tab==='air'||tab==='drones'?airHtml+armPageHtml(st,pid,tab,militaryRow):h)];
   }
   vResearch() {
     const st = this.st, pid = this.s.playerId, R = st.research[pid], pace = civPace(st, this.s.playerId);
