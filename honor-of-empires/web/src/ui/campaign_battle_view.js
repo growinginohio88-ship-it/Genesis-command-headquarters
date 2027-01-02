@@ -8,7 +8,7 @@ export function campaignBattleView(state,engagement,attackers,defenders,playerId
  const a=engagement.attackerId,d=engagement.defenderId;
  const era=[state.civilizations[a]?.eraId,state.civilizations[d]?.eraId].filter(id=>ERA_BY_ID[id]).sort((x,y)=>ERA_BY_ID[y].index-ERA_BY_ID[x].index)[0]||'ancient';
  const current={blue:battleFormationSnapshot(attackers),red:battleFormationSnapshot(defenders)};
- const composite=(armies,side,owner)=>{const selected=armies.find(a=>a.id===previewArmyId&&owner===playerId)||armies[0];return {...selected,id:selected?.id,owner,...current[side]};};
+ const composite=(armies,side,owner)=>({...armies[0],id:armies[0]?.id,owner,...current[side]});
  const latest=engagement.log?.findLast(x=>x.phase!=='withdrawal'&&x.round===engagement.rounds);
  const record=engagement.lastFormationRound?.round===engagement.rounds?engagement.lastFormationRound:null;
  const same=(a,b)=>JSON.stringify(a.units)===JSON.stringify(b.units)&&Object.keys(a.hp).every(id=>Math.abs(a.hp[id]-(b.hp[id]??1))<1e-8);
@@ -22,10 +22,12 @@ export function campaignBattleView(state,engagement,attackers,defenders,playerId
  const prior=engagement.log?.findLast(x=>x.phase!=='withdrawal'&&x.round<engagement.rounds&&Number.isFinite(x.pressure));
  const priorShare=prior?100*Math.max(0,prior.pressure)/(100+Math.max(0,prior.pressure)):null;
  const lab={state:{...state,armies:{...state.armies,'lab-blue':composite(attackers,'blue',a),'lab-red':composite(defenders,'red',d)}},domain,era,target:engagement.territoryId,playerId:a,enemyId:d,viewPlayerId:playerId,roundHistory,initialFormations};
- return {lab,domain,share,priorShare,canReplay,resolved:!!latest};
+ const own=playerId===a?attackers:defenders,selected=own.find(x=>x.id===previewArmyId),side=playerId===a?'blue':'red';
+ const previewLab=selected&&own.length>1?{...lab,state:{...lab.state,armies:{...lab.state.armies,['lab-'+side]:selected}},initialFormations:{...current,[side]:battleFormationSnapshot([selected])}}:null;
+ return {lab,previewLab,domain,share,priorShare,canReplay,resolved:!!latest};
 }
 export function renderCampaignBattle(view,{animate=false,mode='regiments',resolved=view.resolved,aspect}={}){
- return renderOverheadField(view.lab,{resolved,animate:resolved&&animate&&view.canReplay,share:view.share,mode,aspect});
+ return renderOverheadField(!resolved&&view.previewLab?view.previewLab:view.lab,{resolved,animate:resolved&&animate&&view.canReplay,share:view.share,mode,aspect});
 }
 /** Draws a battlefield into its box in the shape of that box, and again (without replaying) when the phone is turned. */
 export function mountBattleField(host,draw){
