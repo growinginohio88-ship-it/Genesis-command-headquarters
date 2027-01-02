@@ -67,3 +67,11 @@ html body #game .chooser-options button,html body #game .chooser>button,html bod
 }
 /* The high-frequency order buttons use the same minimum touch height as section navigation. */
 html body #game.imperial-prototype .sheet.page #sheet-b :is(.phase6-recruit-row,.works-row,.u03-advice,.u03-shortcuts) .act,html body #game.imperial-prototype .sheet.page #sheet-b :is([data-a="phase6-recruit"],[data-a="faith-choice"],[data-a="rel-act"]){min-height:44px!important;touch-action:manipulation}
+
+/* RC-03: selectors stay in the existing rail and headings, never a sideways carousel. */
+html body #game .rc03-policy-select{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;padding:6px 8px;border:1px solid #b08d57;border-radius:7px;background:#fff6e0;color:#352815;font-weight:700;font-size:12px;max-width:100%;box-sizing:border-box}
+html body #game .rc03-policy-select select{min-width:0;width:100%;max-width:100%;min-height:44px;font:inherit;color:#352815;background:#fffaf0;border:1px solid #a48959;border-radius:5px;padding:5px 8px}
+html body #game .rc03-expand{border:1px solid #b08d57;border-radius:6px;margin:8px 0;min-width:0;max-width:100%;box-sizing:border-box;break-inside:auto!important}
+html body #game .rc03-expand summary{padding:10px;min-height:44px;box-sizing:border-box;cursor:pointer;font-weight:700;font-size:14px;background:#e6d5af;color:#392b17}
+html body #game .rc03-expand-body{padding:4px 8px;min-width:0;overflow-wrap:anywhere}
+html body #game .cc-room .rc03-council-briefing{position:absolute;top:12px;left:calc(50% + 50px);z-index:5;min-height:44px;max-width:calc(50% - 54px);white-space:normal;overflow-wrap:anywhere;font-size:11px;padding:4px 7px}
