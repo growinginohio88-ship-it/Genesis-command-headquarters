@@ -4,13 +4,13 @@
  * shield walls lock, wings ride round, spears come down, thin lines fire by volley. The losses are those of the report.
  */
 import { UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
-import { assetFor, batch8Foot, batch8FrameRect, batch8Pose, batch8Vehicle } from '../lab/bc06_assets.js';
+import { assetFor, batch8Foot, batch8Fallen, batch8FrameRect, batch8Pose, batch8Vehicle } from '../lab/bc06_assets.js';
 import { deploy, formationOf, blocksFor } from './field_formation.js';
 import { tileImage, signOf, SHARDS, TILE_RATIO } from './military_tile.js';
 
 const roleOf = u => !u ? 'line' : u.role === 'art' || u.role === 'siege' ? 'artillery' : u.mounted || ['cav', 'lightcav', 'elephant'].includes(u.role) ? 'cavalry' : u.role === 'armor' ? 'armor' : u.ranged ? 'ranged' : 'line';
 const EARLY = new Set(['ancient', 'bronze', 'iron', 'medieval']);
-const images = new Map(), image = src => { let i = images.get(src); if (!i) { i = new Image(); i.src = src; images.set(src, i); } return i; };
+const images = new Map(), image = src => { if (!src) return null; let i = images.get(src); if (!i) { i = new Image(); i.src = src; images.set(src, i); } return i; };
 const rnd = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t;
 /** A regiment by what it is: [files, ranks, size of one figure, distance in file, distance in rank], in units of S. */
@@ -29,11 +29,11 @@ export function makeField(canvas, { sides, winner, naval = false, tiles = false 
   const armies = sides.map((side, s) => {
     const form = formationOf(side.tactic), blocks = deploy(side.units, side.tactic, naval ? Math.min(12, most) : Math.max(9, blocksFor(side.units))), men = [];
     blocks.forEach((b, k) => {
-      const u = UNIT_BY_ID[b.id], src = image(assetFor(naval ? 'naval' : 'land', u?.era || TECH_BY_ID[u?.requires]?.era || side.era, roleOf(u), b.id, { unitRole: u?.role })), loose = form.shape === 'swarm', thin = form.files < 3, fig = BLOCK[b.kind] || (loose ? [6, 6, MAN, .3, .26] : thin ? [form.files * 2, 11, MAN, .2, .14] : form.gap < .9 ? [5, 9, MAN, .18, .155] : [5, 8, MAN, .22, .18]); let [files, ranks, size, fx, ry] = fig;
+      const u = UNIT_BY_ID[b.id], src = image(assetFor(naval ? 'naval' : 'land', u?.era || TECH_BY_ID[u?.requires]?.era || side.era, roleOf(u), b.id, { unitRole: u?.role })), down = image(batch8Fallen(src.src)), loose = form.shape === 'swarm', thin = form.files < 3, fig = BLOCK[b.kind] || (loose ? [6, 6, MAN, .3, .26] : thin ? [form.files * 2, 11, MAN, .2, .14] : form.gap < .9 ? [5, 9, MAN, .18, .155] : [5, 8, MAN, .22, .18]); let [files, ranks, size, fx, ry] = fig;
       if (crowd && !BLOCK[b.kind]) ranks = Math.max(7, ranks - 2); if (crowd && b.kind === 'armor') { files = 3; ranks = 4; ry = .32; fx = .5; } if (crowd && b.kind === 'guns') { files = 2; ranks = 4; ry = .34; }
       b.lost = side.lost; const swarm = loose && !BLOCK[b.kind];
       for (let f = 0; f < files; f++) for (let r = 0; r < ranks; r++) { const n = s * 5000 + k * 97 + f * 13.7 + r * 1.31, jit = swarm ? .3 : .045;
-        men.push({ b, src, size, dx: (f + (r % 2) * .35) * fx + (rnd(n) - .5) * jit, dy: (r - (ranks - 1) / 2) * ry + (rnd(n + 1) - .5) * jit * .8, step: Math.floor(rnd(n + 2) * 5), dies: rnd(n + 3) < side.lost ? .5 + rnd(n + 4) * 2.9 : Infinity, front: f === 0 && r % 2 === 0, n: f * ranks + r }); }
+        men.push({ b, src, down, size, dx: (f + (r % 2) * .35) * fx + (rnd(n) - .5) * jit, dy: (r - (ranks - 1) / 2) * ry + (rnd(n + 1) - .5) * jit * .8, step: Math.floor(rnd(n + 2) * 5), dies: rnd(n + 3) < side.lost ? .5 + rnd(n + 4) * 2.9 : Infinity, front: f === 0 && r % 2 === 0, n: f * ranks + r }); }
       b.phase = rnd(k + s * 31); b.sign = signOf(b.kind, u);
     });
     // As tiles: as many break as regiments were lost, the ones in front first; the rest carry the cracks of what remains.
@@ -54,6 +54,10 @@ export function makeField(canvas, { sides, winner, naval = false, tiles = false 
     for(let i=0;i<4;i++){g.save();g.translate(px*i+px/2,0);g.scale(dir,1);
       g.drawImage(src,...batch8FrameRect(src,i),-px/2,0,px,px);g.restore();}
     c.px=px;sheets.set(key,c);return c;
+  };
+  const lying = (src,d,dir) => {
+    if(!src?.complete||!src.naturalWidth)return null; const px=Math.max(1,Math.ceil(d*dpr)),key=src.src+'|'+px+'|'+dir; let c=sheets.get(key); if(c)return c;
+    c=document.createElement('canvas');c.width=c.height=px; const g=c.getContext('2d');g.imageSmoothingQuality='high';g.translate(px/2,0);g.scale(dir,1);g.drawImage(src,-px/2,0,px,px); sheets.set(key,c);return c;
   };
   /** Where a regiment stands `t` seconds after the lines set out: its place in the line, then what its tactic does. */
   const spot = (a, b, now, met, end) => {
@@ -100,7 +104,7 @@ export function makeField(canvas, { sides, winner, naval = false, tiles = false 
     const list = [];
     for (const a of armies) {
       for (const b of a.blocks) b.at = spot(a, b, now, met, end);
-      for (const m of a.men) { const gone = met > m.dies, [bx, by] = m.b.at; if (gone && !m.fell) { const r = rnd(m.n * 3.1 + m.b.phase * 77); m.fell = [bx - a.dir * (r - .2) * S * .5, by + (rnd(r * 91) - .5) * S * .3]; m.lie = (r - .5) * .7; } const [x, y] = m.fell || m.b.at; list.push({ a, m, x: x - a.dir * m.dx * S, y: y + m.dy * S, gone }); }
+      for (const m of a.men) { const gone = met > m.dies, [bx, by] = m.b.at; if (gone && !m.fell) { const r = rnd(m.n * 3.1 + m.b.phase * 77); m.fell = [bx - a.dir * (r - .2) * S * .5, by + (rnd(r * 91) - .5) * S * .3]; m.lie = (r - .5) * .7; const q = rnd(r * 57 + 3); m.strewn = [(q - .5) * 1.5, (rnd(q * 71) - .5) * S * .42, (rnd(q * 23) - .5) * S * .34, q > .5 ? 1 : -1]; } const [x, y] = m.fell || m.b.at; list.push({ a, m, x: x - a.dir * m.dx * S, y: y + m.dy * S, gone }); }
       if (a.form.wear === 'trench') { ctx.strokeStyle = 'rgba(58,40,22,.75)'; ctx.lineWidth = S * .3; ctx.beginPath(); a.blocks.filter(b => b.x < .3).sort((p, q) => p.y - q.y).forEach((b, i) => ctx.lineTo(b.at[0] + a.dir * S * (.3 + (i % 2) * .22), b.at[1] + S * .25)); ctx.stroke(); }
     }
     list.sort((p, q) => (q.gone - p.gone) || p.y - q.y);
@@ -112,6 +116,9 @@ export function makeField(canvas, { sides, winner, naval = false, tiles = false 
       if (gone) {ctx.save();ctx.translate(x,y);ctx.globalAlpha=naval?Math.max(0,1-(met-m.dies)*.7):.58;
         // a man struck down goes over backwards and lies where he fell
         if(!vehicle){const t=Math.min(1,(met-m.dies)/.34);ctx.globalAlpha=mix(1,.72,t);ctx.translate(0,-Math.sin(t*Math.PI)*d*.1);ctx.rotate(a.dir*(-1.42+m.lie)*t*t);}
+        // then the painted body lies there; horses and machines go down a moment after they are struck
+        const body=met-m.dies>=(vehicle?.18:.34)&&lying(m.down,d,m.strewn[3]);
+        if(body){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=.95;ctx.translate(x+m.strewn[1],y+m.strewn[2]);ctx.rotate(m.strewn[0]);ctx.drawImage(body,-d*.45,-d*.67,d*.9,d*.9);ctx.restore();continue;}
         const pose=vehicle?3:0;ctx.drawImage(c,pose*c.px,0,c.px,c.px,-d/2,-d*foot,d,d);ctx.restore();continue;}
       const fr=batch8Pose({contact:met>0&&!end,seconds:met,offset:m.step});
       if(naval){ctx.fillStyle='rgba(211,235,239,.25)';ctx.beginPath();ctx.ellipse(x-a.dir*d*.14,y+d*.03,d*.42,d*.055,0,0,7);ctx.fill();}

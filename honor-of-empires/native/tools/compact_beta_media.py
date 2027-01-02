@@ -105,7 +105,7 @@ def compact_still(p,min_bytes=12000,bounds=None,quality=71,avif_q=50):
 # for high-density screens; the visual acceptance gates still apply.
 display_bounds={"cards":(480,480),"tech":(256,256),"events":(800,800),
                 "portraits":(256,320),"buildings":(640,640),
-                "wonders":(640,640),"combat":(768,768)}
+                "wonders":(640,640),"combat":(768,768),"space":(960,540)}
 for folder,bounds in display_bounds.items():
     for p in sorted((ASSETS/folder).rglob("*.webp")):
         # Four-pose strips share one coordinate system. Compress without resizing.

@@ -60,6 +60,9 @@ export const batch8Foot=url=>url.includes('/miniatures/land/')?243/256:url.inclu
 export const BATCH8_CELL=256;
 export const batch8FrameView=pose=>`${pose*BATCH8_CELL} 0 ${BATCH8_CELL} ${BATCH8_CELL}`;
 export function batch8Vehicle(url){return !url.includes('/miniatures/land/')||/(?:chariot|cavalry|siege|cannon|artillery|rail_gun|armor|landship|mechanized|hover_tank|mech|drone|support)\.webp$/.test(url);}
+// Painted bodies for the end of a battle, one 256px picture each, named like the unit's own sheet.
+const FALLEN=new Set('ancient_bow ancient_chariot ancient_spear ancient_sword bronze_bow bronze_chariot bronze_spear bronze_sword iron_bow iron_cavalry iron_heavy_infantry iron_spear medieval_cavalry medieval_crossbow medieval_heavy_infantry medieval_spear renaissance_cavalry renaissance_musket renaissance_pike renaissance_skirmisher industrial_rifle industrial_trench_infantry industrial_machinegun modern_rifle modern_special_infantry future_infantry future_powered_infantry future_mech'.split(' '));
+export function batch8Fallen(url){const m=/\/miniatures\/land\/land_(\w+)\.webp$/.exec(url);return m&&FALLEN.has(m[1])?url.replace('/miniatures/land/','/miniatures/fallen/'):null;}
 export function batch8FrameRect(img,pose=0){
  const w=img?.naturalWidth||img?.width||0,h=img?.naturalHeight||img?.height||0;
  if(!h||w!==4*h)return null;
