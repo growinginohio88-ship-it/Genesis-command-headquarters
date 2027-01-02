@@ -29,7 +29,7 @@ test('a face is for life: saving, loading and deaths never change it',()=>{
 test('faith carries the cross in great people, the menu, the systems page and the towns',()=>{
   assert.ok(existsSync(new URL('../honor-of-empires/web/src/assets/ui/cross.svg',import.meta.url)));
   assert.ok(existsSync(new URL('../honor-of-empires/web/src/assets/map_sprites/towns/badge_faith_cross.webp',import.meta.url)));
-  assert.match(src('ui/phase104_art.js'),/k==='faith'\?'ui\/cross\.svg'/);
+  assert.match(src('ui/great_people_page.js'),/k === 'faith' \? 'ui\/cross\.svg'/);
   assert.match(src('ui/ui_map.js'),/faith: 'faith'/);assert.match(src('ui/town_art.js'),/faith:'faith_cross'/);
   assert.match(src('ui/systems_map.js'),/name: 'Faith', mark: '✝'/);
 });

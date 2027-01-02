@@ -213,7 +213,6 @@ export function resolveColonyExpeditions(s,news){
     S.expeditions=remaining;
   }
 }
-export { FUTURE_ORDERS } from '../data/order_phases.js';
 export function futureCost(s, o) {
   if(Object.hasOwn(RETURN_ORDERS,o.type))return returnCost(s,o);
   switch (o.type) {

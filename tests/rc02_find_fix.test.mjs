@@ -9,7 +9,7 @@ import { awardWarScore, normalizeWarScores } from '../honor-of-empires/web/src/s
 import { createBattleLab } from '../honor-of-empires/web/src/lab/battle_lab_model.js';
 import { dissolveLandlessNations, scoreUpdate, withdrawalPreview, withdrawNow } from '../honor-of-empires/web/src/sim/systems.js';
 import { legacyScoreForCiv, rankLegacyScores } from '../honor-of-empires/web/src/sim/legacy_score.js';
-import { battlePlansHtml, withdrawalChoices, withdrawalHtml } from '../honor-of-empires/web/src/ui/engagement_orders.js';
+import { withdrawalChoices, withdrawalHtml } from '../honor-of-empires/web/src/ui/engagement_orders.js';
 import { withdrawalTerms } from '../honor-of-empires/web/src/sim/battle_command.js';
 import { applyOrder } from '../honor-of-empires/web/src/sim/orders.js';
 import { countArmiesMen } from '../honor-of-empires/web/src/sim/battle_reports.js';
@@ -78,7 +78,6 @@ test('F19 active exile and offworld nations remain alive without Earth territory
 
 test('F11/F12 battle orders expose plans and withdrawal routes; withdrawal matches preview without a turn or phase',()=>{
  const lab=createBattleLab({era:'medieval',domain:'land',seed:83}),s=lab.state,id=lab.playerId,a=s.armies['lab-blue'];
- assert.match(battlePlansHtml(s,id,a),/data-engage-plan/);assert.match(battlePlansHtml(s,id,a),/Flank &amp; Encircle/);
  const choices=withdrawalChoices(s,id,a);assert.ok(choices.length>0);assert.match(withdrawalHtml(s,id,a),/CONFIRM WITHDRAW TO/);
  const target=choices[0].target,preview=withdrawalPreview(s,a,target,withdrawalTerms(s,a)),men=countArmiesMen([a]),turn=s.turn,rounds=s.activeEngagements[lab.key].rounds;
  applyOrder(s,{type:'army_move',civId:id,armyId:a.id,stance:'retreat',targetId:target},{});

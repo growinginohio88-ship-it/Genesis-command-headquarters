@@ -334,7 +334,7 @@ html body #game .phase7-square.act:has(>.hammer:only-child){min-width:0;width:38
 }
 /* the capital's sign never pushes the city's name off its row */
 @media (orientation:portrait) and (max-width:400px){html body #game.imperial-prototype .sheet.page #sheet-b .phase7-city-row b .pill{font-size:0!important;letter-spacing:0;margin-left:2px;padding:0 5px;line-height:18px}#game .phase7-city-row b .pill::after{content:"★";font-size:12px}}
-@media (orientation:portrait) and (max-width:372px){html body #game.imperial-prototype .hud-nav .nav{padding-inline:0!important}html body #game.imperial-prototype .hud-nav .nav .nl{font-size:9.4px!important;letter-spacing:-.55px!important}}
+@media (orientation:portrait) and (max-width:372px){html body #game.imperial-prototype .hud-nav .nav{padding-inline:0!important}}
 @media (orientation:portrait) and (max-height:740px){html body #game.imperial-prototype .sy .sy-link small{white-space:nowrap!important}html body #game .gh-moods{display:none}}
 @media (orientation:landscape) and (max-height:430px){
  html.ad-on body #game .gh-moods{display:none}html.ad-on body #game .gh-heirs span{display:none}html.ad-on body #game .gh-heirs img{width:26px;height:28px}

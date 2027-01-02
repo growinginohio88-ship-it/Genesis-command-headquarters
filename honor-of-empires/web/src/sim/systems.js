@@ -613,7 +613,7 @@ function pruneFronts(s) {
     f.armies = f.armies.filter(id => s.armies[id]?.owner === f.owner);
   }
 }
-export { frontArmyReady, planFronts } from './front_ops.js';
+export { planFronts } from './front_ops.js';
 /* ---------- Renaissance: colonial nations ---------- */
 /** Charter a colonial nation from an overseas cluster: a new nation of the same people and faith,
  *  vassal of its founder (tribute, joins its wars) until it is strong enough to seek independence. */
@@ -2908,7 +2908,10 @@ function recordHistoryFrame(s) {
 /* ---------- 13. turn report ---------- */
 /** Routine reports of one kind (spies, trade, faith) share a line instead of filling the screen; the Gazette keeps them all. */
 const ROUTINE = { intelligence: 'reports from your spies', trade: 'trade reports', faith: 'reports on faith', navy: 'reports from the fleet', city: 'reports from your cities', politics: 'reports from court' };
-function gatherReports(list) {
+function gatherReports(all) {
+  // A city that fell this turn is not also reported as coming under siege.
+  const fallen = new Set(all.filter(n => n.kind === 'conquest').map(n => n.territoryId));
+  const list = all.filter(n => !(n.kind === 'siege' && fallen.has(n.territoryId)));
   const count = {}; for (const n of list) if (ROUTINE[n.kind] && n.importance < 3) count[n.kind] = (count[n.kind] || 0) + 1;
   const said = new Set(), out = [];
   for (const n of list.slice().sort((a, b) => b.importance - a.importance)) {

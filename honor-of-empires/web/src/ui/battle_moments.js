@@ -4,13 +4,6 @@ import { flagSvg, eraBannerArt } from './art.js';
 export const BUZZ = { tap: 8, clash: [30, 40, 30], charge: [15, 25, 15, 25, 15, 25, 60], wall: [120, 40, 160], fall: [200, 80, 60], win: [30, 60, 30, 60, 90], loss: [220], impact: 45 };
 export function buzz(prefs, kind) { if (prefs?.vibration === false) return false; try { return !!navigator.vibrate?.(BUZZ[kind] || kind); } catch { return false; } }
 
-const winnerSide = rep => rep.winnerId === rep.attackerId ? 'attacker' : 'defender';
-/** The tactics of the round that decided it: what each side is seen doing. A storm has its own picture. */
-export function tacticsShown(rep) {
-  if (rep.siege) return { attacker: 'storm', defender: 'hold' };
-  const side = winnerSide(rep), rounds = (rep.phases || []).filter(r => r.phase !== 'withdrawal'), hurt = r => side === 'attacker' ? r.defenderLost || 0 : r.attackerLost || 0, best = rounds.slice().sort((a, b) => hurt(b) - hurt(a))[0];
-  return { attacker: best?.attackerTactics?.[0] || 'standard', defender: best?.defenderTactics?.[0] || 'standard' };
-}
 /** A completed outcome uses measured report statistics. */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const format=n=>Math.max(0,Math.round(Number(n)||0)).toLocaleString('en-US');

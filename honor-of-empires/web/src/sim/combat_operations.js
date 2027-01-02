@@ -127,18 +127,6 @@ export function battleTempo(...eraIds) {
   return BATTLE_TEMPO[era] || DEFAULT_TEMPO;
 }
 
-/** Resolve the tactical stage of a round from researched depth and era tempo. The opening is fought once;
- *  an undecided battle then cycles through its main engagement (the tempo's mainRounds), the maneuver
- *  and, with four phases, the assessment. See battleRound for the named phases of each profile. */
-export function engagementPhaseForRound(round, phaseDepth, tempo = DEFAULT_TEMPO) {
-  if (phaseDepth <= 1) return 'engagement';
-  const main = Math.max(1, tempo?.mainRounds ?? 1);
-  const r = Math.max(1, Math.floor(Number(round) || 1));
-  if (r === 1) return 'opening';
-  // The opening is fought once. An undecided battle returns to its sustained cycle.
-  const cycle = [...Array(main).fill('main_engagement'), 'maneuver', ...(phaseDepth >= 4 ? ['assessment'] : [])];
-  return cycle[(r - 2) % cycle.length];
-}
 
 /** Phase intensity applies to the existing casualty resolver, never a second engine. */
 export function engagementPhaseIntensity(phase) {

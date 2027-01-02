@@ -47,8 +47,8 @@ try {
   }, process.env.MAPMODE || null);
   for (const mode of modes) {
     const bake = await page.evaluate(async mode => {
-      const cv = await import('./src/ui/city_visuals.js');
-      const t = performance.now(); cv.setCityDepthMode?.(mode); window.__mapView.invalidate(); window.__mapView.draw();
+      const depth = await import('./src/ui/sprite_depth.js');
+      const t = performance.now(); depth.setSpriteDepthMode(mode); window.__mapView.invalidate(); window.__mapView.draw();
       return performance.now() - t;
     }, mode);
     const run = { mode, firstDrawMs: +bake.toFixed(1), scenes: [] };

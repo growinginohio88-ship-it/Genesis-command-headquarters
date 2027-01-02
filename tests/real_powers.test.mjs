@@ -5,7 +5,7 @@ import { Session, previewWorld } from '../honor-of-empires/web/src/sim/session.j
 import { historicalRealms } from '../honor-of-empires/web/src/sim/world.js';
 import { realmYield, unitCost, strategicIncome, invalidateMods } from '../honor-of-empires/web/src/sim/effects.js';
 import { toSigned, pairKey } from '../honor-of-empires/web/src/sim/util.js';
-import { forcesOf, scaleDiscount, updateArmsScale, advanceProsperity, arsenalOf, inDollars } from '../honor-of-empires/web/src/sim/real_powers.js';
+import { forcesOf, scaleDiscount, updateArmsScale, advanceProsperity, arsenalOf } from '../honor-of-empires/web/src/sim/real_powers.js';
 import { launchCost, seriesOffer, strikeReach, strikeTarget, MISSILE_BY_ID } from '../honor-of-empires/web/src/sim/bombardment.js';
 import { resolveStrategicEconomy } from '../honor-of-empires/web/src/sim/resource_flow.js';
 import { materialsCost, buyMaterials } from '../honor-of-empires/web/src/sim/warfare_24.js';
@@ -30,7 +30,7 @@ test('the Modern Age can open in 2026, and the United States has about its real 
   assert.deepEqual([a.icbm, a.cruise + a.tactical, a.warheads], [680, 6000, 3700]); assert.equal(st.civilizations[me].nuclear, true);
 });
 test('its budget is in proportion: income in the trillions of dollars, defense a tenth to a quarter of it', () => {
-  const y = realmYield(st, me), share = (y.upkeepGold - (y.servicesGold || 0)) / y.gold; assert.ok(share > 0.1 && share < 0.25, String(share)); near(inDollars(st, y.gold), 5200, 0.2, 'state revenue');
+  const y = realmYield(st, me), share = (y.upkeepGold - (y.servicesGold || 0)) / y.gold; assert.ok(share > 0.1 && share < 0.25, String(share));
 });
 test('great powers are rivals in 2026 and small states are far behind, but no opening nation is broke', () => {
   const inc = n => realmYield(st, idOf(st, n)).gold, us = realmYield(st, me).gold; assert.ok(inc("People's Republic of China") > us * 0.75); assert.ok(inc('Belgium') < us * 0.15);

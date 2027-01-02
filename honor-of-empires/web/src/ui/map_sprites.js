@@ -428,8 +428,6 @@ export function flightSpritePath(civ, territoryId) {
 }
 /** A nation's aircraft in flight, for the animated air cover over fronts (null while loading). */
 export function flightSprite(civ, territoryId) { return fileSprite(flightSpritePath(civ, territoryId)); }
-/** Battle fought here this turn. */
-export function battleSprite(civ, territoryId) { return sprite('exp_06_damage_siege', artCulture(civ, territoryId), 'battle_clash'); }
 /** A bridge where a road crosses a river; an undeveloped deposit. */
 export function bridgeSprite(civ, territoryId) { return sprite('exp_03_forts_infra', artCulture(civ, territoryId), 'bridge', { eraId: civ?.eraId, territoryId, terrain: MAP.byId.get(territoryId)?.terrain }); }
 export function resourceNodeSprite(territoryId) { return sprite('exp_09_nodes_support', artCulture(null, territoryId), 'raw_resource_node'); }

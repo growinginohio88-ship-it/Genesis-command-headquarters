@@ -21,7 +21,6 @@ import { BUILDINGS_11, LAWS_11, DECISIONS_11, TECH_EFFECTS_11, GOVERNMENT_WE_11,
  * rate x yearsPerTurn. Durations are in YEARS and shown to the player as turns.
  */
 
-export const RESOURCES = ['food', 'wood', 'stone', 'gold', 'influence'];
 export const RESOURCE_LABELS = { food: 'Food', wood: 'Wood', stone: 'Stone', gold: 'Gold', influence: 'Influence', manpower: 'Manpower' };
 
 export const START_YEAR = -4500; // negative = BC

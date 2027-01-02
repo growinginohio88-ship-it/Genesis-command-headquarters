@@ -194,9 +194,6 @@ function scoreEffects(W, effects = {}) {
   for (const [k, x] of Object.entries(effects || {})) if (typeof x === 'number') v += x * (W[k] ?? 0.3);
   return v;
 }
-export function aiValueOfEffects(state, civId, effects = {}) {
-  return scoreEffects(aiWeights(state,civId),effects);
-}
 
 /** AI law choice for this turn: { lawId, on } or null. Used by the turn system for AI nations (R11 may call it from ai.js). */
 export function aiLawChoice(state, civId, warSnapshot, { official = false } = {}) {   // official: chosen for the player by their steward

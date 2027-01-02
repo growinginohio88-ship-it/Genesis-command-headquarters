@@ -306,4 +306,3 @@ export function launchSitePlace(s, civId) {
   if (mine.includes(capital) && near(capital) <= radius) return capital;
   const [d, id] = mine.map(x => [near(x), x]).sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]))[0] || [Infinity]; return d <= radius ? id : null;
 }
-export { siteOf as hasMissileSite };

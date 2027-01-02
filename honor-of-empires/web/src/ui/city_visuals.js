@@ -3,7 +3,6 @@ export const CITY_ERAS = ['ancient','bronze','iron','medieval','renaissance','in
 export const CITY_CULTURES = ['woodland','mountain','plains','coastal','desert','arctic'];
 export const CITY_DOT_ZOOM=3.2, CITY_MODEL_ZOOM=7, CITY_MIN_WIDTH=17, CITY_MAX_WIDTH=44;
 export const CITY_ANCHOR_Y=.84;
-export { setSpriteDepthMode as setCityDepthMode, spriteDepthMode as cityDepthMode, setSpriteSun as setCitySun } from './sprite_depth.js';
 // Tilt begins at 7×. Beyond that point grow in map units rather than capping
 // every sprite at the same screen-pixel footprint as the terrain expands.
 export const TILT_START_ZOOM=7;

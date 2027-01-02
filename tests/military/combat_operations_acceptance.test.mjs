@@ -17,7 +17,6 @@ import {
   advanceCombatReadiness,
   advanceFrontOperations,
   combatReadinessMultiplier,
-  engagementPhaseForRound,
   engagementPhaseIntensity,
   delegatedBattlePlan,
   combatProfile, combatPhases, domainPhase, domainForceProfile, domainPhaseModifier, sharedCombatProfile,
@@ -203,10 +202,6 @@ test('orbital fleet combat requires unit research and declared war, not an era l
 });
 
 test('persistent engagements progress through technology-enabled phases and resolve early on collapse', () => {
-  assert.equal(engagementPhaseForRound(1, 1), 'engagement');
-  assert.equal(engagementPhaseForRound(1, 4), 'opening');
-  assert.equal(engagementPhaseForRound(2, 4), 'main_engagement');
-  assert.equal(engagementPhaseForRound(3, 4), 'maneuver');
   assert.equal(engagementShouldCollapse({ remaining: 0, deployed: 100, resolve: 80 }), true);
   assert.equal(engagementShouldCollapse({ remaining: 10, deployed: 100, resolve: 60 }), true);
   assert.equal(engagementShouldCollapse({ remaining: 8, deployed: 100, resolve: 95 }), false);
@@ -223,8 +218,6 @@ test('air interception attrition reflects relative fighter strength', () => {
 
 
 test('advanced phases repeat without forcing a victor; lower-tech battles retain their depth', () => {
-  assert.deepEqual(Array.from({length: 8}, (_, i) => engagementPhaseForRound(i + 1, 4)), ['opening', 'main_engagement', 'maneuver', 'assessment', 'main_engagement', 'maneuver', 'assessment', 'main_engagement']);
-  assert.equal(engagementPhaseForRound(4, 3), 'main_engagement');
   assert.equal(engagementPhaseIntensity('engagement'), 1);
   assert.ok(engagementPhaseIntensity('main_engagement') > engagementPhaseIntensity('assessment'));
 });

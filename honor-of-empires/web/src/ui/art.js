@@ -23,7 +23,7 @@ import { ROSTER } from '../data/roster.js';
 import { TECH_BY_ID } from '../data/rules.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { WO020_UNIT_CARD_IDS, WO020_SHIP_CARD_IDS } from './unit_card_manifest.js';
-import { TECH_ICON_PATH_BY_ID, ANCIENT_FLAG_PATH_BY_ROSTER_ID, ANCIENT_EMBLEM_PATH_BY_ROSTER_ID } from '../data/art_asset_paths.js';
+import { TECH_ICON_PATH_BY_ID, ANCIENT_FLAG_PATH_BY_ROSTER_ID } from '../data/art_asset_paths.js';
 import { LATER_FLAG_PATH_BY_NATION_ID } from '../data/later_heraldry.js';
 
 const A = './src/assets/';
@@ -279,13 +279,6 @@ export function flagSvg(entity, size = 'sm') {
   return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true">${field}${charge}${clothFinish(seed)}${border}</svg></span>`;
 }
 
-/** Exact Ancient shield-emblem asset path; empty string keeps non-Ancient fallback behavior. */
-export function ancientEmblemArt(entity) {
-  if (!entity) return '';
-  const rosterId = entity.rosterId || (entity.id ? String(entity.id).toUpperCase() : '');
-  const path = ANCIENT_EMBLEM_PATH_BY_ROSTER_ID[rosterId];
-  return path ? `${A}${path}` : '';
-}
 
 
 

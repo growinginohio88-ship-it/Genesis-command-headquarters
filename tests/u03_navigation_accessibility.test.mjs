@@ -11,14 +11,15 @@ const settings={difficulty:'Classic',aiDensity:'Low',aiMix:'Balanced Mix',natura
 export function fixture(era='medieval',gameLength='short'){
  const opts={...settings,startEra:era,gameLength},pv=previewWorld(opts),s=Session.newGame({settings:opts,people:opts.people,playerName:'Navigation QA',homelandId:pv.eligible[0],seed:pv.seed,world:structuredClone(pv.world)});
  const strip={innerHTML:'',dataset:{},classList:{toggle(){}},insertAdjacentHTML(pos,html){this.innerHTML+=html;}};
+ const picker={innerHTML:''};
  const st=structuredClone(s.state),pid=s.playerId,rivals=Object.values(st.civilizations).filter(c=>c.alive&&c.id!==pid),known=rivals.find(c=>!c.isTribe)||rivals[0];
- const ui=Object.assign(Object.create(GameUI.prototype),{s:{state:st,playerId:pid,pending:[]},tab:{},prefs:{},peopleView:'pool',map:{knownTerritory:id=>[pid,known.id].includes(st.territories[id]?.owner)?st.territories[id]:null,isVisible:id=>st.territories[id]?.owner===pid,selected:null,invalidate(){},hideInfo(){},clearCityFocus(){}},$:()=>strip,openPanel(panel){this.panel=panel;},renderSheet(){},renderHud(){},setPlay(){},toast(){},playCue(){},root:{querySelectorAll:()=>[],querySelector:()=>null}});
- return {ui,s,st,pid,known,rivals,strip};
+ const ui=Object.assign(Object.create(GameUI.prototype),{s:{state:st,playerId:pid,pending:[]},tab:{},prefs:{},peopleView:'pool',map:{knownTerritory:id=>[pid,known.id].includes(st.territories[id]?.owner)?st.territories[id]:null,isVisible:id=>st.territories[id]?.owner===pid,selected:null,invalidate(){},hideInfo(){},clearCityFocus(){}},$:id=>id==='sheet-page'?picker:strip,openPanel(panel){this.panel=panel;},renderSheet(){},renderHud(){},setPlay(){},toast(){},playCue(){},root:{querySelectorAll:()=>[],querySelector:()=>null}});
+ return {ui,s,st,pid,known,rivals,strip,picker};
 }
 const click=(ui,dataset)=>ui.onSheetClick({target:{closest:()=>({dataset})}});
 const render=(ui,panel,tab)=>{ui.panel=panel;ui.tab[panel]=tab;return ui['v'+({realm:'Realm',military:'Military',diplomacy:'Diplomacy',economy:'Economy',research:'Research',cities:'Cities',army:'Army'}[panel])]();};
 test('six established sections remain; new labels and accessible page selector',()=>{
- assert.deepEqual(SECTIONS.map(s=>s.id),['realm','economy','military','cities','research','diplomacy']);const {ui,strip}=fixture();const [title,body]=render(ui,'realm','overview');assert.ok(title);assert.match(strip.innerHTML,/GREAT PEOPLE/);assert.match(strip.innerHTML,/LAWS &amp; DECREES/);assert.match(strip.innerHTML,/data-tab-select/);assert.match(body,/NATIONAL PATH/);assert.match(body,/VICTORY \/ LEGACY/);
+ assert.deepEqual(SECTIONS.map(s=>s.id),['realm','economy','military','cities','research','diplomacy']);const {ui,strip,picker}=fixture();const [title,body]=render(ui,'realm','overview');assert.ok(title);assert.match(strip.innerHTML,/GREAT PEOPLE/);assert.match(strip.innerHTML,/LAWS &amp; DECREES/);assert.match(picker.innerHTML,/<option value="people"[^>]*>Great People/);assert.match(body,/NATIONAL PATH/);assert.match(body,/VICTORY \/ LEGACY/);
 });
 test('military information is read-only and preserves operational orders',()=>{
  const {ui,st,strip}=fixture();const before=JSON.stringify(st);const [title,body]=render(ui,'military','command');assert.equal(title,'Information');assert.match(strip.innerHTML,/INFORMATION/);assert.match(body,/OPERATIONAL ORDERS/);assert.doesNotMatch(body,/data-a="(?:order|war-[^"]+)"/);click(ui,{a:'ui-go',panel:'military',tab:'operations'});assert.equal(ui.tab.military,'operations');const [t,h]=render(ui,'military','operations');assert.equal(t,'Operational Orders');assert.match(h,/data-command-room/);assert.equal(JSON.stringify(st),before);

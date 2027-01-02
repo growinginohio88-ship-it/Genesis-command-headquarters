@@ -8,7 +8,7 @@ import {
   ANCIENT_FLAG_PATH_BY_ROSTER_ID,
   ANCIENT_EMBLEM_PATH_BY_ROSTER_ID,
 } from '../honor-of-empires/web/src/data/art_asset_paths.js';
-import { techSquareArt, techSquareArtFallback, flagSvg, ancientEmblemArt } from '../honor-of-empires/web/src/ui/art.js';
+import { techSquareArt, techSquareArtFallback, flagSvg } from '../honor-of-empires/web/src/ui/art.js';
 
 test('WO-009 exact icon manifest covers every active technology ID', () => {
   const ids = Object.keys(TECH_ICON_PATH_BY_ID);
@@ -53,13 +53,10 @@ test('technology resolver prefers exact new art and retains legacy fallback', ()
   assert.equal(techSquareArt(legacy), techSquareArtFallback(legacy));
 });
 
-test('Ancient flag resolver keeps a procedural SVG fallback and exposes the matching shield emblem', () => {
+test('Ancient flag resolver keeps a procedural SVG fallback', () => {
   const nation = ROSTER.find(n => n.rosterId === 'NAT_ANCIENT_001');
   assert.ok(nation);
   const flag = flagSvg(nation, 'md');
   assert.match(flag, /HOE_FLAG_NAT_ANCIENT_001\.png/);
   assert.match(flag, /hoe-flag/);
-  assert.equal(ancientEmblemArt(nation), './src/assets/emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_001.png');
-  const later = ROSTER.find(n => n.era !== 'ancient');
-  assert.equal(ancientEmblemArt(later), '');
 });

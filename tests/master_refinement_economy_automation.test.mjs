@@ -22,7 +22,6 @@ test('upgrading to a larger formation requires additional manpower',()=>{const s
 test('default war goal pricing cannot bypass the conquest price',()=>{const s=state(); const o={type:'diplomacy',action:'declare_war',civId:'c',targetCivId:'e'}; assert.equal(orderCost(s,o).influence,orderCost(s,{...o,warGoal:'conquest'}).influence);});
 
 import { strategicPriorities, strategicResearchWeight, strategicLandManpowerTarget } from '../honor-of-empires/web/src/sim/ai.js';
-import { aiValueOfEffects } from '../honor-of-empires/web/src/sim/laws.js';
 import { authorizeAutomationOrder, automationRequests, resolveAutomationRequest, cancelSeatAutomationRequests } from '../honor-of-empires/web/src/sim/automation_approval.js';
 
 test('F02: national strategic weights are reproducible, distinct, bounded and respond to shortages',()=>{
@@ -38,16 +37,7 @@ test('F02: national strategic weights are reproducible, distinct, bounded and re
  assert.ok(stressed.expansionist<militarist.expansionist && stressed.isolationist>militarist.isolationist);
  assert.ok(Object.values(stressed).every(v=>Number.isFinite(v)&&v>=.55&&v<=1.85));
 });
-test('F03: law and decision values immediately recognize corruption and diplomatic changes',()=>{
- const s={turn:9,civilizations:{c:{aiArchetype:'balanced',stability:70,corruption:{level:0}}},diplomacy:{'c|e':{status:'peace'}}};
- const effects={attackPct:10,corruptionResistance:10};
- const before=aiValueOfEffects(s,'c',effects);
- s.civilizations.c.corruption.level=50;
- const corrupt=aiValueOfEffects(s,'c',effects);
- assert.ok(corrupt>before);
- s.diplomacy['c|e'].status='war';
- assert.ok(aiValueOfEffects(s,'c',effects)>corrupt);
-});
+
 test('F04: paused council and lost governor sources cannot retain or execute outstanding automation approvals',()=>{
  const s={turn:5,playerCivilizationId:'c',resources:{c:{gold:1000}},councilAuto:{c:{war:true}},territories:{home:{owner:'c',automation:true}},armies:{a:{owner:'c',auto:true}}};
  const war={type:'diplomacy',action:'declare_war',targetCivId:'e'};

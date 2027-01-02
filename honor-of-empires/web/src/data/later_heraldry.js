@@ -19,10 +19,5 @@ const LATER = [
   ...span('nat_future_', 211, 240).map(id => ['future', id]),
 ];
 const table = (kind, rows) => Object.freeze(Object.fromEntries(rows.map(([era, id]) => [id, `${kind}/${era}/${id}.webp`])));
-const ONLY_SHIELDS = [
-  ...[...span('nat_industrial_', 152, 180), ...offshoot(9, 14)].map(id => ['industrial', id]),
-  ...span('nat_modern_', 181, 210).map(id => ['modern', id]),
-].filter(([, id]) => !['nat_industrial_168', 'nat_modern_197'].includes(id));
 
 export const LATER_FLAG_PATH_BY_NATION_ID = table('flags', [...LATER, ['industrial', 'nat_industrial_169'], ['industrial', 'nat_industrial_170']]);
-export const LATER_EMBLEM_PATH_BY_NATION_ID = table('emblems', [...LATER, ...ONLY_SHIELDS]);

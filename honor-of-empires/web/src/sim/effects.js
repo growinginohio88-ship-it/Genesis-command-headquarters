@@ -125,7 +125,6 @@ export function worldFoodPct(state, civId, coastal) {
   if (D.climateUntil > state.turn && !knows(state, civId, 'climate_restoration')) p += DOOM.climate.foodPct * (coastal ? 1.5 : 1);
   return p;
 }
-export { canEmbark as canCrossSea } from './sea.js';
 /** Fleets are armies made only of naval units (Bronze Age seafaring). */
 /** Aircraft-only formations are national air groups, never ground occupation forces. */
 export const isAirGroup = army => {

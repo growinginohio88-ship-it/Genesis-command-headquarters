@@ -9,7 +9,7 @@ html body #game#game#game .sheet .sheet-h .x{width:40px!important;min-width:40px
 
 /* ---------- one shape: a raised plate ---------- */
 #game{--up:inset 0 1px 0 #ffffff66,inset 0 -2px 0 #0000002e,0 3px 0 var(--edge,#1d1206),0 5px 6px #0007;--down:inset 0 3px 5px #0009,0 0 0 var(--edge,#1d1206)}
-html body #game#game#game :is(button.act,.campaign-shortcut,.map-ctl .fab,.sheet-h .x,.ma-plate,.chk,.rpill,.mp-x,.tbtn,.endturn,.ov-tile,.mc-row button,.fit-strip button,.gpp-tabs button,.nt-bar button,.option-help,.option-help span,.phase7-tech-help,.rc08-help,.ec-tile,.cb-gov){border-radius:5px!important}
+html body #game#game#game :is(button.act,.campaign-shortcut,.map-ctl .fab,.sheet-h .x,.ma-plate,.chk,.rpill,.mp-x,.tbtn,.endturn,.ov-tile,.mc-row button,.fit-strip button,.gpp-tabs button,.nt-bar button,.option-help,.option-help span,.phase7-tech-help,.ec-tile,.cb-gov){border-radius:5px!important}
 html body #game#game#game :is(button.act,.campaign-shortcut,.map-ctl .fab,.sheet-h .x,.chk,.ov-tile,.ec-tile){box-shadow:var(--up)!important;transition:transform .05s,box-shadow .05s}
 html body #game#game#game .ma-plate{box-shadow:0 0 0 1px #1c0f04,inset 0 1px 0 #ffffff55,0 4px 0 #120a03,0 6px 8px #000a!important;transition:transform .05s,box-shadow .05s}
 html body #game#game#game button.ma-btn{border-radius:5px!important}
@@ -59,7 +59,7 @@ html body #game#game#game .nt-bar button:is(:active,[aria-pressed="true"],.on){t
 html body #game .sheet:not(.page) #sheet-page{display:none}html body #game .sheet:not(.page) .sheet-pick:not(:has(#sheet-chips:not([hidden]))){display:none}
 html body #game .sheet details.auto>summary{position:relative;padding-right:30px;list-style:none;cursor:pointer}html body #game .sheet details.auto>summary::-webkit-details-marker{display:none}
 html body #game .sheet details.auto>summary::after{content:"";position:absolute;right:12px;top:50%;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg)}html body #game .sheet details.auto[open]>summary::after{transform:translateY(-30%) rotate(225deg)}
-@media (max-width:385px){html body #game#game.imperial-prototype .hud-nav .nav .nl{font-size:9.4px!important;letter-spacing:-.03em!important}}
+@media (orientation:portrait) and (max-width:385px){html body #game#game.imperial-prototype .hud-nav .nav .nl{font-size:9.4px!important;letter-spacing:-.35px!important}}
 html body #game#game .modal .hoe-event-modal>*{flex-shrink:0}
 @media (orientation:portrait){html body #game .fit-strip:has(>.laws-help)>:not(.laws-help){margin-right:44px!important}}
 html body #game .part-tabs.shown{display:flex;flex-wrap:wrap}

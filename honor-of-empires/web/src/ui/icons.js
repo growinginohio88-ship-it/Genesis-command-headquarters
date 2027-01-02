@@ -7,7 +7,7 @@ import { phase102Resource } from './phase102_art.js';
  *  - Resources: round coin medallions.
  * All art is SVG built in code (no files), so Muse's painted art can later replace any single icon by id.
  */
-import { UNIT_BY_ID, BUILDING_BY_ID, TECH_BY_ID, ERAS } from '../data/rules.js';
+import { UNIT_BY_ID, TECH_BY_ID, ERAS } from '../data/rules.js';
 
 const ERA_ORDER = ERAS.map(e => e.id);
 // [centre, edge, band] per era: earth, bronze, iron-grey, crimson, royal blue, soot, teal, violet
@@ -142,7 +142,6 @@ Object.assign(BUILD_GLYPH, {
   bank: `${BUILD_GLYPH.temple}<circle class="acc" cx="20" cy="10" r="3.6"/>`,
   hospital: `<path class="ink" d="M4 37V12H36V37z"/><path class="acc" d="M17 15H23V21H29V27H23V33H17V27H11V21H17z"/>`,
 });
-const bGlyphFor = (b) => BUILD_GLYPH[b.id] || `<path class="ink" d="M5 36V16L20 4L35 16V36z"/><path class="cut" d="M16 36V26H24V36z"/>`;
 
 const RES_GLYPH = { // 0..20 box
   food: [`<path class="line" d="M10 19V4"/>` + [[6, 7, -35], [14, 7, 35], [6, 11, -35], [14, 11, 35], [6, 15, -35], [14, 15, 35]].map(([x, y, a]) => `<ellipse class="ink" cx="${x}" cy="${y}" rx="1.8" ry="3.2" transform="rotate(${a} ${x} ${y})"/>`).join('') + `<ellipse class="ink" cx="10" cy="3" rx="1.6" ry="3"/>`, '#f2d77a'],
@@ -165,8 +164,6 @@ const RES_GLYPH = { // 0..20 box
 const NS = (cls, vb, body, label) => `<svg class="gi ${cls}" viewBox="${vb}" role="img" aria-label="${label}" focusable="false">${body}</svg>`;
 const SHIELD = 'M6 6H58V40C58 58 44 66 32 70C20 66 6 58 6 40z';
 const SHIELD_IN = 'M10 10H54V39C54 55 42 62 32 66C22 62 10 55 10 39z';
-const ARCH = 'M6 70V30C6 14 18 4 32 4C46 4 58 14 58 30V70z';
-const ARCH_IN = 'M10 66V30C10 16 20 8 32 8C44 8 54 16 54 30V66z';
 const pips = (n, cx, y, col) => Array.from({ length: n }, (_, i) => `<circle cx="${(cx + (i - (n - 1) / 2) * 4.2).toFixed(1)}" cy="${y}" r="1.35" fill="${col}"/>`).join('');
 const glyphBox = (glyph, x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><g class="sh" transform="translate(.7 1.2)">${glyph}</g><g class="fg">${glyph}</g></g>`;
 
@@ -175,12 +172,6 @@ export function unitIcon(uOrId) {
   const u = typeof uOrId === 'string' ? UNIT_BY_ID[uOrId] : uOrId; if (!u) return '';
   const era = eraOfReq(u.requires), ei = Math.max(0, ERA_ORDER.indexOf(era)), band = ERA_COL[era][2];
   return NS('gi-unit', '0 0 64 72', `<path d="${SHIELD}" fill="url(#gi-gold)"/><path d="${SHIELD_IN}" fill="url(#gi-en-${era})"/><clipPath id="gic-${u.id}"><path d="${SHIELD_IN}"/></clipPath><g clip-path="url(#gic-${u.id})"><path d="M10 10H54V20H10z" fill="${band}" opacity=".92"/><path d="M10 20H54" stroke="url(#gi-gold)" stroke-width="1.2"/>${pips(ei + 1, 32, 15, '#1b1303')}</g><path d="${SHIELD_IN}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/>${glyphBox(unitGlyph(u), 9.5, 22.5, 1.1)}`, esc(u.name));
-}
-export function buildingIcon(bOrId) {
-  defs();
-  const b = typeof bOrId === 'string' ? BUILDING_BY_ID[bOrId] : bOrId; if (!b) return '';
-  const era = eraOfReq(b.requires), ei = Math.max(0, ERA_ORDER.indexOf(era)), band = ERA_COL[era][2];
-  return NS('gi-bld', '0 0 64 72', `<path d="${ARCH}" fill="url(#gi-gold)"/><path d="${ARCH_IN}" fill="url(#gi-en-${era})"/><clipPath id="gib-${b.id}"><path d="${ARCH_IN}"/></clipPath><g clip-path="url(#gib-${b.id})"><path d="M10 56H54V66H10z" fill="${band}" opacity=".92"/><path d="M10 56H54" stroke="url(#gi-gold)" stroke-width="1.2"/>${pips(ei + 1, 32, 61, '#1b1303')}</g><path d="${ARCH_IN}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/>${glyphBox(bGlyphFor(b), 9, 11, 1.1)}`, esc(b.name));
 }
 export function resIcon(id) {
   const art=phase102Resource(id);

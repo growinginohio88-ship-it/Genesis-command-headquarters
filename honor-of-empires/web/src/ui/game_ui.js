@@ -2122,7 +2122,7 @@ export class GameUI {
     const category = options.includes(this.tab[kind + 'Category']) ? this.tab[kind + 'Category'] : options[0];
     const named = key => { const t = key.replaceAll('_', ' '); return t[0].toUpperCase() + t.slice(1); };
     // A few categories are tabs; many are a dropdown.
-    const select = !options.length ? '' : options.length <= 6
+    const select = options.length < 2 ? '' : options.length <= 6
       ? `<div class="part-tabs shown" data-strip role="group" aria-label="${laws?'Law':'Decree'} category">${options.map(key=>`<button data-a="law-category" data-kind="${kind}" data-cat="${esc(key)}" aria-pressed="${key===category}">${esc(named(key))}</button>`).join('')}</div>`
       : `<label class="rc03-policy-select" data-strip><span>${laws?'LAW':'DECREE'} CATEGORY</span><select data-policy-category="${kind}" aria-label="${laws?'Law':'Decree'} category">${options.map(key=>`<option value="${esc(key)}" ${key===category?'selected':''}>${esc(named(key))}</option>`).join('')}</select></label>`;
     const render = laws ? lawsPanelHtml : decisionsPanelHtml;
@@ -3090,7 +3090,7 @@ export class GameUI {
       return;
     }
     if (a === 'army-view') { const ar=st.armies[b.dataset.id]; if(!ar)return; this.closeSheet(true); this.map.selectedArmy=ar.id;this.map.selected=ar.territoryId;if(ar.owner===this.s.playerId)this.showMapCommand('army',ar.id);this.map.animateToArmy(ar.id,Math.max(3,Math.min(60,this.map.cam.z*1.2)));return; }
-    if (a === 'goto') { this.map.animateTo(b.dataset.t, 6); if (document.documentElement.classList.contains('force-portrait') || (!document.documentElement.classList.contains('force-landscape') && matchMedia('(orientation: portrait)').matches)) this.closeSheet(true); return; }
+    if (a === 'goto') { this.map.animateTo(b.dataset.t, 6); if (this.$('sheet').classList.contains('page')) this.closeSheet(true); return; } // a page covers the map, so it gives way
     if (a === 'army') { const ar=st.armies[b.dataset.id];if(!ar)return;this.clearMapCommand();this.selArmy=ar.id;this.selTerr=ar.territoryId;this.tab.army='roster';this.openPanel('army');return; }
     if (a === 'target') { this.startTargeting(this.selArmy, b.dataset.stance, this.fate || 'occupy'); return; }
     if (a === 'nation') { this.selCiv = b.dataset.c; this.tab.diplomacy='all'; this.openPanel('diplomacy'); return; }

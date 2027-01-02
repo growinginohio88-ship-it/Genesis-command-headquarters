@@ -373,7 +373,14 @@ export function executeCovertOp(state, civId, targetId, opId, newsFn, costAlread
     newsFn({
       kind: 'intelligence',
       text: summary,
-      civIds: detected ? [civId, targetId] : [civId],
+      civIds: [civId],
+      importance: 2,
+    });
+    // The victim of a discovered operation reads its own side of it, not the spy's report.
+    if (detected) newsFn({
+      kind: 'intelligence',
+      text: `Agents of ${state.civilizations[civId]?.displayName || 'a rival'} were caught in our lands (${op.name}). ${success ? 'The harm was done before they were found.' : 'They achieved nothing.'} Our opinion of them falls by ${opId === 'assassinate' ? 30 : 18}.`,
+      civIds: [targetId],
       importance: 2,
     });
   }

@@ -104,7 +104,7 @@ try{
   // U03 uses the native page selector on crowded rails. Exercise the visible control,
   // never force-click a hidden button or bypass the UI via internal state.
   const chooseTab=async key=>{
-    const dropdown=page.locator('#sheet-tabs [data-tab-select]');
+    const dropdown=page.locator('#sheet-page');
     if(await dropdown.isVisible()){
       await dropdown.selectOption(key);
       assert.equal(await dropdown.inputValue(),key);
@@ -153,9 +153,10 @@ try{
     await page.getByRole('dialog',{name:'Council Briefing'}).getByRole('button',{name:'CLOSE',exact:true}).click();
     await noSideways('council '+lw);
     await chooseTab('laws');
-    const laws=await revealSection('[data-policy-category="laws"]');
-    const opts=await laws.locator('option').count();
-    if(opts>1){await laws.selectOption({index:1});assert.equal(await laws.locator('option:checked').count(),1);}
+    // Few categories are tabs, many are a dropdown.
+    const few=page.locator('[data-a="law-category"][data-kind="laws"]'),many=page.locator('[data-policy-category="laws"]');
+    if(await many.count()){const laws=await revealSection('[data-policy-category="laws"]');await laws.selectOption({index:1});assert.equal(await laws.locator('option:checked').count(),1);}
+    else if(await few.count()){await few.nth(1).click();assert.equal(await few.nth(1).getAttribute('aria-pressed'),'true');}
     await noSideways('laws '+lw);
     await page.locator('[data-nav="economy"]').click();await chooseTab('taxes');
     const taxes=await revealSection('details[data-rc03-expand="taxes"] summary');
@@ -267,7 +268,7 @@ try{
   const armory=page.locator('#sheet-b');
   assert.equal(await page.evaluate(()=>window.__ui.panel),'armory');
   assert.ok(await armory.isVisible());
-  assert.match(await armory.textContent(),/equipment|rearm/i);
+  assert.match(await armory.textContent(),/weapons: |rearm/i);
   assert.ok(!(await armory.innerText()).includes('<svg'));
   await page.locator('#sheet-x').click();
   for(const nav of ['research','diplomacy']){

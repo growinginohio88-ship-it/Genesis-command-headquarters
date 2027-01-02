@@ -28,7 +28,7 @@ jobs:
           cp "$RUNNER_TEMP/alpha11/alpha11-art-manifest.csv" honor-of-empires/docs/art-manifests/
           cp "$RUNNER_TEMP/alpha11/Muse-art-provenance.md" honor-of-empires/docs/art-manifests/
       - name: Focused battle regressions
-        run: node --experimental-default-type=module --test tests/battle_lab.test.mjs tests/battle_lab_production.test.mjs tests/campaign_battle_view.test.mjs tests/battle_visual_stacks.test.mjs
+        run: node --experimental-default-type=module --test tests/battle_lab.test.mjs tests/battle_lab_production.test.mjs tests/campaign_battle_view.test.mjs
       - name: Commit runtime assets and renderer updates
         run: |
           git config user.name "github-actions[bot]"

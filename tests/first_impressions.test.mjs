@@ -33,6 +33,6 @@ test('a small pool borrows new faces from the ages next door before any face is 
 });
 test('no style asks for words under 10 pixels, except the bottom bar on the narrowest phones', () => {
   const small = []; for (const f of readdirSync(ui).filter(f => f.endsWith('.css'))) for (const m of readFileSync(ui + f, 'utf8').matchAll(/font(?:-size)?: ?(?:italic )?(?:bold |\d{3} )?(?:clamp\()?(\d(?:\.\d+)?)px/g)) if (+m[1] >= 5 && +m[1] < 10) small.push(f + ' ' + m[0]);
-  assert.deepEqual(small, ['final_polish.css font-size:9.4px']);
+  assert.deepEqual(small, ['controls.css font-size:9.4px']);
 });
 test('the footer names the version, not a development source', () => { assert.match(BUILD_INFO.label, /^Version 1\.1/); assert.doesNotMatch(BUILD_INFO.label, /development/); });
