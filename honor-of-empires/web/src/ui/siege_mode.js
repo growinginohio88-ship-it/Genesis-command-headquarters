@@ -1,3 +1,9 @@
+import { combatFormationOptions, combatPlanOptions } from './battle_options.js';
+import { formationPicture } from './field_formation.js';
+import { tacticEligibility } from '../sim/tactics.js';
+import { setArmyBattlePlan } from '../sim/war_depth.js';
+import { tacticOf } from '../sim/systems.js';
+import { TACTICS } from '../data/rules.js';
 /**
  * The siege as its own war mode. The painted scene (siege_field.js) carries the orders: every siege work is a place on
  * the ground, tapped to see what it would change and to build it. Below it runs the race every siege comes down to:
@@ -206,7 +212,7 @@ const SIEGE_HELP = {
 };
 export function siegeScreenHtml(s, m) {
   const era = [m.siege.by, m.t.owner].map(id => ERA_BY_ID[s.civilizations[id]?.eraId]).filter(Boolean).sort((a, b) => b.index - a.index)[0]?.id || 'ancient';
-  return `<div class="card hoe-combat-deck siege-deck" data-era="${esc(era)}" data-domain="siege"><header class="deck-header"><div class="deck-title"><h2>SIEGE · ${esc(m.city.name.toUpperCase())} ${optionHelp('Siege', ...SIEGE_HELP[m.attacking ? 'attack' : 'defend'])}</h2><div class="yr" data-siege-stage></div></div><button class="act sm" data-siege-close>CLOSE</button></header><main class="sg-main"><section class="sg-scene" data-siege-scene><div class="sg-canvas"></div><div class="sg-banners"></div><div class="sg-places"></div><button class="sg-news" data-siege-open="diary"></button></section><div class="sg-lower"></div><section class="sg-card" hidden></section></main><footer class="deck-footer"></footer></div>`;
+  return `<div class="card hoe-combat-deck siege-deck" data-era="${esc(era)}" data-domain="siege"><header class="deck-header"><div class="deck-title"><h2>SIEGE · ${esc(m.city.name.toUpperCase())} ${optionHelp('Siege', ...SIEGE_HELP[m.attacking ? 'attack' : 'defend'])}</h2><div class="yr" data-siege-stage></div></div><button class="act sm" data-siege-close>CLOSE</button></header><main class="sg-main"><section class="sg-scene" data-siege-scene><div class="sg-canvas"></div><div class="sg-banners"></div><div class="sg-places"></div><div class="rc10-siege-preview" data-siege-preview hidden></div><button class="sg-news" data-siege-open="diary"></button></section><div class="sg-lower"></div><section class="sg-card" hidden></section></main><footer class="deck-footer"></footer></div>`;
 }
 
 /** Opens the siege, keeps it open from turn to turn and closes it when the siege is over. */
@@ -215,7 +221,7 @@ export function openSiegeMode(ui, tid) {
   if (!siegeModel(ui.st, tid, pid)) { ui.toast('No active siege to command.', true); return null; }
   ui.siegeMode?.close();
   const m = document.createElement('div'); m.className = 'modal hoe-battle-overlay siege-mode';
-  let model, shown = 0, selected = null, past = null, before = null, due = 0;
+  let model, shown = 0, selected = null, past = null, before = null, due = 0, managedArmy=null, previewArmy=null;
   const still = () => !!ui.prefs?.motion || document.body.classList.contains('no-motion') || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   const $ = (q) => m.querySelector(q), read = () => (model = siegeModel(ui.st, tid, pid, ctx()));
   /** Names that would cover each other step aside, also from the two banners. */
@@ -240,7 +246,8 @@ export function openSiegeMode(ui, tid) {
     $('.sg-places').innerHTML = flag(model.t.owner, geo.x0 + geo.cw * (art.city?.peak ?? 0.5), Math.max((upright ? bars * geo.H : 0) + 40 * geo.H / box.height, geo.y0 + 8)) + flag(model.siege.by, geo.camp.x + Math.min(176, geo.W * 0.32) * 0.3, geo.camp.y - 36) + placesHtml(model, geo, selected); settle(box);
   }
   function card() {
-    const x = model.sites.find(s => s.id === selected), html = x ? siteCardHtml(x) : selected === 'assault' ? stormCardHtml(model, ui.st.civilizations[model.siege.by]?.eraId) : selected === 'camp' ? campCardHtml(model) : selected === 'relief' ? reliefCardHtml(ui.st, model, ctx().probe, ui.s.pending) : selected === 'diary' ? diaryCardHtml(ui.st, model) : '';
+    const a=ui.st.armies?.[managedArmy], management=selected==='manage'&&a?.owner===pid?'<div class="sg-card-main wide"><b>'+esc(a.name)+'</b><details open><summary>FORMATION</summary>'+combatFormationOptions(ui.st,a,{defending:!model.attacking})+'</details><details><summary>TACTICS</summary>'+combatPlanOptions(ui.st,a)+'</details>'+ui.battleManagementHtml(a.id)+'</div>':'';
+    const x = model.sites.find(s => s.id === selected), html = management || (x ? siteCardHtml(x) : selected === 'assault' ? stormCardHtml(model, ui.st.civilizations[model.siege.by]?.eraId) : selected === 'camp' ? campCardHtml(model) : selected === 'relief' ? reliefCardHtml(ui.st, model, ctx().probe, ui.s.pending) : selected === 'diary' ? diaryCardHtml(ui.st, model) : '');
     const el = $('.sg-card'); el.hidden = !html; el.style.setProperty('--low', `${$('.sg-lower').offsetHeight + 4}px`); el.dataset.at = ['breach', 'fire', 'repair', 'sally'].includes(selected) ? 'right' : 'left'; el.innerHTML = html ? `<button class="sg-x" data-siege-unpick aria-label="Close this card">×</button>${html}` : '';
   }
   function render() {
@@ -252,17 +259,25 @@ export function openSiegeMode(ui, tid) {
     const foot = (id, label, sub = '', cls = '') => `<button class="act ${cls}${selected === id ? ' on' : ''}" data-siege-open="${id}">${label}${sub ? `<small>${sub}</small>` : ''}</button>`, odds = model.relief.length ? 'After the battle' : model.storm ? `${pct(model.storm.chance)} chance` : '';
     $('.deck-footer').innerHTML = (model.attacking ? foot('camp', 'CAMP', `${model.armies.length === 1 ? '1 army' : `${model.armies.length} armies`}`) + foot('assault', model.storming || model.breached ? 'STORMING' : 'STORM', odds, 'danger') : foot('relief', 'RELIEF', 'Call an army') + foot('assault', 'IF STORMED', odds)) + `<button class="act${model.attacking ? '' : ' primary'}" data-siege-next>NEXT TURN</button><button class="act${model.attacking ? ' primary' : ''}" data-siege-phase ${model.relief.length ? 'disabled' : ''}>NEXT PHASE</button>`;
     card(); paint();
+    const preview=$('[data-siege-preview]'),a=ui.st.armies?.[previewArmy];preview.hidden=!a;if(a)preview.innerHTML='<small>'+esc(a.name)+' · next phase formation</small>'+formationPicture(a.units,tacticOf(ui.st,a,a.units),ui.st.civilizations[a.owner].eraId,true,{chart:true});
   }
   const pick = (id) => { selected = selected === id ? null : id; render(); };
-  const say = (o) => { ui.order(o); render(); };
-  const undo = (id) => { ui.s.cancel(id); ui.refresh(); render(); };
+  const say = (o) => { const r=ui.order(o);if(r?.accepted)selected=null;render(); };
+  const undo = (id) => { ui.s.cancel(id);selected=null;ui.refresh();render(); };
+  m.addEventListener('click',e=>{if(!selected||e.target.closest('.sg-card,[data-siege-site],[data-siege-open]'))return;e.preventDefault();e.stopImmediatePropagation();selected=null;card();},true);
+  m.addEventListener('keydown',e=>{if(e.key==='Escape'&&selected){e.preventDefault();e.stopPropagation();selected=null;card();}},true);
   m.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) { if (selected && e.target.closest('.sg-canvas')) pick(selected); return; }
     if (b.disabled) return; const d = b.dataset;
     if ('siegeClose' in d) close(); else if (d.siegeSite) pick(d.siegeSite); else if (d.siegeOpen) pick(d.siegeOpen); else if ('siegeUnpick' in d) pick(selected);
     else if (d.siegeWork) say(JSON.parse(d.siegeWork)); else if (d.siegeMarch) say(JSON.parse(d.siegeMarch)); else if ('siegeAssault' in d) say(model.stormOrder); else if (d.siegeUndo) undo(d.siegeUndo);
-    else if (d.siegePlan) { for (const o of ui.pendingFor(o => o.type === 'siege_plan' && o.territoryId === tid)) ui.s.cancel(o.orderId); if (d.siegePlan === model.siege.plan) { ui.refresh(); render(); } else say({ type: 'siege_plan', territoryId: tid, plan: d.siegePlan }); }
-    else if (d.siegeArmy) ui.openArmyDetailsModal(d.siegeArmy);
+    else if (d.siegePlan) { for (const o of ui.pendingFor(o => o.type === 'siege_plan' && o.territoryId === tid)) ui.s.cancel(o.orderId); if (d.siegePlan === model.siege.plan) { selected=null;ui.refresh(); render(); } else say({ type: 'siege_plan', territoryId: tid, plan: d.siegePlan }); }
+    else if(d.siegeArmy){managedArmy=d.siegeArmy;selected='manage';card();}
+    else if(selected==='manage'){
+      const a=ui.st.armies?.[managedArmy];if(!a||a.owner!==pid)return;
+      if(d.engageTactic||d.engagePlan){const r=ui.s.commitImmediate(s=>{const live=s.armies?.[a.id];if(!live||live.owner!==pid)return {ok:false,reason:'Force unavailable'};if(d.engagePlan){const r=setArmyBattlePlan(s,pid,a.id,d.plan);if(r.ok)live.battleControl='command';return r;}const why=tacticEligibility(s,live,d.tactic,{defending:!model.attacking});if(why!==true)return {ok:false,reason:why};live.tactic=d.tactic;delete live.battlePlan;live.battleControl='command';return {ok:true,summary:live.name+' forms '+TACTICS[d.tactic].name};});ui.toast(r.summary||r.reason,!r.ok);if(r.ok){previewArmy=a.id;selected=null;render();}return;}
+      const r=ui.applyBattleManagement(e,a.id);if(r?.accepted){selected=null;render();}return;
+    }
     else if ('siegeNext' in d || 'siegePhase' in d) {
       before = { men: model.men, garrison: model.garrison, wall: model.wall, stores: (model.now?.stores ?? 0) * 100, turn: ui.st.turn, phase: model.siege.turns }; selected = null; card();
       if ('siegeNext' in d) ui.reviewThenEnd(); else if (ui.siegePhase(tid)) afterTurn();
