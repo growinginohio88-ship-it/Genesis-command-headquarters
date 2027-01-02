@@ -152,7 +152,7 @@ import { EQUIP_TIERS, rankInfo, cityEquipTier, armyHealthPct, armyAvgRank, eraWa
 import { STRATEGIC, STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { eraMusic, applyMusicPrefs } from './music.js';
 import { DOOM, DOOM_TRACKS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, minutesToMidnight, futureTechCost, roman } from '../data/future.js';
-import { researchPath, validateResearchPlan, techEraAvailable, breakthroughShortfall, breakthroughNeed, knownInEra, infrastructureShortfall, buildingCostFor } from '../sim/research.js';
+import { researchPath, validateResearchPlan, researchCardStatus, techEraAvailable, breakthroughShortfall, breakthroughNeed, knownInEra, infrastructureShortfall, buildingCostFor } from '../sim/research.js';
 import { researchPaceMultiplier, researchPointsPerTurn } from '../sim/research_pace.js';
 import { nationalFoodCap } from '../sim/resource_flow.js';
 import { forecastKineticDamage, doomOf, spaceOf, trackHolders, clockDrift, strikeWeapon, hasLaunchComplex, offWorld, techCost, techYear, aheadOfTime, KNOWN_STEP, naturalColonyGrowthTurn, COLONY_UNITS, colonyCapacity, colonyExpeditionCandidates } from '../sim/future.js';
@@ -2137,8 +2137,22 @@ export class GameUI {
     const render = laws ? lawsPanelHtml : decisionsPanelHtml;
     return select + render(this.st, this.s.playerId, { category, probe: o => this.probe(o) });
   }
-  treasuryHtml() {
-    return treasuryPanelHtml(this.st, this.s.playerId, { probe: o => this.probe(o), pending: this.s.pending });
+  treasuryHtml(section='taxes') {
+    return treasuryPanelHtml(this.st,this.s.playerId,{probe:o=>this.probe(o),pending:this.s.pending,section});
+  }
+  openTreasuryPopup(section,trigger){
+    if(!['taxes','loans'].includes(section))return;
+    const title=section==='taxes'?'Taxes and Exemptions':'Loans';
+    const m=this.modal(title,'','<div class="rc06-treasury-popup">'+this.treasuryHtml(section)+'</div>',[['CLOSE',null]],{informational:true,returnFocus:trigger});
+    const body=m.querySelector('.rc06-treasury-popup');
+    const redraw=()=>{const expanded=body.querySelector('[data-rc03-expand="taxes"]')?.open;body.innerHTML=this.treasuryHtml(section);const d=body.querySelector('[data-rc03-expand="taxes"]');if(d)d.open=!!expanded;};
+    m.addEventListener('input',e=>{
+      const t=e.target;if(!t.matches('[data-slide-text]'))return;
+      const box=t.closest('.row,.slide'),o=box?.querySelector('output');if(o)o.textContent=t.value+(t.dataset.unit||'');
+      const go=box?.querySelector('[data-loan]');if(go){const amount=Number(t.value);go.dataset.o=JSON.stringify({type:'take_loan',amount});go.textContent='BORROW '+amount;const v=this.probe({type:'take_loan',amount});go.disabled=v!==true;go.title=v===true?'':String(v);}
+    });
+    m.addEventListener('change',e=>{if(e.target.matches('[data-treasury-rate]')){this.onSheetChange(e);redraw();}});
+    m.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled||!['order','cancel'].includes(b.dataset.a))return;this.onSheetClick(e);redraw();});
   }
   /** What the builders in ui/option_panels.js need besides the state. */
   optionCtx() { return { probe: o => this.probe(o), pending: this.s.pending }; }
@@ -2621,20 +2635,21 @@ export class GameUI {
     const focusTier = (t) => TECH_BY_ID[tierIds(t).find(id => !known.has(id)) ?? t.id] || t;
     const pips = (t) => t.tiers > 1 ? `<i class="tier-pips" aria-label="Tier">${tierIds(t).map(id => known.has(id) ? '●' : '○').join('')}</i>` : '';
     const lanes = BRANCHES.filter(l => list.some(t => t.branch === l.id));
-    const state = (t) => known.has(t.id) && !t.repeatable ? 'known' : !techEraAvailable(st, pid, t.id) ? 'locked' : queue[0] === t.id ? 'current' : queue.includes(t.id) ? 'queued' : t.requires.every(r => known.has(r)) && !breakthroughShortfall(st, pid, t.id) ? 'open' : 'locked';
+    const state=t=>researchCardStatus(st,pid,t.id,queue);
+    const labels={known:['✓','KNOWN'],open:['▶','AVAILABLE'],needed:['◇','NEEDS MORE'],locked:['▣','LOCKED'],current:['◉','RESEARCHING'],queued:['≡','QUEUED']};
     const chip = (card) => {
       const t = focusTier(card);
       const s0 = state(t), qi = queue.indexOf(t.id), lane = BRANCHES.find(l => l.id === t.branch);
       const unmet = t.requires.filter(r => !known.has(r));
-      const sub = s0 === 'known' ? '✓ known' : !techEraAvailable(st, pid, t.id) ? `unlocks in ${esc(ERA_BY_ID[t.era]?.name || t.era)} Era` : s0 === 'locked' && unmet.length ? `needs ${esc(TECH_BY_ID[unmet[0]].name)}${unmet.length > 1 ? ` +${unmet.length - 1}` : ''}` : s0 === 'locked' && infrastructureShortfall(st, pid, t.id) ? `needs a ${esc(BUILDING_BY_ID[infrastructureShortfall(st, pid, t.id)]?.name || '')}` : s0 === 'locked' && breakthroughShortfall(st, pid, t.id) ? `needs ${breakthroughShortfall(st, pid, t.id)} more ${esc(ERA_BY_ID[t.era]?.name || t.era)} techs` : `~${turnsOf(t)} turn${turnsOf(t) === 1 ? '' : 's'}`;
+      const sub=s0==='known'?'Discovered':s0==='locked'?`Unlocks in ${esc(ERA_BY_ID[t.era]?.name||t.era)} Era`:s0==='needed'?(unmet.length?`Needs ${esc(TECH_BY_ID[unmet[0]]?.name||unmet[0])}${unmet.length>1?' +'+(unmet.length-1):''}`:infrastructureShortfall(st,pid,t.id)?`Needs ${esc(BUILDING_BY_ID[infrastructureShortfall(st,pid,t.id)]?.name||'research infrastructure')}`:breakthroughShortfall(st,pid,t.id)?`Needs ${breakthroughShortfall(st,pid,t.id)} more era technologies`:'Additional era research required'):`~${turnsOf(t)} turn${turnsOf(t)===1?'':'s'}`;
       const uInfo = techUnlockSummary(t.id, st, pid);
       const uIcons = (uInfo.cultural.length ? '👑' : '') + (uInfo.systems.length ? '⚙' : '') + (uInfo.support.length ? '🛡' : '') + (uInfo.laws.length || uInfo.govs.length ? '⚖' : '');
       const tag = t.breakthrough ? '<em class="tg era">ERA</em>' : card.doctrine ? '<em class="tg" title="Doctrine">⚔</em>' : card.gate ? '<em class="tg gate">KEY</em>' : t.doomsday ? `<em class="tg doom">${DOOM_TRACKS[t.doomsday].icon}</em>` : t.counter ? `<em class="tg ctr">${DOOM_TRACKS[t.counter].icon}</em>` : (uIcons ? `<em class="tg" title="Unlocks">${uIcons}</em>` : '');
-      return `<button class="tc tc-has-art ${s0}${t.breakthrough ? ' bt' : ''}${this.selTech === t.id ? ' sel' : ''}" style="--lh:${lane?.hue ?? 40}" data-a="tech" data-id="${t.id}">${qi > 0 ? `<i class="qn">${qi + 1}</i>` : ''}<span class="tc-sq"><img onerror="this.style.display='none'" src="${techSquareArt(card)}" alt="" loading="lazy"></span><span class="tc-tx"><b>${esc(t.name)}${t.repeatable ? ' ' + roman((R.futureLevel || 0) + 1) : ''}${pips(card)}</b><span>${sub} · ${fmt(techCost(st,pid,t))} RP</span></span>${tag}${s0 === 'current' && !pend ? `<u style="width:${Math.min(100, R.progress / Math.max(1, techCost(st, pid, t)) * 100).toFixed(0)}%"></u>` : ''}</button>`;
+      return `<button class="tc tc-has-art ${s0}${t.breakthrough ? ' bt' : ''}${this.selTech === t.id ? ' sel' : ''}" style="--lh:${lane?.hue ?? 40}" data-a="tech" data-id="${t.id}" data-tech-status="${s0}" aria-label="${esc(t.name)} — ${labels[s0][1]}">${qi > 0 ? `<i class="qn">${qi + 1}</i>` : ''}<span class="tc-sq"><img onerror="this.style.display='none'" src="${techSquareArt(card)}" alt="" loading="lazy"></span><span class="tc-tx"><b>${esc(t.name)}${t.repeatable ? ' ' + roman((R.futureLevel || 0) + 1) : ''}${pips(card)}</b><span class="rc06-tech-status" data-state="${s0}"><i aria-hidden="true">${labels[s0][0]}</i>${labels[s0][1]}</span><span>${sub} · ${fmt(techCost(st,pid,t))} RP</span></span>${tag}${s0 === 'current' && !pend ? `<u style="width:${Math.min(100, R.progress / Math.max(1, techCost(st, pid, t)) * 100).toFixed(0)}%"></u>` : ''}</button>`;
     };
     const nKnown = nodes.filter(t => known.has(t.id)).length;
     h += `<div class="sec">${esc(ERA_BY_ID[tab].name.toUpperCase())} · ${nKnown}/${nodes.length} KNOWN</div>`;
-    h += `<div class="tkey"><span><i class="k-open"></i>ready</span><span><i class="k-lock"></i>needs more</span><span><i class="k-known"></i>known</span><span><em class="tg gate">KEY</em>leads to the breakthrough</span></div>`;
+    h+='<div class="tkey rc06-tech-key">'+['known','open','needed','locked','current','queued'].map(k=>'<span class="rc06-tech-status" data-state="'+k+'"><i aria-hidden="true">'+labels[k][0]+'</i>'+labels[k][1]+'</span>').join('')+'<span><em class="tg gate">KEY</em>leads to the breakthrough</span></div>';
     const bt = list.find(t=>t.breakthrough);
     const byId = new Map(list.map(t=>[t.id,t]));
     const depths = new Map();
@@ -2675,7 +2690,7 @@ export class GameUI {
         (uInfo.buildings.length || uInfo.wonders.length || uInfo.resources.length) ? `<div class="tp-k">🏗 BUILDINGS, CITY TIERS, WONDERS &amp; RESOURCES</div><p class="tp-u">${[...uInfo.buildings, ...uInfo.wonders, ...uInfo.resources].map(esc).join(' · ')}</p>` : '',
       ].filter(Boolean).join('');
       return `<div class="tp-h" style="--lh:${lane?.hue ?? 40}"><span class="tp-sq"><img onerror="this.style.display='none'" src="${techSquareArt(sel)}" alt=""></span><b>${esc(sel.name.toUpperCase())}${sel.repeatable ? ' ' + roman((R.futureLevel || 0) + 1) : ''}</b><button class="x" data-tp="close" aria-label="Close">✕</button></div>
-        <div class="tp-s">${esc(lane?.name ?? '')} · ${esc(ERA_BY_ID[sel.era].name)}${sel.breakthrough ? ` · BREAKTHROUGH → ${esc(ERA_BY_ID[sel.advancesTo].name)}` : sel.gate ? ' · KEY: the era breakthrough needs it' : ''}</div>
+        <div class="tp-s"><span class="rc06-tech-status" data-state="${s0}"><i aria-hidden="true">${labels[s0][0]}</i>${labels[s0][1]}</span> · ${esc(lane?.name ?? '')} · ${esc(ERA_BY_ID[sel.era].name)}${sel.breakthrough ? ` · BREAKTHROUGH → ${esc(ERA_BY_ID[sel.advancesTo].name)}` : sel.gate ? ' · KEY: the era breakthrough needs it' : ''}</div>
         ${sel.text ? `<p class="tp-t">${esc(sel.text)}</p>` : `<p class="tp-t">${sel.gate ? 'A key step toward the next age.' : 'Advances your civilization with new capabilities.'}</p>`}
         ${unlockRows}
         ${sel.doctrine ? `<div class="tp-k">⚔ DOCTRINE</div><p class="tp-u">First doctrine: full benefit. A second choice costs half as much again and gives a quarter of its bonus. The same bonus never counts twice.</p>` : ''}
@@ -2685,7 +2700,7 @@ export class GameUI {
         ${sel.requires.length ? `<div class="tp-k">NEEDS</div><div class="tp-l">${sel.requires.map(link).join('')}</div>` : ''}
         ${led.length ? `<div class="tp-k">LEADS TO</div><div class="tp-l">${led.slice(0, 8).map(t => `<button class="tl" data-a="tech" data-id="${t.id}">${esc(t.name)}</button>`).join('')}</div>` : ''}
         <p class="tp-c">${s0 === 'known' ? '✓ Discovered.' : eraLocked ? `Locked until the ${esc(ERA_BY_ID[sel.era]?.name || sel.era)} Era.` : `${fmt(techCost(st, pid, sel))} research · about ${turnsOf(sel)} turn${turnsOf(sel) === 1 ? '' : 's'} at ${fmt(rate)} a turn${aheadOfTime(st, sel) >= 0.01 ? `. Ahead of its time (${techYear(sel) < 0 ? `${-techYear(sel)} BC` : `AD ${techYear(sel)}`}): +${Math.round(aheadOfTime(st, sel) * 100)}% cost, less with every year that passes` : ''}`}${s0 !== 'known' && !eraLocked && developmentShare(sel) ? ` Development costs ${Math.max(1, Math.round(developmentShare(sel) * 100))}% of your gold income while you study it.` : ''}</p>
-        <div class="tp-b">${!eraLocked && (s0 === 'open' || (sel.repeatable && s0 !== 'current')) ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id })}'>RESEARCH NOW</button>` : ''}${!eraLocked && s0 === 'locked' && path.length && validateResearchPlan(st,pid,sel.id,path) ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id, path: true })}'>RESEARCH PATH · ${path.length} techs · ~${planTurns(path)} turns</button>` : ''}${s0 === 'current' || s0 === 'queued' ? `<span class="pill queued">${s0 === 'current' ? 'IN PROGRESS' : 'QUEUED'}</span>` : ''}</div>`;
+        <div class="tp-b">${!eraLocked && s0 === 'open' ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id })}'>RESEARCH NOW</button>` : ''}${!eraLocked && s0 === 'needed' && path.length && validateResearchPlan(st,pid,sel.id,path) ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id, path: true })}'>RESEARCH PATH · ${path.length} techs · ~${planTurns(path)} turns</button>` : ''}${s0 === 'current' || s0 === 'queued' ? `<span class="pill queued">${s0 === 'current' ? 'IN PROGRESS' : 'QUEUED'}</span>` : ''}</div>`;
     };
     return ['Research', h];
   }
@@ -2879,6 +2894,7 @@ export class GameUI {
       if (res.ok) { this.playCue('tap'); this.refresh(); }
       return;
     }
+    if(a==='treasury-popup'){this.openTreasuryPopup(b.dataset.section,b);return;}
     if(a==='frontier-desk'){if(['overseas','outposts','destinations','projects'].includes(b.dataset.desk)){this.frontierDesk=b.dataset.desk;this.renderSheet();}return;}
     if(a==='frontier-charter'){const o={type:'charter_colony',territoryId:b.dataset.t},v=this.probe(o);if(v!==true){this.toast(String(v),true);return;}this.modal('Charter colonial nation?','','<p class="note">This transfers the connected territories and stationed armies to a new vassal. You will receive tribute instead of direct colonial goods.</p>',[['CANCEL',null],['CONFIRM',()=>this.order(o)]]);return;}
     if(a==='faith-convert'){this.openFaithConvert(b);return;}

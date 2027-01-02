@@ -171,3 +171,15 @@ export function nextFromQueue(R, state = null, civId = null) {
   }
   return null;
 }
+
+/** RC-06: common state for the card, its legend and its details. Eligibility is the
+ * actual research plan validator, not a visual approximation of requirements. */
+export function researchCardStatus(state,civId,id,queue=[]){
+ const t=TECH_BY_ID[id],known=state.research?.[civId]?.known||[];
+ if(!t)return 'locked';
+ if(known.includes(id)&&!t.repeatable)return 'known';
+ if(t.locked||!techEraAvailable(state,civId,id))return 'locked';
+ if(queue[0]===id)return 'current';
+ if(queue.includes(id))return 'queued';
+ return validateResearchPlan(state,civId,id,[id])?'open':'needed';
+}
