@@ -56,7 +56,7 @@ const battleTotalKia = (battle) => battleKia(battle, 'att') + battleKia(battle, 
 /** A dispatch is one or two sentences. The first becomes the headline, the rest the story under it. */
 function story(text) {
   // what belongs to the game's rules, not to a headline, goes below it: "(+5 stability for 5 turns)"; "See Diplomacy." goes
-  const notes = [], t = String(text || '').replace(/\s*\bSee (the )?[A-Z][\w ]{2,24}\.\s*$/, '').replace(/\s*\((\d+% odds)\)/, '').replace(/\s*\(([+−-][^)]+)\)/g, (_, x) => { notes.push(x); return ''; }).trim(), tail = notes.length ? ` ${notes.join(', ')}.` : '', m = /^(.{14,92}?)(?:\.\s+|:\s+|\s—\s|;\s+)(\S.*)$/.exec(t);
+  const notes = [], t = String(text || '').replace(/^Historical Event:\s*/i, '').replace(/\s*\bSee (the )?[A-Z][\w ]{2,24}\.\s*$/, '').replace(/\s*\((\d+% odds)\)/, '').replace(/\s*\(([+−-][^)]+)\)/g, (_, x) => { notes.push(x); return ''; }).trim(), tail = notes.length ? ` ${notes.join(', ')}.` : '', m = /^(.{14,130}?)(?:\.\s+|:\s+|\s—\s|;\s+)(\S.*)$/.exec(t);
   return m ? { head: m[1], body: m[2][0].toUpperCase() + m[2].slice(1) + tail } : { head: t.replace(/\.$/, ''), body: tail.trim() };
 }
 /** Six towns that change faith in one season are one report, not six. */

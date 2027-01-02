@@ -32,3 +32,7 @@ test('the front page: one lead story, towns gathered, rules kept out of headline
   assert.match(html, /<h2>Carlo wins the election and leads Rome<\/h2>/); assert.match(html, /\+5 stability for 5 turns\./); assert.equal(html.split('Carlo').length, 2);
   assert.match(html, /2 towns convert to Mithraism/); assert.match(html, /Capua, Ostia/); assert.match(html, /np-up">\+2</);
 });
+test('a headline says what happened, not what kind of notice it is', () => {
+  const s = world('republic', 'future'); s.newsLog = [{ turn: 3, text: 'Historical Event: Dispute of the Holy Houses — Competing Faiths', kind: 'event', importance: 3, civIds: ['a'] }];
+  const html = renderNewspaperHtml(s, 'a'); assert.match(html, /<h2>Dispute of the Holy Houses<\/h2>/); assert.match(html, /Competing Faiths/); assert.doesNotMatch(html, /Historical Event/);
+});
