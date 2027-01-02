@@ -7,6 +7,8 @@ import { DECISIONS_R06 } from './administration.js';
 import { DECISIONS_R06B } from './taxation.js';
 import { PROJECTS_R04B } from './projects_r04b.js';
 import { EXPANDED_UNITS, UNIT_BRANCHES, branchOfUnit, ARMY_TEMPLATES } from './units_expanded.js';
+import { IS_ISLES } from './active_map.js';
+import { ISLES_UNITS } from './isles_units.js';
 import { COMBAT_TECHS, NEW_UNITS, ROLE_OF, UPGRADES } from './combat.js';
 import { LANES, BONUS_TECHS, NEW_BUILDINGS, assignLanes, applyCosts, effectText, ERA_BASE_COST } from './tech_tree.js';
 import { GATE_TECHS, applyGates } from './era_gates.js';
@@ -401,7 +403,7 @@ export const UNITS = [
   { id: 'orbital_drop_support', name: 'Orbital Drop Support', requires: 'orbital_mechanics', role: 'support', men: 2000, cost: { gold: 520, stone: 100 }, manpower: 0.5, years: 2, attack: 22, defense: 18, speed: 3, upkeep: { gold: 3.2 }, support: { attackPct: 18, siegePct: 25 }, upgradesTo: null, text: 'Precision orbital fire & resupply pods: +18% army attack, +25% siege.' },
   { id: 'levy', name: 'Tribal Levy', requires: '__levy', levy: true, cost: {}, manpower: 0.5, years: 0, attack: 3, defense: 4, speed: 1, upkeep: { food: 0.2 }, upgradesTo: null, text: 'Raised by Call the Banners; returns home after a few turns.' },
 ];
-UNITS.push(...NEW_UNITS, ...EXPANDED_UNITS);
+UNITS.push(...NEW_UNITS, ...EXPANDED_UNITS, ...(IS_ISLES ? ISLES_UNITS : [])); // the tutorial map has regiments of its own
 UNITS.push({id:'troopship_convoy',name:'Troop Transport Convoy',era:'industrial',requires:'industrialization',naval:true,needsHarbor:true,dedicatedTransport:true,transportCapacity:16,transportPersonnel:12000,men:800,manpower:.8,cost:{gold:240,stone:65,iron:3,coal:2},fuel:{coal:.12},years:3,attack:4,defense:12,speed:3,upkeep:{gold:1.2},specialty:true,upgradesTo:null,text:'A group of troopships and cargo vessels with capacity for 12,000 personnel and their equipment; requires a combat escort.'});
 export { UNIT_BRANCHES, branchOfUnit, ARMY_TEMPLATES };
 // combat roles (Core Build 0.10): every land unit has one; families upgrade along their role
@@ -483,7 +485,7 @@ for (const u of UNITS) {
   }
 }
 // Personnel capacity, not division-stack capacity. Transport units represent multiple hulls where named convoys/flotillas.
-const transportById={raft_transports:1000,cog:1200,galleon:2400,amphib_assault_ship:8000,troopship_convoy:12000};
+const transportById={birlinn:1800,raft_transports:1000,cog:1200,galleon:2400,amphib_assault_ship:8000,troopship_convoy:12000};
 const basicShipLift={ancient:250,bronze:400,iron:500,medieval:600,renaissance:800,industrial:1000,modern:1200,future:2000};
 for(const u of UNITS){
  if(u.naval){u.transportPersonnel=transportById[u.id]??(/submarine|uboat|nuclear_sub|cloaked_sub/.test(u.id)?50:u.carrierAir?1600:basicShipLift[u.era]||300);u.text=(u.text||'').replace(/\s*Lifts \d+ land units?\./g,'').replace(/Carries up to \d+ land unit stacks\./g,'').replace(/carrying up to \d+ land units\./g,'').replace(/lift for up to \d+ land units\./g,'lift capacity.');u.text+=' Personnel lift: '+u.transportPersonnel.toLocaleString('en-US')+'.';}

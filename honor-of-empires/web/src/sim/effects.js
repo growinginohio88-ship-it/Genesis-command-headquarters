@@ -33,8 +33,9 @@ import { TECHS, ERAS } from '../data/rules.js';
 const ERA_INDEX = Object.fromEntries(ERAS.map(e => [e.id, e.index]));
 import { COUNTER, ROUGH, ROUGH_PENALTY, SUPPORT, OVERMATCH, WALL_AGE } from '../data/combat.js';
 import { STRATEGIC, STRATEGIC_BY_ID, RES, depositsOf, EXTRACTION_COST } from '../data/resources.js';
-import { campaignOf } from '../data/active_map.js';
-import { ISLES_SUPPORT } from '../data/isles_campaign.js';
+import { campaignOf, IS_ISLES } from '../data/active_map.js';
+import { ISLES_SUPPORT, ISLES_PACE } from '../data/isles_campaign.js';
+import { ISLES_ARMORY } from '../data/isles_units.js';
 import { transformationEffects, uniqueUnitFor } from './transform.js';
 import { wonderEffects } from './wonders.js';
 import { eventEffects } from './events.js';
@@ -239,7 +240,7 @@ function computeCivMods(state, civId) {
   for (const o of Object.values(state.organisations || {})) if (o.members.includes(civId)) add(m, o.kind === 'world' ? { stability: 5, influence: 0.5 } : o.kind === 'trade' ? { tradePct: 20 } : {});
   if (knows(state, civId, 'banking')) { m.goldPct = (m.goldPct || 0) + 15; m.tradePct = (m.tradePct || 0) + 25; }
   add(m, transformationEffects(state, civId));
-  if (civ.isPlayer && campaignOf(state) === 'isles') add(m, ISLES_SUPPORT[state.settings?.difficulty] || {});
+  if (campaignOf(state) === 'isles') { add(m, ISLES_PACE); if (civ.isPlayer) add(m, ISLES_SUPPORT[state.settings?.difficulty] || {}); }
   add(m, wonderEffects(state, civId));
   add(m, eventEffects(state, civId));
   add(m, councilEffects(state, civId));
@@ -957,6 +958,8 @@ export function industrialProductionReady(state,civId,unit,industry) {
 /** Holy-order units belong to one faith family each (see holyOrderUnitFor); other realms cannot raise them. */
 export const HOLY_ORDER_UNIT_IDS = Object.freeze(['templar_knights','ghazi_riders','warrior_monks','sacred_zealots']);
 export function holyOrderLockReason(state,civId,id) {
+  const home=UNIT_BY_ID[id]?.realms,folk=state.civilizations?.[civId];if(home&&!home.includes(folk?.historicalRealmId)&&!home.includes(folk?.nationId))return 'Another people of the Isles raises these men';
+  if(IS_ISLES&&!UNIT_BY_ID[id]?.special&&!ISLES_ARMORY.has(id))return 'Nobody in the Isles of 1297 knows how to raise these';
   if(!HOLY_ORDER_UNIT_IDS.includes(id)||uniqueUnitFor(state,civId,id))return null;
   const civ=state.civilizations?.[civId];const own=holyOrderUnitFor(civ?.faith);
   if((ERA_INDEX_OF[civ?.eraId]??0)>=ERA_INDEX_OF.industrial)return 'The holy orders laid down their swords long ago';

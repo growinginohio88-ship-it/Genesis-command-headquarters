@@ -382,7 +382,7 @@ export function historicalRealms(era, year = null) {
       id, name, era, historical: true, matchedRosterId: base?.id || null,
       people: r.people || base?.people || peopleOfLand(t), terrain: base?.terrain || 'TERRAIN_' + t.terrain.toUpperCase(), color, gov: base?.gov || r.gov || PERIOD_GOVERNMENT[era], government: r.alt ? null : r.rule || historicalGovernment(key, id, name),
       territories: r.territories, capitalId: r.cap, capitalName: r.city || null, power: r.power, popMult: r.pop || 1,
-      overlordId: r.of || null, otherCentury: !!r.alt, year: source.year, yearLabel: source.label,
+      overlordId: r.of || null, warWith: r.war || null, otherCentury: !!r.alt, year: source.year, yearLabel: source.label,
     };
   });
   weighPopulations(key, list); // real numbers of people, so far as the land can feed them
@@ -875,6 +875,8 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   for (const civ of Object.values(state.civilizations)) {
     const master = realmOf(civ)?.overlordId && Object.values(state.civilizations).find(c => realmOf(c)?.id === realmOf(civ).overlordId);
     if (master) state.diplomacy[pairKey(civ.id, master.id)] = { status: 'alliance', opinion: 40, trade: true, since: 0, overlord: master.id };
+    const foe = realmOf(civ)?.warWith && Object.values(state.civilizations).find(c => realmOf(c)?.id === realmOf(civ).warWith);
+    if (foe) state.diplomacy[pairKey(civ.id, foe.id)] = { status: 'war', opinion: -60, since: 0, warScore: {} }; // a civil war already under way
   }
   for (const c of CANALS) if (startYear >= c.opened) ((state.canals ??= {}).open ??= {})[c.id] = { builderId: null, partnerId: null, turn: 0, year: c.opened, policy: 'open' };
   if (historical.length) applyHistoricalOpening(state, opening, startYear); else if (start.index > 0) fillManpower(state);

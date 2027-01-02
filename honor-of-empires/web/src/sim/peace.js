@@ -5,7 +5,7 @@
  */
 
 import { campaignOf } from '../data/active_map.js';
-import { ISLES_HOMAGE } from '../data/isles_campaign.js';
+import { islesHomage } from '../data/isles_campaign.js';
 import { peaceCostFactor, warGoalOf } from './war_goals.js';
 import { willingToSettle } from './peace_policy.js';
 import { claimOn } from './claims.js';
@@ -34,7 +34,7 @@ export function peaceBudget(state, proposerId, targetId) {
 
 /** War Score cost of a clause for this proposer: its war goal can make one cheaper (sim/war_goals.js). */
 export function clauseCost(state, proposerId, targetId, clauseId) {
-  const base = (PEACE_CLAUSES[clauseId]?.cost ?? 0) * (clauseId === 'vassalize' && campaignOf(state) === 'isles' ? ISLES_HOMAGE : 1);
+  const base = (PEACE_CLAUSES[clauseId]?.cost ?? 0) * (clauseId === 'vassalize' && campaignOf(state) === 'isles' ? islesHomage(Object.values(state.territories).filter(t => t.owner === targetId).length) : 1);
   return proposerId ? Math.round(base * peaceCostFactor(state, proposerId, targetId, { clause: clauseId })) : base;
 }
 
@@ -222,7 +222,7 @@ export function executePeaceDeal(state, proposerId, targetId, deal = {}, makePea
   if (makePeaceFn && tCiv?.alive) makePeaceFn(state, proposerId, targetId);
   // makePeace() clears the war status; restore the vassal relationship after it runs.
   if (deal.vassalize && tCiv?.alive) { rel.status = 'alliance'; rel.overlord = proposerId; }
-  if (deal.humiliate && rel) rel.truceUntil = (state.turn || 0) + 15;
+  if (deal.humiliate && rel) rel.truceUntil = (state.turn || 0) + (campaignOf(state) === 'isles' ? 5 : 15);
 
   const keepText = Object.entries(kept).map(([id, tids]) => `${state.civilizations?.[id]?.displayName} keep${state.civilizations?.[id]?.isPlayer ? '' : 's'} ${tids.slice(0, 3).map(t => state.cities?.[t]?.name ?? t).join(', ')}${tids.length > 3 ? ` +${tids.length - 3} more` : ''}`).join('; ');
   const summary = clauses.length

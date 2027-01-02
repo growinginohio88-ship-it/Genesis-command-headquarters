@@ -79,7 +79,7 @@ import { nextFromQueue, techEraAvailable, breakthroughShortfall, buildingCostFor
 import { learnTech } from './tech.js';
 import { campaignOf } from '../data/active_map.js';
 import { storyOrders, alliesWait, siegeHaste } from './isles_rules.js';
-import { ISLES_TRUCE } from '../data/isles_campaign.js';
+import { ISLES_TRUCE, islesHomage } from '../data/isles_campaign.js';
 import { eraCalendarStep } from './calendar.js';
 import { drillMult } from './drill.js';
 import { battleDeeds, siegeDeeds, deedsTurn, rulerDeed, battleCircumstance, circumstanceMult, deedStrengthPct, deedLossMult, deedSiegeMult, deedSettle } from './deeds.js';
@@ -2679,7 +2679,8 @@ function resolveDiplomacy(s, o) {
     case 'demand_vassal': {
       if (them.isPlayer) { pushOffer(s, them.id, { kind: 'vassal', fromCivId: me.id }); break; }
       const ws = (rel.warScore?.[me.id] || 0) - (rel.warScore?.[them.id] || 0);
-      if (ws >= 20 || knownArmyPower(s, them.id, me.id) < armyPower(s, me.id) * 0.5 || ownedBy(s, them.id).length <= 3) makeVassal(s, me.id, them.id);
+      const land = ownedBy(s, them.id).length, isles = campaignOf(s) === 'isles'; // in the Isles a crown with half an island has to be beaten first
+      if (ws >= (isles ? 30 * islesHomage(land) : 20) || (!isles || land <= 6) && knownArmyPower(s, them.id, me.id) < armyPower(s, me.id) * 0.5 || land <= 3) makeVassal(s, me.id, them.id);
       else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} refuse to bend the knee.`, civIds: [me.id, them.id], importance: 2 });
       break;
     }

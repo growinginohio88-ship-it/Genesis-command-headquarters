@@ -186,10 +186,12 @@ function islesProgress(state, civId, cache) {
   const owned = cache ? cache.ownedByCiv.get(civId) || 0 : all.filter(t => t.owner === civId).length;
   const others = Object.values(state.civilizations).filter(c => c.id !== civId && !c.isTribe);
   const free = others.filter(c => c.alive && state.diplomacy?.[pairKey(civId, c.id)]?.overlord !== civId), subdued = others.length - free.length;
+  // what a story asks for may be held or sworn: the land of a king who kneels to the player counts
+  const sworn = state.story?.goal && civId === state.playerCivilizationId ? all.filter(t => t.owner && t.owner !== civId && state.diplomacy?.[pairKey(civId, t.owner)]?.overlord === civId).length : 0, held = owned + sworn;
   const answers = Object.entries(state.diplomacy || {}).some(([k, r]) => r.overlord && r.overlord !== civId && k.split('|').includes(civId)); // a vassal rules nobody's isles
   const legacy = legacyScoreForCiv(state, civId).score;
   const paths = [
-    { id: 'isles_crown', name: 'Crown of the Isles', icon: '♛', pct: owned >= goal ? 100 : Math.min(99, Math.round(owned / goal * 100)), detail: `${owned} of the ${goal} provinces you need, out of ${all.length}`, won: owned >= goal },
+    { id: 'isles_crown', name: 'Crown of the Isles', icon: '♛', pct: held >= goal ? 100 : Math.min(99, Math.round(held / goal * 100)), detail: `${held} of the ${goal} provinces you need, out of ${all.length}${sworn ? ` (${owned} your own, ${sworn} sworn to you)` : ''}`, won: held >= goal && !answers },
     { id: 'isles_overlord', name: 'High King', icon: '⚔', pct: !free.length && !answers ? 100 : Math.min(99, Math.round(subdued / Math.max(1, others.length) * 100)), detail: answers ? 'Win your own freedom first: a vassal cannot be High King' : `${subdued} of ${others.length} rivals conquered or sworn to you`, won: owned > 0 && !free.length && !answers },
   ];
   return { paths, achieved: paths.find(p => p.won) || null, legacy, grade: campaignGrade(legacy - (state.civilizations?.[civId]?.victoryStart?.legacy || 0)), owned, wondersHeld: wonderHoldings(state).get(civId)?.total || 0 };

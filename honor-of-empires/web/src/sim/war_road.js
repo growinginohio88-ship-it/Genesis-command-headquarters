@@ -130,7 +130,7 @@ function station(s, civ, at, units, name) {
   s.armies[id] = { id, owner: civ.id, territoryId: at, units, generalId: null, order: null, name };
 }
 /** A whole country joins another without a battle. Against a player's nation that is a war. */
-function absorb(s, by, from, say) {
+export function absorb(s, by, from, say) {
   if (!from?.alive || from.id === by.id) return;
   if (from.isPlayer) { API?.declareWar?.(s, by.id, from.id, say); return; }
   for (const a of Object.values(s.armies)) if (a.owner === from.id) { if (isFleet(a) || isAirGroup(a)) delete s.armies[a.id]; else { a.owner = by.id; a.order = null; a.generalId = null; } }
@@ -139,6 +139,8 @@ function absorb(s, by, from, say) {
   from.alive = landsOf(s, from.id).length > 0;
   say?.({ kind: 'diplomacy', text: `${from.displayName} becomes part of ${by.displayName}.`, civIds: [by.id, from.id], importance: 3, public: true });
 }
+/** One province that changes hands by agreement. */
+export function cede(s, tid, to) { const t = s.territories[tid]; if (!t || t.owner === to) return false; API?.capture?.(s, tid, to); t.unrest = Math.min(t.unrest || 0, 5); t.integration = Math.max(t.integration ?? 0, 85); return true; }
 /** Small states that throw in their lot with a great one: old promises to others lapse. The player is never signed up for anything. */
 function rally(s, me, names, say) {
   for (const n of names.split('|')) {
