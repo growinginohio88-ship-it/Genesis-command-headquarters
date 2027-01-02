@@ -524,7 +524,11 @@ export function dispatchSfx(tier = 'tap', eraId = 'ancient', extra = null) {
       if (!late) noiseBurst(ac, { t: 0.35, dur: 0.5, gain: 0.05, filter: 'lowpass', freq: 220, q: 0.8 });   // timpani roll under the chord
       return;
     }
-    case 'victory': return playAcceptedCue('ui_victory',()=>dispatchSfx('triumph',eraId,extra))||dispatchSfx('triumph',eraId,extra);
+    case 'victory': {
+      if(typeof document==='undefined'||document.hidden||typeof Audio==='undefined')return;
+      uiVoices=uiVoices.filter(voice=>!voice.ended);while(uiVoices.length>=4)uiVoices.shift().pause();
+      uiVoices.push(playSample('./src/assets/combat/bc06/sfx/rc09_victory.wav',.55,1,()=>true,null,()=>dispatchSfx('triumph',eraId,extra)));return;
+    }
     case 'defeat': return playAcceptedCue('ui_defeat',()=>playBattleImpact(eraId))||playBattleImpact(eraId);
     case 'triumph': {
       const ac = getCtx(); if (!ac) return;
