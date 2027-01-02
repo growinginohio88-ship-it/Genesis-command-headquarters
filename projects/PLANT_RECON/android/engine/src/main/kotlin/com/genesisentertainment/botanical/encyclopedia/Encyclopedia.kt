@@ -22,6 +22,36 @@ enum class Region(val dbValue: String, val label: String) {
     SOUTH_AMERICA("S_AM", "South America"),
 }
 
+/** US states, Canadian provinces and territories, and Mexico: where a species has been recorded growing wild. */
+object Places {
+    val names: Map<String, String> = linkedMapOf(
+        "AL" to "Alabama", "AK" to "Alaska", "AB" to "Alberta", "AZ" to "Arizona", "AR" to "Arkansas", "BC" to "British Columbia",
+        "CA" to "California", "CO" to "Colorado", "CT" to "Connecticut", "DE" to "Delaware", "FL" to "Florida", "GA" to "Georgia",
+        "HI" to "Hawaii", "ID" to "Idaho", "IL" to "Illinois", "IN" to "Indiana", "IA" to "Iowa", "KS" to "Kansas", "KY" to "Kentucky",
+        "LA" to "Louisiana", "ME" to "Maine", "MB" to "Manitoba", "MD" to "Maryland", "MA" to "Massachusetts", "MX" to "Mexico",
+        "MI" to "Michigan", "MN" to "Minnesota", "MS" to "Mississippi", "MO" to "Missouri", "MT" to "Montana", "NE" to "Nebraska",
+        "NV" to "Nevada", "NB" to "New Brunswick", "NH" to "New Hampshire", "NJ" to "New Jersey", "NM" to "New Mexico", "NY" to "New York",
+        "NL" to "Newfoundland and Labrador", "NC" to "North Carolina", "ND" to "North Dakota", "NT" to "Northwest Territories",
+        "NS" to "Nova Scotia", "NU" to "Nunavut", "OH" to "Ohio", "OK" to "Oklahoma", "ON" to "Ontario", "OR" to "Oregon",
+        "PA" to "Pennsylvania", "PE" to "Prince Edward Island", "QC" to "Quebec", "RI" to "Rhode Island", "SK" to "Saskatchewan",
+        "SC" to "South Carolina", "SD" to "South Dakota", "TN" to "Tennessee", "TX" to "Texas", "UT" to "Utah", "VT" to "Vermont",
+        "VA" to "Virginia", "WA" to "Washington", "DC" to "Washington, D.C.", "WV" to "West Virginia", "WI" to "Wisconsin", "WY" to "Wyoming",
+        "YT" to "Yukon",
+    )
+    internal val byName: Map<String, String> = names.entries.associate { it.value.lowercase().replace(Regex("[^a-z ]"), "") to it.key } + ("newfoundland" to "NL")
+}
+
+/** How often people record a species in the US and Canada, wild or planted, and where and when it grows wild. */
+data class Sightings(val seen: Int, val states: List<String>, val firstMonth: Int?, val lastMonth: Int?) {
+    val howOften: String
+        get() = when {
+            seen >= 20_000 -> "Seen very often"
+            seen >= 2_000 -> "Seen often"
+            seen >= 100 -> "Seen now and then"
+            else -> "Rarely recorded"
+        }
+}
+
 enum class Habitat(val dbValue: String) {
     WETLAND("wetland"), WOODLAND("woodland"), OPEN_DISTURBED("open_disturbed"), LAWN_GARDEN("lawn_garden"),
     GRASSLAND("grassland"), CULTIVATED("cultivated"),
@@ -44,11 +74,13 @@ data class EncyclopediaQuery(
     val habitat: Habitat? = null,
     val flowerColor: String? = null,
     val floweringSeason: Season? = null,
-    val limit: Int = 50,
+    /** A key of [Places.names]. */
+    val place: String? = null,
+    val limit: Int = 200,
 ) {
     val isEmpty: Boolean
         get() = nameText == null && categories.isEmpty() && hazard == null && region == null &&
-            habitat == null && flowerColor == null && floweringSeason == null
+            habitat == null && flowerColor == null && floweringSeason == null && place == null
 }
 
 /**
@@ -110,6 +142,7 @@ object QueryParser {
         "children" to AffectedGroup.HUMANS, "kids" to AffectedGroup.HUMANS,
     )
 
+    private val placeWords = setOf("in", "from", "near", "around", "of")
     private val hazardWords = setOf("poisonous", "toxic", "dangerous", "harmful", "hazardous", "poison")
     private val deadlyWords = setOf("deadly", "fatal", "lethal")
     private val skinPhrases = listOf("skin rash", "rash", "itchy", "itch", "irritant", "irritating", "blisters", "blister")
@@ -159,6 +192,15 @@ object QueryParser {
             }
         }
 
+        // "in Ohio" is a place; the Ohio in "Ohio buckeye" and the Virginia in "Virginia creeper" are not.
+        var place: String? = null
+        for ((name, code) in Places.byName.entries.sortedByDescending { it.key.length }) {
+            val at = if (place == null) matchPhrase(name) else null
+            if (at != null && at > 0 && tokens[at - 1] in placeWords) {
+                place = code
+                for (k in 0 until name.split(' ').size) consumed[at + k] = true
+            }
+        }
         consumeAll(skinPhrases) { anyHazard = true; route = ExposureRoute.SKIN_CONTACT }
         consumeAll(regionPhrases.keys) { region = region ?: regionPhrases.getValue(it) }
         consumeAll(habitatPhrases.keys) { habitat = habitat ?: habitatPhrases.getValue(it) }
@@ -173,11 +215,17 @@ object QueryParser {
             else if (t in seasonWords && season == null) { season = seasonWords.getValue(t); consumed[i] = true }
         }
         val rest = tokens.filterIndexed { i, t -> !consumed[i] && t !in stopwords && t.length > 1 }
+        var name = rest.joinToString(" ").takeIf { it.isNotBlank() }
+        // "Ohio trees": nothing but a place is left beside a group.
+        if (place == null && name in Places.byName && (categories.isNotEmpty() || anyHazard || habitat != null || color != null)) {
+            place = Places.byName[name]
+            name = null
+        }
         val hazard = if (anyHazard) HazardFilter(minSeverity, route, affected) else null
         return EncyclopediaQuery(
-            nameText = rest.joinToString(" ").takeIf { it.isNotBlank() },
+            nameText = name,
             categories = categories, hazard = hazard, region = region, habitat = habitat,
-            flowerColor = color, floweringSeason = season,
+            flowerColor = color, floweringSeason = season, place = place,
         )
     }
 
@@ -203,20 +251,23 @@ object QueryCompiler {
     }
 
     /** Full common/scientific/synonym name match before interpreting feature words. */
-    fun exactName(input: String): SqlQuery? {
+    fun exactName(input: String, sightings: Boolean = false): SqlQuery? {
         val name = input.trim().replace('’', '\'').replace(Regex("\\s+"), " ")
         if (name.isBlank() || name.length > 200) return null
         val fts = ftsExpression(name)
         val ftsFilter = if (fts == null) "" else
             " AND n.name_id IN (SELECT docid FROM name_fts WHERE name_fts MATCH ?)"
         val sql = "SELECT DISTINCT t.taxon_id, t.scientific_name, t.primary_common_name, t.coverage, s.hazard_status " +
-            "FROM taxon t JOIN taxon_name n ON n.taxon_id = t.taxon_id LEFT JOIN safety s ON s.taxon_id = t.taxon_id " +
+            "FROM taxon t JOIN taxon_name n ON n.taxon_id = t.taxon_id LEFT JOIN safety s ON s.taxon_id = t.taxon_id " + (if (sightings) MOST_SEEN else "") +
             "WHERE t.rank IN ('species','infraspecies') AND n.name = ? COLLATE NOCASE" + ftsFilter +
-            " ORDER BY COALESCE(t.primary_common_name, t.scientific_name) COLLATE NOCASE LIMIT 200"
+            " ORDER BY " + (if (sightings) "COALESCE(g.seen, 0) DESC, " else "") + "COALESCE(t.primary_common_name, t.scientific_name) COLLATE NOCASE LIMIT 200"
         return SqlQuery(sql, if (fts == null) listOf(name) else listOf(name, fts))
     }
 
-    fun compile(q: EncyclopediaQuery): SqlQuery {
+    private const val MOST_SEEN = "LEFT JOIN sighting g ON g.taxon_id = t.taxon_id "
+
+    /** [sightings]: the catalog has a sighting table, so what people meet most comes first and places can be searched. */
+    fun compile(q: EncyclopediaQuery, sightings: Boolean = false): SqlQuery {
         val where = ArrayList<String>()
         val args = ArrayList<String>()
         where += "t.rank IN ('species','infraspecies')"
@@ -265,9 +316,13 @@ object QueryCompiler {
             where += "EXISTS (SELECT 1 FROM seasonality se WHERE se.taxon_id = t.taxon_id AND se.event = 'flowering' AND se.season = ?)"
             args += it.dbValue
         }
+        if (sightings) q.place?.let {
+            where += "g.states LIKE ?"
+            args += "% $it %"
+        }
         val sql = "SELECT t.taxon_id, t.scientific_name, t.primary_common_name, t.coverage, s.hazard_status " +
-            "FROM taxon t LEFT JOIN safety s ON s.taxon_id = t.taxon_id WHERE " + where.joinToString(" AND ") +
-            " ORDER BY COALESCE(t.primary_common_name, t.scientific_name) COLLATE NOCASE LIMIT ${q.limit.coerceIn(1, 200)}"
+            "FROM taxon t LEFT JOIN safety s ON s.taxon_id = t.taxon_id " + (if (sightings) MOST_SEEN else "") + "WHERE " + where.joinToString(" AND ") +
+            " ORDER BY " + (if (sightings) "COALESCE(g.seen, 0) DESC, " else "") + "COALESCE(t.primary_common_name, t.scientific_name) COLLATE NOCASE LIMIT ${q.limit.coerceIn(1, 200)}"
         return SqlQuery(sql, args)
     }
 }
@@ -299,6 +354,7 @@ data class SpeciesProfile(
     val diseases: List<DiseaseAssociation>,
     val sources: List<SourceRef>,
     val review: ReviewStatus,
+    val sightings: Sightings? = null,
 )
 
 /** Stable interface the app and later work orders code against. */

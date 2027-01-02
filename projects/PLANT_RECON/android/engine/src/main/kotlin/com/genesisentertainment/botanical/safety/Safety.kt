@@ -176,10 +176,16 @@ class SafetyAdvisor(private val taxonomy: TaxonomyRepository, private val safety
         val p = safety.safetyFor(id)
         val out = ArrayList<SafetyNotice>()
         when (p?.status ?: HazardStatus.NOT_ASSESSED) {
-            HazardStatus.NOT_ASSESSED -> out += SafetyNotice(
-                NoticeLevel.WARNING, NoticeKind.NO_SAFETY_DATA,
-                "No safety information has been reviewed for $name. Missing information does not mean it is safe.", id,
-            )
+            HazardStatus.NOT_ASSESSED -> {
+                // A warning about the whole group comes first; the missing record of its own must not read as "nothing known".
+                val group = inheritedNotices(id, name)
+                out += group
+                out += SafetyNotice(
+                    NoticeLevel.WARNING, NoticeKind.NO_SAFETY_DATA,
+                    (if (group.isEmpty()) "No safety information has been reviewed for $name." else "$name has no safety record of its own, so take the warning for its group seriously.") +
+                        " Missing information does not mean it is safe.", id,
+                )
+            }
             HazardStatus.NO_HAZARD_FOUND_IN_REVIEWED_SOURCES -> out += SafetyNotice(
                 NoticeLevel.CAUTION, NoticeKind.NO_HAZARD_FOUND_IS_NOT_SAFE,
                 "The sources reviewed list no hazards for $name. That does not mean it is safe to eat or handle.", id,
@@ -189,7 +195,7 @@ class SafetyAdvisor(private val taxonomy: TaxonomyRepository, private val safety
                 out += SafetyNotice(level, NoticeKind.DOCUMENTED_HAZARD, "$name: ${h.summary}", id)
             }
         }
-        if (p?.status != HazardStatus.DOCUMENTED_HAZARDS) out += inheritedNotices(id, name)
+        if (p?.status == HazardStatus.NO_HAZARD_FOUND_IN_REVIEWED_SOURCES) out += inheritedNotices(id, name)
         p?.lookalikes?.filter { it.risk == LookalikeRisk.DANGEROUS }?.forEach { l ->
             out += SafetyNotice(
                 NoticeLevel.CRITICAL, NoticeKind.DANGEROUS_LOOKALIKE,
@@ -204,6 +210,9 @@ class SafetyAdvisor(private val taxonomy: TaxonomyRepository, private val safety
         }
         return out
     }
+
+    /** Warnings for a seriously dangerous species that was not named; empty for anything milder. */
+    internal fun forCandidate(c: Candidate) = candidateDanger(c)
 
     private fun candidateDanger(c: Candidate): List<SafetyNotice> {
         val name = taxonomy.taxon(c.taxonId)?.displayName ?: c.taxonId.value

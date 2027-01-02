@@ -26,7 +26,7 @@ env:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: projects/PLANT_RECON
@@ -42,6 +42,38 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Download CEO-approved Everyday photo-ID test assets
+        uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-app-assets
+          path: plant-recon-playtest-assets
+          run-id: 52127362684
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate photo-ID package and preserved test-only status
+        run: |
+          python3 -I - "$GITHUB_WORKSPACE/plant-recon-playtest-assets" <<'PY'
+          import hashlib, json, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          manifest = json.loads((root / "everyday/everyday.json").read_text())
+          assert manifest["version"] == "everyday-20261227"
+          assert manifest["input"] == 336
+          assert manifest["research_only"] is True
+          assert manifest["shipping_allowed"] is False
+          for item in manifest["files"].values():
+              path = root / "everyday" / item["name"]
+              assert path.is_file()
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"]
+          db = root / "db/plant_recon_content.db"
+          props = dict(line.split("=", 1) for line in (root / "db/db.properties").read_text().splitlines() if "=" in line)
+          assert hashlib.sha256(db.read_bytes()).hexdigest() == props["db.sha256"]
+          labels = [line for line in (root / "everyday/labels.txt").read_text().splitlines() if line and not line.startswith("#")]
+          assert len(labels) == 12818, len(labels)
+          for relative in ("photos/plants.pack", "photos/plants.tsv"):
+              assert (root / relative).is_file()
+          print(f"Validated {manifest['version']}: {len(labels)-2} species labels; model remains research-only and test-only.")
+          PY
 
       - name: Scope check (only Plant Recon paths changed vs main)
         run: |
@@ -71,6 +103,7 @@ jobs:
           python3 -I training/test_decision_engine.py
           python3 -I training/test_leakage_audit.py
           python3 -I data/tests/test_apply_catalog_hazards.py
+          python3 data/tests/test_extend_catalog.py
           python3 -I training/test_evaluate_guard_joint.py
           python3 -I training/test_collect_dangerous_holdout.py
           python3 -I training/test_compression_recipe.py
@@ -114,18 +147,28 @@ jobs:
         working-directory: projects/PLANT_RECON/android
         run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
 
-      - name: Release AAB and APK (unsigned)
-        working-directory: projects/PLANT_RECON/android
-        run: ./gradlew --no-daemon :app:bundleRelease :app:assembleRelease
-
-      - name: Permission audit (no INTERNET)
+      - name: Release AAB with Google's demo ads, for the copy installed by hand
         working-directory: projects/PLANT_RECON/android
         run: |
-          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+          ./gradlew --no-daemon -PplantReconProductionAds=false -PplayTestAssets="$GITHUB_WORKSPACE/plant-recon-playtest-assets" :app:bundleRelease
+          mv app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/demo-ads.aab"
+
+      - name: Release AAB and APK (unsigned, photo-ID test switch)
+        working-directory: projects/PLANT_RECON/android
+        run: ./gradlew --no-daemon -PplayTestAssets="$GITHUB_WORKSPACE/plant-recon-playtest-assets" :app:bundleRelease :app:assembleRelease
+
+      - name: Permission audit (network only for optional ads and Play Billing)
+        working-directory: projects/PLANT_RECON/android
+        run: |
+          AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)/aapt2"
           for apk in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release-unsigned.apk; do
-            echo "== $apk"; "$AAPT2" dump permissions "$apk" | tee -a ../perm_audit.txt
-            if "$AAPT2" dump permissions "$apk" | grep -E "android.permission.(INTERNET|ACCESS_NETWORK_STATE|READ_EXTERNAL_STORAGE|READ_MEDIA_IMAGES|ACCESS_FINE_LOCATION|ACCESS_BACKGROUND_LOCATION)"; then
-              echo "Unexpected permission"; exit 1
+            echo "== $apk"
+            PERMS=$("$AAPT2" dump permissions "$apk")
+            echo "$PERMS" | tee -a ../perm_audit.txt
+            echo "$PERMS" | grep -q "android.permission.INTERNET" || { echo "Missing INTERNET for optional ads and Play Billing"; exit 1; }
+            echo "$PERMS" | grep -q "android.permission.ACCESS_NETWORK_STATE" || { echo "Missing ACCESS_NETWORK_STATE for offline ad gating"; exit 1; }
+            if echo "$PERMS" | grep -E "android.permission.(READ_EXTERNAL_STORAGE|READ_MEDIA_IMAGES|ACCESS_FINE_LOCATION|ACCESS_BACKGROUND_LOCATION)"; then
+              echo "Unexpected storage or precise/background location permission"; exit 1
             fi
           done
           if unzip -Z1 app/build/outputs/apk/release/app-release-unsigned.apk | grep -q "^assets/research/"; then echo "Experimental assets in release"; exit 1; fi
@@ -146,7 +189,8 @@ jobs:
           cat /tmp/sizes.csv
           python3 -I tools/size_report.py --apk android/app/build/outputs/apk/debug/app-debug.apk \
             --release-apk android/app/build/outputs/apk/release/app-release-unsigned.apk \
-            --aab $AAB --apks-total-csv /tmp/sizes.csv --out size_report.md
+            --aab $AAB --apks-total-csv /tmp/sizes.csv \
+            --test-assets "$GITHUB_WORKSPACE/plant-recon-playtest-assets" --out size_report.md
           cat size_report.md >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
@@ -172,13 +216,126 @@ jobs:
           name: plant-recon-instrumentation-apk
           path: projects/PLANT_RECON/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           if-no-files-found: error
+      - name: Create installable universal APK for phone testing (temporary test key only)
+        working-directory: projects/PLANT_RECON/android
+        run: |
+          AAB="$RUNNER_TEMP/demo-ads.aab"  # Tapping your own live ads can get an AdMob account suspended.
+          KEY="$RUNNER_TEMP/plant-recon-temporary-test.keystore"
+          keytool -genkeypair -keystore "$KEY" -storepass android -keypass android -alias test \
+            -dname "CN=Genesis Plant Recon temporary test only" -keyalg RSA -validity 30
+          java -jar /tmp/bundletool.jar build-apks --bundle="$AAB" \
+            --output="$RUNNER_TEMP/plant-recon-test.apks" --mode=universal --overwrite \
+            --ks="$KEY" --ks-pass=pass:android --ks-key-alias=test --key-pass=pass:android
+          mkdir -p app/build/outputs/apk/test
+          unzip -p "$RUNNER_TEMP/plant-recon-test.apks" universal.apk \
+            > app/build/outputs/apk/test/Plant-Recon-0.3.1-test-phone.apk
+          test -s app/build/outputs/apk/test/Plant-Recon-0.3.1-test-phone.apk
+          sha256sum app/build/outputs/apk/test/Plant-Recon-0.3.1-test-phone.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: plant-recon-unsigned-release-aab
           path: projects/PLANT_RECON/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-photo-id-test-phone-apk
+          path: projects/PLANT_RECON/android/app/build/outputs/apk/test/Plant-Recon-0.3.1-test-phone.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  photo-id-playtest-smoke:
+    if: github.event_name == 'pull_request'
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON/tools
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-photo-id-test-phone-apk
+          path: apk
+      - name: Download the locked photo smoke cases from the 0.3.0 packaging run
+        uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-play-test-app
+          path: prior-test-assets
+          run-id: 52127362684
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test the monetized photo-ID build offline on Android 14
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
+          script: bash projects/PLANT_RECON/tools/smoke_test.sh apk/Plant-Recon-0.3.1-test-phone.apk smoke prior-test-assets/photos
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-photo-id-test-smoke
+          path: smoke/
+          if-no-files-found: warn
+
+  ads-online:
+    if: github.event_name == 'pull_request'
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: projects/PLANT_RECON/tools
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-photo-id-test-phone-apk
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-play-test-app
+          path: prior-test-assets
+          run-id: 52127362684
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Load Google's demo ads in the free version, online
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          # Consent and ads need Google Play services.
+          target: google_apis
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
+          script: bash projects/PLANT_RECON/tools/ads_test.sh apk/Plant-Recon-0.3.1-test-phone.apk ads prior-test-assets/photos
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-ads-online
+          path: ads/
+          if-no-files-found: warn
 
   emulator-smoke:
+    if: github.event_name == 'workflow_dispatch'
     needs: build-and-test
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -298,8 +455,10 @@ jobs:
           ./gradlew --no-daemon :app:assembleDebug
           python3 -I -c 'import zipfile,hashlib,pathlib; p=pathlib.Path("app/src/debug/assets/db/plant_recon_content.db"); z=zipfile.ZipFile("app/build/outputs/apk/debug/app-debug.apk"); assert hashlib.sha256(z.read("assets/db/plant_recon_content.db")).digest()==hashlib.sha256(p.read_bytes()).digest(); assert z.read("assets/db/db.properties")==p.with_name("db.properties").read_bytes()'
           test "$(stat -c%s app/build/outputs/apk/debug/app-debug.apk)" -le 100000000
-          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
-          if "$AAPT2" dump permissions app/build/outputs/apk/debug/app-debug.apk | grep -q android.permission.INTERNET; then exit 1; fi
+          AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)/aapt2"
+          PERMS=$("$AAPT2" dump permissions app/build/outputs/apk/debug/app-debug.apk)
+          echo "$PERMS" | grep -q "android.permission.INTERNET"
+          echo "$PERMS" | grep -q "android.permission.ACCESS_NETWORK_STATE"
       - uses: actions/upload-artifact@v4
         with:
           name: plant-recon-catalog-preview
@@ -332,6 +491,7 @@ jobs:
           if-no-files-found: error
 
   real-photo-path:
+    if: github.event_name == 'workflow_dispatch'
     needs: build-and-test
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -391,6 +551,7 @@ jobs:
           if-no-files-found: warn
 
   production-recognition:
+    if: github.event_name == 'workflow_dispatch'
     needs: build-and-test
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -447,6 +608,7 @@ jobs:
           if-no-files-found: warn
 
   research-preview:
+    if: github.event_name == 'workflow_dispatch'
     needs: build-and-test
     runs-on: ubuntu-latest
     timeout-minutes: 45

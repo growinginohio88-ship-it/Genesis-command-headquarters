@@ -10,6 +10,7 @@ import com.genesisentertainment.botanical.safety.AffectedGroup
 import com.genesisentertainment.botanical.safety.ExposureRoute
 import com.genesisentertainment.botanical.safety.Severity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -82,6 +83,29 @@ class QueryTest {
             assertTrue(s, QueryParser.requestsSafetyClearance(s))
         }
         assertTrue(!QueryParser.requestsSafetyClearance("poisonous trees in woodland"))
+    }
+
+    @Test fun placesAreOnlyReadAsPlaces() {
+        assertEquals("OH", QueryParser.parse("poisonous plants in Ohio").place)
+        assertEquals("NM", QueryParser.parse("cactus in new mexico").place)
+        assertEquals("WV", QueryParser.parse("ferns in West Virginia").place)
+        assertEquals("OH", QueryParser.parse("Ohio trees").let { q -> assertNull(q.nameText); q.place })
+        for (name in listOf("Ohio buckeye", "Virginia creeper vine", "Carolina jessamine", "Pennsylvania sedge")) {
+            val q = QueryParser.parse(name)
+            assertNull(name, q.place)
+            assertTrue(name, q.nameText!!.contains(' ') || q.nameText!!.isNotEmpty())
+        }
+    }
+
+    @Test fun mostSeenComeFirstOnlyWhenTheCatalogKnows() {
+        val q = QueryParser.parse("trees in Ohio")
+        val plain = QueryCompiler.compile(q)
+        assertFalse(plain.sql.contains("sighting"))
+        val ranked = QueryCompiler.compile(q, sightings = true)
+        assertTrue(ranked.sql.contains("LEFT JOIN sighting g") && ranked.sql.contains("ORDER BY COALESCE(g.seen, 0) DESC"))
+        assertEquals("% OH %", ranked.args.last())
+        assertEquals(ranked.args.size, ranked.sql.count { it == '?' })
+        assertTrue(QueryCompiler.exactName("red maple", sightings = true)!!.sql.contains("g.seen"))
     }
 
     @Test fun parserIsDeterministic() {

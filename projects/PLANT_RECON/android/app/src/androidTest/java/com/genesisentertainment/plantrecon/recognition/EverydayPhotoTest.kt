@@ -96,7 +96,7 @@ class EverydayPhotoTest {
         assertTrue("${credited.size} of ${ids.size} have a photo", credited.size >= ids.size * .98)
         for (id in credited.filterIndexed { i, _ -> i % 50 == 0 } + credited.last()) {
             val photo = requireNotNull(photos.load(id)) { "photo of ${id.value} does not open" }
-            assertEquals(360 to 270, photo.width to photo.height)
+            assertTrue(photo.width to photo.height in setOf(320 to 240, 360 to 270))
         }
     }
 

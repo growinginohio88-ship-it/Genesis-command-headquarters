@@ -54,7 +54,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.genesisentertainment.botanical.encyclopedia.EncyclopediaQuery
 import com.genesisentertainment.botanical.encyclopedia.GrowingNeeds
+import com.genesisentertainment.botanical.encyclopedia.Places
 import com.genesisentertainment.botanical.encyclopedia.QueryParser
+import com.genesisentertainment.botanical.encyclopedia.Region
 import com.genesisentertainment.botanical.encyclopedia.SearchHit
 import com.genesisentertainment.botanical.encyclopedia.SpeciesProfile
 import com.genesisentertainment.botanical.recognition.ModelInfo
@@ -139,7 +141,7 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
         if (parsed == null) {
             item { QuietButton("What's wrong with my plant?", onHealth, Modifier.fillMaxWidth(), icon(R.drawable.ic_leaf)) }
             item { ExploreTiles { q -> text = q; submitted = q } }
-            item { Muted("Search by common or scientific name, or describe it: \"vines that cause a skin rash\".") }
+            item { Muted("Search by common or scientific name, or describe it: \"vines that cause a skin rash\" or \"poisonous plants in Ohio\".") }
             if (catalogPreview) item { Muted("Catalog preview: newly added names are not verified identification or safety profiles.") }
         } else {
             val current = result
@@ -173,6 +175,7 @@ private fun describe(q: EncyclopediaQuery): String = buildList {
     q.floweringSeason?.let { add("flowers in ${it.dbValue}") }
     q.habitat?.let { add(it.dbValue.replace('_', ' ')) }
     q.region?.let { add(it.label) }
+    q.place?.let { add(Places.names.getValue(it)) }
 }.joinToString(" · ").replaceFirstChar { it.uppercase() }
 
 /** The plant's own photo, read off the main thread; null while loading or when there is none. */
@@ -220,8 +223,21 @@ private fun photoStatus(supported: Boolean, modelInfo: ModelInfo?) = when {
 
 private fun plain(s: String) = s.replace('_', ' ').replaceFirstChar { it.uppercase() }
 
-private fun regionName(code: String) = when (code) {
-    "NA" -> "North America"; "EU" -> "Europe"; "UK_IE" -> "UK and Ireland"; else -> code.replace('_', ' ')
+private fun regionName(code: String) = Region.entries.firstOrNull { it.dbValue == code }?.label ?: code.replace('_', ' ')
+
+/** Where the plant has been recorded growing wild, in words short enough to read. */
+private fun seenIn(codes: List<String>): String? {
+    val places = codes.mapNotNull { Places.names[it] }.sorted()
+    return when {
+        places.isEmpty() -> null
+        places.size >= 45 -> "Recorded growing wild in almost every US state and Canadian province."
+        else -> "Recorded growing wild in " + (if (places.size == 1) places[0] else places.dropLast(1).joinToString(", ") + " and " + places.last()) + "."
+    }
+}
+
+private fun months(first: Int, last: Int): String {
+    val names = java.text.DateFormatSymbols(java.util.Locale.US).months
+    return if (first == last) "People photograph it most in ${names[first - 1]}." else "People photograph it most from ${names[first - 1]} to ${names[last - 1]}."
 }
 
 private data class Page(val profile: SpeciesProfile, val photo: Bitmap?, val credit: PhotoCredit?)
@@ -291,11 +307,16 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
             p.sections["care"]?.let { SectionCard("Care", icon = icon(R.drawable.ic_drop)) { Text(it) } }
             p.sections["education"]?.let { SectionCard("Good to know", icon = Icons.Filled.Star) { Text(it) } }
             SectionCard("Where and when", icon = Icons.Filled.Place) {
+                p.sightings?.let { s ->
+                    StatusTag(s.howOften)
+                    seenIn(s.states)?.let { Text(it) }
+                    if (s.firstMonth != null && s.lastMonth != null) Text(months(s.firstMonth!!, s.lastMonth!!))
+                }
                 ChipGroup("Regions", p.distribution.map { "${regionName(it.region)}, ${it.status}" }, hue = Hue.COLD)
                 ChipGroup("Habitats", p.habitats.map(::plain), hue = Hue.SOIL)
                 p.seasonality.forEach { (event, seasons) -> ChipGroup(plain(event), seasons.map(::plain), hue = Hue.SUN) }
                 p.traits.filterKeys { !it.startsWith(GrowingNeeds.PREFIX) }.forEach { (t, vs) -> ChipGroup(plain(t), vs.map(::plain)) }
-                if (p.distribution.isEmpty() && p.habitats.isEmpty()) Muted("No distribution data yet.")
+                if (p.distribution.isEmpty() && p.habitats.isEmpty() && p.sightings == null) Muted("No distribution data yet.")
             }
             QuietButton("What's wrong with my plant?", onHealth, Modifier.fillMaxWidth(), icon(R.drawable.ic_leaf))
             if (p.diseases.isNotEmpty()) {

@@ -1,0 +1,57 @@
+name: Plant Recon second photo roster, training
+# Fits the photo ID on the embeddings of plant-recon-roster2.yml, chooses every setting on half A of the validation
+# observers and reports half B. The sealed photos are not embedded yet and are not opened here.
+on:
+  push:
+    branches: [claude/project-thread-ktgvpf]
+    paths: ['projects/PLANT_RECON/training/runs/train.txt']  # starts only when its inputs are ready and this note is added
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-roster2-train
+  cancel-in-progress: true
+env:
+  T: projects/PLANT_RECON/training
+  ROSTER_RUN: '52054102762'
+  GARDEN_RUN: '52056358868'
+  FIRST_RUN: '51734059036'
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: even, power: '1.0'}
+          - {name: half, power: '0.5'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: projects/PLANT_RECON}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install --quiet numpy && pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python $T/test_train_roster2.py > log.txt 2>&1 || { tail -c 4000 log.txt; exit 1; }
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-training-manifest, path: manifest, run-id: 50721460481, github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-pr027-focus-manifest, path: focus, run-id: '${{ env.FIRST_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plant-recon-pr027-e336-*', path: emb1, run-id: '${{ env.FIRST_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-roster2, path: roster2, run-id: '${{ env.ROSTER_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plant-recon-roster2-e336-*', path: emb2, run-id: '${{ env.ROSTER_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: plant-recon-roster3, path: roster3, run-id: '${{ env.GARDEN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'plant-recon-roster3-e336-*', path: emb3, run-id: '${{ env.GARDEN_RUN }}', github-token: '${{ secrets.GITHUB_TOKEN }}'}
+      - run: |
+          mkdir cache && curl -sSf --retry 5 -o cache/taxa.csv.gz https://inaturalist-open-data.s3.amazonaws.com/taxa.csv.gz
+          python -u $T/roster2.py genera --cache cache --out genera.csv
+          python -u $T/train_roster2.py train --roster roster3 --more roster2 --registry projects/PLANT_RECON/data/safety/na_hazards.json --genera genera.csv \
+            --manifest "$(dirname "$(find manifest -name images.csv | head -1)")" --focus focus --embeddings emb1 emb2 emb3 --power ${{ matrix.power }} --out out
+          cp genera.csv out/
+      - uses: actions/upload-artifact@v4
+        with: {name: 'plant-recon-roster2-head-${{ matrix.name }}', path: out, retention-days: 90, if-no-files-found: error}

@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,6 +72,8 @@ import com.genesisentertainment.botanical.recognition.RegionNote
 import com.genesisentertainment.botanical.recognition.ScanMode
 import com.genesisentertainment.botanical.recognition.ScanReport
 import com.genesisentertainment.botanical.safety.HazardStatus
+import com.genesisentertainment.botanical.safety.NoticeKind
+import com.genesisentertainment.botanical.safety.NoticeLevel
 import com.genesisentertainment.botanical.safety.ReviewStatus
 import com.genesisentertainment.botanical.storage.JournalEntry
 import com.genesisentertainment.plantrecon.AppContainer
@@ -78,6 +81,8 @@ import com.genesisentertainment.plantrecon.R
 import com.genesisentertainment.plantrecon.SessionPhoto
 import com.genesisentertainment.plantrecon.data.ContentDbState
 import com.genesisentertainment.plantrecon.platform.PhotoStore
+import com.genesisentertainment.plantrecon.monetization.AdPlacement
+import com.genesisentertainment.plantrecon.monetization.findActivity
 import com.genesisentertainment.plantrecon.ui.ButtonPair
 import com.genesisentertainment.plantrecon.ui.Muted
 import com.genesisentertainment.plantrecon.ui.Panel
@@ -121,12 +126,14 @@ private suspend fun addPhoto(container: AppContainer, bitmap: Bitmap, organ: Org
 }
 
 @Composable
-fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onHealth: (String?) -> Unit, onSettings: () -> Unit) {
+fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onHealth: (String?) -> Unit, onSettings: () -> Unit, onPremium: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val photos by container.session.photos.collectAsState()
     val report by container.session.lastReport.collectAsState()
+    val completedScanId by container.session.completedScanId.collectAsState()
     val hazardReview by container.session.hazardReview.collectAsState()
+    val isPremium by container.premium.isPremium.collectAsState()
     val pendingAutoScan by container.session.pendingAutoScan.collectAsState()
     val organ by container.session.organ.collectAsState()
     var busy by remember { mutableStateOf(false) }
@@ -188,6 +195,7 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
             }
             container.session.hazardReview.value = review
             container.session.lastReport.value = checked
+            container.session.completedScanId.value += 1L
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -207,15 +215,53 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
         }
     }
 
+    LaunchedEffect(completedScanId, report, isPremium) {
+        val current = report
+        if (current != null && completedScanId > 0L && !container.session.monetizationCountedForCurrentSession) {
+            val successful = current.outcome is RecognitionOutcome.Identified || current.outcome is RecognitionOutcome.GroupLevel
+            if (successful) {
+                container.session.monetizationCountedForCurrentSession = true
+                container.ads.recordSuccessfulIdentification()
+            }
+        }
+    }
+
+    LaunchedEffect(photos, report, hazardReview, busy, adding) {
+        val current = report
+        val notices = current?.guardNotices
+            ?: current?.let { container.safetyAdvisor?.forOutcome(it.outcome).orEmpty() }.orEmpty()
+        container.session.bannerAllowed.value = current != null && photos.isNotEmpty() && !busy && !adding &&
+            !AdPlacement.warnsOfDanger(hazardReview.active, notices)
+    }
+
     fun openGallery() = pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-    fun startOver() {
-        photos.forEach { container.photos.delete(it.file) }
+    fun resetSession() {
+        container.session.photos.value.forEach { container.photos.delete(it.file) }
         container.session.pendingAutoScan.value = null
         container.session.hazardReview.value = HazardPhotoReview()
         container.session.photos.value = emptyList()
         container.session.lastReport.value = null
+        container.session.bannerAllowed.value = false
+        container.session.monetizationCountedForCurrentSession = false
         message = null
         adding = false
+    }
+    fun hasSafetyWarning(): Boolean {
+        val current = report ?: return hazardReview.active
+        val notices = current.guardNotices ?: container.safetyAdvisor?.forOutcome(current.outcome).orEmpty()
+        return AdPlacement.warnsOfDanger(hazardReview.active, notices)
+    }
+    fun startOver() {
+        val safetyWarning = hasSafetyWarning()
+        if (safetyWarning) container.ads.discardPendingInterstitial()
+        val activity = context.findActivity()
+        if (activity == null) {
+            container.ads.discardPendingInterstitial()
+            resetSession()
+            return
+        }
+        if (!safetyWarning && container.ads.showInterstitial(activity, ::resetSession)) return
+        resetSession()
     }
     BackHandler(enabled = photos.isNotEmpty() && !busy) { if (adding) adding = false else startOver() }
 
@@ -225,7 +271,7 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
             onGallery = ::openGallery,
             enabled = !busy,
             hint = if (adding) "Same plant, different angle" else "Fill the frame with one plant",
-            message = message ?: if (container.modelStatus != null && ready) "Photo ID isn't in this test build yet" else null,
+            message = message ?: if (ready && container.modelStatus != null) "Photo ID isn't in this test build yet" else null,
         ) {
             if (adding) {
                 Text("Add another view", Modifier.weight(1f).padding(vertical = 12.dp), style = MaterialTheme.typography.titleLarge, color = Color.White)
@@ -251,7 +297,7 @@ fun IdentifyScreen(container: AppContainer, onOpenProfile: (String) -> Unit, onH
             }
         }
         if (hazardReview.active) GuardPanel(hazardReview, showNotices = report == null)
-        report?.let { ResultCard(container, it, onOpenProfile, onHealth, hazardReview.active) }
+        report?.let { ResultCard(container, it, onOpenProfile, onHealth, hazardReview.active, isPremium, onPremium) }
         if (report == null && !busy && modelAvailable) {
             PrimaryButton("Identify this plant", { scan(ScanMode.QUICK) }, Modifier.fillMaxWidth())
         } else if (report?.mode == ScanMode.QUICK && photos.size >= 2 && modelAvailable) {
@@ -299,7 +345,7 @@ private fun GuardPanel(review: HazardPhotoReview, showNotices: Boolean) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Warning, contentDescription = null)
                 Text(
-                    "Possible hazard. Don't touch it.",
+                    if (review.action == HazardPhotoAction.NAMED_HAZARD) "Dangerous plant. Don't touch it." else "Possible hazard. Don't touch it.",
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Assertive },
                 )
@@ -308,6 +354,7 @@ private fun GuardPanel(review: HazardPhotoReview, showNotices: Boolean) {
                 HazardPhotoAction.ASK_SECOND -> "Take one more clear photo of the same plant from a different angle. Stay a safe distance away."
                 HazardPhotoAction.ASK_THIRD -> "Still uncertain. Take one final clear photo of another visible feature, only if you can do so safely."
                 HazardPhotoAction.WARN_STOP -> "We cannot rule out a dangerous plant. No more photos are required. Ask a qualified expert."
+                HazardPhotoAction.NAMED_HAZARD -> "This looks like something known to be dangerous. Don't touch or eat it. No extra photo is needed."
                 HazardPhotoAction.STRONG_HAZARD_MATCH -> "Strong match to a documented hazardous plant. No extra photo is required. Avoid touching or eating it."
                 HazardPhotoAction.NORMAL -> ""
             })
@@ -317,7 +364,7 @@ private fun GuardPanel(review: HazardPhotoReview, showNotices: Boolean) {
 }
 
 @Composable
-private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfile: (String) -> Unit, onHealth: (String?) -> Unit, hazardReviewActive: Boolean) {
+private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfile: (String) -> Unit, onHealth: (String?) -> Unit, hazardReviewActive: Boolean, isPremium: Boolean, onPremium: () -> Unit) {
     val data = container.data
     fun name(c: Candidate) = data?.taxon(c.taxonId)?.let { "${it.displayName} (${it.scientificName})" } ?: c.taxonId.value
 
@@ -345,12 +392,12 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
             }
             is RecognitionOutcome.Identified -> {
                 val t = remember(o.primary.taxonId) { data?.taxon(o.primary.taxonId) }
-                val hazard = remember(o.primary.taxonId) { data?.safetyFor(o.primary.taxonId)?.status == HazardStatus.DOCUMENTED_HAZARDS }
+                val serious = notices.any { it.level == NoticeLevel.CRITICAL && (it.kind == NoticeKind.DOCUMENTED_HAZARD || it.kind == NoticeKind.GROUP_HAZARD) }
                 Verdict(
                     if (o.strength == MatchStrength.CLOSE_MATCH) "Closest match" else "Possible match",
                     t?.displayName ?: o.primary.taxonId.value,
                     t?.scientificName?.takeIf { it != t.displayName },
-                    if (hazard) Tone.DANGER else Tone.MATCH, scientific = true,
+                    if (serious) Tone.DANGER else Tone.MATCH, scientific = true,
                 )
                 regionText(o.primary)?.let { Muted(it) }
                 if (notices.isNotEmpty()) SafetyNoticeList(notices)
@@ -361,8 +408,9 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
                 }
             }
             is RecognitionOutcome.GroupLevel -> {
-                Verdict("Likely group", o.group.displayName, o.group.scientificName.takeIf { it != o.group.displayName }, scientific = true)
-                Text("The photo isn't enough to tell which species it is.")
+                val serious = notices.any { it.level == NoticeLevel.CRITICAL && it.kind == NoticeKind.GROUP_HAZARD }
+                Verdict("Some kind of", o.group.displayName, o.group.scientificName.takeIf { it != o.group.displayName }, if (serious) Tone.DANGER else Tone.MATCH, scientific = true)
+                Text("The photo isn't enough to tell which species it is. These are the closest.")
                 if (notices.isNotEmpty()) SafetyNoticeList(notices)
                 o.contributors.forEach { CandidateRow(it) }
             }
@@ -396,7 +444,8 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
             var saved by remember(report) { mutableStateOf(false) }
             var saving by remember(report) { mutableStateOf(false) }
             var saveError by remember(report) { mutableStateOf(false) }
-            QuietButton(if (saved) "Saved to Journal" else if (saving) "Saving..." else "Save to Journal", modifier = Modifier.fillMaxWidth(), icon = icon(R.drawable.ic_bookmark), enabled = !saved && !saving, onClick = {
+            QuietButton(if (!isPremium) "Unlock Journal" else if (saved) "Saved to Journal" else if (saving) "Saving..." else "Save to Journal", modifier = Modifier.fillMaxWidth(), icon = if (isPremium) icon(R.drawable.ic_bookmark) else Icons.Filled.Lock, enabled = !saving && (!isPremium || !saved), onClick = {
+                if (!isPremium) { onPremium(); return@QuietButton }
                 saving = true
                 saveError = false
                 val sourcePhoto = container.session.photos.value.lastOrNull()?.file

@@ -1,5 +1,5 @@
 # Plant Recon — GF master work-order register
-Updated 2026-12-17 · CEO-controlled assignment · no build without CEO approval.
+Updated 2026-12-27 · CEO-controlled assignment · monetization implementation and CI validation authorized in PR #240; signing and publishing remain separate approvals.
 
 | ID | Package | Priority | Current state / exit gate |
 |---|---|---|---|
@@ -11,9 +11,9 @@ Updated 2026-12-17 · CEO-controlled assignment · no build without CEO approval
 | GF-006 | Plant Doctor | P1 | Reference information only; validated diagnostic model/rules absent. No invented diagnosis. |
 | GF-007 | Safety and dangerous lookalikes | P0 | Preserve sourced warnings; independent expert review and difficult/negative challenge sets required. |
 | GF-008 | Plant care | P1 | Source-backed care fields and verification; no claims from taxonomy alone. |
-| GF-009 | Journal | P2 | Offline storage implemented; premium verification later. |
+| GF-009 | Journal | P2 | Premium Journal gate and permanent entitlement flow implemented in PR #240; Play product and license-key setup remain. |
 | GF-010 | UI, artwork and visual polish | P1 | Approved icon retained; art packages below for CEO assignment. |
-| GF-011 | Advertising and premium purchase | P2 | $1.99 one-time, journal unlock and ad removal; real billing/ads not integrated. |
+| GF-011 | Advertising and premium purchase | P2 | Lite bottom banners, every-second-success interstitials, UMP consent and $1.99 permanent Journal/ad-removal purchase implemented in PR #240; Play Console and production verification remain. |
 | GF-012 | Performance and size | P1 | 75 MB preferred, 100 MB hard; measure after approved prototype integration. |
 | GF-013 | Competitive accuracy benchmarking | P0 | Harness exists; independently measured competitor comparison and equivalent coverage still required. |
 | GF-014 | Final testing/publication | P1 | Integration/source review now; physical device, privacy, rights, size, trademark and final publishing gates later. |

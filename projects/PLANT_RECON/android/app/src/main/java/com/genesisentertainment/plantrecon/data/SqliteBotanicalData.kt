@@ -10,6 +10,7 @@ import com.genesisentertainment.botanical.encyclopedia.EncyclopediaQuery
 import com.genesisentertainment.botanical.encyclopedia.EncyclopediaRepository
 import com.genesisentertainment.botanical.encyclopedia.QueryCompiler
 import com.genesisentertainment.botanical.encyclopedia.SearchHit
+import com.genesisentertainment.botanical.encyclopedia.Sightings
 import com.genesisentertainment.botanical.encyclopedia.SourceRef
 import com.genesisentertainment.botanical.encyclopedia.SpeciesProfile
 import com.genesisentertainment.botanical.recognition.DistributionLookup
@@ -38,6 +39,9 @@ class SqliteBotanicalData(private val db: SQLiteDatabase) :
 
     private val taxonCache = HashMap<TaxonId, Taxon?>()
 
+    /** Catalogs built before 2026-12-27 have no sighting table. */
+    private val hasSightings: Boolean by lazy { query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sighting'") { true }.isNotEmpty() }
+
     private inline fun <T> query(sql: String, args: Array<String> = emptyArray(), map: (Cursor) -> T): List<T> =
         db.rawQuery(sql, args).use { c -> buildList { while (c.moveToNext()) add(map(c)) } }
 
@@ -47,11 +51,11 @@ class SqliteBotanicalData(private val db: SQLiteDatabase) :
 
     override fun search(query: EncyclopediaQuery): List<SearchHit> {
         if (query.isEmpty) return emptyList()
-        return searchHits(QueryCompiler.compile(query))
+        return searchHits(QueryCompiler.compile(query, hasSightings))
     }
 
     fun searchExactName(input: String): List<SearchHit> =
-        QueryCompiler.exactName(input)?.let(::searchHits).orEmpty()
+        QueryCompiler.exactName(input, hasSightings)?.let(::searchHits).orEmpty()
 
     private fun searchHits(q: com.genesisentertainment.botanical.encyclopedia.SqlQuery): List<SearchHit> =
         query(q.sql, q.args.toTypedArray()) { c ->
@@ -130,6 +134,10 @@ class SqliteBotanicalData(private val db: SQLiteDatabase) :
             DiseaseAssociation(id, c.getString(0), c.str(1), CauseType.fromDb(c.getString(2)), c.getString(3), c.getString(4), ids(c.getString(5)).toSet(), ids(c.getString(6)))
         }
         val safety = safetyFor(id)
+        val sightings = if (!hasSightings) null else query("SELECT seen, states, months FROM sighting WHERE taxon_id = ?", arrayOf(id.value)) { c ->
+            val months = c.getString(2).split('-').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 }
+            Sightings(c.getInt(0), c.getString(1).split(' ').filter { it.isNotEmpty() }, months?.first(), months?.last())
+        }.firstOrNull()
         val sourceIds = LinkedHashSet<String>()
         listOf(
             "SELECT source_ids FROM profile_text WHERE taxon_id = ?", "SELECT source_ids FROM distribution WHERE taxon_id = ?",
@@ -139,6 +147,7 @@ class SqliteBotanicalData(private val db: SQLiteDatabase) :
         safety?.hazards?.forEach { sourceIds += it.sourceIds }
         safety?.lookalikes?.forEach { sourceIds += it.sourceIds }
         diseases.forEach { sourceIds += it.sourceIds }
+        if (sightings != null) sourceIds += "inat_open"
         val sources = sourceIds.mapNotNull { sid ->
             query("SELECT source_id, title, publisher, url, license FROM source WHERE source_id = ?", arrayOf(sid)) { c ->
                 SourceRef(c.getString(0), c.getString(1), c.getString(2), c.str(3), c.getString(4))
@@ -147,7 +156,7 @@ class SqliteBotanicalData(private val db: SQLiteDatabase) :
         return SpeciesProfile(
             taxon = taxon, family = ancestorAt(id, Rank.FAMILY)?.scientificName, names = names, categories = categories,
             distribution = distribution, traits = traits, habitats = habitats, seasonality = seasons, sections = sections,
-            safety = safety, diseases = diseases, sources = sources, review = review,
+            safety = safety, diseases = diseases, sources = sources, review = review, sightings = sightings,
         )
     }
 
