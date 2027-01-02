@@ -4,8 +4,8 @@ export const FUTURE_OPERATION_IDS = Object.freeze(['orbital_drop','turbolaser_ba
 export const FUTURE_SCENE_IDS = Object.freeze(['land','air','naval','orbital','development','capture',...FUTURE_OPERATION_IDS]);
 const labels = {land:'Future ground engagement',air:'Future air engagement',naval:'Future naval engagement',orbital:'Orbital fleet engagement',development:'Future city development',capture:'Future transfer of control',orbital_drop:'Orbital drop deployment',turbolaser_barrage:'Orbital plasma barrage',ion_cannon:'Ion disruption',orbital_blockade:'Orbital sector blockade'};
 export function futureBattleKind(rep) {
-  if(rep?.eraId !== 'future') return null;
-  return rep.orbital ? 'orbital' : rep.air ? 'air' : rep.naval ? 'naval' : rep.siege ? null : 'land';
+  if((rep?.sceneEraId||rep?.eraId) !== 'future') return null;
+  return rep.orbital||rep.domain==='orbital' ? 'orbital' : rep.air||rep.domain==='air' ? 'air' : rep.naval||rep.domain==='naval' ? 'naval' : rep.siege||rep.domain==='siege' ? null : 'land';
 }
 export function futureCityKind(event, era, hasCity) {
   if(era !== 'future' || !hasCity) return null;

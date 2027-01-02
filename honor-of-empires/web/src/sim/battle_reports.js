@@ -2,7 +2,7 @@
  * Honor of Empires — Build 1.6 Rome: Total War Battle Reports, Casualty Accounting,
  * Prisoner Disposition & Legendary Battle Map Monuments.
  */
-import { UNIT_BY_ID } from '../data/rules.js';
+import { UNIT_BY_ID, ERA_BY_ID } from '../data/rules.js';
 import { addStabilityModifier } from './administration.js';
 import { addOpinion } from './opinion.js';
 
@@ -172,6 +172,8 @@ export function recordBattleReport(state, {
   const winCiv = state.civilizations?.[winnerId];
   const loseCiv = state.civilizations?.[loserId];
   const eraId = winCiv?.eraId || state.calendar?.eraId || 'ancient';
+  // Presentation follows both combatants; keep the existing winner-era rank/legacy rules intact.
+  const sceneEraId=[winCiv?.eraId,loseCiv?.eraId].map(e=>e==='world_wars'?'industrial':e).filter(e=>ERA_BY_ID[e]).sort((a,b)=>ERA_BY_ID[b].index-ERA_BY_ID[a].index)[0]||eraId;
 
   // Return recovered wounded soldiers back to national manpower pools
   if (winStats.recovered > 0 && state.resources?.[winnerId]) {
@@ -202,6 +204,7 @@ export function recordBattleReport(state, {
     combatRounds: combatRounds.slice(-24).map(round => ({ ...round })),
     year: yr,
     eraId,
+    sceneEraId,
     naval,
     siege,
     attackerId,

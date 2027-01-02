@@ -1,3 +1,4 @@
+import { popupHeader, presentationEra, battleReportMark, battleReportRows, battleReportsFlyoutHtml } from './rc09_presentation.js';
 import { instantReason } from '../sim/instant_orders.js';
 import { battlePlansHtml, withdrawalHtml, withdrawalChoices } from './engagement_orders.js';
 import { eraBriefing } from '../data/era_identity.js';
@@ -226,6 +227,7 @@ export class GameUI {
       <div class="campaign-shortcuts" style="top:calc(var(--hud-b, 60px) + 8px)">
         <button class="campaign-shortcut" id="campaign-menu" aria-label="Menu" title="Menu" aria-expanded="false">${navIcon("menu")}</button>
         <button class="campaign-shortcut" id="campaign-news" aria-label="News" title="News" aria-pressed="false">${navIcon("news")}</button>
+        <button class="campaign-shortcut rc09-report-button" id="campaign-reports" aria-label="Battle reports" title="Battle reports" aria-expanded="false">${battleReportMark}<span id="report-count" hidden></span></button>
         <div class="hq-wrap"><button class="campaign-shortcut hq-toggle" id="hq-toggle" aria-expanded="false" title="Notification HQ"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button><div class="hq-list" id="hq-list" hidden></div></div>
       </div>
       <div class="map-ctl" style="top:calc(var(--hud-b, 60px) + 6px)">
@@ -339,7 +341,7 @@ export class GameUI {
       const chooser=this.root.querySelector('.chooser');
       if(chooser&&!chooser.contains(target)){chooser.remove();e.preventDefault();e.stopPropagation();return;}
       const menu=this.root.querySelector('.campaign-menu-flyout');
-      if(menu&&!menu.contains(target)&&!target.closest('#campaign-menu')){this.closeCampaignMenu();e.preventDefault();e.stopPropagation();}
+      if(menu&&!menu.contains(target)&&!target.closest('#campaign-menu,#campaign-reports')){this.closeCampaignMenu();e.preventDefault();e.stopPropagation();}
     },true);
     this.root.addEventListener('click', e => {
       const help = e.target.closest('[data-option-details]');
@@ -351,6 +353,7 @@ export class GameUI {
     this.$('nav').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (!b) return; const k = b.dataset.nav; delete this.tab[k]; if (k === 'diplomacy') this.selCiv = null; if(k==='cities')this.expandedCities?.clear(); if(k==='research'){this.closeTechPop();this.selTech=null;} this.openPanel(k); this.$('sheet-b').scrollTop=0; const tree=this.$('sheet-b').querySelector('[data-scroll="tree"]');if(tree){tree.scrollLeft=0;tree.scrollTop=0;}  });
     this.$('campaign-menu').addEventListener('click', () => this.gameMenu());
     this.$('campaign-news').addEventListener('click', () => { this.closeCampaignMenu(); this.panel==='news'?this.closeSheet():this.openPanel('news'); });
+    this.$('campaign-reports').addEventListener('click',()=>this.openBattleReportsFlyout());
     this.$('hq-toggle').addEventListener('click', () => { const list=this.$('hq-list'); list.hidden=!list.hidden; this.$('hq-toggle').setAttribute('aria-expanded',String(!list.hidden)); });
     this.$('hq-list').addEventListener('click', e => { const need=e.target.closest('[data-needs]'); if(need){this.closeNotificationList();this.onNeeds(need.dataset.needs);return;} const item=e.target.closest('[data-hq]'); if(!item)return; this.$('hq-list').hidden=true; this.$('hq-toggle').setAttribute('aria-expanded','false'); if(item.dataset.hq==='diplomacy'){this.selCiv=null;this.tab.diplomacy='offers';} this.openPanel(item.dataset.hq); });
     this.$('sheet-x').addEventListener('click', () => this.closeSheet());
@@ -495,6 +498,7 @@ export class GameUI {
     if (D?.exodus && this.exodusShown !== D.exodus) { this.exodusShown = D.exodus; this.setPlay(0); this.modal('THE EXODUS', yearLabel(st.calendar), `<div class="modal-banner"><img onerror="this.style.display='none'" src="${eraBannerArt('future')}" alt=""></div><p class="note">Midnight came. The Earth burned. But your colonies beyond it endured, and ${esc(this.player().displayName)} lives on — among the ruins at home and among the stars.</p><p class="note">The few survivors rebuild. The game continues.</p>`, [['CONTINUE', null]]); }
     this.root.querySelectorAll('[data-nav]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.nav === this.panel)));
     this.$('campaign-news')?.setAttribute('aria-pressed',String(this.panel==='news'));
+    this.refreshBattleReportButton();
 
     if (st.victoryStatus.outcome === 'defeat' && !this.defeatShown) { this.defeatShown = true; this.setPlay(0); this.modal('YOUR NATION HAS FALLEN', yearLabel(st.calendar), `<div class="modal-banner defeat-banner" role="img" aria-label="The fall of a realm"><span aria-hidden="true">⚔</span></div><p class="note">${esc(this.player().displayName)} has lost its last territory. Its story ends here.</p><p class="note">Legacy score: <b>${this.player().score}</b></p>`, [['MAIN MENU', () => this.onExitToMenu()]]); }
   }
@@ -783,7 +787,7 @@ export class GameUI {
     const m = document.createElement('div'); m.className = 'modal';
     // 0.35: the card wears the frame of the player's era (bronze and gold, iron and crimson… to a holo-panel)
     const eraId = this.st?.civilizations?.[this.s?.playerId]?.eraId || 'ancient', frame = eraId === 'world_wars' ? 'industrial' : eraId;
-    m.innerHTML = `<div class="card hoe-event-modal" data-era="${frame}"><h2>${esc(title)}</h2>${sub ? `<div class="yr">${esc(sub)}</div>` : ''}${html}<div class="acts" style="justify-content:center">${buttons.map((b, i) => `<button class="act ${i === buttons.length - 1 ? 'primary' : ''}" data-i="${i}">${esc(b[0])}</button>`).join('')}</div></div>`;
+    m.innerHTML = `<div class="card hoe-event-modal" data-era="${frame}">${popupHeader(frame,'realm',title,sub)}${html}<div class="acts" style="justify-content:center">${buttons.map((b, i) => `<button class="act ${i === buttons.length - 1 ? 'primary' : ''}" data-i="${i}">${esc(b[0])}</button>`).join('')}</div></div>`;
     const dismiss = i => { m.remove(); buttons[i]?.[1]?.(); if (informational) { if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true }); } else this.afterModal?.(); };
     const safe=buttons.findIndex(([label,action])=>['CANCEL','LATER','CLOSE','BACK','RETURN','NOT YET'].includes(label.toUpperCase())||((!action||backdropContinue)&&['OK','CONTINUE','GOT IT'].includes(label.toUpperCase())));
     if(safe>=0)m.dismissOutside=()=>dismiss(safe);
@@ -818,7 +822,7 @@ export class GameUI {
         const warEra = this.player()?.eraId || 'ancient', medievalWar = warEra==='medieval';
         this.showCinematic({
           video: medievalWar ? 'src/assets/cinematics/war_declared.mp4' : null, // replacement shows a medieval muster; other eras retain their own illustration
-          art: eraBannerArt(warEra),
+          art: phase102Banner('military',warEra),
           kicker: 'STATE OF WAR',
           title: `War with ${tgt?.displayName || 'Rival'}`,
           body: 'Your armies are mobilized. Strike decisively on the front.',
@@ -1291,7 +1295,7 @@ export class GameUI {
     const era=this.player().eraId;
     const fonts={ancient:'Georgia,serif',bronze:'Georgia,serif',iron:'Palatino,Georgia,serif',medieval:'Palatino,Georgia,serif',renaissance:'Baskerville,Georgia,serif',industrial:'Georgia,serif',modern:'Arial,sans-serif',future:'Arial,sans-serif'};
     el.dataset.era=era;
-    el.style.backgroundImage='linear-gradient(90deg,rgba(12,15,18,.88),rgba(12,15,18,.30),rgba(12,15,18,.78)),var(--phase9-era-header)';
+    el.style.backgroundImage='linear-gradient(90deg,rgba(8,13,19,.58),rgba(8,13,19,.87) 42%,rgba(8,13,19,.87) 58%,rgba(8,13,19,.58)),var(--phase9-era-header)';
     el.style.backgroundSize='cover';
     el.style.backgroundPosition='center';
     el.style.minHeight='';
@@ -1299,7 +1303,7 @@ export class GameUI {
     title.style.fontFamily=fonts[era]||fonts.ancient;
     title.style.fontSize='clamp(17px,2.7vw,23px)';
     title.style.fontWeight='700';
-    title.style.letterSpacing=era==='future'?'0.10em':'0.035em';
+    title.style.letterSpacing=era==='future'?'0.045em':'0.025em';
     title.style.textShadow='0 2px 4px #000';
     title.style.color='#fff4d7';
   }
@@ -1648,7 +1652,7 @@ export class GameUI {
     const battleSceneId = battleClipId(rep);
     const redoneLandScene = ['ancient','bronze','iron','medieval','renaissance','industrial'].includes(battleSceneId) ? approvedScene(battleSceneId,this.prefs,'Battlefield') : '';
     const scene = redoneLandScene || wo026BattleScene(rep,this.prefs,reducedMotion()) || approvedScene(battleSceneId, this.prefs, rep.naval ? 'Naval engagement' : 'Battlefield') || futureSceneHtml(futureBattleKind(rep), this.prefs, reducedMotion());
-    const fallbackEra = eraKey(rep.eraId);
+    const fallbackEra = eraKey(rep.sceneEraId||rep.eraId);
     const fallbackScene = !scene && this.prefs?.cinematics !== false && ERAS.some(e => e.id === fallbackEra) ? `<figure class="wo025-scene"><img class="wo025-still" src="${eraBannerArt(fallbackEra)}" alt="" aria-hidden="true"><figcaption>Era illustration · no dedicated clip</figcaption></figure>` : '';
     const html =
       '<div class="battle-banner" style="border-color:' + rankMeta.color + '">' +
@@ -1672,8 +1676,8 @@ export class GameUI {
             '<div class="bt-bar-row"><div class="bt-bar-def" style="width:50%" data-final="' + defRemPct + '"></div></div></div>' +
         '</div>' +
         '<div class="bt-generals">' +
-          '<div class="bt-gen ' + (attWins ? 'win' : 'lose') + '"><div class="portrait">⚔</div><div><b>' + esc(attGen || 'Field Command') + '</b><span>Attacker</span></div></div>' +
-          '<div class="bt-gen ' + (!attWins ? 'win' : 'lose') + '"><div class="portrait">⛨</div><div><b>' + esc(defGen || 'Field Command') + '</b><span>Defender</span></div></div>' +
+          '<div class="bt-gen ' + (attWins ? 'win' : 'lose') + '"><div class="portrait">'+engraved('swords',fallbackEra)+'</div><div><b>' + esc(attGen || 'Field Command') + '</b><span>Attacker</span></div></div>' +
+          '<div class="bt-gen ' + (!attWins ? 'win' : 'lose') + '"><div class="portrait">'+engraved('hold',fallbackEra)+'</div><div><b>' + esc(defGen || 'Field Command') + '</b><span>Defender</span></div></div>' +
         '</div>' +
         '<div class="bt-ground"><div class="bt-ground-label"><span>STRENGTH IN THE LAST ROUND</span></div>' +
           '<div class="bt-front" id="bt-front"><div class="bt-front-att" style="width:50%" data-final="' + finalAttShare + '"></div>' +
@@ -1692,7 +1696,7 @@ export class GameUI {
         '<button class="act bad" data-cap="execute">☠ EXECUTE (Dread)</button></div></div>' :
         rep.captiveFate ? '<p class="note"><b>Captives:</b> ' + esc(rep.captiveFate) + '</p>' : '');
     const m = document.createElement('div'); m.className = 'modal';
-    m.innerHTML = '<div class="card battle-modal"><h2>' + esc((rep.name || 'Battle Report').toUpperCase()) + '</h2>' + html +
+    m.innerHTML = '<div class="card battle-modal" role="dialog" aria-modal="true" aria-label="'+esc(rep.name||'Battle report')+'">'+popupHeader(fallbackEra,'military',rep.name||'Battle report')+html +
       '<div class="acts" style="justify-content:center"><button class="act" data-bact="goto">VIEW ON MAP</button><button class="act primary" data-bact="close">CONTINUE</button></div></div>';
     m.addEventListener('click', e => {
       const capBtn = e.target.closest('[data-cap]');
@@ -4089,7 +4093,17 @@ export class GameUI {
   /** Soldiers or military tiles: one choice for the cards, the battle scene and the battle field. */
   setBattleView(view) { this.prefs.battleView = view === 'tiles' ? 'tiles' : 'soldiers'; this.prefs.save?.(); }
   startingGuide() { this.advisor?.choose(); }
-  closeCampaignMenu(){this.root.querySelector('.campaign-menu-flyout')?.remove();this.$('campaign-menu')?.setAttribute('aria-expanded','false');}
+  refreshBattleReportButton(){const b=this.$('campaign-reports'),badge=this.$('report-count');if(!b||!badge)return;const rows=battleReportRows(this.st,r=>this.canViewBattleReport(r)),n=rows.filter(r=>r.unread).length;badge.hidden=!n;badge.textContent=n>99?'99+':String(n);b.setAttribute('aria-label','Battle reports'+(n?' ('+n+' unread)':''));}
+  openBattleReportsFlyout(){
+    if(this.root.querySelector('.rc09-report-flyout')){this.closeCampaignMenu();return;}
+    this.closeCampaignMenu();this.cancelTargeting();this.dismissSelectionControls();this.closeNotificationList();if(this.panel)this.closeSheet();this.setPlay(0);
+    const trigger=this.$('campaign-reports'),m=document.createElement('div');m.className='campaign-menu-flyout rc09-report-flyout';m.setAttribute('role','dialog');m.setAttribute('aria-label','Battle reports');
+    m.innerHTML=battleReportsFlyoutHtml(battleReportRows(this.st,r=>this.canViewBattleReport(r)));
+    m.addEventListener('click',e=>{const row=e.target.closest('[data-report-id]');if(row){this.closeCampaignMenu();this.showBattleReport(row.dataset.reportId);return;}if(e.target.closest('[data-report-close]')){this.closeCampaignMenu();trigger.focus();}});
+    m.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();this.closeCampaignMenu();trigger.focus();}});
+    this.root.append(m);trigger.setAttribute('aria-expanded','true');m.querySelector('[data-report-close]')?.focus({preventScroll:true});
+  }
+  closeCampaignMenu(){this.root.querySelector('.campaign-menu-flyout')?.remove();this.$('campaign-menu')?.setAttribute('aria-expanded','false');this.$('campaign-reports')?.setAttribute('aria-expanded','false');}
   gameMenu(){
     this.cancelTargeting();this.dismissSelectionControls();
     if(this.root.querySelector('.campaign-menu-flyout')){this.closeCampaignMenu();return;}

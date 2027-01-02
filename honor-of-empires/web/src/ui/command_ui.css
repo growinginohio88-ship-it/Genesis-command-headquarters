@@ -649,3 +649,31 @@ html body #game .roll-main .rc08-army-link b{white-space:normal;overflow-wrap:an
 html body #game .gpp-card summary .rc08-name-pair{min-width:0;max-width:100%}
 html body #game .phase6-army-row.roll .roll-main{min-width:0}
 html body #game .rc08-map-link p{white-space:normal;overflow-wrap:anywhere}
+
+/* RC09: existing art, symmetric framing and legible central headings. */
+html body #game .rc09-popup-header{position:relative;text-align:center;padding:12px 18px;margin:0 0 10px;border:1px solid var(--rc09-edge,#c5a26a);border-radius:6px;background-image:linear-gradient(90deg,#0b121cc2,#0b121cf2 40%,#0b121cf2 60%,#0b121cc2),var(--rc09-header);background-size:cover;background-position:center;color:#fff6df;min-width:0;overflow:hidden}
+html body #game .rc09-popup-header:before,html body #game .rc09-popup-header:after{content:"";position:absolute;inset:4px auto 4px 4px;width:9px;border:1px solid var(--rc09-edge,#c5a26a);border-right:0;border-radius:3px;pointer-events:none}
+html body #game .rc09-popup-header:after{left:auto;right:4px;transform:scaleX(-1)}
+html body #game .rc09-popup-header h2{margin:0!important;padding:0!important;font:700 clamp(17px,2.7vw,24px)/1.18 Georgia,serif!important;text-transform:uppercase;color:#fff6df!important;white-space:normal!important;overflow-wrap:anywhere;text-shadow:0 2px 3px #000;background:none!important;letter-spacing:.025em}
+html body #game .rc09-popup-header p{margin:4px 0 0;color:#f2e2c3;text-align:center;font:500 12px/1.3 system-ui,sans-serif;overflow-wrap:anywhere}
+html body #game .rc09-popup-header[data-era=bronze]{--rc09-edge:#b9865b}
+html body #game .rc09-popup-header[data-era=iron]{--rc09-edge:#b4b9c1}
+html body #game .rc09-popup-header[data-era=medieval]{--rc09-edge:#d9bd83}
+html body #game .rc09-popup-header[data-era=renaissance]{--rc09-edge:#dabd83}
+html body #game .rc09-popup-header[data-era=industrial]{--rc09-edge:#b8c6a7}
+html body #game .rc09-popup-header[data-era=modern]{--rc09-edge:#8eb5ca}
+html body #game .rc09-popup-header[data-era=future]{--rc09-edge:#79d9e9;background-image:linear-gradient(90deg,#082131b8,#061522f2 40%,#061522f2 60%,#082131b8),var(--rc09-header)}
+html body #game .rc09-popup-header:is([data-era=modern],[data-era=future]) h2{font-family:system-ui,sans-serif!important}
+html body #game .sheet-h[data-era] #sheet-title{min-width:0;white-space:normal!important;overflow-wrap:anywhere;line-height:1.16!important;text-align:center}
+html body #game .war-declare .wd-sides>div{min-width:0;text-align:center;overflow-wrap:anywhere}
+html body #game .war-declare .wd-sides b{white-space:normal;overflow-wrap:anywhere}
+html body #game .rc09-report-button{position:relative}
+html body #game #report-count:not([hidden]){position:absolute;right:-3px;top:-3px;min-width:16px;padding:1px 3px;border-radius:10px;background:#932d27;color:#fff;font:700 10px/1.2 system-ui,sans-serif;text-align:center}
+html body #game .rc09-report-flyout{top:calc(var(--hud-b,60px) + 8px);max-height:calc(100% - var(--hud-b,60px) - var(--nav-t,48px) - 20px);width:min(310px,calc(100% - 65px));display:flex;flex-direction:column;overflow:hidden}
+html body #game .rc09-report-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 8px}
+html body #game .rc09-report-heading button{flex:0 0 36px;min-height:36px}
+html body #game .rc09-report-list{min-height:0;overflow-y:auto;overflow-x:hidden}
+html body #game .rc09-report-list button{display:flex;flex-direction:column;align-items:flex-start;white-space:normal!important;overflow-wrap:anywhere;min-width:0;width:100%;padding:8px;text-align:left;gap:3px}
+html body #game .rc09-report-list button small{font-size:11px;line-height:1.3}
+html body #game .rc09-unread{font-size:10px;color:#ffe5a6}
+html body #game .bt-gen .portrait :is(svg,img){max-width:100%;max-height:100%;object-fit:contain}

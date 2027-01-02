@@ -1193,24 +1193,8 @@ export class MapView {
   drawSkiesAndBattles(ctx, vis, s) {
     const st = this.state; if (!st) return;
     const a = sprAlpha(this.cam.z, LOD.CITY_SPRITE_START, LOD.CITY_SPRITE_FULL); if (a <= 0) return;
-    const visIds = new Set(vis.map(g => g.id));
     ctx.save(); ctx.globalAlpha = a;
-    // battles: this turn's land battles the player can see
-    const seen = new Set();
-    for (const n of st.newsLog || []) {
-      if (n.kind !== 'battle' || n.turn !== st.turn || !n.territoryId || seen.has(n.territoryId)) continue;
-      const tid = n.territoryId; seen.add(tid);
-      if (!visIds.has(tid) || !this.isVisible(tid)) continue;
-      if (this.cam.z < CITY_MODEL_ZOOM || this.ownBattleAt(tid)) continue;   // far out it is only clutter; our own battle has its own sign
-      const g = GEO.byId.get(tid); if (!g) continue;
-      const w = Math.max(14,Math.min(g.inner*s*.7,24*spriteZoomFactor(this.cam.z))),h=w;
-      const p=this.toScreenFlat(g.lx,g.ly),mark=this.cityMarkerLayout?.get(tid),x=p.x,y=mark?.mode==='sprite'?mark.bounds.bottom+20+h/2:p.y+Math.min(g.inner*s*.35,w*.8);
-      const result=(st.battleReports||[]).find(r=>r.territoryId===tid&&r.turn===st.turn&&[r.attackerId,r.defenderId].includes(st.playerCivilizationId));
-      const won=result?.winnerId===st.playerCivilizationId,ink=result?(won?'#bcdf9c':'#f1a18b'):'#e8d6ac';
-      ctx.save();ctx.translate(x,y);ctx.fillStyle='#20242a';ctx.strokeStyle=ink;ctx.lineWidth=1.25;ctx.beginPath();ctx.roundRect?.(-w*.42,-h*.47,w*.84,h*.94,3);if(!ctx.roundRect)ctx.rect(-w*.42,-h*.47,w*.84,h*.94);ctx.fill();ctx.stroke();
-      ctx.beginPath();ctx.moveTo(-w*.22,-h*.21);ctx.lineTo(w*.22,-h*.21);ctx.moveTo(-w*.22,0);ctx.lineTo(w*.22,0);ctx.moveTo(-w*.22,h*.21);ctx.lineTo(w*.08,h*.21);ctx.stroke();ctx.restore();
-      this.hit(x,y,w*.5,{kind:'battle',tid}); // completed result, never a new clash effect
-    }
+    // Completed battle reports live in the report toolbar; live engagements and historic monuments are drawn separately.
     // air wings based in cities
     for (const g of vis) {
       if (!this.isVisible(g.id)) continue;

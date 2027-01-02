@@ -11,16 +11,18 @@ export function wo026Clip(id,prefs,reduced=false,label='Campaign illustration') 
 }
 export function wo026Scene(kind,prefs,reduced,label){return wo026Clip(ids[kind],prefs,reduced,label);}
 export function wo026BattleScene(rep,prefs,reduced) {
- if(!rep||rep.orbital)return '';
- if(rep.eraId==='future')return rep.siege?wo026Scene('siege',prefs,reduced,'Future siege'):'';
- const e=rep.eraId==='world_wars'?'industrial':rep.eraId;
+ if(!rep)return '';
+ const e=(rep.sceneEraId||rep.eraId)==='world_wars'?'industrial':(rep.sceneEraId||rep.eraId);
+ const orbital=rep.orbital||rep.domain==='orbital',air=rep.air||rep.domain==='air',naval=rep.naval||rep.domain==='naval',siege=rep.siege||rep.domain==='siege';
+ if(e==='future'){const kind=orbital?'orbital':air?'air':naval?'naval':siege?'siege':'land';return wo026Scene(kind,prefs,reduced,'Future '+({orbital:'orbital engagement',air:'air engagement',naval:'naval engagement',siege:'siege',land:'ground engagement'}[kind]));}
+ if(orbital)return '';
  let id=null;
- if(rep.naval)id= ['ancient','bronze','iron'].includes(e)?'CIN-022':e==='renaissance'?'CIN-024':e==='industrial'?'CIN-026':e==='modern'?'CIN-029':null;
- else if(rep.air)id=e==='industrial'?'CIN-027':e==='modern'?'CIN-030':null;
- else if(rep.siege&&e==='medieval')id='CIN-023';
- else if(!rep.siege&&e==='industrial')id='CIN-025';
- else if(!rep.siege&&e==='modern')id='CIN-028';
- return wo026Clip(id,prefs,reduced,rep.naval?'Naval engagement':rep.air?'Air engagement':rep.siege?'Siege':'Battlefield');
+ if(naval)id= ['ancient','bronze','iron'].includes(e)?'CIN-022':e==='renaissance'?'CIN-024':e==='industrial'?'CIN-026':e==='modern'?'CIN-029':null;
+ else if(air)id=e==='industrial'?'CIN-027':e==='modern'?'CIN-030':null;
+ else if(siege&&e==='medieval')id='CIN-023';
+ else if(!siege&&e==='industrial')id='CIN-025';
+ else if(!siege&&e==='modern')id='CIN-028';
+ return wo026Clip(id,prefs,reduced,naval?'Naval engagement':air?'Air engagement':siege?'Siege':'Battlefield');
 }
 
 // Only structured completed/accepted space news is eligible; old saves remain safe.
