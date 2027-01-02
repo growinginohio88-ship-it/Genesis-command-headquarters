@@ -5,7 +5,7 @@ const after=JSON.parse(await readFile('rc01-browser-evidence/after/profile.json'
 const result=before.map((b,i)=>{
  const a=after[i];assert.equal(a.era,b.era);assert.equal(a.territories,b.territories);assert.equal(a.armies,b.armies);
  const runs=b.runs.map((r,k)=>{
-  const next=a.runs[k];assert.equal(next.gesture,r.gesture);
+  const next=a.runs[k];assert.equal(next.gesture,r.gesture);assert.deepEqual(next.cameraStart,r.cameraStart,'Each gesture must start at the same camera');
   if(r.gesture==='pinch'){assert.ok(next.hostRectReads<=95,'Pinch layout reads must be bounded by rendered frames');assert.ok(next.zoomCallbacks<=95,'Zoom callbacks must be coalesced');}
   assert.ok(next.methodCalls.moveByHand<=95,'Camera updates must be coalesced');
   return {gesture:r.gesture,before:{p95Ms:r.frames.p95,p99Ms:r.frames.p99,layoutReads:r.hostRectReads,zoomCallbacks:r.zoomCallbacks,cameraUpdates:r.methodCalls.moveByHand},

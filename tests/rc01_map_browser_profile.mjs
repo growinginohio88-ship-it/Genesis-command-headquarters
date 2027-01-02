@@ -51,23 +51,25 @@ try{
    const event=(type,id,x,y)=>m.canvas.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',clientX:x,clientY:y,bubbles:true}));
    // Synthetic events cannot own real pointer capture. Patch only that browser API during this controlled benchmark.
    const capture=m.canvas.setPointerCapture;m.canvas.setPointerCapture=()=>{};originals.push(()=>m.canvas.setPointerCapture=capture);
-   const runs=[];
+   const runs=[],initialCamera={...m.cam};
    for(const gesture of ['drag','pinch']){
-    const intervals=[],dispatch=[],before={...counts},beforeRects=rectangles,beforeZoom=window.zoomCallbacks;
+    m.cam={...initialCamera};m.clamp();m.invalidate();await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
+    const cameraStart={...m.cam},intervals=[],dispatch=[],before={...counts},beforeRects=rectangles,beforeZoom=window.zoomCallbacks;
+    let lastFirst={x:350,y:210},lastSecond={x:550,y:210};
     event('pointerdown',11,350,210);if(gesture==='pinch')event('pointerdown',12,550,210);
     let previous=null;
     for(let i=0;i<90;i++){
      await new Promise(requestAnimationFrame);const t=performance.now();if(previous!==null)intervals.push(t-previous);previous=t;
      const begin=performance.now();
      for(let j=0;j<20;j++){const phase=(i*20+j)/1800*Math.PI*4;
-      if(gesture==='drag')event('pointermove',11,350+Math.sin(phase)*55,210+Math.cos(phase)*16);
-      else{const d=70+Math.sin(phase)*20;event('pointermove',11,450-d,210);event('pointermove',12,450+d,210);}
+      if(gesture==='drag'){lastFirst={x:350+Math.sin(phase)*55,y:210+Math.cos(phase)*16};event('pointermove',11,lastFirst.x,lastFirst.y);}
+      else{const d=70+Math.sin(phase)*20;lastFirst={x:450-d,y:210};lastSecond={x:450+d,y:210};event('pointermove',11,lastFirst.x,lastFirst.y);event('pointermove',12,lastSecond.x,lastSecond.y);}
      }
      dispatch.push(performance.now()-begin);
     }
-    event('pointerup',11,350,210);if(gesture==='pinch')event('pointerup',12,550,210);
+    event('pointerup',11,lastFirst.x,lastFirst.y);if(gesture==='pinch')event('pointerup',12,lastSecond.x,lastSecond.y);
     await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
-    runs.push({gesture,synthetic:true,frames:stats(intervals),eventBurstMs:stats(dispatch),hostRectReads:rectangles-beforeRects,zoomCallbacks:window.zoomCallbacks-beforeZoom,methodCalls:Object.fromEntries(Object.keys(counts).map(k=>[k,counts[k]-(before[k]||0)]))});
+    runs.push({gesture,cameraStart,cameraEnd:{...m.cam},synthetic:true,frames:stats(intervals),eventBurstMs:stats(dispatch),hostRectReads:rectangles-beforeRects,zoomCallbacks:window.zoomCallbacks-beforeZoom,methodCalls:Object.fromEntries(Object.keys(counts).map(k=>[k,counts[k]-(before[k]||0)]))});
    }
    const snapshot={era,viewport:[m.W,m.H],territories:Object.keys(m.state.territories).length,armies:Object.keys(m.state.armies).length,
     camera:{...m.cam},armyGroupBuilds:m.armyGroupBuilds??null,runs,stages:Object.fromEntries(Object.entries(stage).map(([k,v])=>[k,stats(v)])),cache:window.cacheStats(),
