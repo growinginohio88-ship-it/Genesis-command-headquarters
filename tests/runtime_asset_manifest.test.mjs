@@ -8,7 +8,7 @@ import { ERA_SHEET } from '../honor-of-empires/web/src/ui/map_sprites.js';
 import { MENU_TRACK, PLAYLISTS } from '../honor-of-empires/web/src/ui/music.js';
 import { eventStillSrc } from '../honor-of-empires/web/src/ui/event_art.js';
 import { EVENT_BY_ID } from '../honor-of-empires/web/src/data/events.js';
-import { TECH_ICON_PATH_BY_ID, ANCIENT_FLAG_PATH_BY_ROSTER_ID, ANCIENT_EMBLEM_PATH_BY_ROSTER_ID } from '../honor-of-empires/web/src/data/art_asset_paths.js';
+import { TECH_ICON_PATH_BY_ID, ANCIENT_FLAG_PATH_BY_ROSTER_ID } from '../honor-of-empires/web/src/data/art_asset_paths.js';
 
 const WEB = 'honor-of-empires/web';
 const ASSETS = `${WEB}/src/assets`;
@@ -131,8 +131,8 @@ test('staged Phase 1 technology, heraldry and six-people city payload matches it
   for (const path of Object.values(ANCIENT_FLAG_PATH_BY_ROSTER_ID)) {
     assert.ok(stagedPaths.has(`honor-of-empires/web/src/assets/${path}`), `missing Ancient flag mapping: ${path}`);
   }
-  for (const path of Object.values(ANCIENT_EMBLEM_PATH_BY_ROSTER_ID)) {
-    assert.ok(stagedPaths.has(`honor-of-empires/web/src/assets/${path}`), `missing Ancient emblem mapping: ${path}`);
+  for (const rosterId of Object.keys(ANCIENT_FLAG_PATH_BY_ROSTER_ID)) {
+    assert.ok(stagedPaths.has(`honor-of-empires/web/src/assets/emblems/ancient/HOE_EMBLEM_${rosterId}.png`), `missing Ancient shield painting: ${rosterId}`);
   }
   const counts = rows.reduce((out, row) => {
     out[row.work_order] = (out[row.work_order] || 0) + 1;

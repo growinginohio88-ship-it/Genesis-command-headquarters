@@ -6,7 +6,25 @@ Preserve the integrated U00–U11 changes. Work sequentially; no individual APK/
 
 ## Integration record, 2027-01-02
 
-PR #278 was reviewed by running it. It did not do what its status said: 18 of 1,596 tests failed and the page layout code threw an error on almost every in-game page. The repairs are in `docs/PR278_REVIEW.md`. The corrected work is merged to `main`; the table below is kept as the original plan. Physical device frame rate, signing and Play release stay open.
+PR #278 was reviewed by running it. It did not do what its status said: 18 of 1,596 tests failed and the page layout code threw an error on almost every in-game page. The repairs are in `docs/PR278_REVIEW.md`. The corrected work is merged to `main` (PR #291); the last table below is kept as the original plan. Physical device frame rate, signing and Play release stay open.
+
+## State after the full review, 2027-01-02
+
+Checked in the running game (browser, phone sizes), after PR #291 and the follow-up polish. "Done" means seen working there, not proven on a physical phone.
+
+| Order | State | Still open |
+| --- | --- | --- |
+| RC-01 map | Source work done; the CEO reports the phone "runs great" | A measured frame rate on the phone |
+| RC-02 regressions | Full suite passes | Defects F-04 to F-19 have no description in any record found; a Long victory by culture has not been shown |
+| RC-03 navigation | Done. One row under the title bar: tabs for six pages or fewer, a dropdown for more | None |
+| RC-04 Great People | Done. Candidates exceed vacancies by more than 20 in the eras checked; a free call exists | None |
+| RC-05 faith, Frontier | Done | The four Frontier desk pictures are plain drawings |
+| RC-06 economy, technology, espionage | Done | None |
+| RC-07 military, orbital command | Done | None |
+| RC-08 army management | Done | None |
+| RC-09 battle presentation | Battles draw in all eight eras and every domain | Listening on a phone |
+| RC-10 single battle screen | Done, land, sea, air, orbit, siege and trench, both phone directions | None |
+| RC-11 release candidate | Not started | Signing, Play setup, phone test, closed test |
 
 ## RC-00 controls
 

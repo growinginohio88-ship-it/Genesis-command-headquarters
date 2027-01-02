@@ -6,7 +6,6 @@ import { TECH_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import {
   TECH_ICON_PATH_BY_ID,
   ANCIENT_FLAG_PATH_BY_ROSTER_ID,
-  ANCIENT_EMBLEM_PATH_BY_ROSTER_ID,
 } from '../honor-of-empires/web/src/data/art_asset_paths.js';
 import { techSquareArt, techSquareArtFallback, flagSvg } from '../honor-of-empires/web/src/ui/art.js';
 
@@ -32,18 +31,17 @@ test('WO-009 exact icon manifest covers every active technology ID', () => {
   }
 });
 
-test('WO-010 maps all 30 Ancient roster nations to paired flag and shield-emblem assets', () => {
+test('WO-010 maps all 30 Ancient roster nations to a flag, and their shield paintings are preserved', () => {
   const ids = Object.keys(ANCIENT_FLAG_PATH_BY_ROSTER_ID);
   assert.equal(ids.length, 30);
   assert.equal(new Set(ids).size, 30);
-  assert.deepEqual(ids.slice().sort(), Object.keys(ANCIENT_EMBLEM_PATH_BY_ROSTER_ID).sort());
   const ancient = ROSTER.filter(n => n.era === 'ancient');
   assert.equal(ancient.length, 30);
   for (const nation of ancient) {
     assert.ok(ANCIENT_FLAG_PATH_BY_ROSTER_ID[nation.rosterId], `Missing flag for ${nation.rosterId}`);
-    assert.ok(ANCIENT_EMBLEM_PATH_BY_ROSTER_ID[nation.rosterId], `Missing emblem for ${nation.rosterId}`);
+    const shield = `honor-of-empires/web/src/assets/emblems/ancient/HOE_EMBLEM_${nation.rosterId}.png`;
+    assert.ok(existsSync(shield), `Missing shield painting ${shield}`);
     assert.match(ANCIENT_FLAG_PATH_BY_ROSTER_ID[nation.rosterId], /^flags\/ancient\/HOE_FLAG_NAT_ANCIENT_\d{3}\.png$/);
-    assert.match(ANCIENT_EMBLEM_PATH_BY_ROSTER_ID[nation.rosterId], /^emblems\/ancient\/HOE_EMBLEM_NAT_ANCIENT_\d{3}\.png$/);
   }
 });
 
