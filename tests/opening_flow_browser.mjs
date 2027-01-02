@@ -85,6 +85,16 @@ try{
   assert.equal(await page.evaluate(()=>window.__ui.st.turn),0);
   assert.equal(await page.locator('#t-play').isVisible(),true);
   await page.screenshot({path:'opening-screens/'+tag+'-6-turn-zero.png'});
+  // U03 uses the native page selector on crowded rails. Exercise the visible control,
+  // never force-click a hidden button or bypass the UI via internal state.
+  const chooseTab=async key=>{
+    const dropdown=page.locator('#sheet-tabs [data-tab-select]');
+    if(await dropdown.isVisible()){
+      await dropdown.selectOption(key);
+      assert.equal(await dropdown.inputValue(),key);
+    }else await chooseTab(''+key+'');
+    assert.equal(await page.locator('#sheet-tabs [data-tab="'+key+'"]').getAttribute('aria-pressed'),'true');
+  };
   // Actual gameplay panels, not just the title and starting flow.
   assert.equal(await page.locator('.time .tbtn').count(),4);
   const buttons=await page.locator('.time .tbtn').evaluateAll(es=>es.map(e=>{const b=e.getBoundingClientRect();return {w:b.width,h:b.height,y:b.top}}));
@@ -111,7 +121,7 @@ try{
   await automation.getByRole('button',{name:'CLOSE',exact:true}).click();
   await page.locator('#sheet-x').click();
   await page.locator('[data-nav="military"]').click();
-  await page.locator('#sheet-tabs [data-tab="army"]').click();
+  await chooseTab('army');
   assert.equal(await page.locator('#sheet-b [data-a="open-armory"]').count(),1);
   assert.ok(await page.locator('.phase6-army-row').first().isVisible());
   const armyCells=await page.locator('.phase6-army-row').first().evaluate(e=>Array.from(e.children).filter(c=>c.getBoundingClientRect().width>0).map(c=>{const b=c.getBoundingClientRect();return {x:b.x,right:b.right,center:b.y+b.height/2}}));
@@ -155,7 +165,7 @@ try{
       return {id,enemy};
     });
     await page.locator('#hud-flag').click();
-    await page.locator('#sheet-tabs [data-tab="colonies"]').click();
+    await chooseTab('colonies');
     await page.waitForTimeout(300);await page.evaluate(()=>{const d=[...document.querySelectorAll('#sheet-b details')].find(d=>/^ORBITAL OPERATIONS$/.test(d.querySelector('summary')?.textContent.trim()));if(d)window.__ui.fit?.reveal(d);});
     const ops=page.locator('#sheet-b details').filter({has:page.locator('summary').filter({hasText:/^ORBITAL OPERATIONS$/})});
     assert.ok(await ops.first().isVisible(), 'Orbital operations must appear for legal stationed craft');
@@ -181,7 +191,7 @@ try{
       });
     });
     await page.locator('#hud-flag').click();
-    await page.locator('#sheet-tabs [data-tab="people"]').click();
+    await chooseTab('people');
     await page.locator('#sheet-b .gpp-list').first().waitFor();
     const manage = page.locator('#sheet-b details.phase102-person').first();
     if (!(await manage.evaluate(d=>d.open))) await manage.locator('summary').click();
@@ -226,7 +236,7 @@ try{
     const peopleHelp=page.locator('.modal[role="presentation"],.modal').filter({has:page.getByRole('heading',{name:'Great people',exact:true})});
     assert.match(await peopleHelp.innerText(),/How fast new people appear/);
     await peopleHelp.getByRole('button',{name:'CLOSE',exact:true}).click();
-    await page.locator('#sheet-tabs [data-tab="council"]').click();
+    await chooseTab('council');
     await page.locator('#sheet-help').click();
     const councilHelp=page.locator('.modal').filter({has:page.locator('.help-body')});
     assert.match(await councilHelp.innerText(),/What each seat does/);
@@ -251,9 +261,9 @@ try{
       assert.equal(rendered.find(x=>x.id===seat.id).action,'council-seat','A vacant chair must open the appointment list: '+seat.id);
     }
     // Laws, the ledger and the Economy pages are walked in tests/map/phase1_6_browser_acceptance.mjs.
-    await page.locator('#sheet-tabs [data-tab="laws"]').click();
+    await chooseTab('laws');
     assert.ok(await page.locator('#sheet-b [data-a="law-category"]').count()>0,'laws must show category buttons');
-    await page.locator('#sheet-tabs [data-tab="council"]').click();
+    await chooseTab('council');
     await page.screenshot({path:'opening-screens/'+tag+'-8-council.png'});
     await page.evaluate(() => window.__ui.s.commitImmediate(st => {
       for (const turn of [25, 50, 75]) st.newsLog.push({turn, kind:'era', importance:3, text:'Court archive '+turn, civIds:[st.playerCivilizationId]});
