@@ -2396,12 +2396,12 @@ export class GameUI {
         + `<div><span class="swatch" style="background:#a61b22"></span>Enemy at War (Crimson)</div>`
         + `<div><span class="swatch" style="background:#1b6b42"></span>Allies &amp; Vassals (Emerald)</div>`
         + `<div><span class="swatch" style="background:#5c5449"></span>Neutral Realms (Stone)</div>`
-        + `<div class="dim">Size: Small (1–3) · ★★ Med (4–7) · ★★★ Full (8+)</div>`
+        + `<div class="dim">Far out: shield is an army, seal a fleet, hexagon aircraft. Close in: the number is how many units your force has.</div>`
         + `<b style="margin-top:6px;display:block">INTELLIGENCE</b>`
         + `<div><span class="swatch" style="background:#4b5158"></span>In sight · current</div>`
         + `<div><span class="swatch" style="background:#252c34"></span>Explored · remembered</div>`
         + `<div><span class="swatch" style="background:#0b1118"></span>Unexplored</div>`
-        + `<div class="dim">Foreign forces show S / M / L / XL, an estimate. Dashed rings are old sightings.</div>`;
+        + `<div class="dim">Foreign forces show a range, such as 5+ or 12+: your scouts’ estimate. Dashed rings are old sightings.</div>`;
       el.hidden = false;
       return;
     }
