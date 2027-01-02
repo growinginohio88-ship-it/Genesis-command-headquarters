@@ -209,13 +209,13 @@ export function treasuryPanelHtml(state, civId, { probe, pending = [] } = {}) {
 
 /** R07 — the realm's faiths: shares by province, clergy ranks, the head of the faith, missions, institutions,
  *  pilgrimages. Buttons use the existing data-a="rel-act" dispatch (data-ract, data-target). */
-export function religionPanelHtml(state, civId) {
+export function religionPanelHtml(state, civId, section = 'all') {
   const civ = state.civilizations[civId]; if (!civ) return '';
   const f = FAITH_BY_ID[civ.faith];
   if (!f) return `<p class="note">Adopt a faith first. It then spreads through your land over time.</p>`;
   const act = (ract, label, target = '', help = '') => `<span class="tactic-action"><button class="act" data-a="rel-act" data-ract="${ract}"${target ? ` data-target="${esc(target)}"` : ''}>${label}</button>${help ? optionHelp(label, help) : ''}</span>`;
   const name = (tid) => state.cities?.[tid]?.name ?? terr(tid)?.name ?? tid;
-  let h = `<div class="sec">${esc(f.name.toUpperCase())} · ${religiousUnity(state, civId)}% OF YOUR PEOPLE</div>`;
+  let h = section==='all'?`<div class="sec">${esc(f.name.toUpperCase())} · ${religiousUnity(state, civId)}% OF YOUR PEOPLE</div>`:'';
   h += optionHelp(f.name, isMissionaryFaith(civ.faith) ? 'Missions and clergy may work in foreign provinces.' : 'Missions and clergy work within your own realm.', `Clergy ranks: ${clergyLadder(civ.faith).join(' → ')}.`);
   const head = faithHeadOf(state, civ.faith); const H = FAITH_HEADS[civ.faith];
   if (H) {
@@ -225,18 +225,24 @@ export function religionPanelHtml(state, civId) {
       for (const c of same.slice(0, 6)) h += `<div class="row"><div class="main"><b>${esc(c.displayName.toUpperCase())}</b></div>${act('head_blessing', 'BLESS', c.id)}${act('head_censure', 'CENSURE', c.id)}${H.unique ? act('excommunicate', 'EXCOMMUNICATE', c.id) : ''}</div>`;
     }
   }
+  if(section==='offices')return h;
+  if(section!=='all')h='';
   const mine = Object.values(state.territories).filter(t => t.owner === civId);
-  const mixed = mine.map(t => ({ t, sh: faithShares(t) })).filter(o => (o.sh[civ.faith] || 0) < 0.98).sort((a, b) => (a.sh[civ.faith] || 0) - (b.sh[civ.faith] || 0)).slice(0, 8);
-  if (mixed.length) {
-    h += `<div class="sec">PROVINCES OF MANY FAITHS</div>`;
+  const mixed = mine.map(t => ({ t, sh: faithShares(t) })).filter(o => (o.sh[civ.faith] || 0) < 0.98).sort((a, b) => (a.sh[civ.faith] || 0) - (b.sh[civ.faith] || 0));
+  if (section!=='institutions'&&mixed.length) {
+    h += `<div class="sec">PROVINCES OF MANY FAITHS · ${mixed.length}</div><p class="note">Missions cost 15 influence and 40 gold. Existing missions continue until the indicated turn.</p>`;
     for (const { t, sh } of mixed) {
       const mix = Object.entries(sh).sort((a, b) => b[1] - a[1]).map(([id, v]) => `${esc(FAITH_BY_ID[id]?.name ?? id)} ${Math.round(v * 100)}%`).join(' · ');
       h += `<div class="row"><div class="main"><b>${esc(name(t.id).toUpperCase())}</b><span>${mix}</span>${t.mission ? `<span class="cost">Mission at work until turn ${t.mission.until}</span>` : ''}</div>${missionTargetOk(state, civId, t.id) === true ? act('send_mission', 'MISSION', t.id, REL_ACTIONS.send_mission.text.replace('6% of its people a turn',`${6 * REL_ACTIONS.send_mission.turns / shortDuration(state,REL_ACTIONS.send_mission.turns)}% of its people a turn`).replace('8 turns',`${shortDuration(state,REL_ACTIONS.send_mission.turns)} turns`)) : ''}</div>`;
     }
   }
+  if(section==='convert')return h||'<p class="note">No mixed provinces need a mission.</p>';
+  if(section==='institutions')h='';
   const kind = institutionKindFor(civ.faith);
   h += `<div class="sec">${esc(INSTITUTIONS[kind].name.replace(/([^aeiou])y$/i, '$1ie').toUpperCase())}S ${optionHelp(INSTITUTIONS[kind].name, REL_ACTIONS.found_institution.text, 'Cost: 20 influence, 120 gold, 40 stone.')}</div>`;
-  const cand = mine.filter(t => !t.faithInstitution && state.cities[t.id]).sort((a, b) => (b.pop || 0) - (a.pop || 0)).slice(0, 4);
+  const built=mine.filter(t=>t.faithInstitution);
+  h+='<p class="note">'+built.length+' established institutions. They support local faith and provide local bonuses.</p>'+built.map(t=>'<div class="row"><div class="main"><b>'+esc(name(t.id))+'</b><span>'+esc(INSTITUTIONS[t.faithInstitution.kind]?.name||'Faith institution')+'</span></div></div>').join('');
+  const cand = mine.filter(t => !t.faithInstitution && state.cities[t.id]&&!state.cities[t.id].ruins).sort((a, b) => (b.pop || 0) - (a.pop || 0));
   h += `<div class="acts">${cand.map(t => act('found_institution', `FOUND IN ${esc(name(t.id).toUpperCase())}`, t.id)).join('')}${act('pilgrimage', 'PILGRIMAGE · 60 GOLD', '', REL_ACTIONS.pilgrimage.text)}</div>`;
   return h;
 }

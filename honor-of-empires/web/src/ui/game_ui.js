@@ -2145,14 +2145,14 @@ export class GameUI {
   vRealm() {
     const st = this.st, pid = this.s.playerId, civ = this.player();
     const overseas = knows(st,pid,'cartography')||Object.values(st.territories).some(t=>t.owner===pid&&t.colony), space = knows(st,pid,'orbital_mechanics')||!!st.space?.[pid], ideas = knows(st,pid,'mass_media');
-    const primary = [['overview','OVERVIEW'],['gov','GOVERNMENT'],['stability','STABILITY'],['council','COUNCIL'],['laws','LAWS &amp; DECREES'],['people','GREAT PEOPLE'],['faith',ideas?'BELIEFS':'RELIGION'],...(overseas||space?[['colonies',space?'FRONTIER':'COLONIES']]:[])];
+    const primary = [['overview','OVERVIEW'],['gov','GOVERNMENT'],['stability','STABILITY'],['council','COUNCIL'],['laws','LAWS &amp; DECREES'],['people','GREAT PEOPLE'],['faith',ideas?'BELIEFS':'RELIGION'],...(overseas||space?[['colonies','FRONTIER']]:[])];
     // reached from the overview or from another page, not from the rail
-    const hidden = ['ambitions','path','wonders','stability-ledger'];
+    const hidden = ['ambitions','path','wonders','stability-ledger','monasteries'];
     let tab = [...primary.map(x=>x[0]),...hidden].includes(this.tab.realm) ? this.tab.realm : 'overview';
     this.tab.realm=tab;
-    this.tab.realmNav=tab==='stability-ledger'?'stability':primary.some(x=>x[0]===tab)?tab:'overview';
+    this.tab.realmNav=tab==='monasteries'?'faith':tab==='stability-ledger'?'stability':primary.some(x=>x[0]===tab)?tab:'overview';
     this.setTabs(primary,'realmNav');
-    const subNav=hidden.includes(tab)?'<div class="fit-back"><button class="act sm" data-a="realm-sub" data-sub="'+(tab==='stability-ledger'?'stability':'overview')+'">← '+(tab==='stability-ledger'?'STABILITY':'OVERVIEW')+'</button></div>':'';
+    const subNav=hidden.includes(tab)?'<div class="fit-back"><button class="act sm" data-a="realm-sub" data-sub="'+(tab==='monasteries'?'faith':tab==='stability-ledger'?'stability':'overview')+'">← '+(tab==='monasteries'?'FAITH':tab==='stability-ledger'?'STABILITY':'OVERVIEW')+'</button></div>':'';
     let h = '';
     if (tab === 'overview') {
       const node = currentNode(st, pid);
@@ -2162,8 +2162,9 @@ export class GameUI {
     else if (tab === 'stability-ledger') h = systemsHtml(this);
     else if (tab === 'wonders') h = this.vWonders();
     else if (tab === 'ambitions') h = this.vAmbitions();
-    else if (tab === 'faith') h = this.campaignPageHtml('faith',(ideas?'<div class="sec">IDEOLOGY</div>'+this.vIdeology()+'<div class="sec">RELIGION</div>':'')+this.vFaith());
-    else if (tab === 'colonies') h = (space?'<div class="sec">SPACE PROGRAM</div>'+this.vSpace():'')+(overseas?'<div class="sec">OVERSEAS</div>'+this.vColonies():'');
+    else if (tab === 'faith') h = this.vFaith();
+    else if (tab === 'monasteries') h = '<section class="rc05-faith-page">'+religionPanelHtml(st,pid,'institutions')+'</section>';
+    else if (tab === 'colonies') h = this.vFrontier(overseas,space);
     else if (tab === 'path') h = this.vNationPath();
     else if (tab === 'laws') {
       const LD = st.lawsAndDecisions[pid]; const active = (LD.active || []).filter(d => d.until > st.turn);
@@ -2181,7 +2182,7 @@ export class GameUI {
       if (this.pickLeader) h = this.vPickLeader(gps);
       else h = (this.peopleReturn ? '<div class="fit-back"><button class="act" data-a="return-officer">← RETURN TO ARMY ORGANIZER</button></div>' : '') + greatPeoplePageHtml(st, pid, { portraitArt, view: this.peopleView, sort: this.peopleSort });
     }
-    return [tab==='stability-ledger'?'Stability Ledger':'Realm', subNav + (tab==='people'?this.campaignPageHtml('people',h):h)];
+    return [tab==='stability-ledger'?'Stability Ledger':tab==='monasteries'?'Monasteries':tab==='colonies'?'Frontier':tab==='faith'?'Faith':'Realm', subNav + (tab==='people'?this.campaignPageHtml('people',h):h)];
   }
   /** ECONOMY: the money of the realm. The pages are built in economy_pages.js. */
   vEconomy() {
@@ -2327,7 +2328,7 @@ export class GameUI {
     let h = civ.ideology ? `<dl class="kv"><dt>IDEOLOGY</dt><dd>${esc(IDEOLOGY_BY_ID[civ.ideology].name)}</dd><dt>EFFECT</dt><dd>${fx(IDEOLOGY_BY_ID[civ.ideology].effects)}</dd></dl>` : '<p class="note">Your state has no ideology yet. Choose one below.</p>';
     const same = Object.values(st.civilizations).filter(c => c.alive && c.id !== pid && c.ideology && c.ideology === civ.ideology).map(c => esc(c.displayName));
     if (same.length) h += `<p class="note">Shares your ideology: ${same.slice(0, 8).join(', ')}${same.length > 8 ? '…' : ''}.</p>`;
-    h += `<div class="sec">${civ.ideology ? `CHANGE · ✶${IDEOLOGY.changeCost}, 6 turns of upheaval` : 'CHOOSE AN IDEOLOGY'}</div>` + IDEOLOGIES.filter(i => i.id !== civ.ideology).map(i => { const o = { type: 'set_ideology', ideologyId: i.id }; const v = this.probe(o); return `<div class="row ${v === true ? '' : 'locked'}"><div class="main"><b><span class="swatch" style="background:hsl(${i.hue},45%,55%)"></span>${esc(i.name.toUpperCase())}</b><span class="cost">${fx(i.effects)}</span>${v !== true ? `<span class="why">${esc(v)}</span>` : ''}</div><button class="act" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? 'disabled' : ''}>ADOPT</button></div>`; }).join('');
+    h += `<details class="tactic-group"><summary>${civ.ideology ? `CHANGE · ✶${IDEOLOGY.changeCost}, 6 turns of upheaval` : 'CHOOSE AN IDEOLOGY'}</summary>` + IDEOLOGIES.filter(i => i.id !== civ.ideology).map(i => { const o = { type: 'set_ideology', ideologyId: i.id }; const v = this.probe(o); return `<div class="row ${v === true ? '' : 'locked'}"><div class="main"><b><span class="swatch" style="background:hsl(${i.hue},45%,55%)"></span>${esc(i.name.toUpperCase())}</b><span class="cost">${fx(i.effects)}</span>${v !== true ? `<span class="why">${esc(v)}</span>` : ''}</div><button class="act" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? 'disabled' : ''}>ADOPT</button></div>`; }).join('')+'</details>';
     return h;
   }
   vOrganisations() {
@@ -2390,19 +2391,21 @@ export class GameUI {
     const hOrd = civ.faith ? faithfulInArms(st, civ) : null;
     const rivalFaiths = civ.faith ? Object.values(st.civilizations).filter(c => c.alive && !c.isTribe && c.id !== pid && c.faith !== civ.faith).sort((a, b) => a.displayName.localeCompare(b.displayName)) : [];
     let h = civ.faith ? `<div class="sec">FAITH STATUS</div><div class="gov-card u03-faith-status"><img class="u03-faith-banner" src="${phase102Banner('faith',civ.eraId)}" alt=""><div class="u03-faith-heading">${faithBadge(FAITH_BY_ID[civ.faith])}<div><small>STATE FAITH</small><b>${esc(FAITH_BY_ID[civ.faith].name)}</b></div></div>
-      <div class="gc-meta">Fervor: <b>${rs.fervor}%</b>${rs.fervor >= 78 && rs.stance !== 'tolerance' ? ' <span class="pill war">ZEALOTRY (−8% RESEARCH)</span>' : ''} · Religious Unity: <b>${unity}%</b> (${same}/${lands.length} provinces with this dominant faith)</div><div class="u03-unity"><i style="width:${Math.max(0,Math.min(100,unity))}%"></i></div><p class="note">Effects on your realm: ${fx(FAITH_BY_ID[civ.faith].effects)}. Religious unity measures the share of your people following the state faith.</p><div class="sec">CHOOSE A RELIGIOUS POLICY</div>
-      <div class="acts">${Object.values(RELIGIOUS_STANCES).map(s => `<span class="tactic-action"><button class="act ${rs.stance === s.id ? 'primary' : ''}" data-a="rel-act" data-ract="set_rel_stance" data-stance="${s.id}">${s.icon} ${esc(s.name.toUpperCase())}${rs.stance === s.id ? ' ✓' : ' · ✶10'}</button>${optionHelp(s.name, s.text)}</span>`).join('')}</div>
-      <div class="sec">RELIGIOUS ACTIONS &amp; TRADITIONS</div>
+      <div class="gc-meta">Fervor: <b>${rs.fervor}%</b>${rs.fervor >= 78 && rs.stance !== 'tolerance' ? ' <span class="pill war">ZEALOTRY (−8% RESEARCH)</span>' : ''} · Religious Unity: <b>${unity}%</b> (${same}/${lands.length} provinces with this dominant faith)</div><div class="u03-unity"><i style="width:${Math.max(0,Math.min(100,unity))}%"></i></div><p class="note">Effects on your realm: ${fx(FAITH_BY_ID[civ.faith].effects)}. Religious unity measures the share of your people following the state faith.</p></div><details class="tactic-group"><summary>RELIGIOUS POLICY</summary><div class="acts">${Object.values(RELIGIOUS_STANCES).map(s => `<span class="tactic-action"><button class="act ${rs.stance === s.id ? 'primary' : ''}" data-a="rel-act" data-ract="set_rel_stance" data-stance="${s.id}">${s.icon} ${esc(s.name.toUpperCase())}${rs.stance === s.id ? ' ✓' : ' · ✶10'}</button>${optionHelp(s.name, s.text)}</span>`).join('')}</div></details>
+      <details class="tactic-group"><summary>RELIGIOUS ACTIONS &amp; TRADITIONS</summary>
       <div class="acts">
         ${!takesUpArms(st, civ) ? `<p class="note">${FAITH_ARMS_RULE}</p>` : `<button class="act primary" data-a="rel-act" data-ract="raise_holy_order">⚔ RAISE ${esc(hOrd.name.toUpperCase())} · ✶15, ${hOrd.gold}g</button>`}
         <button class="act" data-a="rel-act" data-ract="grand_sanctuary" ${rs.sanctuaryTid ? 'disabled' : ''}>🏛 ${rs.sanctuaryTid ? 'GRAND SANCTUARY BUILT ✓' : 'GRAND SANCTUARY · ✶25, 120g'}</button>
-        <button class="act" data-a="rel-act" data-ract="send_inquisitors">✝ CONVERT PROVINCES · ✶10</button>
+        
       </div>
       ${rivalFaiths.length && takesUpArms(st, civ) && rs.stance !== 'tolerance' ? `<details class="tactic-group"><summary>PROCLAIM ${esc(hwName.toUpperCase())} · ✶25</summary><div class="acts">${rivalFaiths.map(c => `<button class="act danger" data-a="rel-act" data-ract="call_holy_war" data-target="${c.id}">⚔ ${esc(c.displayName.toUpperCase())}</button>`).join('')}</div>${optionHelp(hwName, 'Call your faithful to war against a nation of another faith. Your attack grows by 18% and 3,000 volunteers join.')}</details>` : ''}
       ${rs.holyWarTarget && (rs.holyWarUntil || 0) > st.turn ? `<p class="note"><b>Active ${esc(hwName)}</b> against ${esc(st.civilizations[rs.holyWarTarget]?.displayName || rs.holyWarTarget)} until turn ${rs.holyWarUntil} (+18% attack).</p>` : ''}
-    </div>`
-      : '<p class="note">Choose the faith of your realm. Your capital takes it at once; the rest of your lands follow over time.</p>';
-    if (civ.faith) h += religionPanelHtml(st, pid);
+    </details>`
+      : '<div class="sec">FAITH STATUS</div><p class="note">Choose the faith of your realm. Your capital takes it at once; the rest of your lands follow over time.</p>';
+    // Status stays first; then ideology and world faiths, then the optional actions.
+    const split=h.indexOf('<details class="tactic-group"><summary>RELIGIOUS POLICY');
+    const options=split>=0?h.slice(split):'';if(split>=0)h=h.slice(0,split);
+    h+='<div class="sec">IDEOLOGY INFORMATION</div>'+(knows(st,pid,'mass_media')?this.vIdeology():'<p class="note">Ideologies become available with Mass Media.</p>');
     // every faith of the age, grouped: open to you, a branch of your own, not yet met
     const list = FAITHS.filter(f => f.eraIndex <= era && f.id !== civ.faith).map(f => ({ f, o: { type: 'set_faith', faithId: f.id }, v: this.probe({ type: 'set_faith', faithId: f.id }) }));
     const row = ({ f, o, v }) => `<div class="row ${v === true ? '' : 'locked'}"><div class="main"><b>${faithBadge(f)}${esc(f.name.toUpperCase())}${f.parent ? ` <span class="pill">BRANCH OF ${esc(FAITH_BY_ID[f.parent].name.toUpperCase())}</span>` : ''}</b><span class="cost">${fx(f.effects)}</span>${v !== true ? `<span class="why">${esc(v)}</span>` : ''}</div>${v === true ? `<button class="act" data-a="faith-choice" data-faith="${esc(f.id)}">${civ.faith ? 'CONVERT' : 'ADOPT'}</button>` : ''}</div>`;
@@ -2416,8 +2419,17 @@ export class GameUI {
     // the world's faiths
     const land = {}, states = {}; for (const t of Object.values(st.territories)) if (t.faith) land[t.faith] = (land[t.faith] || 0) + 1;
     for (const c of Object.values(st.civilizations)) if (c.alive && c.faith) states[c.faith] = (states[c.faith] || 0) + 1;
-    h += `<details class="tactic-group"><summary>FAITHS OF THE WORLD · ${Object.keys(land).length}</summary>` + Object.entries(land).sort((a, b) => b[1] - a[1]).map(([id, n]) => `<div class="row"><div class="main"><b><span class="swatch" style="background:${faithColor(FAITH_BY_ID[id])}"></span>${esc(FAITH_BY_ID[id]?.name ?? id)}</b><span>${n} lands · ${states[id] || 0} state${states[id] === 1 ? '' : 's'}</span></div></div>`).join('') + '</details>';
-    return h;
+    const worldFaiths = `<details class="tactic-group"><summary>FAITHS OF THE WORLD · ${Object.keys(land).length}</summary>` + Object.entries(land).sort((a, b) => b[1] - a[1]).map(([id, n]) => `<div class="row"><div class="main"><b><span class="swatch" style="background:${faithColor(FAITH_BY_ID[id])}"></span>${esc(FAITH_BY_ID[id]?.name ?? id)}</b><span>${n} lands · ${states[id] || 0} state${states[id] === 1 ? '' : 's'}</span></div></div>`).join('') + '</details>';
+    const changeOptions=h.indexOf(civ.faith?'<details class="tactic-group"><summary>CHANGE FAITH':'<div class="sec">ESTABLISH A STATE FAITH');
+    if(changeOptions>=0)h=h.slice(0,changeOptions)+worldFaiths+h.slice(changeOptions);else h+=worldFaiths;
+    if(civ.faith)h+='<div class="acts"><button class="act primary" data-a="faith-convert">CONVERT</button><button class="act" data-a="realm-sub" data-sub="monasteries">MONASTERIES</button></div>'+options+'<details class="tactic-group"><summary>CLERGY &amp; HEADS OF FAITH</summary>'+religionPanelHtml(st,pid,'offices')+'</details>';
+    return '<section class="rc05-faith-page">'+h+'</section>';
+  }
+  openFaithConvert(trigger){
+    const st=this.st,pid=this.s.playerId;if(!this.player().faith)return;
+    const html='<div class="rc05-faith-page"><p class="note">Review provincial beliefs, send individual missions, or use the existing nationwide conversion action.</p><button class="act" data-a="rel-act" data-ract="send_inquisitors">CONVERT PROVINCES · ✶10</button>'+religionPanelHtml(st,pid,'convert')+'</div>';
+    const m=this.modal('Convert','Provinces of many faiths',html,[['CLOSE',null]],{informational:true,returnFocus:trigger});
+    m.addEventListener('click',e=>{const b=e.target.closest('[data-a="rel-act"]');if(!b||b.disabled)return;m.remove();this.onSheetClick(e);});
   }
   vAges() {
     const st = this.st, pid = this.s.playerId, cur = ERA_BY_ID[this.player().eraId].index;
@@ -2849,6 +2861,7 @@ export class GameUI {
       if (res.ok) { this.playCue('tap'); this.refresh(); }
       return;
     }
+    if(a==='faith-convert'){this.openFaithConvert(b);return;}
     if (a === 'faith-choice') { const f=FAITH_BY_ID[b.dataset.faith];if(!f)return;const o={type:'set_faith',faithId:f.id},v=this.probe(o);if(v!==true){this.toast(String(v),true);return;}this.modal(this.player().faith?'CHANGE STATE FAITH?':'ADOPT STATE FAITH?','',`<p class="note">${esc(f.name)} will become the state faith.${this.player().faith?' This costs influence and temporarily reduces stability.':''}</p>`,[['CANCEL',null],['CONFIRM',()=>this.order(o)]]);return; }
     if (a === 'rel-act') {
       const ract = b.dataset.ract;
