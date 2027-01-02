@@ -71,17 +71,18 @@ export function wonderOvertimeHtml(state, civId, wonderId, ctx = {}) {
 
 /** The ledger's SPENDING page: everything a full treasury can buy, in one place. */
 export function spendingPageHtml(state, civId, ctx = {}) {
-  let h = spendingPanelHtml(state, civId, ctx);
+  const fold=(id,title,html)=>'<details class="rc03-expand" data-rc03-expand="spending-'+id+'"><summary>'+title+'</summary><div class="rc03-expand-body">'+html+'</div></details>';
+  let h = fold('programmes','Spending programs &amp; hiring',spendingPanelHtml(state,civId,ctx));
   const gold = state.resources?.[civId]?.gold || 0, built = state.lawsAndDecisions?.[civId]?.projects || [];
   if (knows(state, civId, OVERTIME.requires)) {
     const work = Object.values(state.territories).filter(t => t.owner === civId && overtimePrice(state, t.id) != null).map(t => t.id).sort((a, b) => overtimePrice(state, a) - overtimePrice(state, b));
-    h += `<div class="sec">WORKS IN PROGRESS</div>` + (work.length ? work.slice(0, 6).map(tid => overtimeRowHtml(state, civId, tid, ctx, state.cities?.[tid]?.name ?? terr(tid).name)).join('') + (work.length > 6 ? `<p class="note">${work.length - 6} more: open a city to hurry its queue.</p>` : '') : '<p class="note">Nothing is being built or trained.</p>');
+    h += fold('works','Works in progress',work.length?work.map(tid=>overtimeRowHtml(state,civId,tid,ctx,state.cities?.[tid]?.name??terr(tid).name)).join(''):'<p class="note">Nothing is being built or trained.</p>');
   }
-  const works = GREAT_PROJECTS.filter(p => knows(state, civId, p.requires) && !built.includes(p.id)).slice(-4).reverse();
-  if (works.length) h += `<div class="sec">GREAT PROJECTS</div>` + works.map(p => { const o = { type: 'decision', decisionId: p.id }; return `<div class="row"><div class="main"><b>${esc(p.name.toUpperCase())}${pill(o, ctx)}</b><span>${esc(p.text)}</span><span class="cost">${costWords(orderCost(state, { ...o, civId }))}</span>${whyNot(o, ctx)}</div>${button(o, '<i class="hammer" role="img" aria-label="Build"></i>', ctx)}</div>`; }).join('');
+  const works = GREAT_PROJECTS.filter(p => knows(state, civId, p.requires) && !built.includes(p.id)).reverse();
+  if (works.length) h += fold('projects','Great projects',works.map(p => { const o = { type: 'decision', decisionId: p.id }; return `<div class="row"><div class="main"><b>${esc(p.name.toUpperCase())}${pill(o, ctx)}</b><span>${esc(p.text)}</span><span class="cost">${costWords(orderCost(state, { ...o, civId }))}</span>${whyNot(o, ctx)}</div>${button(o, '<i class="hammer" role="img" aria-label="Build"></i>', ctx)}</div>`; }).join(''));
   if (knows(state, civId, LAND_SALE.requires)) {
     const sale = Object.values(state.territories).filter(t => t.owner && t.owner !== civId && canBuyLand(state, civId, t.id) === true).map(t => t.id).sort((a, b) => landPrice(state, civId, a) - landPrice(state, civId, b));
-    h += `<div class="sec">PROVINCES FOR SALE ${saleHelp()}</div>` + (sale.length ? sale.slice(0, 6).map(tid => saleRow(state, civId, tid, ctx, true)).join('') : '<p class="note">No neighbor would sell a province now.</p>');
+    h += fold('land','Provinces for sale',saleHelp()+(sale.length?sale.map(tid=>saleRow(state,civId,tid,ctx,true)).join(''):'<p class="note">No neighbor would sell a province now.</p>'));
   }
   return `<p class="note">Treasury: <b>${n(gold)} gold</b>.</p>` + h;
 }

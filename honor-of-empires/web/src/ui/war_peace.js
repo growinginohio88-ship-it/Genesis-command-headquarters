@@ -43,7 +43,7 @@ export function warPeaceHtml(ui) {
   const held = near.filter(x => x.can !== true), ready = near.filter(x => x.can === true);
   return `<div class="sec">YOUR WARS</div>${foes.map(war).join('') || '<p class="note">You are at war with nobody.</p>'}
     <div class="sec">START A WAR</div>${ready.map(target).join('') || '<p class="note">No neighbor can be attacked now.</p>'}
-    <div class="acts">${warButton('', 'ANOTHER NATION')}</div>
+    <div class="acts">${warButton('', 'OTHER NATIONS')}</div>
     ${held.length ? `<div class="sec">ALLIES AND TRUCES</div>${held.map(x => `<div class="row"><div class="main"><b class="flag-inline">${flagSvg(st.civilizations[x.id], 'sm')}${name(x.id)}</b><span>${esc(x.can)}</span></div>${open(x.id)}</div>`).join('')}` : ''}`;
 }
 /** Whom we could trade with: those who would say yes first. `routes` is the page of the routes that run. */

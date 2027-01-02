@@ -506,7 +506,7 @@ function computeRealmYield(state, civId) {
   // R06: unrest below 40 stability costs up to 20% of gold, research and influence (martial law halves it)
   tot.tithe = titheGold(_civ, tot.pop); tot.gold += tot.tithe; // R06b: the church tax
   const infl = inflationLoss(_civ); if (infl) { tot.inflationLoss = infl; tot.gold *= 1 - infl; tot.trade *= 1-infl; } // R06b: inflation eats gold income
-  tot.lawUpkeep = lawUpkeep(state, civId); tot.influence -= tot.lawUpkeep || 0; // R06b: laws cost influence, from the store when the year's income is not enough
+  tot.lawUpkeep = lawUpkeep(state, civId); // RC-06: apply fixed law bill after income losses, never discount it through corruption.
   const unrest = unrestLoss(state, civId);
   const earned = tot.influence > 0; // unrest and corruption take from what is earned; they do not make laws cheaper
   if (unrest) { tot.unrestLoss = unrest; tot.gold *= 1 - unrest; tot.trade *= 1-unrest; tot.research *= 1 - unrest; if (earned) tot.influence *= 1 - unrest; }
@@ -515,6 +515,7 @@ function computeRealmYield(state, civId) {
   const leakedGold=Math.min(Math.max(0,tot.gold),Math.max(0,tot.gold-tot.trade)*integrity.gold+leakedTrade);
   tot.trade-=leakedTrade;tot.gold-=leakedGold;tot.corruptionLoss=leakedGold;
   tot.research*=1-integrity.research;if(earned)tot.influence*=1-integrity.influence;
+  tot.influenceBeforeLaws=tot.influence;tot.influence-=tot.lawUpkeep||0;
   const upkeepMult = 1 + (cm.upkeepPct || 0) / 100; // discounts were already taken one after another (stackUpkeep)
   for (const a of ownedArmies(state,civId)) addUpkeep(tot, a.units, upkeepMult);
   for (const c of ownedCities(state,civId)) addUpkeep(tot, c.garrison, upkeepMult * 0.6);

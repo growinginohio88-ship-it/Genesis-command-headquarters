@@ -898,7 +898,10 @@ function economyAndUpkeep(s) {
     const sc = books.get(id).cap;
     st.wood = Math.max(0, Math.min(st.wood + ry.wood * y, Math.max(sc, st.wood))); st.stone = Math.max(0, Math.min(st.stone + ry.stone * y, Math.max(sc, st.stone)));
     st.gold += goldIncome-goldBill;
-    st.influence = Math.min(influenceCap(s, id), st.influence + ry.influence * y);
+    const influenceBeforeLaws=(ry.influenceBeforeLaws??ry.influence)*y,lawBill=(ry.lawUpkeep||0)*y;
+    const influenceAvailable=Math.max(0,start.influence+influenceBeforeLaws),lawPaid=Math.min(lawBill,influenceAvailable);
+    st.influence = Math.min(influenceCap(s, id), Math.max(0,start.influence+influenceBeforeLaws-lawPaid));
+    status.lawUpkeep=lawBill;status.lawUpkeepPaid=lawPaid;status.lawUpkeepUnpaid=lawBill-lawPaid;
     const pop = ry.pop;
     // manpower pool: the share of the nation's real people that can be called up (see expansion_11.js)
     st.manpower = Math.max(0, Math.min(manpowerCap(s, id, ry), (st.manpower || 0) + ry.manpower * y));
@@ -912,7 +915,7 @@ function economyAndUpkeep(s) {
       s.civilizations[id].tributePaid = Math.round(tribute * 10) / 10;
     } else s.civilizations[id].tributePaid = 0;
     treasuryIncome.set(id, Math.max(0, goldIncome));
-    recurring[id]={opening:start,era:civ.eraId,pace:y,population:peopleOf(s,id),research:researchPointsPerTurn(s,id,ry,researchMedian),production:{gold:goldIncome,food:foodIncome,wood:Math.max(0,ry.wood*y),stone:Math.max(0,ry.stone*y),influence:Math.max(0,ry.influence*y),manpower:Math.max(0,ry.manpower*y)},demand:{gold:goldBill,food:foodBill,wood:Math.max(0,-ry.wood*y),stone:Math.max(0,-ry.stone*y),influence:Math.max(0,-ry.influence*y)},afterProduction:{...st},tributeIn:0,tributeOut:0};
+    recurring[id]={opening:start,era:civ.eraId,pace:y,population:peopleOf(s,id),research:researchPointsPerTurn(s,id,ry,researchMedian),production:{gold:goldIncome,food:foodIncome,wood:Math.max(0,ry.wood*y),stone:Math.max(0,ry.stone*y),influence:Math.max(0,influenceBeforeLaws),manpower:Math.max(0,ry.manpower*y)},demand:{gold:goldBill,food:foodBill,wood:Math.max(0,-ry.wood*y),stone:Math.max(0,-ry.stone*y),influence:Math.max(0,-influenceBeforeLaws)+lawBill},lawUpkeep:lawBill,lawUpkeepPaid:lawPaid,lawUpkeepUnpaid:lawBill-lawPaid,afterProduction:{...st},tributeIn:0,tributeOut:0};
   }
   // Settle every vassal transfer before any treasury/default decision. Iteration order
   // must not determine whether a sovereign can pay troops or service debt.
