@@ -186,13 +186,17 @@ test('all five victory paths evaluate their defining conditions', () => {
   cultural.civilizations.player.eraId = 'modern';
   for (const c of Object.values(cultural.civilizations)) if (c.id !== 'player') c.eraId = 'modern'; // Build 1.1: the world must reach the Modern era
   cultural.territories = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`t${i}`, { id: `t${i}`, owner: 'player', pop: 10 }]));
-  cultural.wonders.built = Object.fromEntries(['a','b','c','d','e','f','g','h'].map(id => [id, { owner: 'player' }]));
-  cultural.research = { player: { known: Array(2600).fill('calibration_tech'), futureLevel: 10 } };
-  assert.equal(LEGACY_SCORE_TARGET, 10000);
-  assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, true);
-  cultural.research.player.known = Array(100).fill('calibration_tech');
+  cultural.civilizations.player.victoryStart = { legacy: 1000, wondersAvailable: WONDERS.length };
+  cultural.wonders.built = Object.fromEntries(WONDERS.slice(0,8).map(w => [w.id, { owner: 'player', turn: 1 }]));
+  // End-state witness: earned Renown, not thousands of duplicate fictional technologies.
+  assert.equal(LEGACY_SCORE_TARGET, 2000);
   assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, false,
-    'eight Wonders alone must not bypass the 10,000 Legacy score target');
+    'eight new Wonders alone must not bypass the opening-relative Legacy gain');
+  cultural.civilizations.player.renown = 3000;
+  assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, true);
+  cultural.civilizations.rival.renown = 3000;
+  assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, false,
+    'the recalibrated goal must still require absolute supremacy');
 
   const diplomatic = victoryState();
   diplomatic.turn = 11;
