@@ -85,3 +85,17 @@ html body #game .fit-chips select{max-width:100%;min-width:0;min-height:36px}
 html body #game .fit-flow .fit-mark{display:none!important}
 html body #game .fit-flow :is(.acts,.stat-strip,.yield-strip,.phase102-law-categories){flex-wrap:wrap!important;min-width:0;max-width:100%}
 html body #game .fit-flow :is(.kv dd,.row .main,.note){overflow-wrap:anywhere;min-width:0}
+
+/* RC-03 research retains every technology but removes the off-screen graph canvas. */
+html body #game .rc03-research{position:relative;min-width:0;max-width:100%;height:auto!important;overflow:visible!important}
+html body #game .rc03-research .phase6-tree-scroll{height:auto!important;max-height:none!important;min-width:0;max-width:100%;overflow:visible!important;touch-action:pan-y!important}
+html body #game .rc03-tech-tree{width:100%!important;height:auto!important;min-width:0!important;max-width:100%!important;display:block!important;position:relative!important;zoom:1!important}
+html body #game .rc03-tech-branch[hidden]{display:none!important}
+html body #game .rc03-tech-branch{min-width:0;margin:8px 0 14px}
+html body #game .rc03-tech-branch h3{font-size:14px;margin:0 0 6px;color:inherit}
+html body #game .rc03-tech-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:8px;min-width:0}
+html body #game .rc03-tech-tree .phase6-tech-node{position:static!important;width:auto!important;height:auto!important;min-width:0!important;max-width:100%!important}
+html body #game .rc03-tech-tree .tc{width:100%!important;min-width:0!important;max-width:100%;height:auto!important;min-height:62px;white-space:normal!important}
+html body #game .rc03-tech-requires{display:block;font-size:11px;line-height:1.3;overflow-wrap:anywhere;padding:3px 6px}
+html body #game .rc03-tech-tree .tc-tx{min-width:0;white-space:normal}
+html body #game #sheet-tabs .ctabs{min-width:0;max-width:100%;overflow:visible!important;flex-wrap:wrap!important}
