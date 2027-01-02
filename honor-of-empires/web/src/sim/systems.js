@@ -123,7 +123,7 @@ const news = (s) => (item, text, civIds = [], importance = 0, metadata = {}) => 
 /* ---------- 4. orders ---------- */
 /** What an order may do to the world beyond its own nation. Used at the end of the turn and by orders carried out at once. */
 export function orderContext(s, say = news(s)) {
-  return { news: say, siegeAnswer: (civId, tid, id) => siegeAnswer(s, civId, tid, id), diplomacy: (o) => resolveDiplomacy(s, o), covertOp: (o) => executeCovertOp(s, o.civId, o.targetCivId, o.opId, news(s), true), peaceDeal: (o) => { const target = s.civilizations[o.targetCivId]; if (target?.isPlayer) pushOffer(s, target.id, { kind: 'peace_deal', fromCivId: o.civId, deal: o.deal || {} }); else executePeaceDeal(s, o.civId, o.targetCivId, o.deal || {}, makePeace, news(s), capture); }, offer: (o) => resolveOffer(s, o), spawnGreatPerson: (civId, serial = null) => { const r = rngOf(s); spawnGreatPerson(s, civId, r, true, serial); saveRng(s, r); }, raiseLevies: (civId, turns) => raiseLevies(s, civId, turns), charterColony: (civId, tid) => charterColony(s, civId, tid), spawnArmy: (civId, tid, units, name) => spawnArmy(s, civId, tid, units, name) };
+  return { news: say, siegeAnswer: (civId, tid, id) => siegeAnswer(s, civId, tid, id), diplomacy: (o) => resolveDiplomacy(s, o), covertOp: (o) => executeCovertOp(s, o.civId, o.targetCivId, o.opId, news(s), true), peaceDeal: (o) => { const target = s.civilizations[o.targetCivId]; if (target?.isPlayer) pushOffer(s, target.id, { kind: 'peace_deal', fromCivId: o.civId, deal: o.deal || {} }); else executePeaceDeal(s, o.civId, o.targetCivId, o.deal || {}, makePeace, news(s), capture); }, offer: (o) => resolveOffer(s, o), spawnGreatPerson: (civId, serial = null, deferAppointment=false) => { const r = rngOf(s); const gp=spawnGreatPerson(s, civId, r, true, serial, deferAppointment); saveRng(s, r); return gp; }, raiseLevies: (civId, turns) => raiseLevies(s, civId, turns), charterColony: (civId, tid) => charterColony(s, civId, tid), spawnArmy: (civId, tid, units, name) => spawnArmy(s, civId, tid, units, name) };
 }
 let REJECTED = []; // per-turn diagnostics, kept outside CampaignState (baseline §5)
 function resolveOrders(s, orders) {
@@ -764,12 +764,12 @@ function spawnTribe(s, tid, r) {
   news(s)({ kind: 'tribe', text: `A new tribe, the ${c.displayName.replace(/ Tribe$/, '')}, emerges in ${mt.name} (${era.name}).`, civIds: [id], territoryId: tid, importance: 1 });
 }
 /** Seek Great Person (R02): recruit a chosen candidate, or the best fit for the nation's empty posts, from the talent pool. */
-function spawnGreatPerson(s, civId, r, sought = false, serial = null) {
+function spawnGreatPerson(s, civId, r, sought = false, serial = null, deferAppointment=false) {
   const c = s.civilizations[civId];
   const gp = recruitCandidate(s, civId, serial);
   if (!gp) return null;
   if (c.isPlayer) news(s)({ kind: 'greatperson', text: `${gp.historical ? 'The legendary ' : ''}${gp.name} (${TRAIT_BY_ID[gp.trait]?.name || gp.trait}) ${sought ? 'answers your call and joins' : 'rises among'} ${c.displayName}.`, civIds: [civId], importance: 2 });
-  if (!c.isPlayer || c.gpAutomation) autoAssignGreatPerson(s, gp);
+  if (!deferAppointment && (!c.isPlayer || c.gpAutomation)) autoAssignGreatPerson(s, gp);
   return gp;
 }
 function retireGreatPerson(s, gp, fell = false) {
