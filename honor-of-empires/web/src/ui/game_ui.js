@@ -790,7 +790,7 @@ export class GameUI {
     m.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) dismiss(+b.dataset.i); });
     if (informational) {
       const card = m.querySelector('.card'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-label', title);
-      m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dismiss(0); } else if (e.key === 'Tab') { e.preventDefault(); m.querySelector('[data-i]')?.focus(); } });
+      m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dismiss(0); } else if (e.key === 'Tab') { const controls=[...m.querySelectorAll('button:not([disabled]),select:not([disabled]),input:not([disabled]),summary,[tabindex="0"]')].filter(x=>x.getClientRects().length);if(!controls.length)return;const at=controls.indexOf(document.activeElement);if(at<0||(!e.shiftKey&&at===controls.length-1)||(e.shiftKey&&at===0)){e.preventDefault();controls[e.shiftKey?controls.length-1:0].focus();} } });
     }
     this.root.append(m);
     if (informational) m.querySelector('[data-i]')?.focus({ preventScroll: true });
@@ -1261,11 +1261,13 @@ export class GameUI {
   }
   renderSheetInner() {
     const p = this.panel; if (!p) return;
+    this.rc03Expanded??=new Set();
+    for(const d of this.$('sheet-b').querySelectorAll('[data-rc03-expand]')){if(d.open)this.rc03Expanded.add(d.dataset.rc03Expand);else this.rc03Expanded.delete(d.dataset.rc03Expand);}
     this.$('sheet-tabs').innerHTML = ''; delete this.$('sheet-tabs').dataset.tabCount;
     const fn = { territory: this.vTerritory, army: this.vArmy, realm: this.vRealm, cities: this.vCities, military: this.vMilitary, research: this.vResearch, economy: this.vEconomy, systems: ()=>[systemsTitle(this),systemsHtml(this)], diplomacy: this.vDiplomacy, news: this.vNews, armory:this.vArmory, victory: ()=>['Victory Paths',this.campaignPageHtml('victory',this.vVictoryProgress())], history: ()=>['World History',this.campaignPageHtml('history',this.vChronicle())], 'era-map': ()=>['Era Map',this.campaignPageHtml('era-map',this.vAges())] }[p];
     const [title, html] = fn.call(this); this.renderPhase102Header?.(); if (p === 'research' && this.root.querySelector('.tpop-bg')) this.showTechPop(this.selTech);
     const sc=this.$('sheet-b').querySelector('[data-scroll="tree"]'),keep=sc?.scrollTop||0,keepTab=this.treeTab;
-    this.$('sheet-title').textContent = title; this.$('sheet-title').classList?.toggle('long', title.length > 11); this.$('sheet-title').classList?.toggle('longer', title.length > 18); this.$('sheet-b').innerHTML = html; dressCommandRoom(this);
+    this.$('sheet-title').textContent = title; this.$('sheet-title').classList?.toggle('long', title.length > 11); this.$('sheet-title').classList?.toggle('longer', title.length > 18); this.$('sheet-b').innerHTML = html; for(const d of this.$('sheet-b').querySelectorAll('[data-rc03-expand]'))d.open=this.rc03Expanded.has(d.dataset.rc03Expand); dressCommandRoom(this);
     const sc2=this.$('sheet-b').querySelector('[data-scroll="tree"]');
     if(sc2){sc2.scrollLeft=0;sc2.scrollTop=keepTab===this.tab.research?keep:0;this.treeTab=this.tab.research;}
   }
@@ -2780,7 +2782,7 @@ export class GameUI {
       this.toast(`${gp.name} now runs ${this.pickName()}.`); this.endPick(); return;
     }
     if(a==='tech-zoom'){const step=Number(b.dataset.step);this.techZoom=step?Math.max(.65,Math.min(1.25,Math.round(((this.techZoom||1)+step*.15)*100)/100)):1;this.renderSheet();return;}
-    if (a === 'tech') { this.selTech = b.dataset.id; const t = TECH_BY_ID[this.selTech]; if (t && t.era !== this.tab.research) this.tab.research = t.era; this.renderSheet(); this.showTechPop(this.selTech); return; }
+    if (a === 'tech') { this.selTech = b.dataset.id; const t = TECH_BY_ID[this.selTech]; if (t && t.era !== this.tab.research) this.tab.research = t.era; if(t&&this.techBranch&&this.techBranch!=='all')this.techBranch=t.branch; this.renderSheet(); this.showTechPop(this.selTech); return; }
     if (a === 'cancel') { this.s.cancel(b.dataset.id); return; }
     if(a==='claim-mission'){const id=b.dataset.id,pid=this.s.playerId;const result=this.s.commitImmediate(d=>{const mission=ambitionState(d,pid).find(x=>x.id===id);if(!mission?.done||mission.claimed)return {ok:false,reason:'Mission not available or already claimed.'};const civ=d.civilizations[pid];civ.missionClaims??={};civ.missionClaims[id]=true;for(const [k,n] of Object.entries(mission.reward))d.resources[pid][k]=(d.resources[pid][k]||0)+n;if(mission.greatPersonReward&&!(canGainGreatPerson(d,pid)&&recruitCandidate(d,pid)))d.resources[pid].influence=(d.resources[pid].influence||0)+10;return {ok:true};});this.toast(result?.ok?'Mission reward claimed.':result?.reason||'Unable to claim.',!result?.ok);this.rerender();return;}
     if (a === 'good-sites') { this.closeSheet(); this.showGoodSites(); return; }
@@ -2915,7 +2917,7 @@ export class GameUI {
     if(a==='realm-metric'){this.openRealmMetric(b.dataset.metric,b);return;}
     if(a==='council-briefing'){
       const list=mattersOf(this),m=this.modal('Council Briefing','Current matters',councilGuidanceHtml(list)||'<p class="note">No current matters require your attention.</p>',[['CLOSE',null]],{informational:true,returnFocus:b});
-      m.addEventListener('click',e=>{const button=e.target.closest('[data-a="council-matter"]');if(!button)return;const item=mattersOf(this).find(x=>x.id===button.dataset.id);m.remove();if(item)this.openMatter(item.go);else this.toast('This matter has been resolved.');});
+      m.addEventListener('click',e=>{const button=e.target.closest('[data-a]');if(!button||button.disabled||!['council-matter','council-run','automation-management'].includes(button.dataset.a))return;m.remove();this.onSheetClick(e);});
       return;
     }
     if (a === 'resource-details') { this.openResourceDetails(b.dataset.res); return; }
@@ -3910,14 +3912,15 @@ export class GameUI {
   /** Build 3.2: Unified Tap-Any-Resource Empire Ledger & Stats Hub (4 Tabs + Progressive Known Nations Intel). */
   openRealmMetric(key,trigger){
     const st=this.st,pid=this.s.playerId,c=this.player(),y=realmYield(st,pid),R=st.research[pid]||{};
-    const owned=Object.values(st.territories).filter(t=>t.owner===pid),rows={
+    const owned=Object.values(st.territories).filter(t=>t.owner===pid),score=key==='legacy'?legacyScoreForCiv(st,pid):null,rows={
+      legacy:score?[['LEGACY SCORE',fmt(score.score)],['MILITARY',fmt(score.scoreParts.military)],['ECONOMY',fmt(score.scoreParts.economy)],['INFLUENCE',fmt(score.scoreParts.influence)],['RENOWN',fmt(score.renown)],['WORLD WONDERS',score.builtWonders]]:null,
       people:[['POPULATION',pplN(peopleOf(st,pid))],['TERRITORIES',owned.length],['CITIES',owned.filter(t=>st.cities[t.id]&&!st.cities[t.id].ruins).length],['AVAILABLE MANPOWER',headcount(st.resources[pid].manpower||0)]],
       research:[['RESEARCH PER TURN',fmt(researchPointsPerTurn(st,pid,y))+' RP'],['TECHNOLOGIES KNOWN',R.known?.length||0],['CURRENT RESEARCH',esc(TECH_BY_ID[R.current]?.name||'Nothing chosen')],['PROGRESS',fmt(R.progress||0)+' RP']],
       corruption:[['CORRUPTION',corruptionOf(st,pid)+'%'],['GOLD LOST PER TURN',goods('gold',(y.corruptionLoss||0)*civPace(st,pid))],['STABILITY',nationStability(st,pid)+' / 100']]
     }[key];
     if(!rows)return;
-    const title={people:'Population Ledger',research:'Research Ledger',corruption:'Corruption Ledger'}[key];
-    this.modal(title,'','<dl class="kv">'+rows.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>',[['CLOSE',null]],{informational:true,returnFocus:trigger});
+    const title={people:'Population Ledger',research:'Research Ledger',corruption:'Corruption Ledger',legacy:'Legacy Ledger'}[key];
+    this.modal(title,'','<dl class="kv">'+rows.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>',[['CLOSE',null],...(key==='legacy'?[['VICTORY PATHS',()=>this.openPanel('victory')]]:[])],{informational:true,returnFocus:trigger});
   }
   openResourceDetails(key){
     const st=this.st,pid=this.s.playerId,res=st.resources[pid],y=realmYield(st,pid),pace=civPace(st,pid);
