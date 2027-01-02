@@ -4101,7 +4101,7 @@ export class GameUI {
     this.closeCampaignMenu();this.cancelTargeting();this.dismissSelectionControls();this.closeNotificationList();if(this.panel)this.closeSheet();this.setPlay(0);
     const trigger=this.$('campaign-reports'),m=document.createElement('div');m.className='campaign-menu-flyout rc09-report-flyout';m.setAttribute('role','dialog');m.setAttribute('aria-label','Battle reports');
     m.innerHTML=battleReportsFlyoutHtml(battleReportRows(this.st,r=>this.canViewBattleReport(r)));
-    m.addEventListener('click',e=>{const row=e.target.closest('[data-report-id]');if(row){this.closeCampaignMenu();if(row.dataset.reportDomain){const domain=row.dataset.reportDomain,index=row.dataset.reportIndex;this.onSheetClick({target:{closest:()=>({dataset:{a:'domain-report',domain,idx:index,history:'all'}})}});}else this.showBattleReport(row.dataset.reportId);return;}if(e.target.closest('[data-report-close]')){this.closeCampaignMenu();trigger.focus();}});
+    m.addEventListener('click',e=>{const row=e.target.closest('[data-report-id]');if(row){this.closeCampaignMenu();if(row.dataset.reportDomain){this.onSheetClick({target:row});}else this.showBattleReport(row.dataset.reportId);return;}if(e.target.closest('[data-report-close]')){this.closeCampaignMenu();trigger.focus();}});
     m.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();this.closeCampaignMenu();trigger.focus();}});
     this.root.append(m);trigger.setAttribute('aria-expanded','true');m.querySelector('[data-report-close]')?.focus({preventScroll:true});
   }

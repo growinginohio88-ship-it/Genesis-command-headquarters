@@ -85,6 +85,20 @@ try{
   assert.equal(await page.evaluate(()=>window.__ui.st.turn),0);
   assert.equal(await page.locator('#t-play').isVisible(),true);
   await page.screenshot({path:'opening-screens/'+tag+'-6-turn-zero.png'});
+  // RC09: actual toolbar order, flyout dismissal and era-specific heading.
+  const reportButton=page.locator('#campaign-reports');
+  const toolbarOrder=await page.locator('.campaign-shortcuts').evaluate(e=>Array.from(e.children).map(x=>x.id));
+  assert.equal(toolbarOrder.indexOf('campaign-reports'),toolbarOrder.indexOf('campaign-news')+1);
+  await reportButton.click();const reportFlyout=page.getByRole('dialog',{name:'Battle reports',exact:true});
+  await reportFlyout.waitFor({state:'visible'});assert.equal(await reportButton.getAttribute('aria-expanded'),'true');
+  await page.screenshot({path:'opening-screens/'+tag+'-rc09-reports.png'});
+  await reportFlyout.getByRole('button',{name:'Close battle reports',exact:true}).click();
+  assert.equal(await reportButton.getAttribute('aria-expanded'),'false');
+  await page.evaluate(()=>window.__ui.modal('Declaration preview','Header presentation only','<p class="note">Preview</p>',[['CLOSE',null]],{informational:true}));
+  const headerPreview=page.getByRole('dialog',{name:'Declaration preview',exact:true});
+  assert.equal(await headerPreview.locator('.rc09-popup-header').getAttribute('data-era'),era);
+  await page.screenshot({path:'opening-screens/'+tag+'-rc09-header.png'});
+  await headerPreview.getByRole('button',{name:'CLOSE',exact:true}).click();
   // U03 uses the native page selector on crowded rails. Exercise the visible control,
   // never force-click a hidden button or bypass the UI via internal state.
   const chooseTab=async key=>{
