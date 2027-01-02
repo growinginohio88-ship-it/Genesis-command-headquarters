@@ -8,7 +8,7 @@ import { territoryYield, cityLevelInfo, wallAgeNote, folkScale } from '../sim/ef
 import { yearsPerTurn } from '../sim/util.js';
 import { BUILDING_BY_ID, ERA_BY_ID, UNIT_BY_ID, RAIL, ROAD } from '../data/rules.js';
 import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
-import { MEGAPROJECT_BY_ID } from '../data/future.js';
+import { MEGAPROJECT_BY_ID, SPACE_BODY_BY_ID } from '../data/future.js';
 import { MAP } from '../sim/world.js';
 import { LANDMARK_TYPES } from '../data/landmarks.js';
 
@@ -52,6 +52,7 @@ const nameOf = (st, tid) => st.cities[tid]?.name ?? MAP.byId.get(tid)?.name ?? t
 const units = (u) => Object.entries(u || {}).filter(([, n]) => n > 0).map(([id, n]) => `${n}× ${UNIT_BY_ID[id]?.name ?? id}`).join(', ');
 
 const TITLES = {
+  shield_dome: 'Planetary Shield',
   watchtower: 'Watchtower', border_fort: 'Fortress', heavy_defense: 'Heavy Defenses', great_wonder: 'Great Wonder',
   airfield_starport: 'Airfield', transport_hub: 'Transport Hub', rail_logistics: 'Rail Depot', port_early: 'Harbor', port_late: 'Port',
   factory_industrial: 'Factory', power_refinery: 'Power & Refinery', research_future: 'Research Lab', trade_post: 'Trade Post',
@@ -137,6 +138,7 @@ export function mapInfo(st, hit) {
     }
     case 'megaproject': {
       for (const p of hit.ids || []) { const m = MEGAPROJECT_BY_ID[p]; if (m) rows.push([esc(m.name), esc(m.text)]); }
+      if (!rows.length) for (const c of (st.space?.[civ?.id]?.colonies || []).filter(x => x.arriveTurn > st.turn)) rows.push([esc(SPACE_BODY_BY_ID[c.body]?.name || 'A new world'), `arrives in ${c.arriveTurn - st.turn} ${c.arriveTurn - st.turn === 1 ? 'turn' : 'turns'}`]);
       return { title: hit.title, sub: where, rows, tid };
     }
     case 'node': {

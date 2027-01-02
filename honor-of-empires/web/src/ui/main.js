@@ -9,17 +9,16 @@ import { terr, eraStartConfig, historicalStartYear } from '../sim/world.js';
 import { startWord, FOUNDING_GOLD } from '../sim/founding.js';
 import { startingTechOptions, validateStartingTechs } from '../sim/starting_research.js';
 import { PEOPLES, ERAS, TECH_BY_ID } from '../data/rules.js';
-import { ROSTER } from '../data/roster.js';
 import { yearLabel, fromSigned, WORLD_PACES } from '../sim/util.js';
 import { openingProfile, openingIntro } from './opening_presentation.js';
 import { setEarlyModern, lookFromState } from './era_look.js';
 import { INTERWAR_YEAR } from '../data/interwar.js';
-import { flagSvg, emblemSvg, eraBannerArt, cityBannerArt } from './art.js';
+import { flagSvg, eraBannerArt, cityBannerArt } from './art.js';
 import { CAMPAIGN_KEY, CAMPAIGN, IS_ISLES, campaignOf } from '../data/active_map.js';
 import { ISLES_CHOICES } from '../data/isles_campaign.js';
 import { startBanners } from './ad_banner.js';
-import { store, openStore, onStore, isLocked, bindPremium, restorePremium, saysOf } from './store.js';
-import { menuMusic, stopMusic, applyMusicPrefs, setMusicBackgrounded } from './music.js';
+import { store, openStore, onStore, isLocked, bindStore, restorePremium, saysOf } from './store.js';
+import { menuMusic, applyMusicPrefs, setMusicBackgrounded } from './music.js';
 
 const storage = (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage; } catch { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; } })();
 let saveRepository = null, saveRepositoryPromise = null, SAVE_RECORD_IDS = null, latestContinue = null;
@@ -76,7 +75,7 @@ scrim.addEventListener('click', e => { if (e.target === scrim && !loading) close
 let premiumFrom = null;
 function openPremium() { premiumFrom = [...document.querySelectorAll('.panel.open')].map(p => p.id).find(id => id !== 'panel-premium') || null; chime(); panels['panel-premium'].redraw(); openPanel('panel-premium'); }
 function closePremium() { chime(440); if (premiumFrom) openPanel(premiumFrom); else closePanels(); premiumFrom = null; }
-bindPremium(panels['panel-premium'], closePremium);
+bindStore(panels['panel-premium'], closePremium);
 $('premium-ribbon').onclick = $('store-open').onclick = openPremium;
 $('store-restore').onclick = async () => { $('store-note').textContent = 'Asking Google Play…'; const r = await restorePremium(); $('store-note').textContent = store.owned ? 'Premium is active.' : saysOf(r); };
 $('store-choices').onclick = () => window.Capacitor?.Plugins?.HoeStore?.adChoices?.().catch(console.warn);
@@ -133,7 +132,7 @@ function refreshWorldNote(){
 /** The present choices, beside the closed heading of the advanced options. */
 function showAdvancedNow() {
   const on = id => document.querySelector(`#${id} button[aria-pressed="true"]`)?.textContent.trim().toLowerCase() || '';
-  $('placement-seg').closest('details').querySelector('summary').dataset.now = (on('placement-seg') + ' · ' + (setup.gameLength==='short'?'Short Game':on('pace-seg') + ' pace')).replace(/^./, c => c.toUpperCase());
+  $('placement-seg').closest('details').querySelector('summary').dataset.now = (on('placement-seg') + ' · ' + (setup.gameLength==='short'?'Short campaign':on('pace-seg') + ' pace')).replace(/^./, c => c.toUpperCase());
 }
 function seg(id, attr, fn) { document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => { document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); fn(b.getAttribute(attr)); showAdvancedNow(); chime(700); })); }
 const START_YEAR_BY_ERA = Object.fromEntries(ERAS.map(e => [e.id, e.startYear ?? -4500]));
@@ -170,9 +169,9 @@ $('era-tiles').innerHTML = ERAS.map((e, i) => `<button type="button" data-value=
 pickBySlider('era-tiles', 'era-slider');
 onStore(s => {
   document.querySelectorAll('#era-tiles button').forEach((b, i) => { const on = isLocked(ERAS[i].id); b.classList.toggle('locked', on); b.setAttribute('aria-label', ERAS[i].name + (on ? ', Premium' : '')); });
-  $('premium-ribbon').hidden = !s.active || s.owned; $('premium-ribbon').innerHTML = `<b>PREMIUM</b><span>Six more starting ages${s.price ? ' · ' + esc(s.price) : ''}</span>`;
-  $('store-settings').hidden = !s.active; $('store-state').textContent = s.owned ? 'PREMIUM IS ACTIVE' : 'FREE GAME'; $('store-open').textContent = s.owned ? 'VIEW' : 'SEE PREMIUM';
-  $('store-state-note').textContent = s.owned ? 'Every starting age is open' : 'The tutorial, 4500 BC and 1200 are free'; $('store-choices-wrap').hidden = !s.adChoices || s.owned;
+  $('premium-ribbon').hidden = !s.active; $('premium-ribbon').innerHTML = `<b>STORE</b><span>${s.owned ? 'Premium is yours' : 'Premium and rewards'}</span>`;
+  $('store-settings').hidden = !s.active; $('store-state').textContent = s.owned ? 'PREMIUM IS ACTIVE' : 'LITE GAME'; $('store-open').textContent = 'STORE';
+  $('store-state-note').textContent = s.owned ? 'All eight eras are open' : 'The tutorial and the first three eras are free'; $('store-choices-wrap').hidden = !s.adChoices || s.owned;
   if ($('stage-setup')) refreshSteps();
 });
 openStore().then(startBanners);
@@ -254,7 +253,7 @@ function showGameLength() {
   const short = setup.gameLength === 'short';
   const note = $('game-length-note'); if (note) note.textContent = short ? 'About 25 turns per era with active research. All eras and systems remain.' : 'Original pace. More time to build your empire.';
   document.querySelectorAll('#pace-seg button').forEach(b=>{ b.disabled=short; });
-  $('pace-note').textContent = short ? 'Short Game uses its own balanced pace.' : WORLD_PACES[setup.pace]?.note || '';
+  $('pace-note').textContent = short ? 'The short campaign uses its own balanced pace.' : WORLD_PACES[setup.pace]?.note || '';
 }
 seg('game-length-seg','data-length',v=>{setup.gameLength=v==='short'?'short':'long';showGameLength();});
 seg('pace-seg', 'data-pace', v => { if(setup.gameLength!=='short')setup.pace = v; showGameLength(); });
@@ -529,7 +528,7 @@ async function startIsles(nationId, difficulty, story = 'guided') {
 }
 {
   const box = $('isles-choices'); let pick = ISLES_CHOICES[0].id;
-  const draw = () => { box.innerHTML = ISLES_CHOICES.map(c => `<button type="button" class="isles-choice" role="radio" aria-checked="${c.id === pick}" data-n="${c.id}">${flagSvg({ id: c.id, name: c.name, displayName: c.name }, 'md')}<span><b>${esc(c.name)}</b><small>${esc(c.leader)} · ${esc(c.level)}</small></span><span class="txt">${esc(c.text)}</span></button>`).join(''); };
+  const draw = () => { box.innerHTML = ISLES_CHOICES.map(c => `<button type="button" class="isles-choice" role="radio" aria-checked="${c.id === pick}" data-n="${c.id}">${flagSvg({ id: c.id, name: c.name, displayName: c.name }, 'md')}<span><b>${esc(c.name)}</b><small>${esc(c.leader)} · ${esc(c.level)}</small></span></button>`).join(''); $('isles-about').textContent = ISLES_CHOICES.find(c => c.id === pick).text; };
   draw();
   box.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; pick = b.dataset.n; draw(); box.querySelector('[aria-checked="true"]').focus(); chime(); });
   $('isles-start').addEventListener('click', () => { $('isles-start').disabled = true; openCampaign('isles', { start: pick, difficulty: $('isles-difficulty').value, story: $('isles-story').value }); });

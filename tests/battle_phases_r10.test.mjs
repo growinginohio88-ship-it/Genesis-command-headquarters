@@ -6,7 +6,7 @@ import { Session, previewWorld } from '../honor-of-empires/web/src/sim/session.j
 import { createSystems, tacticMult, marchOrder } from '../honor-of-empires/web/src/sim/systems.js';
 import { TACTICS, tacticBeats } from '../honor-of-empires/web/src/data/rules.js';
 import {
-  BATTLE_PHASES, BATTLE_TEMPO, battleTempo, engagementPhaseForRound, phaseRoleFactor, battleDurationLabel,
+  BATTLE_PHASES, BATTLE_TEMPO, battleTempo, phaseRoleFactor, battleDurationLabel,
   phaseCycle, battleRound, domainPhase, phaseStage, combatPhases, assessEngagement,
 } from '../honor-of-empires/web/src/sim/combat_operations.js';
 import {
@@ -15,14 +15,6 @@ import {
 
 test('R10: research sets the phases, era tempo sets their length, and phases run in cycles after one opening', () => {
   const industrial = BATTLE_TEMPO.industrial;
-  assert.deepEqual([1, 2, 3, 4, 5].map(r => engagementPhaseForRound(r, 4)), ['opening', 'main_engagement', 'maneuver', 'assessment', 'main_engagement']);
-  assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map(r => engagementPhaseForRound(r, 4, industrial)),
-    ['opening', 'main_engagement', 'main_engagement', 'main_engagement', 'maneuver', 'assessment', 'main_engagement']);
-  assert.equal(engagementPhaseForRound(2, 1, BATTLE_TEMPO.ancient), 'engagement');
-  assert.deepEqual([7, 8, 9, 10, 11, 12].map(r => engagementPhaseForRound(r, 4, industrial)),
-    ['main_engagement', 'main_engagement', 'main_engagement', 'maneuver', 'assessment', 'main_engagement']);
-  assert.equal(engagementPhaseForRound(4, 3, BATTLE_TEMPO.medieval), 'main_engagement');
-  assert.equal(engagementPhaseForRound(20, 1, BATTLE_TEMPO.ancient), 'engagement');
   assert.equal(battleDurationLabel(750), '2 years 1 month');
   assert.deepEqual(phaseCycle('simple', BATTLE_TEMPO.ancient), ['engagement', 'engagement', 'engagement']);
   assert.deepEqual(phaseCycle('commanded', BATTLE_TEMPO.medieval), ['opening', 'main_engagement', 'maneuver']);

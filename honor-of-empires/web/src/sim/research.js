@@ -1,4 +1,5 @@
 /** Research helpers (Core Build 0.15): paths through the tree, the queue, and per-tech progress. */
+import { priceLevel } from './prices.js';
 import { TECH_BY_ID, ERA_BY_ID, BUILDING_BY_ID, buildingSupersedes } from '../data/rules.js';
 import { depositsOf, STRATEGIC_BY_ID, EXTRACTION_COST } from '../data/resources.js';
 import { terr } from './world.js';
@@ -40,6 +41,7 @@ export function buildingCostFor(state, civId, buildingId, territoryId = null) {
     const r = STRATEGIC_BY_ID[id]; if (r.extract !== buildingId || !known.includes(r.reveal)) continue;
     for (const [k, v] of Object.entries(EXTRACTION_COST[id]?.open || {})) cost[k] = (cost[k] || 0) + v;
   }
+  if (cost.gold) cost.gold = Math.round(cost.gold * priceLevel(state, civId));
   if (!known?.length) return cost;
   const mastered = masteredBuildings(known).has(buildingId);
   if (mastered) for (const k of Object.keys(cost)) cost[k] = cost[k] > 0 ? Math.min(cost[k], Math.max(1, Math.round(cost[k] * (1 - MASTERY_BUILD_DISCOUNT)))) : cost[k];
@@ -75,7 +77,19 @@ export function knownInEra(state, civId, eraId) {
 // continues to follow actual research; no arbitrary turn-count unlock.
 export const BREAKTHROUGH_SHARE_BY_ERA = Object.freeze({ancient:0.75,bronze:0.85,renaissance:0.8,industrial:0.9,modern:0.9});
 // Tech pacing plan (Dec 2026): each era names how many of its research nodes (tiers included) the breakthrough needs.
-export const breakthroughNeed = (eraId) => Math.min(Math.max(0, eraTechCount(eraId) - 1), ERA_REQUIRED_NODES[eraId] ?? Math.ceil((BREAKTHROUGH_SHARE_BY_ERA[eraId] ?? BREAKTHROUGH_SHARE) * Math.max(0, eraTechCount(eraId) - 1)));
+export const breakthroughNeed = (eraId, state = null) => state?.openingEra?.era === eraId ? state.openingEra.need : Math.min(Math.max(0, eraTechCount(eraId) - 1), ERA_REQUIRED_NODES[eraId] ?? Math.ceil((BREAKTHROUGH_SHARE_BY_ERA[eraId] ?? BREAKTHROUGH_SHARE) * Math.max(0, eraTechCount(eraId) - 1)));
+/** A Normal campaign that opens part-way through an age (1871, or today) still has most of an age ahead of it: the road to
+ *  the next one asks for what the leading nations already know and three quarters of a whole age more (CEO, 2 January 2027).
+ *  Where an age has too few technologies left for that, each one takes proportionally longer. */
+export const OPENING_ERA_SHARE = 0.75;
+export function openingEraOf(state) {
+  const era = state.settings?.startEra, base = breakthroughNeed(era); if (!ERA_REQUIRED_NODES[era]) return null;
+  const leader = Math.max(0, ...Object.values(state.civilizations).filter(c => !c.isTribe).map(c => knownInEra(state, c.id, era)));
+  if (leader < base * (1 - OPENING_ERA_SHARE)) return null;
+  const room = Object.values(TECH_BY_ID).filter(t => t.era === era && !t.repeatable && !t.locked && !t.breakthrough && !t.endgame).length - 6;
+  const wanted = Math.round(base * OPENING_ERA_SHARE), need = Math.max(base, Math.min(room, leader + wanted));
+  return { era, need, pace: Math.round(Math.min(1, Math.max(0.25, (need - leader + 2) / (wanted + 2))) * 100) / 100 };
+}
 /** 0 when the tech may be researched as far as the era-share rule goes; otherwise how many more techs of its era are needed. */
 export function breakthroughShortfall(state, civId, techId) {
   const t = TECH_BY_ID[techId];
@@ -83,11 +97,18 @@ export function breakthroughShortfall(state, civId, techId) {
   if (t?.needsBuilding && infrastructureShortfall(state, civId, techId)) return 1;
   if (t?.endgame) return Math.max(0, FUTURE_ENDGAME_NODES - knownInEra(state, civId, t.era));
   if (!t?.breakthrough) return 0;
-  return Math.max(0, breakthroughNeed(t.era) - knownInEra(state, civId, t.era));
+  return Math.max(0, breakthroughNeed(t.era, state) - knownInEra(state, civId, t.era));
 }
 
+/** The Lite game ends with its last free age (ui/age_gate.js sets state.ageLimit; without a store there is none): the
+ *  player's own road to the next one is closed until Premium opens it. Rivals are never held back. */
+export function ageHeld(state, civId, techId) {
+  const limit = ERA_BY_ID[state?.ageLimit], next = ERA_BY_ID[TECH_BY_ID[techId]?.advancesTo];
+  return !!limit && !!next && civId === state.playerCivilizationId && next.index > limit.index;
+}
 /** A technology is researchable only once its civilization has entered the technology's era. */
 export function techEraAvailable(state, civId, techId) {
+  if (ageHeld(state, civId, techId)) return false;
   const tech = TECH_BY_ID[techId];
   const civEra = ERA_BY_ID[state?.civilizations?.[civId]?.eraId];
   const techEra = ERA_BY_ID[tech?.era];
@@ -113,7 +134,7 @@ export function researchPath(state, civId, techId) {
     visiting.add(id);
     for (const r of t.requires) visit(r);
     if (techEraAvailable(state,civId,id)) {
-      if (t.breakthrough) fill(t.era, breakthroughNeed(t.era));
+      if (t.breakthrough) fill(t.era, breakthroughNeed(t.era, state));
       if (t.endgame) fill(t.era, FUTURE_ENDGAME_NODES);
     }
     visiting.delete(id);
@@ -130,7 +151,7 @@ export function validateResearchPlan(state, civId, techId, plan = researchPath(s
     const t = TECH_BY_ID[id];
     if (!t || t.locked || !techEraAvailable(state, civId, id) || (known.has(id) && !t.repeatable)) return false;
     if (!t.requires.every(x => known.has(x))) return false;
-    if (t.breakthrough && [...known].filter(x => TECH_BY_ID[x]?.era === t.era && !TECH_BY_ID[x]?.repeatable && x !== id).length < breakthroughNeed(t.era)) return false;
+    if (t.breakthrough && [...known].filter(x => TECH_BY_ID[x]?.era === t.era && !TECH_BY_ID[x]?.repeatable && x !== id).length < breakthroughNeed(t.era, state)) return false;
     if (t.needsBuilding && infrastructureShortfall(state, civId, id)) return false;
     if (t.endgame && [...known].filter(x => TECH_BY_ID[x]?.era === t.era && !TECH_BY_ID[x]?.repeatable).length < FUTURE_ENDGAME_NODES) return false;
     if (!t.repeatable) known.add(id);

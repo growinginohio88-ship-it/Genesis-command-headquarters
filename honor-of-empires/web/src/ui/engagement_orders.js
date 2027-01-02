@@ -1,4 +1,3 @@
-import { BATTLE_PLANS } from '../sim/war_depth.js';
 import { withdrawalTerms } from '../sim/battle_command.js';
 import { withdrawalPreview } from '../sim/systems.js';
 import { validateOrder, friendlyPort } from '../sim/orders.js';
@@ -7,13 +6,6 @@ import { terr } from '../sim/world.js';
 import { fleetNeighbors } from '../sim/sea.js';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function battlePlansHtml(s,pid,army){
- if(isFleet(army))return '';
- return '<details class="eng-plan"><summary>TACTICAL PLAN</summary><div class="acts">'+Object.values(BATTLE_PLANS).map(plan=>{
- const locked=plan.requires&&!s.research?.[pid]?.known?.includes(plan.requires);
- return '<button class="act sm'+(army.battlePlan===plan.id?' on':'')+'" data-engage-plan="'+esc(army.id)+'" data-plan="'+esc(plan.id)+'"'+(locked?' disabled':'')+'>'+esc(plan.name)+(locked?' · requires '+esc(plan.requires.replaceAll('_',' ')):'')+'</button>';
- }).join('')+'</div><p class="note">A plan changes the next round. It does not advance a battle phase.</p></details>';
-}
 export function withdrawalChoices(s,pid,army){
  const ids=isFleet(army)?fleetNeighbors(s,pid,army.territoryId,friendlyPort(s,pid)):(terr(army.territoryId)?.adj||[]);
  const terms=withdrawalTerms(s,army);

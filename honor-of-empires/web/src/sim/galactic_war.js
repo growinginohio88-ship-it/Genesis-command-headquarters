@@ -93,7 +93,7 @@ const ORBITAL_IDS = new Set([
 
 const ORBITAL_CACHE = new WeakMap();
 const hasTech=(state,civ,id)=>(state.research?.[civ]?.known || []).includes(id);
-const orbitalUnitLegal=(state,civ,id)=>ORBITAL_IDS.has(id) && hasTech(state,civ,'orbital_mechanics') && !!UNIT_BY_ID[id] && (!UNIT_BY_ID[id].requires || hasTech(state,civ,UNIT_BY_ID[id].requires));
+const orbitalUnitLegal=(state,civ,id)=>(ORBITAL_IDS.has(id)||UNIT_BY_ID[id]?.orbitalCrew) && hasTech(state,civ,'orbital_mechanics') && !!UNIT_BY_ID[id] && (!UNIT_BY_ID[id].requires || hasTech(state,civ,UNIT_BY_ID[id].requires));
 /** Compute a nation's total Orbital / Space Fleet Power (cached per state & turn for fast Future turns). */
 export function orbitalPower(state, civId) {
   let c = ORBITAL_CACHE.get(state);

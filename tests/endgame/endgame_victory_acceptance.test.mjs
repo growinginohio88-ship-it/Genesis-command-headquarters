@@ -13,7 +13,8 @@ import { validateEventChoice, applyEventChoice } from '../../honor-of-empires/we
 import { validateFuture } from '../../honor-of-empires/web/src/sim/future.js';
 import { setGalacticDoctrine, executeGalacticOp } from '../../honor-of-empires/web/src/sim/galactic_war.js';
 import { validateWonderOrder, startWonder } from '../../honor-of-empires/web/src/sim/wonders.js';
-import { evaluateVictoryProgress, findVictor, applyVictoryCheck, LEGACY_SCORE_TARGET } from '../../honor-of-empires/web/src/sim/victory.js';
+import { evaluateVictoryProgress, findVictor, applyVictoryCheck } from '../../honor-of-empires/web/src/sim/victory.js';
+import { LEGACY_SCORE_TARGET } from '../../honor-of-empires/web/src/sim/cultural_victory.js';
 
 test('historical event choices require a matching pending event and can only be applied once', () => {
   const event = HISTORICAL_EVENTS.find(e => e.id === 'evt_fertile_flood');
@@ -187,16 +188,17 @@ test('all five victory paths evaluate their defining conditions', () => {
   for (const c of Object.values(cultural.civilizations)) if (c.id !== 'player') c.eraId = 'modern'; // Build 1.1: the world must reach the Modern era
   cultural.territories = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`t${i}`, { id: `t${i}`, owner: 'player', pop: 10 }]));
   cultural.civilizations.player.victoryStart = { legacy: 1000, wondersAvailable: WONDERS.length };
-  cultural.wonders.built = Object.fromEntries(WONDERS.slice(0,8).map(w => [w.id, { owner: 'player', turn: 1 }]));
+  cultural.wonders.built = Object.fromEntries(WONDERS.slice(0,16).map(w => [w.id, { owner: 'player', turn: 1 }]));
   // End-state witness: earned Renown, not thousands of duplicate fictional technologies.
   assert.equal(LEGACY_SCORE_TARGET, 2000);
   assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, false,
-    'eight new Wonders alone must not bypass the opening-relative Legacy gain');
+    'two thirds of the Wonders alone must not bypass the opening-relative Legacy gain');
   cultural.civilizations.player.renown = 3000;
   assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, true);
-  cultural.civilizations.rival.renown = 3000;
-  assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, false,
-    'the recalibrated goal must still require absolute supremacy');
+  delete cultural.wonders.built[WONDERS[15].id]; // CEO, 2 January 2027: two thirds of all World Wonders
+  assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, false, 'fifteen of 24 Wonders are not two thirds');
+  cultural.wonders.built[WONDERS[15].id] = { owner: 'rival', turn: 1 }; cultural.diplomacy['player|rival'] = { status: 'peace', overlord: 'player' };
+  assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, true, "a vassal's Wonder counts for its overlord");
 
   const diplomatic = victoryState();
   diplomatic.turn = 11;

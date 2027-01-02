@@ -51,8 +51,6 @@ export function advanceCalendar(cal, years) {
 export const yearsPerTurn = (eraId) => ERA_BY_ID[eraId]?.yearsPerTurn ?? 10;
 
 export const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
-export const sumCost = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b || {})) o[k] = (o[k] || 0) + v; return o; };
-export const scaleCost = (c, f) => Object.fromEntries(Object.entries(c || {}).map(([k, v]) => [k, v * f]));
 export const round1 = (x) => Math.round(x * 10) / 10;
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -92,12 +90,6 @@ const eraOfCiv = (s, civId) => (civId && s?.civilizations?.[civId]?.eraId) || wo
 export const civPace = (s, civId) => paceOf(eraOfCiv(s, civId)) * paceMult(s) * shortEconomyMultiplier(s);
 /** Simulated years for one nation this turn (population growth, recovery, siege stores). */
 export const civYears = (s, civId) => yearsPerTurn(eraOfCiv(s, civId)) * paceMult(s);
-/** What the HUD shows as the length of a turn: the calendar's last step. */
-export function turnSpanLabel(cal) {
-  const y = cal?.step; if (y == null) return '';
-  if (y >= 1) return `${Math.round(y * 10) / 10}Y`;
-  const m = Math.max(1, Math.round(y * 12)); return `${m} MO`;
-}
 
 /** An army that is gone frees everybody who led it: its general and its junior officers return to the reserve. */
 export function releaseGeneral(state, army) {

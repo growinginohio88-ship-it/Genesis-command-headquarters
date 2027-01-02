@@ -10,10 +10,10 @@ const armyEras = ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'indus
 const sides = ['friendly', 'enemy'];
 const sizes = ['small', 'medium', 'large'];
 
-test('all 55 historical and chain event IDs resolve to valid local WebP artwork', () => {
+test('all 63 historical and chain event IDs resolve to valid local WebP artwork', () => {
   // The event trees and the canals came with ART-WO-031 (see tests/art_wo_031.test.mjs).
   const ids = Object.keys(EVENT_BY_ID).filter(id => !EVENT_BY_ID[id].tree && !EVENT_BY_ID[id].canal && !EVENT_BY_ID[id].friction);
-  assert.equal(ids.length, 55);
+  assert.equal(ids.length, 63);
   assert.equal(ids.filter(id => id.startsWith('chain_')).length, 11);
   const chainHashes = new Set();
   for (const id of ids) {

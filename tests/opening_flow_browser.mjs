@@ -104,7 +104,7 @@ try{
   // U03 uses the native page selector on crowded rails. Exercise the visible control,
   // never force-click a hidden button or bypass the UI via internal state.
   const chooseTab=async key=>{
-    const dropdown=page.locator('#sheet-tabs [data-tab-select]');
+    const dropdown=page.locator('#sheet-page');
     if(await dropdown.isVisible()){
       await dropdown.selectOption(key);
       assert.equal(await dropdown.inputValue(),key);
@@ -153,9 +153,10 @@ try{
     await page.getByRole('dialog',{name:'Council Briefing'}).getByRole('button',{name:'CLOSE',exact:true}).click();
     await noSideways('council '+lw);
     await chooseTab('laws');
-    const laws=await revealSection('[data-policy-category="laws"]');
-    const opts=await laws.locator('option').count();
-    if(opts>1){await laws.selectOption({index:1});assert.equal(await laws.locator('option:checked').count(),1);}
+    // Few categories are tabs, many are a dropdown.
+    const few=page.locator('[data-a="law-category"][data-kind="laws"]'),many=page.locator('[data-policy-category="laws"]');
+    if(await many.count()){const laws=await revealSection('[data-policy-category="laws"]');await laws.selectOption({index:1});assert.equal(await laws.locator('option:checked').count(),1);}
+    else if(await few.count()){await few.nth(1).click();assert.equal(await few.nth(1).getAttribute('aria-pressed'),'true');}
     await noSideways('laws '+lw);
     await page.locator('[data-nav="economy"]').click();await chooseTab('taxes');
     const taxes=await revealSection('details[data-rc03-expand="taxes"] summary');
@@ -164,7 +165,7 @@ try{
     await chooseTab('balance');
     await page.locator('[data-a="treasury-popup"][data-section="taxes"]').click();
     const taxDialog=page.getByRole('dialog',{name:'Taxes and Exemptions',exact:true});
-    await taxDialog.waitFor({state:'visible'});await taxDialog.locator('summary').filter({hasText:'Taxes+'}).click();
+    await taxDialog.waitFor({state:'visible'});await taxDialog.locator('summary').filter({hasText:'Exemptions and treasury rules'}).click();
     await taxDialog.getByText('EXEMPTIONS',{exact:true}).waitFor({state:'visible'});
     await page.screenshot({path:'opening-screens/'+tag+'-rc06-tax-'+lw+'.png'});
     await taxDialog.getByRole('button',{name:'CLOSE',exact:true}).click();
@@ -185,7 +186,9 @@ try{
     assert.ok(await page.locator('.rc03-tech-branch:visible .phase6-tech-node').count()>0);
     await noSideways('research '+lw);
     assert.ok(await page.locator('.tc:visible[data-tech-status]').count()>0);
+    await page.locator('#sheet-help').click(); // the colour key lives behind the ? of the title bar
     for(const key of ['known','open','needed','locked'])assert.equal(await page.locator('.rc06-tech-key [data-state="'+key+'"]').count(),1);
+    await page.locator('.modal').getByRole('button',{name:'CLOSE',exact:true}).click();
     await page.screenshot({path:'opening-screens/'+tag+'-rc06-research-'+lw+'.png'});
     await page.screenshot({path:'opening-screens/'+tag+'-rc03-'+lw+'-research.png'});
     await page.locator('#sheet-x').click();
@@ -267,7 +270,7 @@ try{
   const armory=page.locator('#sheet-b');
   assert.equal(await page.evaluate(()=>window.__ui.panel),'armory');
   assert.ok(await armory.isVisible());
-  assert.match(await armory.textContent(),/equipment|rearm/i);
+  assert.match(await armory.textContent(),/weapons: |rearm/i);
   assert.ok(!(await armory.innerText()).includes('<svg'));
   await page.locator('#sheet-x').click();
   for(const nav of ['research','diplomacy']){

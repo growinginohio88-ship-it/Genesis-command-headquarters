@@ -11,7 +11,7 @@ const HALT = 40;
 export const HOW_TO_STOP = {
   domination: 'Ally against them (alliances and defense pacts), retake lost land in war, or Fund Insurgents in their conquests.',
   exodus: 'Take their Launch Complex city in war (no new launches), Sabotage or Cyber Strike them to delay their Megaproject and research.',
-  cultural: 'Capture their wonder cities in war (a wonder changes hands with its city), and Sabotage their production.',
+  cultural: 'Take, buy or win over the cities where their World Wonders stand. A Wonder counts for whoever holds it, and a war ends a Heritage Accord.',
   diplomatic: 'Break their bloc: Denounce them, win their partners over with your own alliances, or Fund Insurgents in their vassals.',
   ascension: 'Pull the Doomsday Clock back: counter-technologies, World Assembly treaties and arms reduction.',
 };

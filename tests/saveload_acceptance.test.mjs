@@ -4,8 +4,8 @@
  */
 import { strict as assert } from 'node:assert';
 import {
-  Session, previewWorld, encodeSession, readSlot, saveToSlot, exportSlot, importToSlot,
-  deleteSlot, SAVE_PREFIX, migrateZones, migrateTerritories, migrateAutomation, migrateNationIdentity,
+  Session, previewWorld, encodeSession,
+  SAVE_PREFIX, migrateZones, migrateTerritories, migrateAutomation, migrateNationIdentity,
 } from '../honor-of-empires/web/src/sim/session.js';
 import { decodeStoredSave, SAVE_MAGIC } from '../honor-of-empires/web/src/sim/save_codec.js';
 import { ZONE_ALIASES } from '../honor-of-empires/web/src/data/sea_zones.js';
@@ -83,8 +83,8 @@ await test('Corrupt and unsupported saves fail safely with structured outcomes',
   const storage=memoryStorage();
   storage.setItem(SAVE_PREFIX+'bad-json','{"envelopeVersion":');
   storage.setItem(SAVE_PREFIX+'bad-compressed',SAVE_MAGIC+String.fromCharCode(0xffff));
-  assert.deepEqual(readSlot(storage,'bad-json'),{corrupt:true});
-  assert.deepEqual(readSlot(storage,'bad-compressed'),{corrupt:true});
+  assert.throws(()=>decodeStoredSave(storage.getItem(SAVE_PREFIX+'bad-json')));
+  assert.throws(()=>decodeStoredSave(storage.getItem(SAVE_PREFIX+'bad-compressed')));
   assert.throws(()=>decodeStoredSave('{not-json'));
   const unsupported=Session.fromEnvelope({envelopeVersion:999,schemaVersion:1,committedState:{}});
   assert.equal(unsupported.session,null); assert.equal(unsupported.kind,'unsupported-schema');
@@ -127,16 +127,6 @@ await test('Five-turn simulation remains coherent with save/load between every t
     assert.ok(Object.values(s.state.territories).every(t=>t&&typeof t.id==='string'));
   }
 });
-await test('Slot storage supports save, read, export, import, and delete',()=>{
-  const storage=memoryStorage(),s=newSession(20261206);
-  saveToSlot(storage,'1',s);
-  const env=readSlot(storage,'1'); assert.ok(env&&!env.corrupt);
-  const exported=exportSlot(storage,'1'); assert.ok(typeof exported==='string'&&exported.startsWith(SAVE_MAGIC));
-  const imported=importToSlot(storage,'2',exported);
-  assert.equal(imported.state.campaignId,s.state.campaignId);
-  assert.ok(readSlot(storage,'2'));
-  deleteSlot(storage,'1'); assert.equal(readSlot(storage,'1'),null);
-});
 
 await test('Cumulative playtime survives save/load and is included in metadata',()=>{
   const s=newSession(20261208);
@@ -151,18 +141,5 @@ await test('Cumulative playtime survives save/load and is included in metadata',
   assert.ok(roundTrip.playtimeMs>=env.playtimeMs);
 });
 
-await test('Storage quota failure never deletes or overwrites the last valid save',()=>{
-  const storage=memoryStorage(),s=newSession(20261207),key=SAVE_PREFIX+'1';
-  const previous='PREVIOUS_VALID_SAVE';
-  storage.setItem(key,previous);
-  const originalSet=storage.setItem;
-  storage.setItem=(k,v)=>{ if(k===key) throw new Error('QuotaExceededError'); originalSet(k,v); };
-  let removeCalls=0;
-  const originalRemove=storage.removeItem;
-  storage.removeItem=k=>{ if(k===key) removeCalls++; originalRemove(k); };
-  assert.throws(()=>saveToSlot(storage,'1',s),/QuotaExceededError/);
-  assert.equal(storage.getItem(key),previous);
-  assert.equal(removeCalls,0);
-});
 console.log('\n'+passed+' passed, '+failed+' failed');
 process.exit(failed?1:0);

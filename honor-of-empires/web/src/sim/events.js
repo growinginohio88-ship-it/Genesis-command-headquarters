@@ -249,14 +249,6 @@ function rootAllowedByFlags(state, civId, ev) {
   return true;
 }
 
-/** The realm's path through every event tree it has entered, for the chronicle. */
-export function eventTreeChronicle(state, civId) {
-  const paths = state.histEvents?.paths?.[civId] || {};
-  return Object.entries(paths).map(([treeId, steps]) => ({
-    treeId, treeName: EVENT_BY_ID[steps[0]?.eventId]?.treeName || treeId, steps,
-    divergences: steps.filter(x => !x.historical && EVENT_BY_ID[x.eventId]?.era !== 'future' && EVENT_BY_ID[x.eventId]?.choices?.some(ch=>ch.historical)).length,
-  }));
-}
 
 export function eventEffects(state, civId) {
   const mods = state.histEvents?.activeMods?.[civId] || [];

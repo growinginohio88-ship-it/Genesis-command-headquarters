@@ -1,7 +1,6 @@
 /** Painted Great People resolver; unit/tech/building plate styling is retained. */
-import { portraitGroup, portraitDescriptor, paintingPresentation } from '../data/portrait_library.js';
+import { portraitDescriptor, paintingPresentation } from '../data/portrait_library.js';
 export { paintingPresentation };
-export const cultureGroupFor = portraitGroup;
 export const forgedPortraitFor = portraitDescriptor;
 function hash32(str) {
   let h = 2166136261 >>> 0;

@@ -4,17 +4,17 @@
  *  generals, terrain and tactics to overturn a bad matchup. No imports: rules.mjs merges this in. */
 
 export const ROLES = {
-  inf: { name: 'Infantry', icon: '⚔', text: 'Foot soldiers. Strong against spearmen and siege weapons; weak against archers.' },
-  spear: { name: 'Spear & Pike', icon: '⟰', text: 'Stops mounted troops. Weaker against swordsmen and archers.' },
-  ranged: { name: 'Ranged', icon: '➶', text: 'Attacks from a distance. Strong against foot soldiers; weak against cavalry.' },
-  cav: { name: 'Cavalry', icon: '♞', text: 'Fast mounted troops. Strong against archers and siege weapons; weak against spears and rough ground.' },
-  lightcav: { name: 'Horse Archers', icon: '🏹', text: 'Mounted archers. Strong against slow foot soldiers; weak against heavy cavalry.' },
-  elephant: { name: 'Elephants', icon: '🐘', text: 'Strong against foot soldiers and horses; weak against archers and spearmen.' },
+  inf: { name: 'Infantry', icon: '⚔', text: 'Foot soldiers, the heart of most armies.' },
+  spear: { name: 'Spear & Pike', icon: '⟰', text: 'Close ranks of long spears and pikes.' },
+  ranged: { name: 'Ranged', icon: '➶', text: 'Attacks from a distance.' },
+  cav: { name: 'Cavalry', icon: '♞', text: 'Fast mounted troops. Slower on rough ground.' },
+  lightcav: { name: 'Horse Archers', icon: '🏹', text: 'Mounted archers who never stand still.' },
+  elephant: { name: 'Elephants', icon: '🐘', text: 'Huge war beasts that frighten men and horses.' },
   siege: { name: 'Siege', icon: '⛫', text: 'Breaks city walls. Needs protection from other troops.' },
-  art: { name: 'Artillery', icon: '✸', text: 'Heavy guns that attack from a distance. Vulnerable to fast troops.' },
-  armor: { name: 'Armor', icon: '⛟', text: 'Tanks and armored vehicles. Strong against infantry and artillery; weak against anti-tank weapons.' },
-  at: { name: 'Anti-Tank', icon: '⊥', text: 'Weapons designed to stop tanks. Weak against infantry.' },
-  gunship: { name: 'Gunships', icon: '🚁', text: 'Armed helicopters or similar aircraft. Strong against tanks; weak against air defense.' },
+  art: { name: 'Artillery', icon: '✸', text: 'Heavy guns that attack from a distance.' },
+  armor: { name: 'Armor', icon: '⛟', text: 'Tanks and armored vehicles. Slower on rough ground.' },
+  at: { name: 'Anti-Tank', icon: '⊥', text: 'Weapons made for one target.' },
+  gunship: { name: 'Gunships', icon: '🚁', text: 'Armed helicopters and their descendants.' },
   aa: { name: 'Air Defense', icon: '⌖', text: 'Protects troops from aircraft. Not designed for front-line fighting.' },
   support: { name: 'Support', icon: '✚', text: 'Helps other units fight, heal or defend. Needs front-line troops to work well.' },
 };

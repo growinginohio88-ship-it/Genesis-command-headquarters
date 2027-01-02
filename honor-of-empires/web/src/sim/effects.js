@@ -1,3 +1,4 @@
+import { priced, priceLevel, wageLevel } from './prices.js';
 import { tooEarlyFor } from '../data/interwar.js';
 import { researchDoctrineEffects } from '../data/tech_tiers.js';
 import { personAttributes, attributeFactor } from './person_attributes.js';
@@ -32,8 +33,9 @@ import { TECHS, ERAS } from '../data/rules.js';
 const ERA_INDEX = Object.fromEntries(ERAS.map(e => [e.id, e.index]));
 import { COUNTER, ROUGH, ROUGH_PENALTY, SUPPORT, OVERMATCH, WALL_AGE } from '../data/combat.js';
 import { STRATEGIC, STRATEGIC_BY_ID, RES, depositsOf, EXTRACTION_COST } from '../data/resources.js';
-import { campaignOf } from '../data/active_map.js';
-import { ISLES_SUPPORT } from '../data/isles_campaign.js';
+import { campaignOf, IS_ISLES } from '../data/active_map.js';
+import { ISLES_SUPPORT, ISLES_PACE } from '../data/isles_campaign.js';
+import { ISLES_ARMORY } from '../data/isles_units.js';
 import { transformationEffects, uniqueUnitFor } from './transform.js';
 import { wonderEffects } from './wonders.js';
 import { eventEffects } from './events.js';
@@ -73,7 +75,6 @@ export function nationAtWar(state, civId) {
   const t = ties(state); if (t) return t.war.has(civId);
   if (_modsScope?.state === state) return (_modsScope.wars ??= warringNations(state)).has(civId);
   if (Object.isFrozen(state)) { let wars = _warsFrozen.get(state); if (!wars) _warsFrozen.set(state, wars = warringNations(state)); return wars.has(civId); }
-  const all = state.diplomacy || {};
   return relationsOf(state, civId, r => r.status === 'war', true) > 0;
 }
 /** Known-tech lookups through a Set kept beside each `known` array (rebuilt when the array grows). */
@@ -110,7 +111,8 @@ export function futureMods(state, civId) {
 export function spaceYield(state, civId, cm = civMods(state, civId)) {
   const out = { gold: 0, research: 0, stone: 0, influence: 0, colonies: 0 };
   const S = state.space?.[civId]; if (!S) return out;
-  const mult = 1 + ((cm.spacePct || 0) + (knows(state, civId, 'terraforming') ? 25 : 0)) / 100;
+  const ministry = S.colonies?.length && Object.values(state.cities || {}).some(c => !c.ruins && c.buildings?.includes('colony_ministry') && state.territories?.[c.territoryId]?.owner === civId);
+  const mult = 1 + ((cm.spacePct || 0) + (knows(state, civId, 'terraforming') ? 25 : 0) + (ministry ? 15 : 0)) / 100;
   for (const c of S.colonies || []) {
     const b = SPACE_BODY_BY_ID[c.body]; if (!b || c.arriveTurn > state.turn) continue;
     for (const k of ['gold', 'research', 'stone', 'influence']) out[k] += (b.yield[k] || 0) * c.level * mult;
@@ -126,7 +128,6 @@ export function worldFoodPct(state, civId, coastal) {
   if (D.climateUntil > state.turn && !knows(state, civId, 'climate_restoration')) p += DOOM.climate.foodPct * (coastal ? 1.5 : 1);
   return p;
 }
-export { canEmbark as canCrossSea } from './sea.js';
 /** Fleets are armies made only of naval units (Bronze Age seafaring). */
 /** Aircraft-only formations are national air groups, never ground occupation forces. */
 export const isAirGroup = army => {
@@ -239,7 +240,7 @@ function computeCivMods(state, civId) {
   for (const o of Object.values(state.organisations || {})) if (o.members.includes(civId)) add(m, o.kind === 'world' ? { stability: 5, influence: 0.5 } : o.kind === 'trade' ? { tradePct: 20 } : {});
   if (knows(state, civId, 'banking')) { m.goldPct = (m.goldPct || 0) + 15; m.tradePct = (m.tradePct || 0) + 25; }
   add(m, transformationEffects(state, civId));
-  if (civ.isPlayer && campaignOf(state) === 'isles') add(m, ISLES_SUPPORT[state.settings?.difficulty] || {});
+  if (campaignOf(state) === 'isles') { add(m, ISLES_PACE); if (civ.isPlayer) add(m, ISLES_SUPPORT[state.settings?.difficulty] || {}); }
   add(m, wonderEffects(state, civId));
   add(m, eventEffects(state, civId));
   add(m, councilEffects(state, civId));
@@ -263,12 +264,12 @@ function computeCivMods(state, civId) {
 
 /** What a set of buildings does together. The same set always does the same, so each is added up once. */
 const _buildingSets = new Map();
-function buildingEffects(buildings, short) {
-  let key = buildings.join(); if (short) for (const k in short) if (short[k]) key += '|' + k;
+function buildingEffects(buildings, short, dry) {
+  let key = buildings.join(); if (dry) key += '|dry'; if (short) for (const k in short) if (short[k]) key += '|' + k;
   let sum = _buildingSets.get(key);
   if (!sum) {
     sum = {};
-    for (const b of buildings) { const d = BUILDING_BY_ID[b]; if (short && d?.fuel && Object.keys(d.fuel).some(k => short[k])) continue; add(sum, d?.effects); } // a factory without coal stands idle
+    for (const b of buildings) { const d = BUILDING_BY_ID[b]; if (short && d?.fuel && Object.keys(d.fuel).some(k => short[k]) || dry && d?.run) continue; add(sum, d?.effects); } // a factory without coal stands idle
     if (_buildingSets.size > 6000) _buildingSets.clear();
     _buildingSets.set(key, sum);
   }
@@ -279,7 +280,7 @@ export function territoryMods(state, tid) {
   const city = state.cities[tid];
   const t = state.territories[tid];
   const short = t?.owner ? state.civilizations[t.owner]?.shortages : null;
-  const m = city && !city.ruins ? buildingEffects(city.buildings, short) : {};
+  const m = city && !city.ruins ? buildingEffects(city.buildings, short, !!state.civilizations?.[state.territories[tid]?.owner]?.worksDry) : {};
   if (t?.governorId) { const gp = state.greatPeople[t.governorId]; if (gp) { add(m, scaledTraitEffects(gp, 'governor')); const known = deedLandEffects(gp); if (known) add(m, known); } }
   if (t?.faithInstitution) add(m, INSTITUTIONS[t.faithInstitution.kind]?.effects); // R07: monastery, madrasa, vihara…
   const lm = t?.owner && LANDMARK_BY_TID.get(tid); if (lm) add(m, LANDMARK_TYPES[lm.type].effects);   // a natural landmark (0.35)
@@ -516,7 +517,7 @@ function computeRealmYield(state, civId) {
   tot.trade-=leakedTrade;tot.gold-=leakedGold;tot.corruptionLoss=leakedGold;
   tot.research*=1-integrity.research;if(earned)tot.influence*=1-integrity.influence;
   tot.influenceBeforeLaws=tot.influence;tot.influence-=tot.lawUpkeep||0;
-  const upkeepMult = 1 + (cm.upkeepPct || 0) / 100; // discounts were already taken one after another (stackUpkeep)
+  const upkeepMult = (1 + (cm.upkeepPct || 0) / 100) * wageLevel(state, civId); // a rich nation pays rich wages (prices.js); // discounts were already taken one after another (stackUpkeep)
   for (const a of ownedArmies(state,civId)) addUpkeep(tot, a.units, upkeepMult);
   for (const c of ownedCities(state,civId)) addUpkeep(tot, c.garrison, upkeepMult * 0.6);
   for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn){addUpkeep(tot,col.units,upkeepMult);addUpkeep(tot,col.returnGround,upkeepMult);}
@@ -537,6 +538,9 @@ function computeRealmYield(state, civId) {
       tot.worksGold = (tot.worksGold || 0) + (run.gold || 0) * perYear; tot.wood -= (run.wood || 0) * perYear; tot.stone -= (run.stone || 0) * perYear;
     }
   }
+  // the works of the later ages eat wood and stone; while the yards are empty they stand still and eat nothing
+  if (eraIdx >= 5) { const need = { wood: 0, stone: 0 }; for (const c of ownedCities(state, civId)) if (!c.ruins) for (const b of c.buildings) { const run = BUILDING_BY_ID[b]?.run; if (run) { need.wood += run.wood; need.stone += run.stone; } }
+    tot.worksNeed = need; if (!_civ?.worksDry) { tot.wood -= need.wood; tot.stone -= need.stone; } }
   tot.upkeepGold += tot.worksGold || 0;
   // Spending programmes are paid like upkeep, as a share of income (sim/spending.js).
   if ((ERA_INDEX[_civ?.eraId] ?? 0) >= 5) for (const c of ownedCities(state, civId)) if (!c.ruins) for (const b of c.buildings) tot.upkeepGold += BUILDING_BY_ID[b]?.upkeep?.gold || 0; // plants that cost money to run
@@ -550,8 +554,8 @@ function computeRealmYield(state, civId) {
  * a small one a few percent of its income, a great power up to two fifths. Before, great powers had so much gold left over
  * that nothing had a price for them (28 Dec 2026). The middle is the yearly income at which a quarter goes this way.
  */
-const SERVICES = { most: 0.5, middle: { industrial: 500, modern: 700, future: 2500 } };
-export function publicServices(eraId, gold) { const m = SERVICES.middle[eraId]; return m && gold > 0 ? gold * SERVICES.most * gold / (gold + m) : 0; }
+const SERVICES = { most: { industrial: 0.5, modern: 0.5, future: 0.55 }, middle: { industrial: 300, modern: 700, future: 1300 } };
+export function publicServices(eraId, gold) { const m = SERVICES.middle[eraId]; return m && gold > 0 ? gold * SERVICES.most[eraId] * gold / (gold + m) : 0; }
 function addUpkeep(tot, units, mult) {
   for (const [u, n] of Object.entries(units || {})) {
     const def = UNIT_BY_ID[u]; if (!def) continue;
@@ -781,6 +785,7 @@ function sideStrength(state, civId, units, { attacking, terrainId = null, walls 
       if (rough && d.rough) v *= 1 + 0.25 * rough;
       if (siege && !d.siege && d.role !== 'inf' && d.role !== 'support' && !(openCity && d.role === 'armor')) v *= 0.7; // horses and guns cannot climb walls; tanks need not where nothing stands in their way
     }
+    if (d.ability && !naval && !air) v *= abilityFactor(state, civId, d.ability, { attacking, siege, at: battleTerrain || terrainId, vs });
     if (cm['role_' + d.role]) v *= 1 + cm['role_' + d.role] / 100; // role bonuses from technology (0.15)
     if (d.mounted && general && TRAIT_BY_ID[general.trait]?.general?.mountedPct) v *= 1 + TRAIT_BY_ID[general.trait].general.mountedPct * attributeFactor(general,'military') / 100;
     if (idoc) {
@@ -813,6 +818,7 @@ function sideStrength(state, civId, units, { attacking, terrainId = null, walls 
   if (attacking && !naval && !air && army?.lastTransportTurn === state.turn && army?.lastTransportFleetId) {
     pct += PEOPLES[civ?.people]?.effects?.amphibiousAttackPct || 0;
   }
+  if (attacking && !naval && !air && army?.lastDropTurn != null && army.lastDropTurn === state.turn) pct += 15; // they come out of the sky (dropships.js)
   if (general?.goldSkill && GOLD_SKILLS[general.goldSkill]) {
     const gs = GOLD_SKILLS[general.goldSkill];
     pct += attacking ? gs.atkPct : gs.defPct;
@@ -835,6 +841,17 @@ function sideStrength(state, civId, units, { attacking, terrainId = null, walls 
   return s * Math.max(0.15,1 + pct / 100) * battlePlanStrengthMultiplier(state, army, units, { attacking, siege, naval, air });
 }
 
+const MACHINES = new Set(['auto_combat_mechs', 'drone_swarm', 'hunter_drone_hives', 'ai_command_node', 'siege_mech']);
+/** What a unit's own gift is worth in this fight: the ground, home soil, walls, or the kind of enemy. */
+export function abilityFactor(state, civId, ab, { attacking, siege, at, vs }) {
+  let p = 0; const t = at ? state.territories?.[at] : null;
+  if (ab.desertPct && at && terr(at)?.terrain === 'desert') p += ab.desertPct;
+  if (ab.homePct && !attacking && t?.owner === civId) p += ab.homePct;
+  if (ab.capitalPct && !attacking && at && state.civilizations?.[civId]?.capitalId === at) p += ab.capitalPct;
+  if (ab.wallsPct && attacking && siege) p += ab.wallsPct;
+  if (ab.machinePct && vs) { let all = 0, m = 0; for (const [u, n] of Object.entries(vs)) if (n > 0) { all += n; if (MACHINES.has(u)) m += n; } if (all) p += ab.machinePct * m / all; }
+  return 1 + p / 100;
+}
 const armyAvgRankOf = army => { let n = 0, x = 0; for (const [u, k] of Object.entries(army?.units || {})) if (k > 0) { n += k; x += k * (army.xp?.[u] || 0); } return n ? x / n : 0; };
 export const unitCount = (units) => Object.values(units || {}).reduce((a, b) => a + b, 0);
 export const isSupportUnit = (u) => UNIT_BY_ID[u]?.role === 'support';
@@ -843,7 +860,6 @@ export const supportUnitCount = (units) => Object.entries(units || {}).reduce((a
 /** Soldiers per unit: a regiment of 500 early on, ten thousand per division by the World Wars. */
 export { menPerUnit } from './command_structure.js';
 export const menOf = (units, hp = null) => Object.entries(units || {}).reduce((a, [u, n]) => a + (UNIT_BY_ID[u]?.naval ? 0 : Math.round(n * menPerUnit(u) * (hp ? Math.max(0.05, Math.min(1, hp[u] ?? 1)) : 1))), 0);
-export const landCount = (units) => Object.entries(units || {}).reduce((a, [u, n]) => a + (UNIT_BY_ID[u]?.naval ? 0 : n), 0);
 export const armySpeed = (state, army) => {
   let sp = Infinity;
   for (const [u, n] of Object.entries(army.units)) if (n > 0) sp = Math.min(sp, UNIT_BY_ID[u]?.speed ?? 1);
@@ -879,7 +895,7 @@ export function nextCityLevel(state, tid) {
   const owner = state.territories[tid].owner;
   const techOk = !nxt.requires || knows(state, owner, nxt.requires);
   const popOk = state.territories[tid].pop >= nxt.minPop;
-  return { ...nxt, techOk, popOk, techName: nxt.requires ? TECH_BY_ID[nxt.requires]?.name : null };
+  return { ...nxt, cost: priced(state, owner, nxt.cost), techOk, popOk, techName: nxt.requires ? TECH_BY_ID[nxt.requires]?.name : null };
 }
 
 /** A replacement chain reserves the predecessor's slot, never an additional slot. */
@@ -942,6 +958,8 @@ export function industrialProductionReady(state,civId,unit,industry) {
 /** Holy-order units belong to one faith family each (see holyOrderUnitFor); other realms cannot raise them. */
 export const HOLY_ORDER_UNIT_IDS = Object.freeze(['templar_knights','ghazi_riders','warrior_monks','sacred_zealots']);
 export function holyOrderLockReason(state,civId,id) {
+  const home=UNIT_BY_ID[id]?.realms,folk=state.civilizations?.[civId];if(home&&!home.includes(folk?.historicalRealmId)&&!home.includes(folk?.nationId))return 'Another people of the Isles raises these men';
+  if(IS_ISLES&&!UNIT_BY_ID[id]?.special&&!ISLES_ARMORY.has(id))return 'Nobody in the Isles of 1297 knows how to raise these';
   if(!HOLY_ORDER_UNIT_IDS.includes(id)||uniqueUnitFor(state,civId,id))return null;
   const civ=state.civilizations?.[civId];const own=holyOrderUnitFor(civ?.faith);
   if((ERA_INDEX_OF[civ?.eraId]??0)>=ERA_INDEX_OF.industrial)return 'The holy orders laid down their swords long ago';
@@ -984,5 +1002,5 @@ export function unitCost(state, civId, unitId) {
   const g = !u.naval && !u.air && cm.recruitCostPct ? Math.max(0.4, 1 + cm.recruitCostPct / 100) : 1;
   const variant=uniqueUnitFor(state,civId,unitId),premium=1+Math.max(0,variant?.costPct||0)/100;
   const long = ['industrial','modern','future'].includes(u.era || TECH_BY_ID[u.requires]?.era) ? 1 - (state.civilizations?.[civId]?.arms?.scale || 0) : 1; // long production runs of large nations and alliances
-  return Object.fromEntries(Object.entries(u.cost).map(([k, v]) => [k, Math.round(v * f * premium * (k === 'gold' || k === 'stone' ? g : 1) * (k === 'gold' ? long : 1))]));
+  return Object.fromEntries(Object.entries(u.cost).map(([k, v]) => [k, Math.round(v * f * premium * (k === 'gold' || k === 'stone' ? g : 1) * (k === 'gold' ? long * priceLevel(state, civId) : 1))]));
 }

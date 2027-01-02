@@ -10,7 +10,7 @@
  */
 
 /** Research nodes per era after splitting (Future: before the endless Future Tech). */
-export const ERA_NODE_TARGET = Object.freeze({ ancient: 50, bronze: 60, iron: 70, medieval: 80, renaissance: 90, industrial: 100, modern: 110, future: 120 });
+export const ERA_NODE_TARGET = Object.freeze({ ancient: 50, bronze: 60, iron: 70, medieval: 80, renaissance: 90, industrial: 100, modern: 110, future: 141 });
 /** Nodes of its own era an era breakthrough needs known first. ~2.5 turns a node → Ancient ~110 turns, Modern ~150. */
 export const ERA_REQUIRED_NODES = Object.freeze({ ancient: 44, bronze: 50, iron: 52, medieval: 54, renaissance: 56, industrial: 58, modern: 60 });
 /** How a tech's numeric effects are shared between its tiers. */
@@ -79,7 +79,7 @@ export const NODE_TURNS = 3.6;
  *  research buildings, so a typical nation earns more per turn. The neglect floor is half of this. */
 export const ERA_TYPICAL_QUALITY = Object.freeze({ ancient: 1.22, bronze: 1.46, iron: 1.64, medieval: 1.84, renaissance: 1.96, industrial: 2.13, modern: 2.2, future: 2.2 });
 /** Per-era node cost scale measured against those campaigns, so typical play lands on the era turn targets. */
-export const ERA_NODE_SCALE = Object.freeze({ ancient: 0.5, bronze: 0.8, iron: 1.1, /* 27 Dec 2026: the first ages have the fewest choices, so they pass the quickest */ medieval: 1.65, renaissance: 1.92, industrial: 2.05, modern: 2.1, future: 1.35 });
+export const ERA_NODE_SCALE = Object.freeze({ ancient: 0.5, bronze: 0.8, iron: 1.1, /* 27 Dec 2026: the first ages have the fewest choices, so they pass the quickest */ medieval: 1.65, renaissance: 1.92, industrial: 1.78, modern: 2.1, future: 2.7 });
 /** Per-era research normalisation used by researchPointsPerTurn (kept here so costs and income share one table). */
 export const ERA_RP_CALIBRATION = Object.freeze({ bronze: 0.82, industrial: 0.82, modern: 0.82, renaissance: 0.95 });
 export const NODE_COLUMN_STEP = 0.10;
@@ -111,7 +111,7 @@ export function withTierNodes(known, techById) {
 
 /** The Future is endless but its endgame is hard to reach: the deepest Future technologies (column 3+, e.g. Hyperspace
  *  Navigation, Dyson Swarm, Vacuum Energy) need this many Future nodes known first. Future Tech follows Hyperspace. */
-export const FUTURE_ENDGAME_NODES = 80;
+export const FUTURE_ENDGAME_NODES = 105;
 export function markEndgame(techs) {
   const finalTechs = new Set(['hyperspace_navigation','dyson_swarm','vacuum_energy','void_dreadnoughts','mind_uploading']);
   // Gate the actual endgame, not every deep prerequisite and defensive counter.

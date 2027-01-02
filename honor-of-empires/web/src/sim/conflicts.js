@@ -7,7 +7,7 @@ import { CONFLICTS } from '../data/conflict_events.js';
 import { EVENT_BY_ID } from '../data/events.js';
 import { pairKey, hashString } from './util.js';
 import { choose } from './friction.js';
-import { INTERWAR, openingOf } from '../data/interwar.js';
+import { openingOf } from '../data/interwar.js';
 import { registerWarRoad, onWarRoad, advanceWarRoad, spreadWar, roadBook, dateOf, roadDue } from './war_road.js';
 import { WAR_CRIES } from '../data/war_road.js';
 

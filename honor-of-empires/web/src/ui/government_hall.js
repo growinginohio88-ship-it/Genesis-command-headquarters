@@ -3,7 +3,7 @@
  * Left the ruler, in the middle the one thing this order of state lives on, right what the ruler can do today.
  * The court (sim/succession.js) opens over the map as a sequence of cards: people first, then what they promise.
  */
-import { GOVERNMENTS, GOVERNMENT_BY_ID, ERA_BY_ID, TECH_BY_ID, INFLUENCE_COSTS } from '../data/rules.js';
+import { GOVERNMENTS, GOVERNMENT_BY_ID, ERA_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { govSystemOf, LEADER_TRAIT_BY_ID, PARTY_BY_ID, DIRECTIVES, METER_OF, METER_LABEL, METER_HIGH, METER_LOW, MOOD, ACTION_COOLDOWN } from '../sim/governance.js';
 import { courtView, resolveCourt, callCourt, openCourt, choiceFacts, effectFacts, courtKind, legacyOf, COURTS, CALL, moodOfChange } from '../sim/succession.js';
 import { knows } from '../sim/effects.js';
@@ -11,7 +11,7 @@ import { orderCost } from '../sim/orders.js';
 import { pushNews } from '../sim/world.js';
 import { phase102Banner } from './phase102_art.js';
 import { portraitArt, artUrl } from './art.js';
-import { emblem, engraved } from './emblems.js';
+import { engraved } from './emblems.js';
 import { slip, figures, changes } from './action_show.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,10 +21,9 @@ const GOV_ICON = { clan: 'fire', dynasty: 'crown', democracy: 'ballot', regime: 
 export function faceOf(st, pid, p) {
   const civ = st.civilizations[pid], gp = p?.gpId && st.greatPeople[p.gpId]; if (gp) return portraitArt(gp, civ);
   const role = { conqueror: 'conqueror', defender: 'defender', builder: 'builder', scholar: 'scholar', merchant: 'merchant', reformer: 'visionary', diplomat: 'diplomat', just: 'administrator' }[p?.traitId] || 'administrator';
-  try { return portraitArt({ id: 'face-' + p.id, name: p.name, portraitName: p.name, civId: pid, cultureId: civ.cultureId, portraitEra: civ.eraId, trait: role, tier: 2, alive: true }, civ); } catch { return portraitArt(null, civ); }
+  try { return portraitArt({ id: 'face-' + p.id, name: p.name, age: p.age, portraitName: p.name, civId: pid, cultureId: civ.cultureId, portraitEra: civ.eraId, trait: role, tier: 2, alive: true }, civ); } catch { return portraitArt(null, civ); }
 }
-const SHORT_NAME = { tribal_council: 'Clan Council', democratic_republic: 'Parliamentary Republic', republic: 'Merchant Republic', planetary_hegemony: 'Planetary Hegemony', synth_collective: 'Neural Consensus', corporate_directorate: 'Corporate Directorate', vanguard_state: 'Vanguard State', theocracy: 'Theocracy' };
-export const govName = id => SHORT_NAME[id] || GOVERNMENT_BY_ID[id]?.name.split(' / ')[0] || 'Government';
+export const govName = id => GOVERNMENT_BY_ID[id]?.name || 'Government';
 
 /* ---------- the hall ---------- */
 function dial(value, icon, era) {
@@ -57,7 +56,7 @@ export function governmentHallHtml(ui) {
 }
 /** Every order of state as a card: what it gives, what it takes, and how the old one would answer. */
 function galleryHtml(ui) {
-  const st = ui.st, pid = ui.s.playerId, civ = ui.player(), era = civ.eraId, founding = st.turn === 0 && !civ.foundingGovernmentChosen, now = ERA_BY_ID[era].index;
+  const st = ui.st, pid = ui.s.playerId, civ = ui.player(), era = civ.eraId, founding = st.turn === 0 && !civ.foundingGovernmentChosen;
   const all = GOVERNMENTS.filter(g => g.id === civ.government || !g.eras || g.eras.includes(era)), open = g => !g.requires || knows(st, pid, g.requires) || (civ.unlockedGovs || []).includes(g.id) || founding;
   const cost = g => founding ? 0 : orderCost(st, { type: 'set_government', civId: pid, govId: g.id }).influence || 0;
   const card = g => { const cur = g.id === civ.government, ok = open(g), why = cur ? '' : ok ? ui.probe({ type: 'set_government', govId: g.id }) : `Needs ${TECH_BY_ID[g.requires]?.name}`, mood = !founding && !cur ? moodOfChange(st, pid, civ.government, g.id, true) : ''; return `<article class="gg-card ${cur ? 'now' : ''} ${ok ? '' : 'shut'}"><header style="--gh-art:url('${artUrl(phase102Banner('council', era, g.id))}')">${engraved(ok ? GOV_ICON[govSystemOf({ government: g.id })] : 'lock', era)}<b>${esc(govName(g.id))}</b></header>${chips(effectFacts(g.effects))}<footer>${cur ? '<span class="gg-cur">In power</span>' : `${mood && ok ? `<span class="gg-mood ${mood}" title="How the old order would answer"><i></i>${{ calm: 'Welcomed', unrest: 'Unrest', rising: 'Rising likely' }[mood]}</span>` : ''}<button class="act primary" data-a="gov-adopt" data-gov="${g.id}" ${why === true ? '' : `disabled title="${esc(why)}"`}>${why === true ? founding ? 'ADOPT' : `ADOPT · ${cost(g)}` : esc(String(why).length > 26 ? 'NOT YET' : why)}</button>`}</footer></article>`; };

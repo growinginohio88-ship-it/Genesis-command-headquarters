@@ -35,28 +35,31 @@ body.no-motion #stage::before,body:has(#game:not([hidden])) #stage::before,body:
 /* All current setup controls remain in the DOM and retain their IDs/defaults. */
 
 @media(orientation:landscape) and (max-height:620px){#stage .menu-wrap{padding:8px 16px 4px;}#stage nav.menu{gap:6px;}#stage .menu .plaque+.plaque{margin-top:0;}#stage .menu .plaque-in{min-height:44px;padding:5px 9px;}#stage .menu .plaque .lbl{font-size:.95rem;}#stage .plaque .sprig{height:26px;}}
+/* seven plaques and the credits line, all in sight on a short phone */
+@media(orientation:landscape) and (max-height:430px){#stage .menu-wrap{padding-block:6px 2px;}#stage nav.menu{gap:5px;}#stage .menu .plaque-in{min-height:38px;padding-block:2px;}}
+@media(orientation:landscape) and (max-height:380px){#stage nav.menu{gap:4px;}#stage .menu .plaque-in{min-height:34px;padding-block:1px;}#stage .menu .plaque .lbl{font-size:.88rem;line-height:1.1}#stage .menu .plaque small{line-height:1;}}
 
 /* Campaign nation gallery: six featured choices, complete roster and live dossier. */
 
-.nation-kicker{font:700 .72rem/1.3 "Cinzel","HOE Caps",serif;letter-spacing:.07em;color:#e9cb89;}
+.nation-kicker{font:700 .72rem/1.3 var(--type-head);letter-spacing:.07em;color:#e9cb89;}
 
 /* Opening presentation, scoped to setup/Turn 0. Original title art and HUD remain intact. */
 #panel-loading{width:min(92vw,540px);max-height:92dvh;text-align:center;padding:clamp(12px,3vw,24px);background:linear-gradient(155deg,#172a46,#081224);border:1px solid #bb9b5e;}
 #panel-loading h2{letter-spacing:.09em;text-indent:0;font-size:clamp(1rem,3.4vw,1.35rem);line-height:1.3;}
-.opening-kicker{display:block;color:#d7bd86;font:600 .7rem/1.3 system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;}
+.opening-kicker{display:block;color:#d7bd86;font:600 .7rem/1.3 var(--type-text);letter-spacing:.09em;text-transform:uppercase;}
 .opening-era-art{display:block;width:100%;height:auto;aspect-ratio:16/7;object-fit:cover;object-position:center;border:1px solid #a98b4e70;border-radius:4px;background:#0b1729;}
 #panel-loading .opening-era-art{margin:10px 0 12px;}
 .opening-loading-track{height:4px;background:#46526a66;overflow:hidden;border-radius:3px;margin:10px 0;}
 .opening-loading-track i{display:block;width:35%;height:100%;background:linear-gradient(90deg,transparent,#e8c477,transparent);animation:opening-progress 1.65s ease-in-out infinite;}
 @keyframes opening-progress{from{transform:translateX(-100%)}to{transform:translateX(390%)}}
-#panel-loading .lede{max-width:none;margin:8px 0 0;text-align:center;font:500 .9rem/1.3 system-ui,sans-serif;color:#d8dce4;}
+#panel-loading .lede{max-width:none;margin:8px 0 0;text-align:center;font:500 .9rem/1.3 var(--type-text);color:#d8dce4;}
 #game.opening-map{background:#102235;}
 #opening-map-header{position:absolute;inset:calc(7px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) auto calc(8px + env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;z-index:6;padding:10px 12px;background:linear-gradient(145deg,#162b48f5,#091426f7);border:1px solid #b79a5a;border-radius:5px;box-shadow:0 4px 16px #0007;}
 .opening-map-title{min-width:0;}
-#opening-map-header h2{margin:3px 0 2px;color:#efd398;font:700 clamp(.88rem,3.2vw,1.1rem)/1.2 "Cinzel","HOE Caps",Georgia,serif;letter-spacing:.06em;overflow-wrap:anywhere;}
-#opening-map-header p{margin:0;color:#d5dbe4;font:500 .8rem/1.3 system-ui,sans-serif;overflow-wrap:anywhere;}
+#opening-map-header h2{margin:3px 0 2px;color:#efd398;font:700 clamp(.88rem,3.2vw,1.1rem)/1.2 var(--type-head);letter-spacing:.06em;overflow-wrap:anywhere;}
+#opening-map-header p{margin:0;color:#d5dbe4;font:500 .8rem/1.3 var(--type-text);overflow-wrap:anywhere;}
 #opening-map-header .act,.opening-confirm .act{min-height:44px;white-space:normal;letter-spacing:.06em;line-height:1.2;border-radius:3px;}
-.opening-legend{display:flex;flex-wrap:wrap;gap:4px 12px;grid-column:1/-1;font:500 .72rem/1.3 system-ui,sans-serif;color:#d8dbe1;}
+.opening-legend{display:flex;flex-wrap:wrap;gap:4px 12px;grid-column:1/-1;font:500 .72rem/1.3 var(--type-text);color:#d8dbe1;}
 .opening-legend span{display:flex;gap:5px;align-items:center;white-space:nowrap;}
 .opening-legend i{width:9px;height:9px;border:1px solid #e9e0cb88;border-radius:2px;display:block;}
 .legend-home{background:#bd9650}.legend-rival{background:linear-gradient(90deg,#ad5557 33%,#66829f 33% 66%,#73966a 66%)}.legend-neutral{background:#9b9284}
@@ -64,8 +67,8 @@ body.no-motion #stage::before,body:has(#game:not([hidden])) #stage::before,body:
 #game .opening-map-controls .fab{width:44px;height:44px;font-size:19px;}
 .opening-confirm{position:absolute;z-index:6;left:50%;bottom:calc(9px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)));display:flex;align-items:center;gap:10px;padding:12px;background:linear-gradient(145deg,#172c47f8,#091426f8);border:1px solid #bc9a57;border-radius:5px;box-shadow:0 5px 20px #0009;box-sizing:border-box;}
 .opening-confirm-info{flex:1;min-width:0;}
-.opening-confirm h3{margin:4px 0;color:#f3db9e;font:700 1rem/1.2 "Cinzel","HOE Caps",Georgia,serif;overflow-wrap:anywhere;}
-.opening-confirm p,.opening-confirm-hint{margin:0;font:500 .8rem/1.3 system-ui,sans-serif;color:#d7dce3;overflow-wrap:anywhere;}
+.opening-confirm h3{margin:4px 0;color:#f3db9e;font:700 1rem/1.2 var(--type-head);overflow-wrap:anywhere;}
+.opening-confirm p,.opening-confirm-hint{margin:0;font:500 .8rem/1.3 var(--type-text);color:#d7dce3;overflow-wrap:anywhere;}
 .opening-confirm-hint{display:block;margin-top:4px;color:#aeb8c8;font-size:.73rem;}
 .opening-confirm .act{flex:0 1 140px;max-width:45%;padding:8px 10px;}
 #game.opening-enter .modal:has(.opening-intro){animation:opening-fade .24s ease-out;}
@@ -74,15 +77,15 @@ body.no-motion #stage::before,body:has(#game:not([hidden])) #stage::before,body:
 #game .modal:has(.opening-intro) h2{font-size:clamp(1.02rem,3.3vw,1.35rem);line-height:1.25;letter-spacing:.08em;text-indent:0;overflow-wrap:anywhere;}
 #game .modal:has(.opening-intro) .yr{letter-spacing:.1em;font-size:.73rem;}
 .opening-intro .opening-era-art{aspect-ratio:16/6;}
-.opening-intro .opening-lead{margin:10px 0 4px;color:#d9dce2;font:500 .87rem/1.4 system-ui,sans-serif;text-align:center;}
-.opening-intro .opening-nation{margin:0 0 10px;color:#f2d99c;text-align:center;font:700 clamp(1rem,3.6vw,1.35rem)/1.25 "Cinzel","HOE Caps",Georgia,serif;overflow-wrap:anywhere;}
+.opening-intro .opening-lead{margin:10px 0 4px;color:#d9dce2;font:500 .87rem/1.4 var(--type-text);text-align:center;}
+.opening-intro .opening-nation{margin:0 0 10px;color:#f2d99c;text-align:center;font:700 clamp(1rem,3.6vw,1.35rem)/1.25 var(--type-head);overflow-wrap:anywhere;}
 .opening-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:0 0 10px;background:#a78a4b55;border:1px solid #a78a4b30;}
 .opening-facts div{min-width:0;background:#101d30;padding:8px;}
 .opening-facts div:last-child:nth-child(odd){grid-column:1/-1;}
-.opening-facts dt{font:600 .7rem/1.2 system-ui,sans-serif;color:#cdb77d;}
-.opening-facts dd{margin:4px 0 0;font:600 .85rem/1.3 system-ui,sans-serif;color:#e5e6e8;overflow-wrap:anywhere;}
-.opening-intro .note,.opening-help{font:400 .84rem/1.4 system-ui,sans-serif;color:#d9dce3;margin:8px 0;text-align:left;}
-.opening-paused{margin:10px 0 3px;color:#e7c77d;font:700 .73rem/1.25 system-ui,sans-serif;letter-spacing:.09em;text-align:center;}
+.opening-facts dt{font:600 .7rem/1.2 var(--type-text);color:#cdb77d;}
+.opening-facts dd{margin:4px 0 0;font:600 .85rem/1.3 var(--type-text);color:#e5e6e8;overflow-wrap:anywhere;}
+.opening-intro .note,.opening-help{font:400 .84rem/1.4 var(--type-text);color:#d9dce3;margin:8px 0;text-align:left;}
+.opening-paused{margin:10px 0 3px;color:#e7c77d;font:700 .73rem/1.25 var(--type-text);letter-spacing:.09em;text-align:center;}
 .opening-help{font-size:.75rem;text-align:center;color:#b5c0ce;}
 #game .modal:has(.opening-intro) .acts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0;}
 #game .modal:has(.opening-intro) .acts .act{flex:1;min-width:0;min-height:44px;padding:8px;letter-spacing:.05em;white-space:normal;overflow-wrap:anywhere;}
@@ -115,7 +118,8 @@ body.no-motion #game.opening-enter .modal:has(.opening-intro){animation:none;}
 
 
 /* The War for the Isles */
-#panel-isles{max-width:760px;}
+#panel-isles{max-width:760px;background:linear-gradient(180deg,#07123166 0,#071231a6 110px,#071231f0 230px,#050d24 300px),url('../assets/keyart/title_isles.webp') 50% 0/max(100%,534px) auto no-repeat,#050d24;}
+#panel-isles .lede{color:#f3ead7}#panel-isles :is(h2,.lede){text-shadow:0 1px 3px #000,0 0 12px #000c;}
 .isles-goal{margin:4px 0 10px;}
 .isles-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
 .isles-choice{display:grid;grid-template-columns:54px 1fr;gap:4px 10px;align-items:start;text-align:left;padding:10px;border:1px solid #b8934a66;border-radius:7px;background:#0b1528aa;color:#f3ead7;font:inherit;cursor:pointer;}
@@ -123,47 +127,32 @@ body.no-motion #game.opening-enter .modal:has(.opening-intro){animation:none;}
 .isles-choice .hoe-flag{width:54px;height:36px;}
 .isles-choice b{display:block;font-size:1rem;color:#f3d997;}
 .isles-choice small{display:block;font-size:.76rem;letter-spacing:.04em;opacity:.9;}
-.isles-choice span.txt{grid-column:1/-1;font-size:.86rem;line-height:1.35;}
-.isles-level{display:flex;align-items:center;gap:10px;margin:12px 0;}
-.isles-level select{flex:1;max-width:320px;min-height:40px;padding:6px 10px;border-radius:6px;border:1px solid #b8934a88;background:#0b1528;color:#f3ead7;font:inherit;}
-@media(max-width:560px){.isles-choice span.txt{font-size:.8rem;}.isles-choice{padding:8px;grid-template-columns:42px 1fr;}.isles-choice .hoe-flag{width:42px;height:28px;}}
+.isles-level{display:flex;align-items:center;gap:10px;margin:6px 0;min-width:0;}
+.isles-level select{flex:1;min-width:0;max-width:320px;min-height:40px;padding:6px 10px;border-radius:6px;border:1px solid #b8934a88;background:#0b1528;color:#f3ead7;font:inherit;}
+.isles-choice:first-child{grid-column:1/-1}
+.isles-about{min-height:4.1em;margin:10px 2px 0;line-height:1.35;color:#f3ead7}
+@media(max-width:560px){.isles-choice{padding:8px;grid-template-columns:42px 1fr;}.isles-choice .hoe-flag{width:42px;height:28px;}}
 .campaign-cover{display:none;position:fixed;inset:0;margin:0;z-index:5;align-items:center;justify-content:center;font-size:1.2rem;color:#f3d997;background:#071021;}
 .opening-campaign .campaign-cover{display:flex;}
 .opening-campaign #stage{visibility:hidden;}
 /* seven entries: keep the last one and the footer on screen on ordinary laptop heights */
 @media(max-height:900px) and (min-height:621px){#stage nav.menu{gap:6px;}#stage .plaque-in{min-height:42px;padding:4px 12px;}#stage .hero img{max-height:38dvh;object-fit:cover;object-position:top;}#stage .colophon{padding-top:4px;padding-bottom:6px;}}
-/* the Isles page on a phone held sideways: four nations in a row, the button always in reach */
+/* the Isles page on a phone held sideways: five nations in a row, the button always in reach */
 @media (orientation:landscape) and (max-height:480px){
 #panel-isles .lede{margin:0 auto 6px;max-width:none;font-size:.92rem}#panel-isles h2{font-size:1.05rem}#panel-isles .isles-goal{display:none}
-#panel-isles .isles-choices{grid-template-columns:repeat(4,minmax(0,1fr))}#panel-isles .isles-choice{grid-template-columns:36px 1fr;padding:7px;font-size:.86rem;align-content:start}#panel-isles .isles-choice .hoe-flag{width:36px;height:24px}#panel-isles .isles-choice .txt{font-size:.8rem;line-height:1.25}
+#panel-isles .isles-choice small{letter-spacing:0;font-size:.68rem;overflow-wrap:anywhere}#panel-isles .isles-choice:first-child{grid-column:auto}#panel-isles .isles-choices{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#panel-isles .isles-choice{grid-template-columns:36px 1fr;padding:7px;font-size:.86rem;align-content:start}#panel-isles .isles-choice .hoe-flag{width:36px;height:24px}#panel-isles .lede{display:none}#panel-isles .isles-choice small{font-size:.66rem;letter-spacing:0}#panel-isles .isles-choice b{font-size:.84rem;line-height:1.1}#panel-isles .isles-about{min-height:2.7em;margin-top:8px}
 #panel-isles .isles-options{margin-top:6px}#panel-isles .backrow{margin-top:8px}#panel-isles .btn{min-height:40px}
 }
 
-/* ---------- Premium: the ribbon on the menu, the locked ages, and the page itself (ui/store.js) ---------- */
-#stage .premium-ribbon{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:40px;margin-top:10px;padding:6px 14px;border:0;border-block:1px solid #e7c779;background:linear-gradient(90deg,transparent,#5d1420e0 18%,#7a1c2a 50%,#5d1420e0 82%,transparent);color:#fbe9bd;font:600 .92rem/1.2 var(--serif);cursor:pointer}
+/* ---------- The store's button on the menu, the locked ages, and the privacy page (the store itself: controls.css) ---------- */
+#stage .premium-ribbon{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:40px;margin-top:10px;padding:6px 14px;border:0;border-block:1px solid #e7c779;background:linear-gradient(90deg,transparent,#5d1420e0 18%,#7a1c2a 50%,#5d1420e0 82%,transparent);color:#fbe9bd;font:600 .92rem/1.2 var(--type-text);cursor:pointer}
 #stage .premium-ribbon[hidden]{display:none}
-#stage .premium-ribbon b{font:700 .86rem/1 "Cinzel","HOE Caps",serif;letter-spacing:.14em;color:#ffdf8f}
-#panel-new .cs-eras button.locked::after{content:"PREMIUM";position:absolute;z-index:3;top:0;right:0;padding:3px 6px 3px 8px;background:#7a1c2a;color:#ffe3a0;font:700 10px/1 "Cinzel","HOE Caps",serif;letter-spacing:.06em;clip-path:polygon(0 0,100% 0,100% 100%,7px 100%)}
+#stage .premium-ribbon b{font:700 .86rem/1 var(--type-head);letter-spacing:.14em;color:#ffdf8f}
+#panel-new .cs-eras button.locked::after{content:"PREMIUM";position:absolute;z-index:3;top:0;right:0;padding:3px 6px 3px 8px;background:#7a1c2a;color:#ffe3a0;font:700 10px/1 var(--type-head);letter-spacing:.06em;clip-path:polygon(0 0,100% 0,100% 100%,7px 100%)}
 html body #panel-new #setup-next.locked{color:#2a1503!important;text-shadow:none!important;white-space:nowrap}
-#panel-premium{padding:0;overflow:auto;max-width:760px}
-#panel-premium .pr-art{display:grid;grid-template-columns:repeat(5,1fr);height:clamp(110px,24vh,190px);overflow:hidden;border-bottom:2px solid #c9a45a}
-#panel-premium .pr-art figure{position:relative;margin:0 -7% 0 0;overflow:hidden;clip-path:polygon(14% 0,100% 0,86% 100%,0 100%)}
-#panel-premium .pr-art figure:first-child{clip-path:polygon(0 0,100% 0,86% 100%,0 100%)}
-#panel-premium .pr-art figure:last-child{margin-right:0;clip-path:polygon(14% 0,100% 0,100% 100%,0 100%)}
-#panel-premium .pr-art img{width:100%;height:100%;object-fit:cover}
-#panel-premium .pr-art figcaption{position:absolute;inset:auto 0 0;padding:16px 4px 6px;text-align:center;font:700 clamp(11px,2.6vw,15px)/1 "Cinzel","HOE Caps",serif;color:#ffe9b8;text-shadow:0 1px 3px #000;background:linear-gradient(0deg,#020610e0,transparent)}
 #panel-premium .pr-in{padding:14px 20px 16px;text-align:center}
-#panel-premium .pr-kick{display:block;font:700 12px/1 "Cinzel","HOE Caps",serif;letter-spacing:.3em;color:#e59aa5}
-#panel-premium h2{margin:6px 0 10px}
-#panel-premium .pr-list{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:0 14px;text-align:left}
-#panel-premium .pr-list li{padding:2px 0 2px 11px;border-left:2px solid #c9a45a}
-#panel-premium .pr-list b{display:block;font-size:1.04rem;color:#ffe3a0}#panel-premium .pr-list span{display:block;font-size:.92rem;line-height:1.3;color:#e6dcc4}
-#panel-premium .pr-acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
-#panel-premium .pr-acts .btn{min-height:46px}#panel-premium .pr-buy{flex:0 1 340px}
-#panel-premium .pr-say{font-size:1.05rem;margin:0 0 14px}#panel-premium .pr-fine{margin:10px 0 0;font-size:.88rem;color:#cfc3a6}
-#panel-premium .pr-note{min-height:1.3em;margin:4px 0 0;font-size:.95rem;color:#ffd37a}
+#panel-premium .pr-acts{display:flex;justify-content:center}#panel-premium .pr-acts .btn{min-height:46px}
 #panel-premium .pr-priv{margin:0 0 14px;text-align:left;max-height:52vh;overflow:auto}#panel-premium .pr-priv dt{font-weight:700;color:#ffe3a0}#panel-premium .pr-priv dd{margin:0 0 9px;line-height:1.35}
-@media(max-width:560px){#panel-premium .pr-list{grid-template-columns:1fr;gap:9px}}
-@media(orientation:landscape) and (max-height:480px){#panel-premium .pr-art{height:92px}#panel-premium .pr-in{padding:8px 16px 8px}#panel-premium h2{margin:3px 0 6px;font-size:1.1rem}#panel-premium .pr-list{margin-bottom:8px}#panel-premium .pr-list span{font-size:.84rem}#panel-premium .pr-fine{margin-top:4px}#panel-premium .pr-note{margin:0}#stage .premium-ribbon{min-height:32px;margin-top:5px;padding:3px 12px}}
+@media(orientation:landscape) and (max-height:480px){#stage .premium-ribbon{min-height:32px;margin-top:5px;padding:3px 12px}}
 #store-settings .setrow .btn{flex:0 0 auto;width:auto;min-width:0;padding:10px 16px;font-size:.82rem;white-space:nowrap}
 @media(orientation:landscape) and (max-height:620px){#stage .premium-ribbon{position:fixed;z-index:4;left:0;bottom:calc(var(--ad-h,0px) + max(6px,env(safe-area-inset-bottom)));width:50vw;margin:0}}

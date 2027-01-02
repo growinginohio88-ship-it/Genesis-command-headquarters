@@ -1,8 +1,8 @@
 /** Era identity summaries; capabilities remain gated by existing research and units. */
 export const ERA_BRIEFINGS=Object.freeze({
- ancient:'Settle fertile ground, build food reserves and use Hold, Flank or Skirmish to counter enemy formations.',
- bronze:'Bronze weapons, roads and harbors support trade. Research Chariotry for charges on open ground; spears counter chariots.',
- iron:'Combine infantry, ranged troops and supply trains. Siege engines break fortified lines; walls and earthworks protect towns.',
+ ancient:'Settle fertile ground, build food reserves and try the formations: Hold, Charge, Flank and Skirmish each have their day.',
+ bronze:'Bronze weapons, roads and harbors support trade. Research Chariotry for charges on open ground.',
+ iron:'Combine infantry, ranged troops and supply trains. Siege engines come into use; walls and earthworks protect towns.',
  medieval:'Use terrain, pikes, mounted troops and temporary feudal levies. Siege engines breach castles; faith and vassals shape diplomacy.',
  renaissance:'Research gunpowder and Pike and Shot. Volley fire, drill and artillery change land combat; fleets cross the oceans.',
  industrial:'Factories and railways supply large armies. Research trenches, mechanized fronts and Total War before issuing advanced commands.',

@@ -8,7 +8,7 @@ import { ERA_SHEET } from '../honor-of-empires/web/src/ui/map_sprites.js';
 import { MENU_TRACK, PLAYLISTS } from '../honor-of-empires/web/src/ui/music.js';
 import { eventStillSrc } from '../honor-of-empires/web/src/ui/event_art.js';
 import { EVENT_BY_ID } from '../honor-of-empires/web/src/data/events.js';
-import { TECH_ICON_PATH_BY_ID, ANCIENT_FLAG_PATH_BY_ROSTER_ID, ANCIENT_EMBLEM_PATH_BY_ROSTER_ID } from '../honor-of-empires/web/src/data/art_asset_paths.js';
+import { TECH_ICON_PATH_BY_ID, ANCIENT_FLAG_PATH_BY_ROSTER_ID } from '../honor-of-empires/web/src/data/art_asset_paths.js';
 
 const WEB = 'honor-of-empires/web';
 const ASSETS = `${WEB}/src/assets`;
@@ -61,11 +61,11 @@ test('legacy regional map-sprite files remain intact while normal cities use the
 test('every historical and chain event resolves to a valid local still', () => {
   // The event trees and the canals came with ART-WO-031 (see tests/art_wo_031.test.mjs).
   const ids = Object.keys(EVENT_BY_ID).filter(id => !EVENT_BY_ID[id].tree && !EVENT_BY_ID[id].canal && !EVENT_BY_ID[id].friction);
-  assert.equal(ids.length, 55);
+  assert.equal(ids.length, 63);
   assert.equal(ids.filter(id => id.startsWith('chain_')).length, 11);
   assert.equal(new Set(ids).size, ids.length);
   const paths = ids.map(id => eventStillSrc(id, EVENT_BY_ID[id].era));
-  assert.equal(new Set(paths).size, 55, 'each event must have dedicated artwork');
+  assert.equal(new Set(paths).size, 63, 'each event must have dedicated artwork');
   for (const id of ids) {
     assert.equal(eventStillSrc(id, EVENT_BY_ID[id].era), `./src/assets/events/${id}.webp`);
     requireWebp(`${ASSETS}/events/${id}.webp`);
@@ -125,21 +125,24 @@ test('staged Phase 1 technology, heraldry and six-people city payload matches it
   assert.equal(new Set(rows.map(row => row.runtime_path)).size, 538, 'runtime paths must be unique');
   assert.equal(new Set(rows.map(row => row.sha256)).size, 538, 'approved artwork must not contain duplicate file content');
   const stagedPaths = new Set(rows.map(row => row.runtime_path));
+  // eight icons came later, with ART-WO-033, and have to be real files of their own
+  const later = new Set(['COLONY_CHARTERS', 'DROP_DENIAL', 'DROP_DOCTRINE', 'EARTH_ACCORD', 'GLOBAL_LIFT', 'JUMP_PACKS', 'SHIELD_BREAKING', 'VOID_BOARDING'].map(id => `tech/icons/future/HOE_ICON_TECH_${id}_01.webp`));
   for (const path of Object.values(TECH_ICON_PATH_BY_ID)) {
-    assert.ok(stagedPaths.has(`honor-of-empires/web/src/assets/${path}`), `missing technology mapping: ${path}`);
+    const file = `honor-of-empires/web/src/assets/${path}`;
+    assert.ok(later.has(path) ? existsSync(file) && !stagedPaths.has(file) : stagedPaths.has(file), `missing technology mapping: ${path}`);
   }
   for (const path of Object.values(ANCIENT_FLAG_PATH_BY_ROSTER_ID)) {
     assert.ok(stagedPaths.has(`honor-of-empires/web/src/assets/${path}`), `missing Ancient flag mapping: ${path}`);
-  }
-  for (const path of Object.values(ANCIENT_EMBLEM_PATH_BY_ROSTER_ID)) {
-    assert.ok(stagedPaths.has(`honor-of-empires/web/src/assets/${path}`), `missing Ancient emblem mapping: ${path}`);
   }
   const counts = rows.reduce((out, row) => {
     out[row.work_order] = (out[row.work_order] || 0) + 1;
     return out;
   }, {});
   assert.deepEqual(counts, { 'ART-WO-009': 334, 'ART-WO-010': 60, 'ART-WO-018': 144 });
-  for (const row of rows) {
+  // the painted shields of that delivery were drawn nowhere and left the game on 2 January 2027 (Git keeps them)
+  const inGame = rows.filter(row => !row.runtime_path.includes('/assets/emblems/'));
+  assert.equal(inGame.length, 508);
+  for (const row of inGame) {
     assert.ok(row.runtime_path.startsWith('honor-of-empires/web/src/assets/'), row.runtime_path);
     const bytes = requireFile(row.runtime_path, 1000);
     assert.equal(bytes.length, row.bytes, `byte count mismatch: ${row.runtime_path}`);

@@ -27,7 +27,7 @@ import { airRoleProfile } from './military_industry.js';
 import { carrierAirPower, applyCarrierAirLoss } from './carrier_air_warfare.js';
 import { loseAirframes, loseGarrisonWings } from './air_attrition.js';
 import { airDefenceAt, noteAirDefenceFire } from './air_defence.js';
-import { armyArtilleryPower, barrageTargets, barrageEstimate, fireArtilleryBarrage, hitTerritory, noteBombardment, gunRadius, barrageRoom, structuralRoom, targetImpact, usefulImpact, targetKindReason, sourceEngaged, STRIKE_TARGETS, isMarked, BARRAGE } from './field_works.js';
+import { armyArtilleryPower, barrageTargets, barrageEstimate, fireArtilleryBarrage, hitTerritory, noteBombardment, gunRadius, barrageRoom, targetImpact, usefulImpact, targetKindReason, sourceEngaged, STRIKE_TARGETS, isMarked, BARRAGE } from './field_works.js';
 import { launchNuclearStrike, nuclearReady } from './future.js';
 import { DOOM } from '../data/future.js';
 import { fromStore, store, missilePrice, seriesSize, arsenalOf, SALVO } from './real_powers.js';
@@ -179,7 +179,6 @@ export function canBuildSeries(s, civId, kind) {
   if (!Object.values(s.territories).some(t => t.owner === civId && t.fieldWorks?.missile_site)) return 'Build a missile site first.';
   const short = Object.entries(o.cost).find(([r, n]) => (s.resources[civId]?.[r] || 0) < n); return short ? `Need ${short[1]} ${short[0]}.` : true;
 }
-export const missileCost = (m, nuclear) => nuclear ? { gold: m.cost.gold + DOOM.atomic.cost.gold, influence: DOOM.atomic.cost.influence, uranium: DOOM.atomic.cost.uranium } : m.cost;
 
 /** What a strike would do: { share: troops lost, structure: harm to city and works, loss: own aircraft, intercept }. */
 export function strikeEstimate(s, civId, src, tid) {
@@ -307,4 +306,3 @@ export function launchSitePlace(s, civId) {
   if (mine.includes(capital) && near(capital) <= radius) return capital;
   const [d, id] = mine.map(x => [near(x), x]).sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]))[0] || [Infinity]; return d <= radius ? id : null;
 }
-export { siteOf as hasMissileSite };

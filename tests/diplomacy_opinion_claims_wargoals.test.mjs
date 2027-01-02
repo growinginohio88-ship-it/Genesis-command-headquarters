@@ -7,7 +7,8 @@ import { MAP, terr } from '../honor-of-empires/web/src/sim/world.js';
 import { opinionOf, opinionReasons, addOpinion, opinionYear, opinionContext, grievances } from '../honor-of-empires/web/src/sim/opinion.js';
 import { claimsOf, claimOn, noteCapture, startForge, claimsTurn, renounceClaims } from '../honor-of-empires/web/src/sim/claims.js';
 import { availableWarGoals, goalHeld, warGoalTurn, peaceCostFactor } from '../honor-of-empires/web/src/sim/war_goals.js';
-import { declareWar, makePeace, aiAcceptsPeace } from '../honor-of-empires/web/src/sim/systems.js';
+import { evaluatePeaceDeal } from '../honor-of-empires/web/src/sim/peace.js';
+import { declareWar, makePeace } from '../honor-of-empires/web/src/sim/systems.js';
 import { validateOrder } from '../honor-of-empires/web/src/sim/orders.js';
 import { territoryPeaceCost } from '../honor-of-empires/web/src/sim/peace.js';
 import { unrestTurn, stabilityBreakdown } from '../honor-of-empires/web/src/sim/administration.js';
@@ -136,7 +137,7 @@ test('breakaways fight a war of independence: rebel bands become an army, the ru
   assert.equal(rel.status, 'war'); assert.equal(rel.warGoal.id, 'independence'); assert.equal(rel.warGoal.by, sep);
   assert.ok(Object.values(s.armies).some(a => a.owner === sep), 'the rebels have an army');
   assert.equal(claimOn(s, 'c', far)?.kind, 'seceded', 'the old rulers can retake it with a just cause');
-  assert.equal(aiAcceptsPeace(s, sep, 'c'), true, 'the rebels accept peace at once');
+  assert.equal(evaluatePeaceDeal(s, 'c', sep, {}).willAccept, true, 'the rebels accept peace at once');
 });
 
 test('the dossier panel shows both opinions with reasons, claims and the war goals open to the player', () => {

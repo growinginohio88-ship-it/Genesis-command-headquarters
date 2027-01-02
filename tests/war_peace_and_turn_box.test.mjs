@@ -47,7 +47,7 @@ test('the box tells what was built, trained, learned, moved, lost and refused, o
   a.research[pid].known = ['bronze_working']; b.research[pid].known = ['bronze_working', 'currency'];
   const lines = turnLines(a, b, pid, { rejected: [{ reason: 'Not enough gold' }] }), by = Object.fromEntries(lines.map(x => [x.kind, x]));
   assert.equal(new Set(lines.map(x => x.kind)).size, lines.length);
-  assert.match(by.build.text, /Granary/i); assert.equal(by.build.tid, cap); assert.match(by.train.text, /^3 × Spearmen/); assert.doesNotMatch(by.train.text, /Archers/);
+  assert.match(by.build.text, /Granary/i); assert.equal(by.build.tid, cap); assert.match(by.train.text, /^3 × .*Spearmen/); assert.doesNotMatch(by.train.text, /Archers/);
   assert.match(by.learn.text, /Currency/); assert.match(by.move.text, /First Army to/); assert.equal(by.move.tid, away);
   assert.equal(by.failed.text, 'Not enough gold'); assert.equal(by.failed.bad, true);
   assert.deepEqual(turnLines(a, a, pid, {}), [], 'a quiet turn shows no box');

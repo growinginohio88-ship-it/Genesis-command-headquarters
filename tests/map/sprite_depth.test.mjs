@@ -47,7 +47,7 @@ test('cast shadow falls away from the sun and follows it when the sun moves', ()
 test('every object sprite on the map is drawn through the semi-3D path', async () => {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../../honor-of-empires/web/src/ui/map_view.js', import.meta.url), 'utf8');
-  for (const call of ['resourceNodeSprite', 'improvementSprites', "sprite('vfx_landmarks'", 'battleSprite', 'aircraftSprite', 'bridgeSprite', 'fleetSprite', 'armySprite', 'citySprite', 'townArtImages']) assert.ok(src.includes(call), call);
+  for (const call of ['resourceNodeSprite', 'improvementSprites', "sprite('vfx_landmarks'", 'aircraftSprite', 'bridgeSprite', 'fleetSprite', 'armySprite', 'citySprite', 'townArtImages']) assert.ok(src.includes(call), call);
   assert.equal((src.match(/drawDepthSprite\(ctx/g) || []).length, 5, 'nodes, works, landmarks, aircraft, towns');
   assert.ok(src.includes('drawHistoricBattles'), 'finished battles are reported, not drawn as live sprites');
   assert.ok(src.includes('drawImage(depthSprite(img)'), 'cities shaded');

@@ -21,8 +21,6 @@ export const DOOM_TRACKS = {
 /** Build 1.1 (CEO direction): the Doomsday Clock starts the first time any nation researches one of these endgame
  *  technologies: Nuclear Fission in the Modern era, or any doomsday technology. */
 export const DOOM_START_TECHS = ['nuclear_fission', ...Object.values(DOOM_TRACKS).flatMap(t => t.techs)];
-export const DOOM_TRACK_OF = Object.fromEntries(Object.entries(DOOM_TRACKS).flatMap(([k, t]) => t.techs.map(x => [x, k])));
-export const COUNTER_OF = Object.fromEntries(Object.entries(DOOM_TRACKS).map(([k, t]) => [t.counter, k]));
 
 /** The Doomsday Clock: 0 = an hour to midnight, 100 = midnight (Extinction Event). Values per turn. */
 export const DOOM = {
@@ -31,6 +29,7 @@ export const DOOM = {
   decayPct: 0.02,        // …and more the closer it stands to midnight
   trackMax: 2.0,         // a track adds this much per turn when every nation holds it without its counter (scales with the share)
   counterMax: 1.2,       // calm when every nation holds some counter-technology (scales with the share)
+  accordMax: 0.8, vault: 0.08, vaultMax: 0.4, // the Earth Accord and Containment Vaults turn the clock back
   assemblyFall: 0.3,     // a World Assembly exists
   treatyMult: 0.3,       // a disarmament treaty cuts a track's pressure to 30%
   researchJump: 4,       // a doomsday technology discovered for the first time

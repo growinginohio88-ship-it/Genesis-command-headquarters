@@ -1,0 +1,58 @@
+/* The newspaper: printed columns on the paper of its age. --np-* are the ink, the paper and the lettering of an era. */
+#game#game#game .np{--ink:#1d1710;--faint:#5d4e36;--rule:#1d171099;--np-head:var(--type-caps);--np-weight:900;--np-body:var(--type-print);--np-photo:sepia(.75) contrast(1.05) brightness(1.02);
+ position:relative;max-width:980px;margin:0 auto 14px;padding:12px 18px 18px;color:var(--ink);border:0;border-radius:2px;
+ background:radial-gradient(ellipse at 50% 40%,#0000 55%,#6b4a1838 100%),repeating-linear-gradient(92deg,#00000006 0 1px,#0000 1px 4px),#efe5cb;
+ box-shadow:0 1px 0 #cdbd96,2px 3px 0 -1px #e6dabb,3px 4px 0 -1px #a8966c,5px 7px 14px #0008;font:500 14.5px/1.38 var(--np-body)}
+#game#game#game .np.ancient{--np-head:"HOE Carved",var(--type-caps);background-color:#dcc08f;--np-photo:sepia(1) saturate(1.3) contrast(1.1)}
+#game#game#game .np.bronze{background-color:#d9b98a;--np-photo:sepia(1) saturate(1.2) contrast(1.1)}
+#game#game#game .np.iron{background-color:#e6ddc6;--np-photo:sepia(.9) contrast(1.05)}
+#game#game#game .np.medieval{--np-head:"HOE Chronicle","HOE Caps",serif;--np-weight:400;background-color:#ecdcb4;--ink:#24170c;--accent:#9a1f16;--np-photo:none}
+#game#game#game .np.renaissance{--np-head:"HOE Court",var(--type-caps);background-color:#efe4c8;--np-photo:brightness(1.35) sepia(.9) saturate(.7)}
+#game#game#game .np.industrial{--np-head:"HOE Caps",Georgia,serif;background-color:#e9e3d1;--np-photo:grayscale(1) brightness(1.3) sepia(.18)}
+#game#game#game .np.modern{--np-head:"HOE Serif",Georgia,serif;--np-weight:800;background:linear-gradient(#f5f3ec,#ebe8de);--np-photo:grayscale(1) brightness(1.15)}
+#game#game#game .np.future{--np-head:"HOE Orbital",var(--type-text);--np-body:var(--type-text);--ink:#dff5ff;--faint:#8fc3da;--rule:#57cdf588;--np-photo:none;background:repeating-linear-gradient(#ffffff05 0 1px,#0000 1px 3px),linear-gradient(#0d2233,#07131e);box-shadow:0 0 0 1px #57cdf5aa,0 0 22px #35c3ff55;font-size:13.5px}
+/* masthead */
+#game#game#game .np-head{display:grid;grid-template-columns:minmax(64px,1fr) auto minmax(64px,1fr);align-items:center;gap:10px}
+#game#game#game .np .mast{font:var(--np-weight) clamp(21px,5.2vw,44px)/1.02 var(--np-head);letter-spacing:.01em;text-align:center;color:var(--ink);text-shadow:0 1px 0 #fff8}
+#game#game#game .np.future .mast{font-size:clamp(18px,4.2vw,34px);text-shadow:0 0 14px #35c3ffaa}
+#game#game#game .np .ear{justify-self:start;border:1px solid var(--rule);padding:4px 7px;font:600 11.5px/1.2 var(--np-body);text-align:center;color:var(--faint);max-width:112px}
+#game#game#game .np .ear:last-child{justify-self:end}
+#game#game#game .np-motto{text-align:center;font:italic 500 13px/1.3 var(--np-body);color:var(--faint);margin:2px 0 5px}
+#game#game#game .np .sub{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px;border-block:3px double var(--rule);margin-bottom:10px;font:600 12.5px/1.2 var(--np-body);color:var(--ink);letter-spacing:.02em}
+#game#game#game .np .sub>span{flex:1;text-align:center}
+#game#game#game .np-link{all:unset;box-sizing:border-box;cursor:pointer;touch-action:manipulation;min-height:30px;padding:0;margin-right:12px;display:inline-flex;align-items:center;font:700 11.5px/1 var(--type-text);letter-spacing:.05em;color:var(--accent,#7c2014);text-decoration:underline;text-underline-offset:3px}
+#game#game#game .np.future .np-link{color:#7fe0ff}#game#game#game .np-link:disabled{opacity:.35;text-decoration:none;cursor:default}#game#game#game .np-link:focus-visible{outline:2px solid currentColor}
+/* the page: news and a narrow column of figures */
+#game#game#game .np-front{display:grid;grid-template-columns:minmax(0,1fr) 208px;gap:0 16px}
+#game#game#game .np-side{border-left:1px solid var(--rule);padding-left:14px}
+#game#game#game .np small{display:block;font:700 11px/1.2 var(--type-text);letter-spacing:.12em;text-transform:uppercase;color:var(--accent,var(--faint))}
+#game#game#game .np-lead h2{all:unset;display:block;font:var(--np-weight) clamp(22px,4.1vw,34px)/1.06 var(--np-head);margin:2px 0 5px;color:var(--ink);text-wrap:balance}
+#game#game#game .np.future .np-lead h2{font-size:clamp(17px,3vw,25px);line-height:1.18}
+#game#game#game .np-lead .deck{font:italic 600 16px/1.3 var(--np-body);margin:0 0 7px;color:var(--ink)}
+#game#game#game .np figure{margin:0 0 8px;border:1px solid var(--ink);padding:2px;background:#0000}
+#game#game#game .np figure img{display:block;width:100%;height:clamp(92px,15vw,150px);object-fit:cover;filter:var(--np-photo)}
+#game#game#game .np figure.tall img{height:clamp(130px,24vw,230px);cursor:zoom-in}
+#game#game#game .np p{font:inherit;margin:0;color:var(--ink)}
+#game#game#game .np .lead-text{font-size:15.5px;text-align:justify;hyphens:auto}
+#game#game#game .np .lead-text.long::first-letter{float:left;font:var(--np-weight) 45px/.8 var(--np-head);padding:5px 7px 0 0;color:var(--accent,var(--ink))}
+@media(min-width:760px){#game#game#game .np .lead-text.long{columns:2;column-gap:18px;column-rule:1px solid var(--rule)}}
+#game#game#game .np-rule{all:unset;display:flex;align-items:center;gap:10px;margin:12px 0 7px;color:var(--ink);font:var(--np-weight) 16px/1.1 var(--np-head);letter-spacing:.04em}
+#game#game#game .np-rule::before,#game#game#game .np-rule::after{content:"";flex:1;border-top:3px double var(--rule)}
+#game#game#game .np-side section:first-child .np-rule{margin-top:0}
+#game#game#game .np-cols{columns:2 210px;column-gap:20px;column-rule:1px solid var(--rule)}
+#game#game#game .np-item{break-inside:avoid;padding:0 0 8px;margin:0 0 8px;border-bottom:1px solid var(--rule)}
+#game#game#game .np-item h4{all:unset;display:block;font:800 16.5px/1.18 var(--np-body);color:var(--ink);margin:1px 0 2px}
+#game#game#game .np-item.small h4{font-size:15px}#game#game#game .np-item p{font-size:14px;line-height:1.34}
+#game#game#game .np-table{width:100%;border-collapse:collapse;font:600 13px/1.25 var(--type-text);font-variant-numeric:tabular-nums}
+#game#game#game .np-table :is(td,th){padding:4px 4px 4px 0;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top;color:var(--ink);font-size:12.5px}
+#game#game#game .np-table th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+#game#game#game .np-table :is(td,th).n{text-align:right;white-space:nowrap;padding-right:0;padding-left:5px}#game#game#game .np-table .r{width:18px;color:var(--faint)}
+#game#game#game .np-table i{display:block;font:500 11.5px/1.25 var(--type-text);color:var(--faint)}#game#game#game .np-table .me td{font-weight:800}
+#game#game#game .np .np-up{color:var(--rise);font-weight:800}#game#game#game .np .np-down{color:var(--fall);font-weight:800}
+#game#game#game .np.future .np-up{color:var(--rise-lit)}#game#game#game .np.future .np-down{color:var(--fall-lit)}
+#game#game#game .np-ad{margin-top:14px;border:3px double var(--ink);padding:8px 10px;text-align:center}#game#game#game .np-ad p{font:italic 600 15px/1.3 var(--np-body);margin-top:3px}
+#game#game#game .np-doom{text-align:center}#game#game#game .np-doom b{font-size:20px;color:var(--fall)}#game#game#game .np-none{padding:20px 0;text-align:center;font-style:italic}
+@media(max-width:640px){
+ #game#game#game .np{padding:10px 12px 14px}#game#game#game .np-front{grid-template-columns:minmax(0,1fr)}#game#game#game .np-side{border:0;padding:0}#game#game#game .np-side section:first-child .np-rule{margin-top:12px}
+ #game#game#game .np-head{grid-template-columns:1fr}#game#game#game .np .ear{display:none}#game#game#game .np .mast{font-size:clamp(26px,8.6vw,40px)}#game#game#game .np.future .mast{font-size:24px}
+}

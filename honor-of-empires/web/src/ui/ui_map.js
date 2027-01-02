@@ -32,7 +32,7 @@ export const POPUP_PANELS = new Set(['territory']);
 /** Pages drawn to fill the window by their own design; page_fit.js leaves them whole. */
 export const FILL_PAGES = new Set(['realm:gov', 'military:operations', 'economy:market', 'economy:balance', 'realm:overview', 'systems']);
 /** One large picture or tree: shown whole, as it was drawn, and scrolled (CEO, 24 December 2026). */
-export const SCROLL_PAGES = new Set(['research', 'army:roster', 'realm:council', 'realm:people', 'realm:path', 'realm:faith', 'realm:monasteries', 'realm:colonies', 'economy:spending', 'economy:taxes', 'diplomacy:espionage', 'military:command', 'military:garrisons', 'military:fronts', 'era-map', 'news']);
+export const SCROLL_PAGES = new Set(['research', 'army:roster', 'realm:council', 'realm:people', 'realm:path', 'realm:faith', 'realm:monasteries', 'realm:colonies', 'economy:spending', 'economy:taxes', 'military:command', 'military:garrisons', 'military:fronts', 'era-map', 'news']);
 export const pageKey = (panel, tab) => panel && tab ? panel + ':' + tab : panel || '';
 export const scrollsWhole = (panel, tab) => SCROLL_PAGES.has(panel) || SCROLL_PAGES.has(pageKey(panel, tab));
 export const fillsWindow = (panel, tab) => FILL_PAGES.has(panel) || FILL_PAGES.has(pageKey(panel, tab));

@@ -1,8 +1,4 @@
-import { deedList } from './deeds_ui.js';
-import { UNIT_BY_ID, ASSIMILATION } from '../data/rules.js';
-import { personRankDisplay } from './rank_badges.js';
-import { militaryBranch } from '../data/military_ranks.js';
-import { attributeCards } from './phase104_art.js';
+import { ASSIMILATION } from '../data/rules.js';
 import { dipIcon } from './icons.js';
 import { corruptionOf,corruptionEffects,corruptionScandal,corruptionPressure,corruptionRisk } from '../sim/corruption.js';
 import { civMods } from '../sim/effects.js';
@@ -16,11 +12,7 @@ import { civMods } from '../sim/effects.js';
  */
 import { optionHelp } from './option_help.js';
 const firstUp = t => t.charAt(0).toUpperCase() + t.slice(1);
-import { TRAIT_BY_ID } from '../data/cultures.js';
 import { GP_BALANCE } from '../data/great_people.js';
-import { COUNCIL_SEATS } from '../data/council.js';
-import { isSeatUnlocked } from '../sim/council.js';
-import { councilDefFor, councilNameFor, councilSeatTitle, unlockedGovernmentSeats, governmentSeats } from '../sim/government_councils.js';
 import { lawCapacity, canEnactLaw, lawsByCategory, decisionsByCategory } from '../sim/laws.js';
 import { postsOf, talentSources } from '../sim/great_people.js';
 import { stabilityBreakdown, unrestLoss, restlessnessCauses, rebelStrength, canSecede, COUNTERS } from '../sim/administration.js';
@@ -31,7 +23,7 @@ import { EXEMPTIONS, LOANS, INFLATION, TAX_KINDS } from '../data/taxation.js';
 import { realmYield } from '../sim/effects.js';
 import { civPace, shortDuration } from '../sim/util.js';
 import { orderCost } from '../sim/orders.js';
-import { clergyLadder, isMissionaryFaith, institutionKindFor, faithHeadOf, headTitle, headedFaiths, missionTargetOk, religiousUnity } from '../sim/religion.js';
+import { clergyLadder, isMissionaryFaith, institutionKindFor, faithHeadOf, missionTargetOk, religiousUnity } from '../sim/religion.js';
 import { faithShares } from '../sim/faith_shares.js';
 import { FAITH_HEADS, INSTITUTIONS, REL_ACTIONS } from '../data/religion_r07.js';
 import { FAITH_BY_ID } from '../data/faiths.js';
@@ -44,7 +36,6 @@ import { COVERT_OPS, covertOpReady, covertOdds, caughtChance, covertOpCost, netw
 import { NETWORK, ESPIONAGE_COUNTERS } from '../data/espionage.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fx = (o) => Object.entries(o || {}).map(([k, v]) => `${v > 0 ? '+' : ''}${v}${/Pct$/.test(k) ? '%' : ''} ${k.replace(/Pct$/, '').replace(/([A-Z])/g, ' $1').toLowerCase()}`).join(', ') || 'none';
 const orderBtn = (o, label, probe, primary = false) => {
   const v = probe ? probe(o) : true;
   return `<button class="act${primary ? ' primary' : ''}" data-a="order" data-o='${esc(JSON.stringify(o))}' ${v === true ? '' : `disabled title="${esc(v)}"`}>${label}</button>`;
@@ -55,24 +46,6 @@ export function greatPeopleHelpHtml(state,civId){
   const posts=postsOf(state,civId),src=talentSources(state,civId);
   const list=(rows,num)=>`<dl class="kv">${rows.filter(r=>r.value>0).map(r=>`<dt>${esc(firstUp(r.label))}</dt><dd>${num(r.value)}</dd>`).join('')}</dl>`;
   return `<h4>Posts you can fill</h4>${list(posts.rows,v=>v)}<p>New council seats, armies, cities and temples open more posts.</p><h4>How fast new people appear</h4>${list(src.rows,v=>v.toFixed(2))}<p>Real people from history are rare.</p><h4>Growing in office</h4><p>Everybody learns while they serve, faster in a post that suits them. There are five levels, and each one makes their bonus ${Math.round(GP_BALANCE.tierEffect*100)}% stronger.</p>`;
-}
-/** R03 — the government's own council: function seats under their government titles, plus the unique seats. */
-export function governmentCouncilPanelHtml(state, civId, { probe } = {}) {
-  const civ = state.civilizations[civId];
-  const council = state.councils?.[civId] || {};
-  const def = councilDefFor(civ.government);
-  const people = Object.values(state.greatPeople || {}).filter(g => g.civId === civId && g.alive);
-  const seats = [...COUNCIL_SEATS.filter(s => isSeatUnlocked(state, civId, s)), ...unlockedGovernmentSeats(state, civId)];
-  const locked = governmentSeats(civ.government).filter(s => !isSeatUnlocked(state, civId, s));
-  let h = `<div class="sec">${esc(councilNameFor(state, civId).toUpperCase())}</div>`;
-  if (def) h += `<p class="note">Under this government: ${Object.entries(def.functionBonus || {}).map(([k, v]) => `${esc(councilSeatTitle(state, civId, k))} adds ${fx(v)}`).join(' · ')}. If the government changes, everybody keeps their seat or moves to a fitting one.</p>`;
-  for (const seat of seats) {
-    const holder = state.greatPeople?.[council[seat.id]];
-    const fits = people.filter(g => g.id !== holder?.id && (seat.preferredTraits || []).includes(g.trait)).slice(0, 3);
-    h += `<div class="row"><div class="main"><b>${esc(councilSeatTitle(state, civId, seat.id).toUpperCase())}${seat.unique ? ' <span class="pill">' + esc(civ.government?.replace(/_/g, ' ').toUpperCase()) + '</span>' : ''}</b><span>${esc(seat.area || '')}${seat.text ? ' · ' + esc(seat.text) : ''}</span><span class="cost">${holder?.alive ? `Held by ${esc(holder.name)} (${esc(TRAIT_BY_ID[holder.trait]?.name || holder.trait)})` : 'Vacant'} · best suited: ${(seat.preferredTraits || []).map(t => esc(TRAIT_BY_ID[t]?.name || t)).join(', ')}</span></div><div class="acts">${fits.map(g => orderBtn({ type: 'assign_council', seatId: seat.id, gpId: g.id }, `APPOINT ${esc(g.name.split(' ')[0].toUpperCase())}`, probe)).join('')}${holder?.alive ? orderBtn({ type: 'assign_council', seatId: seat.id, gpId: null }, 'RELIEVE', probe) : ''}</div></div>`;
-  }
-  if (locked.length) h += `<p class="note">Seats still to come: ${locked.map(s => `${esc(councilSeatTitle(state, civId, s.id))} (${esc(s.unlockTech ? s.unlockTech.replace(/_/g, ' ') + ' or ' : '')}${esc(s.unlockEra)} era)`).join(' · ')}.</p>`;
-  return h;
 }
 
 const costLine = (c) => Object.entries(c || {}).map(([k, v]) => `${v} ${k}`).join(', ') || 'free';
@@ -126,10 +99,10 @@ export function stabilityPanelHtml(state, civId, { probe } = {}) {
   const tone = (v) => (v > 0 ? 'good' : v < 0 ? 'bad' : '');
   let h = `<div class="sec">STABILITY · ${b.total} OF 100</div>`;
   const reach = Math.max(8, ...b.rows.filter(r => r.kind !== 'base').map(r => Math.abs(r.value)));
-  h += `<div class="st-now"><i style="--v:${b.total}%"></i><small>Revolt below ${REBELS.threshold}</small><small>Unrest below ${UNREST.threshold}</small><small>Calm</small></div><div class="st-bars">`;
+  h += `<div class="st-now"><i style="--v:${b.total}%"></i><small>Revolt &lt; ${REBELS.threshold}</small><small>Unrest &lt; ${UNREST.threshold}</small><small>Calm</small></div><div class="st-bars">`;
   for (const r of b.rows) { const v = r.kind === 'base' ? 0 : r.value, w = Math.min(50, Math.abs(v) / reach * 50); h += `<div class="st-bar"><span>${esc(r.label)}</span><i><u class="${tone(v)}" style="width:${w}%;${v < 0 ? 'right:50%' : 'left:50%'}"></u></i><b class="${tone(v)}">${r.kind === 'base' ? r.value : sign(r.value)}</b></div>`; }
   h += '</div>';
-  h += '<details class="rc03-expand" data-rc03-expand="stability"><summary>Stability+</summary><div class="rc03-expand-body">';
+  h += '<details class="rc03-expand" data-rc03-expand="stability"><summary>Details and actions</summary><div class="rc03-expand-body">';
   const a = b.admin;
   h += `<div class="sec">GOVERNING CAPACITY · ${a.load} OF ${a.capacity} ${optionHelp('Governing capacity', 'How much land your officials can look after. Land beyond that makes the country less stable, by 15 at most.', 'Your officials can manage: ' + a.rows.map(r => `${r.label} ${sign(r.value)}`).join(', ') + '.', 'Your land needs: ' + a.loadRows.map(r => `${r.label} ${r.value}`).join(', ') + '.', { helps: COUNTERS.admin })}</div><p class="note">${a.penalty ? `Your country is too large for its officials. This costs ${a.penalty} stability.` : 'Your officials can manage all your land.'}</p>`;
 
@@ -189,7 +162,7 @@ export function treasuryPanelHtml(state, civId, { probe, pending = [], section =
       ? `<button class="act sm slide-undo" data-a="cancel" data-id="${esc(queued.orderId)}">UNDO</button>` : '') + `<input type="range" min="0" max="${Math.max(0, ...rates.filter(next => canSetTax(state, civId, kind, next) === true))}" step="1" value="${queued ? queued.rate : rate}" aria-label="${esc(TAX_KINDS[kind].name)} rate" data-treasury-rate="${kind}" data-slide-text="" data-unit="%" ${changeable ? '' : 'disabled'}>`;
     h += `<div class="row slide-row ${changeable ? '' : 'locked'}"><div class="main"><b>${esc(TAX_KINDS[kind].name.toUpperCase())} · ${queued ? `${rate}% → <output>${queued.rate}%</output> <span class="pill queued">ORDERED</span>` : `<output>${rate}%</output>`}</b><small>${esc(text)}</small></div>${control}${optionHelp(TAX_KINDS[kind].name, text, can !== true && can, !changeable && can === true && canSetTax(state, civId, kind, 100))}</div>`;
   }
-  h += '<details class="rc03-expand" data-rc03-expand="taxes"><summary>Taxes+</summary><div class="rc03-expand-body">';
+  h += '<details class="rc03-expand" data-rc03-expand="taxes"><summary>Exemptions and treasury rules</summary><div class="rc03-expand-body">';
   h += `<div class="sec">EXEMPTIONS</div>`;
   for (const e of EXEMPTIONS) {
     const on = T.exemptions.includes(e.id); const can = canSetExemption(state, civId, e.id, !on);
@@ -333,15 +306,30 @@ export function espionageActionRows(state,civId,targetId){
   return {op,index,ok,cost,od};
  }).sort((a,b)=>Number(b.ok===true)-Number(a.ok===true)||a.index-b.index);
 }
-export function espionagePanelHtml(state, civId, targetId) {
+/** The four aims a mission can have, in the order of the mission dropdown. */
+export const SPY_AIMS = [
+  ['LOOK', ['recon', 'steal_maps', 'satellite_tap']],
+  ['STEAL', ['steal_tech', 'bribe_officials', 'buy_courtiers', 'sponsor_privateers', 'fabricate_claim']],
+  ['WEAKEN', ['sabotage', 'incite_rebels', 'disinformation', 'sow_discord', 'propaganda', 'assassinate', 'sabotage_railways', 'arm_separatists', 'cyber_intrusion']],
+  ['DEFEND', ['root_out_spies', 'double_agents']],
+];
+const SPY_PICTURE = { modern: 'tree_ww2_plot', future: 'fr_spy_plane' };
+/**
+ * The Espionage page: two dropdown menus, the rival and the mission, and one large mission card under them (the CEO chose
+ * this page on 2 January 2027). The order runs on the same one-tap path as before: data-a="covert-op".
+ */
+export function espionagePanelHtml(state, civId, targetId, { rivals = [], mission = null, flag = () => '' } = {}) {
   const them = state.civilizations[targetId]; if (!them || !state.civilizations[civId]) return '';
-  const lvl = networkLevel(state, civId, targetId);
-  const pct = (x) => `${Math.round(x * 100)}%`;
-  let h = `<div class="sec">SPY NETWORK IN ${esc(them.displayName.toUpperCase())} · ${Math.round(lvl)} OF ${NETWORK.cap} ${optionHelp('Your spies here', 'A larger network opens bigger missions and is caught less often.', { steps: ['Set up a network. It grows every turn.', 'Run a mission when its chance is good.', 'Look at their lands once the network is deep enough.'], tip: `You can have ${networkSlots(state, civId)} networks at a time and use ${networksOf(state, civId).length}.` })}</div>`;
-  h += `<p class="note">${lvl ? `Grows by ${networkGrowth(state, civId, targetId)} a turn. Your skill: ${tradecraft(state, civId)}. Their defense: ${counterIntel(state, targetId)}.${lvl >= NETWORK.revealAt ? ' You can see their lands.' : ` At ${NETWORK.revealAt} you see their lands.`}` : 'You have no spies here yet.'}</p>`;
-  h += '<div class="sec">ESPIONAGE ACTIONS</div>'+espionageActionRows(state,civId,targetId).map(({op,ok,cost:c,od})=>{
-    return `<div class="row rc06-spy-action${ok===true?'':' locked'}" data-op-status="${ok===true?'available':'unavailable'}" data-op-id="${esc(op.id)}"><div class="main"><b>${op.icon||''} ${esc(op.name.toUpperCase())}</b><span>${esc(op.text)}</span><span class="cost">${c.gold} gold · ✶${c.influence} · ${pct(od.success)} success · ${od.detect?`${pct(caughtChance(od))} caught`:'cannot be caught'}</span><span class="rc06-spy-status ${ok===true?'good':'why'}">${ok===true?'✓ AVAILABLE':esc(ok)}</span></div><button class="act" data-a="covert-op" data-c="${esc(targetId)}" data-op="${esc(op.id)}" ${ok===true?'':'disabled'}>RUN</button></div>`;
-  }).join('');
-  h += `<div class="sec">COUNTERINTELLIGENCE ${optionHelp('Counterintelligence', 'Other nations spy on you too. This is how you stop them.', { helps: ESPIONAGE_COUNTERS.foreign_spies })}</div>`;
-  return h;
+  const rows = espionageActionRows(state, civId, targetId), byId = Object.fromEntries(rows.map(r => [r.op.id, r]));
+  const lvl = Math.round(networkLevel(state, civId, targetId)), pct = x => `${Math.round(x * 100)}%`;
+  const pick = byId[mission] || rows.find(r => r.ok === true && (lvl || r.op.id === 'recon')) || rows[0], { op, ok, cost: c, od } = pick;
+  const list = rivals.length ? rivals : [them], spies = id => Math.round(networkLevel(state, civId, id));
+  const rivalMenu = `<label class="spy-sel">${flag(them)}<select data-spy="rival" aria-label="Rival nation">${list.map(r => `<option value="${esc(r.id)}"${r.id === targetId ? ' selected' : ''}>${esc(r.displayName)}${spies(r.id) ? `, spies ${spies(r.id)} of ${NETWORK.cap}` : ', no spies yet'}</option>`).join('')}</select><i>▼</i></label>`;
+  const missionMenu = `<label class="spy-sel"><select data-spy="mission" aria-label="Mission">${SPY_AIMS.map(([aim, ids]) => `<optgroup label="${aim}">${ids.filter(id => byId[id]).map(id => `<option value="${id}" data-op-id="${id}"${id === op.id ? ' selected' : ''}>${esc(byId[id].op.name)}${byId[id].ok === true || /this turn/.test(byId[id].ok) ? '' : ' (not yet)'}</option>`).join('')}</optgroup>`).join('')}</select><i>▼</i></label>`;
+  const grows = lvl ? `Grows by ${networkGrowth(state, civId, targetId)} a turn. Your skill ${tradecraft(state, civId)}, their defense ${counterIntel(state, targetId)}. ${lvl >= NETWORK.revealAt ? 'You can see their lands.' : `At ${NETWORK.revealAt} you see their lands.`}` : 'You have no spies here yet. Establish a network first.';
+  return `<div class="spy" data-op-status="${ok === true ? 'available' : 'unavailable'}"><div class="spy-menus">${rivalMenu}${missionMenu}</div>
+    <div class="spy-card"><img class="spy-art" src="./src/assets/events/${SPY_PICTURE[state.civilizations[civId].eraId] || 'chain_spy_scandal'}.webp" alt="">
+      <div class="spy-say"><b>${esc(op.name.toUpperCase())}</b><p>${esc(op.text)}</p>${ok === true ? '' : `<p class="why">${esc(ok)}</p>`}<i class="ov-bar spy-net" title="Your network here"><u style="width:${Math.min(100, lvl)}%"></u></i><small>${grows} ${optionHelp('Your spies here', 'A larger network opens bigger missions and is caught less often.', { steps: ['Establish a network. It grows every turn.', 'Run a mission when its chance is good.', 'Look at their lands once the network is deep enough.'], tip: `You can have ${networkSlots(state, civId)} networks at a time and use ${networksOf(state, civId).length}.`, helps: ESPIONAGE_COUNTERS.foreign_spies })}</small></div>
+      <div class="spy-go"><dl><dt>Price</dt><dd>${c.gold} gold</dd><dt>Influence</dt><dd>${c.influence}</dd><dt>Success</dt><dd>${pct(od.success)}</dd><dt>Caught</dt><dd>${od.detect ? pct(caughtChance(od)) : 'Never'}</dd></dl>
+        <button class="act primary" data-a="covert-op" data-c="${esc(targetId)}" data-op="${esc(op.id)}" ${ok === true ? '' : 'disabled'}>RUN MISSION</button></div></div></div>`;
 }

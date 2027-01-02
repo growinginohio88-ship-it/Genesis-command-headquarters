@@ -11,8 +11,8 @@
  * state.governance[civ].courts = later ones { kind, due, ... }
  * Only the player's nation holds court; other nations settle it by the same rules at once (governance.js).
  */
-import { govSystemOf, ensureGovernance, LEADER_TRAITS, PARTY_BY_ID, METER_OF, METER_LABEL, bump, addMod, roll, makePerson } from './governance.js';
-import { ERA_BY_ID, GOVERNMENT_BY_ID, UNIT_BY_ID } from '../data/rules.js';
+import { govSystemOf, ensureGovernance, PARTY_BY_ID, METER_OF, METER_LABEL, bump, addMod, roll, makePerson } from './governance.js';
+import { ERA_BY_ID, GOVERNMENT_BY_ID } from '../data/rules.js';
 import { addStabilityModifier, startRising } from './administration.js';
 import { terr } from './world.js';
 
@@ -151,7 +151,7 @@ export function callCourt(s, civId) {
 /** Called whenever the player's nation adopts a new order of state. */
 export function governmentChanged(s, civId, from, to, founding) {
   const civ = s.civilizations[civId]; if (!civ?.isPlayer) return; const g = ensureGovernance(s, civId); if (!g) return;
-  const fromSystem = govSystemOf({ government: from }), toSystem = govSystemOf({ government: to });
+  const fromSystem = govSystemOf({ government: from });
   if (!founding) {
     const tier = moodOfChange(s, civId, from, to);
     g.courts = [...(g.courts || []).filter(c => c.kind !== 'upheaval'), { kind: 'upheaval', due: s.turn, from, fromSystem, tier, oldRuler: g.ruler ? { ...g.ruler } : null }]; g.lastUpheaval = s.turn;

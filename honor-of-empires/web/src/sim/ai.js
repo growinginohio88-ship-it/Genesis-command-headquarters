@@ -1,3 +1,4 @@
+import { dropReady, dropTargets, dropLoss } from './dropships.js';
 import { onWarRoad, restless, sittingWar } from './war_road.js';
 import { aiModernizationPick, platformClassOf } from './modernization.js';
 import { defendersOf, sameDefencePact } from './opening_ties.js';
@@ -15,13 +16,13 @@ import { breakthroughShortfall, researchPath, validateResearchPlan } from './res
 import { LANDMARK_BY_TID } from '../data/landmarks.js';
 import { TECHS, TECH_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, ERA_BY_ID, FEUDAL, settleCost, DIFFICULTY, difficultyOf } from '../data/rules.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
-import { FAITHS, FAITH_BY_ID, BRANCH_REGIONS, IDEOLOGY_BY_ID } from '../data/faiths.js';
+import { FAITHS, FAITH_BY_ID, BRANCH_REGIONS } from '../data/faiths.js';
 import { terr } from './world.js';
 import { validateOrder, findPath, atWar, orderCost, committed, delegatedCommandActive } from './orders.js';
-import { peopleOf, homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, industrialProductionReady, hasIndustrialProduction, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, effectiveWalls, nationStability } from './effects.js';
+import { peopleOf, homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, industrialProductionReady, hasIndustrialProduction, unitCost, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, effectiveWalls, nationStability } from './effects.js';
 import { unitManpower, menOf, realmYield } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
-import { ZONES, zonesOf, pointOf, canalLinks, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetLiftPersonnel, armyLiftPersonnel, usedLiftPersonnel, transportFleetForVoyage, navalZoneBlocker, activeNavalFleet, isEscortFleet, isLiftFleet } from './sea.js';
+import { zonesOf, pointOf, canalLinks, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetLiftPersonnel, armyLiftPersonnel, usedLiftPersonnel, navalZoneBlocker, activeNavalFleet, isEscortFleet, isLiftFleet } from './sea.js';
 import { COLONY } from '../data/rules.js';
 import { pairKey, hashString, civPace, isShortGame } from './util.js';
 import { aiEmpireReady } from './transform.js';
@@ -44,7 +45,6 @@ import { peaceBudget, evaluatePeaceDeal, settlementFor } from './peace.js';
 import { pickWarGoal, warGoalOf, goalHeld } from './war_goals.js';
 import { willingToSettle } from './peace_policy.js';
 import { temperOf } from './temperament.js';
-import { grossGold } from './spending.js';
 import { garrisonForce } from './military_xp.js';
 import { frontPowers, frontOutlook } from './front_ops.js';
 const capitalOfAI = (s, civId) => { const c = s.civilizations[civId]; return c?.capitalId && s.territories[c.capitalId]?.owner === civId ? c.capitalId : Object.values(s.territories).find(t => t.owner === civId)?.id; };
@@ -726,6 +726,12 @@ export function planAI(s, expectedTurn) {
       if (where && pick && afford(pick) >= 1) emit({ type: 'recruit', territoryId: where.id, unitId: pick.id, count: afford(pick) });
       if ((rich || (lateEra && enemies.length)) && pick) { const second = mine.filter(t => t.id !== where?.id && s.cities[t.id] && !s.cities[t.id].ruins && !s.cities[t.id].siege).sort((a, b) => qLen(a.id) - qLen(b.id))[0]; if (second && afford(pick) >= 1) emit({ type: 'recruit', territoryId: second.id, unitId: pick.id, count: afford(pick) }); }
     }
+    // one army of a Future nation at war is given its own dropships
+    if (enemies.length && knows(s, id, 'drop_doctrine') && !financialStress) {
+      const ship = knows(s, id, 'global_lift') ? 'dropship_heavy' : 'dropship_assault', have = n => (n?.dropship_heavy || 0) + (n?.dropship_assault || 0);
+      const fleet = (armiesByOwner.get(id) || []).reduce((n, a) => n + have(a.units), 0) + mine.reduce((n, t) => n + have(s.cities[t.id]?.garrison) + (s.production[t.id]?.queue || []).filter(q => /^dropship/.test(q.id)).length, 0);
+      if (fleet < 3) emit({ type: 'recruit', territoryId: civ.capitalId, unitId: ship, count: 1 });
+    }
     // turn garrisons into field armies (keep a small garrison; respect separate combat and support caps)
     const myArmiesNow = (armiesByOwner.get(id) || []).filter(a => !isFleet(a)&&!isAirGroup(a));
     // Amphibious support is planned from the same snapshot as land orders. A transport
@@ -1022,6 +1028,12 @@ export function planAI(s, expectedTurn) {
               emit({ type: 'army_move', armyId: a.id, targetId: best.id, stance: raidSuitable && jitter(a.id) < 0.15 * T.raid * (financialStress ? 1.6 : 1) ? 'raid' : 'attack', fate: fateOf(best) }); moveIssued = true;
             }
           }
+        }
+        // the sky is a road too: an army that can drop looks far beyond the front for a soft place to land
+        if (!moveIssued && civ.eraId === 'future' && dropReady(s, a) === true) {
+          const open = new Set(dropTargets(s, a)); let spot = null, top = -Infinity;
+          for (const t of enemyTerr) if (open.has(t.id)) { const def = seenDefence(s, id, t, armiesByTerr), loss = dropLoss(s, a, t.id), score = myStr * (1 - loss) / Math.max(1, def) + t.pop / 40 + prize(t.id) * 1.5; if (myStr * (1 - loss) * 1.15 > def * T.attack && score > top) { top = score; spot = t; } }
+          if (spot) moveIssued = emit({ type: 'army_move', armyId: a.id, targetId: spot.id, stance: 'attack', fate: fateOf(spot), drop: true }) !== false;
         }
         if (!moveIssued && !needsTransport && a.territoryId !== civ.capitalId && civ.capitalId) {
           emit({ type: 'army_move', armyId: a.id, targetId: civ.capitalId, stance: 'defend' });

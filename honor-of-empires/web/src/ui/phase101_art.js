@@ -68,21 +68,6 @@ export function traitSeal(id){
  '<circle cx="24" cy="24" r="23.3" fill="url(#hoe-gold)" stroke="#2c1d05" stroke-width=".8"/><circle cx="24" cy="24" r="20.4" fill="url(#hoe-enamel)" stroke="#5e4214" stroke-width="1.1"/><path d="M6.5 18.500a18.4 18.4 0 0 1 35 0" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1"/>'+
  '<g transform="translate(24 24) scale(.86) translate(-24 -24)" fill="url(#hoe-gold)" stroke="#2c1d05" stroke-width="1" stroke-linejoin="round">'+(traitCharges[id]||traitCharges.iron_will)+'</g></svg>';
 }
-const eraCaps={
- ancient:'<path d="M10 7 12 2 15 6 18 1 20 7 22 3 23 10H10z" fill="#c5a77b"/>',
- bronze:'<path d="M10 9q0-9 7-9t7 9v3H10z" fill="#b88042"/><path d="M17 1v10" stroke="#e4c08a"/>',
- iron:'<path d="M9 9q0-7 8-7t8 7v3H9z" fill="#b9aaa0"/><path d="M12 3Q17-3 22 3" stroke="#8d2929" stroke-width="3" fill="none"/>',
- medieval:'<path d="M10 8 17 1 24 8v5H10z" fill="#b9c4c8"/><path d="M12 10h10" stroke="#292b2d"/>',
- renaissance:'<path d="M6 9h22l-5-3-4-5-8 2z" fill="#a48b67"/><path d="M20 5 25 0" stroke="#d1b06e" stroke-width="2"/>',
- industrial:'<path d="M8 9h19l-4-4H11z" fill="#62735a"/><path d="M13 5h9V2h-9z" fill="#86937b"/>',
- modern:'<path d="M9 8q0-8 8-8t8 8v4H9z" fill="#7b8c68"/><path d="M10 9h14" stroke="#c9c7a0"/>',
- future:'<path d="M9 3 17 0 25 3v10l-8 4-8-4z" fill="#92b5c9"/><path d="M11 8h12" stroke="#59e4f5" stroke-width="2"/>'
-};
-const cultureCloth={woodland:'#4b6b40',mountain:'#797a8c',plains:'#af874b',coastal:'#3f7596',desert:'#b18a57',arctic:'#b3c8c8'};
-export function commanderSvg(era,people){
- const c=String(people||'').toLowerCase().split(' ')[0],cloth=cultureCloth[c]||cultureCloth.plains;
- return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 44" width="68" height="88"><ellipse cx="17" cy="41" rx="10" ry="2" fill="#131a1d" opacity=".4"/><g stroke="#26231f" stroke-width=".9" stroke-linejoin="round"><path d="M12 23 22 23 25 36 20 40 17 31 14 40 9 36z" fill="#49453d"/><path d="M12 38 15 38 15 42 8 42zM19 38 22 38 26 42H19z" fill="#292623"/><path d="M10 14 24 14 28 33 20 28 13 31 6 33z" fill="'+cloth+'"/><path d="M11 15 17 12 23 15 22 27 12 27z" fill="#8a8476"/><path d="M12 16l10 8M13 27h9" stroke="#e6c681" stroke-width="2"/><path d="M10 16 5 26 8 28 14 20M23 16 29 24 26 27 21 20" fill="'+cloth+'"/><ellipse cx="17" cy="11" rx="5" ry="6" fill="#c99972"/>'+(eraCaps[era]||eraCaps.ancient)+'<path d="M13 11h2m4 0h2" stroke="#37291e"/><path d="M28 10v29" stroke="#d7bc80" stroke-width="1.5"/><path d="M28 9l3 5-3 3-3-3z" fill="#d9d8c9"/></g></svg>';
-}
 export function defringeAdvisor(data,w,h){
  const original=new Uint8ClampedArray(data);let changed=false;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,a=original[i+3];if(!a)continue;

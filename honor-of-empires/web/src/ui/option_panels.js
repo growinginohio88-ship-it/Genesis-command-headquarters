@@ -11,7 +11,7 @@ import { grossGold, programmeLevel, programmeShare, eraNameOf, overtimePrice, wo
 import { CANAL_DECISIONS, CANAL_RULES } from '../data/canals.js';
 import { canalsOnLand, canalState, canalProgress, canalHolder, canalDecisionShown, canalEffects, canalPasses } from '../sim/canals.js';
 import { orderCost } from '../sim/orders.js';
-import { TECH_BY_ID, UNIT_BY_ID, BUILDING_BY_ID, CITY_LEVELS, cityRank } from '../data/rules.js';
+import { TECH_BY_ID, UNIT_BY_ID, BUILDING_BY_ID, cityRank } from '../data/rules.js';
 import { terr } from '../sim/world.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -92,11 +92,11 @@ const saleRow = (state, civId, tid, ctx, seller = false) => {
   const o = { type: 'diplomacy', action: 'buy_land', targetCivId: state.territories[tid].owner, territoryId: tid };
   return `<div class="row"><div class="main"><b>${esc((state.cities?.[tid]?.name ?? terr(tid).name).toUpperCase())}${pill(o, ctx)}</b><span>${seller ? `${esc(nameOf(state, state.territories[tid].owner))}. ` : ''}${esc(terr(tid).terrain[0].toUpperCase() + terr(tid).terrain.slice(1))}${terr(tid).coastal ? ', coastal' : ''} · joins you ${LAND_SALE.integration}% integrated</span><span class="cost">${n(landPrice(state, civId, tid))} gold</span>${whyNot(o, ctx)}</div>${button(o, 'BUY', ctx)}</div>`;
 };
-const saleHelp = () => optionHelp('Buying land', 'A nation at peace with you may sell a border province. The price is decades of its income: more for a homeland, less between friends.', `Never a capital, a great city or a wonder. They must hold at least ${LAND_SALE.minSellerLands} provinces and think no worse of you than ${LAND_SALE.minOpinion}.`, `One purchase every ${LAND_SALE.buyerCooldown} turns.`);
+const saleHelp = () => optionHelp('Buying land', 'A nation at peace with you may sell a border province. The price is decades of its income: more for a homeland, less between friends.', `Never a capital or a great city. A province with a World Wonder needs no shared border, but costs ${LAND_SALE.wonderMarkup} times as much and is sold only to a friend (opinion ${LAND_SALE.wonderOpinion}). They must hold at least ${LAND_SALE.minSellerLands} provinces and think no worse of you than ${LAND_SALE.minOpinion}.`, `One purchase every ${LAND_SALE.buyerCooldown} turns.`);
 /** Provinces this nation would sell to the player. */
 export function landSaleHtml(state, civId, sellerId, ctx = {}) {
   if (!knows(state, civId, LAND_SALE.requires) || state.civilizations[sellerId]?.isTribe) return '';
-  const border = Object.values(state.territories).filter(t => t.owner === sellerId && terr(t.id).adj.some(x => state.territories[x]?.owner === civId));
+  const border = Object.values(state.territories).filter(t => t.owner === sellerId && (terr(t.id).adj.some(x => state.territories[x]?.owner === civId) || Object.values(state.wonders?.built || {}).some(w => w.territoryId === t.id)));
   if (!border.length) return '';
   const sale = border.filter(t => canBuyLand(state, civId, t.id) === true).map(t => t.id).sort((a, b) => landPrice(state, civId, a) - landPrice(state, civId, b)).slice(0, 6);
   const why = sale.length ? '' : canBuyLand(state, civId, border.find(t => state.civilizations[sellerId].capitalId !== t.id)?.id ?? border[0].id);

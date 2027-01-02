@@ -5,17 +5,10 @@ html body #game.imperial-prototype .hud-nav .nav .nl{font-size:11px!important;li
 html body #game.imperial-prototype .sheet.page #sheet-tabs{overflow:hidden!important;min-width:0}
 html body #game.imperial-prototype .sheet.page #sheet-tabs button[data-tab]{font-size:11px!important;white-space:normal!important;line-height:1.15!important;min-width:0!important;min-height:44px!important;max-height:48px!important;padding:3px 4px!important}
 html body #game.imperial-prototype .sheet.page #sheet-tabs button>span{white-space:normal!important;overflow-wrap:anywhere;overflow:visible!important;text-overflow:clip!important}
-#game .u03-rail-select{display:none;min-width:0;max-width:100%;box-sizing:border-box}
-#game .u03-rail-select span{font-size:11px;font-weight:700;color:#f3e2b8}
-#game .u03-rail-select select{display:block;width:100%;min-width:0;max-width:100%;min-height:44px;font-size:13px;color:#291d0f;background:#fff4d8;border:1px solid #a68a4c;border-radius:5px;padding:4px}
-/* Crowded portrait and landscape: keep the selector in the SAME rail, not an offscreen strip. */
-@media (orientation:landscape) and (max-height:560px){
- html body #game.imperial-prototype .sheet.page #sheet-tabs:is([data-tab-count="5"],[data-tab-count="6"],[data-tab-count="7"],[data-tab-count="8"],[data-tab-count="9"])>button[data-tab]{display:none!important}
- html body #game.imperial-prototype .sheet.page #sheet-tabs:is([data-tab-count="5"],[data-tab-count="6"],[data-tab-count="7"],[data-tab-count="8"],[data-tab-count="9"])>.u03-rail-select{display:grid!important;gap:4px;width:100%;padding:4px}
-}
 @media (orientation:portrait) and (max-width:700px){
  html body #game.imperial-prototype .sheet.page #sheet-tabs[data-tab-count]{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:3px;overflow:hidden!important}
- html body #game.imperial-prototype .sheet.page #sheet-tabs:is([data-tab-count="7"],[data-tab-count="8"],[data-tab-count="9"]){grid-template-columns:repeat(4,minmax(0,1fr))}
+ html body #game.imperial-prototype .sheet.page #sheet-tabs:is([data-tab-count="5"],[data-tab-count="6"]){grid-template-columns:repeat(6,minmax(0,1fr))} html body #game.imperial-prototype .sheet.page #sheet-tabs:is([data-tab-count="5"],[data-tab-count="6"])>button{grid-column:span 2} html body #game.imperial-prototype .sheet.page #sheet-tabs[data-tab-count="5"]>button:nth-child(n+4){grid-column:span 3}
+ html body #game.imperial-prototype .sheet.page #sheet-tabs:is([data-tab-count="7"],[data-tab-count="8"]){grid-template-columns:repeat(12,minmax(0,1fr))} html body #game.imperial-prototype .sheet.page #sheet-tabs:is([data-tab-count="7"],[data-tab-count="8"])>button{grid-column:span 3} html body #game.imperial-prototype .sheet.page #sheet-tabs[data-tab-count="7"]>button:nth-child(n+5){grid-column:span 4} html body #game.imperial-prototype .sheet.page #sheet-tabs[data-tab-count="9"]{grid-template-columns:repeat(3,minmax(0,1fr))}
  html body #game.imperial-prototype .sheet.page #sheet-tabs button[data-tab]{max-height:none!important;min-height:44px!important;height:auto!important;font-size:11px!important;justify-content:center!important}
 }
 /* Text stays readable; only explicit lists/details/trees scroll, not horizontal core content. */
@@ -57,12 +50,8 @@ html body #game .chooser-options button,html body #game .chooser>button,html bod
 @media (orientation:portrait) and (max-width:430px){
  html body #game.imperial-prototype .hud-nav{padding-inline:3px!important;gap:2px!important}
  html body #game.imperial-prototype .hud-nav .nav{padding-inline:1px!important;gap:1px!important}
- html body #game.imperial-prototype .hud-nav .nav .nl{font-family:system-ui,sans-serif!important;font-size:10px!important;font-weight:700!important;letter-spacing:0!important;max-width:100%;white-space:nowrap!important;overflow:visible!important}
+ html body #game.imperial-prototype .hud-nav .nav .nl{font-family:var(--type-text)!important;font-size:10px!important;font-weight:700!important;letter-spacing:0!important;max-width:100%;white-space:nowrap!important;overflow:visible!important}
  html body #game.imperial-prototype .sheet.page #sheet-tabs button[data-tab]>span{font-size:10px!important;overflow-wrap:normal;word-break:normal;hyphens:none}
-}
-@media (orientation:landscape) and (max-height:380px){
- html body #game.imperial-prototype .sheet.page #sheet-tabs[data-tab-count="4"]>button[data-tab]{display:none!important}
- html body #game.imperial-prototype .sheet.page #sheet-tabs[data-tab-count="4"]>.u03-rail-select{display:grid!important;gap:4px;width:100%;padding:4px}
 }
 /* The high-frequency order buttons use the same minimum touch height as section navigation. */
 html body #game.imperial-prototype .sheet.page #sheet-b :is(.phase6-recruit-row,.works-row,.u03-advice,.u03-shortcuts) .act,html body #game.imperial-prototype .sheet.page #sheet-b :is([data-a="phase6-recruit"],[data-a="faith-choice"],[data-a="rel-act"]){min-height:44px!important;touch-action:manipulation}
@@ -79,8 +68,6 @@ html body #game .cc-room .rc03-council-briefing{position:absolute;top:12px;left:
 html body #game .fit-flow,html body #game #sheet-b .fit-flow:has(>.nt){columns:auto!important;column-count:auto!important;column-width:auto!important;column-gap:0!important;overflow-x:hidden!important;overflow-y:auto!important;min-width:0!important;max-width:100%;touch-action:pan-y!important;overscroll-behavior-x:none}
 html body #game .fit-flow .fit-w{min-width:0;max-width:100%!important}
 html body #game .fit-flow :is(.row,.acts,.note,.slide,details,article,.card,.phase102-mission,.phase102-person){break-inside:auto!important}
-html body #game .fit-chips{overflow:hidden!important;min-width:0}
-html body #game .fit-chips select{max-width:100%;min-width:0;min-height:36px}
 html body #game .fit-flow .fit-mark{display:none!important}
 html body #game .fit-flow :is(.acts,.stat-strip,.yield-strip,.phase102-law-categories){flex-wrap:wrap!important;min-width:0;max-width:100%}
 html body #game .fit-flow :is(.kv dd,.row .main,.note){overflow-wrap:anywhere;min-width:0}
@@ -106,8 +93,6 @@ html body #game .gg-list{grid-auto-flow:row!important;grid-auto-columns:auto!imp
 html body #game .gg-card{scroll-snap-align:none;min-width:0;max-width:100%}
 html body #game .forces-scroll{overflow-x:hidden!important;overflow-y:auto!important}
 html body #game .army-strip:not(.ab-troops .army-strip){flex-wrap:wrap!important;overflow:visible!important;max-width:100%;min-width:0}
-html body #game .tt-s{overflow-x:hidden!important;overflow-y:auto!important}
-html body #game .tt-s>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
 html body #game.imperial-prototype .sheet.page.fills #sheet-b{overflow-x:hidden!important;overflow-y:auto!important}
 html body #game.imperial-prototype .sheet.page #sheet-tabs{overflow-x:hidden!important;max-width:100%;min-width:0}
 html body #game.imperial-prototype .sheet.page #sheet-tabs:not([data-tab-count]){overflow:visible!important}
@@ -123,7 +108,9 @@ html body #game .rc05-frontier-head b{font-size:16px;letter-spacing:.06em}
 html body #game .rc05-frontier-head .note{color:inherit}
 html body #game .rc05-frontier-desks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:7px;margin:10px 0}
 html body #game .rc05-frontier-desk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:112px;min-width:0;white-space:normal;text-align:center;padding:6px}
-html body #game .rc05-frontier-desk svg{width:100%!important;max-width:108px;height:auto!important;flex:none!important}
+html body #game .space-thumb{flex:0 0 112px;width:112px;height:63px;object-fit:cover;border:1px solid #8b7955;border-radius:5px}
+html body #game .rc05-frontier-desk .space-thumb{width:100%;height:auto;aspect-ratio:16/9;flex:none}
+@media (max-height:480px){html body #game .rc05-frontier-head .note{display:none}html body #game .rc05-frontier-desks{margin:6px 0}html body #game .rc05-frontier-desk{display:grid;grid-template-columns:54px minmax(0,1fr);gap:0 6px;min-height:46px;padding:3px 5px;letter-spacing:0!important;font-size:11px!important;text-align:left;align-items:center;justify-content:stretch}html body #game .rc05-frontier-desk .space-thumb{width:54px;grid-row:1/3}html body #game .rc05-frontier-desk b{align-self:end;line-height:1.1}html body #game .rc05-frontier-desk small{align-self:start;line-height:1.1;letter-spacing:0}}
 html body #game .rc05-frontier-desk small{font-size:11px}
 html body #game .rc05-colony-card{border:1px solid #b79b68;border-radius:7px;padding:8px;margin:7px 0}
 html body #game .rc05-frontier-work .row{flex-wrap:wrap;min-width:0}
@@ -133,7 +120,7 @@ html body #game .rc05-frontier-work .acts{flex-wrap:wrap;min-width:0}
 /* RC-06: status remains legible independent of era palette and color vision.
    Preserve technology art and branch hues; status symbols never rely on color. */
 html body #game .rc06-tech-key{display:flex;flex-wrap:wrap;gap:5px}
-html body #game .rc06-tech-status{display:inline-flex;align-items:center;gap:4px;width:fit-content;max-width:100%;padding:2px 6px;border:1px solid currentColor;border-radius:4px;font:700 10px/1.3 system-ui,sans-serif!important;letter-spacing:.035em;color:#f7f5eb!important;background:#263741!important;white-space:normal}
+html body #game .rc06-tech-status{display:inline-flex;align-items:center;gap:4px;width:fit-content;max-width:100%;padding:2px 6px;border:1px solid currentColor;border-radius:4px;font:700 10px/1.3 var(--type-text)!important;letter-spacing:.035em;color:#f7f5eb!important;background:#263741!important;white-space:normal}
 html body #game .rc06-tech-status i{font-style:normal;font-size:13px;line-height:1}
 html body #game .rc06-tech-status[data-state=known]{background:#174b37!important;color:#e1ffe9!important;border-radius:10px}
 html body #game .rc06-tech-status[data-state=open]{background:#164967!important;color:#ecfbff!important;border-radius:2px}
@@ -162,13 +149,7 @@ html body #game .rc07-orbit-ops>summary{min-height:40px;cursor:pointer}
 html body #game .rc07-site-picker{min-width:0;max-width:100%}
 html body #game .rc07-site-picker select{max-width:100%;width:100%;min-height:44px}
 
-/* Page chooser: whole names on the side rail, one line above the research tree */
 @media (orientation:landscape) and (max-height:560px){
- html body #game.imperial-prototype .sheet.page:not(.tabs-top) #sheet-tabs[data-tab-count]:not(:empty):has(>.u03-rail-select){width:150px;padding:5px 4px}
- html body #game.imperial-prototype .sheet.page:not(.tabs-top) #sheet-tabs .u03-rail-select{padding:0!important}
- html body #game.imperial-prototype .sheet.page:not(.tabs-top) #sheet-tabs .u03-rail-select select{padding:4px 2px;font-size:12px;letter-spacing:-.01em}
- html body #game.imperial-prototype .sheet.page.tabs-top #sheet-tabs>.u03-rail-select{display:flex!important;align-items:center;gap:8px;padding:0!important}
- html body #game.imperial-prototype .sheet.page.tabs-top #sheet-tabs .u03-rail-select select{min-height:36px;padding-block:2px}
  html body #game.imperial-prototype .sheet.page #sheet-b .gh-act{padding-block:1px!important}
  html body #game .gh-act b{font-size:12px;line-height:1.05}html body #game .gh-act small{font-size:10.5px!important;line-height:1.08}
 }

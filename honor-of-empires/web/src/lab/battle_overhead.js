@@ -2,7 +2,7 @@
 import {arrange,FORMATION} from '../ui/field_formation.js';
 import {tileSvg,signOf} from '../ui/military_tile.js';
 import {UNIT_BY_ID,TACTICS} from '../data/rules.js';
-import {combatBackground} from '../ui/tactical_visual.js';
+import {combatBackground,storyFieldArt} from '../ui/tactical_visual.js';
 import {token,symbol} from './bc06_assets.js';
 import {TECH_BY_ID} from '../data/rules.js';
 import {BATTLE_PLANS} from '../sim/war_depth.js';
@@ -54,7 +54,7 @@ export function fieldOrders(lab,{resolved=false}={}){
    // An enemy or delegated commander has not selected the coming phase's order yet.
    if(id!==(lab.viewPlayerId||lab.playerId)&&!['air','orbital','siege'].includes(domain))tactic=null;
   }
-  const label=tactic?nameOf(tactic,plan)+(plan!=='standard'&&BATTLE_PLANS[plan]?' / '+BATTLE_PLANS[plan].name:''):resolved?'No recorded order':id!==(lab.viewPlayerId||lab.playerId)?'Enemy order unknown':'Commander decides';
+  const label=tactic?nameOf(tactic,plan)+(plan!=='standard'&&BATTLE_PLANS[plan]?' / '+BATTLE_PLANS[plan].name:''):resolved?'No recorded order':id!==(lab.viewPlayerId||lab.playerId)?'Orders unknown':'Commander decides';
   out[side]={tactic,plan,kind:maneuverKind(tactic,plan),label,confirmed};
  }
  return out;
@@ -150,10 +150,10 @@ function formation(initial,before,after,side,domain,era,shape,front,works,order,
 const work=(id,x,y,w,h,extra='')=>'<image href="./src/assets/combat/bc06/works/'+id+'.webp" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" preserveAspectRatio="none" '+extra+'/>';
 /** Part of a picture, by shares of its height: lengths of plain wall are cut from the approved gate piece. */
 const slice=(id,x,y,w,h,from,to)=>'<svg x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" viewBox="0 '+(256*from)+' 256 '+(256*(to-from))+'" preserveAspectRatio="none" overflow="hidden"><image href="./src/assets/combat/bc06/works/'+id+'.webp" width="256" height="256"/></svg>';
-function backdrop(domain,terrain,wall,era,port,shape,front,works){
+function backdrop(domain,terrain,wall,era,port,shape,front,works,field){
  const land=!['air','orbital','naval'].includes(domain),{W,H,top}=shape;
  const palette=domain==='naval'?['#123847','#1e5663']:domain==='air'?['#263c58','#395774']:domain==='orbital'?['#101827','#26324c']:terrain==='desert'?['#5c4f39','#82704e']:terrain==='arctic'?['#405660','#76888e']:['#354638','#627052'];
- let h='<rect width="'+W+'" height="'+H+'" fill="url(#ov-ground)"/><image href="'+combatBackground(domain,era,terrain,port)+'" width="'+W+'" height="'+H+'" preserveAspectRatio="xMidYMid slice" opacity=".86"/>';
+ let h='<rect width="'+W+'" height="'+H+'" fill="url(#ov-ground)"/><image href="'+(storyFieldArt(field)||combatBackground(domain,era,terrain,port))+'" width="'+W+'" height="'+H+'" preserveAspectRatio="xMidYMid slice" opacity=".86"/>';
  if(domain==='orbital')h+='<ellipse cx="'+W/2+'" cy="'+H/2+'" rx="'+W*.42+'" ry="'+H*.42+'" fill="none" stroke="#a8b2ed" stroke-dasharray="6 10" opacity=".25"/>';
  // earthworks run the whole depth of the field, one line for each level built, in front of and under the men who hold them
  if(land&&works.trenchX.length){
@@ -231,7 +231,7 @@ export function renderOverheadField(lab,{resolved=false,animate=false,share=50,d
  const sea=d==='naval'||d==='orbital'||d==='air',trenches=sea?0:clamp(Math.trunc(builtTrenchLevel(s,lab.target,lab.enemyId))||0,0,3);
  const narrow=W<430,front=d==='siege'?W*(narrow?.42:.47):clamp(W/2+(share-50)*W/500-(trenches?W*(narrow?.1:.06):0),W*.38,W*.6),lines=narrow?Math.min(2,trenches):trenches,lineStep=Math.min(76,(W-front-90)/(narrow?1.05:2.6));
  const works={wallX:d==='siege'&&city?.walls?W*(narrow?.5:.55):null,level:trenches,bank:!sea&&d!=='siege'&&!trenches&&s.territories?.[lab.target]?.owner===lab.enemyId&&!!s.territories[lab.target].fieldWorks?.earthworks,trenchX:d==='siege'?[]:Array.from({length:lines},(_,i)=>front+58+i*lineStep)};
- const terrain=backdrop(d,meta?.terrain,d==='siege'&&!city?.walls?null:(city?.wallHp??100),lab.era,!!(d==='naval'&&city?.buildings?.some?.(b=>/harbor|shipyard|dockyard/.test(b))),shape,front,works);
+ const terrain=backdrop(d,meta?.terrain,d==='siege'&&!city?.walls?null:(city?.wallHp??100),lab.era,!!(d==='naval'&&city?.buildings?.some?.(b=>/harbor|shipyard|dockyard/.test(b))),shape,front,works,lab.field);
  const activeFronts=sea?[]:Object.values(s.fronts||{}).filter(f=>[lab.playerId,lab.enemyId].includes(f.owner)&&(f.line||[]).includes(lab.target));
  const frontOverlay=activeFronts.length?'<g class="ov-assigned-front" aria-label="Assigned campaign front"><path d="M'+front+' '+top+'V'+(H-4)+'" stroke="#201916" stroke-width="6" opacity=".7"/><path d="M'+front+' '+top+'V'+(H-4)+'" stroke="#f2c870" stroke-width="2.6" stroke-dasharray="8 4"/></g>':'';
  const color=terrain.palette,lastLoss=last?.losses;

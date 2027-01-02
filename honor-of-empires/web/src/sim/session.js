@@ -1,4 +1,5 @@
 import { ensureTalentSupply, withGreatPeopleIndex } from './great_people.js';
+import { nameForces } from './force_names.js';
 import { migrateDemographicTransition } from './effects.js';
 import { normalizeWarScores } from './war_score.js';
 import { applyNow } from './instant_orders.js';
@@ -10,13 +11,14 @@ import { TERRITORIES } from '../data/active_map.js';
 import { TERRITORY_SPLITS, TERRITORY_RENAMES, COASTS_LOST } from '../data/territory_splits.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
 import { createSystems, updateTradeRoutes } from './systems.js';
-import { isFleet } from './effects.js';
+import { isFleet, realmYield } from './effects.js';
 import { compareOrders, affordable } from './orders.js';
+import { openingEraOf } from './research.js';
+import { movePrices } from './prices.js';
 import { generateWorld, eligibleStarts, createInitialState } from './world.js';
 
 export const SAVE_PREFIX = 'hoe_core_save_';
 export const GAME_BUILD = '1.1';
-export const SLOTS = ['auto', '1', '2', '3'];
 
 export function previewWorld(settings) {
   const seed = settings.seed ?? Math.floor(Math.random() * 1e9);
@@ -73,10 +75,10 @@ export function migrateAutomation(envelope) {
 
 import { computeIntelligence } from './intelligence.js';
 import { eraCalendarStep } from './calendar.js';
-import { paceMult } from './util.js';
+import { paceMult, civPace } from './util.js';
 import { withTierNodes, TECH_TIERS_VERSION } from '../data/tech_tiers.js';
 import { TECH_BY_ID as TIER_TECH_BY_ID } from '../data/rules.js';
-import { compressSave, decodeStoredSave } from './save_codec.js';
+import { compressSave } from './save_codec.js';
 
 /** Saves made before Core Build 0.35 may lack later-era nation identity fields on civilizations. Backfill safe defaults. */
 export function migrateNationIdentity(envelope) {
@@ -131,6 +133,8 @@ export class Session {
     migratePortraits(state);
     updateTradeRoutes(state); // agreements that exist on day one already have their routes
     if (settings.gameLength === 'short') for (const civ of Object.values(state.civilizations)) civ.shortResearchEntry = {era:civ.eraId, known:(state.research[civ.id]?.known||[]).filter(k=>TIER_TECH_BY_ID[k]?.era===civ.eraId && !TIER_TECH_BY_ID[k]?.repeatable).length};
+    if (state.settings.campaign !== 'isles') for (const civ of Object.values(state.civilizations)) if (civ.alive && !civ.isTribe) movePrices(civ, Math.max(0, realmYield(state, civ.id).gold * civPace(state, civ.id)), true);
+    if (settings.gameLength !== 'short' && state.settings.campaign !== 'isles') { const opening = openingEraOf(state); if (opening) state.openingEra = opening; }
     const player = state.civilizations[state.playerCivilizationId];
     player.fuelContracts = true; // missing fuel is bought from the start (MARKET page); a rich nation should not stand idle for want of a little coal
     if (state.calendarOrigin) state.calendar.step = Math.round(eraCalendarStep(state, player.id, player.eraId, paceMult(state)) * 1000) / 1000; // the HUD shows how far one turn moves the date
@@ -221,6 +225,7 @@ export class Session {
     const r = this.core.commitImmediate(draft => {
       const res = mutator(draft);
       if (res && res.ok === false) return res;
+      nameForces(draft);
       if (coveredBefore && pending.length && affordable(draft, pid, {}, pending) !== true) return { ok: false, reason: 'That would spend resources already set aside for your queued orders. Cancel an order first.' };
       return res;
     });
@@ -256,42 +261,4 @@ export function envelopeOf(session) { const env = session.envelope(); env.label 
 export function encodeSession(session) {
   const env = envelopeOf(session);
   return { env, text: compressSave(JSON.stringify(env)) };
-}
-/** Save a campaign without ever deleting the previous valid copy to make room. */
-export function saveToSlot(storage, slot, session) {
-  const { env, text } = encodeSession(session);
-  const key = SAVE_PREFIX + slot;
-  let previous = null;
-  try {
-    previous = storage.getItem(key);
-    storage.setItem(key, text);
-    if (storage.getItem(key) !== text) throw new Error('Save verification failed');
-  } catch (err) {
-    // Web Storage writes are atomic: quota errors leave the old value intact. If a
-    // backend did write a different value but failed verification, make a best-effort
-    // rollback. Never remove the old save as a quota-recovery strategy.
-    try {
-      if (storage.getItem(key) !== previous) {
-        if (previous == null) storage.removeItem(key);
-        else storage.setItem(key, previous);
-      }
-    } catch { /* keep the original write/verification error */ }
-    throw err;
-  }
-  return env;
-}
-export function readSlot(storage, slot) {
-  const raw = storage?.getItem(SAVE_PREFIX + slot);
-  if (raw == null) return null;
-  try { return decodeStoredSave(raw); } catch { return { corrupt: true }; }
-}
-export function deleteSlot(storage, slot) { storage?.removeItem(SAVE_PREFIX + slot); }
-/** A save file for the player to keep outside the browser (Export / Import on the Load screen). */
-export function exportSlot(storage, slot) { return storage?.getItem(SAVE_PREFIX + slot) ?? null; }
-export function importToSlot(storage, slot, text) {
-  const env = decodeStoredSave(String(text).trim());
-  const r = Session.fromEnvelope(env);
-  if (!r.session) throw new Error(r.error || 'This file is not a readable campaign save.');
-  saveToSlot(storage, slot, r.session);
-  return r.session;
 }

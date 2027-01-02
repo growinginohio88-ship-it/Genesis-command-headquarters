@@ -53,7 +53,7 @@ test('painted Great People catalog has real unique files and all era/culture/pre
     assert.ok(pools.has([era,group,presentation].join('|')), 'missing painted pool '+[era,group,presentation]);
 });
 
-test('all legacy unit, ship and map-ship images remain referenced by the art resolver', () => {
+test('all legacy unit and ship images remain referenced by the art resolver; the retired map ships stay in Git but out of the package', () => {
   const resolver = readFileSync('honor-of-empires/web/src/ui/art.js', 'utf8');
   for (const category of ['units', 'ships']) {
     const files = readdirSync(`${ROOT}/${category}`).filter(file => file.endsWith('.webp'));
@@ -63,8 +63,9 @@ test('all legacy unit, ship and map-ship images remain referenced by the art res
   }
   const mapShips = readdirSync(`${ROOT}/map_ships`).filter(file => file.endsWith('.png'));
   assert.equal(mapShips.length, 6);
+  const packaging = readFileSync('honor-of-empires/native/tools/prepare_www.mjs', 'utf8');
+  assert.match(packaging, /map_ships/, 'the package leaves them out');
   for (const file of mapShips) {
-    assert.ok(resolver.includes(`map_ships/${file}`), `unreferenced map ship: ${file}`);
     assert.ok(existsSync(`${ROOT}/map_ships/${file}`));
   }
 });

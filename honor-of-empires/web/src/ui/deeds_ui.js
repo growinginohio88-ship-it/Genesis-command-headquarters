@@ -4,11 +4,6 @@ import { GRADE, traitText } from '../data/deed_traits.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const up = s => s.charAt(0).toUpperCase() + s.slice(1);
-/** Up to three names, for lists and pickers. */
-export function deedChips(gp, limit = 3) {
-  const list = earnedTraits(gp); if (!list.length) return '';
-  return `<div class="deed-chips">${list.slice(0, limit).map(x => `<span class="${x.trait.flaw ? 'flaw' : 'g' + x.grade}">${esc(x.trait.name)}${x.grade > 1 ? ' ' + GRADE[x.grade] : ''}</span>`).join('')}${list.length > limit ? `<em>+${list.length - limit}</em>` : ''}</div>`;
-}
 /** Everything: each name, what it gives, how it was earned, and what the person is close to earning next. */
 export function deedList(gp) {
   const list = earnedTraits(gp), next = nextTraits(gp);

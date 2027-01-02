@@ -3,11 +3,12 @@
  * One narrow list of everything that runs: wars, armies, navy, air, drones, cities, training and research. What stands idle comes
  * first and is marked. A tap goes straight to the thing. The list only shows and leads; every order is given where it always was.
  */
+import { nationUnitName } from '../sim/force_names.js';
 import { isFleet, isAirGroup, menOf, unitCount, knows } from '../sim/effects.js';
 import { armForces, armOpen, groupMissionText } from './air_pages.js';
 import { frontOf } from '../sim/orders.js';
 import { techCost } from '../sim/future.js';
-import { TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID } from '../data/rules.js';
+import { TECH_BY_ID, BUILDING_BY_ID } from '../data/rules.js';
 import { WONDER_BY_ID } from '../data/wonders.js';
 import { civPace } from '../sim/util.js';
 
@@ -51,7 +52,7 @@ export function quickSections(ui, { placeName, compactMen, wingsOf }) {
     const name = !it && wonder ? WONDER_BY_ID[wonder[0]]?.name : it && (it.kind === 'building' ? BUILDING_BY_ID[it.id]?.name : it.kind === 'wonder' ? WONDER_BY_ID[it.id]?.name : it.kind === 'road' ? 'Road' : it.kind === 'rail' ? 'Railway' : 'A larger city');
     return { tone: c.siege ? 'war' : it || wonder || auto ? 'busy' : 'idle', title: c.name || placeName(st, c.territoryId), sub: c.siege ? 'Under siege' : it || wonder ? name || 'Building' : auto ? 'Run by its governor' : 'Building nothing', note: it ? left(it.yearsLeft) : '', attrs: `data-a="city" data-t="${esc(c.territoryId)}"` }; }).sort((a, b) => rank[a.tone] - rank[b.tone]);
   out.push({ id: 'cities', label: 'Cities', rows: works, idle: works.filter(r => r.tone === 'idle').length, add: ['LET OFFICIALS RUN THEM', 'data-a="automation-management"'] });
-  const training = cities.flatMap(c => (st.production?.[c.territoryId]?.queue || []).filter(x => x.kind === 'unit').map(x => ({ tone: 'busy', title: `${x.count}× ${UNIT_BY_ID[x.id]?.name || x.id}`, sub: c.name || placeName(st, c.territoryId), note: left(x.yearsLeft), attrs: `data-a="recruit-menu" data-t="${esc(c.territoryId)}"` })));
+  const training = cities.flatMap(c => (st.production?.[c.territoryId]?.queue || []).filter(x => x.kind === 'unit').map(x => ({ tone: 'busy', title: `${x.count}× ${nationUnitName(st, c.owner ?? st.playerCivilizationId, x.id)}`, sub: c.name || placeName(st, c.territoryId), note: left(x.yearsLeft), attrs: `data-a="recruit-menu" data-t="${esc(c.territoryId)}"` })));
   if (training.length) out.push({ id: 'training', label: 'In training', rows: training, idle: 0 });
   return out;
 }

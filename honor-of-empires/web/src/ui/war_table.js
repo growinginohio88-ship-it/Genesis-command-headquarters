@@ -5,21 +5,22 @@
  * Who fights is one slider: you, your officials with your word, or your officials alone (the Council's own settings).
  * Orders come from sim/war_table.js. Single armies, fleets and wings can still be ordered one by one below and on the map.
  */
+import { armedForces } from '../sim/force_names.js';
 import { ERA_BY_ID, SIEGE } from '../data/rules.js';
 import { APPROACH, MODES } from '../data/council_duties.js';
-import { knows, isFleet, menOf } from '../sim/effects.js';
+import { knows, isFleet } from '../sim/effects.js';
 import { atWar } from '../sim/orders.js';
-import { FIELD_WORK_BY_ID, FRONT_WORKS, fieldWorkTier, quoteFrontWorks, buildFrontWorks, quoteFieldWork, buildFieldWork } from '../sim/field_works.js';
+import { FIELD_WORK_BY_ID, FRONT_WORKS, fieldWorkTier, quoteFrontWorks, buildFrontWorks } from '../sim/field_works.js';
 import { frontPowers, frontCandidates, sharedBorder } from '../sim/front_ops.js';
-import { missilesOf, dronesOf, MISSILE_BY_ID, seriesOffer, canBuildSeries, launchSitePlace } from '../sim/bombardment.js';
+import { missilesOf, dronesOf } from '../sim/bombardment.js';
 import { arsenalOf } from '../sim/real_powers.js';
 import { AIR_MISSIONS, setAirMission, availableLandDoctrines } from '../sim/warfare_24.js';
 import { GALACTIC_DOCTRINES, galacticOpCost, executeGalacticOp, setGalacticDoctrine } from '../sim/galactic_war.js';
 import { tacticsFor, tacticEligibility } from '../sim/tactics.js';
 import { applyPlayerAutomationPolicy, orbitalPresence } from '../sim/systems.js';
-import { AIMS, LAND_PLANS, SEA_PLANS, armsOpen, fireAll, firePlan, fireSources, forcesFacing, landOrders, orbitalOps, orbitalTarget, seaOrders, setWarBoldness, setWarMode, tableArmies, warBoldness, warFoes, warMode } from '../sim/war_table.js';
+import { AIMS, LAND_PLANS, SEA_PLANS, armsOpen, fireAll, firePlan, forcesFacing, landOrders, orbitalOps, orbitalTarget, seaOrders, setWarBoldness, setWarMode, tableArmies, warBoldness, warFoes, warMode } from '../sim/war_table.js';
 import { STANCE_LABEL, editFront, openFrontArmies, frontView, refreshFronts, showFront, frontForecast } from './front_command.js';
-import { phase102Banner, phase102Emblem, phase102Arm } from './phase102_art.js';
+import { phase102Emblem, phase102Arm } from './phase102_art.js';
 import { flagSvg } from './art.js';
 import { drawCommandRoom } from './command_room.js';
 import { emblem as mark } from './emblems.js';
@@ -80,8 +81,8 @@ function landCard(ui, x) {
   const { st, pid, m, arms } = x, era = st.civilizations[pid].eraId, free = tableArmies(st, pid), p = landOrders(st, pid, landOpts(x));
   const known = new Map(); for (const a of free) for (const [id, t] of tacticsFor(st, a)) if (!known.has(id) && tacticEligibility(st, a, id) === true) known.set(id, t.name);
   const now = free[0]?.tactic || '', body = select('plan', 'Order', Object.entries(LAND_PLANS).map(([id, v]) => [id, v.name]), m.plan)
-    + (known.size > 1 ? select('tactic', 'Fight by', [['', 'Every man for himself'], ...known], known.has(now) && free.every(a => a.tactic === now) ? now : '') : '') + slider('share', 'Send', `${m.share}%`, 25, 100, 25, m.share);
-  const foot = p.reason || (p.attacks ? `${some(p.armies, 'army', 'armies')}: ${m.plan === 'raid' ? 'raid' : 'attack'} ${some(p.attacks, 'territory', 'territories')}${p.gather ? `, ${p.gather} gathering` : ''}.${p.tired ? ` ${p.tired} must rest.` : ''}` : p.gather ? `${some(p.gather, 'army', 'armies')} on the way.` : `${some(p.armies, 'army', 'armies')} will march.`);
+    + (known.size > 1 ? select('tactic', 'Fight by', [['', 'No set tactic'], ...known], known.has(now) && free.every(a => a.tactic === now) ? now : '') : '') + slider('share', 'Send', `${m.share}%`, 25, 100, 25, m.share);
+  const foot = p.reason || (p.attacks ? `${some(p.armies, 'army', 'armies')}: ${m.plan === 'raid' ? 'raid' : 'attack'} ${some(p.attacks, 'territory', 'territories')}${p.gather ? `, ${p.gather} gathering` : ''}.${p.tired ? ` ${p.tired} must rest.` : ''}` : p.gather ? `${some(p.gather, 'army', 'armies')} gathering.` : `${some(p.armies, 'army', 'armies')} will march.`);
   return card('land', emblem(m.plan === 'raid' ? 'raid' : m.plan === 'march' ? 'attack' : 'defend', era), arms.fronts ? 'Armies' : 'Armies', some(free.length, 'army', 'armies'), body, foot, button('land', WORD[era], p.orders.length > 0, p.reason)+'<button class="act sm" data-a="ui-go" data-panel="military" data-tab="army">ARMIES</button>');
 }
 function frontCard(ui, x) {
@@ -154,14 +155,14 @@ function planOf(ui, x, id) {
 }
 /** Overview has no order-generating controls; the existing operations page retains all commands. */
 export function militaryInformationHtml(ui) {
-  const st=ui.st,pid=ui.s.playerId,civ=st.civilizations[pid],f=forcesFacing(st,pid,null),foes=warFoes(st,pid).filter(x=>x.war);
+  const st=ui.st, pid=ui.s.playerId, f=forcesFacing(st,pid,null), foes=warFoes(st,pid).filter(x=>x.war);
   const armies=Object.values(st.armies||{}).filter(a=>a.owner===pid), engaged=Object.values(st.activeEngagements||{}).filter(e=>[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].some(id=>st.armies[id]?.owner===pid));
   const go=(panel,tab,label)=>`<button class="act" data-a="ui-go" data-panel="${panel}" data-tab="${tab}">${label}</button>`;
   return `<div class="sec">MILITARY INFORMATION</div><div class="u03-facts"><div><small>Field strength</small><b>${big(f.us.men)}</b></div><div><small>Formations</small><b>${armies.length}</b></div><div><small>Wars</small><b>${foes.length}</b></div><div><small>Active battles</small><b>${engaged.length}</b></div></div>
   <p class="note">${foes.length?'At war with '+foes.map(x=>esc(st.civilizations[x.id]?.displayName||x.id)).join(', '):'Your nation is at peace.'} Select an area to manage forces or view details.</p><div class="sec">GO TO</div><div class="acts u03-shortcuts">${go('military','army','ARMIES')}${armsOpen(st,pid).sea||armies.some(isFleet)?go('military','fleet','FLEET'):''}${go('military','garrisons','GARRISONS')}<button class="act" data-a="open-armory">ARMORY</button>${go('diplomacy','war','WAR &amp; PEACE')}${go('military','operations','OPERATIONAL ORDERS')}${go('realm','council','DELEGATION')}</div>`;
 }
 export function warTableHtml(ui) {
-  const x = setup(ui), { st, pid, m, foes, foe, war, arms } = x, civ = st.civilizations[pid], era = x.era = civ.eraId, [title, line] = WAR_AGES[era] || WAR_AGES.modern, f = forcesFacing(st, pid, foe), list = armsHere(x), now = list.includes(m.arm) ? m.arm : war && list.includes('front') ? 'front' : 'land', them = foe ? st.civilizations[foe] : null, total = f.us.men + f.them.men || 1;
+  const x = setup(ui), { st, pid, m, foes, foe, war, arms } = x, civ = st.civilizations[pid], era = x.era = civ.eraId, [, line] = WAR_AGES[era] || WAR_AGES.modern, title = armedForces(st, pid), f = forcesFacing(st, pid, foe), list = armsHere(x), now = list.includes(m.arm) ? m.arm : war && list.includes('front') ? 'front' : 'land', them = foe ? st.civilizations[foe] : null, total = f.us.men + f.them.men || 1;
   m.now = now;
   return `<div class="wt cp" data-era="${esc(era)}" data-arms="${list.length}">
     <header class="cp-top"><div class="cp-side us">${flagSvg(civ, 'sm')}<div><b>${big(f.us.men)}</b><span>${some(f.us.armies, 'army', 'armies')}</span></div></div>
@@ -242,5 +243,3 @@ export function onWarChange(ui, el, mapConfirmed=false) {
   else { m[key] = el.type === 'range' ? Number(v) : v; ui.renderSheet(); }
   return true;
 }
-/** How many arms are open, for tests and the guide. */
-export const warEraIndex = era => ERA_BY_ID[era]?.index ?? 0;

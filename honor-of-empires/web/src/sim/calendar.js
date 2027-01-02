@@ -21,7 +21,7 @@ export function coreTechProgress(s, civId) {
   // before the other mandatory technologies were researched.
   const known=new Set(R.known||[]);
   const fraction=t=>known.has(t.id)?1:clamp((R.current===t.id?R.progress||0:R.partial?.[t.id]||0)/Math.max(1,techCost(s,civId,t)),0,1);
-  const need=Math.max(1,breakthroughNeed(era));
+  const need=Math.max(1,breakthroughNeed(era, s));
   const breadth=TECHS.filter(t=>t.era===era&&!t.repeatable&&!t.breakthrough).map(fraction).sort((a,b)=>b-a).slice(0,need).reduce((sum,n)=>sum+n,0)/need;
   return clamp(.85*breadth+.15*fraction(core),0,1);
 }
@@ -32,7 +32,7 @@ function historyPosition(s, civId, exact) {
   if (i >= ERAS.length - 1) return ERAS.length - 1;
   if (exact) return i + (coreTechProgress(s, civId) ?? 0);
   let n = 0; for (const id of s.research?.[civId]?.known || []) if (ERA_NODE.get(id) === ERAS[i].id) n++;
-  return i + 0.85 * clamp(n / Math.max(1, breakthroughNeed(ERAS[i].id)), 0, 1);
+  return i + 0.85 * clamp(n / Math.max(1, breakthroughNeed(ERAS[i].id, s)), 0, 1);
 }
 const ERA_NODE = new Map(TECHS.filter(t => !t.repeatable && !t.breakthrough).map(t => [t.id, t.era]));
 /** The date belongs to the world, not to one nation: it follows the typical nations (the middle half of the table),

@@ -1,4 +1,4 @@
-import { TACTICS, TECH_BY_ID } from '../data/rules.js';
+import { TECH_BY_ID } from '../data/rules.js';
 import { tacticsFor, tacticEligibility } from '../sim/tactics.js';
 import { tacticOf } from '../sim/systems.js';
 import { formationPicture, SAY } from './field_formation.js';
@@ -6,10 +6,12 @@ import { BATTLE_PLANS } from '../sim/war_depth.js';
 import { isFleet,isAirGroup } from '../sim/effects.js';
 import { engagementControlOf } from '../sim/battle_command.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/** Only what the formation adds: the sentence above it says what the men do. */
+const bonusOf=t=>String(t.text||'').split(/(?<=\.) /).filter(x=>/\d|stronger/i.test(x)).join(' ');
 export function combatFormationOptions(st,army,{defending}={}){
  const era=st.civilizations[army.owner]?.eraId,now=tacticOf(st,army,army.units,{defending});
  const rows=tacticsFor(st,army).map(([id,t])=>{const why=tacticEligibility(st,army,id,{defending}),current=now===id&&engagementControlOf(st,army)!=='delegate',unchanged=current&&army.tactic===id&&!army.battlePlan;
- return '<button type="button" class="rc10-choice" aria-pressed="'+current+'" data-engage-tactic="'+esc(army.id)+'" data-tactic="'+esc(id)+'" '+(why===true&&!unchanged?'':'disabled')+'>'+formationPicture(army.units,id,era,true,{chart:true})+'<span><b>'+esc(t.name)+(current?' · CURRENT':'')+'</b><small>'+esc(why===true?(unchanged?'Already selected':SAY[id]||t.text||'Ready for next phase'):why)+'</small>'+(why===true&&t.text&&SAY[id]?'<small>'+esc(t.text)+'</small>':'')+'</span></button>';}).join('');
+ return '<button type="button" class="rc10-choice" aria-pressed="'+current+'" data-engage-tactic="'+esc(army.id)+'" data-tactic="'+esc(id)+'" '+(why===true&&!unchanged?'':'disabled')+'>'+formationPicture(army.units,id,era,true,{chart:true})+'<span><b>'+esc(t.name)+(current?' · CURRENT':'')+'</b><small>'+esc(why===true?(unchanged?'Already selected':SAY[id]||t.text||'Ready for next phase'):why)+'</small>'+(why===true&&SAY[id]&&bonusOf(t)?'<small class="rc10-plus">'+esc(bonusOf(t))+'</small>':'')+'</span></button>';}).join('');
  return '<div class="rc10-choices">'+(rows||'<p class="note">No formations available for this force.</p>')+'</div>';
 }
 export function combatPlanOptions(st,army){

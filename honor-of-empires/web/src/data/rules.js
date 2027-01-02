@@ -7,11 +7,13 @@ import { DECISIONS_R06 } from './administration.js';
 import { DECISIONS_R06B } from './taxation.js';
 import { PROJECTS_R04B } from './projects_r04b.js';
 import { EXPANDED_UNITS, UNIT_BRANCHES, branchOfUnit, ARMY_TEMPLATES } from './units_expanded.js';
+import { IS_ISLES } from './active_map.js';
+import { ISLES_UNITS } from './isles_units.js';
 import { COMBAT_TECHS, NEW_UNITS, ROLE_OF, UPGRADES } from './combat.js';
 import { LANES, BONUS_TECHS, NEW_BUILDINGS, assignLanes, applyCosts, effectText, ERA_BASE_COST } from './tech_tree.js';
 import { GATE_TECHS, applyGates } from './era_gates.js';
 import { applyTiers, applyNodeCosts, markEndgame, doctrineTechs, applyWebs, ERA_RP_CALIBRATION } from './tech_tiers.js';
-import { UNIT_RES, UNIT_FUEL, BUILDING_RES, BUILDING_FUEL, EXTRACTION_BUILDINGS, STRATEGIC } from './resources.js';
+import { UNIT_RES, UNIT_FUEL, BUILDING_RES, BUILDING_FUEL, applyRunningMaterials, EXTRACTION_BUILDINGS, STRATEGIC } from './resources.js';
 import { BUILDINGS_11, LAWS_11, DECISIONS_11, TECH_EFFECTS_11, GOVERNMENT_WE_11, LAW_WE_11 } from './expansion_11.js';
 /**
  * Honor of Empires — Core Build rules data.
@@ -21,7 +23,6 @@ import { BUILDINGS_11, LAWS_11, DECISIONS_11, TECH_EFFECTS_11, GOVERNMENT_WE_11,
  * rate x yearsPerTurn. Durations are in YEARS and shown to the player as turns.
  */
 
-export const RESOURCES = ['food', 'wood', 'stone', 'gold', 'influence'];
 export const RESOURCE_LABELS = { food: 'Food', wood: 'Wood', stone: 'Stone', gold: 'Gold', influence: 'Influence', manpower: 'Manpower' };
 
 export const START_YEAR = -4500; // negative = BC
@@ -48,7 +49,7 @@ export const ERAS = [
     { name: 'Religion', tech: 'theology', text: 'Choose a faith for your state. Temples, monasteries and missionaries spread it. People of another faith grow restless, and nations of the same faith grow closer.' },
     { name: 'Feudal Levies', tech: 'feudalism', text: 'Call the Banners: raise a large army of levies from your lands for a few turns, paid in food rather than gold.' },
     { name: 'Siege Warfare', tech: 'siege_engines', text: 'Choose how a siege is fought: BREAK THE WALLS with trebuchets and miners, or STARVE THEM OUT behind a tight ring. Storm the city once the walls are down.' },
-    { name: 'Commanded Battles', tech: 'chivalry', text: 'Give each army a battle tactic — Charge, Hold the Line, Flank or Skirmish. Each beats one and loses to another.' },
+    { name: 'Commanded Battles', tech: 'chivalry', text: 'Choose how each army fights: Charge, Hold the Line, Flank or Skirmish. Every choice has its moment.' },
     { name: 'Vassals & Marriages', tech: 'feudalism', text: 'Demand vassalage from a beaten foe (tribute, and they fight beside you); seal friendships with royal marriages.' },
   ] },
   { id: 'renaissance', name: 'Renaissance', yearsPerTurn: 1, calendarYears: 3, startYear: 1450, index: 4, systems: [
@@ -84,7 +85,6 @@ export const FUTURE_AGES = []; // all eight eras of the master bundle are now bu
 // each age's strategic resource joins its list of systems (0.11)
 for (const r of STRATEGIC) { const e = ERAS.find(x => x.id === r.era); if (e) (e.systems ??= []).push({ name: `${r.icon} ${r.name}`, tech: r.reveal, text: r.text, resource: true, ...(r.id === 'oil' ? { arrives: true } : {}) }); }
 export const ERA_BY_ID = Object.fromEntries(ERAS.map(e => [e.id, e]));
-export const CORE_BUILD_LAST_ERA = 'future';
 
 export const BRANCHES = LANES; // six lanes since 0.15 (tech_tree.mjs)
 
@@ -140,7 +140,7 @@ export const TECHS = [
   { id: 'gunpowder', name: 'Gunpowder', era: 'renaissance', branch: 'military', cost: 720, requires: ['printing_press', 'siege_engines'], text: 'Musketeers, Cannons, Star Fort; Standing Army law.' },
   { id: 'pike_and_shot', name: 'Pike and Shot', era: 'renaissance', branch: 'military', cost: 760, requires: ['gunpowder'], text: 'Pike & Shot regiments.' },
   { id: 'cuirassiers', name: 'Heavy Horse', era: 'renaissance', branch: 'military', cost: 760, requires: ['gunpowder', 'chivalry'], text: 'Cuirassiers.' },
-  { id: 'absolutism', name: 'Absolutism', era: 'renaissance', branch: 'cultural', cost: 700, requires: ['printing_press', 'theology'], text: 'Absolutist Monarchy.' },
+  { id: 'absolutism', name: 'Absolutism', era: 'renaissance', branch: 'cultural', cost: 700, requires: ['printing_press', 'theology'], text: 'Absolute Monarchy.' },
   { id: 'parliamentarism', name: 'Parliamentarism', era: 'renaissance', branch: 'cultural', cost: 760, requires: ['absolutism', 'astronomy'], text: 'Constitutional Monarchy.' },
   { id: 'steam_power', name: 'Steam Power', era: 'renaissance', branch: 'infrastructure', cost: 950, requires: ['mercantilism', 'astronomy'], breakthrough: true, advancesTo: 'industrial', text: 'BREAKTHROUGH: enter the Industrial Era. Free Trade law.' },
   // Industrial Era & World Wars
@@ -149,7 +149,7 @@ export const TECHS = [
   { id: 'rifling', name: 'Rifling', era: 'industrial', branch: 'military', cost: 820, requires: ['steam_power', 'gunpowder'], text: 'Rifle Divisions.' },
   { id: 'telegraph', name: 'Telegraph', era: 'industrial', branch: 'infrastructure', cost: 860, requires: ['railways'], text: 'ARMY CORPS: larger armies under one command. +10% research.' },
   { id: 'democracy', name: 'Democracy', era: 'industrial', branch: 'cultural', cost: 860, requires: ['steam_power', 'parliamentarism'], text: 'Democratic Republic.' },
-  { id: 'socialism', name: 'Socialism', era: 'industrial', branch: 'cultural', cost: 860, requires: ['industrialization'], text: 'One-Party Vanguard State.' },
+  { id: 'socialism', name: 'Socialism', era: 'industrial', branch: 'cultural', cost: 860, requires: ['industrialization'], text: 'Vanguard State.' },
   { id: 'artillery', name: 'Modern Artillery', era: 'industrial', branch: 'military', cost: 880, requires: ['rifling'], text: 'Artillery Corps; Fortified Line.' },
   { id: 'dreadnoughts', name: 'Dreadnoughts', era: 'industrial', branch: 'military', cost: 900, requires: ['industrialization', 'ocean_navigation'], text: 'Battleships.' },
   { id: 'combustion', name: 'Combustion', era: 'industrial', branch: 'economic', cost: 900, requires: ['industrialization'], text: '+20% materials; Oil Refinery.' },
@@ -209,6 +209,15 @@ export const TECHS = [
   { id: 'mind_uploading', name: 'Mind Uploading', era: 'future', branch: 'cultural', cost: 2110, requires: ['alignment_protocols', 'genetic_engineering'], effects: { stability: 10, researchPct: 10 }, text: 'Digital minds: +10 stability, +10% research; MEGAPROJECT: Global Mind.' },
   { id: 'vacuum_energy', name: 'Vacuum Energy', era: 'future', branch: 'infrastructure', cost: 2110, requires: ['antimatter_power'], doomsday: 'vacuum', effects: { goldPct: 40, researchPct: 20 }, text: '✺ DOOMSDAY: power from empty space (+40% gold, +20% research). Risk: a Reactor Cascade.' },
   { id: 'containment_fields', name: 'Containment Fields', era: 'future', branch: 'infrastructure', cost: 1980, requires: ['antimatter_power'], counter: 'vacuum', text: 'COUNTER ✺: your reactors cannot cascade.' },
+  // Dropships, counters to the great weapons, and the last jewel (CEO, 2 January 2027)
+  { id: 'jump_packs', name: 'Jump Packs', era: 'future', branch: 'military', cost: 1200, requires: ['powered_armour'], text: 'Jump Troopers, who leap over two territories and land in a third.' },
+  { id: 'drop_doctrine', name: 'Drop Doctrine', era: 'future', branch: 'military', cost: 1430, requires: ['powered_armour', 'orbital_mechanics'], text: 'Assault Dropships and the Dropship Yard: an army lands far behind the border.' },
+  { id: 'drop_denial', name: 'Drop Denial', era: 'future', branch: 'military', cost: 1550, requires: ['drop_doctrine', 'railguns'], effects: { defensePct: 5 }, text: 'COUNTER to landings: the Planetary Defense Net breaks up landings around it.' },
+  { id: 'global_lift', name: 'Global Lift', era: 'future', branch: 'military', cost: 1860, requires: ['drop_doctrine', 'orbital_logistics'], text: 'Heavy Dropships. Your dropships now reach any land on Earth.' },
+  { id: 'void_boarding', name: 'Void Boarding', era: 'future', branch: 'military', cost: 1800, requires: ['drop_doctrine', 'starfighters'], text: 'Void Marines and Boarding Frigates fight for orbit ship by ship.' },
+  { id: 'shield_breaking', name: 'Shield Breaking', era: 'future', branch: 'military', cost: 1800, requires: ['laser_weapons', 'planetary_shield'], text: 'COUNTER to Planetary Shields: Shield-Breaker batteries open the sky for a landing.' },
+  { id: 'colony_charters', name: 'Colony Charters', era: 'future', branch: 'cultural', cost: 1550, requires: ['lunar_industry', 'global_network'], effects: { spacePct: 10 }, text: 'Colony Ministry and Colony Militia; off-world colonies yield 10% more.' },
+  { id: 'earth_accord', name: 'The Earth Accord', era: 'future', branch: 'cultural', cost: 1980, requires: ['planetary_governance', 'climate_restoration'], effects: { stability: 5, influence: 1 }, text: 'COUNTER to the Doomsday Clock: many worlds, one Earth. Every nation that signs turns the clock back a little each turn.' },
   { id: 'future_tech', name: 'Future Tech', era: 'future', branch: 'cultural', cost: 2170, requires: ['hyperspace_navigation'], repeatable: true, text: 'Repeatable, forever: each level +3% research, +3% gold, +1 stability every second level (up to level 40).' },
 ];
 TECHS.push(...COMBAT_TECHS);
@@ -221,9 +230,6 @@ applyCosts(TECHS);
 // Key (gate) technologies had no description: say what they give and why they matter (0.23)
 for (const t of TECHS) if (t.gate && !t.text) t.text = `${(effectText(t.effects) || 'A step forward').replace(/^./, c => c.toUpperCase())}. A key step: the era breakthrough needs it.`;
 
-// Phase 9.5: one era cost table paired with the actual RP curve.
-// Avoid stacking old cost multipliers calibrated against a different research system.
-export const ERA_PACE_11 = { ancient: 1.05, bronze: 1.30, iron: 1.50, medieval: 1.70, renaissance: 1.85, industrial: 2.00, modern: 2.10, future: 2.10 };
 for (const t of TECHS) { const x = TECH_EFFECTS_11[t.id]; if (!x) continue; t.effects = { ...(t.effects || {}) }; for (const [k, v] of Object.entries(x[0])) t.effects[k] = (t.effects[k] || 0) + v; t.text = `${t.text || ''} ${x[1]}`.trim(); }
 // Tech pacing plan (Dec 2026): split techs into Tiers I/II/III and price every node for ~2.5 typical turns.
 // ERA_PACE_11 is retained for reference only; node costs now come from applyNodeCosts.
@@ -295,6 +301,11 @@ export const BUILDINGS = [
   { id: 'shield_generator', name: 'Shield Generator', requires: 'planetary_shield', replaces: 'fortified_line', cost: { stone: 400, gold: 600 }, years: 8, effects: { walls: 8, airDefence: 100 }, text: 'Walls level 8 and an energy dome: fighters defending here intercept twice as hard. Needs a Fortified Line.' },
   { id: 'nanoforge', name: 'Nanoforge', requires: 'nanofabrication', replaces: 'factory', standaloneUpgrade: true, cost: { stone: 300, gold: 700 }, years: 8, effects: { buildSpeed: 60, stone: 3, wood: 3, gold: 1.2, research: 0.3 }, text: '+60% build speed; +3 stone and wood/yr; preserves industrial gold and research output.' },
   { id: 'antimatter_reactor', name: 'Antimatter Reactor', requires: 'antimatter_power', replaces: 'fusion_reactor', cost: { stone: 400, gold: 900 }, years: 10, effects: { gold: 12, buildSpeed: 50 }, text: '+12 gold/yr; +50% build speed. Needs a Fusion Reactor.' },
+  { id: 'dropship_yard', name: 'Dropship Yard', requires: 'drop_doctrine', cost: { stone: 320, gold: 900, iron: 6 }, years: 7, effects: { buildSpeed: 15 }, text: 'Armies that drop from here pay half the fuel and are ready again a turn sooner. +15% build speed.' },
+  { id: 'planetary_defense_net', name: 'Planetary Defense Net', requires: 'drop_denial', cost: { stone: 420, gold: 1000, iron: 6 }, years: 8, effects: { airDefence: 60 }, text: 'Guns and hunter satellites over this land and its neighbors: enemy landings lose many more troops.' },
+  { id: 'orbital_tether_port', name: 'Orbital Tether Port', requires: 'orbital_logistics', cost: { stone: 450, gold: 1200 }, years: 9, effects: { gold: 9, tradeRoutes: 1 }, text: '+9 gold/yr and +1 trade route. Armies that land from the sky carry supplies for three more turns.' },
+  { id: 'colony_ministry', name: 'Colony Ministry', requires: 'colony_charters', cost: { stone: 260, gold: 900 }, years: 7, effects: { influence: 1.5 }, text: '+1.5 influence/yr. Your first ministry raises every off-world yield by 15%.' },
+  { id: 'containment_vault', name: 'Containment Vault', requires: 'containment_fields', cost: { stone: 500, gold: 1300, iron: 8 }, years: 9, effects: { stability: 4, research: 2 }, text: '+4 stability and +2 research/yr. Dangerous machines are kept under watch: the Doomsday Clock turns back a little each turn.' },
   { id: 'aqueduct', name: 'Aqueduct', requires: 'engineering', cost: { stone: 120, gold: 60 }, years: 30, effects: { capacityPct: 40 }, text: '+40% population capacity.' },
 ];
 BUILDINGS.push(...EXTRACTION_BUILDINGS, ...NEW_BUILDINGS, ...BUILDINGS_11);
@@ -303,6 +314,7 @@ BUILDINGS.push(
  {id:'airfield',name:'Airfield',requires:'aviation',free:true,cost:{gold:130,stone:70},years:4,effects:{},text:'Aircraft production, basing and operations; +50% aircraft production capacity.'}
 );
 for (const b of BUILDINGS) { if (BUILDING_RES[b.id]) b.cost = { ...b.cost, ...BUILDING_RES[b.id] }; if (BUILDING_FUEL[b.id] && Object.keys(BUILDING_FUEL[b.id]).length) b.fuel = BUILDING_FUEL[b.id]; }
+applyRunningMaterials(BUILDINGS, TECH_BY_ID);
 /** Improvements cost a little more gold for what they give (CEO, 22 Dec 2026). Each effect is worth points; a point
  *  costs more gold in later ages, so a farmstead asks a few coins and a stock exchange a real sum. Wood, stone and
  *  building time are unchanged. */
@@ -391,7 +403,7 @@ export const UNITS = [
   { id: 'orbital_drop_support', name: 'Orbital Drop Support', requires: 'orbital_mechanics', role: 'support', men: 2000, cost: { gold: 520, stone: 100 }, manpower: 0.5, years: 2, attack: 22, defense: 18, speed: 3, upkeep: { gold: 3.2 }, support: { attackPct: 18, siegePct: 25 }, upgradesTo: null, text: 'Precision orbital fire & resupply pods: +18% army attack, +25% siege.' },
   { id: 'levy', name: 'Tribal Levy', requires: '__levy', levy: true, cost: {}, manpower: 0.5, years: 0, attack: 3, defense: 4, speed: 1, upkeep: { food: 0.2 }, upgradesTo: null, text: 'Raised by Call the Banners; returns home after a few turns.' },
 ];
-UNITS.push(...NEW_UNITS, ...EXPANDED_UNITS);
+UNITS.push(...NEW_UNITS, ...EXPANDED_UNITS, ...(IS_ISLES ? ISLES_UNITS : [])); // the tutorial map has regiments of its own
 UNITS.push({id:'troopship_convoy',name:'Troop Transport Convoy',era:'industrial',requires:'industrialization',naval:true,needsHarbor:true,dedicatedTransport:true,transportCapacity:16,transportPersonnel:12000,men:800,manpower:.8,cost:{gold:240,stone:65,iron:3,coal:2},fuel:{coal:.12},years:3,attack:4,defense:12,speed:3,upkeep:{gold:1.2},specialty:true,upgradesTo:null,text:'A group of troopships and cargo vessels with capacity for 12,000 personnel and their equipment; requires a combat escort.'});
 export { UNIT_BRANCHES, branchOfUnit, ARMY_TEMPLATES };
 // combat roles (Core Build 0.10): every land unit has one; families upgrade along their role
@@ -473,7 +485,7 @@ for (const u of UNITS) {
   }
 }
 // Personnel capacity, not division-stack capacity. Transport units represent multiple hulls where named convoys/flotillas.
-const transportById={raft_transports:1000,cog:1200,galleon:2400,amphib_assault_ship:8000,troopship_convoy:12000};
+const transportById={birlinn:1800,raft_transports:1000,cog:1200,galleon:2400,amphib_assault_ship:8000,troopship_convoy:12000};
 const basicShipLift={ancient:250,bronze:400,iron:500,medieval:600,renaissance:800,industrial:1000,modern:1200,future:2000};
 for(const u of UNITS){
  if(u.naval){u.transportPersonnel=transportById[u.id]??(/submarine|uboat|nuclear_sub|cloaked_sub/.test(u.id)?50:u.carrierAir?1600:basicShipLift[u.era]||300);u.text=(u.text||'').replace(/\s*Lifts \d+ land units?\./g,'').replace(/Carries up to \d+ land unit stacks\./g,'').replace(/carrying up to \d+ land units\./g,'').replace(/lift for up to \d+ land units\./g,'lift capacity.');u.text+=' Personnel lift: '+u.transportPersonnel.toLocaleString('en-US')+'.';}
@@ -497,23 +509,23 @@ export const UNIT_BY_ID = Object.fromEntries(UNITS.map(u => [u.id, u]));
 /** Governments. Names, ids (bundle) and era windows follow the team's master bundle; ids stay stable for saves.
  *  `eras`: the eras in which a government may be ADOPTED (a government already in place is kept). */
 export const GOVERNMENTS = [
-  { id: 'tribal_council', bundle: 'GOV_BAND', name: 'Kinship Band / Clan Council', eras: ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial'], requires: null, effects: { influence: 0.3, stability: 5, upkeepPct: -10 }, text: 'Clan council of kin. +0.3 influence/yr, +5 stability, -10% army upkeep.' },
+  { id: 'tribal_council', bundle: 'GOV_BAND', name: 'Clan Council', eras: ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial'], requires: null, effects: { influence: 0.3, stability: 5, upkeepPct: -10 }, text: 'Clan council of kin. +0.3 influence/yr, +5 stability, -10% army upkeep.' },
   { id: 'tribal_despotism', name: 'Warlord Rule', eras: ['ancient', 'bronze'], requires: 'spear_craft', effects: { goldPct: 15, stability: -5 }, text: '+15% gold, -5 stability.' },
-  { id: 'tribal_horde', bundle: 'GOV_STEPPE_HORDE', name: 'Nomadic Khaganate / Confederacy', eras: ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'future'], requires: 'horseback_riding', effects: { manpowerPct: 20, attackPct: 10, growthPct: -10 }, text: '+20% manpower, +10% attack, -10% growth.' },
+  { id: 'tribal_horde', bundle: 'GOV_STEPPE_HORDE', name: 'Nomadic Khaganate', eras: ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'future'], requires: 'horseback_riding', effects: { manpowerPct: 20, attackPct: 10, growthPct: -10 }, text: '+20% manpower, +10% attack, -10% growth.' },
   { id: 'chiefdom', bundle: 'GOV_CHIEFDOM', name: 'Paramount Chiefdom', eras: ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial'], requires: 'masonry', effects: { goldPct: 10, stability: 5, influence: 0.2 }, text: '+10% gold, +5 stability, +0.2 influence/yr.' },
-  { id: 'theocracy', bundle: 'GOV_THEOCRACY', name: 'Priest-King Theocracy', eras: ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'modern', 'future'], requires: 'mysticism', effects: { influence: 0.5, stability: 8, researchPct: -10 }, text: '+0.5 influence/yr, +8 stability, -10% research.' },
+  { id: 'theocracy', bundle: 'GOV_THEOCRACY', name: 'Theocracy', eras: ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'modern', 'future'], requires: 'mysticism', effects: { influence: 0.5, stability: 8, researchPct: -10 }, text: '+0.5 influence/yr, +8 stability, -10% research.' },
   { id: 'city_state', bundle: 'GOV_CITY_STATE', name: 'Oligarchic City-State', eras: ['bronze', 'iron', 'medieval', 'renaissance'], requires: 'currency', effects: { tradePct: 25, goldPct: 10, manpowerPct: -10 }, text: '+25% trade, +10% gold, -10% manpower.' },
   { id: 'despotic_empire', bundle: 'GOV_DESPOTIC_EMPIRE', name: 'Autocratic Empire', eras: ['bronze', 'iron', 'medieval', 'renaissance'], requires: 'code_of_laws', minTerritories: 10, effects: { goldPct: 10, integration: 1.5, stability: -5 }, text: 'Needs 10 territories. +10% gold, conquered land integrates +1.5/yr faster, -5 stability.' },
   { id: 'monarchy', name: 'Monarchy', eras: ['iron', 'medieval'], requires: 'statecraft', effects: { goldPct: 15, stability: 10, manpowerPct: 10 }, text: '+15% gold, +10 stability, +10% manpower.' },
-  { id: 'republic', bundle: 'GOV_REPUBLIC', name: 'Classical / Merchant Republic', eras: ['iron', 'medieval', 'renaissance', 'industrial'], requires: 'statecraft', effects: { researchPct: 20, goldPct: 10, manpowerPct: -15 }, text: '+20% research, +10% gold, -15% manpower.' },
-  { id: 'absolute_monarchy', bundle: 'GOV_ABSOLUTE', name: 'Absolutist Monarchy', eras: ['renaissance', 'industrial', 'modern'], requires: 'absolutism', effects: { goldPct: 15, stability: 10, manpowerPct: 10, influence: -0.3 }, text: '+15% gold, +10 stability, +10% manpower, -0.3 influence/yr.' },
+  { id: 'republic', bundle: 'GOV_REPUBLIC', name: 'Republic', eras: ['iron', 'medieval', 'renaissance', 'industrial'], requires: 'statecraft', effects: { researchPct: 20, goldPct: 10, manpowerPct: -15 }, text: '+20% research, +10% gold, -15% manpower.' },
+  { id: 'absolute_monarchy', bundle: 'GOV_ABSOLUTE', name: 'Absolute Monarchy', eras: ['renaissance', 'industrial', 'modern'], requires: 'absolutism', effects: { goldPct: 15, stability: 10, manpowerPct: 10, influence: -0.3 }, text: '+15% gold, +10 stability, +10% manpower, -0.3 influence/yr.' },
   { id: 'constitutional_monarchy', bundle: 'GOV_CONST_MONARCHY', name: 'Constitutional Monarchy', eras: ['renaissance', 'industrial', 'modern', 'future'], requires: 'parliamentarism', effects: { researchPct: 15, goldPct: 15, stability: 5, manpowerPct: -10 }, text: '+15% research, +15% gold, +5 stability, -10% manpower.' },
-  { id: 'democratic_republic', bundle: 'GOV_DEMO_REPUBLIC', name: 'Constitutional / Parliamentary Republic', eras: ['industrial', 'modern', 'future'], requires: 'democracy', effects: { researchPct: 20, goldPct: 15, stability: 5, manpowerPct: -15 }, text: '+20% research, +15% gold, +5 stability, -15% manpower.' },
-  { id: 'vanguard_state', bundle: 'GOV_VANGUARD', name: 'One-Party Vanguard State', eras: ['industrial', 'modern', 'future'], requires: 'socialism', effects: { manpowerPct: 25, buildSpeed: 25, stability: 5, tradePct: -20 }, text: '+25% manpower, +25% build speed, +5 stability, -20% trade.' },
-  { id: 'military_junta', bundle: 'GOV_JUNTA', name: 'Military Junta / Stratocracy', eras: ['medieval', 'industrial', 'modern', 'future'], requires: 'total_war', effects: { attackPct: 15, manpowerPct: 20, stability: -5, researchPct: -10 }, text: '+15% attack, +20% manpower, -5 stability, -10% research.' },
-  { id: 'corporate_directorate', bundle: 'GOV_CORP_SYNDICATE', name: 'Corporate-Technocratic Directorate', eras: ['modern', 'future'], requires: 'computers', effects: { goldPct: 25, researchPct: 15, stability: -5, manpowerPct: -10 }, text: '+25% gold, +15% research, -5 stability, -10% manpower.' },
-  { id: 'planetary_hegemony', bundle: 'GOV_HEGEMONY', name: 'Galactic / Planetary Hegemony', eras: ['future'], requires: 'planetary_governance', effects: { goldPct: 10, stability: 10, manpowerPct: 15, colonialPct: 25 }, text: '+10% gold, +10 stability, +15% manpower, +25% colonial goods.' },
-  { id: 'synth_collective', bundle: 'GOV_SYNTH_COLLECTIVE', name: 'Neural / AI-Guided Consensus', eras: ['future'], requires: 'neural_networks', effects: { researchPct: 30, stability: 10, manpowerPct: -20 }, text: 'An AI-guided consensus: +30% research, +10 stability, -20% manpower.' },
+  { id: 'democratic_republic', bundle: 'GOV_DEMO_REPUBLIC', name: 'Parliamentary Republic', eras: ['industrial', 'modern', 'future'], requires: 'democracy', effects: { researchPct: 20, goldPct: 15, stability: 5, manpowerPct: -15 }, text: '+20% research, +15% gold, +5 stability, -15% manpower.' },
+  { id: 'vanguard_state', bundle: 'GOV_VANGUARD', name: 'Vanguard State', eras: ['industrial', 'modern', 'future'], requires: 'socialism', effects: { manpowerPct: 25, buildSpeed: 25, stability: 5, tradePct: -20 }, text: '+25% manpower, +25% build speed, +5 stability, -20% trade.' },
+  { id: 'military_junta', bundle: 'GOV_JUNTA', name: 'Military Junta', eras: ['medieval', 'industrial', 'modern', 'future'], requires: 'total_war', effects: { attackPct: 15, manpowerPct: 20, stability: -5, researchPct: -10 }, text: '+15% attack, +20% manpower, -5 stability, -10% research.' },
+  { id: 'corporate_directorate', bundle: 'GOV_CORP_SYNDICATE', name: 'Corporate Directorate', eras: ['modern', 'future'], requires: 'computers', effects: { goldPct: 25, researchPct: 15, stability: -5, manpowerPct: -10 }, text: '+25% gold, +15% research, -5 stability, -10% manpower.' },
+  { id: 'planetary_hegemony', bundle: 'GOV_HEGEMONY', name: 'Planetary Hegemony', eras: ['future'], requires: 'planetary_governance', effects: { goldPct: 10, stability: 10, manpowerPct: 15, colonialPct: 25 }, text: '+10% gold, +10 stability, +15% manpower, +25% colonial goods.' },
+  { id: 'synth_collective', bundle: 'GOV_SYNTH_COLLECTIVE', name: 'Neural Consensus', eras: ['future'], requires: 'neural_networks', effects: { researchPct: 30, stability: 10, manpowerPct: -20 }, text: 'An AI-guided consensus: +30% research, +10 stability, -20% manpower.' },
   { id: 'feudal_monarchy', bundle: 'GOV_FEUDAL', name: 'Feudal Monarchy', eras: ['bronze', 'iron', 'medieval', 'renaissance'], requires: 'feudalism', effects: { manpowerPct: 20, stability: 10, goldPct: -10, leviesPct: 50 }, text: '+20% manpower, +10 stability, -10% gold; banners raise 50% more levies.' },
 ];
 for (const g of GOVERNMENTS) { const w = GOVERNMENT_WE_11[g.id]; if (!w) continue; g.effects = { ...g.effects, warExhaustionPct: w }; if (g.text) g.text = `${g.text} War exhaustion builds ${Math.abs(w)}% ${w < 0 ? 'slower' : 'faster'}.`; }
@@ -572,7 +584,6 @@ export const difficultyOf = (state) => DIFFICULTY[state?.meta?.settings?.difficu
 /** Share of territories initially held by established AI nations. */
 export const AI_DENSITY = { Low: 0.18, Medium: 0.5, Full: 0.92 };
 
-export const SETTLE_COST = { influence: 8, gold: 30, manpower: 0.5 };
 /** Settling grows dearer as a realm grows, but every point of governing capacity (government, laws, tech, governors,
  *  faith, cities, councils) keeps new villages at the lighter rate. Only land beyond capacity costs the full rate. */
 export const settleCost = (ownedCount, capacity = 0) => {
@@ -589,16 +600,16 @@ export const TACTICS = {
   charge: { name: 'Charge', beats: ['skirmish', 'volley_fire', 'loose_formation', 'engine_volley', 'breaking_barrage', 'grand_battery'], text: 'Ride them down. Beats Skirmish and Volley Fire; broken by Hold the Line and spears. Stronger with cavalry.' },
   hold: { name: 'Hold the Line', beats: ['charge', 'feigned_retreat','chariot_charge'], text: 'Shields locked. Beats Charge and Feigned Retreat; outflanked by Flank. 10% stronger when defending.' },
   flank: { name: 'Flank', beats: ['hold', 'spear_wall', 'shield_wall', 'grand_battery', 'rail_barrage', 'defense_in_depth','combined_line'], text: 'Strike the sides. Beats Hold the Line, Shield Wall and gun lines; picked apart by Skirmish.' },
-  skirmish: { name: 'Skirmish', beats: ['flank', 'spear_wall', 'feigned_retreat'], text: 'Missiles at range. Beats Flank and Spear Wall; ridden down by Charge. Stronger with archers.' },
-  loose_formation: { name: 'Loose Formation', era: 'ancient', lastEra: 'future', group: 'Defense', defPct: 12, beats: ['skirmish', 'volley_fire', 'engine_volley', 'breaking_barrage', 'grand_battery', 'creeping_barrage', 'precision_fires'], text: 'Spread out under fire. Beats Skirmish and every barrage. 12% stronger in defense; ridden down by Charge.' },
-  chariot_charge: { name:'Chariot Charge', era:'bronze', lastEra:'iron', requires:'chariotry', group:'Assault', composition:'chariots', compositionPct:18, beats:['skirmish','loose_formation'], text:'Chariots break scattered troops on open ground. Requires chariots; spears counter them.' },
+  skirmish: { name: 'Skirmish', beats: ['flank', 'spear_wall', 'feigned_retreat'], text: 'Missiles at range. Beats Flank and Spear Wall; ridden down by Charge. Stronger with archers and other marksmen.' },
+  loose_formation: { name: 'Loose Formation', era: 'ancient', lastEra: 'future', group: 'Defense', defPct: 12, beats: ['skirmish', 'volley_fire', 'engine_volley', 'breaking_barrage', 'grand_battery', 'creeping_barrage', 'precision_fires'], text: 'Spread out under fire. Beats Skirmish and every barrage. 12% stronger in defense.' },
+  chariot_charge: { name:'Chariot Charge', era:'bronze', lastEra:'iron', requires:'chariotry', group:'Assault', composition:'chariots', compositionPct:18, beats:['skirmish','loose_formation'], text:'Chariots at full speed on open ground. Requires chariots.' },
   combined_line: { name:'Combined Line', era:'iron', lastEra:'medieval', requires:'iron_working', group:'Defense', composition:'combined', compositionPct:12, beats:['charge','chariot_charge'], text:'Infantry, missiles and support troops fight together. Requires all three roles.' },
-  shield_screen: { name:'Shield Screen', era:'future', requires:'planetary_shield', group:'Defense', composition:'shield', compositionPct:16, beats:['skirmish','precision_fires','volley_fire'], text:'Shield projectors protect the formation against ranged skirmishers and precision fire. Rail barrages counter this screen.' },
-  spear_wall: { name: 'Spear Wall', era: 'bronze', group: 'Defense', defPct: 16, beats: ['charge','chariot_charge'], text: 'Form a spear wall. Counters Charge and adds 16% defending strength.' },
-  shield_wall: { name: 'Shield Wall', era: 'iron', group: 'Defense', defPct: 16, beats: ['charge', 'skirmish'], text: 'Overlap shields. Counters Skirmish and adds 16% defending strength.' },
+  shield_screen: { name:'Shield Screen', era:'future', requires:'planetary_shield', group:'Defense', composition:'shield', compositionPct:16, beats:['skirmish','precision_fires','volley_fire'], text:'Shield projectors cover the whole formation. Rail barrages counter this screen.' },
+  spear_wall: { name: 'Spear Wall', era: 'bronze', group: 'Defense', defPct: 16, beats: ['charge','chariot_charge'], text: 'A wall of spear points. Adds 16% defending strength.' },
+  shield_wall: { name: 'Shield Wall', era: 'iron', group: 'Defense', defPct: 16, beats: ['charge', 'skirmish'], text: 'Overlapping shields. Adds 16% defending strength.' },
   feigned_retreat: { name: 'Feigned Retreat', era: 'medieval', requires: 'chivalry', group: 'Maneuver', atkPct: 8, beats: 'charge', text: 'Draw a charge out of formation. Adds 8% attacking strength.' },
-  volley_fire: { name: 'Volley Fire', era: 'renaissance', requires: 'gunpowder', lastEra: 'industrial', group: 'Assault', rangedPct: 26, beats: ['hold', 'flank'], text: 'Concentrate fire to break Hold the Line. Adds up to 26% strength according to the share of ranged troops.' },
-  trench_defense: { name: 'Trench Defense', era: 'industrial', lastEra: 'future', requires: 'trench_warfare', group: 'Defense', defPct: 10, beats: ['charge', 'flank'], text: 'Requires an existing friendly trench line and a defending army. Adds 10% defending strength; counters Charge.' },
+  volley_fire: { name: 'Volley Fire', era: 'renaissance', requires: 'gunpowder', lastEra: 'industrial', group: 'Assault', rangedPct: 26, beats: ['hold', 'flank'], text: 'Every rank fires at once. Adds up to 26% strength according to the share of ranged troops.' },
+  trench_defense: { name: 'Trench Defense', era: 'industrial', lastEra: 'future', requires: 'trench_warfare', group: 'Defense', defPct: 10, beats: ['charge', 'flank'], text: 'Requires an existing friendly trench line and a defending army. Adds 10% defending strength.' },
   armored_breakthrough: { name: 'Armored Breakthrough', era: 'modern', requires: 'combined_arms', group: 'Assault', armorPct: 28, beats: ['hold', 'trench_defense', 'skirmish', 'loose_formation'], text: 'Tanks break one point of the line. Beats Hold the Line and Trench Defense; stopped by Defense in Depth. Up to 28% stronger with tanks.' },
   defense_in_depth: { name: 'Defense in Depth', era: 'modern', requires: 'combined_arms', group: 'Defense', defPct: 14, beats: ['armored_breakthrough', 'creeping_barrage'], text: 'Several thin lines wear the attack down. 14% stronger in defense. Beats Armored Breakthrough and Creeping Barrage; outmaneuvered by Flank.' },
   // Assault tactics for an army with siege weapons (22 Dec 2026): the attacker's answer to a strong line. Each opens
@@ -612,17 +623,20 @@ export const TACTICS = {
   precision_fires: { name: 'Precision Fires', era: 'modern', requires: 'precision_munitions', group: 'Assault', enginePct: 16, beats: ['hold', 'trench_defense', 'defense_in_depth'], text: 'Guided shells and rockets take out strongpoints first. Adds up to 16% attacking strength with artillery. Counters Hold the Line.' },
   rail_barrage: { name: 'Rail Barrage', era: 'future', requires: 'railguns', group: 'Assault', enginePct: 16, beats: ['dispersed_cells', 'defense_in_depth','shield_screen'], text: 'Kinetic fire saturates the whole front. Adds up to 16% attacking strength with artillery. Counters Dispersed Cells.' },
   dispersed_cells: { name: 'Dispersed Cells', era: 'future', group: 'Maneuver', defPct: 14, beats: ['armored_breakthrough', 'skirmish', 'precision_fires'], text: 'Forces spread out against concentrated attacks. 14% stronger in defense. Beats Armored Breakthrough and Precision Fires; hunted down by Rail Barrage.' },
+  ramming: { name: 'Ramming Attack', naval: true, through: 3, group: 'Maneuver', atkPct: 8, defPct: 4, beats: 'boarding', text: 'Row hard and strike their sides. Adds 6% strength.' },
+  line_of_battle: { name: 'Line of Battle', naval: true, from: 4, through: 5, requires: 'gunpowder', group: 'Maneuver', atkPct: 12, defPct: 8, beats: ['boarding', 'asw_hunt'], text: 'Every ship in one line, broadsides to the enemy. Adds 10% strength.' },
   boarding: { name: 'Boarding Action', naval: true, through: 4, group: 'Assault', atkPct: 12, beats: 'escort_screen', text: 'Close to boarding range. Adds 12% strength and counters Escort Screen.' },
-  escort_screen: { name: 'Escort Screen', naval: true, group: 'Defense', defPct: 14, beats: 'standoff_fire', text: 'Screen the fleet. Adds 14% strength and counters Stand-off Fire.' },
-  standoff_fire: { name: 'Stand-off Fire', naval: true, from: 5, group: 'Assault', atkPct: 14, beats: 'boarding', text: 'Engage from long range. Adds 14% strength and counters Boarding Action.' },
-  wolfpack: { name: 'Wolfpack', naval: true, from: 5, requires: 'submarines', group: 'Assault', subPct: 30, beats: 'carrier_strike', text: 'Submarines hunt in packs beneath the fleet. Adds up to 30% strength according to the share of submarines, and counters Carrier Strike.' },
+  escort_screen: { name: 'Escort Screen', naval: true, group: 'Defense', defPct: 14, beats: ['standoff_fire', 'ramming', 'line_of_battle'], text: 'Screen the fleet. Adds 14% strength and counters Stand-off Fire.' },
+  standoff_fire: { name: 'Stand-off Fire', naval: true, from: 5, group: 'Assault', atkPct: 14, beats: ['boarding', 'asw_hunt'], text: 'Engage from long range. Adds 14% strength and counters Boarding Action.' },
+  wolfpack: { name: 'Wolfpack', naval: true, from: 5, requires: 'submarines', group: 'Assault', subPct: 30, beats: ['carrier_strike', 'line_of_battle', 'escort_screen'], text: 'Submarines hunt in packs beneath the fleet. Adds up to 30% strength according to the share of submarines, and counters Carrier Strike.' },
   asw_hunt: { name: 'Hunter-Killer Screen', naval: true, from: 5, requires: 'submarines', group: 'Defense', defPct: 8, screenPct: 20, beats: 'wolfpack', text: 'Escorts sweep ahead with sonar and depth charges. Adds 8% strength, up to 20% more according to the share of escorts, and counters Wolfpack.' },
   carrier_strike: { name: 'Carrier Strike', naval: true, from: 5, requires: 'carrier_groups', group: 'Assault', carrierPct: 30, beats: 'escort_screen', text: 'Air wings strike the enemy fleet beyond gun range. Adds up to 30% strength according to the share of carriers, and saturates an Escort Screen.' },
   missile_salvo: { name: 'Missile Salvo', naval: true, from: 6, requires: 'guided_missiles', group: 'Assault', standoffPct: 24, beats: 'asw_hunt', text: 'Cruisers launch massed missiles over the horizon. Adds up to 24% strength according to the share of cruisers and battleships, and counters a Hunter-Killer Screen.' },
 };
-/** Does tactic `a` counter tactic `b`? */
-// What a formation beats is written once, in `beats`; the help text says it in words.
-for (const x of Object.values(TACTICS)) if (!x.naval) { const own = x.text.split(/(?<=\.) /).filter(s => !/beats|counters|broken by|ridden down|outflanked|picked apart|stopped b/i.test(s)).join(' '), b = [x.beats].flat().filter(Boolean).map(id => TACTICS[id]?.name).filter(Boolean); x.text = [own, b.length ? `Beats ${b.join(', ')}.` : ''].filter(Boolean).join(' '); }
+/** What a formation beats is never told (CEO, 2 January 2027): players learn it by trying, and the battle report says what
+ *  decided the day. The help text keeps only what the formation is and what it needs. */
+for (const x of Object.values(TACTICS)) x.text = x.text.replace(/,? and (?:counters|saturates) [^.]*(?=\.)/gi, '').split(/(?<=\.) /).filter(s => !/beats|counter|broken by|ridden down|outflanked|picked apart|stopped b|to break hold/i.test(s)).join(' ');
+/** Does tactic `a` beat tactic `b`? */
 export const tacticBeats = (a, b) => { const x = TACTICS[a]?.beats; return Array.isArray(x) ? x.includes(b) : x === b; };
 export const TACTIC_RULES = { win: 25, lose: -15, mountedCharge: 20, rangedSkirmish: 20, holdDefending: 10 };
 export const AIR = { superiorityMax: 25, bombDamage: 8, bombDevastation: 15, bomberLoss: 0.1, fighterLoss: 0.06, dogfightLuck: 0.3 };

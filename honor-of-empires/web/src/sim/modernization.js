@@ -44,11 +44,6 @@ export function modernizationEffects(state, civId) {
   CACHE.set(list, out);
   return out;
 }
-/** The refit effects that apply to one unit of a nation (null when it has none). */
-export function unitModernization(state, civId, unit) {
-  const cls = platformClassOf(unit);
-  return cls ? modernizationEffects(state, civId)[cls] || null : null;
-}
 
 /** Why a refit cannot be bought yet, or true. Refits follow their track in order. */
 export function modernizationLockReason(state, civId, id) {

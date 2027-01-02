@@ -91,6 +91,7 @@ export const UNIT_RES = {
   heavy_exo_guard: { iron: 3 }, cyber_shock_troops: { iron: 2 }, grav_infantry: { iron: 2, helium3: 1 }, plasma_infantry: { iron: 1, helium3: 1 }, auto_combat_mechs: { iron: 4 }, odst_troopers: { iron: 2 },
   kinetic_artillery: { iron: 5 }, orbital_rail_bat: { iron: 5, helium3: 1 }, point_defense: { iron: 3 }, swarm_flak: { iron: 2 }, exo_scouts: { iron: 1 }, rail_snipers: { iron: 1 },
   siege_mech: { iron: 6 }, orbital_mass_driver: { iron: 6, helium3: 2 }, grav_lancers: { iron: 2, helium3: 1 }, nano_shield_unit: { iron: 1, helium3: 1 }, tactical_laser_ciws: { iron: 3 }, med_pod_dropship: { iron: 2 },
+  dropship_assault: { iron: 3, helium3: 1 }, dropship_heavy: { iron: 7, helium3: 3 }, jump_troopers: { iron: 2 }, void_marines: { iron: 2, helium3: 1 }, desert_raiders: { iron: 1 }, oath_guard: { iron: 3 }, synth_hunters: { iron: 2 }, shield_breaker: { iron: 5, helium3: 2 }, colony_militia: { iron: 1 }, boarding_frigate: { iron: 6, helium3: 2 },
   orbital_drop_support: { iron: 2 }, terra_engineers: { iron: 2 },
 };
 /** Fuel burned per unit per turn. */
@@ -105,7 +106,7 @@ export const BUILDING_RES = {
   smithy: { bronze: 2 }, castle: { iron: 4 }, star_fort: { iron: 4, saltpetre: 2 }, factory: { iron: 6, coal: 4 }, fortified_line: { iron: 8 },
   nuclear_plant: { uranium: 6 }, fusion_reactor: { helium3: 4 }, antimatter_reactor: { helium3: 6 },
 };
-export const BUILDING_FUEL = { factory: { coal: 0.4 }, refinery: {}, nuclear_plant: { uranium: 0.15 }, fusion_reactor: { helium3: 0.15 }, antimatter_reactor: { helium3: 0.2 } };
+export const BUILDING_FUEL = { factory: { coal: 0.4 }, power_grid: { coal: 0.3 }, war_foundry: { coal: 0.15 }, refinery: {}, nuclear_plant: { uranium: 0.15 }, fusion_reactor: { helium3: 0.15 }, antimatter_reactor: { helium3: 0.2 } };
 /** What a resource takes in the common materials of its age. The rarer and deeper it lies, the more:
  *  open  added to the price of the works (mine, stud farm, refinery) for every known deposit of the land;
  *  run   paid every turn for each deposit that has its works: wages, pit props, machines. A deposit without works is
@@ -122,3 +123,9 @@ export const EXTRACTION_BUILDINGS = [
   { id: 'mine', name: 'Mine', requires: 'bronze_working', free: true, cost: { wood: 40, stone: 20, gold: 30 }, years: 10, effects: { stone: 0.2 }, text: 'Doubles the bronze, iron, saltpetre, coal or uranium of this land. Coal and uranium need far deeper works, and wages every turn. Takes no building slot.' },
   { id: 'stud_farm', name: 'Stud Farm', requires: 'feudalism', free: true, cost: { wood: 40, gold: 40 }, years: 4, effects: {}, text: 'Doubles the horses bred in this land. Takes no building slot.' },
 ];
+
+/** Wood and stone the works of the later ages use up every year. */
+const RUN = { industrial: { stone: 1.8, wood: 0.5 }, modern: { stone: 3.8, wood: 0.6 }, future: { stone: 9, wood: 1.4 } };
+export function applyRunningMaterials(buildings, techById) {
+  for (const b of buildings) { const era = techById[b.requires]?.era, e = b.effects || {}; if (!RUN[era] || b.free || e.wood > 0 || e.stone > 0 || e.walls) continue; b.run = { ...RUN[era] }; b.text = `${String(b.text || '').replace(/\.?$/, '.')} Uses ${RUN[era].stone} stone and ${RUN[era].wood} wood/yr.`; }
+}

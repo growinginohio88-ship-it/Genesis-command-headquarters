@@ -144,15 +144,6 @@ export const HISTORICAL_TRAIT_BY_NAME = (() => {
 })();
 export const normalizeFigureName = norm;
 
-/** Stable fallback for figures with no recorded specialty (mostly mythic founders): a civil or economic trait chosen by name. */
-const FALLBACK_TRAITS = ['administrator', 'builder', 'agrarian', 'merchant', 'diplomat', 'unifier'];
-export function historicalTraitFor(name) {
-  const k = norm(name);
-  const hit = HISTORICAL_TRAIT_BY_NAME.get(k);
-  if (hit) return hit;
-  let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-  return FALLBACK_TRAITS[h % FALLBACK_TRAITS.length];
-}
 
 /**
  * Curated culture name lists for generated people. order: 'gf' = Given Family, 'fg' = Family Given,

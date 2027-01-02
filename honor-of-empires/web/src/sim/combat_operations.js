@@ -77,21 +77,21 @@ const STAGE_RULES = Object.freeze({
   opening: {
     id: 'opening', name: 'Opening', order: 1, withdrawLoss: 0.5, commander: 0,
     weights: { ranged: 1.25, art: 1.3, siege: 1.1, gunship: 1.2, aa: 1.1, lightcav: 1.1, inf: 0.9, spear: 0.9, cav: 0.85, elephant: 0.9, armor: 0.95 },
-    tactics: ['skirmish', 'loose_formation', 'volley_fire', 'standoff_fire'], plans: { hold_line: 5 },
+    tactics: ['skirmish', 'loose_formation', 'volley_fire', 'standoff_fire', 'engine_volley', 'breaking_barrage', 'grand_battery', 'creeping_barrage', 'precision_fires', 'rail_barrage', 'line_of_battle', 'carrier_strike', 'missile_salvo'], plans: { hold_line: 5 },
     commands: ['plan', 'tactic', 'withdraw'],
     text: 'Missiles, guns and aircraft open the battle as the lines close. Ranged troops and artillery count most, losses are light, and breaking off now is cheap.',
   },
   main_engagement: {
     id: 'main_engagement', name: 'Main Engagement', order: 2, withdrawLoss: 1.5, commander: 0,
     weights: { inf: 1.2, spear: 1.15, armor: 1.15, elephant: 1.15, at: 1.1, siege: 0.8, lightcav: 0.9 },
-    tactics: ['hold', 'charge', 'spear_wall', 'shield_wall', 'trench_defense', 'boarding'], plans: { shock_assault: 5 },
+    tactics: ['hold', 'charge', 'spear_wall', 'shield_wall', 'trench_defense', 'boarding', 'combined_line', 'defense_in_depth', 'shield_screen', 'asw_hunt'], plans: { shock_assault: 5 },
     commands: ['plan', 'tactic', 'withdraw'],
     text: 'The main lines lock together. Infantry, pikes and armor carry the day, losses are heaviest, and withdrawing is costly.',
   },
   maneuver: {
     id: 'maneuver', name: 'Maneuver', order: 3, withdrawLoss: 1, commander: 0.6,
     weights: { cav: 1.3, lightcav: 1.3, armor: 1.25, gunship: 1.2, elephant: 1.05, art: 0.85, siege: 0.7 },
-    tactics: ['flank', 'feigned_retreat', 'armored_breakthrough', 'dispersed_cells', 'escort_screen'], plans: { flank_encircle: 6 },
+    tactics: ['flank', 'feigned_retreat', 'armored_breakthrough', 'dispersed_cells', 'escort_screen', 'chariot_charge', 'ramming', 'wolfpack'], plans: { flank_encircle: 6 },
     commands: ['plan', 'tactic', 'withdraw'],
     text: 'Commanders look for a flank. Cavalry, armor and the general\'s skill decide it.',
   },
@@ -127,28 +127,12 @@ export function battleTempo(...eraIds) {
   return BATTLE_TEMPO[era] || DEFAULT_TEMPO;
 }
 
-/** Resolve the tactical stage of a round from researched depth and era tempo. The opening is fought once;
- *  an undecided battle then cycles through its main engagement (the tempo's mainRounds), the maneuver
- *  and, with four phases, the assessment. See battleRound for the named phases of each profile. */
-export function engagementPhaseForRound(round, phaseDepth, tempo = DEFAULT_TEMPO) {
-  if (phaseDepth <= 1) return 'engagement';
-  const main = Math.max(1, tempo?.mainRounds ?? 1);
-  const r = Math.max(1, Math.floor(Number(round) || 1));
-  if (r === 1) return 'opening';
-  // The opening is fought once. An undecided battle returns to its sustained cycle.
-  const cycle = [...Array(main).fill('main_engagement'), 'maneuver', ...(phaseDepth >= 4 ? ['assessment'] : [])];
-  return cycle[(r - 2) % cycle.length];
-}
 
 /** Phase intensity applies to the existing casualty resolver, never a second engine. */
 export function engagementPhaseIntensity(phase) {
   return ({ opening: 0.8, main_engagement: 1.15, maneuver: 1.0, assessment: 0.75, naval_contact:.7,naval_exchange:1.2,naval_position:1,naval_reorganize:.75,preparation:.8,offensive:1.2,exploitation:1.05,consolidation:.7,network_contest:.75,precision_strike:1.2,multi_domain_maneuver:1.05,systems_recovery:.7,orbital_detection:.65,orbital_contest:1,orbital_strike:1.2,orbital_recovery:.7 })[phase] ?? 1;
 }
 
-/** Command execution scales with existing commander competence; unled forces still attempt orders. */
-export function tacticalCommandExecution(state, army) {
-  return 0.65 + commanderBonus(state, army) / 16 * 0.35;
-}
 
 /** Where an army stands in its current battle: whether it defends, and its side's pressure (100 = even). */
 function engagementContextOf(state, army) {

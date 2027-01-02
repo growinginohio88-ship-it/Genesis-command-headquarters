@@ -18,7 +18,7 @@ export function strikeDamage(before,after){
 }
 export function damageText(d,{compact=false}={}){
  if(!d)return 'Damage not recorded';
- const n=x=>Math.round(x).toLocaleString('en-US'),p=x=>Number(x.toFixed(2)).toLocaleString('en-US'),parts=[];
+ const n=x=>Math.round(x).toLocaleString('en-US'),p=x=>Number(x.toFixed(x<1?1:0)||.1).toLocaleString('en-US'),parts=[];
  if(d.populationLost)parts.push(n(d.populationLost)+' population lost');
  if(d.troopsLost||d.garrisonLost)parts.push(n(d.troopsLost+d.garrisonLost)+' troops lost'+(!compact&&d.garrisonLost?' ('+n(d.garrisonLost)+' garrison)':''));
  if(d.cityRuined)parts.push('City ruined');

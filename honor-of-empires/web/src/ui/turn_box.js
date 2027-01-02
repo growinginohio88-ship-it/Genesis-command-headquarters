@@ -5,7 +5,8 @@
  * lost, who moved, and which orders failed. One line for each kind; a tap goes there. The box covers nothing that must be
  * used and leaves by itself when another turn, a page or an order bar opens.
  */
-import { BUILDING_BY_ID, TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
+import { nationUnitName } from '../sim/force_names.js';
+import { BUILDING_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { terr } from '../sim/world.js';
 import { isZone, ZONES } from '../sim/sea.js';
 import { WONDER_BY_ID } from '../sim/wonders.js';
@@ -31,7 +32,7 @@ export function turnLines(before, after, pid, report = {}) {
   for (const [tid, p] of Object.entries(before.production || {})) {
     if (!mine(before, tid) || !mine(after, tid)) continue; const still = new Set((after.production[tid]?.queue || []).map(q => q.qid)), here = after.cities[tid]?.buildings || [], had = before.cities[tid]?.buildings || [];
     for (const q of p.queue || []) { if (still.has(q.qid)) continue;
-      if (q.kind === 'unit') trained.push([tid, UNIT_BY_ID[q.id]?.name || 'soldiers', q.count || 1]);
+      if (q.kind === 'unit') trained.push([tid, nationUnitName(after, after.playerCivilizationId, q.id), q.count || 1]);
       else if (q.kind === 'building') { if (here.includes(q.id) && !had.includes(q.id)) built.push([tid, BUILDING_BY_ID[q.id]?.name || 'a building']); }
       else if (q.kind === 'upgrade') { if ((after.cities[tid]?.level || 0) > (before.cities[tid]?.level || 0)) built.push([tid, 'a larger city']); }
       else if (q.kind === 'road' || q.kind === 'rail') built.push([tid, q.kind === 'road' ? 'a road' : 'a railway']); }

@@ -4,6 +4,14 @@
  * Paths are relative to the runtime assets root (./src/assets/).
  */
 export const TECH_ICON_PATH_BY_ID = Object.freeze({
+  "drop_doctrine": "tech/icons/future/HOE_ICON_TECH_DROP_DOCTRINE_01.webp",
+  "global_lift": "tech/icons/future/HOE_ICON_TECH_GLOBAL_LIFT_01.webp",
+  "jump_packs": "tech/icons/future/HOE_ICON_TECH_JUMP_PACKS_01.webp",
+  "drop_denial": "tech/icons/future/HOE_ICON_TECH_DROP_DENIAL_01.webp",
+  "void_boarding": "tech/icons/future/HOE_ICON_TECH_VOID_BOARDING_01.webp",
+  "colony_charters": "tech/icons/future/HOE_ICON_TECH_COLONY_CHARTERS_01.webp",
+  "shield_breaking": "tech/icons/future/HOE_ICON_TECH_SHIELD_BREAKING_01.webp",
+  "earth_accord": "tech/icons/future/HOE_ICON_TECH_EARTH_ACCORD_01.webp",
   "agriculture": "tech/icons/ancient/HOE_ICON_TECH_AGRICULTURE_01.webp",
   "animal_husbandry": "tech/icons/ancient/HOE_ICON_TECH_ANIMAL_HUSBANDRY_01.webp",
   "archery": "tech/icons/ancient/HOE_ICON_TECH_ARCHERY_01.webp",
@@ -370,36 +378,4 @@ export const ANCIENT_FLAG_PATH_BY_ROSTER_ID = Object.freeze({
   "NAT_ANCIENT_028": "flags/ancient/HOE_FLAG_NAT_ANCIENT_028.png",
   "NAT_ANCIENT_029": "flags/ancient/HOE_FLAG_NAT_ANCIENT_029.png",
   "NAT_ANCIENT_030": "flags/ancient/HOE_FLAG_NAT_ANCIENT_030.png"
-});
-export const ANCIENT_EMBLEM_PATH_BY_ROSTER_ID = Object.freeze({
-  "NAT_ANCIENT_001": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_001.png",
-  "NAT_ANCIENT_002": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_002.png",
-  "NAT_ANCIENT_003": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_003.png",
-  "NAT_ANCIENT_004": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_004.png",
-  "NAT_ANCIENT_005": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_005.png",
-  "NAT_ANCIENT_006": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_006.png",
-  "NAT_ANCIENT_007": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_007.png",
-  "NAT_ANCIENT_008": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_008.png",
-  "NAT_ANCIENT_009": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_009.png",
-  "NAT_ANCIENT_010": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_010.png",
-  "NAT_ANCIENT_011": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_011.png",
-  "NAT_ANCIENT_012": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_012.png",
-  "NAT_ANCIENT_013": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_013.png",
-  "NAT_ANCIENT_014": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_014.png",
-  "NAT_ANCIENT_015": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_015.png",
-  "NAT_ANCIENT_016": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_016.png",
-  "NAT_ANCIENT_017": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_017.png",
-  "NAT_ANCIENT_018": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_018.png",
-  "NAT_ANCIENT_019": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_019.png",
-  "NAT_ANCIENT_020": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_020.png",
-  "NAT_ANCIENT_021": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_021.png",
-  "NAT_ANCIENT_022": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_022.png",
-  "NAT_ANCIENT_023": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_023.png",
-  "NAT_ANCIENT_024": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_024.png",
-  "NAT_ANCIENT_025": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_025.png",
-  "NAT_ANCIENT_026": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_026.png",
-  "NAT_ANCIENT_027": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_027.png",
-  "NAT_ANCIENT_028": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_028.png",
-  "NAT_ANCIENT_029": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_029.png",
-  "NAT_ANCIENT_030": "emblems/ancient/HOE_EMBLEM_NAT_ANCIENT_030.png"
 });

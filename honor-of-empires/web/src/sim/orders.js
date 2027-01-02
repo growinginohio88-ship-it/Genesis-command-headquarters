@@ -21,16 +21,16 @@ import { cancelTerritoryAutomationRequests, cancelArmyAutomationRequests, cancel
  */
 import { TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, settleCost, CITY_LEVELS, INFLUENCE_COSTS as IC, DECISION_BY_ID, BALANCE, ROAD, ASSIMILATION, FEUDAL, ERA_BY_ID, COLONY, RAIL, FRONT, SIEGE, IDEOLOGY, ORG } from '../data/rules.js';
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
-import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
+import { terr, createCity, cultureOfCiv } from './world.js';
 import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecraft.js';
 import { withStillWorld } from './still.js';
-import { unitManpower, menOf, manpowerFactorForCiv, realmYield, nationStability, folkScale } from './effects.js';
+import { unitManpower, manpowerFactorForCiv, realmYield, nationStability, folkScale } from './effects.js';
 import { tacticEligibility } from './tactics.js';
 import { tooEarlyFor } from '../data/interwar.js';
-import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, holyOrderLockReason, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
+import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, holyOrderLockReason, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canalLinks, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors, navalZoneBlocker, activeNavalFleet, fleetLiftPersonnel, armyLiftPersonnel, isEscortFleet } from './sea.js';
 import { pairKey, civPace, releaseGeneral, shortDuration } from './util.js';
-import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed, infrastructureShortfall, buildingCostFor } from './research.js';
+import { ageHeld, researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed, infrastructureShortfall, buildingCostFor } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { STRATEGIC_IDS, STRATEGIC_BY_ID } from '../data/resources.js';
@@ -42,9 +42,12 @@ import { store } from './real_powers.js';
 import { canSetProgramme, setProgramme, overtimePrice, canRushWork, rushWork, wonderOvertimePrice, canRushWonder, rushWonder, companyOffer, canHireCompany, hireCompany, canBuyLand, landPrice } from './spending.js';
 import { townOrderCost, validateTownOrder, applyTownOrder } from './towns.js';
 import { WONDER_BY_ID, validateWonderOrder, startWonder } from './wonders.js';
+import { priced, priceLevel } from './prices.js';
+import { validateDrop } from './dropships.js';
+import { heritageCost, hasWonder, heritageOf } from './cultural_victory.js';
 import { validateEventChoice, applyEventChoice, registerOrderApi } from './events.js';
 import { EQUIP_TIERS, cityEquipTier, cityStartRank, transferArmyUnitProgression, addToArmy, addToGarrison, takeFromGarrison, setGarrison } from './military_xp.js';
-import { COUNCIL_SEAT_BY_ID, isSeatUnlocked, assignCouncilSeat, promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
+import { isSeatUnlocked, assignCouncilSeat, promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { recruitCost, bestCandidate, canGainGreatPerson, clergyPosts, appointGovernors } from './great_people.js';
 import { officeCommands, officeRunsCities, formationLed } from './duties.js';
 import { seatDef, remapCouncilOnGovernmentChange, councilSeatTitle } from './government_councils.js';
@@ -119,10 +122,10 @@ export function sequenceOrders(state, orders, initiativeOf = nationInitiative) {
 export function orderCost(state, o) {
   if (o.__done) return {}; // paid and done earlier this turn
   switch (o.type) {
-    case 'modernize': return { ...(MODERNIZATION_BY_ID[o.refitId]?.cost || {}) };
+    case 'modernize': return priced(state, o.civId, MODERNIZATION_BY_ID[o.refitId]?.cost || {});
     case 'settle': return settleCost(Object.values(state.territories).filter(t => t.owner === o.civId).length + (o.__settleIndex || 0), adminCapacity(state, o.civId).capacity);
     case 'build': return buildingCostFor(state, o.civId, o.buildingId, o.territoryId); // Tier III mastery can make it cheaper
-    case 'build_wonder': return { ...(WONDER_BY_ID[o.wonderId]?.cost || {}) };
+    case 'build_wonder': return priced(state, o.civId, WONDER_BY_ID[o.wonderId]?.cost || {});
     case 'siege_work': return siegeWorkCost(state, o.civId, o.territoryId, o.workId) || {};
     case 'siege_answer': return siegeAnswerCost(state, o.civId, o.territoryId, o.answerId) || {};
     case 'rush_work': { const g = overtimePrice(state, o.territoryId); return g ? { gold: g } : {}; }
@@ -135,15 +138,15 @@ export function orderCost(state, o) {
       const a = state.armies[o.armyId];
       const tier = a ? cityEquipTier(state, o.civId, a.territoryId) : 0;
       const cnt = a ? Math.max(1, unitCount(a.units)) : 1;
-      return { gold: (EQUIP_TIERS[tier]?.costGold || 25) * cnt };
+      return priced(state, o.civId, { gold: (EQUIP_TIERS[tier]?.costGold || 25) * cnt });
     }
-    case 'upgrade_city': { const n = CITY_LEVELS.find(c => c.level === (state.cities[o.territoryId]?.level ?? 0) + 1); return { ...(n?.cost || {}) }; }
+    case 'upgrade_city': { const n = CITY_LEVELS.find(c => c.level === (state.cities[o.territoryId]?.level ?? 0) + 1); return priced(state, o.civId, n?.cost || {}); }
     case 'recruit': { const c = unitCost(state, o.civId, o.unitId); const n = o.count || 1; const out = {}; for (const [k, v] of Object.entries(c)) out[k] = v * n; out.manpower = unitManpower(o.unitId) * n; return out; }
     case 'upgrade_units': return upgradeCost(state, o);
     case 'rebuild_ruins': return { wood: 40, stone: 20, gold: 30 };
-    case 'build_road': return { ...ROAD.cost };
+    case 'build_road': return priced(state, o.civId, ROAD.cost);
     case 'colonize': return { ...COLONY.cost };
-    case 'build_rail': return { ...RAIL.cost };
+    case 'build_rail': return priced(state, o.civId, RAIL.cost);
     case 'toggle_law': return { influence: o.on ? IC.enactLaw : IC.repealLaw };
     case 'repay_loan': return repayCost(state.civilizations[o.civId],o.amount,o.kind);
     case 'set_government': return state.turn===0&&state.civilizations[o.civId]?.isPlayer&&!state.civilizations[o.civId]?.foundingGovernmentChosen?{}:{ influence: Math.round(IC.government * (1 + 0.16 * (ERA_BY_ID[state.civilizations[o.civId]?.eraId]?.index ?? 0))) };
@@ -155,9 +158,9 @@ export function orderCost(state, o) {
     case 'seek_great_person': return { influence: greatPersonCost(state, o.civId, o.candidate ?? null) };
     case 'covert_op': return covertOpCost(state, o.civId, o.opId);
     case 'diplomacy': if (o.action === 'buy_land') return { gold: landPrice(state, o.civId, o.territoryId) || 0 };
-      return o.action === 'fabricate_claim' ? forgeCost(state, o.civId) : o.action === 'declare_war' ? { influence: ({conquest:20,subjugate:15,humiliate:10})[o.warGoal || pickWarGoal(state,o.civId,o.targetCivId).id] || 5 } : o.action === 'denounce' ? { influence: 5 } : o.action === 'gift_gold' ? { gold: o.amount || 0 } : o.action === 'propose_alliance' ? { influence: 5 } : o.action === 'royal_marriage' ? { influence: 20, gold: 50 } : o.action === 'demand_vassal' ? { influence: 10 } : o.action === 'propose_arms_reduction' ? { influence: 10 } : o.action === 'propose_disarmament' ? { influence: 20 } : {};
+      return o.action === 'fabricate_claim' ? forgeCost(state, o.civId) : o.action === 'declare_war' ? { influence: ({conquest:20,subjugate:15,humiliate:10})[o.warGoal || pickWarGoal(state,o.civId,o.targetCivId).id] || 5 } : o.action === 'denounce' ? { influence: 5 } : o.action === 'gift_gold' ? { gold: o.amount || 0 } : o.action === 'propose_heritage' ? heritageCost(state, o.civId) : o.action === 'propose_alliance' ? { influence: 5 } : o.action === 'royal_marriage' ? { influence: 20, gold: 50 } : o.action === 'demand_vassal' ? { influence: 10 } : o.action === 'propose_arms_reduction' ? { influence: 10 } : o.action === 'propose_disarmament' ? { influence: 20 } : {};
     case 'transform': return { influence: o.nodeId === 'ai_empire' ? 30 : (TRANSFORMATION_BY_ID[o.nodeId]?.cost.influence || 0) }; // charged inside applyTransformation
-    default: return TOWN_ORDERS[o.type] != null ? townOrderCost(state, o) : FUTURE_ORDERS[o.type] != null ? futureCost(state, o) : {};
+    default: return TOWN_ORDERS[o.type] != null ? priced(state, o.civId, townOrderCost(state, o)) : FUTURE_ORDERS[o.type] != null ? (['launch_colony', 'start_megaproject', 'develop_colony'].includes(o.type) ? priced(state, o.civId, futureCost(state, o)) : futureCost(state, o)) : {};
   }
 }
 /** The best unit this one can be retrained into: walk its upgrade line as far as the nation's technology allows. */
@@ -173,6 +176,7 @@ function upgradeCost(state, o) {
   const n = Math.min(units?.[o.unitId] || 0, o.count || Infinity);
   const out = {};
   for (const [k, v] of Object.entries(to.cost)) out[k] = Math.max(0, Math.round((v - (from.cost[k] || 0) * 0.5) * 1.2)) * n;
+  if (out.gold) out.gold = Math.round(out.gold * priceLevel(state, o.civId));
   const extraMen=Math.max(0,unitManpower(to.id)-unitManpower(from.id))*n;
   if(extraMen>0)out.manpower=Math.round(extraMen*1000)/1000;
   return out;
@@ -254,6 +258,7 @@ function validateBody(o, state, civ, dup) {
       const t = TECH_BY_ID[o.techId];
       if (!t) return 'Unknown technology';
       if (t.locked) return `${t.name} arrives in a later build`;
+      if (ageHeld(state, o.civId, o.techId)) return 'Premium opens the next age';
       if (!techEraAvailable(state, o.civId, o.techId)) return `${t.name} unlocks in the ${ERA_BY_ID[t.era]?.name || t.era} Era`;
       if (knows(state, o.civId, o.techId)) return 'Already known';
       if (t.repeatable && state.research[o.civId].current === t.id) return 'Already researching';
@@ -261,7 +266,7 @@ function validateBody(o, state, civ, dup) {
         const p = researchPath(state, o.civId, o.techId); if (!p.length || p.some(id => TECH_BY_ID[id].locked)) return 'No path to this technology';
         // a path may end in a breakthrough; it is researched last, once enough of the era is known (the queue waits for it)
         const bt = p.map(id => TECH_BY_ID[id]).find(x => x.breakthrough);
-        if (bt) { const have = knownInEra(state, o.civId, bt.era) + p.filter(id => TECH_BY_ID[id].era === bt.era && id !== bt.id).length; if (have < breakthroughNeed(bt.era)) return `${bt.name} needs ${breakthroughNeed(bt.era)} technologies of the ${ERA_BY_ID[bt.era]?.name || bt.era} first (${knownInEra(state, o.civId, bt.era)} known)`; }
+        if (bt) { const have = knownInEra(state, o.civId, bt.era) + p.filter(id => TECH_BY_ID[id].era === bt.era && id !== bt.id).length; if (have < breakthroughNeed(bt.era, state)) return `${bt.name} needs ${breakthroughNeed(bt.era, state)} technologies of the ${ERA_BY_ID[bt.era]?.name || bt.era} first (${knownInEra(state, o.civId, bt.era)} known)`; }
         return validateResearchPlan(state, o.civId, o.techId, p) ? true : 'Research path has unavailable or unmet prerequisites';
       }
       if (!t.requires.every(x => knows(state, o.civId, x))) return 'Prerequisites not met';
@@ -634,6 +639,12 @@ function validateBody(o, state, civ, dup) {
         return true;
       }
       if (!state.territories[o.targetId]) return 'Unknown destination';
+      if (o.drop) {
+        if (!['move', 'attack'].includes(o.stance)) return 'A landing either moves or attacks';
+        const way = validateDrop(state, a, o.targetId); if (way !== true) return way;
+        const host = state.territories[o.targetId].owner;
+        return o.stance === 'attack' && !(host && atWar(state, o.civId, host)) && !hostileArmyAt(state, o.civId, o.targetId) ? 'You are not at war with the owner' : true;
+      }
       const path = findPath(state, o.civId, a.territoryId, o.targetId, o.stance === 'retreat' ? 'move' : o.stance);
       if (!path) return 'No route to that destination';
       for (let i = 0; i < path.length - 1; i++) {
@@ -784,6 +795,7 @@ function validateBody(o, state, civ, dup) {
         case 'cancel_trade': return rel.trade ? true : 'No agreement';
         case 'propose_map_exchange': return rel.status === 'war' ? 'At war' : rel.mapExchange && rel.mapExchangeTurn === state.turn ? 'Maps already exchanged this turn' : true;
         case 'propose_intelligence_sharing': return rel.status === 'war' ? 'At war' : rel.intelligenceSharing ? 'Intelligence sharing already active' : rel.status === 'alliance' ? 'Allies already share intelligence' : true;
+        case 'propose_heritage': return rel.status === 'war' ? 'At war' : rel.overlord ? 'A vassal’s Wonders already count for its overlord' : !hasWonder(state, o.targetCivId) ? 'They hold no World Wonder' : rel.heritage === o.civId ? 'Their Wonders already count for you' : heritageOf(state, o.targetCivId) ? 'Their Wonders are pledged to another nation' : true;
         case 'end_intelligence_sharing': return rel.intelligenceSharing ? true : 'No intelligence-sharing agreement';
         case 'propose_alliance': return rel.status === 'peace' ? true : rel.status === 'alliance' ? 'Already allied' : 'At war';
         case 'break_alliance': return rel.status === 'alliance' ? (rel.overlord === o.civId ? 'Release your vassal instead' : true) : 'Not allied';
@@ -1015,7 +1027,7 @@ export function applyOrder(state, o, ctx) {
     case 'assault': state.armies[o.armyId].order = { ...state.armies[o.armyId].order, assault: true }; break;
     case 'build': state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'building', id: o.buildingId, yearsLeft: BUILDING_BY_ID[o.buildingId].years, totalYears: BUILDING_BY_ID[o.buildingId].years }); break;
     case 'cancel_queue': { const q = state.production[o.territoryId].queue; const i = q.findIndex(x => x.qid === o.qid); if (i < 0) break; const item = q.splice(i, 1)[0];
-      const refund = item.kind === 'rail' ? RAIL.cost : item.kind === 'road' ? ROAD.cost : item.kind === 'building' ? BUILDING_BY_ID[item.id].cost : item.kind === 'upgrade' ? (CITY_LEVELS.find(c => c.level === item.level)?.cost || {}) : unitCost(state, o.civId, item.id);
+      const refund = item.kind === 'rail' ? priced(state, o.civId, RAIL.cost) : item.kind === 'road' ? priced(state, o.civId, ROAD.cost) : item.kind === 'building' ? buildingCostFor(state, o.civId, item.id, o.territoryId) : item.kind === 'upgrade' ? priced(state, o.civId, CITY_LEVELS.find(c => c.level === item.level)?.cost || {}) : unitCost(state, o.civId, item.id);
       if(item.kind==='unit'){const paid=item.paidCost||Object.fromEntries(Object.entries(refund).map(([k,v])=>[k,v*(item.count||1)]));for(const [k,v] of Object.entries(paid))if(k!=='manpower')state.resources[o.civId][k]=(state.resources[o.civId][k]||0)+Math.floor(v*.5);state.resources[o.civId].manpower=(state.resources[o.civId].manpower||0)+(paid.manpower??unitManpower(item.id)*(item.count||1));}
       else for (const [k, v] of Object.entries(refund)) state.resources[o.civId][k] += Math.floor(v * (item.count || 1) * 0.5); break; }
     case 'upgrade_city': { const n = CITY_LEVELS.find(c => c.level === state.cities[o.territoryId].level + 1);

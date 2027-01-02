@@ -97,7 +97,6 @@ export const AI_ARCHETYPES = {
   },
 };
 
-export const AI_ARCHETYPE_LIST = Object.values(AI_ARCHETYPES);
 
 export const AI_MIX_MODES = {
   'Balanced Mix': {

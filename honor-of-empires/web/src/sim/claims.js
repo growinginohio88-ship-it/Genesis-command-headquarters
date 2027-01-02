@@ -30,9 +30,6 @@ function seats() {
   for (const [fid, H] of Object.entries(FAITH_HEADS)) for (const nm of H.seats || []) { const id = byName.get(nm); if (id) { if (!SEATS.has(id)) SEATS.set(id, new Set()); SEATS.get(id).add(fid); } }
   return SEATS;
 }
-export function isHolySite(state, tid, faith) {
-  return !!faith && (state.territories?.[tid]?.holy === faith || !!seats().get(tid)?.has(faith));
-}
 function holySites(state, faith) {
   const out = new Set();
   for (const [tid, fs] of seats()) if (fs.has(faith)) out.add(tid);
@@ -86,12 +83,6 @@ export function claimTally(state) {
     if (!c.alive) continue;
     for (const cl of claimsOf(state, id, { owned: owned.get(id) || [] })) { const k = `${id}>${cl.holder}`; out.set(k, (out.get(k) || 0) + 1); }
   }
-  return out;
-}
-/** Who claims a province. */
-export function claimantsOf(state, tid) {
-  const out = [];
-  for (const [id, c] of Object.entries(state.civilizations || {})) if (c.alive) { const cl = claimOn(state, id, tid); if (cl) out.push({ civId: id, kind: cl.kind }); }
   return out;
 }
 
@@ -169,16 +160,6 @@ export function claimsTurn(state, say) {
   for (const [civId, m] of Object.entries(state.claimRenounced || {})) { for (const [k, until] of Object.entries(m)) if (until <= now) delete m[k]; if (!Object.keys(m).length) delete state.claimRenounced[civId]; }
 }
 
-/** Map overlay for one viewer (fog-safe: only its own claims and claims on its own land). */
-export function claimsOverlay(state, viewerId) {
-  const out = {};
-  for (const c of claimsOf(state, viewerId)) out[c.tid] = { mine: c.kind, against: [] };
-  for (const [id, civ] of Object.entries(state.civilizations || {})) {
-    if (!civ.alive || id === viewerId) continue;
-    for (const c of claimsOf(state, id, { holder: viewerId })) (out[c.tid] ??= { mine: null, against: [] }).against.push({ civId: id, kind: c.kind });
-  }
-  return out;
-}
 export const claimKindName = (kind) => CLAIM_KINDS[kind]?.name ?? kind;
 
 /** AI: forge a claim on the best border province of a neighbour it dislikes or outweighs. */

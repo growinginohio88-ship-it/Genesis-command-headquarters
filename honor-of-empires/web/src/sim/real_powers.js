@@ -12,7 +12,7 @@ import { terr } from './world.js';
 import { realmYield, strategicIncome, invalidateMods } from './effects.js';
 import { maxArmyUnits, menPerUnit } from './command_structure.js';
 import { aircraftPerWing, navalRole } from './military_industry.js';
-import { toSigned, clamp } from './util.js';
+import { clamp } from './util.js';
 import { buyStrategicResource } from './warfare_24.js';
 
 const eraIndex = id => ERAS.findIndex(e => e.id === id);
@@ -247,9 +247,4 @@ export function forcesOf(s, civId) {
   for (const a of Object.values(s.armies || {})) if (a.owner === civId) add(a.units);
   for (const c of Object.values(s.cities || {})) if (s.territories[c.territoryId]?.owner === civId) add(c.garrison, true);
   const a = arsenalOf(s, civId); return { ...f, longRange: a.icbm || 0, missiles: (a.rocket || 0) + (a.tactical || 0) + (a.cruise || 0) + (a.medium || 0), warheads: a.warheads || 0 };
-}
-/** Billions of dollars of the day that an amount of gold stands for, or null outside the dated campaigns. */
-export function inDollars(s, gold) {
-  const y = s.realEconomy?.year; if (!y || !ECONOMY[y] || y < 1940) return null;
-  return gold * ECONOMY[y].dollars * Math.pow(ECONOMY.inflation, Math.max(0, toSigned(s.calendar) - y));
 }

@@ -98,6 +98,9 @@ export function prepareBattleRound(state, engagement, attackers, defenders, phas
   const commanded = [];
   for (const [armies, defending, enemyTactics, pressure] of sides) for (const army of armies) {
     if (engagementControlOf(state, army) !== 'delegate') continue;
+    if (army.drill?.length) { // a battle of the tutorial: the enemy forms what history says he formed, round after round
+      const n = engagement.rounds || 0; army.battleCommand = { plan: 'standard', tactic: army.drill[n % army.drill.length] }; army.tactic = army.drill[(n + 1) % army.drill.length]; commanded.push(army); continue;
+    }
     army.battleCommand = chooseBattleCommand(state, army, { phaseId, defending, enemyTactics, pressure, tacticMult });
     commanded.push(army);
   }

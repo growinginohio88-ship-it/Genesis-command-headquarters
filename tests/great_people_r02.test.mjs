@@ -8,7 +8,7 @@ import { Session, previewWorld } from '../honor-of-empires/web/src/sim/session.j
 import { validateOrder } from '../honor-of-empires/web/src/sim/orders.js';
 import { CULTURES, GREAT_PERSON_TRAITS } from '../honor-of-empires/web/src/data/cultures.js';
 import { TRANSFORMATIONS } from '../honor-of-empires/web/src/data/transformations.js';
-import { GP_BALANCE, CULTURE_NAMES, HISTORICAL_TRAIT_BY_NAME, normalizeFigureName, historicalTraitFor, TRACK_OF_TRAIT } from '../honor-of-empires/web/src/data/great_people.js';
+import { GP_BALANCE, CULTURE_NAMES, HISTORICAL_TRAIT_BY_NAME, normalizeFigureName, TRACK_OF_TRAIT } from '../honor-of-empires/web/src/data/great_people.js';
 import { talentOf, listCandidates, poolTarget, candidateSupplyFloor, canGainGreatPerson, activePeopleCap, careerTier, careerRankTitle, careerTick, growTalent, seedStartingPeople, recruitCandidate, tierMultiplier } from '../honor-of-empires/web/src/sim/great_people.js';
 import { maxGreatPeopleCap } from '../honor-of-empires/web/src/sim/council.js';
 import { greatPeoplePageHtml } from '../honor-of-empires/web/src/ui/great_people_page.js';
@@ -86,12 +86,12 @@ test('every historical and roster figure has a recorded specialty; accents do no
   for (const t of TRANSFORMATIONS) for (const g of t.greatPeople || []) names.add(g);
   const missing = [...names].filter(n => !HISTORICAL_TRAIT_BY_NAME.has(normalizeFigureName(n)));
   assert.deepEqual(missing, []);
-  assert.equal(historicalTraitFor('Archimedes'), 'engineer');
-  assert.equal(historicalTraitFor('Genghis Khan'), 'conqueror');
-  assert.equal(historicalTraitFor('Santiago Ramón y Cajal'), 'scholar');
-  assert.equal(historicalTraitFor('Zheng He'), 'admiral');
-  assert.equal(historicalTraitFor('Hildegard of Bingen'), 'cleric');
-  assert.equal(historicalTraitFor('Józef Piłsudski'), 'unifier');
+  assert.equal(HISTORICAL_TRAIT_BY_NAME.get(normalizeFigureName('Archimedes')), 'engineer');
+  assert.equal(HISTORICAL_TRAIT_BY_NAME.get(normalizeFigureName('Genghis Khan')), 'conqueror');
+  assert.equal(HISTORICAL_TRAIT_BY_NAME.get(normalizeFigureName('Santiago Ramón y Cajal')), 'scholar');
+  assert.equal(HISTORICAL_TRAIT_BY_NAME.get(normalizeFigureName('Zheng He')), 'admiral');
+  assert.equal(HISTORICAL_TRAIT_BY_NAME.get(normalizeFigureName('Hildegard of Bingen')), 'cleric');
+  assert.equal(HISTORICAL_TRAIT_BY_NAME.get(normalizeFigureName('Józef Piłsudski')), 'unifier');
   const valid = new Set(GREAT_PERSON_TRAITS.map(t => t.id));
   for (const t of HISTORICAL_TRAIT_BY_NAME.values()) assert.ok(valid.has(t), t);
 });
@@ -142,7 +142,7 @@ test('the Great People page shows ratings in words, empty posts and people to ca
   const s = newSession(), page = view => greatPeoplePageHtml(s.state, s.playerId, { view });
   for (const label of ['Statecraft', 'Military', 'Education', 'Faith']) assert.ok(page('serving').includes(label));
   assert.match(page('serving'), /<i>strong<\/i>/); assert.match(page('serving'), /<i>weak<\/i>/);
-  assert.match(page('posts'), /set_governor_choice/); assert.match(page('posts'), /gp-fill/);
+  assert.match(page('governors'), /set_governor_choice/); assert.match(page('posts'), /gp-fill/);
   assert.match(page('pool'), /seek_great_person/);
 });
 

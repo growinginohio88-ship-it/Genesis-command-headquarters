@@ -1,7 +1,7 @@
 {
   "sourceCommit": "739e63583e3edb9adf4dfa6c124fda9be13226d0",
   "count": 680,
-  "bytes": 14003558,
+  "bytes": 37076962,
   "entries": [
     {
       "path": "council/bench.webp",
@@ -1820,28 +1820,28 @@
     },
     {
       "path": "heroes/ancient/council-chiefdom.webp",
-      "bytes": 31388,
-      "gitBlob": "8721be5881ed16df0cc2e431a9e128bf8df6b25f"
+      "bytes": 434422,
+      "gitBlob": "91c0066a5232e99edcb593992b6df79e92185558"
     },
     {
       "path": "heroes/ancient/council-theocracy.webp",
-      "bytes": 21544,
-      "gitBlob": "90b2b2ec98cdc5a66b1cdf3785707db4ee3de38b"
+      "bytes": 325484,
+      "gitBlob": "a266b3e6158dfe10e2c1b903b7db467baef3ce0b"
     },
     {
       "path": "heroes/ancient/council-tribal_council.webp",
-      "bytes": 25492,
-      "gitBlob": "8efc7dbb2a5aef831278747e765e2f02aec0d466"
+      "bytes": 412900,
+      "gitBlob": "dbf1bd7eda744c77b26de913773877727c22fcef"
     },
     {
       "path": "heroes/ancient/council-tribal_despotism.webp",
-      "bytes": 17466,
-      "gitBlob": "42a8cfadd7fb820b9dd0651e480a4f6e199e39fd"
+      "bytes": 383522,
+      "gitBlob": "d603a4db16f2c111a0e598a791e81f6cf1ae241f"
     },
     {
       "path": "heroes/ancient/council-tribal_horde.webp",
-      "bytes": 26870,
-      "gitBlob": "608aaea6afba7c1173e5c220196e7ddd818673f7"
+      "bytes": 452674,
+      "gitBlob": "708d1307cc01d9632fc84e467df14528f09fac51"
     },
     {
       "path": "heroes/ancient/era-card.webp",
@@ -1855,8 +1855,8 @@
     },
     {
       "path": "heroes/ancient/faith.webp",
-      "bytes": 14814,
-      "gitBlob": "afdeeb8bc9f057752b6310b30443c49f3c1af2b4"
+      "bytes": 285238,
+      "gitBlob": "b58f41182621a801c0aae136419458d243f3ac7d"
     },
     {
       "path": "heroes/ancient/handbook.webp",
@@ -1955,43 +1955,43 @@
     },
     {
       "path": "heroes/bronze/council-chiefdom.webp",
-      "bytes": 27550,
-      "gitBlob": "11ba0f2134dcbd7dfe533ad1126f83fc8cb0d45a"
+      "bytes": 279512,
+      "gitBlob": "d7bce6640dace2c0c16bb5ac631f13fbab032383"
     },
     {
       "path": "heroes/bronze/council-city_state.webp",
-      "bytes": 31136,
-      "gitBlob": "02c88ae760821be71786c5c170ca27f775fca83d"
+      "bytes": 298112,
+      "gitBlob": "8f66f9ad0f0179691e347d74ce51d2297e76f746"
     },
     {
       "path": "heroes/bronze/council-despotic_empire.webp",
-      "bytes": 20590,
-      "gitBlob": "e35cd84b9680f57293808fab0b2393998a6329cd"
+      "bytes": 283888,
+      "gitBlob": "ea3f6961fccfcd0bd35c8c488b634af0d83c5da0"
     },
     {
       "path": "heroes/bronze/council-feudal_monarchy.webp",
-      "bytes": 23016,
-      "gitBlob": "d2d0ac99539d949cba9c2cc29e201278f4b063d7"
+      "bytes": 254280,
+      "gitBlob": "0eee514d7e45717e7986b7c3b231a8d7bd5412b9"
     },
     {
       "path": "heroes/bronze/council-theocracy.webp",
-      "bytes": 23790,
-      "gitBlob": "fa70b43ce5636fc302b1944c671e874e77c0f928"
+      "bytes": 237394,
+      "gitBlob": "b2e76c9525d474cbaf5da04156adfa1a1a7edbd4"
     },
     {
       "path": "heroes/bronze/council-tribal_council.webp",
-      "bytes": 24200,
-      "gitBlob": "08f48b13238fd7a0ddf02f67ef07e2d5aecef0db"
+      "bytes": 279384,
+      "gitBlob": "f463a10df6c2f043bce61f5a0971f01686b0f7b8"
     },
     {
       "path": "heroes/bronze/council-tribal_despotism.webp",
-      "bytes": 19638,
-      "gitBlob": "83d688f71e0a6437604b628ad5354e3e560db3f7"
+      "bytes": 359196,
+      "gitBlob": "a60b56eb888e2a605bce45ba4403cb8fef2fce9d"
     },
     {
       "path": "heroes/bronze/council-tribal_horde.webp",
-      "bytes": 25346,
-      "gitBlob": "3519f57853e2ae3135010a760a8c4bdad3807b14"
+      "bytes": 262022,
+      "gitBlob": "f48880cde291294bc483d2eabf0d57b6954be701"
     },
     {
       "path": "heroes/bronze/era-card.webp",
@@ -2005,8 +2005,8 @@
     },
     {
       "path": "heroes/bronze/faith.webp",
-      "bytes": 23520,
-      "gitBlob": "ddcb69e5ccc712a7751fb13699ef506a2fc0f98c"
+      "bytes": 355326,
+      "gitBlob": "0802d6abc41f80fd3f759464a64593ff47f11c9f"
     },
     {
       "path": "heroes/bronze/handbook.webp",
@@ -2110,48 +2110,48 @@
     },
     {
       "path": "heroes/future/council-constitutional_monarchy.webp",
-      "bytes": 24752,
-      "gitBlob": "b532a92d2326a671bede37517d14b0187acaddb2"
+      "bytes": 412210,
+      "gitBlob": "16e17a58318c885db2745097c58f4db8b4c18f72"
     },
     {
       "path": "heroes/future/council-corporate_directorate.webp",
-      "bytes": 18838,
-      "gitBlob": "05e1437bd7f1e93b0362ebcff5078fd42a4eceb5"
+      "bytes": 393094,
+      "gitBlob": "b2ebce65b333e143e04aaa0c5093f165b2925e3f"
     },
     {
       "path": "heroes/future/council-democratic_republic.webp",
-      "bytes": 30610,
-      "gitBlob": "a8c20e1c6791e5fb409e101c47098fcd07a61756"
+      "bytes": 430904,
+      "gitBlob": "a3c8fc64654d2bad9c7f445de26b777e9e47f5f5"
     },
     {
       "path": "heroes/future/council-military_junta.webp",
-      "bytes": 21156,
-      "gitBlob": "efa0450b806e695bdc374d303a1701d3c459717c"
+      "bytes": 241148,
+      "gitBlob": "b78782194c3a339949f43ce8798df908c89fd0ce"
     },
     {
       "path": "heroes/future/council-planetary_hegemony.webp",
-      "bytes": 26646,
-      "gitBlob": "592f8aa4dbe0cea818fe51a1adca0732db1d4201"
+      "bytes": 342082,
+      "gitBlob": "d4ebaba90633c1c8a90c3228234a3a63f28e56e9"
     },
     {
       "path": "heroes/future/council-synth_collective.webp",
-      "bytes": 19846,
-      "gitBlob": "26414007f9f38e977f29baf9bc121c932583dd37"
+      "bytes": 341648,
+      "gitBlob": "bbe4948cfd07d3044527c360258ac27b58427d5c"
     },
     {
       "path": "heroes/future/council-theocracy.webp",
-      "bytes": 18072,
-      "gitBlob": "9f4d012a21c32032cbdf795d602ee1ec8f5df389"
+      "bytes": 248818,
+      "gitBlob": "0f37e2a4bd1b34e670f0f1fd070ad2c63d73b99a"
     },
     {
       "path": "heroes/future/council-tribal_horde.webp",
-      "bytes": 26968,
-      "gitBlob": "acd9d3b3dcb9e1521e0eb51367f1c8fc0e94b9fe"
+      "bytes": 396596,
+      "gitBlob": "50e5b2fe1b92a0de5442432540bb6cd29c6c322c"
     },
     {
       "path": "heroes/future/council-vanguard_state.webp",
-      "bytes": 18464,
-      "gitBlob": "a84129dbd06fbba02fd065d386086b101734bb0b"
+      "bytes": 309796,
+      "gitBlob": "93ed6561ef86bf29c6e54d09e7086c7fe0149b3f"
     },
     {
       "path": "heroes/future/era-card.webp",
@@ -2165,8 +2165,8 @@
     },
     {
       "path": "heroes/future/faith.webp",
-      "bytes": 22024,
-      "gitBlob": "1d2123835b74c05cf53b7fdce07cde74a6eab7fa"
+      "bytes": 210970,
+      "gitBlob": "fd4fe468b26a016b060521a975c5593317934efe"
     },
     {
       "path": "heroes/future/handbook.webp",
@@ -2270,43 +2270,43 @@
     },
     {
       "path": "heroes/industrial/council-absolute_monarchy.webp",
-      "bytes": 22546,
-      "gitBlob": "5d8cf805dc2929ab02e604201c3a5febe9ec0597"
+      "bytes": 450342,
+      "gitBlob": "bd18dd538acce610d951d747e5f6a0499c31bf7d"
     },
     {
       "path": "heroes/industrial/council-chiefdom.webp",
-      "bytes": 29586,
-      "gitBlob": "1c9819faf1e8fcebe0bd72e301989fc68ea2e423"
+      "bytes": 251354,
+      "gitBlob": "786a960efd1490ed6c988f13457e1a09d15dc357"
     },
     {
       "path": "heroes/industrial/council-constitutional_monarchy.webp",
-      "bytes": 21842,
-      "gitBlob": "9d2991c12b98e49b8c11179eff11825c72aa3f41"
+      "bytes": 358772,
+      "gitBlob": "a8a400424b6f81d33f5101cb1f628fde215e3f99"
     },
     {
       "path": "heroes/industrial/council-democratic_republic.webp",
-      "bytes": 29806,
-      "gitBlob": "9332a554e153562b5daf1dd3afa0df8d8a4dc6f5"
+      "bytes": 411226,
+      "gitBlob": "fbaa7503b2827c3f663c6f7defd78ef8854d9be0"
     },
     {
       "path": "heroes/industrial/council-military_junta.webp",
-      "bytes": 21108,
-      "gitBlob": "d76caaca2f06a60c40299c8cd124e848fe58f45b"
+      "bytes": 263334,
+      "gitBlob": "00bdce96e32b483e6910b68f9729c449c4db849b"
     },
     {
       "path": "heroes/industrial/council-republic.webp",
-      "bytes": 22596,
-      "gitBlob": "26ab8982e9c3da8017dfd83d92f5cd469b28b6a0"
+      "bytes": 323826,
+      "gitBlob": "44f491f3fa8a84e26a9a757d1b8b1a55be4e8866"
     },
     {
       "path": "heroes/industrial/council-tribal_council.webp",
-      "bytes": 27422,
-      "gitBlob": "2e20d9b785af0a3f4d3117ba5edd5844a048d84e"
+      "bytes": 280166,
+      "gitBlob": "5c3591f72cc3be0727d3c3ca6266317bcb250789"
     },
     {
       "path": "heroes/industrial/council-vanguard_state.webp",
-      "bytes": 19548,
-      "gitBlob": "236d2eb5a5647dcc8115d8a136e97374d2acca4e"
+      "bytes": 248794,
+      "gitBlob": "923e0bd26243811112bf1d39470c6be7c1fd0cb0"
     },
     {
       "path": "heroes/industrial/era-card.webp",
@@ -2320,8 +2320,8 @@
     },
     {
       "path": "heroes/industrial/faith.webp",
-      "bytes": 16302,
-      "gitBlob": "295f9894a8dd307704faaa91a4472c8842af0494"
+      "bytes": 442500,
+      "gitBlob": "16a22bc630fbfd5dda053f7e50a3b28d09a375da"
     },
     {
       "path": "heroes/industrial/handbook.webp",
@@ -2420,48 +2420,48 @@
     },
     {
       "path": "heroes/iron/council-chiefdom.webp",
-      "bytes": 24742,
-      "gitBlob": "5197726bbe1bdba568b22040fba37967b30952f4"
+      "bytes": 369232,
+      "gitBlob": "131e0df4bc6349ef9bbef4035983de1d57559e82"
     },
     {
       "path": "heroes/iron/council-city_state.webp",
-      "bytes": 27166,
-      "gitBlob": "85fbaedbf451ecaa691bee8b0f1c9ad283cb62df"
+      "bytes": 346734,
+      "gitBlob": "8067836063f9c4b8005d84a801b1e68e6b0444b9"
     },
     {
       "path": "heroes/iron/council-despotic_empire.webp",
-      "bytes": 25980,
-      "gitBlob": "b8c5295c28ab9739669c296ab981fdbc4dd5b67a"
+      "bytes": 276512,
+      "gitBlob": "ecc5513a9d2a8faed9569219f616e48800322468"
     },
     {
       "path": "heroes/iron/council-feudal_monarchy.webp",
-      "bytes": 23476,
-      "gitBlob": "b943636295323b5f5442e0be3fa88a1208812e44"
+      "bytes": 259168,
+      "gitBlob": "40647c4af3aa38e402a9c39ca8e96340eb89c797"
     },
     {
       "path": "heroes/iron/council-monarchy.webp",
-      "bytes": 23510,
-      "gitBlob": "ef02a071a3b2fcb8ea6b1e721f8d15bc23863c7f"
+      "bytes": 274832,
+      "gitBlob": "0553fb28552b1ffb0093c08478bba60cccf6a9d4"
     },
     {
       "path": "heroes/iron/council-republic.webp",
-      "bytes": 24188,
-      "gitBlob": "527cb472fc3e6457c849074768b1035d5fb82606"
+      "bytes": 341376,
+      "gitBlob": "d1cd4aafff051c9f67582f38d85bee5ba22513d6"
     },
     {
       "path": "heroes/iron/council-theocracy.webp",
-      "bytes": 22438,
-      "gitBlob": "3ee722492d0f8ed75f2eb515d1957494021783d5"
+      "bytes": 251890,
+      "gitBlob": "6b217d1ae1a6114d5308eef82e1d07abde7f9933"
     },
     {
       "path": "heroes/iron/council-tribal_council.webp",
-      "bytes": 26188,
-      "gitBlob": "e04fddcad5dffd669479eba07d65920970f3f341"
+      "bytes": 301610,
+      "gitBlob": "5d4bbdee532aa75b63275e4a131cad65b63eb77e"
     },
     {
       "path": "heroes/iron/council-tribal_horde.webp",
-      "bytes": 26180,
-      "gitBlob": "a2b2c8fb01c180d7581e6502117576d8a0ebbe16"
+      "bytes": 397554,
+      "gitBlob": "38d81e17ea68f272453e93208da7d6f761dd0734"
     },
     {
       "path": "heroes/iron/era-card.webp",
@@ -2475,8 +2475,8 @@
     },
     {
       "path": "heroes/iron/faith.webp",
-      "bytes": 14778,
-      "gitBlob": "a263c1ceb0f3b8cda741f255e46c74f8fa676189"
+      "bytes": 568502,
+      "gitBlob": "35ca7d2ae247533d7750ff41c3995b9ea9578667"
     },
     {
       "path": "heroes/iron/handbook.webp",
@@ -2575,53 +2575,53 @@
     },
     {
       "path": "heroes/medieval/council-chiefdom.webp",
-      "bytes": 26504,
-      "gitBlob": "8cf5dbcca335107797c9b0a8a63c7f20bdfdc02d"
+      "bytes": 320820,
+      "gitBlob": "2a79d82cbf9f8483493bd7f4ac28b7b0847cecc5"
     },
     {
       "path": "heroes/medieval/council-city_state.webp",
-      "bytes": 24114,
-      "gitBlob": "312972a83fb8a8145edd2af88d261b77a7480682"
+      "bytes": 330710,
+      "gitBlob": "291b3f2f5077b34a4c3677718d08a86777d4fef5"
     },
     {
       "path": "heroes/medieval/council-despotic_empire.webp",
-      "bytes": 29382,
-      "gitBlob": "fcf9bc5bea5d4e0ce44cbaf1fe820ce3fbb8ca7a"
+      "bytes": 320012,
+      "gitBlob": "c1a59960c65a4e462498b6c65c5e14f83bd345c4"
     },
     {
       "path": "heroes/medieval/council-feudal_monarchy.webp",
-      "bytes": 27504,
-      "gitBlob": "374f4e65fc8d5ca647acf17fda7da7becb80d153"
+      "bytes": 375822,
+      "gitBlob": "e0136acef1b000f36891e54b5fb087eecb883376"
     },
     {
       "path": "heroes/medieval/council-military_junta.webp",
-      "bytes": 26396,
-      "gitBlob": "4f692705a72972cad7dae559e757512e862498e1"
+      "bytes": 357102,
+      "gitBlob": "913387b2864e6e80dfd814461a5208ffe194d9c4"
     },
     {
       "path": "heroes/medieval/council-monarchy.webp",
-      "bytes": 25282,
-      "gitBlob": "909e6b7406319f044799986dff0e4eb5e31ae4bd"
+      "bytes": 299200,
+      "gitBlob": "abedc34af29854f0d39bd984d453b2cffd4409c4"
     },
     {
       "path": "heroes/medieval/council-republic.webp",
-      "bytes": 24786,
-      "gitBlob": "ba55323720e5dd1ae12325e07b2d1e60e3ed3527"
+      "bytes": 343920,
+      "gitBlob": "fb4e20eb718f883a565167972501b5dd8256bb4d"
     },
     {
       "path": "heroes/medieval/council-theocracy.webp",
-      "bytes": 25180,
-      "gitBlob": "19e005c53b377243f0e3241e23b90474c0ecc38e"
+      "bytes": 305858,
+      "gitBlob": "084dfe10611db69218928ec3353d63509d85fead"
     },
     {
       "path": "heroes/medieval/council-tribal_council.webp",
-      "bytes": 21770,
-      "gitBlob": "9582aabff03d5c0a2e3f2aac7f2033719c3ff889"
+      "bytes": 345182,
+      "gitBlob": "060c2ef5090380f0320a4c69a4083d54d38635b3"
     },
     {
       "path": "heroes/medieval/council-tribal_horde.webp",
-      "bytes": 27994,
-      "gitBlob": "1d0cbfcdcc8a1748996bf17762bb174b9e933a9d"
+      "bytes": 361458,
+      "gitBlob": "afe8c7533fac32f36270f053bea8832c8236bc62"
     },
     {
       "path": "heroes/medieval/era-card.webp",
@@ -2635,8 +2635,8 @@
     },
     {
       "path": "heroes/medieval/faith.webp",
-      "bytes": 18994,
-      "gitBlob": "e1c718922ac0ab498f5fc76b09be6b97b763998a"
+      "bytes": 449884,
+      "gitBlob": "6b15117bf32763c8d1da588234c9223b46419d8d"
     },
     {
       "path": "heroes/medieval/handbook.webp",
@@ -2740,38 +2740,38 @@
     },
     {
       "path": "heroes/modern/council-absolute_monarchy.webp",
-      "bytes": 17734,
-      "gitBlob": "9761a2531635ad143757494756ee514c0e48be14"
+      "bytes": 284428,
+      "gitBlob": "925a6cc26140e92f1cdea1e160c18776b6da8ecd"
     },
     {
       "path": "heroes/modern/council-constitutional_monarchy.webp",
-      "bytes": 22320,
-      "gitBlob": "2199b4bf6d2d3bc3db480b411547f3b1c60edc11"
+      "bytes": 346252,
+      "gitBlob": "460b0b34a50f0844b0b5e9845973e5faa3512444"
     },
     {
       "path": "heroes/modern/council-corporate_directorate.webp",
-      "bytes": 20622,
-      "gitBlob": "bc3d98681228b9266054e8a2f6b15c7528b42e44"
+      "bytes": 294302,
+      "gitBlob": "3b2902f30182df3d158a51c445649fc75cf6cb5f"
     },
     {
       "path": "heroes/modern/council-democratic_republic.webp",
-      "bytes": 29150,
-      "gitBlob": "2bb867426f778ab143e43f81204272fed354069d"
+      "bytes": 376790,
+      "gitBlob": "5023588542aba8f42ad6f8e9db33e204def67b3e"
     },
     {
       "path": "heroes/modern/council-military_junta.webp",
-      "bytes": 18658,
-      "gitBlob": "7778e8a4d1caf7c18c855fba44c7431aba9ca0ec"
+      "bytes": 258154,
+      "gitBlob": "21485755e406c298347c6bf877edb9d2b366b0de"
     },
     {
       "path": "heroes/modern/council-theocracy.webp",
-      "bytes": 16338,
-      "gitBlob": "55e2ff93a8d554341fdb116c8c5a958bb60e8d4a"
+      "bytes": 253214,
+      "gitBlob": "6ac94e5fd8ab44600b783692ae80848d031b4b16"
     },
     {
       "path": "heroes/modern/council-vanguard_state.webp",
-      "bytes": 19996,
-      "gitBlob": "fd25a6a13ddcaa5e6fd4ea41e32aa163b5f91654"
+      "bytes": 248492,
+      "gitBlob": "8c5e49675e8e5d093808d312ab04198c536e1476"
     },
     {
       "path": "heroes/modern/era-card.webp",
@@ -2785,8 +2785,8 @@
     },
     {
       "path": "heroes/modern/faith.webp",
-      "bytes": 21512,
-      "gitBlob": "a57c11e80b39a470316b70b39eed03a882cf8df3"
+      "bytes": 261518,
+      "gitBlob": "5a57c8b1e66f04c80a748e1eeec1e934fb81bb93"
     },
     {
       "path": "heroes/modern/handbook.webp",
@@ -2885,53 +2885,53 @@
     },
     {
       "path": "heroes/renaissance/council-absolute_monarchy.webp",
-      "bytes": 32724,
-      "gitBlob": "2a6eed90173bdb7c6f4812ad99e78c7c444c68e2"
+      "bytes": 419204,
+      "gitBlob": "bf090f0b0b5f7762197c37b89bd55ca50f08b4b1"
     },
     {
       "path": "heroes/renaissance/council-chiefdom.webp",
-      "bytes": 26696,
-      "gitBlob": "6b66910c75d764290ef4d81587fa21157b44aff7"
+      "bytes": 352552,
+      "gitBlob": "6f2cfff21d10c5d7489dc5296a2a8fbaa00813dd"
     },
     {
       "path": "heroes/renaissance/council-city_state.webp",
-      "bytes": 25514,
-      "gitBlob": "3babd1b59d324d6eaad7f12cf35d39281e030fe1"
+      "bytes": 363978,
+      "gitBlob": "ab6d784720eba5307dedea72584d8c5e7d4f4093"
     },
     {
       "path": "heroes/renaissance/council-constitutional_monarchy.webp",
-      "bytes": 26632,
-      "gitBlob": "6ca9bebede7404faa469944f6c11068f6547cbcc"
+      "bytes": 382578,
+      "gitBlob": "d220601706a6ea057513b047175987aac795c01d"
     },
     {
       "path": "heroes/renaissance/council-despotic_empire.webp",
-      "bytes": 19954,
-      "gitBlob": "daf72d8b8a06aa038451a4902ddaeb077a24d32d"
+      "bytes": 368186,
+      "gitBlob": "b278e2ad781f930f6358125bfe6eabb05bca47a8"
     },
     {
       "path": "heroes/renaissance/council-feudal_monarchy.webp",
-      "bytes": 22376,
-      "gitBlob": "20a173dff57ce4829a6e44e09a8cf1c520073ada"
+      "bytes": 385618,
+      "gitBlob": "b59672d2552525e611c2826f38037623e400ab3e"
     },
     {
       "path": "heroes/renaissance/council-republic.webp",
-      "bytes": 23422,
-      "gitBlob": "11873b3a306b93a4bfbbd04ac5ba9f6c3a511aed"
+      "bytes": 242112,
+      "gitBlob": "dfcb30f92b108d6acd6a9264835686e1750ff2b9"
     },
     {
       "path": "heroes/renaissance/council-theocracy.webp",
-      "bytes": 22366,
-      "gitBlob": "7a39fb3f361bf9f729ee4ce994c6af1d979bd2f7"
+      "bytes": 266242,
+      "gitBlob": "ef699fff00224a609fe31312b0abbac998e229d5"
     },
     {
       "path": "heroes/renaissance/council-tribal_council.webp",
-      "bytes": 28332,
-      "gitBlob": "58836f8b64b4eba6d4297642ef665fb63c62ff09"
+      "bytes": 389944,
+      "gitBlob": "18f482ebe23c5b10282a8b4d4d1c53af13c91503"
     },
     {
       "path": "heroes/renaissance/council-tribal_horde.webp",
-      "bytes": 29954,
-      "gitBlob": "c90693acf721f43d9fa58eb30e6b9cdfe9d92a4f"
+      "bytes": 427074,
+      "gitBlob": "4e65aad6b5285cf72cc9f4fe6230da1b998f5a40"
     },
     {
       "path": "heroes/renaissance/era-card.webp",
@@ -2945,8 +2945,8 @@
     },
     {
       "path": "heroes/renaissance/faith.webp",
-      "bytes": 22608,
-      "gitBlob": "f69987d21553c514ea687830bb5514cf6f92cabb"
+      "bytes": 452406,
+      "gitBlob": "8b800f79ec619431030c730ca37a0a9be28e4180"
     },
     {
       "path": "heroes/renaissance/handbook.webp",

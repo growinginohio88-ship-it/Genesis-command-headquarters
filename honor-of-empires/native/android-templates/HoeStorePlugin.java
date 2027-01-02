@@ -55,7 +55,7 @@ import org.json.JSONObject;
  * - Premium is what Google Play signed. The signed receipt is kept on the phone and checked again at every start, so a
  *   buyer can play offline and nobody becomes one by editing a setting. When Play answers that there is no purchase
  *   (a refund), Premium ends.
- * - The ads library is started for free players only. Buyers never touch it.
+ * - Buyers see no ads, except a reward ad they ask for themselves (CEO, 2 January 2027).
  * - The test build on your own phone cannot buy anything: it shows a pretend purchase and Google's demo ads.
  */
 @CapacitorPlugin(name = "HoeStore")
@@ -258,7 +258,7 @@ public class HoeStorePlugin extends Plugin {
 
     @PluginMethod
     public void reward(PluginCall call) {
-        if (!active() || owned || BuildConfig.REWARDED_AD_UNIT_ID.isEmpty()) { answer(call, "unavailable"); return; }
+        if (!active() || BuildConfig.REWARDED_AD_UNIT_ID.isEmpty()) { answer(call, "unavailable"); return; }
         if (showing != null) { answer(call, "busy"); return; }
         showing = call;
         Activity activity = getActivity();

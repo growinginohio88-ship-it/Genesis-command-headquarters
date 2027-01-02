@@ -1,12 +1,12 @@
 import { awardWarScore, normalizeWarScores } from './war_score.js';
 import { phaseCost, payPhaseCost, phasePower } from './combat_cost.js';
-import { strikeSnapshot, strikeDamage, damageText } from './strike_damage.js';
+import { damageText } from './strike_damage.js';
 import { reconcileAt, reconcileEngagement } from './engagement_roster.js';
 import { detachFrontOrder } from './army_orders.js';
 import { recruitmentPopulation } from './recruitment.js';
 import { loseAirframes, loseGarrisonWings } from './air_attrition.js';
 import { battleFormationSnapshot } from './battle_formation_snapshot.js';
-import { militaryProductionSpeed, airRoleProfile, navalCompositionModifier, airBaseReadiness, aircraftPerWing, navalRole } from './military_industry.js';
+import { militaryProductionSpeed, airRoleProfile, navalCompositionModifier, airBaseReadiness, navalRole } from './military_industry.js';
 import { advanceCorruption,corruptionEffects,corruptionScandal } from './corruption.js';
 import { stabilityBreakdown } from './administration.js';
 import { applyVictoryCheck, victoryRace } from './victory.js';
@@ -18,7 +18,7 @@ import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost, staffAiCommands, staffFrontCommands, releaseFrontCommander, frontCommandMultiplier, frontPlanMultiplier } from './command_structure.js';
 import { GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply, refreshArmySupply } from './war_depth.js';
 import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, withdrawalCapabilityForArmy, engagementShouldCollapse, airCombatLossShare, engagementPhaseIntensity, sharedCombatProfile, combatPhases, domainForceProfile, domainPhaseModifier, battleTempo, battleDurationLabel, battleRound, phaseStage, assessEngagement, commanderSkill } from './combat_operations.js';
-import { prepareBattleRound, clearBattleRound, phaseArmyMultiplier, generalsWithdraw, engagementControlOf, withdrawalTerms, recordWithdrawal, averageMorale, logBattleRound } from './battle_command.js';
+import { prepareBattleRound, clearBattleRound, phaseArmyMultiplier, generalsWithdraw, withdrawalTerms, recordWithdrawal, averageMorale, logBattleRound } from './battle_command.js';
 import { ROUGH, OVERMATCH, WALL_AGE, AIR_DUEL } from '../data/combat.js';
 import { platformClassOf, modernizationEffects, airSuperiorityCap, airDefenseAdjustedPower, orbitalSupremacyCap, orbitalSupremacyMultipliers, modernizationOrbitalPower, modernizationOrbitalPowerPct } from './modernization.js';
 import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
@@ -40,32 +40,35 @@ import { offerExpiresTurn, isOfferExpired } from './diplomacy_offers.js';
  * Turn systems plugged into the approved GameCore pipeline (baseline §3, steps 4–11, 13).
  * Every system mutates only the working state GameCore hands it.
  */
-import { difficultyOf, AIR, ORG, IDEOLOGY, RAIL, FRONT, COLONY, ASSIMILATION, TACTICS, tacticBeats, TACTIC_RULES, FEUDAL, GOVERNMENT_BY_ID, LAW_BY_ID, BALANCE, BUILDING_BY_ID, completedBuildingList, UNIT_BY_ID, TECH_BY_ID, TECHS, ERA_BY_ID, ERAS, CITY_LEVELS, cityRank, GOVERNMENTS, ROAD, TRADE, SIEGE } from '../data/rules.js';
+import { difficultyOf, AIR, RAIL, COLONY, ASSIMILATION, TACTICS, tacticBeats, TACTIC_RULES, FEUDAL, GOVERNMENT_BY_ID, BALANCE, BUILDING_BY_ID, completedBuildingList, UNIT_BY_ID, TECH_BY_ID, ERA_BY_ID, ERAS, CITY_LEVELS, cityRank, GOVERNMENTS, ROAD, TRADE, SIEGE } from '../data/rules.js';
 import { CULTURE_BY_ID, GREAT_PERSON_TRAITS, TRAIT_BY_ID } from '../data/cultures.js';
 import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { nationalFoodCap, storedFood, resolveStrategicEconomy } from './resource_flow.js';
 import { medianResearchEra, researchPointsPerTurn } from './research_pace.js';
-import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '../data/faiths.js';
+import { FAITHS, FAITH_BY_ID, FAITH_RULES, REGION_FOLK } from '../data/faiths.js';
 import { MAP, terr, createCity, pushNews, makeCiv, eraStartConfig } from './world.js';
-import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult, isShortGame, shortDuration, shortGrowthMultiplier, campaignMovementBudget } from './util.js';
-import { repairCost, wallHold, wallsOverrun, strategicIncome, nationAtWar, battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements, cityProductionWork, menPerUnit } from './effects.js';
-import { colonyCluster, validateOrder, applyOrder, sequenceOrders, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
-import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, zoneLinks, canalLinks, canSailDeep, voyageRange, voyagePath, liftForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet, usedLiftPersonnel } from './sea.js';
+import { createRng, advanceCalendar, yearsPerTurn, yearLabel, pairKey, clamp, hashString, civPace, civYears, paceMult, isShortGame, shortDuration, shortGrowthMultiplier, campaignMovementBudget } from './util.js';
+import { repairCost, wallHold, wallsOverrun, strategicIncome, nationAtWar, battlePlanOf, withModsCache, supportOf, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, availableBuildings, buildingReplaces, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements, cityProductionWork, menPerUnit } from './effects.js';
+import { colonyCluster, validateOrder, applyOrder, sequenceOrders, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
+import { ZONES, isZone, zonesOf, zoneOk, zoneLinks, canalLinks, canSailDeep, voyageRange, voyagePath, liftForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet, usedLiftPersonnel } from './sea.js';
 import { planAI, knownPower, strategicPriorities, musterOrders } from './ai.js';
-import { willingToSettle } from './peace_policy.js';
 import { executeCovertOp, espionageTurn, aiSpyChoice } from './espionage.js';
+import { nameForces } from './force_names.js';
 import { peopleOfLand, uniqueUnitFor } from './transform.js';
-import { TRANSFORMATION_BY_ID, COLONIAL_NAMES } from '../data/transformations.js';
-import { futureUpdates, techCost, onTechLearned } from './future.js';
+import { COLONIAL_NAMES } from '../data/transformations.js';
+import { futureUpdates, techCost } from './future.js';
 import { enterExile, restoreFromExile } from './exile.js';
 import { advanceWonders } from './wonders.js';
+import { PRICE, priced, movePrices, idleLoss, wageLevel } from './prices.js';
+import { validateDrop, dropLoss, payForDrop } from './dropships.js';
+import { HERITAGE, reviewAccords } from './cultural_victory.js';
 import { advanceHistoricalEvents, registerFrictionActions } from './events.js';
 import { advanceCanals } from './canals.js';
 import { applyArmyCasualties, grantArmyExperience, grantCommanderExperience, engagementTrainingAward, pruneEngagementTraining, reinforceArmiesFromManpower } from './military_xp.js';
 import { armyAvgRank, isEncircled, garrisonForce, garrisonCasualties, addToGarrison, setGarrison } from './military_xp.js';
 import { countArmiesMen, countUnitsMen, breakdownCasualties, recordBattleReport } from './battle_reports.js';
 import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
-import { aiLawChoice, aiDecisionChoice, lapseInvalidLaws } from './laws.js';
+import { aiLawChoice, aiDecisionChoice } from './laws.js';
 import { pruneLeagues, unrestTurn, taxGrowthPct, addStabilityModifier, REBEL_UNIT, occupationIntegration, occupationRecoveryMultiplier } from './administration.js';
 import { treasuryTurn, aiTreasuryOrders, refreshFinancialPressure } from './taxation.js';
 import { withGreatPeopleIndex, seedStartingPeople, growTalent, candidateOf, careerTick, recruitCandidate, autoAppoint, appointGovernors, aiRecruit, recordLegacy, releaseFromPost } from './great_people.js';
@@ -77,10 +80,10 @@ import { nextFromQueue, techEraAvailable, breakthroughShortfall, buildingCostFor
 import { learnTech } from './tech.js';
 import { campaignOf } from '../data/active_map.js';
 import { storyOrders, alliesWait, siegeHaste } from './isles_rules.js';
-import { ISLES_TRUCE } from '../data/isles_campaign.js';
+import { ISLES_TRUCE, islesHomage } from '../data/isles_campaign.js';
 import { eraCalendarStep } from './calendar.js';
 import { drillMult } from './drill.js';
-import { battleDeeds, siegeDeeds, deedsTurn, rulerDeed, battleCircumstance, circumstanceMult, CIRCUMSTANCES, deedStrengthPct, deedLossMult, deedSiegeMult, deedSettle } from './deeds.js';
+import { battleDeeds, siegeDeeds, deedsTurn, rulerDeed, battleCircumstance, circumstanceMult, deedStrengthPct, deedLossMult, deedSiegeMult, deedSettle } from './deeds.js';
 import { plunder, plunderLine } from './plunder.js';
 import { temperTurn } from './temperament.js';
 import { advanceConfiguredDisasters, casualtiesToPopulation } from './statecraft.js';
@@ -97,7 +100,7 @@ import { breachShare, engineShare, tacticEligibility, currentTactic, tacticsFor,
 import { trenchProtectionFactor } from './field_works.js';
 import { allianceEligibility, opinionOf, addOpinion, mutualOpinion, boundOpinion, opinionYear, opinionContext, resentLeader, opinionWhy } from './opinion.js';
 import { noteCapture, claimsTurn, aiForgeChoice, startForge, renounceClaims } from './claims.js';
-import { applyWarGoal, joinWarGoal, warGoalTurn, noteGoalCapture, settleWarGoal, goalName, warGoalOf } from './war_goals.js';
+import { applyWarGoal, joinWarGoal, warGoalTurn, noteGoalCapture, settleWarGoal, goalName } from './war_goals.js';
 import { WAR_GOALS, OPINION as OPINION_RULES, CLAIMS as CLAIM_RULES } from '../data/diplomacy.js';
 /* ---------- helpers ---------- */
 const civIds = (s) => Object.keys(s.civilizations).filter(id => s.civilizations[id].alive);
@@ -614,7 +617,7 @@ function pruneFronts(s) {
     f.armies = f.armies.filter(id => s.armies[id]?.owner === f.owner);
   }
 }
-export { frontArmyReady, planFronts } from './front_ops.js';
+export { planFronts } from './front_ops.js';
 /* ---------- Renaissance: colonial nations ---------- */
 /** Charter a colonial nation from an overseas cluster: a new nation of the same people and faith,
  *  vassal of its founder (tribute, joins its wars) until it is strong enough to seek independence. */
@@ -877,6 +880,15 @@ function suspendUnpaidProgrammes(s) {
     if (civ.isPlayer) news(s)({ kind: 'economy', text: 'The treasury can no longer carry its spending programs: all of them are closed.', civIds: [id], importance: 3 });
   }
 }
+/** Keep the works running: buy the wood and stone the yards lack, or let them stand still. Returns the gold spent. */
+function supplyWorks(st, civ, ry, y, needs) {
+  if (!needs || !(needs.wood + needs.stone > 0)) { delete civ.worksDry; return 0; }
+  const was = civ.worksDry, each = PRICE.materials * wageLevel({ civilizations: { x: civ } }, 'x');
+  const lack = k => Math.max(0, -((st[k] || 0) + (ry[k] - (was ? needs[k] : 0)) * y)), total = Math.ceil(lack('wood') + lack('stone')), bill = Math.round(total * each);
+  if (!total) { delete civ.worksDry; return 0; }
+  if (civ.fuelContracts !== false && bill <= (st.gold || 0) * 0.5) { st.wood += lack('wood'); st.stone += lack('stone'); if (was) { delete civ.worksDry; } return bill; }
+  civ.worksDry = true; return 0;
+}
 function economyAndUpkeep(s) {
   suspendUnpaidProgrammes(s);
   const pid=s.playerCivilizationId;
@@ -896,8 +908,10 @@ function economyAndUpkeep(s) {
     const status=civ.economyStatus={turn:s.turn+1,foodShortfall:Math.max(0,foodBill-start.food-foodIncome),unpaid:0,arrears:Math.max(0,civ.economyStatus?.arrears||0),arrearsPaid:0,debtPaid:0};
     st.food += foodIncome-foodBill;
     const sc = books.get(id).cap;
+    const needs = ry.worksNeed, yardGold = supplyWorks(st, civ, ry, y, needs); status.materialsGold = yardGold;
     st.wood = Math.max(0, Math.min(st.wood + ry.wood * y, Math.max(sc, st.wood))); st.stone = Math.max(0, Math.min(st.stone + ry.stone * y, Math.max(sc, st.stone)));
-    st.gold += goldIncome-goldBill;
+    st.gold += goldIncome-goldBill-yardGold; if (s.settings?.campaign !== 'isles') movePrices(civ, goldIncome);
+    const idle = idleLoss(st.gold, goldIncome); status.idleLoss = Math.round(idle * 10) / 10; st.gold -= idle;
     const influenceBeforeLaws=(ry.influenceBeforeLaws??ry.influence)*y,lawBill=(ry.lawUpkeep||0)*y;
     const influenceAvailable=Math.max(0,start.influence+influenceBeforeLaws),lawPaid=Math.min(lawBill,influenceAvailable);
     st.influence = Math.min(influenceCap(s, id), Math.max(0,start.influence+influenceBeforeLaws-lawPaid));
@@ -1169,7 +1183,7 @@ export function governorChoose(s, t) {
   }
   ranked.sort((a, b) => b[1] - a[1]);
   for (const [b] of ranked) {
-    const bcost = BUILDING_BY_ID[b.id] ? buildingCostFor(s, civId, b.id, t.id) : b.cost; // Tier III mastery discount
+    const bcost = BUILDING_BY_ID[b.id] ? buildingCostFor(s, civId, b.id, t.id) : priced(s, civId, b.cost); // Tier III mastery discount
     if (affordable(s, civId, bcost) === true && keepsReserve(s, civId, bcost)) {
       const type=b.id==='__rail'?'build_rail':b.id==='__road'?'build_road':'build';
       const payload={type,civId,territoryId:t.id,...(type==='build'?{buildingId:b.id}:{})};
@@ -1204,7 +1218,6 @@ function researchAndEraChecks(s) {
   const medianEra = medianResearchEra(s);
   const books = withStillWorld(s, () => new Map(civIds(s).map(id => [id, realmYield(s, id)]))); // what is learned this turn pays from the next
   for (const id of civIds(s)) {
-    const y = pace(s, id);
     const R = s.research[id]; const civ = s.civilizations[id];
     if (isShortGame(s) && civ.shortResearchEntry?.era !== civ.eraId) civ.shortResearchEntry = {era:civ.eraId, known:R.known.filter(k=>TECH_BY_ID[k]?.era===civ.eraId && !TECH_BY_ID[k]?.repeatable).length};
     // a tech already known (gained another way) or no longer valid is dropped rather than researched twice
@@ -1329,6 +1342,15 @@ function marchOne(s, a, { engagedIds, occ, place, moveTo }) {
   }
   if (a.order.stance !== 'retreat' && facesEnemy(s, a, isFleet(a) ? Object.values(s.armies).filter(isFleet) : occ.get(a.territoryId) || [])) return;
   if (isFleet(a)) { moveFleet(s, a); return; }
+  if (a.order.drop) {
+    const to = a.order.targetId, ok = validateDrop(s, a, to), mine = s.civilizations[a.owner].isPlayer, place = s.cities[to]?.name || terr(to)?.name;
+    if (ok !== true) { if (mine) news(s)({ kind: 'war', text: `${a.name} could not take off for ${place}: ${ok}.`, civIds: [a.owner], territoryId: a.territoryId, importance: 2 }); a.order = null; return; }
+    const loss = dropLoss(s, a, to), host = s.territories[to].owner; payForDrop(s, a);
+    if (loss > 0) applyArmyCasualties(a, loss);
+    moveTo(a, to, []); delete a.order.drop; a.lastDropFrom = a.lastMarchPath?.[0];
+    news(s)({ kind: 'battle', op: 'orbital_drop', text: `${a.name} ${host && atWar(s, a.owner, host) ? 'lands from the sky on' : 'sets down in'} ${place}${loss > 0.02 ? `; ${Math.round(loss * 100)}% were lost on the way down` : ''}.`, civIds: [a.owner, ...(host && host !== a.owner ? [host] : [])], territoryId: to, importance: 3 });
+    reconcileAt(s, to, engagedIds); if (a.order?.stance === 'move') a.order = null; return;
+  }
   const path = findPath(s, a.owner, a.territoryId, a.order.targetId, a.order.stance === 'retreat' ? 'move' : a.order.stance);
   if (!path) { a.order = null; return; }
   let steps = campaignMovementBudget(s, armySpeed(s, a));
@@ -2616,6 +2638,11 @@ function resolveDiplomacy(s, o) {
       else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} refuse to share their maps${them.isTribe ? '' : ` (their opinion of you ${Math.round(theirs())}; −15 needed)`}.${them.isTribe ? '' : why()}`, civIds: [me.id, them.id], importance: 2 });
       break;
     }
+    case 'propose_heritage': {
+      if (theirs() >= HERITAGE.opinion && !them.isTribe) { rel.heritage = me.id; say({ kind: 'diplomacy', text: `${them.displayName} sign a Heritage Accord: their World Wonders now count toward the legacy of ${me.displayName}.`, civIds: [me.id, them.id], importance: 2, public: true }); }
+      else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} decline a Heritage Accord (their opinion of you ${Math.round(theirs())}; ${HERITAGE.opinion} needed).${why()}`, civIds: [me.id, them.id], importance: 2 });
+      break;
+    }
     case 'propose_intelligence_sharing': {
       if (them.isPlayer) { pushOffer(s, them.id, { kind: 'intelligence', fromCivId: me.id }); break; }
       if (theirs() >= 10 && !them.isTribe) { rel.intelligenceSharing = true; say({ kind: 'intelligence', text: `${me.displayName} and ${them.displayName} begin sharing military intelligence.`, civIds: [me.id, them.id], importance: me.isPlayer ? 2 : 0 }); }
@@ -2653,7 +2680,8 @@ function resolveDiplomacy(s, o) {
     case 'demand_vassal': {
       if (them.isPlayer) { pushOffer(s, them.id, { kind: 'vassal', fromCivId: me.id }); break; }
       const ws = (rel.warScore?.[me.id] || 0) - (rel.warScore?.[them.id] || 0);
-      if (ws >= 20 || knownArmyPower(s, them.id, me.id) < armyPower(s, me.id) * 0.5 || ownedBy(s, them.id).length <= 3) makeVassal(s, me.id, them.id);
+      const land = ownedBy(s, them.id).length, isles = campaignOf(s) === 'isles'; // in the Isles a crown with half an island has to be beaten first
+      if (ws >= (isles ? 30 * islesHomage(land) : 20) || (!isles || land <= 6) && knownArmyPower(s, them.id, me.id) < armyPower(s, me.id) * 0.5 || land <= 3) makeVassal(s, me.id, them.id);
       else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} refuse to bend the knee.`, civIds: [me.id, them.id], importance: 2 });
       break;
     }
@@ -2797,9 +2825,6 @@ function knownArmyPower(s, targetId, observerId) {
   }
   c.by.set(key, p); return p;
 }
-export function aiAcceptsPeace(s,civId,otherId){
- return willingToSettle(s,civId,otherId,knownPower(s,civId,civId),knownPower(s,otherId,civId));
-}
 
 function diplomacyUpdates(s) {
   tickReparations(s);
@@ -2913,7 +2938,10 @@ function recordHistoryFrame(s) {
 /* ---------- 13. turn report ---------- */
 /** Routine reports of one kind (spies, trade, faith) share a line instead of filling the screen; the Gazette keeps them all. */
 const ROUTINE = { intelligence: 'reports from your spies', trade: 'trade reports', faith: 'reports on faith', navy: 'reports from the fleet', city: 'reports from your cities', politics: 'reports from court' };
-function gatherReports(list) {
+function gatherReports(all) {
+  // A city that fell this turn is not also reported as coming under siege.
+  const fallen = new Set(all.filter(n => n.kind === 'conquest').map(n => n.territoryId));
+  const list = all.filter(n => !(n.kind === 'siege' && fallen.has(n.territoryId)));
   const count = {}; for (const n of list) if (ROUTINE[n.kind] && n.importance < 3) count[n.kind] = (count[n.kind] || 0) + 1;
   const said = new Set(), out = [];
   for (const n of list.slice().sort((a, b) => b.importance - a.importance)) {
@@ -2928,7 +2956,8 @@ function createTurnReport(s) {
   return {
     turn: s.turn, year: yearLabel(s.calendar), eraId: s.calendar.eraId,
     headlines: groupOffers(gatherReports(items.filter(n => n.importance >= 2 && (n.civIds || []).includes(player)))),
-    worldHeadlines: items.filter(n => n.importance >= 1 && !(n.civIds || []).includes(player)).slice(0, 12).map(n => n.text),
+    // What other nations' spies did is theirs to know; the player hears of it only when an agent is caught at home.
+    worldHeadlines: items.filter(n => n.importance >= 1 && n.kind !== 'intelligence' && !(n.civIds || []).includes(player)).slice(0, 12).map(n => n.text),
     rejected: REJECTED.filter(x => x.civId === player),
   };
 }
@@ -2972,9 +3001,9 @@ export function createSystems() {
     productionAndConstruction: (s) => withModsCache(s, () => productionAndConstruction(s)),
     researchAndEraChecks: (s) => withModsCache(s, () => researchAndEraChecks(s)),
     militaryUpdates,
-    diplomacyUpdates: (s) => { diplomacyUpdates(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); advanceCanals(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit, army => army.owner === s.playerCivilizationId ? Math.min(0.12, (dutyActor(s,army.owner,'supply')?.skill||0)*0.02) : 0, (id, u) => repairCost(s, id, u)); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); dissolveLandlessNations(s); for(const rel of Object.values(s.diplomacy||{}))normalizeWarScores(rel); scoredOnce(s, () => { scoreUpdate(s); applyVictoryCheck(s, news(s)); }); },
+    diplomacyUpdates: (s) => { diplomacyUpdates(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); reviewAccords(s, opinionOf, news(s)); advanceCanals(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit, army => army.owner === s.playerCivilizationId ? Math.min(0.12, (dutyActor(s,army.owner,'supply')?.skill||0)*0.02) : 0, (id, u) => repairCost(s, id, u)); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); dissolveLandlessNations(s); for(const rel of Object.values(s.diplomacy||{}))normalizeWarScores(rel); scoredOnce(s, () => { scoreUpdate(s); applyVictoryCheck(s, news(s)); }); },
     calendarAdvances,
-    createTurnReport: (s) => createTurnReport(s),
+    createTurnReport: (s) => { nameForces(s); return createTurnReport(s); },
   };
 }
 

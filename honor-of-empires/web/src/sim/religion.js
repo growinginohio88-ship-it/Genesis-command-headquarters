@@ -1,5 +1,6 @@
 import { shortDuration, isShortGame } from './util.js';
-import { attributeFactor } from './person_attributes.js';
+import { attributeFactor, personAttributes } from './person_attributes.js';
+import { dutyActor } from './duties.js';
 import { corruptionEffects } from './corruption.js';
 /**
  * Honor of Empires — Build 2.1 Living Religion System.
@@ -11,7 +12,7 @@ import { FAITH_BY_ID } from '../data/faiths.js';
 import { tooEarlyFor } from '../data/interwar.js';
 import { UNIT_BY_ID, ERA_BY_ID } from '../data/rules.js';
 import { actionCooldownReason, markActionUsed } from './action_limits.js';
-import { shiftFaith, shareOf, faithUnityShares, faithShares } from './faith_shares.js';
+import { shiftFaith, shareOf, faithUnityShares, faithShares, otherFaithWeight } from './faith_shares.js';
 import { CLERGY_LADDERS, FAITH_HEADS, HEAD_POWERS, MISSIONARY_FAITHS, SHARES, INSTITUTIONS, REL_ACTIONS } from '../data/religion_r07.js';
 import { terr } from './world.js';
 import { addToGarrison } from './military_xp.js';
@@ -407,7 +408,7 @@ export function religiousActionR07(state, civId, action, payload = {}, newsFn = 
     const duration = shortDuration(state, C.turns);
     state.territories[tid].mission = { faith: civ.faith, civId, until: (state.turn || 0) + duration, ...(isShortGame(state) ? {stepMultiplier:C.turns/duration} : {}) };
     const owner = state.territories[tid].owner;
-    if (owner && owner !== civId) { const key = [civId, owner].sort().join('|'); if (state.civilizations[owner]?.faith && state.civilizations[owner].faith !== civ.faith) addOpinion(state, owner, civId, 'missionaries', -5, { create: false }); }
+    if (owner && owner !== civId) {  if (state.civilizations[owner]?.faith && state.civilizations[owner].faith !== civ.faith) addOpinion(state, owner, civId, 'missionaries', -5, { create: false }); }
     return { ok: true, summary: `Missionaries of ${FAITH_BY_ID[civ.faith]?.name} set out for ${tname(tid)} (${duration} turns).` };
   }
   if (action === 'found_institution') {
@@ -470,4 +471,40 @@ export function aiReligionR07(state, civ, say) {
     const ally = Object.entries(state.diplomacy || {}).filter(([k, rel]) => k.split('|').includes(id) && rel.status === 'alliance').map(([k]) => k.split('|').find(x => x !== id)).find(x => state.civilizations[x]?.faith === civ.faith);
     if (ally) runReligiousAction(state, id, 'head_blessing', { targetId: ally }, say);
   }
+}
+
+/**
+ * What religion does to the peace of the realm (CEO, 2 January 2027: it must really matter). One shared faith holds a
+ * nation together; many faiths under one state church pull it apart; empty temples and zealots each do harm. A learned
+ * religious leader calms the quarrels, and with the Missions duty in hand mends them without being told.
+ */
+export const FAITH_PEACE = { shared: 10, sharedFrom: 0.6, strife: 30, late: 0.6, none: -6, empty: -5, zeal: -8, leader: 6, soothe: 0.4 };
+const faithMind = gp => personAttributes(gp).faith ?? 50;
+/** The best religious mind in office: a cleric at a post, or whoever holds the council's seat of faith. */
+export function religiousLeader(state, civId) {
+  let best = null; const seat = dutyActor(state, civId, 'faith')?.gp;
+  for (const gp of Object.values(state.greatPeople || {})) if (gp.alive && gp.civId === civId && (gp.role === 'clergy' || gp.id === seat?.id) && (!best || faithMind(gp) > faithMind(best))) best = gp;
+  return best;
+}
+/** Rows for the stability breakdown: [label, value]. */
+export function faithStanding(state, civId, cm = {}) {
+  const civ = state.civilizations?.[civId], rows = []; if (!civ || civ.isTribe) return rows;
+  const lands = Object.values(state.territories || {}).filter(t => t.owner === civId); if (!lands.length) return rows;
+  const late = lateFaith(civ), k = late ? FAITH_PEACE.late : 1, index = ERA_BY_ID[civ.eraId]?.index ?? 0;
+  if (!civ.faith) { if (index >= 1 && index <= 4) rows.push(['No faith binds the realm together', FAITH_PEACE.none]); return rows; }
+  const other = Math.min(1, lands.reduce((n, t) => n + otherFaithWeight(t, civ.faith), 0) / lands.length), unity = religiousUnity(state, civId) / 100;
+  const r = state.religion?.[civId] || {}, tolerant = !!cm.tolerance || r.stance === 'tolerance', lead = religiousLeader(state, civId), skill = lead ? Math.max(0, Math.min(1, (faithMind(lead) - 40) / 50)) : 0;
+  const strife = FAITH_PEACE.strife * other * k * (tolerant ? 0.5 : 1);
+  if (strife > 0.1) rows.push([tolerant ? 'Many faiths, under tolerance' : 'Provinces of another faith', -strife]);
+  if (strife * skill > 0.5) rows.push([`${lead.name} calms the quarrels of the faiths`, strife * skill * FAITH_PEACE.soothe]);
+  if (unity > FAITH_PEACE.sharedFrom) rows.push(['One faith shared by the people', FAITH_PEACE.shared * k * (unity - FAITH_PEACE.sharedFrom) / (1 - FAITH_PEACE.sharedFrom)]);
+  if (skill > 0) rows.push([`${lead.name}, a respected religious leader`, FAITH_PEACE.leader * k * skill]);
+  if (!late && !tolerant && (r.fervor ?? 45) < 25) rows.push(['The temples stand empty', FAITH_PEACE.empty]);
+  if ((r.fervor ?? 45) >= 78 && !tolerant && other > 0.15) rows.push(['Zealots persecute the other faiths', FAITH_PEACE.zeal * k]);
+  return rows;
+}
+/** The stance that suits this realm best, as a wise religious leader would choose it. */
+export function wiseStance(state, civId) {
+  const civ = state.civilizations?.[civId]; if (!civ?.faith) return null; const unity = religiousUnity(state, civId);
+  return civ.government === 'theocracy' ? 'orthodoxy' : unity < 60 ? 'tolerance' : unity >= 85 && !lateFaith(civ) ? 'orthodoxy' : 'balanced';
 }

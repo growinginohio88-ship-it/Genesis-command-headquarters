@@ -25,29 +25,33 @@ export function dressFacts(root, era) {
 }
 export function watchFacts(root, eraOf) {
   if (typeof MutationObserver === 'undefined' || !root?.isConnected) return null;
-  const seen = new MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) dressRealUnits(n); for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1 && !n.classList.contains('fact')) { dressFacts(n, eraOf()); dressSigns(n); } });
+  const seen = new MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) dressRealUnits(n); for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 3) dressSigns(n); else if (n.nodeType === 1 && !n.classList.contains('fact')) { dressFacts(n, eraOf()); dressSigns(n); } });
   seen.observe(root, { childList: true, subtree: true }); dressRealUnits(root); dressFacts(root, eraOf()); dressSigns(root); return seen;
 }
 
 /* A gain reads green and a loss red wherever a rule states its effect: "+12% food, −3 stability". For what it is better to
    have less of (upkeep, unrest, prices), fewer is the gain. */
-const LESS_IS_BETTER = /^\s*(?:\S+\s){0,2}?(?:upkeep|cost|costs|price|prices|unrest|corruption|inflation|attrition|casualt|losses|tension|loan|debt|resistance)/i;
-const SIGNED = /([+\u2212-]\s?\d[\d,.]*(?:%|k\b)?)/;
-const PLACES = '.phase102-law-card .main>span, .row .main>span, .row .main>small, p.note, .pick-row span, .gc-meta, .gh-now small, .node .cost, .node b, .node p, .fact dd, .row>b, .modal li, .phase102-person small, .card small, .wt-card small, .path-now span, .ov-tile span';
+const LESS = 'upkeep|costs?|prices?|unrest|corruption|inflation|attrition|casualt\\w*|losses|tension|loan|debt|resistance|war weariness|exhaustion|pollution';
+const LESS_AFTER = new RegExp(`^\\s*(?:[\\w-]+\\s){0,2}?(?:${LESS})`, 'i'), LESS_BEFORE = new RegExp(`(?:${LESS})[:\\s]*$`, 'i');
+const SIGNED = /([+\u2212-]\s?\d[\d,.]*(?:%|[kMBT]\b)?)/;
+const PLAIN = '.council,.cc,.tech-tree,.techpanel,.np,.hud-nav,[data-plain],button.act,button.x,button.mini,select,textarea,svg,script,style', MARKED = '.sg-up,.sg-dn,.p7-up,.p7-down,.p7-flat,.up,.down,.good,.bad,.neg';
+/* On a dark plate the colors are lighter. The plate is known by its own lettering: light letters stand on dark. */
+const onDark = el => { const c = (getComputedStyle(el).color.match(/[\d.]+/g) || [0, 0, 0]).map(Number); return c[0] * .3 + c[1] * .59 + c[2] * .11 > 140; };
 export function dressSigns(root) {
-  if (root?.nodeType !== 1 || root.closest('.council,.cc,.tech-tree,.techpanel,.newspaper,[data-plain]')) return;
-  for (const el of [...(root.matches?.(PLACES) ? [root] : []), ...root.querySelectorAll(PLACES)]) {
-    if (el.dataset.signs || el.closest('.sg-up,.sg-dn') || el.closest('.council,.cc,.tech-tree,.techpanel,.newspaper,[data-plain]')) continue; el.dataset.signs = '1';
-    for (const node of [...el.childNodes]) {
-      if (node.nodeType !== 3 || !SIGNED.test(node.data)) continue;
-      const parts = node.data.split(new RegExp(SIGNED, 'g')), out = document.createDocumentFragment();
-      parts.forEach((part, i) => {
-        const before = parts[i - 1] || '';
-        if (i % 2 === 0 || /[\w\d]$/.test(before)) { if (part) out.append(part); return; }
-        const up = part[0] === '+', better = LESS_IS_BETTER.test(parts[i + 1] || '') ? !up : up, b = document.createElement('b');
-        b.className = better ? 'sg-up' : 'sg-dn'; b.textContent = part; out.append(b);
-      });
-      node.replaceWith(out);
-    }
+  if (root?.nodeType === 3) root = root.parentElement;
+  if (root?.nodeType !== 1 || root.closest(PLAIN)) return;
+  if (typeof getComputedStyle === 'function') for (const el of root.querySelectorAll(MARKED)) if (!el.dataset.signs) { el.dataset.signs = '1'; if (el.childNodes.length === 1 && el.firstChild.nodeType === 3 && /^-\s?\d/.test(el.textContent)) el.firstChild.data = el.textContent.replace('-', '\u2212'); if (el.parentElement && onDark(el.parentElement)) el.classList.add('lit'); }
+  const found = [], walk = document.createTreeWalker(root, 4);
+  while (walk.nextNode()) { const node = walk.currentNode; if (SIGNED.test(node.data) && !node.parentElement.closest(MARKED) && !node.parentElement.closest(PLAIN) && node.parentElement.tagName !== 'BUTTON') found.push(node); }
+  for (const node of found) {
+    const el = node.parentElement, lit = onDark(el) ? ' lit' : '', parts = node.data.split(new RegExp(SIGNED, 'g')), out = document.createDocumentFragment(); let any = false;
+    parts.forEach((part, i) => {
+      const before = parts[i - 1] || '';
+      if (i % 2 === 0 || /[\w)]$/.test(before) || /^.\s?0(?:\.0+)?%?$/.test(part)) { if (part) out.append(part); return; }
+      const alone = parts.length === 3 && !parts[0].trim() && !parts[2].trim(), after = parts[i + 1]?.trim() ? parts[i + 1] : alone ? el.nextSibling?.textContent || '' : '', lead = before.trim() ? before : alone ? el.previousSibling?.textContent || '' : '';
+      const up = part[0] === '+', better = LESS_AFTER.test(after) || (!/^\s*\w/.test(after) && LESS_BEFORE.test(lead)) ? !up : up, b = document.createElement('b');
+      b.className = (better ? 'sg-up' : 'sg-dn') + lit; b.dataset.signs = '1'; b.textContent = part.replace(/^-/, '\u2212'); out.append(b); any = true;
+    });
+    if (any) node.replaceWith(out);
   }
 }

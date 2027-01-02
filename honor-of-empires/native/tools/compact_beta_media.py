@@ -105,7 +105,7 @@ def compact_still(p,min_bytes=12000,bounds=None,quality=71,avif_q=50):
 # for high-density screens; the visual acceptance gates still apply.
 display_bounds={"cards":(480,480),"tech":(256,256),"events":(800,800),
                 "portraits":(256,320),"buildings":(640,640),
-                "wonders":(640,640),"combat":(768,768)}
+                "wonders":(640,640),"combat":(768,768),"space":(960,540)}
 for folder,bounds in display_bounds.items():
     for p in sorted((ASSETS/folder).rglob("*.webp")):
         # Four-pose strips share one coordinate system. Compress without resizing.
@@ -141,7 +141,7 @@ for p in sorted((ASSETS/"great_people").rglob("*.webp")):
                   quality=71 if LAB else 76,avif_q=50 if LAB else 47)
 # Flags and emblems are small in-game. Lossless PNG optimization first,
 # followed by indexed PNG only for the staged copies if it actually saves bytes.
-for folder in ("flags","emblems"):
+for folder in ("flags",):
     for p in sorted((ASSETS/folder).rglob("*.png")):
         tmp=p.with_name(p.stem+".compact.png")
         try:
@@ -162,7 +162,7 @@ for folder in ("flags","emblems"):
 # flags/emblems, and title keyart was outside the still allowlist. Apply the
 # existing display-size profile to independently addressed badges only.
 # Keep all source masters, filenames, and every national identity.
-for folder in ("flags","emblems"):
+for folder in ("flags",):
     for p in sorted((ASSETS/folder).rglob("*.webp")):
         compact_display_still(p,(256,256),quality=82,avif_q=60)
 # Full-screen title/event keyart and era illustrations retain their original
@@ -195,6 +195,8 @@ for p in sorted((ASSETS/"phase102/heroes").rglob("*.webp")) + sorted((ASSETS/"ph
     with Image.open(p) as im:
         if getattr(im,"n_frames",1)!=1:continue
         rgba=im.convert("RGBA")
+        # The council halls and faith banners are 2560 px wide masters; 1600 px is sharp on every phone.
+        rgba.thumbnail((1600,600),Image.Resampling.LANCZOS)
         data=smallest(rgba,dict(quality=76,method=6,alpha_quality=100),55 if LAB else 48)
         accept_extra(p,data,rgba,"illustrated page still; exact alpha")
 # Preserve every decoded pixel for small PNG sprites; never quantize these.

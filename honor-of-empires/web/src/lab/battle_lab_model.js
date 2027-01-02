@@ -2,7 +2,7 @@ import { MODERNIZATIONS } from '../data/modernization.js';
 import { applyModernization, modernizationLockReason } from '../sim/modernization.js';
 
 import {WALL_AGE} from '../data/combat.js';
-import {ERAS,ERA_BY_ID,TECHS,TECH_BY_ID,UNIT_BY_ID} from '../data/rules.js';
+import { ERA_BY_ID, TECHS, TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
 import {createInitialState,createCity,terr,MAP} from '../sim/world.js';
 import {ZONES} from '../sim/sea.js';
 import {initializeBattleLabEngagement,advanceBattleLab} from '../sim/systems.js';

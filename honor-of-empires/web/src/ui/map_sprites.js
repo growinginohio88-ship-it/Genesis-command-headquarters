@@ -1,9 +1,8 @@
 /* Core Build 0.32: Map Asset Package — era × culture sprites for cities, armies, fleets and improvements,
- * zoom LOD (emblems far out, sprites close in) and tiered roads.
+ * tiered roads.
  * Sprites (17 sheets × 6 cultures × 4 types, re-sliced from the package's raw sheets) are packed one atlas per sheet
  * in src/assets/map_sprites/<sheet>.webp; map_atlas.js holds where each sits. */
 import { onEraLook, lookOf } from './era_look.js';
-import { getMapEmblemImage } from './map_emblems.js';
 import { MAP } from '../sim/world.js';
 import { peopleOfLand } from '../sim/transform.js';
 import { TECH_BY_ID } from '../data/rules.js';
@@ -164,7 +163,7 @@ const FILE_COUNT_LIMIT=384,FILE_PIXEL_LIMIT=32*1024*1024;let filePixels=0;
 // Account decoded image dimensions (an RGBA estimate), not compressed WebP bytes.
 // Never discard a pending request; keep the just-decoded image for its next draw.
 function trimFiles(keep){for(const [key,rec] of FILES){if(FILES.size<=FILE_COUNT_LIMIT&&filePixels<=FILE_PIXEL_LIMIT)break;if(rec===keep||!(rec.ready||rec.failed))continue;filePixels-=rec.pixels||0;FILES.delete(key);}}
-export function mapSpriteCacheStats(){return {files:FILES.size,decodedPixels:filePixels,decodedBytesEstimate:filePixels*4,medals:MEDALS.size,medalPixels};}
+export function mapSpriteCacheStats(){return {files:FILES.size,decodedPixels:filePixels,decodedBytesEstimate:filePixels*4};}
 function fileSprite(path) {
   if(!path)return null;
   let rec = FILES.get(path);
@@ -180,6 +179,8 @@ function fileSprite(path) {
   return rec.ready ? rec.img : null;
 }
 /** One loaded art file (null until it has arrived; onSpriteLoad tells when). */
+/** Dropships, star fleets and shield domes of the Future, seen from above (ART-WO-033). */
+export const futureSprite = name => fileSprite(`${DIR}future/${name}.webp`);
 export const spriteFile = (path) => path ? fileSprite(path) : null;
 /** Resolve a six-people city tier to its canonical per-people runtime file. */
 export function foundationalCitySpritePath(culture, eraIdOrSheet, level = 2) {
@@ -332,10 +333,6 @@ export function sprite(sheet, culture, type, opts = {}) {
   CUTS.set(key, c);
   return c;
 }
-export function emblem(type, palette) {
-  const img = getMapEmblemImage(type, palette, notifySpriteLoad);
-  return img?.complete && img.naturalWidth ? img : null;
-}
 
 /* ---------- what to draw ---------- */
 const eraSheet = (eraId) => ERA_SHEET[eraId] || 'era_01_ancient';
@@ -382,11 +379,12 @@ export function improvementSprites(civ, territoryId, city, ctx = {}, max = 4) {
     const img=replacement?(FOUNDATION_OLD_LOOK[cul]?trimmedSprite(fileSprite(replacement)):fileSprite(replacement)):approved?fileSprite(approved):sprite(sheet,cul,type,{eraId:civ?.eraId,territoryId,terrain:MAP.byId.get(territoryId)?.terrain,...extra});
     out.push({ sheet, type, ids, img });
   };
-  const WALLS = ['palisade', 'stone_walls', 'fortress_walls', 'castle', 'star_fort', 'fortified_line', 'shield_generator'];
+  const WALLS = ['palisade', 'stone_walls', 'fortress_walls', 'castle', 'star_fort', 'fortified_line'];
   // defences: palisade → watchtower; stone walls to castle → border fort; star fort and beyond → heavy defences
   if (walls >= 5) add('exp_07_strategic_hubs', 'heavy_defense', has(...WALLS, 'radar_station'));
   else if (walls >= 2) add('exp_03_forts_infra', 'border_fort', has(...WALLS, 'radar_station'));
   else if (walls >= 1 || b.has('radar_station')) add('exp_03_forts_infra', 'watchtower', has(...WALLS, 'radar_station'));
+  if (ctx.shield) { const img = futureSprite('shield_dome'); if (img && out.length < max) out.push({ type: 'shield_dome', ids: ['shield_generator'], img }); }
   if (ctx.wonder) add('exp_07_strategic_hubs', 'great_wonder', [], { wonderId: ctx.wonder?.wonder?.id || ctx.wonder?.id || ctx.wonderId });
   if (b.has('launch_complex') || ctx.airbase) add('exp_07_strategic_hubs', 'airfield_starport', has('launch_complex'));
   if (ctx.railway && b.has('harbor')) add('exp_09_nodes_support', 'transport_hub', has('harbor', 'fishing_huts'));
@@ -428,64 +426,9 @@ export function flightSpritePath(civ, territoryId) {
 }
 /** A nation's aircraft in flight, for the animated air cover over fronts (null while loading). */
 export function flightSprite(civ, territoryId) { return fileSprite(flightSpritePath(civ, territoryId)); }
-/** Supply train behind an army that carries support companies (engineers, surgeons, machine-guns…). */
-export function supplySprite(civ, territoryId) { return sprite('exp_09_nodes_support', artCulture(civ, territoryId), 'supply_engineers', { eraId: civ?.eraId, territoryId }); }
-/** Battle fought here this turn. */
-export function battleSprite(civ, territoryId) { return sprite('exp_06_damage_siege', artCulture(civ, territoryId), 'battle_clash'); }
 /** A bridge where a road crosses a river; an undeveloped deposit. */
 export function bridgeSprite(civ, territoryId) { return sprite('exp_03_forts_infra', artCulture(civ, territoryId), 'bridge', { eraId: civ?.eraId, territoryId, terrain: MAP.byId.get(territoryId)?.terrain }); }
 export function resourceNodeSprite(territoryId) { return sprite('exp_09_nodes_support', artCulture(null, territoryId), 'raw_resource_node'); }
-
-/* ---------- zoom LOD ---------- */
-/** Sprites fade in between these camera zooms; emblems fade out over the same band. */
-/* Map objects other than armies: borders only far out; detailed icons (medallions of the art) from ICONS_START;
-   city sprites from CITY_SPRITE_START, with their works as small icons, then as sprites from IMPROVEMENTS. */
-export const LOD = { ARMY_EMBLEM_END: 2.9, ARMY_SPRITE_START: 2.1, ICONS_START: 1.9, ICONS_FULL: 2.3, CITY_SPRITE_START: 3.2, CITY_SPRITE_FULL: 3.9, WORK_ICONS: 3.6, IMPROVEMENTS: 6.5 };
-export const sprAlpha = (z, a, b) => Math.max(0, Math.min(1, (z - a) / (b - a)));
-
-/** Emblem palette for a diplomatic relation; neutral nations keep their own colour. */
-export function emblemPalette(rel, civColorCss) {
-  if (rel === 'player') return 'player';
-  if (rel === 'enemy') return 'enemy';
-  if (rel === 'ally') return 'ally';
-  return civColorCss ? { fill: civColorCss, trim: '#d4cfc2' } : 'neutral';
-}
-
-/* ---------- detailed icons ---------- */
-const MEDALS = new Map();
-let medalPixels=0;const MAX_MEDAL_PIXELS=4*1024*1024;
-/** A round, framed icon cut from the sprite art: what the thing looks like, readable from a distance. */
-export function medallion(img, r, ring = '#e6c26e', capital = false) {
-  const R = Math.max(4, Math.round(r)), dpr = Math.min(2, globalThis.devicePixelRatio || 1);
-  const key = `${img.spriteKey}|${ring}|${R}|${capital ? 1 : 0}|${dpr}`;
-  let c = MEDALS.get(key); if (c){MEDALS.delete(key);MEDALS.set(key,c);return c;}
-  const pad = capital ? 3 : 2, S = (R + pad) * 2;
-  c = document.createElement('canvas'); c.width = Math.ceil(S * dpr); c.height = Math.ceil(S * dpr);
-  const g = c.getContext('2d'); g.scale(dpr, dpr);
-  const cx = S / 2, cy = S / 2;
-  g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(cx + 0.8, cy + 1.4, R + 1, 0, 7); g.fill();
-  const bg = g.createRadialGradient(cx, cy - R * 0.4, R * 0.1, cx, cy, R);
-  bg.addColorStop(0, '#5c6a3e'); bg.addColorStop(1, '#22281a');
-  g.fillStyle = bg; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
-  g.save(); g.beginPath(); g.arc(cx, cy, R - 1, 0, 7); g.clip();
-  const k = (R * 2.3) / Math.max(img.width, img.height * 1.35), w = img.width * k, h = img.height * k;
-  g.imageSmoothingQuality = 'high';
-  g.drawImage(img, cx - w / 2, cy - h / 2 + R * 0.08, w, h);
-  g.restore();
-  const rim = g.createLinearGradient(0, cy - R, 0, cy + R); rim.addColorStop(0, '#f7e3a1'); rim.addColorStop(0.5, '#c99b3b'); rim.addColorStop(1, '#7a5718');
-  g.lineWidth = Math.max(1.4, R * 0.14); g.strokeStyle = rim; g.beginPath(); g.arc(cx, cy, R - g.lineWidth / 2, 0, 7); g.stroke();
-  g.lineWidth = 1.3; g.strokeStyle = ring; g.beginPath(); g.arc(cx, cy, R + 0.6, 0, 7); g.stroke();
-  if (capital) { g.lineWidth = 1.2; g.strokeStyle = '#f7e3a1'; g.beginPath(); g.arc(cx, cy, R + 2.4, 0, 7); g.stroke(); }
-  c.css = S;   // its size in CSS pixels (the bitmap is drawn at device resolution)
-  MEDALS.set(key,c);medalPixels+=c.width*c.height;
-  while((medalPixels>MAX_MEDAL_PIXELS||MEDALS.size>1500)&&MEDALS.size>1){const oldest=MEDALS.keys().next().value,old=MEDALS.get(oldest);medalPixels-=old.width*old.height;MEDALS.delete(oldest);}
-  return c;
-}
-/** Draw a medallion centred on (x, y) at its true size (0.35: high-density phones drew them twice as large). */
-export function drawMedallion(ctx, img, r, ring, capital, x, y) {
-  const m = medallion(img, r, ring, capital); ctx.drawImage(m, x - m.css / 2, y - m.css / 2, m.css, m.css); return m;
-}
-export const RING = { player: '#f6d56a', enemy: '#ff6b60', ally: '#7fe3a8', neutral: '#d8ccb4' };
 
 /* ---------- roads ---------- */
 /** Draw continuous dirt tracks, era-appropriate roads, or railways. */

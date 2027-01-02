@@ -1,23 +1,8 @@
 /* Anchored semi-3D city miniatures and compact strategic dots. */
-export const CITY_ATLAS_PATH = './src/assets/map_sprites/hoe-city-culture-atlas.webp';
 export const CITY_ERAS = ['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'];
 export const CITY_CULTURES = ['woodland','mountain','plains','coastal','desert','arctic'];
-export const CITY_CELL=128, CITY_DOT_ZOOM=3.2, CITY_MODEL_ZOOM=7, CITY_MIN_WIDTH=17, CITY_MAX_WIDTH=44;
+export const CITY_DOT_ZOOM=3.2, CITY_MODEL_ZOOM=7, CITY_MIN_WIDTH=17, CITY_MAX_WIDTH=44;
 export const CITY_ANCHOR_Y=.84;
-/** Ground line for legacy miniature cast shadows. Phase 8 uses its own sprite anchor. */
-export const CITY_SHADOW_GROUND=.80;
-export { setSpriteDepthMode as setCityDepthMode, spriteDepthMode as cityDepthMode, setSpriteSun as setCitySun } from './sprite_depth.js';
-const cuts=new Map();
-export function cutCitySprite(atlas,era,culture) {
-  if(!atlas || (atlas.naturalWidth||atlas.width)!==1024 || (atlas.naturalHeight||atlas.height)!==768) return null;
-  const e=Math.max(0,CITY_ERAS.indexOf(era==='world_wars'?'industrial':era));
-  const ci=CITY_CULTURES.indexOf(culture),c=ci<0?2:ci,key=`city-miniature|${e}|${c}`;
-  if(cuts.has(key)) return cuts.get(key);
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=CITY_CELL;
-  const ctx=canvas.getContext('2d');if(!ctx)return null;
-  ctx.drawImage(atlas,e*CITY_CELL,c*CITY_CELL,CITY_CELL,CITY_CELL,0,0,CITY_CELL,CITY_CELL);
-  canvas.spriteKey=key;cuts.set(key,canvas);return canvas;
-}
 // Tilt begins at 7×. Beyond that point grow in map units rather than capping
 // every sprite at the same screen-pixel footprint as the terrain expands.
 export const TILT_START_ZOOM=7;

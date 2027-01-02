@@ -74,15 +74,3 @@ export function otherFaithWeight(t, stateFaith) {
   return w;
 }
 
-/** Religious map overlay for a viewer, with fog: provinces the viewer cannot see show only what was last known
- *  of their majority (from the remembered map) and no shares. Pass `visible` (a Set of ids) from the intel layer. */
-export function religionOverlay(state, viewerId, { visible = null, remembered = null } = {}) {
-  const out = {};
-  for (const t of Object.values(state.territories || {})) {
-    const own = t.owner === viewerId;
-    const seen = own || !visible || visible.has(t.id);
-    if (seen) out[t.id] = { majority: t.faith || null, shares: { ...faithShares(t) }, hue: FAITH_BY_ID[t.faith]?.hue ?? null, holy: t.holy || null, mission: !!t.mission, institution: t.faithInstitution?.kind || null };
-    else if (remembered?.[t.id]?.faith) out[t.id] = { majority: remembered[t.id].faith, shares: null, hue: FAITH_BY_ID[remembered[t.id].faith]?.hue ?? null, holy: null, stale: true };
-  }
-  return out;
-}

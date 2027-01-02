@@ -87,8 +87,8 @@ function serving(state, civ, people, sort, art) {
 }
 
 function vacancies(state, civ, posts, base) {
-  const leader = state.greatPeople?.[civ.leaderGpId], on = !!civ.leaderPicksGovernors, ready = posts.filter(p => p.person).length, stock = state.resources?.[civ.id]?.influence || 0, full=Object.values(state.greatPeople||{}).filter(g=>g.alive&&g.civId===civ.id).length>=activePeopleCap(state,civ.id);
-  let h = `<div class="row gpp-choice"><div class="main"><b>LET OUR LEADER CHOOSE GOVERNORS${on ? ' <span class="pill ally">ON</span>' : ''}</b><span>${leader?.alive ? `Every turn ${esc(leader.name)} sends free people to cities without a governor, the best to the largest. Nobody is moved from a post you gave them.` : 'Your nation has no leader now. A leader must take office first.'}</span></div><button class="act sm${on ? '' : ' primary'}" ${orderAttr({ type: 'set_governor_choice', enabled: !on })} ${leader?.alive || on ? '' : 'disabled'} aria-pressed="${on}">${on ? 'I WILL CHOOSE' : 'TURN ON'}</button></div>`;
+  const ready = posts.filter(p => p.person).length, stock = state.resources?.[civ.id]?.influence || 0, full=Object.values(state.greatPeople||{}).filter(g=>g.alive&&g.civId===civ.id).length>=activePeopleCap(state,civ.id);
+  let h = '';
   h += `<div class="row gpp-choice"><div class="main"><b>COURT RECRUITMENT</b><span>Fill vacant offices automatically using free candidates or affordable talent.</span></div><button class="act" ${orderAttr({type:'set_gp_automation',enabled:!civ.gpAutomation})} aria-pressed="${!!civ.gpAutomation}">${civ.gpAutomation?'TURN OFF':'TURN ON'}</button></div>`;
   if (!posts.length) return h + '<p class="note">Every post is filled.</p>';
   if (ready > 1) h += `<div class="acts"><button class="act primary" data-a="gp-fill">APPOINT ALL ${ready} SUGGESTED</button></div>`;
@@ -104,6 +104,24 @@ function vacancies(state, civ, posts, base) {
   return h;
 }
 
+/**
+ * GOVERNORS: every city of the nation on one page, with who rules it. A large nation fills them all with one button,
+ * or lets its leader do it every turn (CEO, 2 January 2027).
+ */
+export function governorsHtml(state, civ, posts, base, art) {
+  const leader = state.greatPeople?.[civ.leaderGpId], on = !!civ.leaderPicksGovernors, stock = state.resources?.[civ.id]?.influence || 0;
+  const cities = Object.values(state.territories || {}).filter(t => t.owner === civ.id && state.cities?.[t.id] && !state.cities[t.id].ruins).sort((a, b) => (b.pop || 0) - (a.pop || 0) || (a.id < b.id ? -1 : 1));
+  if (!cities.length) return '<p class="note">You have no cities to govern yet.</p>';
+  const empty = new Map(posts.filter(p => p.kind === 'governor').map(p => [p.id, p])), ready = [...empty.values()].filter(p => p.person || p.candidate && base + candidateFee(p.candidate) <= stock).length;
+  let h = `<div class="row gpp-choice"><div class="main"><b>LET OUR LEADER CHOOSE GOVERNORS${on ? ' <span class="pill ally">ON</span>' : ''}</b><span>${leader?.alive ? `Every turn ${esc(leader.name)} sends free people to cities without a governor, the best to the largest. Nobody is moved from a post you gave them.` : 'Your nation has no leader now. A leader must take office first.'}</span></div><button class="act sm${on ? '' : ' primary'}" ${orderAttr({ type: 'set_governor_choice', enabled: !on })} ${leader?.alive || on ? '' : 'disabled'} aria-pressed="${on}">${on ? 'I WILL CHOOSE' : 'TURN ON'}</button></div>`;
+  if (ready) h += `<div class="acts"><button class="act primary" data-a="gp-fill" data-kind="governor">APPOINT ${ready} GOVERNOR${ready > 1 ? 'S' : ''} NOW</button></div>`;
+  const rows = [...cities].sort((a, b) => empty.has(b.id) - empty.has(a.id));
+  return h + `<div class="sec">${cities.length - empty.size} OF ${cities.length} CITIES HAVE A GOVERNOR</div><div class="gpp-list">${rows.map(t => {
+    const g = empty.has(t.id) ? null : state.greatPeople?.[t.governorId], who = g || empty.get(t.id)?.person || empty.get(t.id)?.candidate, n = who && personAttributes(who).statecraft;
+    return `<div class="row gpp-post gpp-gov${g ? '' : ' empty'}">${g ? portrait(art, g, civ) : ''}<div class="main"><b>${esc(state.cities[t.id].name || t.id)}</b><span>${g ? `<strong>${esc(g.name)}</strong> · Statecraft ${n} <i class="gpp-word ${ratingOf(n)}">${ratingOf(n)}</i>` : who ? `No governor. Best choice: <strong>${esc(who.name)}</strong> · Statecraft ${n}` : 'No governor, and nobody is free.'}</span></div>${g ? `<button class="phase6-pencil" data-a="rename" data-kind="gp" data-id="${esc(g.id)}" aria-label="Rename ${esc(g.name)}">✎</button>` : ''}<button class="act sm${g ? '' : ' primary'}" data-a="gp-pick" data-kind="governor" data-id="${esc(t.id)}">${g ? 'CHANGE' : 'CHOOSE'}</button></div>`;
+  }).join('')}</div>`;
+}
+
 /** A row for somebody who waits to be called. */
 export function candidateRow(c, cost, stock, full, button = null, focus = '') {
   const T = TRAIT_BY_ID[c.trait];
@@ -114,9 +132,11 @@ export function candidateRow(c, cost, stock, full, button = null, focus = '') {
 export function greatPeoplePageHtml(state, civId, { portraitArt, view = 'serving', sort = 'best' } = {}) {
   const civ = state.civilizations[civId], people = Object.values(state.greatPeople || {}).filter(g => g.civId === civId && g.alive);
   const cap = activePeopleCap(state, civId), waiting = state.talent?.[civId]?.pool?.length || 0, posts = emptyPosts(state, civId), base = recruitCost(state, civId, null, true), stock = state.resources?.[civId]?.influence || 0;
-  const tabs = [['serving', 'SERVING', `${people.length}/${cap}`], ['posts', 'EMPTY POSTS', posts.length], ['pool', 'CANDIDATES', `${waiting}/${poolTarget(state, civId)}`]];
-  let h = `<div class="gpp"><div class="gpp-bar"><div class="gpp-tabs" role="tablist">${tabs.map(([id, l, n]) => `<button role="tab" aria-selected="${id === view}" data-a="people-view" data-view="${id}">${l} <b>${n}</b></button>`).join('')}</div>${view === 'posts' ? '' : `<label class="gpp-sort">Sort <select data-people-sort>${SORTS.map(([id, l]) => `<option value="${id}" ${id === sort ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`}</div>`;
+  const ruled = Object.values(state.territories || {}).filter(t => t.owner === civId && state.cities?.[t.id] && !state.cities[t.id].ruins);
+  const tabs = [['serving', 'SERVING', `${people.length}/${cap}`], ['governors', 'GOVERNORS', `${ruled.filter(t => state.greatPeople?.[t.governorId]?.alive).length}/${ruled.length}`], ['posts', 'EMPTY POSTS', posts.length], ['pool', 'CANDIDATES', `${waiting}/${poolTarget(state, civId)}`]];
+  let h = `<div class="gpp"><div class="gpp-bar"><div class="gpp-tabs" role="tablist">${tabs.map(([id, l, n]) => `<button role="tab" aria-selected="${id === view}" data-a="people-view" data-view="${id}">${l} <b>${n}</b></button>`).join('')}</div>${view === 'posts' || view === 'governors' ? '' : `<label class="gpp-sort">Sort <select data-people-sort>${SORTS.map(([id, l]) => `<option value="${id}" ${id === sort ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`}</div>`;
   if (view === 'posts') h += vacancies(state, civ, posts, base);
+  else if (view === 'governors') h += governorsHtml(state, civ, posts, base, portraitArt);
   else if (view === 'pool') {
     const full = people.length >= cap;
     h += '<p class="note">Tier I–II: free. Tier III–V and legendary candidates cost influence.</p>'+(full ? '<p class="note">Every post and reserve place is filled. A new city, army or council seat makes room.</p>' : '') + (waiting ? `<div class="gpp-list">${listCandidates(state, civId).sort(sorter(sort)).map(c => candidateRow(c, base + candidateFee(c), stock, full, null, sort)).join('')}</div>` : '<p class="note">Nobody is waiting yet. New people appear every turn.</p>');

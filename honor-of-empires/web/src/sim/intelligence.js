@@ -25,7 +25,6 @@ for (const t of TERRITORIES) for (const n of t.adj || []) { link(t.id, n); link(
 for (const z of SEA_ZONES) for (const n of z.nb || []) { link(z.id, n); link(n, z.id); }
 for (const [tid, zs] of Object.entries(TERRITORY_ZONES)) for (const z of zs) { link(tid, z); link(z, tid); }
 const LAND = new Set(TERRITORIES.map(t => t.id));
-export const isLand = (id) => LAND.has(id);
 
 /* ---------- sight of an army ---------- */
 const SCOUT_ROLES = new Set(['cav', 'lightcav', 'gunship']);

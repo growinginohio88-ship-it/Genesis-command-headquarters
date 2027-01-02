@@ -15,7 +15,6 @@
  *      Arch-Chancellor / Core Matrix, Sector Mandate & Grand Directive.
  */
 import { CULTURES } from '../data/cultures.js';
-import { nationNamesFor } from '../data/nation_names.js';
 import { generatedPersonIdentity } from '../data/person_identity.js';
 import { terr } from './world.js';
 import { hashString } from './util.js';

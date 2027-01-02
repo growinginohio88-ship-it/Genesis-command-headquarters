@@ -1,5 +1,5 @@
-import { culturalWonderSlots } from './cultural_victory.js';
 import { peopleOfLand } from './transform.js';
+import { nameForces } from './force_names.js';
 import { seatFirst } from './succession.js';
 import { validateStartingTechs } from './starting_research.js';
 import { TECH_TIERS_VERSION, DOCTRINE_GROUPS } from '../data/tech_tiers.js';
@@ -383,7 +383,7 @@ export function historicalRealms(era, year = null) {
       id, name, era, historical: true, matchedRosterId: base?.id || null,
       people: r.people || base?.people || peopleOfLand(t), terrain: base?.terrain || 'TERRAIN_' + t.terrain.toUpperCase(), color, gov: base?.gov || r.gov || PERIOD_GOVERNMENT[era], government: r.alt ? null : r.rule || historicalGovernment(key, id, name),
       territories: r.territories, capitalId: r.cap, capitalName: r.city || null, power: r.power, popMult: r.pop || 1,
-      overlordId: r.of || null, otherCentury: !!r.alt, year: source.year, yearLabel: source.label,
+      overlordId: r.of || null, warWith: r.war || null, otherCentury: !!r.alt, year: source.year, yearLabel: source.label,
     };
   });
   weighPopulations(key, list); // real numbers of people, so far as the land can feed them
@@ -876,6 +876,8 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   for (const civ of Object.values(state.civilizations)) {
     const master = realmOf(civ)?.overlordId && Object.values(state.civilizations).find(c => realmOf(c)?.id === realmOf(civ).overlordId);
     if (master) state.diplomacy[pairKey(civ.id, master.id)] = { status: 'alliance', opinion: 40, trade: true, since: 0, overlord: master.id };
+    const foe = realmOf(civ)?.warWith && Object.values(state.civilizations).find(c => realmOf(c)?.id === realmOf(civ).warWith);
+    if (foe) state.diplomacy[pairKey(civ.id, foe.id)] = { status: 'war', opinion: -60, since: 0, warScore: {} }; // a civil war already under way
   }
   for (const c of CANALS) if (startYear >= c.opened) ((state.canals ??= {}).open ??= {})[c.id] = { builderId: null, partnerId: null, turn: 0, year: c.opened, policy: 'open' };
   if (historical.length) applyHistoricalOpening(state, opening, startYear); else if (start.index > 0) fillManpower(state);
@@ -890,11 +892,11 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   pushNews(state, { kind: 'founding', text: start.era.id === 'ancient' ? `${player.displayName} is founded in ${pTerr.name}.` : `${player.displayName} stands among the nations of the world, governed from ${(state.cities[homelandId]?.name || pTerr.name).replace(/\.$/, '')}.`, civIds: [player.id], territoryId: homelandId, importance: 3 });
   // Legacy is shown from the first turn, and victory in a later-era start is measured from where each nation begins.
   const held = {}; let inhabited = 0; for (const t of Object.values(state.territories)) if (t.owner) { inhabited++; held[t.owner] = (held[t.owner] || 0) + 1; }
-  const wondersAvailable=culturalWonderSlots(state);
   for (const [id, r] of legacyScores(state)) {
     const c = state.civilizations[id]; c.score = r.score;
-    c.victoryStart = { land: start.index===0?0:Math.round((held[id] || 0) / Math.max(1, inhabited) * 1000) / 10, legacy: start.index===0?0:r.score, influence:state.resources[id]?.influence||0, wondersAvailable, scale: 2 };
+    c.victoryStart = { land: start.index===0?0:Math.round((held[id] || 0) / Math.max(1, inhabited) * 1000) / 10, legacy: start.index===0?0:r.score, influence:state.resources[id]?.influence||0, scale: 2 };
   }
+  nameForces(state);
   return state;
 }
 

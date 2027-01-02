@@ -267,4 +267,3 @@ export function abilityFor(name, people, tier) {
   const [title, why, shape] = ABILITIES[key];
   return { key, name: title, why, effects: scaleAbility(shape, tier) };
 }
-export const assignedNames = () => [...BY_NAME.keys()];

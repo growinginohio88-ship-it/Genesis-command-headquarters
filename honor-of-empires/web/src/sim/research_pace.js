@@ -65,5 +65,5 @@ export function researchPointsPerTurn(state, civId, realm, median = medianResear
     return Math.max(.1, established * developedOpening * modernOpening * (SHORT_RP[era] || SHORT_RP.ancient) * (SHORT_RESEARCH_TUNING[era] ?? 1) * opening * investment * population * researchPaceMultiplier(state,civId,median));
   }
   const calibration = ERA_RP_CALIBRATION[era] ?? 1;
-  return Math.max(0.1,(ERA_BASE_COST[era] || ERA_BASE_COST.ancient) / 5 * calibration * quality * population * researchPaceMultiplier(state,civId,median) * paceMult(state));
+  return Math.max(0.1,(ERA_BASE_COST[era] || ERA_BASE_COST.ancient) / 5 * calibration * quality * population * researchPaceMultiplier(state,civId,median) * paceMult(state) * (state.openingEra?.era === era ? state.openingEra.pace : 1));
 }

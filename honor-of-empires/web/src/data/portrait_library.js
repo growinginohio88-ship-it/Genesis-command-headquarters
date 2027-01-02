@@ -2,7 +2,8 @@
 import { presentationForName } from './person_identity.js';
 import { peopleOf, legendPeople } from './nation_names.js';
 import { looksOf, lookOf, dressSuits, paintedFor, PAINTED_PEOPLES } from './portrait_looks.js';
-import { TERRITORIES } from './active_map.js';
+import { TERRITORIES, IS_ISLES } from './active_map.js';
+import { islesFace } from './isles_portraits.js';
 let places=null;const countryOf=id=>(places??=new Map(TERRITORIES.map(t=>[t.id,t.country]))).get(id);
 import { legendFor, legendById } from './legend_catalog.js';
 import { normalizeFigureName } from './great_people.js';
@@ -143,9 +144,11 @@ export function migratePortraits(state,civId=null){
   if(civId===null)state.facesSettled=true;
 }
 export function portraitDescriptor(gp,civ){
+  const painted=IS_ISLES&&islesFace(gp?.portraitName??gp?.name,gp?.age);
+  if(painted)return {src:painted,group:portraitGroup(gp,civ),faceIdx:1,variant:0,uniqueIndex:hash(painted),style:'',named:true,artGap:false};
   const {group,pool:first,spare}=identity(gp,civ),pool=first.concat(...spare);
   const id=pool.some(r=>r.id===gp?.portraitId)?gp.portraitId:choosePortrait(gp||{},civ);
   const row=byId.get(id);
-  return {src:row?'./src/assets/great_people/'+row.file:'./src/assets/great_people/vacant.svg',group,faceIdx:row?pool.indexOf(row)+1:0,variant:0,uniqueIndex:row?hash(row.id):0,style:'',named:!!row?.named,artGap:!row};
+  return {src:row?'./src/assets/great_people/'+row.file:'./src/assets/great_people/vacant.webp',group,faceIdx:row?pool.indexOf(row)+1:0,variant:0,uniqueIndex:row?hash(row.id):0,style:'',named:!!row?.named,artGap:!row};
 }
 export const paintingPresentation=id=>byId.get(id)?.presentation||null;

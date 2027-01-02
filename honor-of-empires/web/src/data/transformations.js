@@ -24,7 +24,6 @@ const N = (id, name, tier, people, from, cultures, requires, effects, text, extr
   ({ id, name, tier, people, from, cultures, requires, effects, text, cost: { influence: tier === 1 ? 20 : 40 }, ...extra });
 const T1 = { techs: ['bronze_working'], minTerritories: 3 };
 const T2 = (more = {}) => ({ techs: ['iron_working'], minTerritories: 6, ...more });
-const LATER = { locked: true };
 const T3 = (more = {}) => ({ techs: ['feudalism'], minTerritories: 10, ...more });
 
 export const TRANSFORMATIONS = [

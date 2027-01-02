@@ -10,7 +10,7 @@ import { CORRUPTION_LAW_MODS } from '../data/corruption.js';
  * Enacting a law of an exclusive group replaces the others of that group (one order, one cost).
  */
 import { canalDecisionShown } from './canals.js';
-import { LAWS, LAW_BY_ID, DECISIONS, DECISION_BY_ID, TECH_BY_ID, ERA_BY_ID, GOVERNMENT_BY_ID, BALANCE } from '../data/rules.js';
+import { LAWS, LAW_BY_ID, DECISIONS, TECH_BY_ID, ERA_BY_ID, GOVERNMENT_BY_ID, BALANCE } from '../data/rules.js';
 import { LAW_CAPACITY, LAW_CATEGORIES } from '../data/laws_r04.js';
 import { unlockedGovernmentSeats } from './government_councils.js';
 import { growTalent } from './great_people.js';
@@ -193,9 +193,6 @@ function scoreEffects(W, effects = {}) {
   let v = 0;
   for (const [k, x] of Object.entries(effects || {})) if (typeof x === 'number') v += x * (W[k] ?? 0.3);
   return v;
-}
-export function aiValueOfEffects(state, civId, effects = {}) {
-  return scoreEffects(aiWeights(state,civId),effects);
 }
 
 /** AI law choice for this turn: { lawId, on } or null. Used by the turn system for AI nations (R11 may call it from ai.js). */
