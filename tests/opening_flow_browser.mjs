@@ -95,7 +95,67 @@ try{
     }else await page.locator('#sheet-tabs [data-tab="'+key+'"]').click();
     assert.equal(await page.locator('#sheet-tabs [data-tab="'+key+'"]').getAttribute('aria-pressed'),'true');
   };
-  // Actual gameplay panels, not just the title and starting flow.
+  // RC-03: every era, both supported compact and tablet landscape widths.
+  // Navigate with visible rail and section selectors, not hidden button clicks.
+  const revealSection=async selector=>{
+    const target=page.locator(selector).first();
+    await target.waitFor({state:'attached'});
+    const index=await target.evaluate(e=>{const p=e.closest('.fit-part');return p?[...p.parentElement.children].indexOf(p):-1;});
+    const select=page.locator('#sheet-chips select');
+    if(index>=0&&await select.isVisible())await select.selectOption(String(index));
+    await target.waitFor({state:'visible'});
+    return target;
+  };
+  const noSideways=async name=>{
+    const broken=await page.evaluate(()=>[...document.querySelectorAll('#sheet-b,#sheet-tabs,#sheet-chips,.fit-flow,.phase6-tree-scroll,.gg-list')].filter(e=>e.getClientRects().length&&e.scrollWidth>e.clientWidth+3).map(e=>({name:e.id||e.className,width:e.clientWidth,content:e.scrollWidth})));
+    assert.deepEqual(broken,[],tag+' '+name+' horizontal overflow '+JSON.stringify(broken));
+    assert.equal(await page.locator('#sheet-pager').isVisible(),false);
+    assert.equal(await page.locator('#sheet-foot').isVisible(),false);
+  };
+  for(const [lw,lh] of [[780,360],[1024,600]]){
+    await page.setViewportSize({width:lw,height:lh});
+    await page.locator('[data-nav="realm"]').click();
+    await page.locator('.ov-tile[data-a="stability-ledger"]').click();
+    await page.locator('.sy-at').waitFor({state:'visible'});
+    assert.equal(await page.locator('#sheet-title').textContent(),'Stability Ledger');
+    await noSideways('stability ledger '+lw);
+    await (await revealSection('[data-sub="stability"]')).click();
+    const expand=await revealSection('details[data-rc03-expand="stability"] summary');
+    await expand.click();
+    assert.equal(await expand.evaluate(e=>e.parentElement.open),true);
+    await noSideways('Stability+ '+lw);
+    await chooseTab('overview');
+    for(const metric of ['legacy','people','research','corruption']){
+      await page.locator('.ov-tile[data-metric="'+metric+'"]').click();
+      await page.locator('.modal .card h2').last().waitFor({state:'visible'});
+      assert.match(await page.locator('.modal .card h2').last().textContent(),/Ledger/);
+      await page.locator('.modal button').filter({hasText:/^CLOSE$/}).last().click();
+      assert.equal(await page.locator('.ov-tiles').isVisible(),true);
+    }
+    await chooseTab('council');
+    await page.locator('.cc-room [data-a="council-briefing"]').click();
+    await page.getByRole('dialog',{name:'Council Briefing'}).waitFor({state:'visible'});
+    await page.getByRole('dialog',{name:'Council Briefing'}).getByRole('button',{name:'CLOSE',exact:true}).click();
+    await noSideways('council '+lw);
+    await chooseTab('laws');
+    const laws=await revealSection('[data-policy-category="laws"]');
+    const opts=await laws.locator('option').count();
+    if(opts>1){await laws.selectOption({index:1});assert.equal(await laws.locator('option:checked').count(),1);}
+    await noSideways('laws '+lw);
+    await page.locator('[data-nav="economy"]').click();await chooseTab('taxes');
+    const taxes=await revealSection('details[data-rc03-expand="taxes"] summary');
+    await taxes.click();assert.equal(await taxes.evaluate(e=>e.parentElement.open),true);
+    await noSideways('Taxes+ '+lw);
+    await page.locator('[data-nav="research"]').click();
+    const branch=page.locator('[data-tech-branch]');await branch.waitFor({state:'visible'});
+    if(await branch.locator('option').count()>1)await branch.selectOption({index:1});
+    assert.ok(await page.locator('.rc03-tech-branch:visible .phase6-tech-node').count()>0);
+    await noSideways('research '+lw);
+    await page.screenshot({path:'opening-screens/'+tag+'-rc03-'+lw+'-research.png'});
+    await page.locator('#sheet-x').click();
+  }
+  await page.setViewportSize({width:w,height:h});
+    // Actual gameplay panels, not just the title and starting flow.
   assert.equal(await page.locator('.time .tbtn').count(),4);
   const buttons=await page.locator('.time .tbtn').evaluateAll(es=>es.map(e=>{const b=e.getBoundingClientRect();return {w:b.width,h:b.height,y:b.top}}));
   assert.ok(buttons.every(b=>Math.abs(b.w-buttons[0].w)<=2&&Math.abs(b.h-buttons[0].h)<=2&&Math.abs(b.y-buttons[0].y)<=2),tag+' turn controls misaligned: '+JSON.stringify(buttons));
