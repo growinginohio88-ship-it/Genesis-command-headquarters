@@ -3,7 +3,8 @@ name: Honor of Empires — Final Alpha
 
 # A real Capacitor 7 / Gradle build (replaces the earlier repack of the 1.0 bundle, whose compiled code was missing
 # AndroidX classes and crashed on launch). Produces:
-#   - HonorOfEmpires-<ver>-UNSIGNED.aab : the Play bundle, to be signed with the upload key (Play rejects it unsigned)
+#   - HonorOfEmpires-<ver>-UNSIGNED.aab : the Play bundle before signing (Play rejects it unsigned)
+#   - HonorOfEmpires-<ver>-signed.aab/.apk : on main only, signed with the upload key from the HOE_KEY* secrets
 #   - HonorOfEmpires-<ver>-test.apk     : an installable test build (debug-signed)
 # then installs the test APK on an emulator and fails if the app does not stay open.
 on:
@@ -144,7 +145,7 @@ jobs:
           chmod +x gradlew
           # Transient upstream Maven errors must not discard an otherwise valid candidate.
           for attempt in 1 2 3; do
-            if ./gradlew --no-daemon bundleRelease assembleDebug; then break; fi
+            if ./gradlew --no-daemon bundleRelease assembleRelease assembleDebug; then break; fi
             if [ "$attempt" -eq 3 ]; then exit 1; fi
             sleep $((attempt * 10))
           done
@@ -152,6 +153,8 @@ jobs:
           store=""
           if ! grep -Eq '^playLicenseKey=.+' ../android-templates/store.properties; then store="-STORE-NOT-SET-UP"; echo "::warning::Premium is not set up: this bundle is entirely free. See docs/MONETIZATION.md"; fi
           cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}${store}-UNSIGNED.aab"
+          mkdir -p "$GITHUB_WORKSPACE/release-apk"
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$GITHUB_WORKSPACE/release-apk/HonorOfEmpires-${VERSION_NAME}${store}-UNSIGNED.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-test.apk"
           ls -l "$GITHUB_WORKSPACE"/HonorOfEmpires-*
           for f in "$GITHUB_WORKSPACE"/HonorOfEmpires-*.apk "$GITHUB_WORKSPACE"/HonorOfEmpires-*.aab; do
@@ -211,6 +214,13 @@ jobs:
         with:
           name: HonorOfEmpires-Beta-APK
           path: HonorOfEmpires-*-test.apk
+          compression-level: 0
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HonorOfEmpires-release-unsigned
+          path: release-apk/
           compression-level: 0
           if-no-files-found: error
 
@@ -321,9 +331,50 @@ jobs:
           if-no-files-found: warn
 
 
-  publish-current-test:
+  # The upload key is only ever in this job: no npm, Gradle or pull request code runs next to it.
+  sign-release:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: [build, package-size-gate, emulator-test, live-visual-review]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: honor-of-empires/native/tools
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/download-artifact@v4
+        with:
+          name: HonorOfEmpires-Beta-build
+          path: unsigned
+      - uses: actions/download-artifact@v4
+        with:
+          name: HonorOfEmpires-release-unsigned
+          path: unsigned
+      - name: Android build tools
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" > /dev/null
+      - name: Sign the Play bundle and the release APK
+        env:
+          HOE_KEYSTORE_BASE64: ${{ secrets.HOE_KEYSTORE_BASE64 }}
+          HOE_KEYSTORE_PASSWORD: ${{ secrets.HOE_KEYSTORE_PASSWORD }}
+          HOE_KEY_PASSWORD: ${{ secrets.HOE_KEY_PASSWORD }}
+          HOE_KEY_ALIAS: ${{ secrets.HOE_KEY_ALIAS }}
+        run: |
+          if [ -z "$HOE_KEYSTORE_BASE64" ]; then echo "::warning::The signing secrets are not set up: nothing was signed."; exit 0; fi
+          bash honor-of-empires/native/tools/sign_release.sh unsigned signed
+          cat signed/HonorOfEmpires-signed-manifest.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HonorOfEmpires-signed
+          path: signed/
+          compression-level: 0
+          if-no-files-found: ignore
+
+  publish-current-test:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [build, package-size-gate, emulator-test, live-visual-review, sign-release]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -331,6 +382,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: HonorOfEmpires-Beta-build
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: HonorOfEmpires-signed
+          merge-multiple: true
       - name: Publish only the current validated main revision
         env:
           GH_TOKEN: ${{ github.token }}
@@ -348,9 +403,16 @@ jobs:
             gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Honor of Empires current test" --notes "Validated canonical main test APK."
           fi
           gh release upload "$RELEASE_TAG" "$apk" HonorOfEmpires-build-manifest.txt --repo "$GITHUB_REPOSITORY" --clobber
-          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes "Current test APK: $GITHUB_SHA. Build $GITHUB_RUN_NUMBER. Automated size, emulator and visual checks passed. The release tag is a distribution channel; the build manifest identifies the exact source."
+          # The signed pair, when the signing secrets are set up. Not a Play release: uploading it there stays a separate step.
+          signed=""
+          if [ -f HonorOfEmpires-signed-manifest.txt ]; then
+            signed=" The signed APK and AAB are from the same build."
+            gh release upload "$RELEASE_TAG" HonorOfEmpires-*-signed.apk HonorOfEmpires-*-signed.aab HonorOfEmpires-signed-manifest.txt --repo "$GITHUB_REPOSITORY" --clobber
+          fi
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes "Current test APK: $GITHUB_SHA. Build $GITHUB_RUN_NUMBER. Automated size, emulator and visual checks passed. The release tag is a distribution channel; the build manifest identifies the exact source.$signed"
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | while IFS= read -r asset; do
             case "$asset" in
+              *-signed.apk|*-signed.aab) if [ -n "$signed" ] && [ ! -f "$asset" ]; then gh release delete-asset "$RELEASE_TAG" "$asset" --repo "$GITHUB_REPOSITORY" --yes; fi ;;
               *.apk) if [ "$asset" != "$apk" ]; then gh release delete-asset "$RELEASE_TAG" "$asset" --repo "$GITHUB_REPOSITORY" --yes; fi ;;
             esac
           done
