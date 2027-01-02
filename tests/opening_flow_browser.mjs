@@ -121,7 +121,7 @@ try{
     await noSideways('stability ledger '+lw);
     await (await revealSection('[data-sub="stability"]')).click();
     const expand=await revealSection('details[data-rc03-expand="stability"] summary');
-    await expand.click();
+    if(!await expand.evaluate(e=>e.parentElement.open))await expand.click();
     assert.equal(await expand.evaluate(e=>e.parentElement.open),true);
     await noSideways('Stability+ '+lw);
     await chooseTab('overview');
@@ -144,7 +144,7 @@ try{
     await noSideways('laws '+lw);
     await page.locator('[data-nav="economy"]').click();await chooseTab('taxes');
     const taxes=await revealSection('details[data-rc03-expand="taxes"] summary');
-    await taxes.click();assert.equal(await taxes.evaluate(e=>e.parentElement.open),true);
+    if(!await taxes.evaluate(e=>e.parentElement.open))await taxes.click();assert.equal(await taxes.evaluate(e=>e.parentElement.open),true);
     await noSideways('Taxes+ '+lw);
     await page.locator('[data-nav="research"]').click();
     const branch=page.locator('[data-tech-branch]');await branch.waitFor({state:'visible'});
