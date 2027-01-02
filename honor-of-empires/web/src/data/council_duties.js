@@ -100,7 +100,7 @@ export const APPROACH = [
 ];
 /** How much the player leaves to an official. */
 export const MODES = [
-  { id: 'manual', name: 'I decide', text: 'You give every order yourself.' },
-  { id: 'ask', name: 'Asks me first', text: 'Does the routine work and asks before anything big.' },
-  { id: 'alone', name: 'Decides alone', text: 'Runs the office without asking, also cities without a governor and armies without a general. War and nuclear weapons stay with you.' },
+  { id: 'manual', name: 'You decide', text: 'You give every order yourself.' },
+  { id: 'ask', name: 'They ask first', text: 'Does the routine work and asks before anything big.' },
+  { id: 'alone', name: 'They decide', text: 'Runs the office without asking, also cities without a governor and armies without a general. War and nuclear weapons stay with you.' },
 ];

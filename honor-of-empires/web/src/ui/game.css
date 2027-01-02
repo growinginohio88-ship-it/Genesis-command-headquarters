@@ -1,5 +1,5 @@
 /* Honor of Empires — game screen. Muse palette (navy velvet, gold trim). Works in portrait and landscape. */
-#game{ position:fixed; inset:0; z-index:30; background:#0b1a2a; color:var(--ink); font-family:"Cormorant Garamond", "HOE Serif", Georgia, serif; overflow:hidden; user-select:none; -webkit-user-select:none; }
+#game{ position:fixed; inset:0; z-index:30; background:#0b1a2a; color:var(--ink); font-family:var(--type-text); overflow:hidden; user-select:none; -webkit-user-select:none; }
 #game[hidden]{ display:none; }
 .map-host{ position:absolute; inset:0; overflow:hidden; }
 .map-wrap{ position:absolute; inset:0; transform-origin:50% 90%; will-change:transform; }
@@ -12,24 +12,24 @@
   background:linear-gradient(180deg, rgba(4,9,26,.96), rgba(6,15,40,.88)); border-bottom:1px solid var(--gold-500); box-shadow:0 2px 12px rgba(0,0,0,.5); }
 .res{ display:flex; gap:4px; flex:1; min-width:0; overflow-x:auto; scrollbar-width:none; }
 .res::-webkit-scrollbar{ display:none; }
-.chip{ display:flex; align-items:center; gap:3px; padding:2px 6px; border:1px solid rgba(220,184,79,.35); background:rgba(3,7,20,.55); border-radius:3px; font-family:system-ui, sans-serif; font-size:12px; color:var(--ink); white-space:nowrap; }
+.chip{ display:flex; align-items:center; gap:3px; padding:2px 6px; border:1px solid rgba(220,184,79,.35); background:rgba(3,7,20,.55); border-radius:3px; font-family:var(--type-text); font-size:12px; color:var(--ink); white-space:nowrap; }
 .chip .ic{ font-size:12px; }
 .chip .d{ font-size:10px; color:var(--ink-faint); }
 .chip .d.pos{ color:#9fd38a; }
-.date{ text-align:center; font-family:Cinzel, "HOE Caps", Georgia, serif; line-height:1.05; padding:0 6px; white-space:nowrap; }
+.date{ text-align:center; font-family:var(--type-head); line-height:1.05; padding:0 6px; white-space:nowrap; }
 .date b{ display:block; color:var(--gold-200); font-size:14px; letter-spacing:.08em; }
 .date span{ font-size:10px; letter-spacing:.18em; color:var(--ink-faint); }
 .time{ display:flex; gap:4px; align-items:center; }
-.tbtn{ min-width:34px; height:30px; border:1px solid var(--gold-400); background:linear-gradient(180deg,#142c5e,#060f28); color:var(--gold-200); font:700 13px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.06em; padding:0 8px; }
+.tbtn{ min-width:34px; height:30px; border:1px solid var(--gold-400); background:linear-gradient(180deg,#142c5e,#060f28); color:var(--gold-200); font:700 13px var(--type-head); letter-spacing:.06em; padding:0 8px; }
 .tbtn[aria-pressed="true"]{ background:linear-gradient(180deg,#3a2c08,#6e5410); color:#fff3c4; }
-.endturn{ height:30px; padding:0 12px; border:1px solid var(--gold-300); background:linear-gradient(180deg, var(--gold-200), var(--gold-500)); color:#1b1303; font:800 12px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.12em; }
+.endturn{ height:30px; padding:0 12px; border:1px solid var(--gold-300); background:linear-gradient(180deg, var(--gold-200), var(--gold-500)); color:#1b1303; font:800 12px var(--type-head); letter-spacing:.12em; }
 .endturn:disabled{ opacity:.6; }
 
 /* ---------- bottom nav ---------- */
 .hud-nav{ position:absolute; left:0; right:0; bottom:0; z-index:5; display:flex; justify-content:space-around;
   padding:4px calc(6px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left));
   background:linear-gradient(0deg, rgba(4,9,26,.97), rgba(6,15,40,.9)); border-top:1px solid var(--gold-500); }
-.nav{ flex:1; max-width:110px; display:flex; flex-direction:column; align-items:center; gap:1px; background:none; border:0; color:var(--ink-dim); padding:3px 0; font:700 10px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.1em; }
+.nav{ flex:1; max-width:110px; display:flex; flex-direction:column; align-items:center; gap:1px; background:none; border:0; color:var(--ink-dim); padding:3px 0; font:700 10px var(--type-head); letter-spacing:.1em; }
 .nav .ic{ font-size:18px; line-height:1; filter:saturate(.8); }
 .nav[aria-pressed="true"]{ color:var(--gold-200); }
 .nav[aria-pressed="true"] .ic{ filter:none; text-shadow:0 0 10px rgba(246,227,161,.6); }
@@ -38,7 +38,7 @@
 .map-ctl{ position:absolute; right:calc(8px + env(safe-area-inset-right)); z-index:4; display:flex; flex-direction:column; gap:6px; }
 .fab{ width:40px; height:40px; border-radius:50%; border:1px solid var(--gold-400); background:radial-gradient(circle at 40% 35%, #1b3770, #060f28); color:var(--gold-200); font-size:17px; box-shadow:0 2px 8px rgba(0,0,0,.6); }
 .modes{ position:absolute; z-index:6; right:calc(56px + env(safe-area-inset-right)); display:grid; grid-template-columns:repeat(2, auto); gap:4px; padding:6px; background:rgba(4,9,26,.95); border:1px solid var(--gold-400); }
-.modes button{ font:700 10px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.1em; color:var(--ink-dim); background:rgba(3,7,20,.6); border:1px solid var(--gold-dim); padding:7px 9px; }
+.modes button{ font:700 10px var(--type-head); letter-spacing:.1em; color:var(--ink-dim); background:rgba(3,7,20,.6); border:1px solid var(--gold-dim); padding:7px 9px; }
 .modes button[aria-pressed="true"]{ color:#1b1303; background:linear-gradient(180deg,var(--gold-200),var(--gold-400)); }
 
 /* ---------- sheet (bottom in portrait, side in landscape) ---------- */
@@ -50,7 +50,7 @@
 .sheet-h .x{ width:34px; height:34px; border:1px solid var(--gold-dim); background:rgba(3,7,20,.6); color:var(--gold-200); font-size:16px; }
 .sheet-b{ overflow-y:auto; padding:8px 14px calc(14px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling:touch; }
 .tabs{ display:flex; gap:4px; padding:6px 14px 0; overflow-x:auto; }
-.tabs button{ flex:none; font:700 10.5px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.1em; color:var(--ink-dim); background:none; border:0; border-bottom:2px solid transparent; padding:6px 8px; }
+.tabs button{ flex:none; font:700 10.5px var(--type-head); letter-spacing:.1em; color:var(--ink-dim); background:none; border:0; border-bottom:2px solid transparent; padding:6px 8px; }
 .tabs button[aria-pressed="true"]{ color:var(--gold-200); border-bottom-color:var(--gold-300); }
 
 /* landscape: panel on the right, map stays visible */
@@ -66,40 +66,40 @@ html.force-portrait #game .sheet.open{ transform:none; }
 
 /* ---------- content blocks ---------- */
 .kv{ display:grid; grid-template-columns:auto 1fr; gap:3px 12px; margin:4px 0 10px; font-size:15px; }
-.kv dt{ font:700 10px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.14em; color:var(--ink-faint); align-self:center; }
+.kv dt{ font:700 10px var(--type-head); letter-spacing:.14em; color:var(--ink-faint); align-self:center; }
 .kv dd{ margin:0; color:var(--ink); }
-.sec{ margin:12px 0 6px; font:800 11px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.2em; color:var(--gold-300); display:flex; align-items:center; gap:8px; }
+.sec{ margin:12px 0 6px; font:800 11px var(--type-head); letter-spacing:.2em; color:var(--gold-300); display:flex; align-items:center; gap:8px; }
 .sec::after{ content:""; flex:1; height:1px; background:linear-gradient(90deg, rgba(220,184,79,.5), transparent); }
 .row{ display:flex; align-items:center; gap:8px; padding:8px 2px; border-bottom:1px solid rgba(220,184,79,.14); }
 .row .main{ flex:1; min-width:0; }
-.row .main b{ display:block; font:700 12.5px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.06em; color:var(--ink); }
+.row .main b{ display:block; font:700 12.5px var(--type-head); letter-spacing:.06em; color:var(--ink); }
 .row .main span{ display:block; font-size:14px; color:var(--ink-dim); line-height:1.25; }
 .row.locked .main b{ color:var(--ink-faint); }
-.act{ flex:none; min-height:36px; padding:6px 10px; border:1px solid var(--gold-400); background:linear-gradient(180deg,#142c5e,#060f28); color:var(--gold-200); font:700 11px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.1em; }
+.act{ flex:none; min-height:36px; padding:6px 10px; border:1px solid var(--gold-400); background:linear-gradient(180deg,#142c5e,#060f28); color:var(--gold-200); font:700 11px var(--type-head); letter-spacing:.1em; }
 .act.primary{ background:linear-gradient(180deg, var(--gold-200), var(--gold-500)); color:#1b1303; }
 .act.danger{ border-color:#c8553d; color:#ffd1c4; background:linear-gradient(180deg,#5c1d12,#2a0b06); }
 .act:disabled{ opacity:.45; }
 .acts{ display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
-.cost{ font:600 11px system-ui, sans-serif; color:var(--ink-faint); }
+.cost{ font:600 11px var(--type-text); color:var(--ink-faint); }
 .why{ font-size:13px; color:#e7b48a; }
 .bar{ height:6px; background:rgba(255,255,255,.08); border:1px solid rgba(220,184,79,.3); margin-top:3px; }
 .bar i{ display:block; height:100%; background:linear-gradient(90deg,var(--gold-500),var(--gold-200)); }
 .note{ font-size:14px; color:var(--ink-dim); margin:6px 0; }
 .slider{ display:flex; align-items:center; gap:8px; margin:4px 0; }
-.slider label{ width:96px; font:700 10px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.1em; color:var(--ink-dim); }
+.slider label{ width:96px; font:700 10px var(--type-head); letter-spacing:.1em; color:var(--ink-dim); }
 .slider input{ flex:1; accent-color:#dcb84f; }
-.pill{ display:inline-block; font:700 10px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.1em; padding:1px 6px; border:1px solid var(--gold-dim); color:var(--gold-200); margin-left:4px; }
+.pill{ display:inline-block; font:700 10px var(--type-head); letter-spacing:.1em; padding:1px 6px; border:1px solid var(--gold-dim); color:var(--gold-200); margin-left:4px; }
 .pill.war{ border-color:#c8553d; color:#ffb4a3; } .pill.ally{ border-color:#5aa0e0; color:#bfe0ff; } .pill.queued{ border-color:#9fd38a; color:#cfeec4; }
 .row .main span.pill{ display:inline-block; font-size:10px; line-height:1.5; color:var(--gold-200); }
 .row .main span.pill.war{ color:#ffb4a3; } .row .main span.pill.ally{ color:#bfe0ff; } .row .main span.pill.queued{ color:#cfeec4; }
 .row .main span.swatch{ display:inline-block; }
 .swatch{ display:inline-block; width:12px; height:12px; border:1px solid rgba(0,0,0,.5); vertical-align:-1px; margin-right:6px; }
 .tree{ display:flex; flex-direction:column; gap:6px; }
-.tier{ font:800 10px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.2em; color:var(--ink-faint); margin-top:8px; }
+.tier{ font:800 10px var(--type-head); letter-spacing:.2em; color:var(--ink-faint); margin-top:8px; }
 .node{ border:1px solid rgba(220,184,79,.35); padding:8px 10px; background:rgba(3,7,20,.45); }
 /* Nation Path */
 .path-now{ display:flex; gap:12px; align-items:center; margin:0 0 8px; }
-.path-now b{ display:block; font:800 16px Cinzel, "HOE Caps", Georgia, serif; }
+.path-now b{ display:block; font:800 16px var(--type-head); }
 .path-now small, .path-now span{ display:block; font-size:12px; opacity:.85; }
 .path-filter{ display:flex; gap:6px; margin:4px 0 8px; }
 .path-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:8px; }
@@ -111,7 +111,7 @@ html.force-portrait #game .sheet.open{ transform:none; }
 .pill.whatif{ background:#5b4a8a; color:#fff; }
 .node.current{ border-color:var(--gold-200); box-shadow:0 0 0 1px var(--gold-300) inset; background:rgba(163,127,20,.18); }
 .node.open{ border-color:#9fd38a; }
-.node b{ font:800 12.5px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.08em; color:var(--gold-100); }
+.node b{ font:800 12.5px var(--type-head); letter-spacing:.08em; color:var(--gold-100); }
 .node .why{ display:block; }
 
 /* ---------- toasts, chooser, modal ---------- */
@@ -120,14 +120,14 @@ html.force-portrait #game .sheet.open{ transform:none; }
 .toast.bad{ border-color:#c8553d; }
 @keyframes tin{ from{ opacity:0; transform:translateY(-6px); } }
 .chooser{ position:absolute; z-index:8; background:rgba(4,9,26,.97); border:1px solid var(--gold-400); padding:4px; display:flex; flex-direction:column; min-width:170px; box-shadow:0 6px 22px rgba(0,0,0,.7); }
-.chooser button{ text-align:left; padding:9px 10px; background:none; border:0; border-bottom:1px solid rgba(220,184,79,.15); color:var(--ink); font:600 15px "Cormorant Garamond", "HOE Serif", Georgia, serif; }
-.chooser .hdr{ font:800 10px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.18em; color:var(--gold-300); padding:6px 10px 2px; }
+.chooser button{ text-align:left; padding:9px 10px; background:none; border:0; border-bottom:1px solid rgba(220,184,79,.15); color:var(--ink); font:600 15px var(--type-text); }
+.chooser .hdr{ font:800 10px var(--type-head); letter-spacing:.18em; color:var(--gold-300); padding:6px 10px 2px; }
 .modal{ position:absolute; inset:0; z-index:12; display:flex; align-items:center; justify-content:center; background:rgba(2,5,14,.72); padding:16px; }
 .modal .card{ width:min(520px, 100%); max-height:88%; overflow-y:auto; background:linear-gradient(180deg,#0b1c44,#050d24 70%); border:2px solid var(--gold-400); padding:16px 18px; box-shadow:0 10px 40px rgba(0,0,0,.8); }
-.modal h2{ margin:0 0 6px; text-align:center; font:800 18px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.18em; color:var(--gold-200); }
-.modal .yr{ text-align:center; font:700 11px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.3em; color:var(--ink-faint); margin-bottom:8px; }
+.modal h2{ margin:0 0 6px; text-align:center; font:800 18px var(--type-head); letter-spacing:.18em; color:var(--gold-200); }
+.modal .yr{ text-align:center; font:700 11px var(--type-head); letter-spacing:.3em; color:var(--ink-faint); margin-bottom:8px; }
 .modal ul{ margin:6px 0 12px; padding-left:18px; } .modal li{ margin:4px 0; font-size:16px; }
-.banner{ position:absolute; z-index:6; left:50%; transform:translateX(-50%); top:calc(46px + env(safe-area-inset-top)); padding:8px 14px; max-width:92vw; text-align:center; background:rgba(4,9,26,.95); border:1px solid var(--gold-300); font:700 12px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.12em; color:var(--gold-100); }
+.banner{ position:absolute; z-index:6; left:50%; transform:translateX(-50%); top:calc(46px + env(safe-area-inset-top)); padding:8px 14px; max-width:92vw; text-align:center; background:rgba(4,9,26,.95); border:1px solid var(--gold-300); font:700 12px var(--type-head); letter-spacing:.12em; color:var(--gold-100); }
 .banner .act{ margin-left:8px; }
 
 /* Messages stay off the resource bar, the round map buttons and page titles:
@@ -138,17 +138,15 @@ html.force-portrait #game .sheet.open{ transform:none; }
 .banner{ max-width:calc(100% - 120px); box-sizing:border-box; }
 .toasts.low{ top:auto; bottom:calc(var(--nav-t, 52px) + 8px); width:min(calc(100% - 44px), 460px); }
 
-/* newspaper (World News) — style evolves with the era */
-.paper{ background:#efe4c6; color:#2a2115; padding:14px 14px 18px; border:1px solid #8a6d2f; font-family:Georgia, serif; }
-.paper.ancient{ background:linear-gradient(180deg,#e9dcb8,#d9c79a); font-family:"Cormorant Garamond", "HOE Serif", Georgia, serif; }
+/* the sheet of paper history is written on; the newspaper itself is newspaper.css */
+.paper{ background:#efe4c6; color:#2a2115; padding:14px 14px 18px; border:1px solid #8a6d2f; font-family:var(--type-text); }
+.paper.ancient{ background:linear-gradient(180deg,#e9dcb8,#d9c79a); font-family:var(--type-text); }
 .paper.bronze{ background:linear-gradient(180deg,#e3cfa3,#cdb27c); }
 .paper.iron{ background:linear-gradient(180deg,#ddd3bd,#c4b79a); }
-.paper .mast{ text-align:center; font:800 22px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.14em; border-bottom:3px double #6b5321; padding-bottom:4px; }
-.paper .sub{ text-align:center; font:700 10px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.3em; margin:4px 0 10px; color:#5c4a24; }
-.paper h4{ margin:10px 0 2px; font:800 15px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.06em; }
+.paper h4{ margin:10px 0 2px; font:800 15px var(--type-head); letter-spacing:.06em; }
 .paper p{ margin:2px 0; font-size:15.5px; line-height:1.3; }
 .paper .item{ padding:5px 0; border-bottom:1px solid rgba(107,83,33,.3); }
-.paper .t{ font:700 10px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.14em; color:#6b5321; }
+.paper .t{ font:700 10px var(--type-head); letter-spacing:.14em; color:#6b5321; }
 .modes[hidden]{ display:none; }
 @media (orientation: portrait){
   .hud-top{ flex-wrap:wrap; row-gap:4px; }
@@ -165,19 +163,19 @@ html.force-portrait #game .sheet.open{ transform:none; }
 }
 
 /* Future Era: the Doomsday Clock */
-.doom-pill{ font:700 10px system-ui, sans-serif; letter-spacing:.04em; color:#e8e2d0; background:rgba(60,60,70,.55); border:1px solid #8a8a96; padding:1px 6px; border-radius:8px; margin-left:6px; cursor:pointer; }
+.doom-pill{ font:700 10px var(--type-text); letter-spacing:.04em; color:#e8e2d0; background:rgba(60,60,70,.55); border:1px solid #8a8a96; padding:1px 6px; border-radius:8px; margin-left:6px; cursor:pointer; }
 .doom-pill.warm{ color:#ffd9a0; border-color:#c9822e; background:rgba(120,60,10,.5); }
 .doom-pill.hot{ color:#fff; border-color:#e0443a; background:rgba(150,20,15,.7); animation:doompulse 1.6s ease-in-out infinite; }
 @keyframes doompulse{ 50%{ box-shadow:0 0 0 3px rgba(224,68,58,.35); } }
 .doom-clock{ text-align:center; padding:10px 0 6px; }
-.doom-clock b{ display:block; font:700 42px/1 Georgia, serif; color:var(--gold-100, #f3e3a6); }
-.doom-clock span{ font:600 11px system-ui, sans-serif; letter-spacing:.14em; opacity:.8; }
+.doom-clock b{ display:block; font:700 42px/1 var(--type-text); color:var(--gold-100, #f3e3a6); }
+.doom-clock span{ font:600 11px var(--type-text); letter-spacing:.14em; opacity:.8; }
 .doom-clock .bar{ height:6px; margin:8px 12px 0; border-radius:3px; background:rgba(255,255,255,.12); overflow:hidden; }
 .doom-clock .bar i{ display:block; height:100%; background:linear-gradient(90deg,#6c8a5a,#c9822e 55%,#e0443a); }
 .doom-clock.warm b{ color:#ffc27a; } .doom-clock.hot b{ color:#ff6b5e; }
 
 /* map legend (faith mode) */
-#map-legend{ position:fixed; left:8px; z-index:6; background:rgba(20,16,10,.82); border:1px solid rgba(201,170,100,.45); border-radius:8px; padding:6px 8px; font:11px/1.35 system-ui, sans-serif; color:#eadfc6; max-width:220px; pointer-events:none; }
+#map-legend{ position:fixed; left:8px; z-index:6; background:rgba(20,16,10,.82); border:1px solid rgba(201,170,100,.45); border-radius:8px; padding:6px 8px; font:11px/1.35 var(--type-text); color:#eadfc6; max-width:220px; pointer-events:none; }
 #map-legend b{ display:block; font-size:10px; letter-spacing:.12em; margin-bottom:3px; color:#d9b968; }
 #map-legend i{ opacity:.6; font-style:normal; }
 #map-legend .dim{ opacity:.6; font-size:10px; margin-top:3px; }
@@ -202,9 +200,9 @@ html.force-portrait #game .sheet.open{ transform:none; }
 .card span.good{ color:#9fd48a; opacity:1; } .card span.bad{ color:#e69a7a; opacity:1; } .card .stats{ font-weight:600; opacity:1; }
 .card.off{ opacity:.5; cursor:default; }
 .row.grow{ border:1px solid rgba(217,185,104,.4); border-radius:8px; padding:6px; margin-bottom:6px; }
-details.auto{ margin:6px 0; border-top:1px solid rgba(201,170,100,.25); padding-top:6px; } details.auto summary{ font:700 11px system-ui; letter-spacing:.12em; color:#d9b968; cursor:pointer; padding:4px 0; }
+details.auto{ margin:6px 0; border-top:1px solid rgba(201,170,100,.25); padding-top:6px; } details.auto summary{ font:700 11px var(--type-text); letter-spacing:.12em; color:#d9b968; cursor:pointer; padding:4px 0; }
 .ctabs{ display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:2px 0 6px; }
-.ctabs button{ font:700 12px system-ui; letter-spacing:.1em; padding:8px; border-radius:8px; border:1px solid rgba(201,170,100,.5); background:rgba(0,0,0,.2); color:#eadfc6; }
+.ctabs button{ font:700 12px var(--type-text); letter-spacing:.1em; padding:8px; border-radius:8px; border:1px solid rgba(201,170,100,.5); background:rgba(0,0,0,.2); color:#eadfc6; }
 .ctabs button.on{ background:linear-gradient(#d9b968,#b8913f); color:#1b1712; border-color:#f3e3a6; }
 .kv .good, .note .good{ color:#9fd48a; } .kv .bad, .note .bad{ color:#e69a7a; }
 /* strategic resource chips (0.11) */
@@ -319,21 +317,21 @@ details.auto{ margin:6px 0; border-top:1px solid rgba(201,170,100,.25); padding-
 html.force-portrait #game .sheet[data-snap] .grab{ display:flex; }
 
 /* ---------- 0.20 help, ambitions, handbook, coach marks, accessibility ---------- */
-.sheet-h .x.help{ font:800 15px Cinzel, "HOE Caps", Georgia, serif; }
+.sheet-h .x.help{ font:800 15px var(--type-head); }
 .bar{ height:6px; margin:6px 0 2px; background:rgba(3,7,20,.7); border:1px solid rgba(220,184,79,.35); border-radius:3px; overflow:hidden; }
 .bar i{ display:block; height:100%; background:linear-gradient(90deg,var(--gold-400),var(--gold-200)); }
 .res .chip{ cursor:pointer; }
 .hb .card{ max-height:86vh; display:flex; flex-direction:column; }
-.hb-q{ width:100%; box-sizing:border-box; margin:8px 0; padding:10px; font:600 16px "HOE Serif","Cormorant Garamond",Georgia,serif; background:rgba(3,7,20,.7); color:var(--ink,#f1e7c8); border:1px solid var(--gold-dim); }
+.hb-q{ width:100%; box-sizing:border-box; margin:8px 0; padding:10px; font:600 16px var(--type-text); background:rgba(3,7,20,.7); color:var(--ink,#f1e7c8); border:1px solid var(--gold-dim); }
 .hb-list{ overflow-y:auto; flex:1 1 auto; margin-bottom:8px; }
 .hb-list details{ border-bottom:1px solid rgba(220,184,79,.2); padding:8px 2px; }
-.hb-list summary{ font:700 13px Cinzel,"HOE Caps",Georgia,serif; letter-spacing:.08em; color:var(--gold-200); cursor:pointer; }
+.hb-list summary{ font:700 13px var(--type-head); letter-spacing:.08em; color:var(--gold-200); cursor:pointer; }
 .hb-list p{ margin:6px 0 2px; font-size:15px; line-height:1.4; }
 .coach{ position:absolute; inset:0; z-index:30; background:transparent; }
 .coach .ring{ position:absolute; border:2px solid var(--gold-200); border-radius:10px; box-shadow:0 0 0 9999px rgba(2,5,14,.62), 0 0 18px rgba(255,225,140,.9); pointer-events:none; }
 .coach .tip{ position:absolute; left:12px; right:12px; max-width:420px; margin:0 auto; padding:12px 14px; background:linear-gradient(180deg,#0b1c44,#050d24); border:2px solid var(--gold-400); box-shadow:0 8px 30px rgba(0,0,0,.7); }
 .coach .tip.down{ top:calc(var(--hud-b,90px) + 70px); } .coach .tip.up{ bottom:calc(120px + env(safe-area-inset-bottom)); }
-.coach .tip h4{ margin:0 0 4px; font:800 14px Cinzel,"HOE Caps",Georgia,serif; letter-spacing:.12em; color:var(--gold-200); }
+.coach .tip h4{ margin:0 0 4px; font:800 14px var(--type-head); letter-spacing:.12em; color:var(--gold-200); }
 .coach .tip p{ margin:0 0 8px; font-size:15px; line-height:1.4; }
 html.text-lg .sheet-b, html.text-lg .modal .card, html.text-lg .banner, html.text-lg .coach .tip{ zoom:1.15; }
 html.text-xl .sheet-b, html.text-xl .modal .card, html.text-xl .banner, html.text-xl .coach .tip{ zoom:1.3; }
@@ -342,11 +340,11 @@ html.text-xl .sheet-b, html.text-xl .modal .card, html.text-xl .banner, html.tex
 .tkey{ display:flex; flex-wrap:wrap; gap:4px 12px; font-size:11px; opacity:.85; margin:0 0 8px; align-items:center; }
 .tkey span{ display:inline-flex; align-items:center; gap:4px; }
 .tkey i{ width:10px; height:10px; border-radius:3px; display:inline-block; }
-.tb{ margin:10px 0 0; font:800 12px Cinzel,"HOE Caps",Georgia,serif; letter-spacing:.14em; color:var(--gold-200); } .tb small{ opacity:.7; margin-left:6px; }
+.tb{ margin:10px 0 0; font:800 12px var(--type-head); letter-spacing:.14em; color:var(--gold-200); } .tb small{ opacity:.7; margin-left:6px; }
 .tbr{ margin:6px 0; border-left:3px solid hsl(var(--lh) 55% 55%); padding-left:8px; background:hsl(var(--lh) 40% 50% / .05); }
 .tbr summary{ display:flex; align-items:center; gap:8px; padding:8px 4px; cursor:pointer; list-style:none; min-height:36px; }
 .tbr summary::-webkit-details-marker{ display:none; } .tbr summary::after{ content:'▾'; margin-left:auto; color:var(--gold-200); } .tbr[open] summary::after{ content:'▴'; }
-.tbr summary b{ font:800 12px Cinzel,"HOE Caps",Georgia,serif; letter-spacing:.12em; color:hsl(var(--lh) 60% 75%); } .tbr summary small{ opacity:.7; }
+.tbr summary b{ font:800 12px var(--type-head); letter-spacing:.12em; color:hsl(var(--lh) 60% 75%); } .tbr summary small{ opacity:.7; }
 .tc{ position:relative; min-height:52px; box-sizing:border-box; text-align:left; font:inherit; color:#eadfc6; padding:7px 9px; border-radius:8px; cursor:pointer; background:linear-gradient(#3b3024,#2a2219); border:1px solid rgba(201,170,100,.45); border-left:4px solid hsl(var(--lh,40) 55% 52%); overflow:hidden; display:flex; flex-direction:column; justify-content:center; gap:2px; }
 .tc b{ font-size:13px; line-height:1.15; font-weight:700; color:#f3e3a6; padding-right:30px; } .tc span{ font-size:11.5px; opacity:.8; }
 .tc.known{ background:linear-gradient(#26301f,#1d2418); border-color:rgba(143,210,122,.4); } .tc.known b{ color:#cfe6bf; } .tc.known span{ color:#8fd27a; opacity:1; }
@@ -360,19 +358,19 @@ html.text-xl .sheet-b, html.text-xl .modal .card, html.text-xl .banner, html.tex
 .tkey .tg{ font-style:normal; font-size:10px; font-weight:800; padding:0 5px; border-radius:4px; line-height:14px; }
 .tpop-bg{ position:absolute; inset:0; z-index:25; background:rgba(2,5,14,.55); display:flex; align-items:center; justify-content:center; padding:14px; }
 .tpop{ width:100%; max-width:380px; max-height:74%; overflow-y:auto; box-sizing:border-box; padding:12px 14px 14px; background:linear-gradient(180deg,#0b1c44,#050d24); border:2px solid var(--gold-400); border-top:4px solid hsl(var(--lh,40) 55% 52%); box-shadow:0 10px 36px rgba(0,0,0,.75); }
-.tp-h{ display:flex; align-items:center; gap:8px; } .tp-h b{ flex:1; font:800 15px Cinzel,"HOE Caps",Georgia,serif; letter-spacing:.1em; color:var(--gold-200); }
+.tp-h{ display:flex; align-items:center; gap:8px; } .tp-h b{ flex:1; font:800 15px var(--type-head); letter-spacing:.1em; color:var(--gold-200); }
 .tp-h .x{ width:34px; height:34px; border:1px solid var(--gold-dim); background:rgba(3,7,20,.6); color:var(--gold-200); font-size:15px; }
 .tp-s{ font-size:11px; letter-spacing:.06em; opacity:.8; margin:2px 0 6px; text-transform:uppercase; } .tp-t{ margin:6px 0; font-size:15px; line-height:1.4; }
-.tp-k{ font:700 10px Cinzel,"HOE Caps",Georgia,serif; letter-spacing:.14em; color:var(--gold-300,#d9b968); margin:8px 0 3px; } .tp-u{ margin:0; font-size:14px; line-height:1.35; }
+.tp-k{ font:700 10px var(--type-head); letter-spacing:.14em; color:var(--gold-300,#d9b968); margin:8px 0 3px; } .tp-u{ margin:0; font-size:14px; line-height:1.35; }
 .tp-l{ display:flex; flex-wrap:wrap; gap:5px; } .tl{ font:inherit; font-size:12.5px; color:#eadfc6; background:rgba(3,7,20,.6); border:1px solid var(--gold-dim); border-radius:12px; padding:5px 10px; min-height:30px; } .tl.ok{ color:#8fd27a; border-color:rgba(143,210,122,.5); } .tl.why{ color:#f0b8a8; }
 .tp-c{ margin:10px 0 6px; font-size:13px; opacity:.9; } .tp-b{ display:flex; flex-wrap:wrap; gap:6px; } .tp-b .act{ flex:1 1 auto; }
 
 /* ---------- 0.22 automation tick box and leader choice ---------- */
-.chk{ flex:none; width:30px; height:30px; margin-right:10px; align-self:center; border:2px solid var(--gold-400); background:rgba(3,7,20,.7); color:#1b1303; font:800 18px/1 Georgia,serif; border-radius:6px; padding:0; }
+.chk{ flex:none; width:30px; height:30px; margin-right:10px; align-self:center; border:2px solid var(--gold-400); background:rgba(3,7,20,.7); color:#1b1303; font:800 18px/1 var(--type-text); border-radius:6px; padding:0; }
 .chk.on{ background:linear-gradient(180deg,var(--gold-200),var(--gold-400)); }
 .chk.pend{ border-style:dashed; }
 .pick{ display:flex; flex-direction:column; gap:4px; padding:10px 12px; margin:2px 0 10px; border:1px solid var(--gold-400); background:rgba(220,184,79,.1); }
-.pick b{ font:800 12px Cinzel,"HOE Caps",Georgia,serif; letter-spacing:.1em; color:var(--gold-200); } .pick span{ font-size:14px; } .pick .act{ align-self:flex-start; margin-top:4px; }
+.pick b{ font:800 12px var(--type-head); letter-spacing:.1em; color:var(--gold-200); } .pick span{ font-size:14px; } .pick .act{ align-self:flex-start; margin-top:4px; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * Core Build 0.23 — RTW / HOI3-4 Visual Polish (Flags, Portraits, Cards, Tech)
@@ -390,8 +388,8 @@ html.text-xl .sheet-b, html.text-xl .modal .card, html.text-xl .banner, html.tex
   border-radius: 6px; background: linear-gradient(135deg, rgba(36,28,20,.92), rgba(16,14,12,.96));
   border: 1px solid rgba(212,175,95,.42); box-shadow: inset 0 1px 0 rgba(255,235,175,.16); }
 .nation-dossier .nd-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.nation-dossier .nd-info b { font: 700 15px/1.2 'Cardo', Georgia, serif; letter-spacing: .06em; color: #f6e3a1; }
-.nation-dossier .nd-info span { font: 500 12px/1.3 'Crimson Text', Georgia, serif; color: #c7bba4; }
+.nation-dossier .nd-info b { font: 700 15px/1.2 var(--type-head); letter-spacing: .06em; color: #f6e3a1; }
+.nation-dossier .nd-info span { font: 500 12px/1.3 var(--type-text); color: #c7bba4; }
 
 .gp-row { align-items: center; gap: 11px; }
  .gp-frame { width: 48px; height: 64px; aspect-ratio: 3 / 4; flex-shrink: 0; border-radius: 6px; overflow: hidden;
@@ -437,13 +435,13 @@ html.text-xl .sheet-b, html.text-xl .modal .card, html.text-xl .banner, html.tex
 .city-banner .cb-content { position: relative; z-index: 2; height: 100%; padding: 10px 12px;
   display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
 .city-banner .cb-left { display: flex; align-items: center; gap: 9px; }
-.city-banner .cb-left b { display: block; font: 700 16px/1.15 'Cardo', Georgia, serif; color: #f6e3a1;
+.city-banner .cb-left b { display: block; font: 700 16px/1.15 var(--type-head); color: #f6e3a1;
   text-shadow: 0 2px 6px rgba(0,0,0,.9); letter-spacing: .04em; }
-.city-banner .cb-left span { display: block; font: 500 12px/1.2 'Crimson Text', Georgia, serif; color: #ded2bc; }
+.city-banner .cb-left span { display: block; font: 500 12px/1.2 var(--type-text); color: #ded2bc; }
 .city-banner .cb-gov { position: absolute; top: 7px; right: 8px; z-index: 3; display: inline-flex; align-items: center; gap: 5px;
   padding: 2px 7px 2px 2px; border-radius: 14px; background: rgba(16,14,12,.86); border: 1px solid rgba(212,175,95,.55); }
 .city-banner .cb-gov img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
-.city-banner .cb-gov span { font: 600 10px/1 system-ui, sans-serif; color: #f4d88c; letter-spacing: .03em; }
+.city-banner .cb-gov span { font: 600 10px/1 var(--type-text); color: #f4d88c; letter-spacing: .03em; }
 
 /* HOI4-style Army Command Header + RTW Unit Card Strip */
 .army-cmd { display: flex; align-items: center; gap: 11px; padding: 9px 11px; margin-bottom: 8px; border-radius: 6px;
@@ -456,7 +454,7 @@ html.text-xl .sheet-b, html.text-xl .modal .card, html.text-xl .banner, html.tex
 .au-card img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
 .au-card::after { content: ''; position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(10,9,8,.88) 100%); }
-.au-nm { position: absolute; left: 3px; right: 3px; bottom: 3px; z-index: 2; font: 600 10px/1.1 system-ui, sans-serif;
+.au-nm { position: absolute; left: 3px; right: 3px; bottom: 3px; z-index: 2; font: 600 10px/1.1 var(--type-text);
   color: #efe5cf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px #000; }
 
 /* Modal, Panel & Age Banners */
@@ -467,7 +465,7 @@ html.text-xl .sheet-b, html.text-xl .modal .card, html.text-xl .banner, html.tex
 .age-banner { height: 64px; margin: 4px 0 8px; }
 .age-banner.dim img { filter: grayscale(.6) brightness(.65); }
 .modal-banner img, .panel-banner img, .age-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.panel-banner span { position: absolute; left: 10px; bottom: 7px; z-index: 2; font: 700 11px/1 system-ui, sans-serif;
+.panel-banner span { position: absolute; left: 10px; bottom: 7px; z-index: 2; font: 700 11px/1 var(--type-text);
   letter-spacing: .09em; color: #f6e3a1; text-shadow: 0 2px 6px #000; }
 .panel-banner::after { content: ''; position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(0,0,0,.1) 30%, rgba(10,12,16,.84) 100%); }
@@ -486,11 +484,11 @@ html.text-xl .sheet-b, html.text-xl .modal .card, html.text-xl .banner, html.tex
 .siege-banner { position: relative; height: 74px; border-radius: 5px; overflow: hidden; margin: 4px 0 8px;
   border: 1px solid rgba(224,72,60,.55); background: #140e0d; box-shadow: 0 3px 10px rgba(0,0,0,.6); }
 .siege-emblem { position: absolute; inset: 0; display: grid; place-items: center;
-  color: rgba(222,177,91,.78); font: 700 42px/1 "HOE Caps", serif;
+  color: rgba(222,177,91,.78); font: 700 42px/1 var(--type-head);
   text-shadow: 0 3px 8px #000, 0 0 20px rgba(164,45,35,.55); }
 .siege-banner::after { content: ''; position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(0,0,0,.1) 25%, rgba(24,8,8,.88) 100%); }
-.siege-banner span { position: absolute; left: 9px; bottom: 6px; z-index: 2; font: 700 11px/1 system-ui, sans-serif;
+.siege-banner span { position: absolute; left: 9px; bottom: 6px; z-index: 2; font: 700 11px/1 var(--type-text);
   letter-spacing: .09em; color: #ffb3a7; text-shadow: 0 1px 4px #000; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -510,12 +508,9 @@ html.text-xl .sheet-b, html.text-xl .modal .card, html.text-xl .banner, html.tex
 /* World News paper themes for Medieval through Future */
 .paper.medieval { background: linear-gradient(180deg, #e0d3b6, #cbb892); border-color: #6b4e26; }
 .paper.renaissance { background: linear-gradient(180deg, #e8dfc8, #d5c7a7); border-color: #2f4b6e; }
-.paper.industrial { background: linear-gradient(180deg, #dcd9cf, #c7c3b6); font-family: Georgia, "Times New Roman", serif; border-color: #4b5248; }
+.paper.industrial { background: linear-gradient(180deg, #dcd9cf, #c7c3b6); font-family: var(--type-text); border-color: #4b5248; }
 .paper.modern { background: linear-gradient(180deg, #e4e8ed, #cfd6df); color: #151b24; font-family: system-ui, -apple-system, sans-serif; border-color: #3a608a; }
 .paper.future { background: linear-gradient(180deg, #0e1a2a, #0a121f); color: #d8f3ff; border: 1px solid rgba(74,216,255,.55); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-.paper.future .mast { color: #5ce1ff; border-bottom-color: rgba(74,216,255,.4); }
-.paper.future .sub, .paper.future h4 { color: #8ec5dc; }
-.paper.future .item { border-bottom-color: rgba(74,216,255,.22); }
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * Core Build 0.28 — Review Fixes (Tech Chip Row Layout, Flag Sheen, SVG Sizing, Mobile)
@@ -548,7 +543,7 @@ html.text-xl .sheet-b, html.text-xl .modal .card, html.text-xl .banner, html.tex
 .defeat-banner { display: grid; place-items: center;
   background: radial-gradient(ellipse at 50% 35%, rgba(151,43,36,.34), transparent 60%),
               linear-gradient(145deg, #1b1a1a, #090b12 70%); }
-.defeat-banner span { color: rgba(220,177,96,.78); font: 700 58px/1 "HOE Caps", serif;
+.defeat-banner span { color: rgba(220,177,96,.78); font: 700 58px/1 var(--type-head);
   text-shadow: 0 3px 12px #000, 0 0 24px rgba(139,36,29,.55); }
 
 /* ---------- forced landscape / portrait layout overrides (Core Build 0.35 polish) ---------- */
@@ -661,23 +656,23 @@ html.force-portrait #game .nav{ flex-direction:column; gap:1px; font-size:10px; 
 .oob-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:6px; margin:6px 0 8px; }
 .oob-card{ padding:6px 8px; border:1px solid rgba(220,184,79,.28); background:rgba(3,7,20,.55); border-radius:3px; }
 .oob-card.sup{ border-color:rgba(95,194,74,.45); background:rgba(12,34,24,.45); }
-.oob-card b{ display:block; font:700 10px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.12em; color:var(--gold-300); margin-bottom:2px; }
+.oob-card b{ display:block; font:700 10px var(--type-head); letter-spacing:.12em; color:var(--gold-300); margin-bottom:2px; }
 .oob-card.sup b{ color:#9fd38a; }
 .oob-card span{ display:block; font-size:12.5px; color:var(--ink-dim); line-height:1.25; }
 .split-row{ display:flex; align-items:center; gap:6px; padding:6px 2px; border-bottom:1px solid rgba(220,184,79,.14); }
 .split-row .main{ flex:1; min-width:0; }
-.split-row .main b{ display:block; font:700 12px Cinzel, "HOE Caps", Georgia, serif; color:var(--ink); }
+.split-row .main b{ display:block; font:700 12px var(--type-head); color:var(--ink); }
 .split-row .main span{ display:block; font-size:13px; color:var(--ink-dim); }
 
 /* ---------- Build 4.0: Compact Zero-Scroll UI, Strategic Sliders, Zoom Rail & Living Cinematics ---------- */
 .act.sm{ min-height:28px; padding:4px 8px; font-size:10px; letter-spacing:.08em; border-radius:3px; }
 .acts.compact-bar{ gap:4px; margin:4px 0 6px; }
-.stat-strip, .yield-strip{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:4px 7px; margin:3px 0 6px; border:1px solid rgba(220,184,79,.25); background:rgba(3,7,20,.58); border-radius:3px; font:600 11.5px system-ui, sans-serif; color:var(--ink); }
+.stat-strip, .yield-strip{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:4px 7px; margin:3px 0 6px; border:1px solid rgba(220,184,79,.25); background:rgba(3,7,20,.58); border-radius:3px; font:600 11.5px var(--type-text); color:var(--ink); }
 .yield-strip{ justify-content:space-between; color:var(--gold-200); }
 .slider-card{ padding:6px 8px; margin:5px 0; border:1px solid rgba(220,184,79,.28); background:rgba(4,10,28,.65); border-radius:4px; }
 .slider-card.compact{ padding:4px 7px; margin:4px 0; }
-.slider-card .sl-h{ display:flex; justify-content:space-between; align-items:center; font:700 10px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.12em; color:var(--gold-300); margin-bottom:3px; }
-.slider-card .sl-h b{ color:var(--gold-100); font-family:system-ui, sans-serif; font-size:11px; letter-spacing:0; }
+.slider-card .sl-h{ display:flex; justify-content:space-between; align-items:center; font:700 10px var(--type-head); letter-spacing:.12em; color:var(--gold-300); margin-bottom:3px; }
+.slider-card .sl-h b{ color:var(--gold-100); font-family:var(--type-text); font-size:11px; letter-spacing:0; }
 .slider-card input[type="range"]{ width:100%; accent-color:var(--gold-300); cursor:pointer; }
 .slider-card .sl-row{ display:flex; align-items:center; gap:8px; }
 .slider-card .sl-row input[type="range"]{ flex:1; }
@@ -711,8 +706,8 @@ html.force-portrait #game .nav{ flex-direction:column; gap:1px; font-size:10px; 
 .mv-art{ width:46px; height:34px; object-fit:cover; border-radius:4px; border:1px solid rgba(246,227,161,.45); flex:none; }
 .mv-ic{ width:32px; height:32px; display:flex; align-items:center; justify-content:center; font-size:18px; border-radius:50%; background:rgba(246,227,161,.12); border:1px solid var(--gold-400); flex:none; }
 .mv-body{ min-width:0; flex:1; }
-.mv-body em{ display:block; font:800 10px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.14em; color:var(--gold-300); font-style:normal; }
-.mv-body b{ display:block; font:700 12.5px Cinzel, "HOE Caps", Georgia, serif; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mv-body em{ display:block; font:800 10px var(--type-head); letter-spacing:.14em; color:var(--gold-300); font-style:normal; }
+.mv-body b{ display:block; font:700 12.5px var(--type-head); color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .mv-body span{ display:block; font-size:12px; color:var(--ink-dim); line-height:1.2; }
 @keyframes hoe-vig-in{ from{ opacity:0; transform:translateY(-12px) scale(.97); } to{ opacity:1; transform:none; } }
 body.no-motion .cine-art.kenburns, body.no-motion .cine-motes i{ animation:none !important; }
@@ -725,21 +720,21 @@ body.no-motion .cine-art.kenburns, body.no-motion .cine-motes i{ animation:none 
 /* Core Build 0.32: map pop-ups — the art of a tapped city or work and what it does */
 .map-pop{ position:absolute; z-index:40; width:min(300px, calc(100% - 16px)); max-height:min(70vh, 520px); overflow:auto; padding:10px 12px 12px;
   background:linear-gradient(180deg, rgba(10,18,40,.97), rgba(4,9,26,.97)); border:1px solid var(--gold-400, #c9a227); border-radius:6px;
-  box-shadow:0 8px 28px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,236,170,.06); color:var(--ink, #ece4cf); font-family:system-ui, sans-serif; font-size:12.5px; line-height:1.35; }
+  box-shadow:0 8px 28px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,236,170,.06); color:var(--ink, #ece4cf); font-family:var(--type-text); font-size:12.5px; line-height:1.35; }
 .map-pop[hidden]{ display:none; }
 .map-pop .mp-x{ position:absolute; top:6px; right:6px; width:28px; height:28px; border:1px solid rgba(220,184,79,.4); border-radius:50%; background:rgba(3,7,20,.7); color:var(--gold-200, #f3dc93); font-size:13px; }
 .map-pop .mp-art{ display:flex; justify-content:center; align-items:flex-end; min-height:60px; margin:2px 22px 6px; padding:6px;
   background:radial-gradient(ellipse at 50% 70%, rgba(120,140,80,.35), rgba(0,0,0,0) 70%); }
 .map-pop .mp-art canvas{ max-width:100%; max-height:150px; height:auto; image-rendering:auto; filter:drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
 .map-pop .mp-h{ border-bottom:1px solid rgba(220,184,79,.3); padding-bottom:6px; margin-bottom:6px; }
-.map-pop .mp-h b{ display:block; font:700 15px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.06em; color:var(--gold-200, #f3dc93); }
+.map-pop .mp-h b{ display:block; font:700 15px var(--type-head); letter-spacing:.06em; color:var(--gold-200, #f3dc93); }
 .map-pop .mp-h span{ font-size:11px; color:var(--ink-faint, #a9a293); letter-spacing:.04em; }
 .map-pop .mp-rows{ display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:0; }
 .map-pop .mp-rows dt{ color:var(--gold-200, #f3dc93); font-weight:600; white-space:nowrap; }
 .map-pop .mp-rows dd{ margin:0; }
 .map-pop .mp-rows dd.wide{ grid-column:1 / -1; }
 .map-pop .mp-note{ margin:8px 0 0; color:var(--ink-faint, #a9a293); font-style:italic; }
-.map-pop .mp-go{ margin-top:10px; width:100%; height:30px; border:1px solid var(--gold-400, #c9a227); background:linear-gradient(180deg,#142c5e,#060f28); color:var(--gold-200, #f3dc93); font:700 11px Cinzel, "HOE Caps", Georgia, serif; letter-spacing:.1em; }
+.map-pop .mp-go{ margin-top:10px; width:100%; height:30px; border:1px solid var(--gold-400, #c9a227); background:linear-gradient(180deg,#142c5e,#060f28); color:var(--gold-200, #f3dc93); font:700 11px var(--type-head); letter-spacing:.1em; }
 
 /* ── Core Build 0.35: era event frames (VFX & Polish package, eraEventFrames.css), worn by every event and decree card.
    Only the frame changes with the era; the card keeps its size and layout. ── */
@@ -774,22 +769,22 @@ body.no-motion .cine-art.kenburns, body.no-motion .cine-motes i{ animation:none 
 .battle-modal { max-width: 560px; }
 .battle-theater { margin:10px 0 12px; padding:10px 12px 12px; border-radius:8px; background:linear-gradient(180deg,rgba(12,20,40,.92),rgba(6,10,22,.96)); border:1px solid rgba(220,184,79,.35); box-shadow:inset 0 0 24px rgba(0,0,0,.45); }
 .bt-strength { display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center; margin-bottom:10px; }
-.bt-side-label { font:700 10px Cinzel,"HOE Caps",Georgia,serif; letter-spacing:.12em; color:var(--gold-300); text-transform:uppercase; }
+.bt-side-label { font:700 10px var(--type-head); letter-spacing:.12em; color:var(--gold-300); text-transform:uppercase; }
 .bt-side-label.right { text-align:right; }
-.bt-nums { display:flex; justify-content:space-between; font:600 13px system-ui,sans-serif; color:var(--ink); margin-bottom:3px; }
+.bt-nums { display:flex; justify-content:space-between; font:600 13px var(--type-text); color:var(--ink); margin-bottom:3px; }
 .bt-nums .att { color:#7ec8ff; } .bt-nums .def { color:#ff9a8a; }
 .bt-bar-row { position:relative; height:14px; border-radius:3px; overflow:hidden; background:rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.12); box-shadow:inset 0 1px 3px rgba(0,0,0,.6); }
 .bt-bar-att,.bt-bar-def { position:absolute; top:0; bottom:0; transition:width 1.6s cubic-bezier(.22,.7,.25,1); }
 .bt-bar-att { left:0; background:linear-gradient(90deg,#1a4a7a,#3a9ae0); box-shadow:0 0 8px rgba(58,154,224,.4); }
 .bt-bar-def { right:0; background:linear-gradient(270deg,#6a2020,#d0453a); box-shadow:0 0 8px rgba(208,69,58,.35); }
-.bt-vs { font:800 11px Cinzel,serif; color:var(--gold-300); letter-spacing:.1em; }
+.bt-vs { font:800 11px var(--type-head); color:var(--gold-300); letter-spacing:.1em; }
 .bt-generals { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0 4px; }
 .bt-gen { display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:6px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1); min-width:0; }
 .bt-gen.win { border-color:rgba(126,231,135,.35); } .bt-gen.lose { border-color:rgba(248,81,73,.3); }
 .bt-gen .portrait { width:36px; height:36px; flex:0 0 36px; border-radius:4px; background:linear-gradient(135deg,#2a3550,#121820); border:1px solid rgba(220,184,79,.4); display:flex; align-items:center; justify-content:center; font-size:18px; }
 .bt-gen b { display:block; font-size:12px; color:var(--gold-200); overflow-wrap:anywhere; } .bt-gen span { font-size:10px; color:var(--ink-dim); }
 .bt-ground { margin-top:12px; }
-.bt-ground-label { display:flex; justify-content:space-between; font:700 10px Cinzel,"HOE Caps",Georgia,serif; letter-spacing:.14em; color:var(--ink-faint); margin-bottom:4px; }
+.bt-ground-label { display:flex; justify-content:space-between; font:700 10px var(--type-head); letter-spacing:.14em; color:var(--ink-faint); margin-bottom:4px; }
 .bt-front { position:relative; height:28px; border-radius:4px; overflow:hidden; background:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 8px,transparent 8px 16px),linear-gradient(180deg,#1a2438,#0c121e); border:1px solid rgba(220,184,79,.28); }
 .bt-front-att,.bt-front-def { position:absolute; top:0; bottom:0; transition:width 1.85s cubic-bezier(.18,.75,.28,1); }
 .bt-front-att { left:0; background:linear-gradient(90deg,rgba(40,90,160,.55),rgba(70,140,220,.35)); }
@@ -798,7 +793,7 @@ body.no-motion .cine-art.kenburns, body.no-motion .cine-motes i{ animation:none 
 .bt-front-spark { position:absolute; top:50%; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; background:#fff; box-shadow:0 0 10px 3px rgba(255,220,120,.9); opacity:0; z-index:4; pointer-events:none; }
 .bt-front.animating .bt-front-spark { animation:bt-spark 1.85s ease-out forwards; }
 @keyframes bt-spark { 0%{opacity:0;transform:scale(.4)} 15%{opacity:1;transform:scale(1.3)} 70%{opacity:.85} 100%{opacity:0;transform:scale(.6)} }
-.bt-result-tag { text-align:center; margin-top:8px; font:800 11px Cinzel,"HOE Caps",Georgia,serif; letter-spacing:.16em; opacity:0; transform:translateY(6px); transition:opacity .4s ease .9s,transform .4s ease .9s; }
+.bt-result-tag { text-align:center; margin-top:8px; font:800 11px var(--type-head); letter-spacing:.16em; opacity:0; transform:translateY(6px); transition:opacity .4s ease .9s,transform .4s ease .9s; }
 .bt-result-tag.show { opacity:1; transform:none; } .bt-result-tag.win { color:#7ee787; } .bt-result-tag.lose { color:#f85149; }
 body.no-motion .bt-bar-att,body.no-motion .bt-bar-def,body.no-motion .bt-front-att,body.no-motion .bt-front-def,body.no-motion .bt-front-line { transition:none!important; }
 body.no-motion .bt-front-spark { display:none; } body.no-motion .bt-result-tag { transition:none; opacity:1; transform:none; }
@@ -851,7 +846,7 @@ body.no-motion .bt-front-spark { display:none; } body.no-motion .bt-result-tag {
   border-radius: 50%;
   background: #0f2030;
   color: #ffe3a3 !important;
-  font: 700 13px/1 Georgia, serif !important;
+  font: 700 13px/1 var(--type-text) !important;
 }
 .option-help:hover span, .option-help:focus-visible span { background: #ffe3a3; color: #0f2030 !important; }
 .option-help:focus-visible { outline: 2px solid var(--gold-200, #ffdf9a); outline-offset: -4px; border-radius: 50%; }
@@ -865,7 +860,7 @@ body.no-motion .bt-front-spark { display:none; } body.no-motion .bt-result-tag {
 #game .help-body ol, #game .help-body ul { margin: 0; padding: 0; list-style: none; counter-reset: step; }
 #game .help-body li { position: relative; margin: 0 0 7px; padding-left: 30px; }
 #game .help-body ol li { counter-increment: step; }
-#game .help-body ol li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 20px; height: 20px; border: 1px solid var(--gold-400, #caa24c); border-radius: 50%; font: 700 11px/19px Georgia, serif; text-align: center; color: var(--gold-200, #ffdf9a); }
+#game .help-body ol li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 20px; height: 20px; border: 1px solid var(--gold-400, #caa24c); border-radius: 50%; font: 700 11px/19px var(--type-text); text-align: center; color: var(--gold-200, #ffdf9a); }
 #game .help-body ul li::before { content: ''; position: absolute; left: 9px; top: .6em; width: 5px; height: 5px; border-radius: 50%; background: var(--gold-400, #caa24c); }
 #game .help-body .help-tip { margin-top: 14px; padding-top: 10px; border-top: 1px solid #ffffff2b; }
 #game .help-body details { margin-top: 12px; }
@@ -968,7 +963,7 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 #game .campaign-shortcut .navi{width:20px;height:20px}
 #game .campaign-shortcut[aria-expanded=true],#game .campaign-shortcut[aria-pressed=true]{background:#3c3422;border-color:#f5d98f}
 #game .campaign-menu-flyout{position:absolute;z-index:11;left:calc(46px + env(safe-area-inset-left));top:calc(var(--hud-b,60px) + 8px);width:min(220px,calc(100% - 60px));max-height:calc(100% - var(--hud-b,60px) - 60px);overflow:auto;background:#101b2b;border:1px solid #b69a59;border-radius:5px;box-shadow:0 5px 18px #000a;padding:4px}
-#game .campaign-menu-flyout button{display:block;width:100%;min-height:32px;padding:6px 10px;text-align:left;border:0;border-bottom:1px solid #b69a5930;color:#efdfbc;background:transparent;font:600 12px system-ui,sans-serif}
+#game .campaign-menu-flyout button{display:block;width:100%;min-height:32px;padding:6px 10px;text-align:left;border:0;border-bottom:1px solid #b69a5930;color:#efdfbc;background:transparent;font:600 12px var(--type-text)}
 #game .campaign-menu-flyout button.gold{color:#f5d378;background:#5b492a70}
 #game .commander-select{padding:0;background:transparent;border:0;color:inherit;cursor:pointer}
 #game .commander-select .roster-officer{border-color:#b69a59}
@@ -1245,21 +1240,21 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 #game.imperial-prototype .sheet .tabs,#game.imperial-prototype .sheet .phase6-folder-tabs,#game.imperial-prototype .sheet .tabs:not(.phase6-folder-tabs){background:var(--v3-grain),linear-gradient(var(--v3-panel),var(--v3-shade));border-bottom:1px solid var(--v3-rule)}
 #game.imperial-prototype .sheet .tabs button,#game.imperial-prototype .sheet .phase6-folder-tabs button,#game.imperial-prototype .sheet .tabs:not(.phase6-folder-tabs) button,#game.imperial-prototype .sheet .phase6-state-tabs button{
  background:linear-gradient(var(--v3-paper),var(--v3-shade));color:var(--v3-ink);border:1px solid var(--v3-rule);border-radius:4px 4px 0 0;
- font:700 13px "Cormorant Garamond","HOE Serif",Georgia,serif;letter-spacing:.015em;text-shadow:0 1px #fff7;box-shadow:inset 0 1px 0 #fff9;
+ font:700 13px var(--type-text);letter-spacing:.015em;text-shadow:0 1px #fff7;box-shadow:inset 0 1px 0 #fff9;
 }
 #game.imperial-prototype .sheet .tabs button[aria-pressed=true],#game.imperial-prototype .sheet .phase6-folder-tabs button[aria-pressed=true],#game.imperial-prototype .sheet .tabs:not(.phase6-folder-tabs) button[aria-pressed=true],#game.imperial-prototype .sheet .phase6-state-tabs button[aria-pressed=true]{
  background:linear-gradient(var(--v3-banner),var(--v3-banner2));color:var(--v3-bright);border-color:var(--v3-metal);text-shadow:0 1px #0009;box-shadow:inset 0 1px var(--v3-bright),inset 0 0 0 1px #2e1c13;
 }
-#game.imperial-prototype .sheet .sheet-b{font-family:"Cormorant Garamond","HOE Serif",Georgia,serif;font-size:17px;line-height:1.3;color:var(--v3-ink);scrollbar-color:var(--v3-rule) var(--v3-panel)}
-#game.imperial-prototype .sheet .sec{background:transparent;color:var(--v3-ink);border:0;border-bottom:1px solid var(--v3-rule);border-radius:0;box-shadow:none;padding:4px 2px;font:700 17px "Cormorant Garamond","HOE Serif",Georgia,serif;letter-spacing:.025em;text-shadow:0 1px #fff7}
+#game.imperial-prototype .sheet .sheet-b{font-family:var(--type-text);font-size:17px;line-height:1.3;color:var(--v3-ink);scrollbar-color:var(--v3-rule) var(--v3-panel)}
+#game.imperial-prototype .sheet .sec{background:transparent;color:var(--v3-ink);border:0;border-bottom:1px solid var(--v3-rule);border-radius:0;box-shadow:none;padding:4px 2px;font:700 17px var(--type-text);letter-spacing:.025em;text-shadow:0 1px #fff7}
 #game.imperial-prototype .sheet .sec::after{display:block;background:linear-gradient(90deg,var(--v3-rule),transparent);height:1px}
 #game.imperial-prototype .sheet .row{border-bottom-color:var(--v3-faint)}
-#game.imperial-prototype .sheet .row .main b{font:700 16px "Cormorant Garamond","HOE Serif",Georgia,serif;color:var(--v3-ink)}
+#game.imperial-prototype .sheet .row .main b{font:700 16px var(--type-text);color:var(--v3-ink)}
 #game.imperial-prototype .sheet .row .main span:not(.pill),#game.imperial-prototype .sheet .note{font-size:15px;color:var(--v3-muted)}
 #game.imperial-prototype .sheet .kv{font-size:16px}
-#game.imperial-prototype .sheet .kv dt{font:700 13px "Cormorant Garamond","HOE Serif",Georgia,serif;letter-spacing:.02em}
+#game.imperial-prototype .sheet .kv dt{font:700 13px var(--type-text);letter-spacing:.02em}
 #game.imperial-prototype .sheet .act,#game.imperial-prototype .sheet .mini,#game.imperial-prototype .sheet .rpill,#game.imperial-prototype .sheet .ctabs button{
- min-height:30px;padding:4px 7px;font:700 12px "Cormorant Garamond","HOE Serif",Georgia,serif;letter-spacing:.025em;color:var(--v3-bright);
+ min-height:30px;padding:4px 7px;font:700 12px var(--type-text);letter-spacing:.025em;color:var(--v3-bright);
  background:linear-gradient(180deg,var(--v3-dark),var(--v3-dark2));border:1px solid var(--v3-metal);border-radius:4px;
  box-shadow:inset 0 0 0 1px #2c1b11,inset 0 2px 0 #f5dfa440,inset 0 -2px 0 #0005,0 1px 2px #36210d55;text-shadow:0 1px #0009;
 }
@@ -1288,7 +1283,7 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
  background:linear-gradient(180deg,var(--v3-dark),var(--v3-dark2));color:var(--v3-bright);border-color:var(--v3-metal);
  box-shadow:inset 0 0 0 1px #2b1a0e,inset 0 0 0 2px #c5a06680,inset 0 3px 0 #fff2,0 1px 3px #0009;
 }
-#game.imperial-prototype .hud-nav .nav{font:700 clamp(12px,1.9vw,17px) "Cormorant Garamond","HOE Serif",Georgia,serif;letter-spacing:0;text-shadow:0 1px #000;min-height:36px;border-radius:4px}
+#game.imperial-prototype .hud-nav .nav{font:700 clamp(12px,1.9vw,17px) var(--type-text);letter-spacing:0;text-shadow:0 1px #000;min-height:36px;border-radius:4px}
 #game.imperial-prototype .hud-nav .nav .navi{filter:drop-shadow(0 1px 1px #0009)}
 #game.imperial-prototype .hud-top .tbtn[aria-pressed=true],#game.imperial-prototype .hud-top .endturn,#game.imperial-prototype .hud-nav .nav[aria-pressed=true]{
  background:linear-gradient(180deg,var(--v3-banner),var(--v3-banner2));color:var(--v3-bright);border-color:var(--v3-metal);text-shadow:0 1px #0009;box-shadow:inset 0 0 0 1px #382219,inset 0 0 0 2px var(--v3-metal),0 1px 3px #0009;
@@ -1308,8 +1303,8 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 
 /* Phase 10.4: readable carved headings and compact information cards. */
 #game.imperial-prototype .hud-nav .ic .phase104-nav-emblem{display:block;width:26px;height:26px;object-fit:contain;margin:auto}
-#game.imperial-prototype .sheet .sec{font-family:Cardo,Georgia,serif;font-size:clamp(13px,2.7vw,17px);font-weight:800;letter-spacing:.025em;line-height:1.25}
-#game.imperial-prototype[data-era="industrial"] .sheet :is(.sheet-h h3,.sec),#game.imperial-prototype[data-era="modern"] .sheet :is(.sheet-h h3,.sec),#game.imperial-prototype[data-era="future"] .sheet :is(.sheet-h h3,.sec){font-family:system-ui,sans-serif;letter-spacing:.045em}
+#game.imperial-prototype .sheet .sec{font-family:var(--type-head);font-size:clamp(13px,2.7vw,17px);font-weight:800;letter-spacing:.025em;line-height:1.25}
+#game.imperial-prototype[data-era="industrial"] .sheet :is(.sheet-h h3,.sec),#game.imperial-prototype[data-era="modern"] .sheet :is(.sheet-h h3,.sec),#game.imperial-prototype[data-era="future"] .sheet :is(.sheet-h h3,.sec){font-family:var(--type-text);letter-spacing:.045em}
 #game.imperial-prototype .city-banner .cb-content{padding-top:30px;padding-left:10px;padding-right:104px}
 #game.imperial-prototype .city-banner{height:112px;min-height:112px}
 .phase104-attributes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:4px 0}
@@ -1365,7 +1360,7 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 #game .au-card .au-nm { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 11px; }
 
 /* UI check, December 2026: nothing on a page is set smaller than 11px. */
-html body #game .sheet-b :is(.item .t, .paper > div, .paper div > div, .cat b, .cat small, .tier, .rs-k, .tier-pips, .paper .sub, .paper .item .t, .cb-gov span, .tile b, .slider.compact label, .sl-h span, .pill, .tg) { font-size: 11px; }
+html body #game .sheet-b :is(.item .t, .cat b, .cat small, .tier, .rs-k, .tier-pips, .cb-gov span, .tile b, .slider.compact label, .sl-h span, .pill, .tg) { font-size: 11px; }
 html body #game :is(.sheet-b, .modal .card:not(.hoe-combat-deck)) .act.sm { font-size: 11px; }
 html body #game .modal .card:not(.hoe-combat-deck) dl.kv dt { font-size: 11px; }
 #game .phase102-full-modal .row .main b { display: inline-block; }

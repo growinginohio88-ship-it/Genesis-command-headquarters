@@ -4,6 +4,7 @@
  * On the map: a scene where it happens (order_scenes.js), an army that sets off, aircraft that take station.
  * On the screen: one slip with the emblem of the order, what happens now, and every number it changed, green or red.
  */
+import { nationUnitName } from '../sim/force_names.js';
 import { amount as goods } from '../data/real_units.js';
 import { terr } from '../sim/world.js';
 import { realmYield } from '../sim/effects.js';
@@ -69,8 +70,8 @@ export function orderWords(before, st, pid, o, res) {
     case 'merge_armies': return ['JOINED', `${st.armies[o.intoArmyId]?.name || before.armies[o.intoArmyId]?.name || 'The receiving formation'} takes command of both.`];
     case 'reinforce_engagement': return ['REINFORCEMENTS', 'The incoming formation joins the battle.'];
     case 'garrison_army': return ['IN THE WALLS', `${name} joins the garrison of ${place(st, army?.territoryId)}.`];
-    case 'reinforce_army': return ['REINFORCED', `${o.count} ${UNIT_BY_ID[o.unitId]?.name || 'regiments'} join ${name}.`];
-    case 'recruit': return ['IN TRAINING', `${o.count > 1 ? o.count + ' ' : ''}${UNIT_BY_ID[o.unitId]?.name || 'Soldiers'} drill at ${city}.`];
+    case 'reinforce_army': return ['REINFORCED', `${o.count} ${nationUnitName(st, o.civId ?? st.playerCivilizationId, o.unitId)} join ${name}.`];
+    case 'recruit': return ['IN TRAINING', `${o.count > 1 ? o.count + ' ' : ''}${o.unitId ? nationUnitName(st, o.civId, o.unitId) : 'Soldiers'} drill at ${city}.`];
     case 'build': return ['GROUND BROKEN', `${BUILDING_BY_ID[o.buildingId]?.name || 'Works'} at ${city}.`];
     case 'build_road': return ['ROAD GANGS OUT', `Work begins at ${city}.`];
     case 'build_rail': return ['TRACK LAYING', `Work begins at ${city}.`];

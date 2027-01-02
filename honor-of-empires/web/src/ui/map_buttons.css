@@ -4,7 +4,7 @@ html body #game .mc-arch button.ma-btn{width:50px;height:50px;padding:0;border:0
 html body #game .mc-arch .ma-plate{width:50px;height:50px;margin:0;box-sizing:border-box;display:grid;place-items:center;border:2px solid transparent;background:radial-gradient(circle at 50% 30%,#35547c,#1a2c49 55%,#0d1829) padding-box,linear-gradient(#ffeeb0,#d9ad4e 45%,#8a5c17) border-box;color:#f8e4a8}
 html body #game .mc-arch .ma-hostile .ma-plate{background:radial-gradient(circle at 50% 30%,#a8322b,#6d1916 55%,#3a0b0a) padding-box,linear-gradient(#ffeeb0,#d9ad4e 45%,#8a5c17) border-box}
 html body #game .mc-arch .ma-plate svg{width:35px;height:35px;max-width:none;max-height:none;display:block;filter:drop-shadow(0 1px 0 #1c0f04)}
-html body #game .mc-arch .ma-btn small{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);font:700 11px/1.2 system-ui,sans-serif;letter-spacing:0;color:#fff;background:#0e1823f0;border:0;border-radius:4px;padding:2px 6px;white-space:nowrap;text-shadow:none}
+html body #game .mc-arch .ma-btn small{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);font:700 11px/1.2 var(--type-text);letter-spacing:0;color:#fff;background:#0e1823f0;border:0;border-radius:4px;padding:2px 6px;white-space:nowrap;text-shadow:none}
 html body #game .mc-arch .ma-btn:disabled .ma-plate{background:radial-gradient(circle at 50% 30%,#59616a,#2c3238 55%,#2c3238) padding-box,linear-gradient(#b9bec3,#6c7278) border-box;color:#c4c9ce}
 html body #game .mc-arch .ma-btn:disabled small{color:#c4c9ce}
 html body #game .mc-arch .ma-btn:not(:disabled):active .ma-plate{filter:brightness(1.2)}
@@ -26,7 +26,7 @@ html body #game .wd-goal[aria-checked=true]{border-color:#8c2b26;box-shadow:inse
 /* the briefing says why, not only a colour */
 html body #game .hq-list{width:min(290px,72vw)}
 html body #game #hq-list button[data-hq]{min-height:44px;align-items:center}
-#game .hq-why{display:grid;gap:0;text-align:left;min-width:0}#game .hq-why b{font-size:13.5px;line-height:1.2}#game .hq-why small{font-size:12px;line-height:1.25;opacity:.92;white-space:normal;text-transform:none;letter-spacing:0;font-family:system-ui,sans-serif}
+#game .hq-why{display:grid;gap:0;text-align:left;min-width:0}#game .hq-why b{font-size:13.5px;line-height:1.2}#game .hq-why small{font-size:12px;line-height:1.25;opacity:.92;white-space:normal;text-transform:none;letter-spacing:0;font-family:var(--type-text)}
 /* a full store is said on the chip itself */
 
 
@@ -48,7 +48,7 @@ html body #game .mc-arch .ma-right small{top:50%;left:calc(100% + 4px);transform
 }
 
 /* what happened this turn: a short box beside the map (turn_box.js) */
-#game .turn-box{position:absolute;z-index:4;left:calc(58px + env(safe-area-inset-left));top:calc(var(--hud-b,88px) + 8px);width:min(236px,calc(100% - 130px));max-height:calc(100% - var(--hud-b,88px) - var(--nav-t,52px) - 24px);overflow:auto;box-sizing:border-box;padding:4px;border:1px solid #c9a24e;border-radius:9px;background:#101c2df2;color:#f4ead2;box-shadow:0 3px 12px #0009;font-family:system-ui,sans-serif}
+#game .turn-box{position:absolute;z-index:4;left:calc(58px + env(safe-area-inset-left));top:calc(var(--hud-b,88px) + 8px);width:min(236px,calc(100% - 130px));max-height:calc(100% - var(--hud-b,88px) - var(--nav-t,52px) - 24px);overflow:auto;box-sizing:border-box;padding:4px;border:1px solid #c9a24e;border-radius:9px;background:#101c2df2;color:#f4ead2;box-shadow:0 3px 12px #0009;font-family:var(--type-text)}
 #game .turn-box header{display:flex;align-items:center;justify-content:space-between;padding:0 0 0 7px;font-size:12px;letter-spacing:.06em;color:#f0cd75}
 html body #game .turn-box button{all:unset;box-sizing:border-box;cursor:pointer;touch-action:manipulation}
 html body #game .turn-box header button{width:36px;height:30px;text-align:center;font-size:20px;line-height:30px;color:#f4ead2}

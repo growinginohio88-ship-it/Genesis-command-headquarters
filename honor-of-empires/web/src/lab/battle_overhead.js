@@ -54,7 +54,7 @@ export function fieldOrders(lab,{resolved=false}={}){
    // An enemy or delegated commander has not selected the coming phase's order yet.
    if(id!==(lab.viewPlayerId||lab.playerId)&&!['air','orbital','siege'].includes(domain))tactic=null;
   }
-  const label=tactic?nameOf(tactic,plan)+(plan!=='standard'&&BATTLE_PLANS[plan]?' / '+BATTLE_PLANS[plan].name:''):resolved?'No recorded order':id!==(lab.viewPlayerId||lab.playerId)?'Enemy order unknown':'Commander decides';
+  const label=tactic?nameOf(tactic,plan)+(plan!=='standard'&&BATTLE_PLANS[plan]?' / '+BATTLE_PLANS[plan].name:''):resolved?'No recorded order':id!==(lab.viewPlayerId||lab.playerId)?'Orders unknown':'Commander decides';
   out[side]={tactic,plan,kind:maneuverKind(tactic,plan),label,confirmed};
  }
  return out;

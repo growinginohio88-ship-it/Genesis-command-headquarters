@@ -99,10 +99,10 @@ export function stabilityPanelHtml(state, civId, { probe } = {}) {
   const tone = (v) => (v > 0 ? 'good' : v < 0 ? 'bad' : '');
   let h = `<div class="sec">STABILITY · ${b.total} OF 100</div>`;
   const reach = Math.max(8, ...b.rows.filter(r => r.kind !== 'base').map(r => Math.abs(r.value)));
-  h += `<div class="st-now"><i style="--v:${b.total}%"></i><small>Revolt below ${REBELS.threshold}</small><small>Unrest below ${UNREST.threshold}</small><small>Calm</small></div><div class="st-bars">`;
+  h += `<div class="st-now"><i style="--v:${b.total}%"></i><small>Revolt &lt; ${REBELS.threshold}</small><small>Unrest &lt; ${UNREST.threshold}</small><small>Calm</small></div><div class="st-bars">`;
   for (const r of b.rows) { const v = r.kind === 'base' ? 0 : r.value, w = Math.min(50, Math.abs(v) / reach * 50); h += `<div class="st-bar"><span>${esc(r.label)}</span><i><u class="${tone(v)}" style="width:${w}%;${v < 0 ? 'right:50%' : 'left:50%'}"></u></i><b class="${tone(v)}">${r.kind === 'base' ? r.value : sign(r.value)}</b></div>`; }
   h += '</div>';
-  h += '<details class="rc03-expand" data-rc03-expand="stability"><summary>Stability+</summary><div class="rc03-expand-body">';
+  h += '<details class="rc03-expand" data-rc03-expand="stability"><summary>Details and actions</summary><div class="rc03-expand-body">';
   const a = b.admin;
   h += `<div class="sec">GOVERNING CAPACITY · ${a.load} OF ${a.capacity} ${optionHelp('Governing capacity', 'How much land your officials can look after. Land beyond that makes the country less stable, by 15 at most.', 'Your officials can manage: ' + a.rows.map(r => `${r.label} ${sign(r.value)}`).join(', ') + '.', 'Your land needs: ' + a.loadRows.map(r => `${r.label} ${r.value}`).join(', ') + '.', { helps: COUNTERS.admin })}</div><p class="note">${a.penalty ? `Your country is too large for its officials. This costs ${a.penalty} stability.` : 'Your officials can manage all your land.'}</p>`;
 
@@ -162,7 +162,7 @@ export function treasuryPanelHtml(state, civId, { probe, pending = [], section =
       ? `<button class="act sm slide-undo" data-a="cancel" data-id="${esc(queued.orderId)}">UNDO</button>` : '') + `<input type="range" min="0" max="${Math.max(0, ...rates.filter(next => canSetTax(state, civId, kind, next) === true))}" step="1" value="${queued ? queued.rate : rate}" aria-label="${esc(TAX_KINDS[kind].name)} rate" data-treasury-rate="${kind}" data-slide-text="" data-unit="%" ${changeable ? '' : 'disabled'}>`;
     h += `<div class="row slide-row ${changeable ? '' : 'locked'}"><div class="main"><b>${esc(TAX_KINDS[kind].name.toUpperCase())} · ${queued ? `${rate}% → <output>${queued.rate}%</output> <span class="pill queued">ORDERED</span>` : `<output>${rate}%</output>`}</b><small>${esc(text)}</small></div>${control}${optionHelp(TAX_KINDS[kind].name, text, can !== true && can, !changeable && can === true && canSetTax(state, civId, kind, 100))}</div>`;
   }
-  h += '<details class="rc03-expand" data-rc03-expand="taxes"><summary>Taxes+</summary><div class="rc03-expand-body">';
+  h += '<details class="rc03-expand" data-rc03-expand="taxes"><summary>Exemptions and treasury rules</summary><div class="rc03-expand-body">';
   h += `<div class="sec">EXEMPTIONS</div>`;
   for (const e of EXEMPTIONS) {
     const on = T.exemptions.includes(e.id); const can = canSetExemption(state, civId, e.id, !on);

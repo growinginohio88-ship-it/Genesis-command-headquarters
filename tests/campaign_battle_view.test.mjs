@@ -33,7 +33,7 @@ test('BC06 renders the actual live battle and recorded formation casualties with
  const planned=renderCampaignBattle(replay,{resolved:false,animate:true});
  assert.match(planned,/NEXT ORDERS/);
  assert.doesNotMatch(planned,/class="ov-marching"/);
- assert.match(planned,/Enemy order unknown/);
+ assert.match(planned,/Orders unknown/);
  assert.match(renderCampaignBattle(replay,{resolved:true}),/LAST RESOLVED ORDERS/);
  assert.match(html,/data-before="\d+"/);
  assert.equal(JSON.stringify(st),frozen);
@@ -45,7 +45,7 @@ test('BC06 never previews an unrecorded enemy order when the player is the defen
  const s=lab.state,e=s.activeEngagements[lab.key];
  const view=campaignBattleView(s,e,[s.armies['lab-blue']],[s.armies['lab-red']],lab.enemyId);
  const html=renderCampaignBattle(view);
- assert.match(html,/class="blue"><b>[^<]+<\/b> Enemy order unknown/);
+ assert.match(html,/class="blue"><b>[^<]+<\/b> Orders unknown/);
 });
 test('BC06 old saves without formation records remain viewable without invented animation',()=>{
  const lab=createBattleLab({era:'modern',domain:'naval',seed:104});

@@ -165,7 +165,7 @@ try{
     await chooseTab('balance');
     await page.locator('[data-a="treasury-popup"][data-section="taxes"]').click();
     const taxDialog=page.getByRole('dialog',{name:'Taxes and Exemptions',exact:true});
-    await taxDialog.waitFor({state:'visible'});await taxDialog.locator('summary').filter({hasText:'Taxes+'}).click();
+    await taxDialog.waitFor({state:'visible'});await taxDialog.locator('summary').filter({hasText:'Exemptions and treasury rules'}).click();
     await taxDialog.getByText('EXEMPTIONS',{exact:true}).waitFor({state:'visible'});
     await page.screenshot({path:'opening-screens/'+tag+'-rc06-tax-'+lw+'.png'});
     await taxDialog.getByRole('button',{name:'CLOSE',exact:true}).click();

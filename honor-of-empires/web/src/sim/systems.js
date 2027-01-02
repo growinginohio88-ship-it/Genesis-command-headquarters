@@ -53,6 +53,7 @@ import { colonyCluster, validateOrder, applyOrder, sequenceOrders, delegatedComm
 import { ZONES, isZone, zonesOf, zoneOk, zoneLinks, canalLinks, canSailDeep, voyageRange, voyagePath, liftForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet, usedLiftPersonnel } from './sea.js';
 import { planAI, knownPower, strategicPriorities, musterOrders } from './ai.js';
 import { executeCovertOp, espionageTurn, aiSpyChoice } from './espionage.js';
+import { nameForces } from './force_names.js';
 import { peopleOfLand, uniqueUnitFor } from './transform.js';
 import { COLONIAL_NAMES } from '../data/transformations.js';
 import { futureUpdates, techCost } from './future.js';
@@ -3002,7 +3003,7 @@ export function createSystems() {
     militaryUpdates,
     diplomacyUpdates: (s) => { diplomacyUpdates(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); reviewAccords(s, opinionOf, news(s)); advanceCanals(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit, army => army.owner === s.playerCivilizationId ? Math.min(0.12, (dutyActor(s,army.owner,'supply')?.skill||0)*0.02) : 0, (id, u) => repairCost(s, id, u)); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); dissolveLandlessNations(s); for(const rel of Object.values(s.diplomacy||{}))normalizeWarScores(rel); scoredOnce(s, () => { scoreUpdate(s); applyVictoryCheck(s, news(s)); }); },
     calendarAdvances,
-    createTurnReport: (s) => createTurnReport(s),
+    createTurnReport: (s) => { nameForces(s); return createTurnReport(s); },
   };
 }
 

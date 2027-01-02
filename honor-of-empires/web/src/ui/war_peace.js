@@ -45,5 +45,5 @@ export function tradePageHtml(ui, routes) {
   const list = knownNations(ui).filter(id => { const r = relOf(st, pid, id); return r.status !== 'war' && !r.trade; })
     .map(id => ({ id, o: { type: 'diplomacy', action: 'propose_trade', targetCivId: id }, op: Math.round(diplomaticView(st, id, pid).opinion) })).map(x => ({ ...x, can: ui.probe(x.o) })).filter(x => x.can === true)
     .sort((a, b) => b.op - a.op || a.id.localeCompare(b.id)).slice(0, 12);
-  return routes + (list.length ? `<div class="sec">OFFER A TRADE AGREEMENT</div>${list.map(x => `<div class="row"><div class="main"><b class="flag-inline">${flagSvg(st.civilizations[x.id], 'sm')}${esc(st.civilizations[x.id].displayName)}</b><span>Opinion of you ${x.op > 0 ? '+' : ''}${x.op}</span></div>${order(x.o, 'OFFER TRADE', 'primary')}</div>`).join('')}` : '');
+  return routes + (list.length ? `<div class="sec">OFFER TRADE</div>${list.map(x => `<div class="row"><div class="main"><b class="flag-inline">${flagSvg(st.civilizations[x.id], 'sm')}${esc(st.civilizations[x.id].displayName)}</b><span>Opinion of you ${x.op > 0 ? '+' : ''}${x.op}</span></div>${order(x.o, 'OFFER TRADE', 'primary')}</div>`).join('')}` : '');
 }

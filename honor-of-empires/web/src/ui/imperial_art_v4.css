@@ -30,25 +30,25 @@ html #game.imperial-prototype .sheet .sheet-h::after{right:0;transform:scaleX(-1
 html #game.imperial-prototype .sheet .sheet-h .x{background:radial-gradient(circle at 36% 22%,var(--art-banner),var(--art-banner-deep));border:2px solid var(--art-gold);color:var(--art-cream);font-weight:800}
 html #game.imperial-prototype .sheet .tabs,html #game.imperial-prototype .sheet .phase6-folder-tabs,html #game.imperial-prototype .sheet .tabs:not(.phase6-folder-tabs){background:linear-gradient(var(--art-paper),var(--art-stone));border-bottom:2px groove var(--art-line)}
 html #game.imperial-prototype .sheet .tabs button,html #game.imperial-prototype .sheet .phase6-folder-tabs button,html #game.imperial-prototype .sheet .tabs:not(.phase6-folder-tabs) button,html #game.imperial-prototype .sheet .phase6-state-tabs button{
- background:var(--art-grain),linear-gradient(var(--art-ivory),var(--art-paper) 50%,var(--art-stone));color:var(--art-ink);border:1px solid var(--art-line);border-radius:3px;font:700 14px/1.15 "HOE Serif",Georgia,serif;letter-spacing:0;box-shadow:inset 0 0 0 1px #fff7,inset 0 -1px 1px #9b7b4a66;text-shadow:0 1px #fff8;padding-block:5px}
+ background:var(--art-grain),linear-gradient(var(--art-ivory),var(--art-paper) 50%,var(--art-stone));color:var(--art-ink);border:1px solid var(--art-line);border-radius:3px;font:700 14px/1.15 var(--type-text);letter-spacing:0;box-shadow:inset 0 0 0 1px #fff7,inset 0 -1px 1px #9b7b4a66;text-shadow:0 1px #fff8;padding-block:5px}
 html #game.imperial-prototype .sheet .tabs button[aria-pressed=true],html #game.imperial-prototype .sheet .phase6-folder-tabs button[aria-pressed=true],html #game.imperial-prototype .sheet .tabs:not(.phase6-folder-tabs) button[aria-pressed=true],html #game.imperial-prototype .sheet .phase6-state-tabs button[aria-pressed=true]{
  background:var(--art-grain),linear-gradient(var(--art-banner),var(--art-banner-deep));color:var(--art-cream);border-color:var(--art-gold);box-shadow:inset 0 0 0 1px #4e2619,inset 0 0 0 2px #e2ba6a88;text-shadow:0 1px #000}
-html #game.imperial-prototype .sheet .sheet-b{font:500 17px/1.26 "HOE Serif",Georgia,serif;color:var(--art-ink)}
-html #game.imperial-prototype .sheet .sec{background:none;border:0;border-bottom:1px solid var(--art-line);padding:4px 2px;color:var(--art-ink);font:700 18px/1.2 "HOE Serif",Georgia,serif;text-transform:capitalize;letter-spacing:0;box-shadow:none;text-shadow:0 1px #fff8}
-html #game.imperial-prototype .sheet .row .main b{font:700 16px/1.15 "HOE Serif",Georgia,serif;color:var(--art-ink)}
-html #game.imperial-prototype .sheet .row .main span:not(.pill),html #game.imperial-prototype .sheet .note{font:500 15px/1.25 "HOE Serif",Georgia,serif;color:var(--art-muted)}
+html #game.imperial-prototype .sheet .sheet-b{font:500 17px/1.26 var(--type-text);color:var(--art-ink)}
+html #game.imperial-prototype .sheet .sec{background:none;border:0;border-bottom:1px solid var(--art-line);padding:4px 2px;color:var(--art-ink);font:700 18px/1.2 var(--type-text);text-transform:capitalize;letter-spacing:0;box-shadow:none;text-shadow:0 1px #fff8}
+html #game.imperial-prototype .sheet .row .main b{font:700 16px/1.15 var(--type-text);color:var(--art-ink)}
+html #game.imperial-prototype .sheet .row .main span:not(.pill),html #game.imperial-prototype .sheet .note{font:500 15px/1.25 var(--type-text);color:var(--art-muted)}
 html #game.imperial-prototype .sheet .row{border-bottom:1px solid #9a794a55}
-html #game.imperial-prototype .sheet .kv dt{font:700 14px/1.2 "HOE Serif",Georgia,serif;letter-spacing:0;color:var(--art-muted)}
-html #game.imperial-prototype .sheet .kv dd{font:600 16px/1.2 "HOE Serif",Georgia,serif;color:var(--art-ink)}
+html #game.imperial-prototype .sheet .kv dt{font:700 14px/1.2 var(--type-text);letter-spacing:0;color:var(--art-muted)}
+html #game.imperial-prototype .sheet .kv dd{font:600 16px/1.2 var(--type-text);color:var(--art-ink)}
 html #game.imperial-prototype .sheet .act,html #game.imperial-prototype .sheet .mini,html #game.imperial-prototype .sheet .rpill,html #game.imperial-prototype .sheet .ctabs button{
- min-height:30px;padding:4px 8px;color:var(--art-cream);font:700 13px/1.1 "HOE Serif",Georgia,serif;letter-spacing:0;border:1px solid var(--art-gold);border-radius:3px;background:var(--art-grain),linear-gradient(var(--art-dark),var(--art-deep));box-shadow:inset 0 0 0 1px #422917,inset 0 0 0 2px #c8a06577,inset 0 2px 0 #ffffff25,0 1px 2px #40240c66;text-shadow:0 1px #000}
+ min-height:30px;padding:4px 8px;color:var(--art-cream);font:700 13px/1.1 var(--type-text);letter-spacing:0;border:1px solid var(--art-gold);border-radius:3px;background:var(--art-grain),linear-gradient(var(--art-dark),var(--art-deep));box-shadow:inset 0 0 0 1px #422917,inset 0 0 0 2px #c8a06577,inset 0 2px 0 #ffffff25,0 1px 2px #40240c66;text-shadow:0 1px #000}
 html #game.imperial-prototype .sheet .act.primary,html #game.imperial-prototype .sheet .rpill.on,html #game.imperial-prototype .sheet .ctabs button.on{background:var(--art-grain),linear-gradient(var(--art-banner),var(--art-banner-deep));color:var(--art-cream);border-color:var(--art-gold)}
 html #game.imperial-prototype .sheet .act.danger{background:linear-gradient(#89382b,#4a1713);color:#ffe5c4}
 html #game.imperial-prototype .sheet .phase6-pencil{min-height:26px;padding:2px 5px}
 html #game.imperial-prototype .sheet .phase6-pencil{font-size:15px}
 html #game.imperial-prototype .sheet :is(.imperial-realm-hero,.roster-summary,.roster-officer,.roster-unit,.imperial-building,.phase6-recruit-row,.phase6-army-row,.tc.tc-has-art){background:var(--art-grain),linear-gradient(135deg,var(--art-ivory),var(--art-paper));border:1px solid var(--art-line);box-shadow:inset 0 0 0 2px #fff6,inset 0 0 0 3px #ad8c5633;color:var(--art-ink);border-radius:3px}
 html #game.imperial-prototype .sheet .imperial-realm-hero{border:3px double var(--art-line)}
-html #game.imperial-prototype .sheet .imperial-realm-hero h2{font:700 23px/1.1 "HOE Serif",Georgia,serif;color:var(--art-ink)}
+html #game.imperial-prototype .sheet .imperial-realm-hero h2{font:700 23px/1.1 var(--type-text);color:var(--art-ink)}
 html #game.imperial-prototype .sheet :is(.roster-unit img,.roster-officer img,.imperial-realm-hero img,.imperial-building img,.gp-frame img){outline:3px double var(--art-gold);outline-offset:-3px;box-shadow:0 1px 3px #39271080;border-radius:2px}
 html #game.imperial-prototype .sheet .phase6-tree-scroll{background:var(--art-grain),radial-gradient(ellipse at top,var(--art-ivory),var(--art-paper));border:2px groove var(--art-line)}
 html #game.imperial-prototype .sheet .phase6-tech-node .tc .tc-tx b{font-size:13px}
@@ -62,7 +62,7 @@ html #game.imperial-prototype .hud-top :is(.date b,.date span,.chip .d){color:va
 html #game.imperial-prototype .hud-top .chip .d.pos{color:#b9e3a0}
 html #game.imperial-prototype .hud-top .tbtn,html #game.imperial-prototype .hud-nav .nav,html #game.imperial-prototype .campaign-shortcut,html #game.imperial-prototype .map-ctl .fab:not(.hq-toggle){
  background:var(--art-grain),linear-gradient(var(--art-dark),var(--art-deep));color:var(--art-cream);border:1px solid var(--art-gold);box-shadow:inset 0 0 0 1px #402810,inset 0 0 0 2px #a8844a,inset 0 3px 0 #ffffff26,0 1px 2px #000b;text-shadow:0 1px 1px #000}
-html #game.imperial-prototype .hud-nav .nav{font:700 clamp(12px,2vw,17px)/1.05 "HOE Serif",Georgia,serif;letter-spacing:0;position:relative;border-radius:4px;min-height:36px}
+html #game.imperial-prototype .hud-nav .nav{font:700 clamp(12px,2vw,17px)/1.05 var(--type-text);letter-spacing:0;position:relative;border-radius:4px;min-height:36px}
 html #game.imperial-prototype .hud-nav .nav::after{content:"";position:absolute;inset:0;pointer-events:none;border:5px solid transparent;border-image:var(--art-metal) 12 / 5px stretch}
 html #game.imperial-prototype .hud-nav .nav[aria-pressed=true],html #game.imperial-prototype .hud-top .endturn,html #game.imperial-prototype .hud-top .tbtn[aria-pressed=true]{background:var(--art-grain),linear-gradient(var(--art-banner),var(--art-banner-deep));color:var(--art-cream);border-color:var(--art-gold);text-shadow:0 1px #000}
 html #game.imperial-prototype .campaign-shortcut,html #game.imperial-prototype .map-ctl .fab:not(.hq-toggle){border-width:2px}
@@ -110,7 +110,7 @@ html #game.imperial-prototype .hud-nav .nav{
  min-height:35px;min-width:0;max-width:175px;align-self:stretch;padding:5px 4px 3px;
  background:var(--art-grain),linear-gradient(180deg,#ffffff0d,transparent),linear-gradient(var(--art-dark),var(--art-deep));
  border:0;border-radius:9px 9px 0 0;box-shadow:inset 0 1px 0 #e8c99155;
- font:700 clamp(11px,1.9vw,16px)/1.05 "HOE Serif",Georgia,serif;text-shadow:0 1px #000;isolation:isolate;
+ font:700 clamp(11px,1.9vw,16px)/1.05 var(--type-text);text-shadow:0 1px #000;isolation:isolate;
 }
 html #game.imperial-prototype .hud-nav .nav::after{
  border:0;border-image:none;background:var(--v5-tab) center top/100% 100% no-repeat;opacity:.72;
@@ -145,7 +145,7 @@ html #game.imperial-prototype .sheet .tabs button[aria-pressed=true],html #game.
 html #game.imperial-prototype .sheet .sec{
  margin:8px 0 4px;padding:4px 8px;border:1px solid var(--art-line);border-radius:3px;
  background:var(--art-grain),linear-gradient(180deg,var(--art-ivory),var(--art-stone));
- color:var(--art-ink);font:700 16px/1.15 "HOE Serif",Georgia,serif;letter-spacing:.015em;
+ color:var(--art-ink);font:700 16px/1.15 var(--type-text);letter-spacing:.015em;
  box-shadow:inset 0 1px #fff9;text-shadow:0 1px #fff5
 }
 html #game.imperial-prototype .sheet .sec::after{height:3px;background:var(--v5-trim) repeat-x right center/40px 3px;opacity:.55}

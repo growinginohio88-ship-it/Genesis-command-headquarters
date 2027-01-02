@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-const source = await readFile(new URL('../web/src/ui/map_vfx.js',import.meta.url),'utf8');
-const {MapVFXEngine}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {MapVFXEngine}=await import('../web/src/ui/map_vfx.js');
 const vp={minX:0,minY:0,maxX:300,maxY:300};
 const ctx=new Proxy({}, {get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
 const live=(e,k)=>e.particles.filter(p=>p.active&&(!k||p.kind===k));

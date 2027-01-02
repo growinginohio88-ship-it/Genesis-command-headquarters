@@ -1,4 +1,5 @@
 import { ensureTalentSupply, withGreatPeopleIndex } from './great_people.js';
+import { nameForces } from './force_names.js';
 import { migrateDemographicTransition } from './effects.js';
 import { normalizeWarScores } from './war_score.js';
 import { applyNow } from './instant_orders.js';
@@ -224,6 +225,7 @@ export class Session {
     const r = this.core.commitImmediate(draft => {
       const res = mutator(draft);
       if (res && res.ok === false) return res;
+      nameForces(draft);
       if (coveredBefore && pending.length && affordable(draft, pid, {}, pending) !== true) return { ok: false, reason: 'That would spend resources already set aside for your queued orders. Cancel an order first.' };
       return res;
     });

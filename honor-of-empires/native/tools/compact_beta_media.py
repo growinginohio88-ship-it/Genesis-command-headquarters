@@ -195,6 +195,8 @@ for p in sorted((ASSETS/"phase102/heroes").rglob("*.webp")) + sorted((ASSETS/"ph
     with Image.open(p) as im:
         if getattr(im,"n_frames",1)!=1:continue
         rgba=im.convert("RGBA")
+        # The council halls and faith banners are 2560 px wide masters; 1600 px is sharp on every phone.
+        rgba.thumbnail((1600,600),Image.Resampling.LANCZOS)
         data=smallest(rgba,dict(quality=76,method=6,alpha_quality=100),55 if LAB else 48)
         accept_extra(p,data,rgba,"illustrated page still; exact alpha")
 # Preserve every decoded pixel for small PNG sprites; never quantize these.

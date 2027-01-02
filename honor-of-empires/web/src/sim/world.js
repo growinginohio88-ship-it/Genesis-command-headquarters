@@ -1,4 +1,5 @@
 import { peopleOfLand } from './transform.js';
+import { nameForces } from './force_names.js';
 import { seatFirst } from './succession.js';
 import { validateStartingTechs } from './starting_research.js';
 import { TECH_TIERS_VERSION, DOCTRINE_GROUPS } from '../data/tech_tiers.js';
@@ -895,6 +896,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
     const c = state.civilizations[id]; c.score = r.score;
     c.victoryStart = { land: start.index===0?0:Math.round((held[id] || 0) / Math.max(1, inhabited) * 1000) / 10, legacy: start.index===0?0:r.score, influence:state.resources[id]?.influence||0, scale: 2 };
   }
+  nameForces(state);
   return state;
 }
 

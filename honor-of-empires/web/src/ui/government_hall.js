@@ -23,8 +23,7 @@ export function faceOf(st, pid, p) {
   const role = { conqueror: 'conqueror', defender: 'defender', builder: 'builder', scholar: 'scholar', merchant: 'merchant', reformer: 'visionary', diplomat: 'diplomat', just: 'administrator' }[p?.traitId] || 'administrator';
   try { return portraitArt({ id: 'face-' + p.id, name: p.name, portraitName: p.name, civId: pid, cultureId: civ.cultureId, portraitEra: civ.eraId, trait: role, tier: 2, alive: true }, civ); } catch { return portraitArt(null, civ); }
 }
-const SHORT_NAME = { tribal_council: 'Clan Council', democratic_republic: 'Parliamentary Republic', republic: 'Merchant Republic', planetary_hegemony: 'Planetary Hegemony', synth_collective: 'Neural Consensus', corporate_directorate: 'Corporate Directorate', vanguard_state: 'Vanguard State', theocracy: 'Theocracy' };
-export const govName = id => SHORT_NAME[id] || GOVERNMENT_BY_ID[id]?.name.split(' / ')[0] || 'Government';
+export const govName = id => GOVERNMENT_BY_ID[id]?.name || 'Government';
 
 /* ---------- the hall ---------- */
 function dial(value, icon, era) {

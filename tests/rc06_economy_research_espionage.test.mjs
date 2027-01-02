@@ -44,7 +44,7 @@ test('RC06 every era uses real technology eligibility and separate known, needed
 test('RC06 taxes, health and loans are independently rendered and spending and trade entry points are present',()=>{
  const s=make(),id=s.playerId,st=s.state,ctx={probe:()=>true,pending:[]};
  const t=treasuryPanelHtml(st,id,{...ctx,section:'taxes'}),loan=treasuryPanelHtml(st,id,{...ctx,section:'loans'}),health=treasuryPanelHtml(st,id,{...ctx,section:'health'});
- assert.match(t,/Taxes\+/);assert.match(t,/EXEMPTIONS/);assert.doesNotMatch(t,/LOANS|INFLATION/);
+ assert.match(t,/Exemptions and treasury rules/);assert.match(t,/EXEMPTIONS/);assert.doesNotMatch(t,/LOANS|INFLATION/);
  assert.match(loan,/LOANS/);assert.doesNotMatch(loan,/EXEMPTIONS|INFLATION/);assert.match(health,/INFLATION/);
  const ui={st,s,probe:()=>true,optionCtx:()=>ctx};
  assert.match(economyHtml(ui,'spending',{}),/data-section="loans"/);

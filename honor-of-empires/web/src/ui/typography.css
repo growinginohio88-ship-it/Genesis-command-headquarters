@@ -1,0 +1,77 @@
+/* Lettering of the whole game, loaded last. One set of roles; every other stylesheet names a role, never a font.
+ *   --type-title  the name of a page or pop-up: its own face in each era
+ *   --type-head   section headings, tabs, buttons: Cinzel up to the Renaissance, Archivo from the Industrial age
+ *   --type-text   everything that is read: Archivo, the same in every era, so numbers and rows line up
+ *   --type-print  the newspaper and quotations: Crimson Text
+ * Rises are green and falls are red everywhere: --rise/--fall on paper, --rise-lit/--fall-lit on dark plates.
+ */
+@font-face{font-family:"HOE Text";font-weight:400 800;font-display:swap;size-adjust:96%;src:url("../fonts/v6/Archivo-Variable.woff2") format("woff2")}
+@font-face{font-family:"HOE Carved";font-weight:400 900;font-display:swap;src:url("../fonts/v6/MarkoOne-400.woff2") format("woff2")}
+@font-face{font-family:"HOE Chronicle";font-weight:400 900;font-display:swap;src:url("../fonts/v6/AlmendraSC-400.woff2") format("woff2")}
+@font-face{font-family:"HOE Court";font-weight:400 900;font-display:swap;size-adjust:112%;src:url("../fonts/v6/CormorantSC-700.woff2") format("woff2")}
+@font-face{font-family:"HOE Foundry";font-weight:400 900;font-display:swap;size-adjust:106%;src:url("../fonts/v6/StardosStencil-700.woff2") format("woff2")}
+@font-face{font-family:"HOE Orbital";font-weight:400 900;font-display:swap;size-adjust:88%;src:url("../fonts/v6/Orbitron-900.woff2") format("woff2")}
+:root{
+ --type-text:"HOE Text","HOE Display",system-ui,sans-serif;
+ --type-print:"HOE Serif","Crimson Text",Georgia,serif;
+ --type-caps:"HOE V6 Caps","HOE Caps",Georgia,serif;
+ --type-head:var(--type-caps);--type-title:var(--type-caps);--title-track:.07em;
+ --rise:#17702f;--fall:#b02414;--rise-lit:#86ea90;--fall-lit:#ff9a8a;
+}
+[data-era=ancient]{--type-title:"HOE Carved",var(--type-caps);--title-track:.06em;--head-ink:#7a3d14}
+[data-era=bronze]{--type-title:var(--type-caps);--title-track:.1em;--head-ink:#1f5a52}
+[data-era=iron]{--type-title:var(--type-caps);--title-track:.13em;--head-ink:#8b241c}
+[data-era=medieval]{--type-title:"HOE Caps",Georgia,serif;--title-track:.06em;--head-ink:#37521f}
+[data-era=renaissance]{--type-title:"HOE Court",var(--type-caps);--title-track:.08em;--head-ink:#6a2f6c}
+:is([data-era=industrial],[data-era=world_wars]){--type-head:var(--type-text);--type-title:"HOE Foundry",var(--type-text);--title-track:.07em;--head-ink:#7a3a16}
+[data-era=modern]{--type-head:var(--type-text);--type-title:var(--type-text);--title-track:.08em;--head-ink:#1d4f74}
+[data-era=future]{--type-head:var(--type-text);--type-title:"HOE Orbital",var(--type-text);--title-track:.09em;--head-ink:#0a5f78}
+body{font-family:var(--type-text);font-variant-numeric:tabular-nums}
+
+/* Page titles: raised metal of the era over the painted bar */
+html body #game#game#game .sheet .sheet-h h3{
+ font-family:var(--type-title)!important;font-weight:900;font-size:21px!important;line-height:1.1;letter-spacing:var(--title-track)!important;text-transform:uppercase;
+ color:var(--v6-head-fill)!important;text-shadow:0 1px 0 var(--v6-lo),0 2px 0 var(--v6-edge),0 3px 6px #000!important}
+html body #game#game#game .modal .card>h2{letter-spacing:var(--title-track)!important;text-shadow:0 1px 0 var(--v6-lo),0 2px 0 var(--v6-edge),0 3px 6px #000!important}
+
+/* Section headings: the color of the era, bold, lifted off the paper */
+html body #game#game#game .sheet .sec{font-family:var(--type-head)!important;font-weight:900!important;font-size:14.5px!important;letter-spacing:.09em!important;color:var(--head-ink)!important;text-shadow:0 1px 0 #ffffffb0}
+html body #game#game#game .sheet .sec::before{width:8px;height:8px;flex-basis:8px}
+html body #game#game#game .sheet #sheet-b :is(.ec header,.ec h3,.rc03-tech-branch h3){font-family:var(--type-head);font-weight:900;color:var(--head-ink)}
+html body #game#game#game .sheet #sheet-b :is(.ec,.rc03-tech-branch) h3{letter-spacing:.06em;text-transform:uppercase;font-size:14px}
+/* The name of a thing stands out from what is said about it */
+html body #game#game#game .sheet #sheet-b :is(.row,.phase6-recruit-row,.phase102-mission,.phase102-person,.roll) .main>b{font-family:var(--type-head);font-weight:800;letter-spacing:.01em}
+
+/* Rises and falls. facts.js adds .lit where the lettering around the figure is light, so the plate is dark. */
+html body #game#game#game :is(.sg-up,.p7-up,.p7-up b,.good,.up:not(.hammer,.sy-link,.tip)){color:var(--rise)!important}
+html body #game#game#game :is(.sg-dn,.p7-down,.p7-down b,.bad:not(button,.tb-line),.neg,.down:not(.sy-link,.tip)){color:var(--fall)!important}
+html body #game#game#game :is(.hud-top .p7-up,.sg-up.lit,.p7-up.lit,.p7-up.lit b,.good.lit,.up.lit:not(.hammer,.sy-link,.tip)){color:var(--rise-lit)!important;text-shadow:0 1px 2px #000b}
+html body #game#game#game :is(.hud-top .p7-down,.sg-dn.lit,.p7-down.lit,.p7-down.lit b,.bad.lit:not(button),.neg.lit,.down.lit:not(.sy-link,.tip)){color:var(--fall-lit)!important;text-shadow:0 1px 2px #000b}
+html body #game#game#game :is(.p7-up,.p7-down,b.sg-up,b.sg-dn){font-weight:800!important;font-variant-numeric:tabular-nums}
+/* Every quantity in the same upright figures, whatever heading it stands in */
+html body #game#game#game :is(.hud-top #res b,.p7-up,.p7-down,.p7-flat,.sg-up,.sg-dn,.num,output){font-family:var(--type-text)!important}
+@media(orientation:portrait){
+ html body #game#game#game .sheet.page .sheet-h{flex-wrap:nowrap}
+ html body #game#game#game .sheet .sheet-h h3{flex:1 1 0;min-width:0;text-align:center;font-size:clamp(15px,4.7vw,21px)!important;letter-spacing:.04em!important;white-space:nowrap}
+ html body #game#game#game[data-era=future] .sheet .sheet-h h3{font-size:clamp(14px,4.2vw,20px)!important}
+}
+html body #game#game#game .sheet #sheet-b .ec-line.in>b{color:var(--rise)}html body #game#game#game .sheet #sheet-b .ec-line.out>b{color:var(--fall)}
+/* Rows in line: figures end at the same edge, headings start at the same edge, and a label never leaves its button */
+html body #game#game#game .sheet #sheet-b .ec-line>:last-child{text-align:right;font-variant-numeric:tabular-nums}
+html body #game#game#game .sheet #sheet-b .rc06-influence-balance .ec-line{grid-template-columns:128px minmax(0,1fr) 56px}
+html body #game#game#game .sheet #sheet-b .rc03-tech-branch>h3{padding-left:8px}
+html body #game#game#game .sheet #sheet-b .rc03-tech-requires{padding-left:8px}
+html body #game#game#game .sheet #sheet-b .st-now small{white-space:nowrap}
+html body #game#game#game .sheet #sheet-b .tc .tg{top:6px;bottom:auto}
+@media(orientation:portrait) and (max-width:700px){
+ html body #game#game#game .sheet #sheet-b .cp:is([data-arms="4"],[data-arms="5"],[data-arms="6"]) .cp-arms{grid-auto-rows:46px!important}
+ html body #game#game#game .sheet #sheet-b .cp:is([data-arms="4"],[data-arms="5"],[data-arms="6"]) .cp-arms button{flex-direction:column;justify-content:center;text-align:center;font-size:10.5px!important;gap:1px!important;padding:0 1px}
+ html body #game#game#game .sheet #sheet-b .rs-head>b{font-size:11.5px;letter-spacing:.02em}
+}
+@media(orientation:portrait) and (max-width:700px){
+ html body #game#game#game .sheet #sheet-b .slide-row{display:flex;flex-wrap:wrap;gap:4px 8px}html body #game#game#game .sheet #sheet-b .slide-row>.main{flex:1 1 100%}html body #game#game#game .sheet #sheet-b .slide-row>input[type=range]{flex:1 1 60%;min-width:0}
+ html body #game#game#game .sheet #sheet-b .gpp-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 100%}html body #game#game#game .sheet #sheet-b .gpp-tabs button{padding-inline:1px}html body #game#game#game .sheet #sheet-b .gpp-tabs button b{font-size:10.5px;letter-spacing:0}
+}
+@media(orientation:landscape) and (max-height:430px){html body #game#game#game .sheet #sheet-b .gh-heirs{margin-top:-2px}html body #game#game#game .sheet #sheet-b .gh-heirs img{width:26px;height:27px}html body #game#game#game .sheet #sheet-b .gh-act small{margin-top:-1px}}
+@media(orientation:portrait) and (max-width:420px){#panel-new #difficulty-tiles button,#panel-new [data-difficulty]{font-size:12px!important;padding-inline:1px}}
+@media(orientation:portrait) and (max-width:700px){html body #game#game#game .sheet #sheet-b .ov-tile[data-metric=legacy]>small{font-size:10.5px;letter-spacing:0;text-overflow:clip}}

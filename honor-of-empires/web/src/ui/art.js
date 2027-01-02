@@ -1,4 +1,5 @@
 import { ART_ON_ORDER } from '../data/art_on_order.js';
+import { unitTitle } from '../sim/force_names.js';
 import { foundingFlagMarkup, isFoundingBanner } from './founding_flags.js';
 import { isEarlyModern, lookOf } from './era_look.js';
 import { stateFlag, cultureFlag, namedFlag } from './state_flags.js';
@@ -667,7 +668,7 @@ export function armyUnitStripHtml(units, civ, unitById, uniqueFn, army = null, m
     if (!u) return '';
     const uu = uniqueFn ? uniqueFn(uid) : null;
     const art = unitCardArt(u, civ, uu);
-    const label = (uu ? uu.name : u.name).replace(/</g, '&lt;');
+    const label = unitTitle(civ, u, uu).replace(/</g, '&lt;');
     const hp = Math.max(0.05, Math.min(1, army?.hp?.[uid] ?? 1));
     const hpPct = Math.round(hp * 100);
     const rk = rankInfo(army?.xp?.[uid] || 0);
