@@ -634,8 +634,8 @@ export function charterColony(s, founderId, tid) {
   s.resources[id] = { food: 100, wood: 60, stone: 40, gold: 100, influence: 20, manpower: 2 };
   s.research[id] = { known: s.research[founderId].known.slice(), current: null, progress: 0 };
   s.lawsAndDecisions[id] = { laws: [] };
-  for (const t of cluster) { const T = s.territories[t]; changeRuler(s, T, id); T.colony = undefined; T.governorId = null; }
-  for (const a of Object.values(s.armies)) if (a.owner === founderId && cluster.includes(a.territoryId)) { releaseGeneral(s, a); a.owner = id; a.order = null; }
+  for (const t of cluster) { const T = s.territories[t]; const governor=s.greatPeople?.[T.governorId];if(governor?.assignment===t&&governor.civId===founderId)releaseFromPost(s,governor); changeRuler(s, T, id); T.colony = undefined; T.governorId = null; T.automation=true; }
+  for (const a of Object.values(s.armies)) if (a.owner === founderId && cluster.includes(a.territoryId)) { releaseGeneral(s, a); a.generalId=null;a.juniorIds=[];a.owner = id; a.order = null; for(const front of Object.values(s.fronts||{}))if(front.armies?.includes(a.id)){front.armies=front.armies.filter(x=>x!==a.id);if(!front.armies.length){releaseFrontCommander(s,front);delete s.fronts[front.id];}} }
   const rel = relation(s, founderId, id); rel.status = 'alliance'; rel.overlord = founderId; rel.since = s.turn; mutualOpinion(s, founderId, id, 'charter', 50);
   saveRng(s, r);
   news(s)({ kind: 'diplomacy', text: `${f.displayName} charter${f.isPlayer ? '' : 's'} ${c.displayName}, a colonial nation of ${cluster.length} territories, as ${f.isPlayer ? 'your' : 'their'} vassal.`, civIds: [founderId, id], territoryId: capital, importance: f.isPlayer ? 3 : 1, public: true });

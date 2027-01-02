@@ -210,7 +210,23 @@ try{
     await page.screenshot({path:'opening-screens/'+tag+'-'+nav+'.png'});
     await page.locator('#sheet-x').click();
   }
-  if (era==='future') {
+  // RC-05 Faith navigation, genuine visible controls. No campaign changes.
+  await page.locator('[data-nav="realm"]').click();await chooseTab('faith');
+  const faithText=await page.locator('.rc05-faith-page').innerText();
+  assert.ok(faithText.indexOf('FAITH STATUS')>=0&&faithText.indexOf('IDEOLOGY INFORMATION')>faithText.indexOf('FAITH STATUS')&&faithText.indexOf('FAITHS OF THE WORLD')>faithText.indexOf('IDEOLOGY INFORMATION'));
+  await page.screenshot({path:'opening-screens/'+tag+'-rc05-faith.png'});
+  if(await page.locator('[data-a="faith-convert"]').count()){
+    await page.locator('[data-a="faith-convert"]').click();
+    const conversion=page.getByRole('dialog',{name:'Convert',exact:true});await conversion.waitFor({state:'visible'});
+    await page.screenshot({path:'opening-screens/'+tag+'-rc05-convert.png'});
+    await conversion.getByRole('button',{name:'CLOSE',exact:true}).click();
+    await page.locator('[data-sub="monasteries"]').click();assert.equal(await page.locator('#sheet-title').textContent(),'Monasteries');
+    assert.equal(await page.locator('.rc05-faith-page').getByText('FAITHS OF THE WORLD',{exact:false}).count(),0);
+    await page.screenshot({path:'opening-screens/'+tag+'-rc05-monasteries.png'});
+    await page.locator('[data-sub="faith"]').click();
+  }
+  await page.locator('#sheet-x').click();
+    if (era==='future') {
     // Explicit UI fixture only: construct the already-tested orbital edge state.
     // The separate G07 campaigns never inject stock, technology, colonies or war.
     const fixture=await page.evaluate(()=>{
@@ -227,6 +243,7 @@ try{
     });
     await page.locator('#hud-flag').click();
     await chooseTab('colonies');
+    await page.locator('[data-a="frontier-desk"][data-desk="outposts"]').click();
     await page.waitForTimeout(300);await page.evaluate(()=>{const d=[...document.querySelectorAll('#sheet-b details')].find(d=>/^ORBITAL OPERATIONS$/.test(d.querySelector('summary')?.textContent.trim()));if(d)window.__ui.fit?.reveal(d);});
     const ops=page.locator('#sheet-b details').filter({has:page.locator('summary').filter({hasText:/^ORBITAL OPERATIONS$/})});
     assert.ok(await ops.first().isVisible(), 'Orbital operations must appear for legal stationed craft');
@@ -235,6 +252,8 @@ try{
     const assault=ops.first().getByRole('button',{name:'ASSAULT',exact:true});
     assert.ok(await transfer.isVisible());assert.ok(await assault.isVisible());
     await page.screenshot({path:'opening-screens/'+tag+'-orbital-operations.png'});
+    await page.locator('[data-desk="destinations"]').click();await page.getByText('MERCURY POLAR BASE',{exact:true}).waitFor({state:'visible'});await page.screenshot({path:'opening-screens/'+tag+'-rc05-destinations.png'});
+    await page.locator('[data-desk="projects"]').click();await page.getByText('DEEP SPACE RELAY',{exact:true}).waitFor({state:'visible'});await page.screenshot({path:'opening-screens/'+tag+'-rc05-megaprojects.png'});
     // the order itself is covered by tests/galactic_ops.test.mjs
     await page.locator('#sheet-x').click();
   }

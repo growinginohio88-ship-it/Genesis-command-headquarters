@@ -51,7 +51,7 @@ export function futureSceneHtml(kind,prefs,reduced=false){
  return '<figure class="wo025-scene future-theatre">'+futureSceneSvg(kind,!prefs?.motion&&!reduced)+'<figcaption>'+labels[kind]+' · schematic illustration, not a tactical replay</figcaption></figure>';
 }
 
-export const SPACE_ART_IDS = Object.freeze(['orbit','moon','mars','asteroids','venus','outer_moons','proxima','barnard','tau_ceti','trappist','kepler','space_elevator','orbital_ring','generation_ark','global_mind','dyson_swarm','mercury','triton','deep_space_relay','restoration_grid','overseas']);
+export const SPACE_ART_IDS = Object.freeze(['orbit','moon','mars','asteroids','venus','outer_moons','proxima','barnard','tau_ceti','trappist','kepler','space_elevator','orbital_ring','generation_ark','global_mind','dyson_swarm','mercury','triton','deep_space_relay','restoration_grid']);
 const globe=(x,y,r,fill,detail='')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="#a8b8b5" stroke-width="1.5"/>'+detail;
 const station='<path d="M44 61h72m-36-21v42" stroke="#d4b984" stroke-width="4"/><rect x="23" y="46" width="27" height="30" fill="#375e82" stroke="#9bb4be"/><rect x="110" y="46" width="27" height="30" fill="#375e82" stroke="#9bb4be"/><rect x="66" y="51" width="28" height="20" rx="5" fill="#94a5ab" stroke="#e0d0a5"/><path d="M28 56h17m-17 10h17m70-10h17m-17 10h17" stroke="#b0b9a9"/>';
 const base=(x=80,y=85)=>'<g transform="translate('+x+' '+y+')"><path d="M-27 0h54v12h-54z" fill="#738d96" stroke="#d0c39d"/><path d="M-19 0a12 12 0 0 1 24 0M10 0v-13h13V0" fill="#9eb5b8" stroke="#d3d3ba"/><path d="M-21 6h12m14 0h17" stroke="#d5b779" stroke-width="2"/></g>';
@@ -79,6 +79,6 @@ global_mind:'<g stroke="#a8bcae" stroke-width="1.8" fill="none"><path d="M80 18L
 dyson_swarm:'<circle cx="80" cy="62" r="24" fill="#d9ae5d" stroke="#f1dba0" stroke-width="3"/><g stroke="#9db6bd" fill="none"><ellipse cx="80" cy="62" rx="62" ry="24" transform="rotate(24 80 62)"/><ellipse cx="80" cy="62" rx="62" ry="24" transform="rotate(-48 80 62)"/></g>'+Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return '<rect x="'+(76+54*Math.cos(a)).toFixed(1)+'" y="'+(59+40*Math.sin(a)).toFixed(1)+'" width="8" height="6" fill="#7b9bb0" stroke="#e3d2a4"/>';}).join('')
 };
 export function spaceArtThumb(id){
- if(!SPACE_ART_IDS.includes(id))return '';
+ if(!SPACE_ART_IDS.includes(id)&&id!=='overseas')return '';
  return '<svg aria-hidden="true" viewBox="0 0 160 120" width="76" height="57" style="display:block;flex:0 0 76px;border:1px solid #8b7955;border-radius:5px;background:#101e31" xmlns="http://www.w3.org/2000/svg"><rect width="160" height="120" fill="#14263a"/><g fill="#cbd9d0" opacity=".55"><circle cx="13" cy="15" r="1"/><circle cx="145" cy="17" r="1.5"/><circle cx="137" cy="98" r="1"/><circle cx="29" cy="105" r="1"/></g>'+worlds[id]+'</svg>';
 }
