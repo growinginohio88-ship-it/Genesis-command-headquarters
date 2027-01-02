@@ -1,3 +1,4 @@
+import { awardWarScore, normalizeWarScores } from './war_score.js';
 import { phaseCost, payPhaseCost, phasePower } from './combat_cost.js';
 import { strikeSnapshot, strikeDamage, damageText } from './strike_damage.js';
 import { reconcileAt, reconcileEngagement } from './engagement_roster.js';
@@ -2097,15 +2098,22 @@ function retreatTarget(s, a, preferredTarget = null) {
  *  withdrawal from a battle passes its terms (R10 withdrawalTerms): a scale for the phase just fought,
  *  and whether the enemy on the field can pursue. Returns { to, loss, pursued }, or null if the army
  *  had nowhere to go and was lost. */
+/** Read-only preview uses the same safe route and casualty rule as actual withdrawal. */
+export function withdrawalPreview(s,a,preferredTarget=null,{lossScale=1,pursued:pursuedOnField=false}={}){
+ const back=retreatTarget(s,a,preferredTarget);
+ if(!back)return {ok:false,reason:'No safe adjacent withdrawal route.'};
+ const withdrawal=withdrawalCapabilityForArmy(s,a,{encircled:!isFleet(a)&&isEncircled(s,a,terr),mobility:clamp(armySpeed(s,a)*20,0,100)});
+ const pursued=pursuedOnField||Object.values(s.armies||{}).some(enemy=>enemy.id!==a.id&&enemy.territoryId===back&&atWar(s,a.owner,enemy.owner)&&(isFleet(a)?isFleet(enemy):hasMounted(enemy.units||{})));
+ const loss=clamp(((62-withdrawal)/360+(pursued ? .06 : 0))*(Number(lossScale)||1),0,.20);
+ return {ok:true,target:back,withdrawal,pursued,loss,men:Math.round(countArmiesMen([a])*loss)};
+}
 function retreat(s, a, preferredTarget = null, { lossScale = 1, pursued: pursuedOnField = false } = {}) {
   if (!s.armies[a.id] || !unitCount(a.units)) return null;
   const before=countArmiesMen([a]),e=Object.values(s.activeEngagements||{}).find(e=>e.territoryId===a.territoryId&&[...e.attackerArmyIds,...e.defenderArmyIds].includes(a.id));
   if(e)ensureBattleLedger(s,e);
   const back = retreatTarget(s, a, preferredTarget);
   if (back) {
-    const withdrawal = withdrawalCapabilityForArmy(s, a, { encircled: !isFleet(a) && isEncircled(s, a, terr), mobility: clamp(armySpeed(s, a) * 20, 0, 100) });
-    const pursued = pursuedOnField || Object.values(s.armies || {}).some(enemy => enemy.id !== a.id && enemy.territoryId === back && atWar(s, a.owner, enemy.owner) && (isFleet(a) ? isFleet(enemy) : hasMounted(enemy.units || {})));
-    const retreatLoss = clamp(((62 - withdrawal) / 360 + (pursued ? 0.06 : 0)) * (Number(lossScale) || 1), 0, 0.20);
+    const {withdrawal,pursued,loss:retreatLoss}=withdrawalPreview(s,a,back,{lossScale,pursued:pursuedOnField});
     detachFrontOrder(s,a);
     a.territoryId = back;
     a.order = null;
@@ -2421,12 +2429,29 @@ function destroyCiv(s, civId, by) {
   for (const gp of Object.values(s.greatPeople)) if (gp.civId === civId) gp.alive = false;
   for (const k of Object.keys(s.diplomacy)) if (k.split('|').includes(civId)) delete s.diplomacy[k];
   news(s)({ kind: 'fall', text: `${c.displayName} ${c.isTribe ? 'is' : 'are'} no more${by ? `, conquered by ${s.civilizations[by].displayName}` : ''}.`, civIds: [civId, by], importance: c.isPlayer ? 3 : (c.isTribe ? 0 : 2) });
+  finalizeDefunctNation(s,civId,by);
   pruneLeagues(s);
   if (c.isPlayer) s.victoryStatus = { outcome: 'defeat', turn: s.turn + 1 };
 }
+/** Defunct reserves are archived, not left looking spendable in a live ledger. */
+function finalizeDefunctNation(s,id,by=null){
+ const c=s.civilizations[id];if(!c||c.alive)return;
+ if(!c.defeatRecord)c.defeatRecord={turn:s.turn+1,by,treasury:{...(s.resources[id]||{})},legacy:legacyScoreForCiv(s,id).score};
+ for(const key of Object.keys(s.resources[id]||{}))s.resources[id][key]=0;
+}
+export function dissolveLandlessNations(s){
+ const held=new Set(Object.values(s.territories||{}).filter(t=>t.owner).map(t=>t.owner));
+ for(const [id,c] of Object.entries(s.civilizations||{})){
+  if(!c.alive){finalizeDefunctNation(s,id);continue;}
+  const offworld=(s.space?.[id]?.colonies||[]).some(col=>(col.arriveTurn||0)<=(s.turn||0));
+  if(c.isPlayer||held.has(id)||c.exile||offworld){delete c.landlessSince;continue;}
+  c.landlessSince??=s.turn;
+  if(s.turn-c.landlessSince>=2)destroyCiv(s,id,null);
+ }
+}
 function warScore(s, winner, loser, pts) {
   const rel = s.diplomacy[pairKey(winner, loser)]; if (!rel || rel.status !== 'war') return;
-  rel.warScore = rel.warScore || {}; rel.warScore[winner] = (rel.warScore[winner] || 0) + pts;
+  awardWarScore(rel,winner,pts);
 }
 
 /* ---------- 10. diplomacy ---------- */
@@ -2900,7 +2925,7 @@ function createTurnReport(s) {
 }
 
 export function scoreUpdate(s) {
-  for (const id of civIds(s)) {
+  for (const id of Object.keys(s.civilizations)) {
     const result = legacyScoreForCiv(s, id);
     s.civilizations[id].score = result.score;
     s.civilizations[id].legacy = result.score;
@@ -2938,7 +2963,7 @@ export function createSystems() {
     productionAndConstruction: (s) => withModsCache(s, () => productionAndConstruction(s)),
     researchAndEraChecks: (s) => withModsCache(s, () => researchAndEraChecks(s)),
     militaryUpdates,
-    diplomacyUpdates: (s) => { diplomacyUpdates(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); advanceCanals(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit, army => army.owner === s.playerCivilizationId ? Math.min(0.12, (dutyActor(s,army.owner,'supply')?.skill||0)*0.02) : 0, (id, u) => repairCost(s, id, u)); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); scoredOnce(s, () => { scoreUpdate(s); applyVictoryCheck(s, news(s)); }); },
+    diplomacyUpdates: (s) => { diplomacyUpdates(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); advanceCanals(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit, army => army.owner === s.playerCivilizationId ? Math.min(0.12, (dutyActor(s,army.owner,'supply')?.skill||0)*0.02) : 0, (id, u) => repairCost(s, id, u)); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); dissolveLandlessNations(s); for(const rel of Object.values(s.diplomacy||{}))normalizeWarScores(rel); scoredOnce(s, () => { scoreUpdate(s); applyVictoryCheck(s, news(s)); }); },
     calendarAdvances,
     createTurnReport: (s) => createTurnReport(s),
   };

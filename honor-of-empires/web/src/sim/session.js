@@ -1,3 +1,5 @@
+import { migrateDemographicTransition } from './effects.js';
+import { normalizeWarScores } from './war_score.js';
 import { applyNow } from './instant_orders.js';
 import { migratePortraits } from '../data/portrait_library.js';
 /** Game session facade used by the UI: new game, load/save slots, orders, end turn. */
@@ -143,6 +145,8 @@ export class Session {
     // Saves from before fog of war (0.29 and earlier) carry no intelligence: their world counts as already explored.
     const intel = envelope.intelligence && typeof envelope.intelligence === 'object' ? envelope.intelligence : null;
     migratePortraits(r.state);
+    for(const rel of Object.values(r.state.diplomacy||{}))normalizeWarScores(rel);
+    for(const id of Object.keys(r.state.civilizations||{}))migrateDemographicTransition(r.state,id);
     const session = new Session(new GameCore({ initialState: r.state, systems: createSystems(), compareOrders }), intel, { legacy: !intel && r.state.turn > 0, playtimeMs: envelope.playtimeMs || 0 });
     session.advisorProgress = envelope.advisorProgress && typeof envelope.advisorProgress === 'object' ? envelope.advisorProgress : { finished: r.state.turn > 0 };
     // Orders queued before saving come back too (each is validated again; any that no longer fit are dropped).

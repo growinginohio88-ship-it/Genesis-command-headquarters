@@ -1,3 +1,4 @@
+import { legendFor, legendEraEligible } from '../data/legend_catalog.js';
 import { foundingFlagMarkup } from './founding_flags.js';
 import { TECH_YEAR } from '../data/tech_dates.js';
 import { INTERWAR_FEATURED, isInterwar, openingKey } from '../data/interwar.js';
@@ -73,7 +74,7 @@ export function featuredCardHtml(n){
 }
 export function eraStartBriefHtml(eraId,n=null){
  const cfg=eraStartConfig(eraId,{historical:!!n?.historical,startYear:n?.year??null});
- if(!cfg.profile)return '';
+ if(!cfg.profile)return '<details class="nation-more"><summary>What you start with</summary><p>A village, its local garrison and a small founding force. Pottery is known; research and public works grow from this beginning.</p></details>';
  const p=cfg.profile,level=CITY_LEVELS.find(l=>l.level===p.capitalLevel);
  const buildings=p.capital.filter(id=>BUILDING_BY_ID[id]&&!BUILDING_BY_ID[id].coastal&&(!BUILDING_BY_ID[id].requires||cfg.known.includes(BUILDING_BY_ID[id].requires))).map(id=>BUILDING_BY_ID[id].name);
  const forces={...cfg.units};forces[p.garrison]=(forces[p.garrison]||0)+1;
@@ -105,11 +106,13 @@ export function nationDossierHtml(n,capital=null){
  const signature=unit?unitCardArt(unit,{people:n.people,displayName:n.name,nationId:n.id,rosterId:n.rosterId},unique):null,borders=n.historical?bordersImage(n):null;
  const images=[...(capital?[['Capital',capital]]:[]),...(signature?[['Forces',signature]]:[]),['Era',eraBannerArt(n.era)],...(borders?[['Borders',borders]]:[]),...(n.era==='ancient'?peoplePreviewImages(n.people).slice(0,2).map((src,i)=>[['Heritage','Culture'][i],src]):[])];
  const overlord=n.overlordId?historicalRealms(n.era,n.year).find(x=>x.id===n.overlordId):null;
- const note=n.historical&&!n.matchedRosterId?'Origin':n.dated?'Historical source polity':n.id.startsWith('nat_add_')?'Background':'How it can rise in play';
+ const note=n.historical&&!n.matchedRosterId?'Origin':n.dated?'Historical source polity':n.id.startsWith('nat_add_')?'Background':'Origins and inspiration (flavour)';
  const facts=[...(overlord?[['Bound to',overlord.name]]:[]),...(n.otherCentury?[['Borders','At its height, laid over the world of '+n.yearLabel.replace(/^around /,'')]]:[]),['Government effects',gov?.text||'Determined by campaign'],['Heritage and homeland',n.people+' · '+homeland(n)],['Cultural strengths',cultural?.strength||'Varies with campaign'],['Public works',/\(([^)]+)\)/.exec(cultural?.uniqueBuild||'')?.[1].replace(' & ',' · ')||'Standard'],...(n.dated?[['Source year',n.year]]:[])];
+ const eligibleFigures=(n.greatPeople||[]).filter(name=>legendEraEligible(legendFor(name),n.era));
+ const otherFigures=(n.greatPeople||[]).filter(name=>!eligibleFigures.includes(name));
  const more=n.historical&&!n.matchedRosterId?'A state of the time, drawn on the map with the borders of '+n.yearLabel+'.':n.dated?'Cliopatria province-center assignment. Government, banner and capital are game approximations.':n.trigger||'';
  return '<article class="nation-dossier">'+galleryHtml(images)+'<dl class="nation-facts">'+facts.map(factRow).join('')+'</dl>'+
  (unique?'<section class="nation-unit">'+(signature?'<img src="'+esc(signature)+'" alt="">':'')+'<div><span class="nation-kicker">SIGNATURE UNIT'+(unit&&n.historical&&(TECH_YEAR[unit.requires]??-9999)>n.year+15?' · LATER, FROM ABOUT '+TECH_YEAR[unit.requires]:'')+'</span><strong>'+esc(unique.name)+'</strong><p>'+esc(stat)+'</p>'+(unit?'<small>In place of: '+esc(unit.name)+'</small>':'')+'</div></section>':'')+
  eraStartBriefHtml(n.era,n)+
- (more||n.greatPeople?.length||n.flag?'<details class="nation-more"><summary>History and identity</summary>'+(more?'<p><b>'+note+':</b> '+esc(more)+'</p>':'')+(n.greatPeople?.length?'<p><b>Great people:</b> '+esc(n.greatPeople.join(' · '))+'</p>':'')+(n.flag?'<p><b>Heraldry:</b> '+esc(n.flag)+'</p>':'')+'</details>':'')+'</article>';
+ (more||n.greatPeople?.length||n.flag?'<details class="nation-more"><summary>History and identity</summary>'+(more?'<p><b>'+note+':</b> '+esc(more)+'</p>':'')+(eligibleFigures.length?'<p><b>Figures available in this era:</b> '+esc(eligibleFigures.join(' · '))+'</p>':'')+(otherFigures.length?'<p><b>Figures of this heritage from other eras:</b> '+esc(otherFigures.join(' · '))+'</p>':'')+(n.greatPeople?.length?'<p>Historical figures are unique worldwide. Related nations can share a heritage; a named figure can serve only one nation at a time. Generated candidates remain available.</p>':'')+(n.flag?'<p><b>Heraldry:</b> '+esc(n.flag)+'</p>':'')+'</details>':'')+'</article>';
 }

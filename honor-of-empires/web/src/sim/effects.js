@@ -24,7 +24,7 @@ import { ownership, stillMemo, isStill, ties } from './still.js';
 import { deedNationEffects, deedLandEffects } from './deeds.js';
 import { POP_SCALE, MOBILISABLE } from '../data/expansion_11.js';
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
-import { terr } from './world.js';
+import { terr, pushNews } from './world.js';
 import { civPace, shortEconomyMultiplier } from './util.js';
 import { MAP_WIDTH } from '../data/active_map.js';
 import { SPACE_BODY_BY_ID, MEGAPROJECT_BY_ID, FUTURE_TECH, DOOM } from '../data/future.js';
@@ -339,9 +339,18 @@ export function beginDemographicTransition(state, civId, nextEra) {
   const fromPopulation = populationScaleForCiv(state, civId);
   const fromManpower = manpowerFactorForCiv(state, civId);
   const ratio = Math.max(popScale(nextEra) / fromPopulation, manpowerFactor(nextEra) / fromManpower, 1);
-  // Bound growth to 25% per campaign turn; even small transitions take four turns.
-  const turns = Math.max(4, Math.ceil(Math.log(ratio) / Math.log(1.25)));
-  civ.demographicTransition = { eraId: nextEra, startTurn: Number(state.turn) || 0, turns, fromPopulation, fromManpower };
+  // F-15: the era changes immediately; people and mobilization change gradually.
+  const turns = Math.max(4, Math.ceil(Math.log(ratio) / Math.log(1.02)));
+  civ.demographicTransition = { eraId: nextEra, startTurn: Number(state.turn) || 0, turns, fromPopulation, fromManpower, maxGrowth: .02 };
+  if(state.meta)pushNews(state,{kind:'population',text:`${civ.displayName||'This nation'} begins a demographic transition. Population and mobilization scales change by at most 2% per turn; the new era does not multiply its people overnight.`,civIds:[civId],importance:civ.isPlayer?2:0});
+}
+/** Resume an older fast transition from its current value, without a jump on load. */
+export function migrateDemographicTransition(state,civId){
+ const c=state.civilizations?.[civId],tr=c?.demographicTransition;
+ if(!tr||tr.eraId!==c.eraId||tr.maxGrowth===.02)return;
+ const fromPopulation=populationScaleForCiv(state,civId),fromManpower=manpowerFactorForCiv(state,civId);
+ const ratio=Math.max(popScale(c.eraId)/fromPopulation,manpowerFactor(c.eraId)/fromManpower,1);
+ c.demographicTransition={eraId:c.eraId,startTurn:Number(state.turn)||0,turns:Math.max(4,Math.ceil(Math.log(ratio)/Math.log(1.02))),fromPopulation,fromManpower,maxGrowth:.02};
 }
 /** People (thousands) one unit of population stands for in a land: its nation's age, and how densely peopled it is. */
 export const folkScale = (state, t, civId = t?.owner) => populationScaleForCiv(state, civId) * densityOf(t);

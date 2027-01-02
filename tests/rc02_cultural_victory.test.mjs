@@ -30,7 +30,7 @@ test('dated Long starts require only new Wonders that actually remain available,
 });
 
 test('old saves derive available Wonders, and disabled Wonders never grant an empty victory',()=>{
- const s=make('modern').state,id=s.playerCivilizationId;delete s.civilizations[id].victoryStart.wondersAvailable;
+ const s=structuredClone(make('modern').state),id=s.playerCivilizationId;delete s.civilizations[id].victoryStart.wondersAvailable;
  assert.equal(culturalTargets(s,id).wonderGoal,Math.min(8,culturalWonderSlots(s)));
  s.settings.wondersEnabled=false;
  assert.equal(culturalTargets(s,id).available,false);
