@@ -132,7 +132,7 @@ function refreshWorldNote(){
 /** The present choices, beside the closed heading of the advanced options. */
 function showAdvancedNow() {
   const on = id => document.querySelector(`#${id} button[aria-pressed="true"]`)?.textContent.trim().toLowerCase() || '';
-  $('placement-seg').closest('details').querySelector('summary').dataset.now = (on('placement-seg') + ' · ' + (setup.gameLength==='short'?'Short Game':on('pace-seg') + ' pace')).replace(/^./, c => c.toUpperCase());
+  $('placement-seg').closest('details').querySelector('summary').dataset.now = (on('placement-seg') + ' · ' + (setup.gameLength==='short'?'Short campaign':on('pace-seg') + ' pace')).replace(/^./, c => c.toUpperCase());
 }
 function seg(id, attr, fn) { document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => { document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); fn(b.getAttribute(attr)); showAdvancedNow(); chime(700); })); }
 const START_YEAR_BY_ERA = Object.fromEntries(ERAS.map(e => [e.id, e.startYear ?? -4500]));
@@ -253,7 +253,7 @@ function showGameLength() {
   const short = setup.gameLength === 'short';
   const note = $('game-length-note'); if (note) note.textContent = short ? 'About 25 turns per era with active research. All eras and systems remain.' : 'Original pace. More time to build your empire.';
   document.querySelectorAll('#pace-seg button').forEach(b=>{ b.disabled=short; });
-  $('pace-note').textContent = short ? 'Short Game uses its own balanced pace.' : WORLD_PACES[setup.pace]?.note || '';
+  $('pace-note').textContent = short ? 'The short campaign uses its own balanced pace.' : WORLD_PACES[setup.pace]?.note || '';
 }
 seg('game-length-seg','data-length',v=>{setup.gameLength=v==='short'?'short':'long';showGameLength();});
 seg('pace-seg', 'data-pace', v => { if(setup.gameLength!=='short')setup.pace = v; showGameLength(); });

@@ -141,7 +141,7 @@ for p in sorted((ASSETS/"great_people").rglob("*.webp")):
                   quality=71 if LAB else 76,avif_q=50 if LAB else 47)
 # Flags and emblems are small in-game. Lossless PNG optimization first,
 # followed by indexed PNG only for the staged copies if it actually saves bytes.
-for folder in ("flags","emblems"):
+for folder in ("flags",):
     for p in sorted((ASSETS/folder).rglob("*.png")):
         tmp=p.with_name(p.stem+".compact.png")
         try:
@@ -162,7 +162,7 @@ for folder in ("flags","emblems"):
 # flags/emblems, and title keyart was outside the still allowlist. Apply the
 # existing display-size profile to independently addressed badges only.
 # Keep all source masters, filenames, and every national identity.
-for folder in ("flags","emblems"):
+for folder in ("flags",):
     for p in sorted((ASSETS/folder).rglob("*.webp")):
         compact_display_still(p,(256,256),quality=82,avif_q=60)
 # Full-screen title/event keyart and era illustrations retain their original

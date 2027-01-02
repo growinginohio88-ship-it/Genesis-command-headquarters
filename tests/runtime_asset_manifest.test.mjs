@@ -131,15 +131,15 @@ test('staged Phase 1 technology, heraldry and six-people city payload matches it
   for (const path of Object.values(ANCIENT_FLAG_PATH_BY_ROSTER_ID)) {
     assert.ok(stagedPaths.has(`honor-of-empires/web/src/assets/${path}`), `missing Ancient flag mapping: ${path}`);
   }
-  for (const rosterId of Object.keys(ANCIENT_FLAG_PATH_BY_ROSTER_ID)) {
-    assert.ok(stagedPaths.has(`honor-of-empires/web/src/assets/emblems/ancient/HOE_EMBLEM_${rosterId}.png`), `missing Ancient shield painting: ${rosterId}`);
-  }
   const counts = rows.reduce((out, row) => {
     out[row.work_order] = (out[row.work_order] || 0) + 1;
     return out;
   }, {});
   assert.deepEqual(counts, { 'ART-WO-009': 334, 'ART-WO-010': 60, 'ART-WO-018': 144 });
-  for (const row of rows) {
+  // the painted shields of that delivery were drawn nowhere and left the game on 2 January 2027 (Git keeps them)
+  const inGame = rows.filter(row => !row.runtime_path.includes('/assets/emblems/'));
+  assert.equal(inGame.length, 508);
+  for (const row of inGame) {
     assert.ok(row.runtime_path.startsWith('honor-of-empires/web/src/assets/'), row.runtime_path);
     const bytes = requireFile(row.runtime_path, 1000);
     assert.equal(bytes.length, row.bytes, `byte count mismatch: ${row.runtime_path}`);

@@ -50,7 +50,7 @@ test('seeded eight-era campaigns produce reproducible Legacy score distributions
             civId: civ.id, isPlayer: !!civ.isPlayer, aiArchetype: civ.aiArchetype || null,
             score: result.score, military: result.scoreParts.military,
             economy: result.scoreParts.economy, influence: result.scoreParts.influence,
-            wonders: result.builtWonders,
+            wonders: result.wondersHeld,
             paths: Object.fromEntries(victory.paths.map(p => [p.id, { pct: p.pct, won: p.won }])),
           });
         }

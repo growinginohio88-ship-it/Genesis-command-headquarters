@@ -64,7 +64,7 @@ export const DUTIES = [
   { id: 'cities', office: 'steward', policy: 'cities', name: 'Cities', text: 'Governors build and grow their own cities.' },
   { id: 'realm', office: 'steward', name: 'Order in the realm', text: 'Joins new land to the realm, calms unrest and fights corruption.' },
   { id: 'laws', office: 'steward', requires: 'code_of_laws', name: 'Laws and decrees', text: 'Chooses laws and issues decrees that suit the country.' },
-  { id: 'faith', office: 'faith', name: 'Missions', text: 'Sends missions to unite the realm in its faith.' },
+  { id: 'faith', office: 'faith', name: 'Peace of the faith', text: 'Sends missions, and with a high Faith rating chooses the religious policy that keeps the realm calm.' },
   { id: 'command', office: 'war', policy: 'military', name: 'Command the armies', text: 'Generals fight the wars you declared. They never start one.' },
   { id: 'muster', office: 'war', name: 'Raise troops', text: 'Recruits soldiers and sends the reserves of the cities into the field. In peace only what the country can pay.' },
   { id: 'equip', office: 'war', name: 'New weapons', text: 'Rearms and upgrades armies resting in your cities.' },

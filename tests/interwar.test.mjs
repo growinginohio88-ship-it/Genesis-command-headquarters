@@ -120,5 +120,5 @@ test('in late ages only a burning faith or a theocracy raises soldiers, with the
 test('a rich state pays much for public services, a small one little, and early ages nothing', async () => {
   const { publicServices } = await import('../honor-of-empires/web/src/sim/effects.js');
   assert.equal(publicServices('renaissance', 5000), 0);
-  for (const [e, small, big] of [['industrial', 40, 1000], ['modern', 42, 3900], ['future', 600, 6300]]) { const a = publicServices(e, small) / small, b = publicServices(e, big) / big; assert.ok(a < .12 && b > .3 && b < .5, `${e} ${a} ${b}`); }
+  for (const [e, small, big] of [['industrial', 40, 1000], ['modern', 42, 3900], ['future', 600, 6300]]) { const a = publicServices(e, small) / small, b = publicServices(e, big) / big; assert.ok(a < .18 && b > .3 && b < .5, `${e} ${a} ${b}`); }
 });

@@ -10,8 +10,10 @@ import { TERRITORIES } from '../data/active_map.js';
 import { TERRITORY_SPLITS, TERRITORY_RENAMES, COASTS_LOST } from '../data/territory_splits.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
 import { createSystems, updateTradeRoutes } from './systems.js';
-import { isFleet } from './effects.js';
+import { isFleet, realmYield } from './effects.js';
 import { compareOrders, affordable } from './orders.js';
+import { openingEraOf } from './research.js';
+import { movePrices } from './prices.js';
 import { generateWorld, eligibleStarts, createInitialState } from './world.js';
 
 export const SAVE_PREFIX = 'hoe_core_save_';
@@ -72,7 +74,7 @@ export function migrateAutomation(envelope) {
 
 import { computeIntelligence } from './intelligence.js';
 import { eraCalendarStep } from './calendar.js';
-import { paceMult } from './util.js';
+import { paceMult, civPace } from './util.js';
 import { withTierNodes, TECH_TIERS_VERSION } from '../data/tech_tiers.js';
 import { TECH_BY_ID as TIER_TECH_BY_ID } from '../data/rules.js';
 import { compressSave } from './save_codec.js';
@@ -130,6 +132,8 @@ export class Session {
     migratePortraits(state);
     updateTradeRoutes(state); // agreements that exist on day one already have their routes
     if (settings.gameLength === 'short') for (const civ of Object.values(state.civilizations)) civ.shortResearchEntry = {era:civ.eraId, known:(state.research[civ.id]?.known||[]).filter(k=>TIER_TECH_BY_ID[k]?.era===civ.eraId && !TIER_TECH_BY_ID[k]?.repeatable).length};
+    if (state.settings.campaign !== 'isles') for (const civ of Object.values(state.civilizations)) if (civ.alive && !civ.isTribe) movePrices(civ, Math.max(0, realmYield(state, civ.id).gold * civPace(state, civ.id)), true);
+    if (settings.gameLength !== 'short' && state.settings.campaign !== 'isles') { const opening = openingEraOf(state); if (opening) state.openingEra = opening; }
     const player = state.civilizations[state.playerCivilizationId];
     player.fuelContracts = true; // missing fuel is bought from the start (MARKET page); a rich nation should not stand idle for want of a little coal
     if (state.calendarOrigin) state.calendar.step = Math.round(eraCalendarStep(state, player.id, player.eraId, paceMult(state)) * 1000) / 1000; // the HUD shows how far one turn moves the date

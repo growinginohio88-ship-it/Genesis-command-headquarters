@@ -1,3 +1,4 @@
+import { ART_ON_ORDER } from '../data/art_on_order.js';
 import { foundingFlagMarkup, isFoundingBanner } from './founding_flags.js';
 import { isEarlyModern, lookOf } from './era_look.js';
 import { stateFlag, cultureFlag, namedFlag } from './state_flags.js';
@@ -293,6 +294,7 @@ export function portraitArt(gp, civ) {
 const UNIT_CARDS = new Set(["aa_battery", "anti_tank_battalion", "artillery_corps", "assault_walker", "atgm_team", "attack_helicopter", "catapult", "cavalry_division", "chariots", "composite_archers", "crossbowmen", "cuirassiers", "dragoons", "drone_swarm", "engineer_battalion", "field_surgeons", "fighter_wing", "horsemen", "hover_tank", "levy", "longbowmen", "machine_gun_company", "mech_infantry", "medical_corps", "men_at_arms", "militia", "motorised_infantry", "nanite_medics", "orbital_battlestation", "pike_and_shot", "pikemen", "plasma_artillery", "point_defense", "railgun_at", "recon_battalion", "rifle_division", "sam_battery", "shield_projector", "siege_engineers", "sp_artillery", "spearmen", "special_forces", "starfighter_wing", "strategic_bomber", "swordsmen", "trebuchet", "warriors"]);
 const SHIP_CARDS = new Set(["battleship", "cog", "laser_frigate", "missile_cruiser", "railgun_cruiser", "submarine", "void_dreadnought"]);
 export function shipCardArt(unit) {
+  if (ART_ON_ORDER.cards[unit?.id]) return `${A}${ART_ON_ORDER.cards[unit.id]}`;
   if (unit?.id==='troopship_convoy') return `${A}cards/ships/troopship_convoy.webp`;
   // WO-020 is the later dedicated card delivery. Both naval and recruitment
   // routes must select the same card, before any earlier archetype override.
@@ -324,6 +326,7 @@ export function unitCardArt(unit, civ, uniqueUnit) {
   if(unit?.id==='med_pod_dropship')return `${A}cards/units/med_pod_dropship.webp`;
   if(unit?.id==='troopship_convoy')return `${A}cards/ships/troopship_convoy.webp`;
   if (!unit) return `${A}units/legionary.webp`;
+  if (ART_ON_ORDER.cards[unit.id]) return `${A}${ART_ON_ORDER.cards[unit.id]}`;
   // National cards above remain first. Prefer later dedicated WO-020 art
   // over the earlier WO-002/004/005/006 assignments for the same unit.
   if (WO020_UNIT_CARD_IDS.has(unit.id)) return `${A}cards/units/${unit.id}.webp`;
@@ -460,6 +463,8 @@ export function techSquareArt(tech) {
   // rule bypassed 368 delivered images. Only unknown/compatibility nodes use
   // their parent icon or the generic fallback.
   const id = String(tech.id || '').toLowerCase();
+  const ordered = ART_ON_ORDER.techs[id] || ART_ON_ORDER.techs[TECH_BY_ID[id]?.tierOf];
+  if (ordered) return `${A}${ordered}`;
   const exact = TECH_ICON_PATH_BY_ID[id];
   if (exact) return `${A}${exact}`;
   const canonical = TECH_BY_ID[id];
@@ -519,6 +524,7 @@ export function techSquareArtFallback(tech) {
 
 /* ── Province Building Cards ── */
 export function buildingCardArt(b) {
+  if (ART_ON_ORDER.buildings[b?.id]) return `${A}${ART_ON_ORDER.buildings[b.id]}`;
   if(b?.id==='naval_dockyard')return `${A}buildings/shipyard.webp`;
   const direct = WO_RUNTIME_BUILDING_ART[b?.id];
   if (direct) return `${A}${direct}`;

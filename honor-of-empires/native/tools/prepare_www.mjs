@@ -39,8 +39,8 @@ const excludedBytes = (await Promise.all(excludedMusic.map(name => stat(path.joi
 
 // Preserve original art in Git; stage only the active map-art generation.
 // The cultures' city pictures left the map but are the besieged city on the siege screen: they stay in the package.
-const retiredMapArt = relative => /^(?:src\/assets\/map_sprites\/(?:hoe-city-culture-atlas\.webp|towns\/town_[^/]+\.webp|cultures\/[^/]+\/(?:[^/]+_)?army_stack\.webp)|src\/assets\/map_armies\/(?:friendly|enemy)_[^/]+\.png|src\/assets\/(?:emblems|map_ships)\/.+|src\/assets\/ui\/v6\/(?!meander)[^/]+\.svg)$/.test(relative);
-// The painted shields, the small map ships and the old title ornaments are drawn nowhere: kept in Git, left out of the package.
+const retiredMapArt = relative => /^(?:src\/assets\/map_sprites\/(?:hoe-city-culture-atlas\.webp|towns\/town_[^/]+\.webp|cultures\/[^/]+\/(?:[^/]+_)?army_stack\.webp)|src\/assets\/map_armies\/(?:friendly|enemy)_[^/]+\.png|src\/assets\/map_ships\/.+|src\/assets\/ui\/v6\/(?!meander)[^/]+\.svg)$/.test(relative);
+// The small map ships and the old title ornaments are drawn nowhere: kept in Git, left out of the package.
 const retired = [];
 async function collectRetired(dir) {
  for(const e of await readdir(dir,{withFileTypes:true})){
@@ -51,7 +51,7 @@ async function collectRetired(dir) {
 }
 await collectRetired(path.join(source,'src/assets/map_sprites'));
 await collectRetired(path.join(source,'src/assets/map_armies'));
-for (const unused of ['emblems','map_ships','ui/v6']) await collectRetired(path.join(source,'src/assets',unused));
+for (const unused of ['map_ships','ui/v6']) await collectRetired(path.join(source,'src/assets',unused));
 // Superseded by the later dedicated WO-020 cards. Source masters stay in Git.
 // Exclude only the specifically audited files; if another runtime reference
 // is discovered, retain that file and report the unresolved dependency.

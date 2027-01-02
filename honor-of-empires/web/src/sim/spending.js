@@ -149,15 +149,16 @@ export function canBuyLand(s, buyerId, tid) {
   if (seller.isPlayer) return 'Only its owner can offer it';
   const rel = s.diplomacy?.[pairKey(buyerId, sellerId)];
   if (rel?.status === 'war') return 'You are at war';
-  if (!terr(tid).adj.some(n => s.territories[n]?.owner === buyerId)) return 'It does not border your land';
+  const wonder = Object.values(s.wonders?.built || {}).some(w => w.territoryId === tid);
+  if (!wonder && !terr(tid).adj.some(n => s.territories[n]?.owner === buyerId)) return 'It does not border your land';
   if (seller.capitalId === tid) return 'A nation never sells its capital';
   const city = s.cities[tid];
-  if (city && !city.ruins && city.level > LAND_SALE.maxCityLevel) return 'The city is too great to sell';
+  if (!wonder && city && !city.ruins && city.level > LAND_SALE.maxCityLevel) return 'The city is too great to sell';
   if (city?.siege || t.revolt) return 'The province is not at peace';
-  if (Object.values(s.wonders?.built || {}).some(w => w.territoryId === tid)) return 'A wonder of the world stands here';
   if (owned(s, sellerId).length < LAND_SALE.minSellerLands) return 'They have too little land to sell any';
   const op = opinionOf(s, sellerId, buyerId);
-  if (op < LAND_SALE.minOpinion) return `Their opinion of you is ${Math.round(op)}; ${LAND_SALE.minOpinion} or better is needed`;
+  const needed = wonder ? LAND_SALE.wonderOpinion : LAND_SALE.minOpinion;
+  if (op < needed) return `Their opinion of you is ${Math.round(op)}; ${needed} or better is needed`;
   const b = s.civilizations[buyerId];
   if (b.landBoughtTurn != null && s.turn - b.landBoughtTurn < LAND_SALE.buyerCooldown) return `Your next purchase can be made on turn ${b.landBoughtTurn + LAND_SALE.buyerCooldown}`;
   if (seller.landSoldTurn != null && s.turn - seller.landSoldTurn < LAND_SALE.sellerCooldown) return `They sold land recently; ask again on turn ${seller.landSoldTurn + LAND_SALE.sellerCooldown}`;
@@ -172,7 +173,7 @@ export function landPrice(s, buyerId, tid) {
   const core = home && (t.cultureId ?? terr(tid).cultureId) === home ? LAND_SALE.coreMarkup : 1;
   const op = opinionOf(s, sellerId, buyerId); const mood = op >= 40 ? 0.85 : op >= 10 ? 1 : 1.25;
   const level = s.cities[tid]?.ruins ? 1 : s.cities[tid]?.level || 1;
-  return Math.ceil((LAND_SALE.floor[era] * (1 + 0.4 * (level - 1)) + income / shortEconomyMultiplier(s) * LAND_SALE.turnsOfIncome) * core * mood);
+  return Math.ceil((LAND_SALE.floor[era] * (1 + 0.4 * (level - 1)) + income / shortEconomyMultiplier(s) * LAND_SALE.turnsOfIncome) * core * mood * (Object.values(s.wonders?.built || {}).some(w => w.territoryId === tid) ? LAND_SALE.wonderMarkup : 1));
 }
 
 /* ---------- AI ---------- */

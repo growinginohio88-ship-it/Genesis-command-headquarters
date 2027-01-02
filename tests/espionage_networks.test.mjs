@@ -65,5 +65,5 @@ test('counter-intelligence: rooting out their spies cuts their network; strong n
   assert.ok(done.resources.c.gold > 5000 - 90 && done.resources.d.gold < 1000);
   assert.ok(networkLevel(done, 'c', 'd') < 40);
   const h = espionagePanelHtml(world(), 'c', 'd');
-  assert.ok(h.includes('SPY NETWORK IN D') && h.includes('ESTABLISH NETWORK') && h.includes('data-a="covert-op"'));
+  assert.ok(h.includes('data-spy="rival"') && h.includes('data-spy="mission"') && h.includes('ESTABLISH NETWORK') && h.includes('data-a="covert-op"'));
 });

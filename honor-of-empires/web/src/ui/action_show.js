@@ -34,7 +34,7 @@ export function changes(a, b) {
 export function orderLook(st, pid, o) {
   const cap = st.civilizations[pid]?.capitalId, army = st.armies[o.armyId], at = army?.territoryId, city = o.territoryId;
   switch (o.type) {
-    case 'army_move': return { icon: o.stance in { attack: 1, raid: 1, defend: 1 } ? o.stance : 'move', scene: army && isFleet(army) ? 'sail' : o.stance === 'raid' ? 'raid' : 'horn', tid: at, tone: o.stance === 'attack' ? 'red' : '' };
+    case 'army_move': return o.drop ? { icon: 'drop', scene: 'landing', tid: o.targetId, tone: o.stance === 'attack' ? 'red' : '' } : { icon: o.stance in { attack: 1, raid: 1, defend: 1 } ? o.stance : 'move', scene: army && isFleet(army) ? 'sail' : o.stance === 'raid' ? 'raid' : 'horn', tid: at, tone: o.stance === 'attack' ? 'red' : '' };
     case 'army_stop': case 'siege_plan': return { icon: 'hold', scene: 'dig', tid: at || city };
     case 'garrison_army': return { icon: 'castle', scene: 'dig', tid: at };
     case 'form_army': case 'raise_levies': case 'hire_company': return { icon: 'recruit', scene: 'muster', tid: city || cap };
@@ -58,6 +58,7 @@ export function orderWords(before, st, pid, o, res) {
   const army = st.armies[o.armyId] || before.armies[o.armyId], name = army?.name || 'The army', city = o.territoryId ? place(st, o.territoryId) : '';
   switch (o.type) {
     case 'army_move': {
+      if (o.drop) return ['DROPSHIPS AWAY', `${name} ${army.territoryId === o.targetId ? 'has landed in' : 'lifts off for'} ${place(st, o.targetId)}.`];
       if (isAirGroup(army)) return ['ON ITS WAY', `${name} rebases to ${place(st, o.targetId)}.`];
       const there = army.territoryId === o.targetId, fleet = isFleet(army), verb = o.stance === 'retreat' ? 'falls back to' : fleet ? 'sails for' : o.stance === 'attack' ? 'marches on' : o.stance === 'raid' ? 'rides to raid' : 'marches for';
       return [o.stance === 'attack' ? 'ATTACK' : o.stance === 'raid' ? 'RAID' : o.stance === 'retreat' ? 'RETREAT' : fleet ? 'UNDER SAIL' : 'ON THE MARCH', there ? `${name} has reached ${place(st, o.targetId)}${o.stance === 'attack' ? ' and forms up to fight' : ''}.` : `${name} ${verb} ${place(st, o.targetId)}${res.marched ? `, now at ${place(st, army.territoryId)}` : ''}.`];
@@ -91,7 +92,7 @@ export function orderWords(before, st, pid, o, res) {
 export function showAction(ui, before, o, res, okMsg) {
   const st = ui.st, pid = ui.s.playerId, look = orderLook(st, pid, o);
   if (look.tid && !ui.panel && !ui.targeting) ui.map.watch(look.tid);
-  if (look.scene && look.tid) ui.map.playScene(look.scene, look.tid, { to: look.to, tone: look.tone });
+  if (look.scene === 'landing') ui.map.triggerEffect('orbital_drop', look.tid); else if (look.scene && look.tid) ui.map.playScene(look.scene, look.tid, { to: look.to, tone: look.tone });
   let [head, line] = orderWords(before, st, pid, o, res); if (okMsg && head === 'DONE' && !line) line = okMsg;
   slip(ui, { icon: look.icon, head, line, chips: ['research', 'army_move', 'army_stop'].includes(o.type) ? [] : changes(figures(before, pid), figures(st, pid)) });
 }

@@ -9,7 +9,7 @@
  *  - Era- & branch-specific troop recruitment sounds (marching boots, sword draw,
  *    rifle bolt, ship bell, turbine spool, plasma charge).
  *  - Construction hammer, scholar research chime, gold coin clink, wax-seal decree,
- *    tactical march drum, brass turn bell, war horn, orbital strike, and triumph fanfare.
+ *    tactical march drum, brass turn bell, war drums, orbital strike, and triumph fanfare.
  */
 
 import { UNIT_BY_ID, TECH_BY_ID, ERAS } from "../data/rules.js";
@@ -112,9 +112,16 @@ function swordClash(ac, t, pitch = 1.0, vol = 0.09) {
   tone(ac, { type: 'sine', f0: 4120 * pitch, f1: 3500 * pitch, t: t + 0.004, dur: 0.11, gain: vol * 0.35, attack: 0.002 });
 }
 
-/** A struck bell: the strike note and the three partials that make it a bell */
-function bell(ac, f, t, dur, gain) {
-  for (const [ratio, loud, long] of [[0.5, 0.45, 1], [1, 1, 0.9], [1.2, 0.35, 0.6], [2.76, 0.22, 0.3]]) tone(ac, { type: 'sine', f0: f * ratio, t, dur: dur * long, gain: gain * loud, attack: 0.003 });
+/** One beat on a great skin drum: a deep falling tone and the slap of the stick. */
+function warDrum(ac, t, vol = 1) {
+  tone(ac, { type: 'sine', f0: 112, f1: 46, t, dur: 0.42, gain: 0.2 * vol, attack: 0.003 });
+  tone(ac, { type: 'triangle', f0: 168, f1: 70, t, dur: 0.16, gain: 0.07 * vol, attack: 0.002 });
+  noiseBurst(ac, { t, dur: 0.05, gain: 0.06 * vol, filter: 'lowpass', freq: 900, freqEnd: 250, q: 0.8 });
+}
+/** A plucked harp string: soft, round, dying away. */
+function softString(ac, f, t, dur, gain) {
+  tone(ac, { type: 'sine', f0: f, t, dur, gain, attack: 0.012 });
+  tone(ac, { type: 'sine', f0: f * 2, t, dur: dur * 0.5, gain: gain * 0.3, attack: 0.01 });
 }
 
 /** Deep cannon / artillery explosion */
@@ -499,13 +506,9 @@ export function dispatchSfx(tier = 'tap', eraId = 'ancient', extra = null) {
     case 'march': return playMarchSfx();
     case 'turn': return playTurnSfx();
     case 'war': {
-      if(playAcceptedCue('war_horn',()=>dispatchSfx('war_legacy',eraId,extra)))return;
-      return dispatchSfx('war_legacy',eraId,extra);
-    }
-    case 'war_legacy': {
+      // War drums: two slow beats, a roll of three, and a last heavy one (CEO, 2 January 2027: simple, like drums beating).
       const ac = getCtx(); if (!ac) return;
-      tone(ac, { type: 'sawtooth', f0: 118, f1: 74, t: 0, dur: 0.62, gain: 0.13, attack: 0.04 });
-      tone(ac, { type: 'sawtooth', f0: 177, f1: 110, t: 0.04, dur: 0.56, gain: 0.07, attack: 0.05 });
+      [[0, 1], [0.46, 0.85], [0.92, 0.6], [1.07, 0.65], [1.22, 0.75], [1.46, 1.15]].forEach(([t, v]) => warDrum(ac, t, v));
       return;
     }
     case 'orbital': {
@@ -516,23 +519,22 @@ export function dispatchSfx(tier = 'tap', eraId = 'ancient', extra = null) {
       return;
     }
     case 'press_war': {
-      // A heavy plate struck: lower and harder than an ordinary press, heard before the horn.
+      // One beat of the war drum under the finger.
       const ac = getCtx(); if (!ac) return;
-      tone(ac, { type: 'sine', f0: 128, f1: 44, dur: 0.2, gain: 0.16, attack: 0.002 });
-      noiseBurst(ac, { dur: 0.07, gain: 0.09, filter: 'bandpass', freq: 900, freqEnd: 300, q: 1.4 });
+      warDrum(ac, 0, 0.8);
       return;
     }
     case 'press_peace': {
-      // One small bell.
+      // One soft string.
       const ac = getCtx(); if (!ac) return;
-      bell(ac, 880, 0, 0.5, 0.05);
+      softString(ac, 523.25, 0, 0.9, 0.05);
       return;
     }
     case 'peace': {
-      // Bells over a warm held chord. Nothing else in the game rings like this.
+      // Four soft harp strings rising, and a quiet held note under them. Gentle, and short.
       const ac = getCtx(); if (!ac) return;
-      [[784, 0], [659.25, 0.28], [587.33, 0.56], [392, 0.84], [523.25, 1.25]].forEach(([f, t]) => bell(ac, f, t, 1.5, 0.075));
-      [261.63, 329.63, 392].forEach(f => tone(ac, { type: 'sine', f0: f, t: 1.2, dur: 1.9, gain: 0.03, attack: 0.3 }));
+      [[392, 0], [523.25, 0.3], [659.25, 0.6], [783.99, 1]].forEach(([f, t]) => softString(ac, f, t, 1.6, 0.055));
+      tone(ac, { type: 'sine', f0: 261.63, t: 0.9, dur: 1.9, gain: 0.03, attack: 0.5 });
       return;
     }
     case 'era': {

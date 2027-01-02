@@ -68,6 +68,7 @@ export const COMPANIES = {
 export const LAND_SALE = {
   requires: 'banking', turnsOfIncome: 45, floor: [60, 100, 160, 260, 500, 1200, 2200, 5000], minOpinion: -10,
   maxCityLevel: 3, minSellerLands: 4, buyerCooldown: 8, sellerCooldown: 12, integration: 60, coreMarkup: 1.5,
+  wonderOpinion: 40, wonderMarkup: 4,   // a province with a World Wonder: only to a friend, near or far, and dearly
 };
 
 /** Great projects: permanent works that cost several turns of a large nation's income. Read as national decisions. */

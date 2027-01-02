@@ -1,3 +1,4 @@
+import { personAttributes } from './person_attributes.js';
 import { corruptionOf,corruptionScandal } from './corruption.js';
 /**
  * Honor of Empires — Build 2.1 Skill-Based State Council Automation.
@@ -11,7 +12,7 @@ import { councilOf, isSeatUnlocked } from './council.js';
 import { canLearn } from './tech.js';
 import { setResearch, nextFromQueue } from './research.js';
 import { validateOrder, orderCost, applyOrder, upgradeTarget } from './orders.js';
-import { missionTargetOk, quoteReligiousMission, runReligiousAction } from './religion.js';
+import { missionTargetOk, quoteReligiousMission, runReligiousAction, religiousLeader, wiseStance } from './religion.js';
 import { faithShares } from './faith_shares.js';
 import { opinionOf } from './opinion.js';
 import { invalidateMods, isFleet, isAirGroup, strategicIncome, nationStability, knows } from './effects.js';
@@ -150,6 +151,11 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
   if (who=duty('faith')) {
     const owned=Object.values(state.territories||{}).filter(t=>t.owner===pid);
     if(civ.faith){
+      // a good religious leader also chooses how the state treats the faiths of its people
+      const best=religiousLeader(state,pid),want=best&&(personAttributes(best).faith??50)>=60?wiseStance(state,pid):null;
+      if(want&&spare({influence:10},who)&&want!==(state.religion?.[pid]?.stance||'balanced')&&authorizeAutomationOrder(state,pid,{type:'religious_stance',stance:want},{influence:10},who.seatId)){
+        const result=runReligiousAction(state,pid,'set_rel_stance',{stance:want},newsFn);if(result.ok)invalidateMods(pid);
+      }
       const targets=owned.filter(t=>missionTargetOk(state,pid,t.id)===true).sort((a,b)=>(faithShares(a)[civ.faith]||0)-(faithShares(b)[civ.faith]||0)||a.id.localeCompare(b.id));
       // Domestic unity takes priority. Only consider foreign missions to known peaceful
       // nations, and let the same mission quote enforce border/community and faith rules.

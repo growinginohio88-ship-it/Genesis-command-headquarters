@@ -29,6 +29,7 @@ export const DOOM = {
   decayPct: 0.02,        // …and more the closer it stands to midnight
   trackMax: 2.0,         // a track adds this much per turn when every nation holds it without its counter (scales with the share)
   counterMax: 1.2,       // calm when every nation holds some counter-technology (scales with the share)
+  accordMax: 0.8, vault: 0.08, vaultMax: 0.4, // the Earth Accord and Containment Vaults turn the clock back
   assemblyFall: 0.3,     // a World Assembly exists
   treatyMult: 0.3,       // a disarmament treaty cuts a track's pressure to 30%
   researchJump: 4,       // a doomsday technology discovered for the first time

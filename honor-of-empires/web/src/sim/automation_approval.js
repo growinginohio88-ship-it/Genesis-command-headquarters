@@ -4,7 +4,7 @@
  * Routine expensive proposals are nonurgent; major decisions take priority.
  */
 import { officeRunsCities, decidesAloneAt, seatActs } from './duties.js';
-const ROUTINE = new Set(['integrate', 'rearm_army', 'upgrade_units', 'build', 'build_road', 'build_rail', 'upgrade_city', 'found_town', 'upgrade_town', 'build_field_work', 'religious_mission']);
+const ROUTINE = new Set(['integrate', 'rearm_army', 'upgrade_units', 'build', 'build_road', 'build_rail', 'upgrade_city', 'found_town', 'upgrade_town', 'build_field_work', 'religious_mission', 'religious_stance']);
 const SPEND_FLOOR = Object.freeze({gold:150,wood:100,stone:100,food:100,influence:25,manpower:10});
 export const isUrgentApproval = request => !String(request.category||'').startsWith('spending:');
 // Same spending policy used by governors; remembered permissions cannot bypass it.

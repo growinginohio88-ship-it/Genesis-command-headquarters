@@ -1,3 +1,4 @@
+import { dropReady, dropTargets, dropLoss } from './dropships.js';
 import { onWarRoad, restless, sittingWar } from './war_road.js';
 import { aiModernizationPick, platformClassOf } from './modernization.js';
 import { defendersOf, sameDefencePact } from './opening_ties.js';
@@ -725,6 +726,12 @@ export function planAI(s, expectedTurn) {
       if (where && pick && afford(pick) >= 1) emit({ type: 'recruit', territoryId: where.id, unitId: pick.id, count: afford(pick) });
       if ((rich || (lateEra && enemies.length)) && pick) { const second = mine.filter(t => t.id !== where?.id && s.cities[t.id] && !s.cities[t.id].ruins && !s.cities[t.id].siege).sort((a, b) => qLen(a.id) - qLen(b.id))[0]; if (second && afford(pick) >= 1) emit({ type: 'recruit', territoryId: second.id, unitId: pick.id, count: afford(pick) }); }
     }
+    // one army of a Future nation at war is given its own dropships
+    if (enemies.length && knows(s, id, 'drop_doctrine') && !financialStress) {
+      const ship = knows(s, id, 'global_lift') ? 'dropship_heavy' : 'dropship_assault', have = n => (n?.dropship_heavy || 0) + (n?.dropship_assault || 0);
+      const fleet = (armiesByOwner.get(id) || []).reduce((n, a) => n + have(a.units), 0) + mine.reduce((n, t) => n + have(s.cities[t.id]?.garrison) + (s.production[t.id]?.queue || []).filter(q => /^dropship/.test(q.id)).length, 0);
+      if (fleet < 3) emit({ type: 'recruit', territoryId: civ.capitalId, unitId: ship, count: 1 });
+    }
     // turn garrisons into field armies (keep a small garrison; respect separate combat and support caps)
     const myArmiesNow = (armiesByOwner.get(id) || []).filter(a => !isFleet(a)&&!isAirGroup(a));
     // Amphibious support is planned from the same snapshot as land orders. A transport
@@ -1021,6 +1028,12 @@ export function planAI(s, expectedTurn) {
               emit({ type: 'army_move', armyId: a.id, targetId: best.id, stance: raidSuitable && jitter(a.id) < 0.15 * T.raid * (financialStress ? 1.6 : 1) ? 'raid' : 'attack', fate: fateOf(best) }); moveIssued = true;
             }
           }
+        }
+        // the sky is a road too: an army that can drop looks far beyond the front for a soft place to land
+        if (!moveIssued && civ.eraId === 'future' && dropReady(s, a) === true) {
+          const open = new Set(dropTargets(s, a)); let spot = null, top = -Infinity;
+          for (const t of enemyTerr) if (open.has(t.id)) { const def = seenDefence(s, id, t, armiesByTerr), loss = dropLoss(s, a, t.id), score = myStr * (1 - loss) / Math.max(1, def) + t.pop / 40 + prize(t.id) * 1.5; if (myStr * (1 - loss) * 1.15 > def * T.attack && score > top) { top = score; spot = t; } }
+          if (spot) moveIssued = emit({ type: 'army_move', armyId: a.id, targetId: spot.id, stance: 'attack', fate: fateOf(spot), drop: true }) !== false;
         }
         if (!moveIssued && !needsTransport && a.territoryId !== civ.capitalId && civ.capitalId) {
           emit({ type: 'army_move', armyId: a.id, targetId: civ.capitalId, stance: 'defend' });

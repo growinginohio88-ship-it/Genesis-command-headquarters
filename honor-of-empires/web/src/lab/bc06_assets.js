@@ -59,6 +59,18 @@ export const batch8Foot=url=>url.includes('/miniatures/land/')?243/256:url.inclu
 // dimensions, while SVG uses this logical 1024x256 coordinate system.
 export const BATCH8_CELL=256;
 export const batch8FrameView=pose=>`${pose*BATCH8_CELL} 0 ${BATCH8_CELL} ${BATCH8_CELL}`;
+export function batch8Vehicle(url){return !url.includes('/miniatures/land/')||/(?:chariot|cavalry|siege|cannon|artillery|rail_gun|armor|landship|mechanized|hover_tank|mech|drone|support)\.webp$/.test(url);}
+export function batch8FrameRect(img,pose=0){
+ const w=img?.naturalWidth||img?.width||0,h=img?.naturalHeight||img?.height||0;
+ if(!h||w!==4*h)return null;
+ return [Math.max(0,Math.min(3,Math.floor(pose)||0))*h,0,h,h];
+}
+// Idle/aim/fire are not a walking loop. Only show fire during contact,
+// and reserve the fourth pose for confirmed losses.
+export function batch8Pose({contact=false,damaged=false,seconds=0,offset=0}={}){
+ if(damaged)return 3;if(!contact)return 0;
+ return [0,1,1,2,0][((Math.floor(seconds*5)+offset)%5+5)%5];
+}
 export function batch8PoseViews(url,damaged=false){return (damaged?[3,3]:[0,1,2,0]).map(batch8FrameView).join(';');}
 /** One figure from a miniature sheet, standing with its feet on 0,0. */
 export function token(domain,era,role,id,visual={}){

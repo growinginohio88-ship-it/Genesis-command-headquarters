@@ -11,7 +11,7 @@ import { COMBAT_TECHS, NEW_UNITS, ROLE_OF, UPGRADES } from './combat.js';
 import { LANES, BONUS_TECHS, NEW_BUILDINGS, assignLanes, applyCosts, effectText, ERA_BASE_COST } from './tech_tree.js';
 import { GATE_TECHS, applyGates } from './era_gates.js';
 import { applyTiers, applyNodeCosts, markEndgame, doctrineTechs, applyWebs, ERA_RP_CALIBRATION } from './tech_tiers.js';
-import { UNIT_RES, UNIT_FUEL, BUILDING_RES, BUILDING_FUEL, EXTRACTION_BUILDINGS, STRATEGIC } from './resources.js';
+import { UNIT_RES, UNIT_FUEL, BUILDING_RES, BUILDING_FUEL, applyRunningMaterials, EXTRACTION_BUILDINGS, STRATEGIC } from './resources.js';
 import { BUILDINGS_11, LAWS_11, DECISIONS_11, TECH_EFFECTS_11, GOVERNMENT_WE_11, LAW_WE_11 } from './expansion_11.js';
 /**
  * Honor of Empires — Core Build rules data.
@@ -207,6 +207,15 @@ export const TECHS = [
   { id: 'mind_uploading', name: 'Mind Uploading', era: 'future', branch: 'cultural', cost: 2110, requires: ['alignment_protocols', 'genetic_engineering'], effects: { stability: 10, researchPct: 10 }, text: 'Digital minds: +10 stability, +10% research; MEGAPROJECT: Global Mind.' },
   { id: 'vacuum_energy', name: 'Vacuum Energy', era: 'future', branch: 'infrastructure', cost: 2110, requires: ['antimatter_power'], doomsday: 'vacuum', effects: { goldPct: 40, researchPct: 20 }, text: '✺ DOOMSDAY: power from empty space (+40% gold, +20% research). Risk: a Reactor Cascade.' },
   { id: 'containment_fields', name: 'Containment Fields', era: 'future', branch: 'infrastructure', cost: 1980, requires: ['antimatter_power'], counter: 'vacuum', text: 'COUNTER ✺: your reactors cannot cascade.' },
+  // Dropships, counters to the great weapons, and the last jewel (CEO, 2 January 2027)
+  { id: 'jump_packs', name: 'Jump Packs', era: 'future', branch: 'military', cost: 1200, requires: ['powered_armour'], text: 'Jump Troopers, who leap over two territories and land in a third.' },
+  { id: 'drop_doctrine', name: 'Drop Doctrine', era: 'future', branch: 'military', cost: 1430, requires: ['powered_armour', 'orbital_mechanics'], text: 'Assault Dropships and the Dropship Yard: an army lands far behind the border.' },
+  { id: 'drop_denial', name: 'Drop Denial', era: 'future', branch: 'military', cost: 1550, requires: ['drop_doctrine', 'railguns'], effects: { defensePct: 5 }, text: 'COUNTER to landings: the Planetary Defense Net breaks up landings around it.' },
+  { id: 'global_lift', name: 'Global Lift', era: 'future', branch: 'military', cost: 1860, requires: ['drop_doctrine', 'orbital_logistics'], text: 'Heavy Dropships. Your dropships now reach any land on Earth.' },
+  { id: 'void_boarding', name: 'Void Boarding', era: 'future', branch: 'military', cost: 1800, requires: ['drop_doctrine', 'starfighters'], text: 'Void Marines and Boarding Frigates fight for orbit ship by ship.' },
+  { id: 'shield_breaking', name: 'Shield Breaking', era: 'future', branch: 'military', cost: 1800, requires: ['laser_weapons', 'planetary_shield'], text: 'COUNTER to Planetary Shields: Shield-Breaker batteries open the sky for a landing.' },
+  { id: 'colony_charters', name: 'Colony Charters', era: 'future', branch: 'cultural', cost: 1550, requires: ['lunar_industry', 'global_network'], effects: { spacePct: 10 }, text: 'Colony Ministry and Colony Militia; off-world colonies yield 10% more.' },
+  { id: 'earth_accord', name: 'The Earth Accord', era: 'future', branch: 'cultural', cost: 1980, requires: ['planetary_governance', 'climate_restoration'], effects: { stability: 5, influence: 1 }, text: 'COUNTER to the Doomsday Clock: many worlds, one Earth. Every nation that signs turns the clock back a little each turn.' },
   { id: 'future_tech', name: 'Future Tech', era: 'future', branch: 'cultural', cost: 2170, requires: ['hyperspace_navigation'], repeatable: true, text: 'Repeatable, forever: each level +3% research, +3% gold, +1 stability every second level (up to level 40).' },
 ];
 TECHS.push(...COMBAT_TECHS);
@@ -290,6 +299,11 @@ export const BUILDINGS = [
   { id: 'shield_generator', name: 'Shield Generator', requires: 'planetary_shield', replaces: 'fortified_line', cost: { stone: 400, gold: 600 }, years: 8, effects: { walls: 8, airDefence: 100 }, text: 'Walls level 8 and an energy dome: fighters defending here intercept twice as hard. Needs a Fortified Line.' },
   { id: 'nanoforge', name: 'Nanoforge', requires: 'nanofabrication', replaces: 'factory', standaloneUpgrade: true, cost: { stone: 300, gold: 700 }, years: 8, effects: { buildSpeed: 60, stone: 3, wood: 3, gold: 1.2, research: 0.3 }, text: '+60% build speed; +3 stone and wood/yr; preserves industrial gold and research output.' },
   { id: 'antimatter_reactor', name: 'Antimatter Reactor', requires: 'antimatter_power', replaces: 'fusion_reactor', cost: { stone: 400, gold: 900 }, years: 10, effects: { gold: 12, buildSpeed: 50 }, text: '+12 gold/yr; +50% build speed. Needs a Fusion Reactor.' },
+  { id: 'dropship_yard', name: 'Dropship Yard', requires: 'drop_doctrine', cost: { stone: 320, gold: 900, iron: 6 }, years: 7, effects: { buildSpeed: 15 }, text: 'Armies that drop from here pay half the fuel and are ready again a turn sooner. +15% build speed.' },
+  { id: 'planetary_defense_net', name: 'Planetary Defense Net', requires: 'drop_denial', cost: { stone: 420, gold: 1000, iron: 6 }, years: 8, effects: { airDefence: 60 }, text: 'Guns and hunter satellites over this land and its neighbors: enemy landings lose many more troops.' },
+  { id: 'orbital_tether_port', name: 'Orbital Tether Port', requires: 'orbital_logistics', cost: { stone: 450, gold: 1200 }, years: 9, effects: { gold: 9, tradeRoutes: 1 }, text: '+9 gold/yr and +1 trade route. Armies that land from the sky carry supplies for three more turns.' },
+  { id: 'colony_ministry', name: 'Colony Ministry', requires: 'colony_charters', cost: { stone: 260, gold: 900 }, years: 7, effects: { influence: 1.5 }, text: '+1.5 influence/yr. Your first ministry raises every off-world yield by 15%.' },
+  { id: 'containment_vault', name: 'Containment Vault', requires: 'containment_fields', cost: { stone: 500, gold: 1300, iron: 8 }, years: 9, effects: { stability: 4, research: 2 }, text: '+4 stability and +2 research/yr. Dangerous machines are kept under watch: the Doomsday Clock turns back a little each turn.' },
   { id: 'aqueduct', name: 'Aqueduct', requires: 'engineering', cost: { stone: 120, gold: 60 }, years: 30, effects: { capacityPct: 40 }, text: '+40% population capacity.' },
 ];
 BUILDINGS.push(...EXTRACTION_BUILDINGS, ...NEW_BUILDINGS, ...BUILDINGS_11);
@@ -298,6 +312,7 @@ BUILDINGS.push(
  {id:'airfield',name:'Airfield',requires:'aviation',free:true,cost:{gold:130,stone:70},years:4,effects:{},text:'Aircraft production, basing and operations; +50% aircraft production capacity.'}
 );
 for (const b of BUILDINGS) { if (BUILDING_RES[b.id]) b.cost = { ...b.cost, ...BUILDING_RES[b.id] }; if (BUILDING_FUEL[b.id] && Object.keys(BUILDING_FUEL[b.id]).length) b.fuel = BUILDING_FUEL[b.id]; }
+applyRunningMaterials(BUILDINGS, TECH_BY_ID);
 /** Improvements cost a little more gold for what they give (CEO, 22 Dec 2026). Each effect is worth points; a point
  *  costs more gold in later ages, so a farmstead asks a few coins and a stock exchange a real sum. Wood, stone and
  *  building time are unchanged. */

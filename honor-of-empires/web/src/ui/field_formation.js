@@ -35,6 +35,8 @@ export function blocksOf(units, most = 9) {
   return out;
 }
 /** Give every block its place: x 0 (nearest the enemy) to 1 (rear), y -1 (far edge) to 1 (near edge); `wing` marks the ones that ride round. */
+/** How many blocks an army is shown as: a corps of forty-eight divisions must look larger than a warband. */
+export const blocksFor = units => { const n = Object.entries(units || {}).reduce((k, [id, c]) => k + (c > 0 && fieldKind(id) ? c : 0), 0); return n <= 10 ? 10 : Math.min(20, Math.round(10 + (n - 10) / 3.6)); };
 export const deploy = (units, tactic, most = 9) => arrange(blocksOf(units, most), tactic);
 export function arrange(all, tactic) {
   const form = formationOf(tactic), of = (...k) => all.filter(b => k.includes(b.kind)), out = [];

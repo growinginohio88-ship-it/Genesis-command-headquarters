@@ -58,6 +58,9 @@ import { COLONIAL_NAMES } from '../data/transformations.js';
 import { futureUpdates, techCost } from './future.js';
 import { enterExile, restoreFromExile } from './exile.js';
 import { advanceWonders } from './wonders.js';
+import { PRICE, priced, movePrices, idleLoss, wageLevel } from './prices.js';
+import { validateDrop, dropLoss, payForDrop } from './dropships.js';
+import { HERITAGE, reviewAccords } from './cultural_victory.js';
 import { advanceHistoricalEvents, registerFrictionActions } from './events.js';
 import { advanceCanals } from './canals.js';
 import { applyArmyCasualties, grantArmyExperience, grantCommanderExperience, engagementTrainingAward, pruneEngagementTraining, reinforceArmiesFromManpower } from './military_xp.js';
@@ -876,6 +879,15 @@ function suspendUnpaidProgrammes(s) {
     if (civ.isPlayer) news(s)({ kind: 'economy', text: 'The treasury can no longer carry its spending programs: all of them are closed.', civIds: [id], importance: 3 });
   }
 }
+/** Keep the works running: buy the wood and stone the yards lack, or let them stand still. Returns the gold spent. */
+function supplyWorks(st, civ, ry, y, needs) {
+  if (!needs || !(needs.wood + needs.stone > 0)) { delete civ.worksDry; return 0; }
+  const was = civ.worksDry, each = PRICE.materials * wageLevel({ civilizations: { x: civ } }, 'x');
+  const lack = k => Math.max(0, -((st[k] || 0) + (ry[k] - (was ? needs[k] : 0)) * y)), total = Math.ceil(lack('wood') + lack('stone')), bill = Math.round(total * each);
+  if (!total) { delete civ.worksDry; return 0; }
+  if (civ.fuelContracts !== false && bill <= (st.gold || 0) * 0.5) { st.wood += lack('wood'); st.stone += lack('stone'); if (was) { delete civ.worksDry; } return bill; }
+  civ.worksDry = true; return 0;
+}
 function economyAndUpkeep(s) {
   suspendUnpaidProgrammes(s);
   const pid=s.playerCivilizationId;
@@ -895,8 +907,10 @@ function economyAndUpkeep(s) {
     const status=civ.economyStatus={turn:s.turn+1,foodShortfall:Math.max(0,foodBill-start.food-foodIncome),unpaid:0,arrears:Math.max(0,civ.economyStatus?.arrears||0),arrearsPaid:0,debtPaid:0};
     st.food += foodIncome-foodBill;
     const sc = books.get(id).cap;
+    const needs = ry.worksNeed, yardGold = supplyWorks(st, civ, ry, y, needs); status.materialsGold = yardGold;
     st.wood = Math.max(0, Math.min(st.wood + ry.wood * y, Math.max(sc, st.wood))); st.stone = Math.max(0, Math.min(st.stone + ry.stone * y, Math.max(sc, st.stone)));
-    st.gold += goldIncome-goldBill;
+    st.gold += goldIncome-goldBill-yardGold; if (s.settings?.campaign !== 'isles') movePrices(civ, goldIncome);
+    const idle = idleLoss(st.gold, goldIncome); status.idleLoss = Math.round(idle * 10) / 10; st.gold -= idle;
     const influenceBeforeLaws=(ry.influenceBeforeLaws??ry.influence)*y,lawBill=(ry.lawUpkeep||0)*y;
     const influenceAvailable=Math.max(0,start.influence+influenceBeforeLaws),lawPaid=Math.min(lawBill,influenceAvailable);
     st.influence = Math.min(influenceCap(s, id), Math.max(0,start.influence+influenceBeforeLaws-lawPaid));
@@ -1168,7 +1182,7 @@ export function governorChoose(s, t) {
   }
   ranked.sort((a, b) => b[1] - a[1]);
   for (const [b] of ranked) {
-    const bcost = BUILDING_BY_ID[b.id] ? buildingCostFor(s, civId, b.id, t.id) : b.cost; // Tier III mastery discount
+    const bcost = BUILDING_BY_ID[b.id] ? buildingCostFor(s, civId, b.id, t.id) : priced(s, civId, b.cost); // Tier III mastery discount
     if (affordable(s, civId, bcost) === true && keepsReserve(s, civId, bcost)) {
       const type=b.id==='__rail'?'build_rail':b.id==='__road'?'build_road':'build';
       const payload={type,civId,territoryId:t.id,...(type==='build'?{buildingId:b.id}:{})};
@@ -1327,6 +1341,15 @@ function marchOne(s, a, { engagedIds, occ, place, moveTo }) {
   }
   if (a.order.stance !== 'retreat' && facesEnemy(s, a, isFleet(a) ? Object.values(s.armies).filter(isFleet) : occ.get(a.territoryId) || [])) return;
   if (isFleet(a)) { moveFleet(s, a); return; }
+  if (a.order.drop) {
+    const to = a.order.targetId, ok = validateDrop(s, a, to), mine = s.civilizations[a.owner].isPlayer, place = s.cities[to]?.name || terr(to)?.name;
+    if (ok !== true) { if (mine) news(s)({ kind: 'war', text: `${a.name} could not take off for ${place}: ${ok}.`, civIds: [a.owner], territoryId: a.territoryId, importance: 2 }); a.order = null; return; }
+    const loss = dropLoss(s, a, to), host = s.territories[to].owner; payForDrop(s, a);
+    if (loss > 0) applyArmyCasualties(a, loss);
+    moveTo(a, to, []); delete a.order.drop; a.lastDropFrom = a.lastMarchPath?.[0];
+    news(s)({ kind: 'battle', op: 'orbital_drop', text: `${a.name} ${host && atWar(s, a.owner, host) ? 'lands from the sky on' : 'sets down in'} ${place}${loss > 0.02 ? `; ${Math.round(loss * 100)}% were lost on the way down` : ''}.`, civIds: [a.owner, ...(host && host !== a.owner ? [host] : [])], territoryId: to, importance: 3 });
+    reconcileAt(s, to, engagedIds); if (a.order?.stance === 'move') a.order = null; return;
+  }
   const path = findPath(s, a.owner, a.territoryId, a.order.targetId, a.order.stance === 'retreat' ? 'move' : a.order.stance);
   if (!path) { a.order = null; return; }
   let steps = campaignMovementBudget(s, armySpeed(s, a));
@@ -2614,6 +2637,11 @@ function resolveDiplomacy(s, o) {
       else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} refuse to share their maps${them.isTribe ? '' : ` (their opinion of you ${Math.round(theirs())}; −15 needed)`}.${them.isTribe ? '' : why()}`, civIds: [me.id, them.id], importance: 2 });
       break;
     }
+    case 'propose_heritage': {
+      if (theirs() >= HERITAGE.opinion && !them.isTribe) { rel.heritage = me.id; say({ kind: 'diplomacy', text: `${them.displayName} sign a Heritage Accord: their World Wonders now count toward the legacy of ${me.displayName}.`, civIds: [me.id, them.id], importance: 2, public: true }); }
+      else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} decline a Heritage Accord (their opinion of you ${Math.round(theirs())}; ${HERITAGE.opinion} needed).${why()}`, civIds: [me.id, them.id], importance: 2 });
+      break;
+    }
     case 'propose_intelligence_sharing': {
       if (them.isPlayer) { pushOffer(s, them.id, { kind: 'intelligence', fromCivId: me.id }); break; }
       if (theirs() >= 10 && !them.isTribe) { rel.intelligenceSharing = true; say({ kind: 'intelligence', text: `${me.displayName} and ${them.displayName} begin sharing military intelligence.`, civIds: [me.id, them.id], importance: me.isPlayer ? 2 : 0 }); }
@@ -2971,7 +2999,7 @@ export function createSystems() {
     productionAndConstruction: (s) => withModsCache(s, () => productionAndConstruction(s)),
     researchAndEraChecks: (s) => withModsCache(s, () => researchAndEraChecks(s)),
     militaryUpdates,
-    diplomacyUpdates: (s) => { diplomacyUpdates(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); advanceCanals(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit, army => army.owner === s.playerCivilizationId ? Math.min(0.12, (dutyActor(s,army.owner,'supply')?.skill||0)*0.02) : 0, (id, u) => repairCost(s, id, u)); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); dissolveLandlessNations(s); for(const rel of Object.values(s.diplomacy||{}))normalizeWarScores(rel); scoredOnce(s, () => { scoreUpdate(s); applyVictoryCheck(s, news(s)); }); },
+    diplomacyUpdates: (s) => { diplomacyUpdates(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); reviewAccords(s, opinionOf, news(s)); advanceCanals(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit, army => army.owner === s.playerCivilizationId ? Math.min(0.12, (dutyActor(s,army.owner,'supply')?.skill||0)*0.02) : 0, (id, u) => repairCost(s, id, u)); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); dissolveLandlessNations(s); for(const rel of Object.values(s.diplomacy||{}))normalizeWarScores(rel); scoredOnce(s, () => { scoreUpdate(s); applyVictoryCheck(s, news(s)); }); },
     calendarAdvances,
     createTurnReport: (s) => createTurnReport(s),
   };

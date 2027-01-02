@@ -1,3 +1,4 @@
+import { ART_ON_ORDER } from '../honor-of-empires/web/src/data/art_on_order.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
@@ -10,16 +11,16 @@ const PAINTED_REPLACEMENTS = ['armory','media_network','power_grid','proving_gro
 const EXPECTED_UNASSIGNED = ['rail_depot.webp','barracks.webp'];
 
 test('all active building definitions resolve to an existing building-card image', () => {
-  assert.equal(BUILDINGS.length, 79); // MC-12 adds an Airfield and Naval Dockyard
+  assert.equal(BUILDINGS.length, 84); // the five Future buildings of ART-WO-033 came last
   const used = new Set();
   for (const building of BUILDINGS) {
     const path = buildingCardArt(building);
     assert.ok(path.startsWith('./src/assets/buildings/'), `${building.id} resolved outside the building-art directory`);
     const file = path.split('/').pop();
     assert.ok(existsSync(`${ASSET_DIR}/${file}`), `${building.id} resolves to missing art: ${file}`);
-    used.add(file);
+    if (!ART_ON_ORDER.buildings[building.id]) used.add(file);
   }
-  assert.equal(used.size, BUILDINGS.length, 'every building must have distinct art');
+  assert.equal(used.size, BUILDINGS.length - Object.keys(ART_ON_ORDER.buildings).length, 'every building must have distinct art');
 });
 
 test('approved painted replacements are active; remaining legacy building files are not selected', () => {

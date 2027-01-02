@@ -68,6 +68,8 @@ export function clockDrift(s) {
     parts[k] = v; rise += v;
   }
   const counters = alive(s).filter(c => !c.isTribe && Object.values(DOOM_TRACKS).some(T => knows(s, c.id, T.counter))).length;
+  const signers = alive(s).filter(c => !c.isTribe && knows(s, c.id, 'earth_accord')).length;
+  const vaults = Object.values(s.cities || {}).filter(c => !c.ruins && c.buildings?.includes('containment_vault')).length;
   const assembly = Object.values(s.organisations || {}).some(g => g.kind === 'world');
   const armsReductionCount = Object.values(s.diplomacy || {}).filter(r => r?.armsReduction && r.status !== 'war').length;
   const armsReductionFall = Math.min(3, armsReductionCount) * 0.5;
@@ -75,7 +77,7 @@ export function clockDrift(s) {
   const marching = withModsCache(s, () => withLegacyCache(s, () => victoryClockPressure(s, DOOM.victoryMax))); parts.victory = marching; rise += marching;
   // The race for supremacy: once a nation has entered the Future, every turn makes the world a little more dangerous. It will be decided.
   parts.race = D.raceSince != null ? Math.max(0, (s.turn || 0) - D.raceSince) * DOOM.racePerTurn : 0; rise += parts.race;
-  const fall = DOOM.decay + D.clock * DOOM.decayPct + DOOM.counterMax * Math.sqrt(counters / nations) + (assembly ? DOOM.assemblyFall : 0) + armsReductionFall;
+  const fall = DOOM.decay + D.clock * DOOM.decayPct + DOOM.counterMax * Math.sqrt(counters / nations) + DOOM.accordMax * Math.sqrt(signers / nations) + Math.min(DOOM.vaultMax, DOOM.vault * vaults) + (assembly ? DOOM.assemblyFall : 0) + armsReductionFall;
   return { rise, fall, net: rise - fall, parts };
 }
 export const hasLaunchComplex = (s, civId) => Object.values(s.cities).some(c => !c.ruins && c.buildings.includes('launch_complex') && s.territories[c.territoryId]?.owner === civId);

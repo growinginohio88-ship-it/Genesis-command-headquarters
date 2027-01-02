@@ -306,15 +306,30 @@ export function espionageActionRows(state,civId,targetId){
   return {op,index,ok,cost,od};
  }).sort((a,b)=>Number(b.ok===true)-Number(a.ok===true)||a.index-b.index);
 }
-export function espionagePanelHtml(state, civId, targetId) {
+/** The four aims a mission can have, in the order of the mission dropdown. */
+export const SPY_AIMS = [
+  ['LOOK', ['recon', 'steal_maps', 'satellite_tap']],
+  ['STEAL', ['steal_tech', 'bribe_officials', 'buy_courtiers', 'sponsor_privateers', 'fabricate_claim']],
+  ['WEAKEN', ['sabotage', 'incite_rebels', 'disinformation', 'sow_discord', 'propaganda', 'assassinate', 'sabotage_railways', 'arm_separatists', 'cyber_intrusion']],
+  ['DEFEND', ['root_out_spies', 'double_agents']],
+];
+const SPY_PICTURE = { modern: 'tree_ww2_plot', future: 'fr_spy_plane' };
+/**
+ * The Espionage page: two dropdown menus, the rival and the mission, and one large mission card under them (the CEO chose
+ * this page on 2 January 2027). The order runs on the same one-tap path as before: data-a="covert-op".
+ */
+export function espionagePanelHtml(state, civId, targetId, { rivals = [], mission = null, flag = () => '' } = {}) {
   const them = state.civilizations[targetId]; if (!them || !state.civilizations[civId]) return '';
-  const lvl = networkLevel(state, civId, targetId);
-  const pct = (x) => `${Math.round(x * 100)}%`;
-  let h = `<div class="sec">SPY NETWORK IN ${esc(them.displayName.toUpperCase())} · ${Math.round(lvl)} OF ${NETWORK.cap} ${optionHelp('Your spies here', 'A larger network opens bigger missions and is caught less often.', { steps: ['Set up a network. It grows every turn.', 'Run a mission when its chance is good.', 'Look at their lands once the network is deep enough.'], tip: `You can have ${networkSlots(state, civId)} networks at a time and use ${networksOf(state, civId).length}.` })}</div>`;
-  h += `<p class="note">${lvl ? `Grows by ${networkGrowth(state, civId, targetId)} a turn. Your skill: ${tradecraft(state, civId)}. Their defense: ${counterIntel(state, targetId)}.${lvl >= NETWORK.revealAt ? ' You can see their lands.' : ` At ${NETWORK.revealAt} you see their lands.`}` : 'You have no spies here yet.'}</p>`;
-  h += '<div class="sec">ESPIONAGE ACTIONS</div>'+espionageActionRows(state,civId,targetId).map(({op,ok,cost:c,od})=>{
-    return `<div class="row rc06-spy-action${ok===true?'':' locked'}" data-op-status="${ok===true?'available':'unavailable'}" data-op-id="${esc(op.id)}"><div class="main"><b>${op.icon||''} ${esc(op.name.toUpperCase())}</b><span>${esc(op.text)}</span><span class="cost">${c.gold} gold · ✶${c.influence} · ${pct(od.success)} success · ${od.detect?`${pct(caughtChance(od))} caught`:'cannot be caught'}</span><span class="rc06-spy-status ${ok===true?'good':'why'}">${ok===true?'✓ AVAILABLE':esc(ok)}</span></div><button class="act" data-a="covert-op" data-c="${esc(targetId)}" data-op="${esc(op.id)}" ${ok===true?'':'disabled'}>RUN</button></div>`;
-  }).join('');
-  h += `<div class="sec">COUNTERINTELLIGENCE ${optionHelp('Counterintelligence', 'Other nations spy on you too. This is how you stop them.', { helps: ESPIONAGE_COUNTERS.foreign_spies })}</div>`;
-  return h;
+  const rows = espionageActionRows(state, civId, targetId), byId = Object.fromEntries(rows.map(r => [r.op.id, r]));
+  const lvl = Math.round(networkLevel(state, civId, targetId)), pct = x => `${Math.round(x * 100)}%`;
+  const pick = byId[mission] || rows.find(r => r.ok === true && (lvl || r.op.id === 'recon')) || rows[0], { op, ok, cost: c, od } = pick;
+  const list = rivals.length ? rivals : [them], spies = id => Math.round(networkLevel(state, civId, id));
+  const rivalMenu = `<label class="spy-sel">${flag(them)}<select data-spy="rival" aria-label="Rival nation">${list.map(r => `<option value="${esc(r.id)}"${r.id === targetId ? ' selected' : ''}>${esc(r.displayName)}${spies(r.id) ? `, spies ${spies(r.id)} of ${NETWORK.cap}` : ', no spies yet'}</option>`).join('')}</select><i>▼</i></label>`;
+  const missionMenu = `<label class="spy-sel"><select data-spy="mission" aria-label="Mission">${SPY_AIMS.map(([aim, ids]) => `<optgroup label="${aim}">${ids.filter(id => byId[id]).map(id => `<option value="${id}" data-op-id="${id}"${id === op.id ? ' selected' : ''}>${esc(byId[id].op.name)}${byId[id].ok === true || /this turn/.test(byId[id].ok) ? '' : ' (not yet)'}</option>`).join('')}</optgroup>`).join('')}</select><i>▼</i></label>`;
+  const grows = lvl ? `Grows by ${networkGrowth(state, civId, targetId)} a turn. Your skill ${tradecraft(state, civId)}, their defense ${counterIntel(state, targetId)}. ${lvl >= NETWORK.revealAt ? 'You can see their lands.' : `At ${NETWORK.revealAt} you see their lands.`}` : 'You have no spies here yet. Establish a network first.';
+  return `<div class="spy" data-op-status="${ok === true ? 'available' : 'unavailable'}"><div class="spy-menus">${rivalMenu}${missionMenu}</div>
+    <div class="spy-card"><img class="spy-art" src="./src/assets/events/${SPY_PICTURE[state.civilizations[civId].eraId] || 'chain_spy_scandal'}.webp" alt="">
+      <div class="spy-say"><b>${esc(op.name.toUpperCase())}</b><p>${esc(op.text)}</p>${ok === true ? '' : `<p class="why">${esc(ok)}</p>`}<i class="ov-bar spy-net" title="Your network here"><u style="width:${Math.min(100, lvl)}%"></u></i><small>${grows} ${optionHelp('Your spies here', 'A larger network opens bigger missions and is caught less often.', { steps: ['Establish a network. It grows every turn.', 'Run a mission when its chance is good.', 'Look at their lands once the network is deep enough.'], tip: `You can have ${networkSlots(state, civId)} networks at a time and use ${networksOf(state, civId).length}.`, helps: ESPIONAGE_COUNTERS.foreign_spies })}</small></div>
+      <div class="spy-go"><dl><dt>Price</dt><dd>${c.gold} gold</dd><dt>Influence</dt><dd>${c.influence}</dd><dt>Success</dt><dd>${pct(od.success)}</dd><dt>Caught</dt><dd>${od.detect ? pct(caughtChance(od)) : 'Never'}</dd></dl>
+        <button class="act primary" data-a="covert-op" data-c="${esc(targetId)}" data-op="${esc(op.id)}" ${ok === true ? '' : 'disabled'}>RUN MISSION</button></div></div></div>`;
 }

@@ -1,3 +1,4 @@
+import { faithStanding } from './religion.js';
 import { corruptionEffects } from './corruption.js';
 /**
  * R06 — Governing capacity, the stability breakdown, taxes, timed stability modifiers and the graduated
@@ -7,7 +8,7 @@ import { corruptionEffects } from './corruption.js';
 import { ADMIN, ADMIN_GOVERNMENT, ADMIN_TECHS, TAX, TAX_TOLERANCE_TECHS, TAX_TOLERANCE_GOVERNMENT, UNREST, REBELS, SEPARATISTS, STABILITY_MODS } from '../data/administration.js';
 import { ERA_BY_ID, GOVERNMENT_BY_ID, UNIT_BY_ID } from '../data/rules.js';
 import { ownership, stillMemo, isStill } from './still.js';
-import { changeRuler, sharingMods, civMods, territoryMods, knows, unitCount, faithUnrest } from './effects.js';
+import { changeRuler, sharingMods, civMods, territoryMods, knows, unitCount } from './effects.js';
 import { terr, makeCiv } from './world.js';
 import { releaseFromPost } from './great_people.js';
 import { tariffEffects, titheStability, taxesOf } from './taxation.js';
@@ -151,8 +152,7 @@ function computeStability(state, civId) {
   if (wars.length) { const light = wars.filter(w => w < 1).length; push(`At war (${wars.length}${light ? `, ${light} defensive or with a just cause` : ''})`, -Math.min(ADMIN.warCap, wars.reduce((a, w) => a + w, 0) * ADMIN.warEach), 'war'); }
   const we = civ?.warExhaustion || 0;
   if (we >= 25) push('War exhaustion', -Math.min(12, Math.floor(we / 8)), 'war');
-  const fu = faithUnrest(state, civId, cm);
-  if (fu) push('Provinces of another faith', -fu, 'faith');
+  for (const [label, value] of faithStanding(state, civId, cm)) push(label, value, 'faith');
   const debtLoss=civ.financialPressure?.stability||0;if(debtLoss)push('Debt and unpaid bills',-debtLoss,'debt');
   const integrityLoss=corruptionEffects(state,civId).stability;
   if(integrityLoss)push('Institutional corruption',-integrityLoss,'corruption');

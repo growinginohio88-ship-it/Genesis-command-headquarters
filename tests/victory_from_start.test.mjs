@@ -32,7 +32,7 @@ test('great powers and small states must gain the same ground', () => {
 
 test('starting size never counts as Legacy progress, and wonders alone do not win', () => {
   const st = structuredClone(usa.state), me = st.playerCivilizationId;
-  st.wonders = { built: Object.fromEntries(WONDERS.filter(w => !usa.state.wonders?.built?.[w.id] && usa.state.wonders?.lost?.[w.id] == null).slice(0, 8).map(w => [w.id, { owner: me, territoryId: st.civilizations[me].capitalId, turn: 1 }])), inProgress: {}, completedThisTurn: [] };
+  st.wonders = { built: Object.fromEntries(WONDERS.filter(w => usa.state.wonders?.lost?.[w.id] == null).map(w => [w.id, { owner: me, territoryId: st.civilizations[me].capitalId, turn: 1 }])), inProgress: {}, completedThisTurn: [] };
   const p = evaluateVictoryProgress(st, me).paths.find(x => x.id === 'cultural');
   assert.equal(p.won, false); assert.ok(p.pct >= 40 && p.pct < 65, `${p.pct}%`);
 });

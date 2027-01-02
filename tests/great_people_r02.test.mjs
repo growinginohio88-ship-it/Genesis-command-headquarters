@@ -142,7 +142,7 @@ test('the Great People page shows ratings in words, empty posts and people to ca
   const s = newSession(), page = view => greatPeoplePageHtml(s.state, s.playerId, { view });
   for (const label of ['Statecraft', 'Military', 'Education', 'Faith']) assert.ok(page('serving').includes(label));
   assert.match(page('serving'), /<i>strong<\/i>/); assert.match(page('serving'), /<i>weak<\/i>/);
-  assert.match(page('posts'), /set_governor_choice/); assert.match(page('posts'), /gp-fill/);
+  assert.match(page('governors'), /set_governor_choice/); assert.match(page('posts'), /gp-fill/);
   assert.match(page('pool'), /seek_great_person/);
 });
 

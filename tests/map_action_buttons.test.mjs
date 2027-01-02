@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { MAP_ACTIONS, mapActionIcon, mapActionButton, isHostileAction } from '../honor-of-empires/web/src/ui/map_buttons.js';
 
 test('every action on the map has its own drawing, in one solid style', () => {
-  assert.equal(MAP_ACTIONS.length, 23);
-  assert.equal(new Set(MAP_ACTIONS.map(mapActionIcon)).size, 23, 'no two actions share a drawing');
+  assert.equal(MAP_ACTIONS.length, 24);
+  assert.equal(new Set(MAP_ACTIONS.map(mapActionIcon)).size, 24, 'no two actions share a drawing');
   for (const a of MAP_ACTIONS) {
     const svg = mapActionIcon(a);
     assert.match(svg, /^<svg viewBox="0 0 24 24" fill="currentColor"/, a); assert.doesNotMatch(svg, /NaN|undefined/, a);

@@ -9,6 +9,7 @@ import { forcesOf, scaleDiscount, updateArmsScale, advanceProsperity, arsenalOf 
 import { launchCost, seriesOffer, strikeReach, strikeTarget, MISSILE_BY_ID } from '../honor-of-empires/web/src/sim/bombardment.js';
 import { resolveStrategicEconomy } from '../honor-of-empires/web/src/sim/resource_flow.js';
 import { materialsCost, buyMaterials } from '../honor-of-empires/web/src/sim/warfare_24.js';
+import { priceLevel } from '../honor-of-empires/web/src/sim/prices.js';
 import { UNIT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 
 const start = (era, year, name) => {
@@ -34,14 +35,14 @@ test('its budget is in proportion: income in the trillions of dollars, defense a
 });
 test('great powers are rivals in 2026 and small states are far behind, but no opening nation is broke', () => {
   const inc = n => realmYield(st, idOf(st, n)).gold, us = realmYield(st, me).gold; assert.ok(inc("People's Republic of China") > us * 0.75); assert.ok(inc('Belgium') < us * 0.15);
-  for (const c of Object.values(st.civilizations)) if (!c.isTribe) { const y = realmYield(st, c.id); /* RC-06 charges war logistics: Russia opens 2026 at war and sits just under 1.4 */ assert.ok(y.gold > y.upkeepGold * 1.35, `${c.displayName} ${y.gold} ${y.upkeepGold}`); }
+  for (const c of Object.values(st.civilizations)) if (!c.isTribe) { const y = realmYield(st, c.id); /* RC-06 charges war logistics: and public services take half of a modern budget (CEO, 2 Jan 2027): Russia opens 2026 at war and keeps a fifth */ assert.ok(y.gold > y.upkeepGold * 1.2, `${c.displayName} ${y.gold} ${y.upkeepGold}`); }
 });
 test('scale: large economies pay less for arms, small ones only through allies, and never more than the limit', () => {
   assert.equal(scaleDiscount('modern', 100), 0); assert.ok(scaleDiscount('modern', 600) > 0.12); assert.equal(scaleDiscount('modern', 1e6), ARMS_SCALE.most); assert.equal(scaleDiscount('medieval', 1e6), 0);
   const s = copy(st), pl = idOf(s, 'Republic of Kazakhstan'); updateArmsScale(s); const alone = s.civilizations[pl].arms, price = unitCost(s, pl, 'main_battle_tank').gold;
   s.diplomacy[pairKey(pl, me)] = { ...(s.diplomacy[pairKey(pl, me)] || {}), status: 'alliance' }; updateArmsScale(s);
   assert.ok(s.civilizations[pl].arms.scale > alone.scale); assert.ok(unitCost(s, pl, 'main_battle_tank').gold < price); assert.equal(s.civilizations[pl].arms.own, alone.own);
-  assert.ok(unitCost(s, me, 'main_battle_tank').gold < UNIT_BY_ID.main_battle_tank.cost.gold * 0.7); assert.ok(s.civilizations[pl].arms.scale < s.civilizations[me].arms.scale, 'an ally does not make a small state a superpower');
+  assert.ok(unitCost(s, me, 'main_battle_tank').gold < UNIT_BY_ID.main_battle_tank.cost.gold * priceLevel(s, me) * 0.7, 'the discount holds at the prices of a rich nation'); assert.ok(s.civilizations[pl].arms.scale < s.civilizations[me].arms.scale, 'an ally does not make a small state a superpower');
 });
 test('any large nation can grow into a superpower: poorer land catches up, faster in peace', () => {
   const grow = war => { const s = copy(st), id = idOf(s, 'Republic of India'); if (war) s.diplomacy[pairKey(id, idOf(s, 'Mongolia'))] = { status: 'war' }; const a = realmYield(s, id).gold; for (let i = 0; i < 60; i++) advanceProsperity(s); return realmYield(s, id).gold / a; };

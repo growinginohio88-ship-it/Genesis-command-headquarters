@@ -1,3 +1,4 @@
+import { priceLevel } from '../sim/prices.js';
 import { treasuryPanelHtml } from './statecraft_panels.js';
 /**
  * ECONOMY: the money of the realm, one subject to a page.
@@ -60,6 +61,15 @@ export function actualEconomyHtml(st,pid,probe){const l=ledgerFor(st,pid),status
  const names={orders:'Orders, purchases and transfers',civilizationAndCityUpdates:'Growth and recovery',economyAndUpkeep:'Production, wages, trade and debt',productionAndConstruction:'Construction and training',researchAndEraChecks:'Research and era changes',militaryUpdates:'Military operations and repairs',diplomacyUpdates:'Diplomacy and transfers',calendarAdvances:'Calendar and final adjustments'};
  const b=st.lastEconomy?.books?.[pid], rows=Object.entries(l.stages).map(([stage,delta])=>'<div class="ec-line"><span>'+esc(names[stage]||stage)+'</span>'+signed(delta.gold||0,'gold')+'</div>').join('');
  return notes+'<div class="sec">ACTUAL TURN '+l.turn+'</div><p class="note">Opening '+goods('gold',l.opening.gold||0)+' · Closing '+goods('gold',l.closing.gold||0)+'</p>'+rows+(b?'<p class="note">Gross income '+goods('gold',b.production.gold)+' · Operating bills '+goods('gold',b.demand.gold)+' · Debt paid '+goods('gold',b.status.debtPaid)+' · Old bills paid '+goods('gold',b.status.arrearsPaid)+' · New unpaid bills '+goods('gold',b.status.unpaid)+'</p>'+(b.lawUpkeep!=null?'<p class="note">Law upkeep due '+goods('influence',b.lawUpkeep)+' influence · paid '+goods('influence',b.lawUpkeepPaid)+' · uncovered '+goods('influence',b.lawUpkeepUnpaid)+'</p>':''):'')+'<details><summary>All resource changes</summary>'+Object.keys(l.closing).map(k=>'<div class="ec-line"><span>'+esc(nameOf(k))+'</span><b>'+goods(k,l.opening[k]||0)+' → '+goods(k,l.closing[k]||0)+'</b></div>').join('')+'</details><p class="note">Includes committed End Turn changes; orders made since that turn are not part of this record.</p>';}
+/** What a growing economy does to itself: prices, materials its works burn, and gold that lies idle. */
+function priceNote(st, pid) {
+  const civ = st.civilizations[pid], status = civ.economyStatus || {}, level = priceLevel(st, pid), out = [];
+  if (level > 1.05) out.push(`Prices stand at <b>${fmt(Math.round(level * 100))}%</b>. The richer your people, the more everything costs.`);
+  if (status.materialsGold > 0.5) out.push(`Works and factories burned more wood and stone than you make. Buying the rest cost <b>${goods('gold', status.materialsGold)}</b>.`);
+  if (civ.worksDry) out.push('<b class="neg">Your modern works stand idle for want of wood and stone.</b> Make more, buy some, or allow supply contracts.');
+  if (status.idleLoss > 0.5) out.push(`Idle gold lost <b>${goods('gold', status.idleLoss)}</b> of its worth. Spend it or invest it.`);
+  return out.length ? `<p class="ec-note">${out.join(' ')}</p>` : '';
+}
 function balanceHtml(ui) {
   const st = ui.st, pid = ui.s.playerId, f = goldFlow(st, pid), res = st.resources[pid], y = f.y;
   const inf=influenceFlow(st,pid),most = Math.max(1, ...f.in.map(x => x[1]), ...f.out.map(x => x[1]));
@@ -68,7 +78,7 @@ function balanceHtml(ui) {
   return `<div class="ec"><section class="ec-flow"><header><b>PROJECTED OPERATING BALANCE</b><span class="ec-total">${signed(f.total, 'gold')}</span></header>
       ${lines(f.in, 'in')}${lines(f.out, 'out')}
       <div class="rc06-influence-balance"><header><b>INFLUENCE OPERATING BALANCE</b>${signed(inf.total,'influence')}</header><div class="ec-line in"><span>Influence earned after losses</span><i><u style="width:${Math.round(Math.abs(inf.income)/Math.max(1,Math.abs(inf.income),inf.law)*100)}%"></u></i>${signed(inf.income,'influence')}</div><div class="ec-line out"><span>Law upkeep</span><i><u style="width:${Math.round(inf.law/Math.max(1,Math.abs(inf.income),inf.law)*100)}%"></u></i>${signed(-inf.law,'influence')}</div><p class="ec-note">Law bills use influence, not gold. The projected balance excludes one-time orders and stock caps.</p></div>
-      <p class="ec-note">Treasury <b>${goods('gold', res.gold)}</b>${f.lost > 0.5 ? ` · corruption took <b>${goods('gold', f.lost)}</b> (${corruptionOf(st, pid)}%)` : ''}${y.inflationLoss ? ` · high prices took <b>${Math.round(y.inflationLoss * 100)}%</b>` : ''}${y.unrestLoss ? ` · unrest took <b>${Math.round(y.unrestLoss * 100)}%</b>` : ''}</p>${actualEconomyHtml(st,pid,o=>ui.probe(o))}</section>
+      <p class="ec-note">Treasury <b>${goods('gold', res.gold)}</b>${f.lost > 0.5 ? ` · corruption took <b>${goods('gold', f.lost)}</b> (${corruptionOf(st, pid)}%)` : ''}${y.inflationLoss ? ` · high prices took <b>${Math.round(y.inflationLoss * 100)}%</b>` : ''}${y.unrestLoss ? ` · unrest took <b>${Math.round(y.unrestLoss * 100)}%</b>` : ''}</p>${priceNote(st, pid)}${actualEconomyHtml(st,pid,o=>ui.probe(o))}</section>
     <section class="ec-stores"><header><b>IN STORE</b><button class="act sm" data-a="open-ledger" data-ltab="resources">LEDGER</button></header><div class="ec-tiles">${storesOf(st, pid).map(tile).join('')}</div></section></div>`;
 }
 

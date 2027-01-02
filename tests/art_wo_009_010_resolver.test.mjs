@@ -1,3 +1,4 @@
+import { ART_ON_ORDER } from '../honor-of-empires/web/src/data/art_on_order.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -12,10 +13,11 @@ import { techSquareArt, techSquareArtFallback, flagSvg } from '../honor-of-empir
 test('WO-009 exact icon manifest covers every active technology ID', () => {
   const ids = Object.keys(TECH_ICON_PATH_BY_ID);
   // Preserve the 334 base manifest entries and verify all 702 delivered icons.
-  const activeIds = Object.keys(TECH_BY_ID).filter(id => !TECH_BY_ID[id].tierOf && !TECH_BY_ID[id].doctrine);
+  const activeIds = Object.keys(TECH_BY_ID).filter(id => !TECH_BY_ID[id].tierOf && !TECH_BY_ID[id].doctrine && !ART_ON_ORDER.techs[id]);
   const selected = new Set();
   for (const t of Object.values(TECH_BY_ID)) {
     const route=techSquareArt(t);
+    if (ART_ON_ORDER.techs[t.id] || ART_ON_ORDER.techs[t.tierOf]) { assert.ok(existsSync('honor-of-empires/web/'+route.slice(2)),route); continue; }
     assert.equal(route.split('/').at(-1), `HOE_ICON_TECH_${t.id.toUpperCase()}_01.webp`, t.id);
     assert.ok(existsSync('honor-of-empires/web/'+route.slice(2)),route);
     selected.add(route);
@@ -31,7 +33,7 @@ test('WO-009 exact icon manifest covers every active technology ID', () => {
   }
 });
 
-test('WO-010 maps all 30 Ancient roster nations to a flag, and their shield paintings are preserved', () => {
+test('WO-010 maps all 30 Ancient roster nations to a flag; the painted shields nobody saw are gone', () => {
   const ids = Object.keys(ANCIENT_FLAG_PATH_BY_ROSTER_ID);
   assert.equal(ids.length, 30);
   assert.equal(new Set(ids).size, 30);
@@ -39,10 +41,10 @@ test('WO-010 maps all 30 Ancient roster nations to a flag, and their shield pain
   assert.equal(ancient.length, 30);
   for (const nation of ancient) {
     assert.ok(ANCIENT_FLAG_PATH_BY_ROSTER_ID[nation.rosterId], `Missing flag for ${nation.rosterId}`);
-    const shield = `honor-of-empires/web/src/assets/emblems/ancient/HOE_EMBLEM_${nation.rosterId}.png`;
-    assert.ok(existsSync(shield), `Missing shield painting ${shield}`);
     assert.match(ANCIENT_FLAG_PATH_BY_ROSTER_ID[nation.rosterId], /^flags\/ancient\/HOE_FLAG_NAT_ANCIENT_\d{3}\.png$/);
   }
+  // The nations are known by their flags. 256 shields lay in the game and were drawn nowhere (CEO, 2 January 2027: remove them).
+  assert.equal(existsSync('honor-of-empires/web/src/assets/emblems'), false);
 });
 
 test('technology resolver prefers exact new art and retains legacy fallback', () => {

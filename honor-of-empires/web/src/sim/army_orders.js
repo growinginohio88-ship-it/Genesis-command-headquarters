@@ -1,6 +1,6 @@
 import { pairKey } from './util.js';
 /** One campaign movement plan per formation. Fronts are order issuers, not parallel movement engines. */
-export const movementOrder = (o, source = {}) => ({stance:o.stance,targetId:o.targetId,...(o.fate?{fate:o.fate}:{}),...(o.spearhead?{spearhead:true}:{}),...(o.assault?{assault:true}:{}),...source});
+export const movementOrder = (o, source = {}) => ({stance:o.stance,targetId:o.targetId,...(o.fate?{fate:o.fate}:{}),...(o.spearhead?{spearhead:true}:{}),...(o.drop?{drop:true}:{}),...(o.assault?{assault:true}:{}),...source});
 export function detachFrontOrder(state, army, frontId = null) {
   for(const f of Object.values(state.fronts||{})) if((!frontId||f.id===frontId)&&f.armies?.includes(army.id)) f.armies=f.armies.filter(id=>id!==army.id);
   if(army.order?.frontId&&(!frontId||army.order.frontId===frontId)&&army.order.stance!=='retreat') army.order=null;
