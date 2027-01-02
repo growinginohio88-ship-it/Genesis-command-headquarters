@@ -23,15 +23,15 @@ export function realmOverviewHtml(ui, { esc, fmt, change, pplN, portraitArt, fla
       <p>${lead ? esc(lead.name) + ' · ' : ''}${esc(ERA_BY_ID[civ.eraId].name)}</p><p>${esc(heritage)}</p></div>
       <button class="act" ${go('realm', 'gov')}>${esc(GOVERNMENT_BY_ID[civ.government].name)} ›</button></div>
     <div class="ov-tiles">
-      ${tile('STABILITY', stab, admin.over > 0 ? 'Too much land to govern' : stab < 40 ? 'Unrest costs you income' : stab >= 80 ? 'Calm and content' : 'Steady', go('realm', 'stability'), { fill: stab, mood: tone(stab, 40, 60) })}
-      ${tile('CORRUPTION', corr + '%', `costs ${fmt((y.corruptionLoss || 0) * pace)} gold a turn`, go('realm', 'stability'), { fill: corr, mood: corr > 40 ? 'bad' : corr > 10 ? 'fair' : 'good' })}
+      ${tile('STABILITY', stab, admin.over > 0 ? 'Too much land to govern' : stab < 40 ? 'Unrest costs you income' : stab >= 80 ? 'Calm and content' : 'Steady', 'data-a="stability-ledger"', { fill: stab, mood: tone(stab, 40, 60) })}
+      ${tile('CORRUPTION', corr + '%', `costs ${fmt((y.corruptionLoss || 0) * pace)} gold a turn`, 'data-a="realm-metric" data-metric="corruption"', { fill: corr, mood: corr > 40 ? 'bad' : corr > 10 ? 'fair' : 'good' })}
       ${tile('VICTORY / LEGACY', ordinal(stand.rank), `of ${stand.of} · ${fmt(civ.score)} points`, 'data-a="open-victory"', { mood: { ahead: 'good', level: 'fair', behind: 'bad' }[stand.mood], title: standingText(st, stand) })}
-      ${tile('PEOPLE', pplN(peopleOf(st, pid)), `${lands} ${lands === 1 ? 'territory' : 'territories'}`, 'data-a="ui-go" data-panel="cities"')}
-      ${tile('TREASURY', goods('gold', res.gold), change((y.gold - y.upkeepGold) * pace, goods('gold', Math.abs((y.gold - y.upkeepGold) * pace))) + ' a turn', go('economy', 'balance'))}
-      ${tile('INFLUENCE', fmt(res.influence), change(y.influence * pace) + ' a turn', go('realm', 'laws'), { fill: cap ? res.influence / cap * 100 : 0 })}
+      ${tile('PEOPLE', pplN(peopleOf(st, pid)), `${lands} ${lands === 1 ? 'territory' : 'territories'}`, 'data-a="realm-metric" data-metric="people"')}
+      ${tile('TREASURY', goods('gold', res.gold), change((y.gold - y.upkeepGold) * pace, goods('gold', Math.abs((y.gold - y.upkeepGold) * pace))) + ' a turn', more('gold'))}
+      ${tile('INFLUENCE', fmt(res.influence), change(y.influence * pace) + ' a turn', more('influence'), { fill: cap ? res.influence / cap * 100 : 0 })}
       ${tile('MANPOWER', headcount(res.manpower ?? 0), change(y.manpower * pace, headcount(Math.abs(y.manpower * pace))) + ' a turn', more('manpower'))}
-      ${tile('RESEARCH', fmt(researchPointsPerTurn(st, pid, y)), now ? esc(now.name) : '<span class="why">Nothing chosen</span>', 'data-a="ui-go" data-panel="research"', { mood: now ? '' : 'bad' })}
+      ${tile('RESEARCH', fmt(researchPointsPerTurn(st, pid, y)), now ? esc(now.name) : '<span class="why">Nothing chosen</span>', 'data-a="realm-metric" data-metric="research"', { mood: now ? '' : 'bad' })}
     </div>
-    <div class="ov-go"><button class="act primary" data-a="ui-go" data-panel="systems">NATIONAL STABILITY</button><button class="act" data-a="realm-sub" data-sub="ambitions">MISSIONS</button><button class="act" data-a="realm-sub" data-sub="path">NATIONAL PATH</button><button class="act" data-a="realm-sub" data-sub="wonders">WORLD WONDERS</button><button class="act" data-a="automation-management">AUTO</button><button class="act" data-a="open-ledger" data-ltab="nation">LEDGER</button></div>
+    <div class="ov-go"><button class="act primary" data-a="stability-ledger">STABILITY LEDGER</button><button class="act" data-a="realm-sub" data-sub="ambitions">MISSIONS</button><button class="act" data-a="realm-sub" data-sub="path">NATIONAL PATH</button><button class="act" data-a="realm-sub" data-sub="wonders">WORLD WONDERS</button><button class="act" data-a="automation-management">AUTO</button><button class="act" data-a="open-ledger" data-ltab="nation">LEDGER</button></div>
   </div>`;
 }
