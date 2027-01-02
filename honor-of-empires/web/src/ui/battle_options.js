@@ -29,10 +29,12 @@ export function battlePopover(modal,drawer,{onClose=()=>{}}={}){
  modal.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.hidden){e.preventDefault();e.stopPropagation();close();}},true);
  return {show,close};
 }
+const detachmentKey=n=>(n.classList.contains('blue')?'blue':'red')+':'+n.dataset.unit+':'+n.dataset.detachment;
+export const captureFormationPositions=host=>new Map([...host.querySelectorAll('.ov-formation')].map(n=>[detachmentKey(n),n.getAttribute('transform')]));
 export function formationFeedback(host,before,{motion=true}={}){
  if(!host)return;const nodes=[...host.querySelectorAll('.ov-formation')];
  // Animate only changed positions. Keep casualties, turns and recorded phases untouched.
- nodes.forEach((node,i)=>{const old=before[i],now=node.getAttribute('transform');if(motion&&old&&now&&old!==now){const a=document.createElementNS('http://www.w3.org/2000/svg','animateTransform'),from=/translate\(([^)]+)\)/.exec(old)?.[1],to=/translate\(([^)]+)\)/.exec(now)?.[1];if(!from||!to)return;
+ nodes.forEach(node=>{const old=before.get(detachmentKey(node)),now=node.getAttribute('transform');if(motion&&old&&now&&old!==now){const a=document.createElementNS('http://www.w3.org/2000/svg','animateTransform'),from=/translate\(([^)]+)\)/.exec(old)?.[1],to=/translate\(([^)]+)\)/.exec(now)?.[1];if(!from||!to)return;
  // Preserve scale by animating a wrapping group rather than replacing its transform.
  const group=document.createElementNS('http://www.w3.org/2000/svg','g'),xy=from.split(/\s+/).map(Number),end=to.split(/\s+/).map(Number);if(xy.length!==2||end.length!==2||!xy.concat(end).every(Number.isFinite))return;
  node.parentNode.insertBefore(group,node);group.append(node);a.setAttribute('attributeName','transform');a.setAttribute('type','translate');a.setAttribute('from',(xy[0]-end[0])+' '+(xy[1]-end[1]));a.setAttribute('to','0 0');a.setAttribute('dur','.42s');a.setAttribute('fill','freeze');group.append(a);a.beginElement?.();

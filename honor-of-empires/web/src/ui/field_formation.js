@@ -47,6 +47,9 @@ export function arrange(all, tactic) {
   if (ships.length) {
     if (form.shape === 'ring') ships.forEach((b, i) => { const a = -1.1 + 2.2 * i / Math.max(1, ships.length - 1); out.push(Object.assign(b, { x: Math.max(0, .39 - .35 * Math.abs(a)), y: a * .82, wing: Math.abs(a) > .8 })); });
     else if (form.shape === 'screen') { const n = Math.ceil(ships.length * .6); put(ships.slice(0, n), 0, .85); put(ships.slice(n), .45, .45); }
+    else if(tactic==='boarding')rows(ships,0,3,.28,.58);
+    else if(tactic==='missile_salvo')rows(ships,.22,5,.33,.92);
+    else if(tactic==='standoff_fire')rows(ships,.25,4,.36,.76);
     else rows(ships, 0, 4, .4, .85);
     return out;
   }

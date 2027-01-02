@@ -1,4 +1,4 @@
-import { combatFormationOptions, combatPlanOptions, battlePopover, formationFeedback } from './battle_options.js';
+import { combatFormationOptions, combatPlanOptions, battlePopover, formationFeedback, captureFormationPositions } from './battle_options.js';
 import { popupHeader, presentationEra, battleReportMark, battleReportRows, battleReportsFlyoutHtml } from './rc09_presentation.js';
 import { instantReason } from '../sim/instant_orders.js';
 import { battlePlansHtml, withdrawalHtml, withdrawalChoices } from './engagement_orders.js';
@@ -3652,6 +3652,7 @@ export class GameUI {
     if (engagement.attackerId !== pid && engagement.defenderId !== pid) { this.toast('That battle is not yours to lead.'); return; }
     this.setPlay(0);
     const side = (ids, civId, isAttacker) => {
+      const st=this.st,engagement=st.activeEngagements[engagementKey];
       const armies = (ids || []).map(id => st.armies?.[id]).filter(army => army && army.territoryId === engagement.territoryId && unitCount(army.units) > 0);
       const civ = st.civilizations[civId];
       const deployed = isAttacker ? engagement.deployedAttacker : engagement.deployedDefender;
@@ -3701,7 +3702,7 @@ export class GameUI {
     const pressure='<div class="deck-pressure" title="'+esc(engagement.naval?'Sea control':battleView.domain==='trench'?'Pressure on the trench line':'Battle pressure')+'"><span>'+Math.round(share)+'%</span><div class="deck-tug" role="img" aria-label="Relative battle pressure"><i style="width:'+share+'%;--pressure-from:'+(battleView.priorShare??share)+'%;--pressure-to:'+share+'%"></i></div><span>'+Math.round(100-share)+'%</span></div>';
     const deckBtn=(label,key)=>'<button type="button" class="act sm" data-deck-panel="'+key+'" aria-expanded="false">'+label+'</button>';
     const compactSide=(data,label,key)=>{
-      const gp=st.greatPeople?.[data.armies[0]?.generalId],snapshot=battleView.lab.state.armies['lab-'+key],units=Object.entries(snapshot?.units||{}).filter(([,n])=>n>0);
+      const gp=this.st.greatPeople?.[data.armies[0]?.generalId],snapshot=battleView.lab.state.armies['lab-'+key],units=Object.entries(snapshot?.units||{}).filter(([,n])=>n>0);
       const preview=units.map(([id,n])=>'<div class="deck-unit"><img src="'+esc(unitCardArt(UNIT_BY_ID[id],data.civ,null))+'" alt=""><span>'+esc(UNIT_BY_ID[id]?.name||id)+'</span><b>'+n+'</b></div>').join('');
       return '<aside class="eng-side deck-'+key+'"><div class="eng-side-head '+(gp?'deck-has-portrait':'')+'">'+(gp?'<img class="deck-portrait" src="'+esc(portraitArt(gp,data.civ))+'" alt="">':'')+'<span>'+label+(data.own.length?'<i class="deck-you">YOU</i>':'')+'</span><b class="flag-inline">'+(data.civ?flagSvg(data.civ,'sm'):'')+esc(data.name)+'</b><small class="deck-commander">'+esc(gp?.name||'No commander')+'</small></div><div class="eng-forcebar"><i style="width:'+data.pct+'%"></i></div><div class="eng-force-meta"><b>'+data.remaining.toLocaleString()+'</b> / '+data.deployed.toLocaleString()+' '+(engagement.naval?'crew':'soldiers')+'</div><div class="deck-loss">LOSSES · '+(engagement.lostTotal?engagement.lostTotal[key==='blue'?'attacker':'defender']:Math.max(0,data.deployed-data.remaining)).toLocaleString()+'</div><div class="eng-condition"><span>Fighting spirit <b>'+data.resolve+'</b></span><span>Supply <b>'+data.supply+'/'+data.armies.length+'</b></span></div><div class="deck-roster-summary">'+data.armies.length+(engagement.naval?(data.armies.length===1?' fleet':' fleets'):data.armies.length===1?' army':' armies')+' · '+units.reduce((n,[,count])=>n+count,0)+(engagement.naval?' ship stacks':' stacks')+'</div><div class="deck-unit-preview">'+preview+'</div>'+deckBtn('FORCES','forces')+'</aside>';
     };
@@ -3729,13 +3730,15 @@ export class GameUI {
     if(animate){this.playCue('battle',battleView.lab.era,{...engagement.lastRound,domain:battleView.domain});markPlayback();}
     // Commit standing orders, then redraw only the tactical field from current state.
     // The same deck, view mode, engagement and phase remain in place.
-    const updateOrders=(armyId,summary)=>{
+    const updateOrders=(armyId,summary,management=false)=>{
       const e=this.st.activeEngagements?.[engagementKey];if(!e){m.remove();this.showBattlesEnded();return;}
       selectedArmyId=armyId||selectedArmyId;
-      const before=[...m.querySelectorAll('[data-engage-overhead] .ov-formation')].map(n=>n.getAttribute('transform'));
+      const before=captureFormationPositions(m.querySelector('[data-engage-overhead]'));
       const forces=ids=>ids.map(id=>this.st.armies[id]).filter(a=>a&&a.territoryId===e.territoryId&&unitCount(a.units)>0);
       battleView=campaignBattleView(this.st,e,forces(e.attackerArmyIds),forces(e.defenderArmyIds),pid,selectedArmyId);
-      showResolved=false;popup.close();m.querySelector('.hoe-combat-deck').classList.remove('deck-playing');paintField({animate:false});
+      showResolved=false;popup.close();m.querySelector('.hoe-combat-deck').classList.remove('deck-playing');
+      if(management){const freshA=side(e.attackerArmyIds,e.attackerId,true),freshD=side(e.defenderArmyIds,e.defenderId,false);m.querySelector('.deck-blue').outerHTML=compactSide(freshA,'ATTACKER','blue');m.querySelector('.deck-red').outerHTML=compactSide(freshD,'DEFENDER','red');drawer.querySelector('[data-deck-pane="forces"]').innerHTML=[freshA,freshD].map(data=>'<section class="deck-force-record"><h3>'+esc(data.name)+'</h3>'+data.roster+'</section>').join('');}
+      paintField({animate:false});
       formationFeedback(m.querySelector('[data-engage-overhead]'),before,{motion:motionAllowed});
       const toggle=m.querySelector('[data-engage-history]');if(toggle)toggle.textContent='LAST ROUND';
       const detail=m.querySelector('[data-engage-formation]');detail.textContent=summary+(ownForces().length>1&&selectedArmyId?' · Selected force only; opposing side shown in full':'');detail.title=detail.textContent;
@@ -3744,7 +3747,7 @@ export class GameUI {
     m.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.ov-formation')){e.preventDefault();inspectFormation(e.target.closest('.ov-formation'));}});
     m.addEventListener('click', e => {
       const viewButton=e.target.closest('[data-engage-visual]'),replay=e.target.closest('[data-engage-replay]'),history=e.target.closest('[data-engage-history]');
-      if(viewButton||replay||history){if(viewButton){battleMode=viewButton.dataset.engageVisual;this.setBattleView(battleMode==='symbols'?'tiles':'soldiers');}if(history)showResolved=!showResolved;if(replay)showResolved=true;const playing=!!replay&&motionAllowed&&battleView.canReplay;paintField({animate:playing});m.querySelectorAll('[data-engage-visual]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.engageVisual===battleMode)));const toggle=m.querySelector('[data-engage-history]');if(toggle)toggle.textContent=showResolved?'NEXT ORDERS':'LAST ROUND';m.querySelector('.hoe-combat-deck')?.classList.remove('deck-playing');if(playing){markPlayback();this.playCue('battle',battleView.lab.era,{...engagement.lastRound,domain:battleView.domain});}return;}
+      if(viewButton||replay||history){if(viewButton){battleMode=viewButton.dataset.engageVisual;this.setBattleView(battleMode==='symbols'?'tiles':'soldiers');}if(history){showResolved=!showResolved;const detail=m.querySelector('[data-engage-formation]');detail.textContent=showResolved?'Recorded last phase · full forces':battleView.previewLab?'Next orders · selected force only':'Next orders · full forces';}if(replay){showResolved=true;m.querySelector('[data-engage-formation]').textContent='Recorded last phase · full forces';}const playing=!!replay&&motionAllowed&&battleView.canReplay;paintField({animate:playing});m.querySelectorAll('[data-engage-visual]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.engageVisual===battleMode)));const toggle=m.querySelector('[data-engage-history]');if(toggle)toggle.textContent=showResolved?'NEXT ORDERS':'LAST ROUND';m.querySelector('.hoe-combat-deck')?.classList.remove('deck-playing');if(playing){markPlayback();this.playCue('battle',battleView.lab.era,{...engagement.lastRound,domain:battleView.domain});}return;}
       const formation=e.target.closest('.ov-formation');if(formation){inspectFormation(formation);return;}
       const retreatButton=e.target.closest('[data-engage-retreat]');
       if(retreatButton){
@@ -3787,7 +3790,7 @@ export class GameUI {
       }
       const manage = e.target.closest('[data-engage-manage]');
       if(manage){manageId=manage.dataset.engageManage;showDeckPane('manage',m.querySelector('[data-deck-panel="command"]'));return;}
-      if(e.target.closest('[data-deck-pane="manage"]')){const result=this.applyBattleManagement(e,manageId);if(result?.accepted)updateOrders(manageId,result.summary||'Force updated');return;}
+      if(e.target.closest('[data-deck-pane="manage"]')){const result=this.applyBattleManagement(e,manageId);if(result?.accepted)updateOrders(manageId,result.summary||'Force updated',true);return;}
       const mode = e.target.closest('[data-engage-command]') ? 'command' : e.target.closest('[data-engage-delegate]') ? 'delegate' : e.target.closest('[data-engage-observe]') ? 'observe' : null;
       if (mode) {
         const res = this.s.commitImmediate(draft => setEngagementControl(draft,pid,engagementKey,mode));
@@ -3891,13 +3894,15 @@ export class GameUI {
     const junior=officers.map(g=>'<div class="row"><div class="main"><b>'+esc(g.name)+'</b></div><button class="act" data-rc10-rmjr="'+esc(g.id)+'">REMOVE</button></div>').join('')+(officers.length<cap?'<details><summary>APPOINT JUNIOR OFFICER</summary>'+people.map(g=>'<div class="row"><div class="main"><b>'+esc(g.name)+'</b>'+ratingChips(g,'command')+'</div>'+btn({type:'assign_gp',gpId:g.id,role:'junior_commander',targetId:a.id},'APPOINT')+'</div>').join('')+candidatesForPost(st,pid,'junior_commander',a.id)+'</details>':'');
     const commander=st.greatPeople[a.generalId],commanderChoice='<details><summary>CHANGE COMMANDER</summary>'+free.map(g=>'<div class="row"><div class="main"><b>'+esc(g.name)+'</b></div>'+btn({type:'assign_gp',gpId:g.id,role:'general',targetId:a.id},'APPOINT')+'</div>').join('')+candidatesForPost(st,pid,'general',a.id)+'</details>';
     const reinforcement=this.armyReinforcementHtml(a).replace(/<button[^>]*data-army-(?:manage|recruit)[^>]*>[\s\S]*?<\/button>/g,'');
-    const city=st.cities[a.territoryId],recruit=city&&st.territories[a.territoryId]?.owner===pid&&!city.ruins&&!city.siege?'<details><summary>RECRUIT AT THIS CITY</summary>'+availableUnits(st,pid).filter(u=>!u.levy&&sameArm(a,u)).map(u=>'<div class="row"><div class="main"><b>'+esc(u.name)+'</b><small>'+esc(costText(orderCost(st,{type:'recruit',civId:pid,territoryId:a.territoryId,unitId:u.id,count:1,toArmyId:a.id})))+'</small></div>'+btn({type:'recruit',territoryId:a.territoryId,unitId:u.id,count:1,toArmyId:a.id},'RECRUIT 1')+btn({type:'recruit',territoryId:a.territoryId,unitId:u.id,count:5,toArmyId:a.id},'RECRUIT 5')+'</div>').join('')+'</details>':'';
-    return '<b>'+esc(a.name)+'</b><p class="note">Commander: '+esc(commander?.name||'Vacant')+' · '+countArmiesMen([a]).toLocaleString()+' personnel</p>'+commanderChoice+'<div class="sec">JUNIOR OFFICERS '+officers.length+'/'+cap+'</div>'+junior+reinforcement+recruit+'<div class="sec">REGIMENTS &amp; RANKS</div>'+armyUnitStripHtml(a.units,civ,UNIT_BY_ID,u=>uniqueUnitFor(st,a.owner,u),a,menPerUnit);
+    const city=st.cities[a.territoryId],recruit=city&&st.territories[a.territoryId]?.owner===pid&&!city.ruins&&!city.siege?'<details><summary>RECRUIT AT THIS CITY</summary>'+availableUnits(st,pid).filter(u=>!u.levy&&sameArm(a,u)).map(u=>'<div class="row"><div class="main"><b>'+esc(u.name)+'</b><small>'+esc(costText(orderCost(st,{type:'recruit',civId:pid,territoryId:a.territoryId,unitId:u.id,count:1,toArmyId:a.id})))+'</small></div>'+'<label>Count <input aria-label="Recruit count" type="number" min="1" max="200" value="1" data-rc10-recruit-count></label><button class="act" data-rc10-recruit="'+esc(u.id)+'">RECRUIT</button>'+'</div>').join('')+'</details>':'';
+    const organization='<details><summary>EQUIPMENT &amp; REINFORCE ENGAGEMENT</summary>'+btn({type:'rearm_army',armyId:a.id},'REARM')+Object.keys(a.units).filter(u=>upgradeTarget(st,pid,u)).map(u=>btn({type:'upgrade_units',armyId:a.id,unitId:u},'UPGRADE '+UNIT_BY_ID[u].name)).join('')+Object.values(st.armies).filter(x=>x.id!==a.id&&x.owner===pid&&x.territoryId===a.territoryId).map(x=>btn({type:'reinforce_engagement',armyId:x.id,intoArmyId:a.id},'REINFORCE WITH '+x.name)).join('')+'</details>';
+    return '<b>'+esc(a.name)+'</b><p class="note">Commander: '+esc(commander?.name||'Vacant')+' · '+countArmiesMen([a]).toLocaleString()+' personnel</p>'+commanderChoice+'<div class="sec">JUNIOR OFFICERS '+officers.length+'/'+cap+'</div>'+junior+reinforcement+recruit+organization+'<div class="sec">REGIMENTS &amp; RANKS</div>'+armyUnitStripHtml(a.units,civ,UNIT_BY_ID,u=>uniqueUnitFor(st,a.owner,u),a,menPerUnit);
   }
   applyBattleManagement(e,armyId){
     const b=e.target.closest('button');if(!b||b.disabled)return null;const st=this.st,pid=this.s.playerId,a=st.armies?.[armyId];if(!a||a.owner!==pid)return null;
     let o=null;
     if(b.dataset.rc10Order)o=JSON.parse(b.dataset.rc10Order);
+    else if(b.dataset.rc10Recruit){const count=Number(b.closest('.row')?.querySelector('[data-rc10-recruit-count]')?.value);if(!Number.isInteger(count)||count<1){this.toast('Enter a whole positive count.',true);return {accepted:false};}o={type:'recruit',territoryId:a.territoryId,unitId:b.dataset.rc10Recruit,count,toArmyId:armyId};}
     else if(b.dataset.reinforce)o={type:'reinforce_army',armyId,unitId:b.dataset.reinforce,count:Number(b.dataset.count)};
     else if(b.dataset.a==='gp-call'&&b.dataset.id===armyId)o={type:'seek_great_person',candidate:Number(b.dataset.serial),appointment:{kind:b.dataset.kind,id:armyId}};
     else if(b.dataset.rc10Rmjr){const r=this.s.commitImmediate(d=>removeJuniorCommander(d,pid,armyId,b.dataset.rc10Rmjr));this.toast(r.summary||r.reason,!r.ok);return {accepted:r.ok,summary:r.summary};}

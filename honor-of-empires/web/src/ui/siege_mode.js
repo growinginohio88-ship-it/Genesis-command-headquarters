@@ -2,7 +2,8 @@ import { combatFormationOptions, combatPlanOptions } from './battle_options.js';
 import { formationPicture } from './field_formation.js';
 import { tacticEligibility } from '../sim/tactics.js';
 import { setArmyBattlePlan } from '../sim/war_depth.js';
-import { tacticOf } from '../sim/systems.js';
+import { tacticOf, withdrawNow } from '../sim/systems.js';
+import { withdrawalHtml } from './engagement_orders.js';
 import { TACTICS } from '../data/rules.js';
 /**
  * The siege as its own war mode. The painted scene (siege_field.js) carries the orders: every siege work is a place on
@@ -246,7 +247,7 @@ export function openSiegeMode(ui, tid) {
     $('.sg-places').innerHTML = flag(model.t.owner, geo.x0 + geo.cw * (art.city?.peak ?? 0.5), Math.max((upright ? bars * geo.H : 0) + 40 * geo.H / box.height, geo.y0 + 8)) + flag(model.siege.by, geo.camp.x + Math.min(176, geo.W * 0.32) * 0.3, geo.camp.y - 36) + placesHtml(model, geo, selected); settle(box);
   }
   function card() {
-    const a=ui.st.armies?.[managedArmy], management=selected==='manage'&&a?.owner===pid?'<div class="sg-card-main wide"><b>'+esc(a.name)+'</b><details open><summary>FORMATION</summary>'+combatFormationOptions(ui.st,a,{defending:!model.attacking})+'</details><details><summary>TACTICS</summary>'+combatPlanOptions(ui.st,a)+'</details>'+ui.battleManagementHtml(a.id)+'</div>':'';
+    const a=ui.st.armies?.[managedArmy], management=selected==='manage'&&a?.owner===pid?'<div class="sg-card-main wide"><b>'+esc(a.name)+'</b><details open><summary>FORMATION</summary>'+combatFormationOptions(ui.st,a,{defending:!model.attacking})+'</details><details><summary>TACTICS</summary>'+combatPlanOptions(ui.st,a)+'</details>'+withdrawalHtml(ui.st,pid,a)+ui.battleManagementHtml(a.id)+'</div>':'';
     const x = model.sites.find(s => s.id === selected), html = management || (x ? siteCardHtml(x) : selected === 'assault' ? stormCardHtml(model, ui.st.civilizations[model.siege.by]?.eraId) : selected === 'camp' ? campCardHtml(model) : selected === 'relief' ? reliefCardHtml(ui.st, model, ctx().probe, ui.s.pending) : selected === 'diary' ? diaryCardHtml(ui.st, model) : '');
     const el = $('.sg-card'); el.hidden = !html; el.style.setProperty('--low', `${$('.sg-lower').offsetHeight + 4}px`); el.dataset.at = ['breach', 'fire', 'repair', 'sally'].includes(selected) ? 'right' : 'left'; el.innerHTML = html ? `<button class="sg-x" data-siege-unpick aria-label="Close this card">×</button>${html}` : '';
   }
@@ -276,6 +277,7 @@ export function openSiegeMode(ui, tid) {
     else if(selected==='manage'){
       const a=ui.st.armies?.[managedArmy];if(!a||a.owner!==pid)return;
       if(d.engageTactic||d.engagePlan){const r=ui.s.commitImmediate(s=>{const live=s.armies?.[a.id];if(!live||live.owner!==pid)return {ok:false,reason:'Force unavailable'};if(d.engagePlan){const r=setArmyBattlePlan(s,pid,a.id,d.plan);if(r.ok)live.battleControl='command';return r;}const why=tacticEligibility(s,live,d.tactic,{defending:!model.attacking});if(why!==true)return {ok:false,reason:why};live.tactic=d.tactic;delete live.battlePlan;live.battleControl='command';return {ok:true,summary:live.name+' forms '+TACTICS[d.tactic].name};});ui.toast(r.summary||r.reason,!r.ok);if(r.ok){previewArmy=a.id;selected=null;render();}return;}
+      if(d.engageRetreat){const o={type:'army_move',armyId:a.id,stance:'retreat',targetId:d.target};const r=ui.order(o);if(r?.accepted){ui.s.commitImmediate(s=>{withdrawNow(s,pid,a.id);return {ok:true};});selected=null;render();}return;}
       const r=ui.applyBattleManagement(e,a.id);if(r?.accepted){selected=null;render();}return;
     }
     else if ('siegeNext' in d || 'siegePhase' in d) {
