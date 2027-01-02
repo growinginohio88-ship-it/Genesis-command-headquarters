@@ -766,3 +766,9 @@ function phase6Flag(id){
 
 /** A picture path that also holds inside a style variable: those are read from the stylesheet's folder, not the page's. */
 export const artUrl = p => { try { return new URL(p, document.baseURI).href; } catch { return p; } };
+
+/** A scene of the War for the Isles. `evt:` names a finished picture of the great campaign that suits it. */
+export function islesSceneArt(id) {
+  if (String(id).startsWith('evt:')) return `${A}events/${id.slice(4)}.webp`;
+  return `${A}${ART_ON_ORDER.scenes[id] || `events/isles_${id}.webp`}`;
+}

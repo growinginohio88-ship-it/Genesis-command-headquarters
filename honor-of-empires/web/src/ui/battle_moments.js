@@ -7,7 +7,7 @@
 import { UNIT_BY_ID, TACTICS } from '../data/rules.js';
 import { makeField } from './battle_field.js';
 import { BODY } from './military_tile.js';
-import { combatBackground } from './tactical_visual.js';
+import { combatBackground, storyFieldArt } from './tactical_visual.js';
 import { terr } from '../sim/world.js';
 import { flagSvg, eraBannerArt } from './art.js';
 
@@ -67,7 +67,7 @@ export function playBattleMoment(ui, rep, done) {
   const pid = ui.s.playerId, beats = beatsOf(rep, pid), final = beats.at(-1);
   if (calm || prefs.battleScenes === false) { buzz(prefs, final.kind); return false; }
   const mineAttacks = rep.attackerId === pid, land = terr(rep.territoryId), era = rep.eraId || 'ancient', guns = ['renaissance', 'industrial', 'modern', 'future'].includes(era);
-  const bg = combatBackground(rep.naval ? 'naval' : rep.siege ? 'siege' : 'land', era, land?.terrain), shown = tacticsShown(rep), civ = ui.st.civilizations, loss = x => Math.max(.04, Math.min(.85, 1 - (x?.remaining ?? 1) / Math.max(1, x?.deployed || 1)));
+  const told = ui.st.story?.battle, bg = told && told.at === rep.territoryId && storyFieldArt(told.id) || combatBackground(rep.naval ? 'naval' : rep.siege ? 'siege' : 'land', era, land?.terrain), shown = tacticsShown(rep), civ = ui.st.civilizations, loss = x => Math.max(.04, Math.min(.85, 1 - (x?.remaining ?? 1) / Math.max(1, x?.deployed || 1)));
   const sideOf = attacks => { const who = attacks ? 'attacker' : 'defender', id = rep[who + 'Id'], units = troopsOf(rep, rep.openUnits?.[attacks ? 'a' : 'd'], attacks ? 'a' : 'd'), tactic = shown[who]; return { units, tactic, flagHtml: civ[id] ? flagSvg(civ[id], 'sm') : '', general: attacks === !!rep.attackerWins ? rep.winnerGeneral : rep.loserGeneral, color: paint(civ[id]), era: civ[id]?.eraId || era, lost: loss(attacks ? rep.att : rep.def), real: Math.max(0, Math.min(1, 1 - ((attacks ? rep.att : rep.def)?.remaining ?? 1) / Math.max(1, (attacks ? rep.att : rep.def)?.deployed || 1))), name: rep[who + 'Name'] || civ[id]?.displayName || '', men: (attacks ? rep.att : rep.def)?.deployed || 0 }; };
   const sides = [sideOf(mineAttacks), sideOf(!mineAttacks)], label = (s, cls) => `<div class="bm-side ${cls}" style="--c:${s.color}"><div class="bm-flag">${s.flagHtml}</div><b>${esc(s.name)}${cls === 'mine' && [rep.attackerId, rep.defenderId].includes(pid) ? ' <i>YOU</i>' : ''}</b>${s.general ? `<i class="bm-general">${esc(s.general)}</i>` : ''}<small>${esc(TACTICS[s.tactic]?.name || (rep.siege ? cls === (mineAttacks ? 'mine' : 'theirs') ? 'Storm' : 'On the walls' : 'Battle line'))} · ${regiments(s.units, rep.naval, s.era)}</small>${s.men && !rep.naval ? `<span class="bm-left" style="--left:${Math.round((1 - s.real) * 100)}%"><i></i></span><em data-from="${Math.round(s.men)}" data-to="${Math.round(s.men * (1 - s.real))}"></em>` : ''}</div>`;
   const m = document.createElement('div'); m.className = 'battle-moment'; m.dataset.kind = beats[0].kind; m.dataset.won = String(!!final.won); m.dataset.time = rep.circumstance || 'day'; m.style.setProperty('--age', `url('${new URL(eraBannerArt(era), document.baseURI).href}')`);

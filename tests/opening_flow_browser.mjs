@@ -186,7 +186,9 @@ try{
     assert.ok(await page.locator('.rc03-tech-branch:visible .phase6-tech-node').count()>0);
     await noSideways('research '+lw);
     assert.ok(await page.locator('.tc:visible[data-tech-status]').count()>0);
+    await page.locator('#sheet-help').click(); // the colour key lives behind the ? of the title bar
     for(const key of ['known','open','needed','locked'])assert.equal(await page.locator('.rc06-tech-key [data-state="'+key+'"]').count(),1);
+    await page.locator('.modal').getByRole('button',{name:'CLOSE',exact:true}).click();
     await page.screenshot({path:'opening-screens/'+tag+'-rc06-research-'+lw+'.png'});
     await page.screenshot({path:'opening-screens/'+tag+'-rc03-'+lw+'-research.png'});
     await page.locator('#sheet-x').click();

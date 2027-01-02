@@ -65,7 +65,7 @@ export function storyBeat(s) {
   const p = prizeOf(s, b.prize || 0), fill = x => String(x || '').replaceAll('{prize}', p ? s.cities[p.id]?.name || terr(p.id).name : 'the next province').replaceAll('{goal}', st.goal).replaceAll('{foe}', p ? s.civilizations[p.owner]?.displayName : 'a rival').replaceAll('{unit}', unitName(b.unit)).replaceAll('{n}', b.n || 1);
   const tasks = st.beats.filter(x => x.task).length, nth = st.beats.slice(0, q.at + 1).filter(x => x.task).length;
   if (b.scene) return { kind: 'scene', id: b.scene, art: b.art || b.scene, story: st, year: b.year, title: b.title, text: b.text, was: b.was, choices: b.choices.map((c, i) => ({ ...c, i })).filter(c => !c.if || q.flags[c.if] != null) };
-  if (b.battle) return { kind: 'battle', id: b.battle, story: st, year: b.year, title: b.title, text: b.text, was: b.was, lesson: b.lesson, foe: b.foe, mine: b.mine, theirs: b.theirs, naval: !!b.naval, win: b.win, lose: b.lose, stage: !q.battle ? 'ready' : s.activeEngagements?.[q.battle.key] ? 'fighting' : 'over', key: q.battle?.key || null };
+  if (b.battle) return { kind: 'battle', id: b.battle, art: b.art || b.battle, story: st, year: b.year, title: b.title, text: b.text, was: b.was, lesson: b.lesson, foe: b.foe, mine: b.mine, theirs: b.theirs, naval: !!b.naval, win: b.win, lose: b.lose, stage: !q.battle ? 'ready' : s.activeEngagements?.[q.battle.key] ? 'fighting' : 'over', key: q.battle?.key || null };
   const t = TASKS[b.task]; return { kind: 'task', id: b.task, story: st, title: fill(b.title), text: fill(b.text), goal: fill(t.goal), also: fill(t.also), prize: p, task: t, nth, tasks, done: taskDone(s, b, t, p) };
 }
 const d_cool = s => s.governance?.[PID(s)]?.cooldowns || {};
@@ -156,14 +156,14 @@ export function storyFight(d) {
   theirs.drill = b.drill; theirs.tactic = b.drill[0]; ours.battleControl = 'command';
   const captain = Object.values(d.greatPeople).find(p => p.civId === pid && p.alive !== false && p.name === b.captain), was = captain?.role === 'general' ? captain.assignment : null;
   if (captain && (was || !captain.role || captain.role === 'none')) assignGreatPerson(d, { civId: pid, gpId: captain.id, role: 'general', targetId: ours.id });
-  const key = initializeBattleLabEngagement(d, theirs, ours, !!b.naval); Object.assign(d.activeEngagements[key], { title: b.title, lesson: b.lesson, field: b.battle });
-  q.battle = { id: b.battle, key, ours: ours.id, theirs: theirs.id, captain: captain?.id || null, was, reports: (d.battleReports || []).length, turn: d.turn };
+  const key = (b.attack ? initializeBattleLabEngagement(d, ours, theirs, false) : initializeBattleLabEngagement(d, theirs, ours, !!b.naval)); Object.assign(d.activeEngagements[key], { title: b.title, lesson: b.lesson, field: b.battle });
+  q.battle = { id: b.battle, key, ours: ours.id, theirs: theirs.id, captain: captain?.id || null, was, reports: (d.battleReports || []).length, turn: d.turn, at };
   return { ok: true, key };
 }
 /** The field is empty again: the enemy goes home, the survivors stay with the player, and the story takes its turn. */
 export function storyBattleEnd(d) {
   const q = d.story, k = q?.battle, b = entry(d), pid = PID(d); if (!k || d.activeEngagements?.[k.key]) return { ok: false };
-  const report = (d.battleReports || []).filter(r => r.turn >= k.turn && r.defenderId === pid && r.attackerId === byName(d, b.foe)?.id).at(-1), ours = d.armies[k.ours], left = ours ? unitCount(ours.units) : 0, won = report ? !report.attackerWins : left > 0;
+  const report = (d.battleReports || []).filter(r => r.turn >= k.turn && (b.attack ? r.attackerId : r.defenderId) === pid && (b.attack ? r.defenderId : r.attackerId) === byName(d, b.foe)?.id).at(-1), ours = d.armies[k.ours], left = ours ? unitCount(ours.units) : 0, won = report ? !!report.attackerWins === !!b.attack : left > 0 && ours.territoryId === k.at; // who leaves the field has lost it
   delete d.armies[k.theirs];
   if (ours && left) { ours.order = null; delete ours.battleControl; if (!b.naval && d.territories[ours.territoryId]?.owner !== pid) ours.territoryId = d.civilizations[pid].capitalId; }
   const captain = d.greatPeople[k.captain]; if (captain?.alive !== false && k.was && d.armies[k.was]?.owner === pid && !d.armies[k.was].generalId) assignGreatPerson(d, { civId: pid, gpId: captain.id, role: 'general', targetId: k.was });

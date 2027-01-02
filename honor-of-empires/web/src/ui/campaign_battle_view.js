@@ -21,7 +21,7 @@ export function campaignBattleView(state,engagement,attackers,defenders,playerId
  const share=Number.isFinite(pressure)?100*Math.max(0,pressure)/(100+Math.max(0,pressure)):50;
  const prior=engagement.log?.findLast(x=>x.phase!=='withdrawal'&&x.round<engagement.rounds&&Number.isFinite(x.pressure));
  const priorShare=prior?100*Math.max(0,prior.pressure)/(100+Math.max(0,prior.pressure)):null;
- const lab={state:{...state,armies:{...state.armies,'lab-blue':composite(attackers,'blue',a),'lab-red':composite(defenders,'red',d)}},domain,era,target:engagement.territoryId,playerId:a,enemyId:d,viewPlayerId:playerId,roundHistory,initialFormations};
+ const lab={state:{...state,armies:{...state.armies,'lab-blue':composite(attackers,'blue',a),'lab-red':composite(defenders,'red',d)}},domain,era,field:engagement.field,target:engagement.territoryId,playerId:a,enemyId:d,viewPlayerId:playerId,roundHistory,initialFormations};
  const own=playerId===a?attackers:defenders,selected=own.find(x=>x.id===previewArmyId),side=playerId===a?'blue':'red';
  const previewLab=selected&&own.length>1?{...lab,state:{...lab.state,armies:{...lab.state.armies,['lab-'+side]:selected}},initialFormations:{...current,[side]:battleFormationSnapshot([selected])}}:null;
  return {lab,previewLab,domain,share,priorShare,canReplay,resolved:!!latest};

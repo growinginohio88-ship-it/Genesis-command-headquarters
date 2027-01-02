@@ -528,7 +528,7 @@ async function startIsles(nationId, difficulty, story = 'guided') {
 }
 {
   const box = $('isles-choices'); let pick = ISLES_CHOICES[0].id;
-  const draw = () => { box.innerHTML = ISLES_CHOICES.map(c => `<button type="button" class="isles-choice" role="radio" aria-checked="${c.id === pick}" data-n="${c.id}">${flagSvg({ id: c.id, name: c.name, displayName: c.name }, 'md')}<span><b>${esc(c.name)}</b><small>${esc(c.leader)} · ${esc(c.level)}</small></span><span class="txt">${esc(c.text)}</span></button>`).join(''); };
+  const draw = () => { box.innerHTML = ISLES_CHOICES.map(c => `<button type="button" class="isles-choice" role="radio" aria-checked="${c.id === pick}" data-n="${c.id}">${flagSvg({ id: c.id, name: c.name, displayName: c.name }, 'md')}<span><b>${esc(c.name)}</b><small>${esc(c.leader)} · ${esc(c.level)}</small></span></button>`).join(''); $('isles-about').textContent = ISLES_CHOICES.find(c => c.id === pick).text; };
   draw();
   box.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; pick = b.dataset.n; draw(); box.querySelector('[aria-checked="true"]').focus(); chime(); });
   $('isles-start').addEventListener('click', () => { $('isles-start').disabled = true; openCampaign('isles', { start: pick, difficulty: $('isles-difficulty').value, story: $('isles-story').value }); });

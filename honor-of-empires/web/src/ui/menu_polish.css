@@ -126,19 +126,20 @@ body.no-motion #game.opening-enter .modal:has(.opening-intro){animation:none;}
 .isles-choice .hoe-flag{width:54px;height:36px;}
 .isles-choice b{display:block;font-size:1rem;color:#f3d997;}
 .isles-choice small{display:block;font-size:.76rem;letter-spacing:.04em;opacity:.9;}
-.isles-choice span.txt{grid-column:1/-1;font-size:.86rem;line-height:1.35;}
-.isles-level{display:flex;align-items:center;gap:10px;margin:12px 0;}
-.isles-level select{flex:1;max-width:320px;min-height:40px;padding:6px 10px;border-radius:6px;border:1px solid #b8934a88;background:#0b1528;color:#f3ead7;font:inherit;}
-@media(max-width:560px){.isles-choice span.txt{font-size:.8rem;}.isles-choice{padding:8px;grid-template-columns:42px 1fr;}.isles-choice .hoe-flag{width:42px;height:28px;}}
+.isles-level{display:flex;align-items:center;gap:10px;margin:6px 0;min-width:0;}
+.isles-level select{flex:1;min-width:0;max-width:320px;min-height:40px;padding:6px 10px;border-radius:6px;border:1px solid #b8934a88;background:#0b1528;color:#f3ead7;font:inherit;}
+.isles-choice:first-child{grid-column:1/-1}
+.isles-about{min-height:4.1em;margin:10px 2px 0;line-height:1.35;color:#f3ead7}
+@media(max-width:560px){.isles-choice{padding:8px;grid-template-columns:42px 1fr;}.isles-choice .hoe-flag{width:42px;height:28px;}}
 .campaign-cover{display:none;position:fixed;inset:0;margin:0;z-index:5;align-items:center;justify-content:center;font-size:1.2rem;color:#f3d997;background:#071021;}
 .opening-campaign .campaign-cover{display:flex;}
 .opening-campaign #stage{visibility:hidden;}
 /* seven entries: keep the last one and the footer on screen on ordinary laptop heights */
 @media(max-height:900px) and (min-height:621px){#stage nav.menu{gap:6px;}#stage .plaque-in{min-height:42px;padding:4px 12px;}#stage .hero img{max-height:38dvh;object-fit:cover;object-position:top;}#stage .colophon{padding-top:4px;padding-bottom:6px;}}
-/* the Isles page on a phone held sideways: four nations in a row, the button always in reach */
+/* the Isles page on a phone held sideways: five nations in a row, the button always in reach */
 @media (orientation:landscape) and (max-height:480px){
 #panel-isles .lede{margin:0 auto 6px;max-width:none;font-size:.92rem}#panel-isles h2{font-size:1.05rem}#panel-isles .isles-goal{display:none}
-#panel-isles .isles-choices{grid-template-columns:repeat(4,minmax(0,1fr))}#panel-isles .isles-choice{grid-template-columns:36px 1fr;padding:7px;font-size:.86rem;align-content:start}#panel-isles .isles-choice .hoe-flag{width:36px;height:24px}#panel-isles .isles-choice .txt{font-size:.8rem;line-height:1.25}
+#panel-isles .isles-choice:first-child{grid-column:auto}#panel-isles .isles-choices{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#panel-isles .isles-choice{grid-template-columns:36px 1fr;padding:7px;font-size:.86rem;align-content:start}#panel-isles .isles-choice .hoe-flag{width:36px;height:24px}#panel-isles .lede{display:none}#panel-isles .isles-choice small{font-size:.66rem;letter-spacing:0}#panel-isles .isles-choice b{font-size:.84rem;line-height:1.1}#panel-isles .isles-about{min-height:2.7em;margin-top:8px}
 #panel-isles .isles-options{margin-top:6px}#panel-isles .backrow{margin-top:8px}#panel-isles .btn{min-height:40px}
 }
 
