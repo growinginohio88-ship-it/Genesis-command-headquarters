@@ -17,7 +17,7 @@ function make(era='medieval',length='long'){
 }
 for(const length of ['short','long'])test('RC06 '+length+' law upkeep deducted once after income losses; actual economy books reconcile',async()=>{
  const s=make('medieval',length),id=s.playerId;
- s.commitImmediate(d=>{d.lawsAndDecisions[id].laws=['rc06-fixture-1','rc06-fixture-2','rc06-fixture-3'];d.civilizations[id].stability=25;d.resources[id].influence=100;return {ok:true};});
+ s.commitImmediate(d=>{d.lawsAndDecisions[id].laws=['conscription','land_grants','harsh_rule'];d.civilizations[id].stability=25;d.resources[id].influence=100;return {ok:true};});
  const y=realmYield(s.state,id),f=influenceFlow(s.state,id),g=goldFlow(s.state,id);
  assert.ok(y.lawUpkeep>0);close(y.lawUpkeep,lawUpkeep(s.state,id));close(y.influence,y.influenceBeforeLaws-y.lawUpkeep);
  close(f.law,y.lawUpkeep*civPace(s.state,id));close(f.total,y.influence*civPace(s.state,id));
@@ -58,4 +58,6 @@ test('RC06 espionage is one list: affordable legal actions first, reasons for al
  d.resources[id].gold=0;d.resources[id].influence=0;rows=check();assert.ok(rows.some(r=>/Needs .*gold/.test(String(r.ok))));
  const html=espionagePanelHtml(d,id,target);assert.equal((html.match(/data-op-id=/g)||[]).length,COVERT_OPS.length);
  d.resources[id].gold=100000;d.resources[id].influence=100000;rows=check();assert.ok(rows.some(r=>r.ok===true));
+ d.espionageCooldown??={};d.espionageCooldown[id+'>'+target]=d.turn;rows=check();assert.ok(rows.every(r=>r.ok!==true));assert.ok(rows.some(r=>/Already ran/.test(String(r.ok))));
+ d.turn++;rows=check();assert.ok(rows.some(r=>r.ok===true));
 });

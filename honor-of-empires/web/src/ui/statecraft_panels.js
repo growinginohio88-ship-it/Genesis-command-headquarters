@@ -327,6 +327,8 @@ export function espionageActionRows(state,civId,targetId){
  return COVERT_OPS.map((op,index)=>{
   const cost=covertOpCost(state,civId,op.id),od=covertOdds(state,civId,targetId,op.id);
   let ok=covertOpReady(state,civId,targetId,op.id);
+  if(ok===true&&(state.espionageCooldown?.[civId+'>'+targetId]??-1)>=state.turn)ok='Already ran an operation here this turn';
+  if(ok===true&&op.id==='steal_tech'&&(state.espionageCooldown?.[civId+'>steal_tech']??-1)>=state.turn)ok='Technology theft already attempted this turn';
   if(ok===true&&((res.gold||0)<cost.gold||(res.influence||0)<cost.influence))ok='Needs '+cost.gold+' gold and '+cost.influence+' influence';
   return {op,index,ok,cost,od};
  }).sort((a,b)=>Number(b.ok===true)-Number(a.ok===true)||a.index-b.index);
