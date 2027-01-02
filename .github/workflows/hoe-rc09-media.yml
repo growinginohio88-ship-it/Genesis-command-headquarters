@@ -1,0 +1,47 @@
+name: Honor of Empires — RC-09 combat evidence (no APK)
+on:
+  push:
+    branches: ['hoe/master-improvement-integration']
+    paths:
+      - 'honor-of-empires/web/src/ui/**'
+      - 'honor-of-empires/web/src/assets/combat/bc06/sfx/rc09_victory.wav'
+      - 'honor-of-empires/tools/rc09_*'
+      - 'tests/rc09_presentation.test.mjs'
+      - 'tests/battle_lab_browser.mjs'
+      - '.github/workflows/hoe-rc09-media.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hoe-rc09-media-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  media-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audio verification and listen file
+        run: node honor-of-empires/tools/rc09_audio_evidence.mjs
+      - name: Engine and renderer regression
+        run: node --experimental-default-type=module --test tests/rc09_presentation.test.mjs tests/battle_lab.test.mjs tests/battle_phases_r10.test.mjs tests/campaign_battle_view.test.mjs tests/art_future_visuals.test.mjs tests/art_wo025_cinematics.test.mjs
+      - name: Install browser
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: All-era live battle laboratory screens and video (web source only)
+        env:
+          HOE_LAB_ENTRY: battle-lab.html
+          RC09_RECORD_VIDEO: '1'
+        run: node tests/battle_lab_browser.mjs honor-of-empires/web
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: rc09-combat-media-${{ github.sha }}
+          path: |
+            rc09-evidence/
+            battle-lab-evidence/
+          if-no-files-found: warn
