@@ -114,3 +114,19 @@ html body #game.imperial-prototype .sheet.page #sheet-tabs{overflow-x:hidden!imp
 html body #game.imperial-prototype .sheet.page #sheet-tabs:not([data-tab-count]){overflow:visible!important}
 html body #game.imperial-prototype .hud-top .resbar{overflow:visible!important;min-width:0}
 html body #game #res-strat{overflow:visible!important;flex-wrap:wrap!important}
+
+/* RC-05: unified vertical faith and frontier council, no sideways carousel. */
+html body #game :is(.rc05-faith-page,.rc05-frontier,.rc05-frontier-work,.rc05-colony-card){min-width:0;max-width:100%;box-sizing:border-box}
+html body #game :is(.rc05-faith-page,.rc05-frontier) details>summary{min-height:44px;padding:9px;box-sizing:border-box;cursor:pointer}
+html body #game .rc05-frontier-head{padding:10px;background:linear-gradient(150deg,#3c5160,#202c3b);color:#f4e6c4;border:1px solid #bca16f;border-radius:8px}
+html body #game .rc05-frontier-head>div{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+html body #game .rc05-frontier-head b{font-size:16px;letter-spacing:.06em}
+html body #game .rc05-frontier-head .note{color:inherit}
+html body #game .rc05-frontier-desks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:7px;margin:10px 0}
+html body #game .rc05-frontier-desk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:112px;min-width:0;white-space:normal;text-align:center;padding:6px}
+html body #game .rc05-frontier-desk svg{width:100%!important;max-width:108px;height:auto!important;flex:none!important}
+html body #game .rc05-frontier-desk small{font-size:11px}
+html body #game .rc05-colony-card{border:1px solid #b79b68;border-radius:7px;padding:8px;margin:7px 0}
+html body #game .rc05-frontier-work .row{flex-wrap:wrap;min-width:0}
+html body #game .rc05-frontier-work .row .main{min-width:0;overflow-wrap:anywhere}
+html body #game .rc05-frontier-work .acts{flex-wrap:wrap;min-width:0}

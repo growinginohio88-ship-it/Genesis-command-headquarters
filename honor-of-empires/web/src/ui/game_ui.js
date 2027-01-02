@@ -135,7 +135,7 @@ import { headcount } from '../data/numbers.js';
 import { amount as goods, setRealUnits, columnOf, UNIT_OF } from '../data/real_units.js';
 import { influenceCap, manpowerCap, storeCap, overlordOf, vassalsOf, leviesFor } from '../sim/systems.js';
 import { upgradeTarget, frontOf, colonyCluster as colonyClusterUI, validateOrder, findPath, findFleetPath, fleetTargetHostile, friendlyPort, atWar, allied, canEnter, neighbors, orderCost, committed, applyOrder } from '../sim/orders.js';
-import { isZone, pointOf, zonesOf, fleetNeighbors, fleetLiftPersonnel, usedLiftPersonnel, placeName } from '../sim/sea.js';
+import { isZone, pointOf, zonesOf, voyageTargets, canSailDeep, canalLinks, fleetNeighbors, fleetLiftPersonnel, usedLiftPersonnel, placeName } from '../sim/sea.js';
 import { transformOptions, currentNode, pathPosition, nationCultures, leadsOnTo, nationsAhead } from '../sim/transform.js';
 import { cultureLabel } from '../data/nation_lines.js';
 import { yearLabel, fromSigned, paceOf, yearsPerTurn, calendarYears, pairKey, civPace, isShortGame, shortDuration } from '../sim/util.js';
@@ -2280,7 +2280,14 @@ export class GameUI {
       ['PLAY ON', null],
     ]);
   }
-    vSpace() {
+  vFrontier(overseas,space){
+    const st=this.st,pid=this.s.playerId,civ=this.player(),S=st.space?.[pid],colonies=Object.values(st.territories).filter(t=>t.owner===pid&&t.colony).length;
+    const desks=[...(overseas?[['overseas','Overseas colonies','overseas',colonies+' territories']]:[]),...(space?[['outposts','Space administration','orbit',(S?.colonies?.length||0)+' outposts'],['destinations','Destinations','mars','Explore and settle'],['projects','Megaprojects','orbital_ring',(S?.done?.length||0)+' complete']]:[])];
+    const active=desks.some(x=>x[0]===this.frontierDesk)?this.frontierDesk:desks[0]?.[0];
+    const hub='<section class="rc05-frontier"><header class="rc05-frontier-head"><div>'+flagSvg(civ,'md')+'<b>FRONTIER COUNCIL</b><span>'+esc(civ.displayName)+'</span></div><p class="note">Manage overseas possessions and off-world expansion from one council. Choose a desk to see costs, requirements and orders.</p></header><div class="rc05-frontier-desks" role="group" aria-label="Frontier desks">'+desks.map(([id,title,art,n])=>'<button class="act rc05-frontier-desk '+(id===active?'primary':'')+'" aria-pressed="'+(id===active)+'" data-a="frontier-desk" data-desk="'+id+'">'+spaceArtThumb(art)+'<b>'+esc(title)+'</b><small>'+esc(n)+'</small></button>').join('')+'</div>';
+    return hub+'<section class="rc05-frontier-work">'+(active==='overseas'?this.vColonies():this.vSpace(active))+'</section></section>';
+  }
+  vSpace(view='all') {
     const st = this.st, pid = this.s.playerId, S = spaceOf(st, pid), pace = civPace(st, this.s.playerId), y = spaceYield(st, pid), safe = offWorld(st, pid).length;
     let h = `<div class="panel-banner"><img onerror="this.style.display='none'" src="${eraBannerArt('future')}" alt=""><span>SPACE PROGRAM</span></div>`;
     h += `<dl class="kv"><dt>LAUNCH COMPLEX</dt><dd>${hasLaunchComplex(st, pid) ? 'Ready' : '<span class="why">None — build one in a city</span>'}</dd><dt>FROM SPACE</dt><dd>${ICON.gold}${goods('gold', y.gold * pace)} · research ${fmt(y.research * pace)}${y.stone ? ` · stone ${goods('stone', y.stone * pace)}` : ''} per turn</dd><dt>AT MIDNIGHT</dt><dd>${safe ? `<b>Your nation survives</b> (${safe} colon${safe > 1 ? 'ies' : 'y'} beyond Earth)` : '<span class="why">Your nation would not survive</span>'}</dd></dl>`;
@@ -2299,10 +2306,12 @@ export class GameUI {
       const expedition=missions.length?`<details class="note"><summary>ORBITAL OPERATIONS</summary>${missions.map(p=>`<div class="row"><div class="main"><b>${esc(SPACE_BODY_BY_ID[p.targetBodyId].name)}${p.type==='assault_colony'?' · '+esc(st.civilizations[p.targetCivId]?.displayName||'Rival'):''}</b><span>${p.count} ${esc(UNIT_BY_ID[p.unitId].name)} · ${costText(orderCost(st,{...p,civId:pid}))}</span></div><button class="act" data-a="order" data-o='${JSON.stringify(p)}'>${p.type==='assault_colony'?'ASSAULT':'TRANSFER'}</button></div>`).join('')}</details>`:'';
       return `<div class="row">${spaceArtThumb(b.id)}<div class="main"><b>${esc(b.name.toUpperCase())} ${en ? '<span class="pill queued">EN ROUTE</span>' : `<span class="pill">LEVEL ${c.level}</span>`}${c.ark ? ' <span class="pill">ARK</span>' : ''}</b><span>${esc(b.ring)} · ${en ? `arrives turn ${c.arriveTurn}` : c.development?`development completes turn ${c.development.completeTurn}`:c.level < SPACE.maxLevel ? `grows on turn ${naturalColonyGrowthTurn(c,st)}` : 'fully grown'}</span><span class="cost">${en?'No production until arrival':yieldText(b.yield,c.level)+' a year'}</span>${!en&&!c.development&&c.level<SPACE.maxLevel?`<span class="cost">${costText(orderCost(st,{...o,civId:pid}))} · ${shortDuration(st,4)} turns${legal!==true&&legal?' · '+esc(legal):''}</span>`:''}</div>${legal===true?`<button class="act" data-a="order" data-o='${JSON.stringify(o)}'>DEVELOP</button>`:''}</div>`+military+expedition; }).join('');
     if(S.expeditions?.length)h+=`<details class="note"><summary>EXPEDITIONS IN TRANSIT · ${S.expeditions.length}</summary>${S.expeditions.map(e=>`<p>${esc(SPACE_BODY_BY_ID[e.targetBodyId]?.name||e.targetBodyId)} · ${e.count} ${esc(UNIT_BY_ID[e.unitId]?.name||e.unitId)} · ${e.returning?'Returning':'Arrives'} turn ${e.arriveTurn}</p>`).join('')}</details>`;
+    const administration=h;h='';
     const next = SPACE_BODIES.filter(b => !S.colonies.some(c => c.body === b.id));
     if (next.length) h += `<div class="sec">DESTINATIONS</div>` + next.map(b => { const o = { type: 'launch_colony', bodyId: b.id }; const v = this.probe(o); const known = knows(st, pid, b.requires); return `<div class="row ${v === true ? '' : 'locked'}">${spaceArtThumb(b.id)}<div class="main"><b>${esc(b.name.toUpperCase())}${b.interstellar ? ' <span class="pill">INTERSTELLAR</span>' : ''}</b><span>${esc(b.text)}</span><span class="cost">${known ? `${costText(orderCost(st, { ...o, civId: pid }))} · ${shortDuration(st,b.voyage)} turn${shortDuration(st,b.voyage) > 1 ? 's' : ''} voyage · ` : ''}${yieldText(b.yield, 1)} a year per level</span>${v !== true ? `<span class="why">${esc(v)}</span>` : ''}</div><button class="act" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? 'disabled' : ''}>LAUNCH</button></div>`; }).join('');
+    const destinations=h;h='';
     h += `<div class="sec">MEGAPROJECTS${S.project ? ` · ${esc(MEGAPROJECT_BY_ID[S.project.id].name.toUpperCase())} ${S.project.total - S.project.turnsLeft}/${S.project.total}` : ''}</div>` + MEGAPROJECTS.map(p => { const done = S.done.includes(p.id); const building = S.project?.id === p.id; const o = { type: 'build_megaproject', projectId: p.id }; const v = done || building ? null : this.probe(o); return `<div class="row ${done || building || v === true ? '' : 'locked'}">${spaceArtThumb(p.id)}<div class="main"><b>${esc(p.name.toUpperCase())}${done ? ' <span class="pill">COMPLETE</span>' : building ? ` <span class="pill queued">${S.project.turnsLeft} TURNS LEFT</span>` : ''}</b><span>${esc(p.text)}</span><span class="cost">${costText(p.cost)} · ${shortDuration(st,p.turns)} turns${done || building || v === true ? '' : ` · needs ${p.requires.map(x => TECH_BY_ID[x].name).join(', ')}`}</span>${v && v !== true && !/^Requires/.test(v) ? `<span class="why">${esc(v)}</span>` : ''}</div>${done || building ? '' : `<button class="act" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? 'disabled' : ''}><i class="hammer" role="img" aria-label="Build"></i></button>`}</div>`; }).join('');
-    return h;
+    return view==='outposts'?administration:view==='destinations'?destinations||'<p class="note">All known destinations already have your outposts.</p>':view==='projects'?h:administration+destinations+h;
   }
   vDoomsday() {
     const st = this.st, pid = this.s.playerId, D = doomOf(st), dr = clockDrift(st), turn = st.turn;
@@ -2341,18 +2350,27 @@ export class GameUI {
     h += `<div class="sec">FOUND · ✶${ORG.foundCost.influence}</div><div class="acts">${Object.entries(ORG.kinds).map(([k, d]) => { const o = { type: 'found_org', kind: k }; const v = this.probe(o); return `<button class="act" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? `disabled title="${esc(v)}"` : ''}>${d.name.toUpperCase()}</button>`; }).join('')}</div>`;
     return h;
   }
-  vColonies() {
-    const st = this.st, pid = this.s.playerId;
-    const col = Object.values(st.territories).filter(t => t.owner === pid && t.colony);
-    const y = realmYield(st, pid);
-    let h = `<dl class="kv"><dt>COLONIES</dt><dd>${col.length} ${col.length === 1 ? 'territory' : 'territories'}</dd><dt>COLONIAL GOODS</dt><dd>${ICON.gold}${goods('gold', (y.colonial || 0) * civPace(st, this.s.playerId))} per turn</dd></dl><p class="note">Your ships reach ${COLONY.range} seas from a port${knows(st, this.s.playerId, 'ocean_navigation') ? '' : '. The open ocean needs Ocean Navigation'}. ${COLONY.charterSize} connected territories can become a colonial nation.</p>`;
-    const seen = new Set();
-    for (const t of col) {
-      if (seen.has(t.id)) continue;
-      const cl = colonyClusterUI(st, pid, t.id); cl.forEach(x => seen.add(x));
-      const o = { type: 'charter_colony', territoryId: t.id }; const v = this.probe(o);
-      h += `<div class="row"><div class="main"><b>${esc((st.cities[cl[0]]?.name ?? terr(cl[0]).name).toUpperCase())} COLONY</b><span>${cl.length} territor${cl.length > 1 ? 'ies' : 'y'}: ${cl.slice(0, 6).map(x => esc(terr(x).name)).join(', ')}${cl.length > 6 ? '…' : ''}</span>${v !== true ? `<span class="why">${esc(v)}</span>` : ''}</div><button class="act" data-a="goto" data-t="${cl[0]}">VIEW</button><button class="act" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? 'disabled' : ''}>CHARTER</button></div>`;
+  vColonies(){
+    const st=this.st,pid=this.s.playerId,civ=this.player();
+    const col=Object.values(st.territories).filter(t=>t.owner===pid&&t.colony),y=realmYield(st,pid),pace=civPace(st,pid);
+    const ports=Object.values(st.cities).filter(c=>st.territories[c.territoryId]?.owner===pid&&hasHarbor(st,c.territoryId)&&!st.territories[c.territoryId].blockadedBy);
+    const ctl=(o,label)=>{const v=this.probe(o),cost=costText(orderCost(st,{...o,civId:pid}));return '<button class="act" data-a="order" data-o=\''+esc(JSON.stringify(o))+'\' '+(v===true?'':'disabled title="'+esc(v)+'"')+'>'+esc(label)+(cost?' · '+cost:'')+'</button>'};
+    let h='<div class="sec">OVERSEAS COLONIES</div><dl class="kv"><dt>DIRECT TERRITORIES</dt><dd>'+col.length+'</dd><dt>COLONIAL GOODS</dt><dd>'+goods('gold',(y.colonial||0)*pace)+' gold per turn</dd><dt>OPEN HARBOR CITIES</dt><dd>'+ports.length+'</dd></dl><p class="note">Direct colonies belong to '+esc(civ.displayName)+' and provide normal local production plus colonial goods. Mercantilism raises colonial goods. A charter transfers ownership and stationed armies to a new vassal which pays tribute; direct goods are no longer yours.</p>';
+    const seen=new Set();
+    for(const t of col){
+      if(seen.has(t.id))continue;
+      const cl=colonyClusterUI(st,pid,t.id);cl.forEach(x=>seen.add(x));
+      const o={type:'charter_colony',territoryId:t.id},v=this.probe(o);
+      const cities=cl.filter(id=>st.cities[id]&&!st.cities[id].ruins);
+      h+='<article class="rc05-colony-card"><div class="row">'+spaceArtThumb('overseas')+'<div class="main"><b>'+esc(st.cities[t.id]?.name||terr(t.id).name)+' COLONY</b><span>Owner: '+esc(civ.displayName)+' · '+cl.length+' territories · '+cities.length+' cities</span><span>'+goods('gold',(y.colonial||0)*pace*cl.length/Math.max(1,col.length))+' colonial gold per turn</span></div></div><details><summary>Manage territories</summary>'+cl.map(id=>{
+        const city=st.cities[id],T=st.territories[id],actions=[{type:'upgrade_city',territoryId:id},...(T.integration<100?[{type:'integrate',territoryId:id}]:[])];
+        return '<div class="row"><div class="main"><b>'+esc(city?.name||terr(id).name)+'</b><span>'+Math.round(T.integration??100)+'% integrated · '+(city&&!city.ruins?'City level '+city.level:'No functioning city')+'</span></div><div class="acts"><button class="act" data-a="goto" data-t="'+esc(id)+'">MAP</button>'+(city&&!city.ruins?'<button class="act" data-a="city-manage-quick" data-t="'+esc(id)+'">MANAGE CITY</button>'+actions.map(o=>ctl(o,o.type==='upgrade_city'?'UPGRADE':'INTEGRATE')).join(''):'')+'</div></div>';
+      }).join('')+'</details><p class="note">'+(v===true?'Ready to charter. This transfers ownership to a vassal.':esc(v))+'</p><button class="act" data-a="frontier-charter" data-t="'+esc(t.id)+'" '+(v===true?'':'disabled')+'>CHARTER NATION</button></article>';
     }
+    const chartered=Object.values(st.civilizations).filter(c=>c.alive&&c.colonialOf===pid);
+    h+='<details><summary>Chartered nations · '+chartered.length+'</summary>'+(chartered.map(c=>{const r=st.diplomacy[[pid,c.id].sort().join('|')];return '<div class="row"><div class="main"><b>'+esc(c.displayName)+'</b><span>'+ (r?.overlord===pid?'Your vassal · pays tribute':'No longer your vassal')+' · owns '+Object.values(st.territories).filter(t=>t.owner===c.id).length+' territories</span></div><button class="act" data-a="goto" data-t="'+esc(c.capitalId)+'">CAPITAL</button></div>';}).join('')||'<p class="note">No chartered nations yet.</p>')+'</details>';
+    const reachable=knows(st,pid,'cartography')?[...new Set(ports.flatMap(c=>voyageTargets(c.territoryId,COLONY.range,canSailDeep(st,pid),canalLinks(st,pid))))].filter(id=>st.territories[id]&&!st.territories[id].owner&&zonesOf(id).length).sort((a,b)=>(st.territories[b].pop||0)-(st.territories[a].pop||0)):[];
+    h+='<details><summary>Found overseas colonies · '+reachable.length+' candidate coasts</summary><p class="note">Requires Cartography, an open harbor, an unclaimed coastal province and a reachable voyage. Cost: '+costText(COLONY.cost)+'.</p>'+(reachable.map(id=>'<div class="row"><div class="main"><b>'+esc(terr(id).name)+'</b></div><button class="act" data-a="goto" data-t="'+esc(id)+'">MAP</button>'+ctl({type:'colonize',territoryId:id},'FOUND COLONY')+'</div>').join('')||'<p class="note">No reachable unclaimed coast. Build a harbor or research Ocean Navigation to expand the range.</p>')+'</details>';
     return h;
   }
   legend(mode) {
@@ -2861,6 +2879,8 @@ export class GameUI {
       if (res.ok) { this.playCue('tap'); this.refresh(); }
       return;
     }
+    if(a==='frontier-desk'){if(['overseas','outposts','destinations','projects'].includes(b.dataset.desk)){this.frontierDesk=b.dataset.desk;this.renderSheet();}return;}
+    if(a==='frontier-charter'){const o={type:'charter_colony',territoryId:b.dataset.t},v=this.probe(o);if(v!==true){this.toast(String(v),true);return;}this.modal('Charter colonial nation?','','<p class="note">This transfers the connected territories and stationed armies to a new vassal. You will receive tribute instead of direct colonial goods.</p>',[['CANCEL',null],['CONFIRM',()=>this.order(o)]]);return;}
     if(a==='faith-convert'){this.openFaithConvert(b);return;}
     if (a === 'faith-choice') { const f=FAITH_BY_ID[b.dataset.faith];if(!f)return;const o={type:'set_faith',faithId:f.id},v=this.probe(o);if(v!==true){this.toast(String(v),true);return;}this.modal(this.player().faith?'CHANGE STATE FAITH?':'ADOPT STATE FAITH?','',`<p class="note">${esc(f.name)} will become the state faith.${this.player().faith?' This costs influence and temporarily reduces stability.':''}</p>`,[['CANCEL',null],['CONFIRM',()=>this.order(o)]]);return; }
     if (a === 'rel-act') {

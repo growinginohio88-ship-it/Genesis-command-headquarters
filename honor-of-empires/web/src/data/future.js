@@ -73,6 +73,9 @@ export const SPACE_BODIES = [
   { id: 'tau_ceti', name: 'Tau Ceti e', ring: 'Interstellar', requires: 'hyperspace_navigation', cost: { gold: 6000, stone: 300, manpower: 3 }, voyage: 10, yield: { gold: 6, research: 7, influence: 1 }, interstellar: true, text: 'A warm world of shallow seas.' },
   { id: 'trappist', name: 'TRAPPIST-1', ring: 'Interstellar', requires: 'hyperspace_navigation', cost: { gold: 7000, stone: 300, manpower: 4 }, voyage: 12, yield: { gold: 8, research: 8, influence: 1.5 }, interstellar: true, text: 'Seven worlds around one red star.' },
   { id: 'kepler', name: 'Kepler-442 b', ring: 'Interstellar', requires: 'hyperspace_navigation', cost: { gold: 8000, stone: 300, manpower: 4 }, voyage: 14, yield: { gold: 9, research: 9, influence: 2 }, interstellar: true, text: 'A green super-Earth far across the stars.' },
+  // RC-05: two additional local-system alternatives, not an automatic power upgrade.
+  { id: 'mercury', name: 'Mercury Polar Base', ring: 'Mercury', requires: 'lunar_industry', cost: { gold: 1600, stone: 250 }, voyage: 3, yield: { gold: 2, research: 1.5, stone: 3 }, text: 'A mining settlement in the shadowed polar craters, powered by nearby sunlight.' },
+  { id: 'triton', name: 'Triton Research Base', ring: 'Neptune system', requires: 'antimatter_power', cost: { gold: 3900, stone: 320, manpower: 2 }, voyage: 7, yield: { gold: 2, research: 6, influence: 0.5 }, text: 'A remote observatory and laboratory on Neptune’s icy moon.' },
 ];
 export const SPACE_BODY_BY_ID = Object.fromEntries(SPACE_BODIES.map(b => [b.id, b]));
 export const SPACE = { growTurns: 15, maxLevel: 3, survivesExtinction: (b) => !SPACE_BODY_BY_ID[b]?.station };
@@ -84,6 +87,9 @@ export const MEGAPROJECTS = [
   { id: 'generation_ark', name: 'Generation Ark', requires: ['terraforming'], cost: { gold: 6000, stone: 300, manpower: 3 }, turns: 20, effects: {}, ark: true, text: 'A slow ship of sleepers: founds a colony at the nearest unclaimed star — no hyperspace needed.' },
   { id: 'global_mind', name: 'Global Mind', requires: ['mind_uploading'], cost: { gold: 7000, stone: 200 }, turns: 18, effects: { stability: 15, researchPct: 20 }, text: 'A shared mind for the nation: +15 stability, +20% research.' },
   { id: 'dyson_swarm', name: 'Dyson Swarm', requires: ['dyson_swarm'], cost: { gold: 12000, stone: 400 }, turns: 25, effects: { researchPct: 40, goldPct: 30 }, text: 'Harvest the Sun: +40% research, +30% gold.' },
+  // Trade-offs: research/logistics versus domestic food security.
+  { id: 'deep_space_relay', name: 'Deep Space Relay', requires: ['orbital_mechanics', 'fusion_drive'], cost: { gold: 4200, stone: 280 }, turns: 13, effects: { spacePct: 10, researchPct: 8 }, text: '+10% off-world yields and +8% national research.' },
+  { id: 'restoration_grid', name: 'Planetary Restoration Grid', requires: ['climate_restoration', 'nanofabrication'], cost: { gold: 5200, stone: 350 }, turns: 16, effects: { stability: 5, foodPct: 8 }, text: '+5 stability and +8% food production; strengthens Earth’s recovery.' },
 ];
 export const MEGAPROJECT_BY_ID = Object.fromEntries(MEGAPROJECTS.map(p => [p.id, p]));
 
