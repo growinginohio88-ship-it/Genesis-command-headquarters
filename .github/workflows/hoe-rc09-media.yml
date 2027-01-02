@@ -3,7 +3,7 @@ on:
   push:
     branches: ['hoe/master-improvement-integration']
     paths:
-      - 'honor-of-empires/web/src/ui/**'
+      - 'honor-of-empires/web/src/**'
       - 'honor-of-empires/web/src/assets/combat/bc06/sfx/rc09_victory.wav'
       - 'honor-of-empires/tools/rc09_*'
       - 'tests/rc09_presentation.test.mjs'
