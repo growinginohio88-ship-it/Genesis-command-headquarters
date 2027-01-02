@@ -33,7 +33,9 @@ const byId = new Map(), pools = new Map(), named = new Map();
 for(const row of PORTRAIT_MANIFEST){
   if(!row.id||!row.file||!PORTRAIT_ERAS.includes(row.era)||!(GROUPS.includes(row.culture)||PEOPLES.includes(row.culture)))continue;
   if(row.named){
-    if(row.artEligible!==true||MISCAST.has(row.id))continue;
+    const legend=legendById(row.id);
+    // Keep original art files for provenance, but never select a painting from a superseded era.
+    if(row.artEligible!==true||!legend?.artEligible||legend.homeEra!==row.era||MISCAST.has(row.id))continue;
     named.set(row.id,row);
   }else{
     const key=row.era+'|'+row.culture+'|'+row.presentation;
