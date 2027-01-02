@@ -241,6 +241,8 @@ function appointmentTarget(state,civId,kind,id,pending=[]){
  }
  if(kind==='council'){const seat=seatDef(state,civId,id);return seat&&isSeatUnlocked(state,civId,seat)?true:'Council seat is unavailable';}
  if(kind==='general')return state.armies?.[id]?.owner===civId?true:'Unknown army';
+ if(kind==='front_commander')return state.fronts?.[id]?.owner===civId?true:'Unknown army group';
+ if(kind==='leader')return id===civId?true:'Unknown nation';
  if(kind==='governor')return ownsT(state,civId,id)&&state.cities?.[id]&&!state.cities[id].ruins?true:'No owned city at this location';
  if(kind==='clergy')return ownsT(state,civId,id)&&clergyPosts(state,civId)>Object.values(state.greatPeople||{}).filter(g=>g.alive&&g.civId===civId&&g.role==='clergy').length?true:'No available clergy post';
  return 'Unknown appointment';
