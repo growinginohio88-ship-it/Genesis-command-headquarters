@@ -114,7 +114,7 @@ export const CULTURE_LINES = {
   mesopotamian: L('Mesopotamian', '', 'Proto-Sumerian (Ubaid)|Sumerians|Assyria (Old/Middle)|Akkadian Empire|Old Babylonian Kingdom|Neo-Babylonian Empire'),
   levantine: L('Levantine', '', 'Natufian Oasis Clans|Amorites|Phoenicians|Hyksos Steppe-Lords|Old Babylonian Kingdom|Palmyrene Empire|Nabataeans'),
   phoenician: L('Phoenician and Punic', '', 'Phoenicians|Carthage|Punic Sea Empire|Republic of New Carthage|Carthaginian Commonwealth|Lebanon|Tunisia|Mediterranean League'),
-  hebrew: L('Hebrew', 'levantine@2', 'Kingdom of Israel & Judah|Restored Kingdom of Judah|Principality of Tiberias|Republic of Galilee|State of Israel|Mediterranean League'),
+  hebrew: L('Hebrew', 'levantine@2', 'Kingdom of Israel & Judah|Restored Kingdom of Judah|Principality of Tiberias|Republic of Galilee|State of Israel|State of Israel (2050)|Mediterranean League'),
   arab: L('Arab', 'levantine@3 mesopotamian@3 phoenician@3 egyptian@3', 'Nabataeans|Palmyrene Empire|Kingdom of Saba|Arab Caliphate (Rashidun / Abbasid)|Fatimid Caliphate|Mamluk Sultanate|Caliphate of Córdoba|Omani Empire|Kingdom of Hejaz & Nejd (Saudi)|Hashemite Kingdom of Iraq|Kingdom of Saudi Arabia|United Arab Emirates / Gulf Bloc|Republic of Iraq|Qadira Spice Compact|Gulf Quantum-Emirate'),
   egyptian: L('Egyptian', '', 'Badarian Nile Folk|Egyptians|New Kingdom of Egypt|Ptolemaic Egypt|Fatimid Caliphate|Mamluk Sultanate|Sultanate of the Two Seas|Kingdom of Egypt (Modernizing)|Arab Republic of Egypt|Solar-Caliphate of New Cairo'),
   nubian: L('Nubian and Sudanese', 'egyptian@1', 'Kushites|Kingdom of Meroë|Kingdom of Makuria|Funj Sultanate|Mahdist State|Sudan|Upper Nile Solar Union'),

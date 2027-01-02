@@ -311,7 +311,7 @@ for (const n of TRANSFORMATIONS) {
 /** Does the first nation lead to the second? One age on along a shared or following culture; an offshoot also in the same age as its parent. */
 export function leadsTo(a, b, cultures = a.cultureLines) {
   if (b.retired || b.ancientCulture) return false;
-  if (b.offshoot) return b.from.includes(a.id) || (b.tier === a.tier + 1 && !!cultures?.some(c => b.cultureLines.includes(c)));
+  if (b.offshoot) return b.from.includes(a.id) || (b.tier === a.tier + 1 && !!cultures?.some(c => b.cultureLines?.includes(c)));
   return b.tier === a.tier + 1 && (b.cultureLines || a.people === b.people) && cultureLeads(cultures, b);
 }
 for (const n of TRANSFORMATIONS) if (n.offshoot && !n.retired) {

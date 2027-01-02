@@ -1,7 +1,7 @@
-name: Honor of Empires — RC source checks (no Android build)
+name: Honor of Empires — source checks (no Android build)
 on:
-  push:
-    branches: ['hoe/master-improvement-integration']
+  pull_request:
+    branches: ['main']
     paths:
       - 'honor-of-empires/**'
       - 'tests/**'
@@ -14,36 +14,6 @@ concurrency:
   group: hoe-rc-source-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  rc02-recovery:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Verify RC-02 recovery and preserved nation contracts
-        run: >-
-          node --experimental-default-type=module --test --test-concurrency=2
-          tests/rc02_regression_recovery.test.mjs tests/first_impressions.test.mjs
-          tests/final_testing_rebalance.test.mjs tests/historical_realms.test.mjs
-          tests/map/ceo_ui_contract.test.mjs tests/monetization.test.mjs
-          tests/real_powers.test.mjs tests/war_table.test.mjs
-          tests/nation_identity_r08.test.mjs tests/national_paths.test.mjs
-          tests/formation_scene.test.mjs tests/soldier_accounting.test.mjs
-          tests/u07_finance.test.mjs tests/u08_era_identity.test.mjs
-          tests/rc02_cultural_victory.test.mjs tests/victory_from_start.test.mjs
-          tests/victory_pacing_11.test.mjs tests/rc02_find_fix.test.mjs
-  probe-regression:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Verify opt-in profiler timing, cleanup and invalid-evidence handling
-        run: node --experimental-default-type=module --test tests/rc01_map_performance_capture.test.mjs
   source-regression:
     runs-on: ubuntu-latest
     timeout-minutes: 30

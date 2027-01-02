@@ -181,7 +181,7 @@ const ASSIGN = {
   frontier: ['Commonwealth of Australia', 'Australia', 'Dominion of Canada', 'United States of America'],
   breadbasket: ['Ukraine', 'Pampas Agro-Bio Republic'],
   petro_state: ['Kingdom of Saudi Arabia', 'Qajar / Pahlavi Iran', 'Nordic Council / Norway', 'Republic of Kazakhstan', 'Federal Republic of Nigeria'],
-  miracle: ['Japan', 'Republic of Korea', 'Italian Republic', 'State of Israel', 'Federal Republic of Germany'],
+  miracle: ['Japan', 'Republic of Korea', 'Italian Republic', 'State of Israel', 'State of Israel (2050)', 'Federal Republic of Germany'],
   nonaligned: ['Republic of India', 'Federal Democratic Republic of Ethiopia', 'Republic of Indonesia'],
   peoples_war: ['Socialist China (PRC Foundation)', 'Republic of Turkey', 'Kingdom of Spain'],
   modernizers: ['Kingdom of Egypt (Modernizing)', 'Korean Empire', 'United Mexican States', 'Empire of Japan'],

@@ -46,9 +46,10 @@ try{
   assert.equal(layout.topBorder,'0px','top HUD must have no top border');
   assert.equal(layout.navBorder,'0px','bottom rail must have no bottom border');
   assert.ok(parseFloat(layout.topRadius)>0,'hanging HUD rounded lower corners');
-  assert.ok(layout.topPad>=16&&layout.navPad>=16,'rounded-corner inset missing');
+  const inset=layout.w<=430?3:16;/* a narrow phone gives the six names the width instead (U03) */
+  assert.ok(layout.topPad>=inset&&layout.navPad>=inset,'rounded-corner inset missing');
   assert.equal(layout.b.length,6);
-  for(const b of layout.b){assert.ok(b.left>=15&&b.right<=layout.w-15,'navigation tab outside horizontal safe zone');assert.equal(b.borderBottom,'0px');assert.ok(parseFloat(b.radius)>0);assert.ok(b.height>=30&&b.width>=30);}
+  for(const b of layout.b){assert.ok(b.left>=inset-1&&b.right<=layout.w-inset+1,'navigation tab outside horizontal safe zone');assert.equal(b.borderBottom,'0px');assert.ok(parseFloat(b.radius)>0);assert.ok(b.height>=30&&b.width>=30);}
   assert.ok(layout.topBottom<layout.navTop);assert.ok(Math.max(...layout.b.map(b=>b.width))-Math.min(...layout.b.map(b=>b.width))<=2,'equal navigation width');
  };
  await verifyRails();
@@ -76,10 +77,9 @@ try{
     if(n>1)await picker.selectOption(String(i));
     const result=await page.evaluate(()=>{
      const boxes=[...document.querySelectorAll('#sheet-b,#sheet-tabs,#sheet-chips,.fit-flow,.phase6-tree-scroll')].filter(e=>e.getClientRects().length);
-     return {bad:boxes.filter(e=>e.scrollWidth>e.clientWidth+3).map(e=>({name:e.id||e.className,w:e.scrollWidth,client:e.clientWidth})),pager:!document.querySelector('#sheet-pager').hidden,slider:!document.querySelector('#sheet-foot').hidden};
+     return {bad:boxes.filter(e=>e.scrollWidth>e.clientWidth+3).map(e=>({name:e.id||e.className,w:e.scrollWidth,client:e.clientWidth}))};
     });
     assert.deepEqual(result.bad,[],name+'/'+t+' section '+i+' horizontal overflow: '+JSON.stringify(result.bad));
-    assert.equal(result.pager,false);assert.equal(result.slider,false);
    }
   }
  }

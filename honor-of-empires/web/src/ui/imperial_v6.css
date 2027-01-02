@@ -200,14 +200,6 @@ html body #game.imperial-prototype .hud-nav .nav[aria-pressed="true"]{text-shado
  /* 9. Two columns for long lists */
  html body #game.imperial-prototype .sheet .v6-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-items:start}
  html body #game.imperial-prototype .sheet .v6-cols>.sec{grid-column:1/-1}
- /* 7. Title and tabs share the header art bar */
- html body #game.imperial-prototype .sheet:has(#sheet-tabs:not(:empty)) .sheet-h{min-height:66px;padding-bottom:30px;align-items:flex-start}
- html body #game.imperial-prototype .sheet:has(#sheet-tabs:not(:empty)) .sheet-h h3{font-size:clamp(20px,3vw,26px)!important;padding-top:3px}
- html body #game.imperial-prototype .sheet:has(#sheet-tabs:not(:empty)) .sheet-h .x{width:30px;height:30px;min-width:30px;min-height:30px;margin-top:2px}
- html body #game.imperial-prototype .sheet #sheet-tabs:not(:empty){position:relative;z-index:3;margin-top:-31px;background:none;box-shadow:none;border-bottom:0;padding:0 8px;justify-content:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
- html body #game.imperial-prototype .sheet #sheet-tabs button{background:linear-gradient(#000000a8,#000000d0);padding:7px 10px;min-height:30px;font-size:11px}
- html body #game.imperial-prototype[data-era="bronze"] .sheet .sheet-h::after{bottom:auto;top:40px}
- html body #game.imperial-prototype:is([data-era="industrial"],[data-era="world_wars"]) .sheet:has(#sheet-tabs:not(:empty)) .sheet-h h3{flex:0 1 auto}
 }
 
 /* ---------- Pages that fit their window ---------- */

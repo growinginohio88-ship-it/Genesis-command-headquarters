@@ -113,7 +113,7 @@ test('organizer renders after officer remove/reassign; recruit and merge buttons
  const gp=Object.values(s.greatPeople).find(p=>p.civId===id&&p.alive);assert.ok(gp);gp.role='none';gp.assignment=null;
  s.armies.A=army('A',id,tid,{spearmen:2});s.armies.B=army('B',id,tid,{spearmen:1});
  const ui=Object.assign(Object.create(GameUI.prototype),{s:{state:s,playerId:id,pending:[]},selArmy:'A',panel:'army',tab:{army:'cmd'},prefs:{}});
- for(const assigned of [true,false,true]){if(assigned)assert.ok(assignJuniorCommander(s,id,'A',gp.id).ok);else assert.ok(removeJuniorCommander(s,id,'A',gp.id).ok);const html=ui.armyRosterHtml(s.armies.A,true);assert.match(html,/RECRUIT TROOPS/);assert.match(html,/MERGE B/);assert.equal(ui.selArmy,'A');if(!assigned)assert.match(html,new RegExp('value="'+gp.id+'"'));}
+ for(const assigned of [true,false,true]){if(assigned)assert.ok(assignJuniorCommander(s,id,'A',gp.id).ok);else assert.ok(removeJuniorCommander(s,id,'A',gp.id).ok);const html=ui.armyRosterHtml(s.armies.A,true);assert.match(html,/RECRUIT TROOPS/);assert.match(html,/MERGE B/);assert.equal(ui.selArmy,'A');if(!assigned)assert.match(html,/data-a="(?:hire-officer|roster-junior)"/);}
 });
 
 test('multiple same-city musters reserve distinct trained soldiers without duplicate counts',()=>{

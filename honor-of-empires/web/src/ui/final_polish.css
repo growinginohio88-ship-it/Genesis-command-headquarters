@@ -166,7 +166,6 @@ html body #game.imperial-prototype .sheet.page #sheet-b details.auto>summary{col
 @media (orientation:landscape) and (max-height:600px){
  /* research: one line of status, one line of key, the tree gets everything else */
  #game .rs-status .rs-now{flex:0 1 auto!important}#game .rs-status .rs-meta{flex:0 1 auto!important}
- #game .rs-status+.sec+.tkey,#game .sec+.tkey{margin-top:-20px!important;margin-left:auto;justify-content:flex-end;width:max-content;position:relative;z-index:1;background:inherit}
  #game .phase7-tree-wrap,#game .phase6-tree-scroll{height:calc(100dvh - 240px)!important;min-height:120px}
  /* names of nations keep their full length */
  html body #game #sheet-b .fit-flow:has(>.nt){columns:auto 280px!important}

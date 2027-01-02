@@ -1,14 +1,5 @@
 name: Honor of Empires — RC-01 browser map profile (no APK)
 on:
-  push:
-    branches: ['hoe/master-improvement-integration']
-    paths:
-      - 'honor-of-empires/web/src/**'
-      - 'tests/rc01_map_browser_profile.mjs'
-      - 'tests/rc01_map_profile_compare.mjs'
-      - 'honor-of-empires/web/src/ui/game_ui.js'
-      - 'tests/rc01_map_input.test.mjs'
-      - '.github/workflows/hoe-rc01-map-profile.yml'
   workflow_dispatch:
 permissions:
   contents: read

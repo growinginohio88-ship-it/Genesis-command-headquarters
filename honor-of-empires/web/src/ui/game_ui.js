@@ -241,7 +241,7 @@ export class GameUI {
       <nav class="hud-nav" id="nav">
         ${SECTIONS.map(({ id: k, label: l }) => `<button class="nav" data-nav="${k}" aria-pressed="false"><span class="ic">${k === 'economy' ? ECONOMY_MARK : navIcon(k)}</span><span class="nl">${l}</span></button>`).join('')}
       </nav>
-      <section class="sheet" id="sheet" aria-live="polite"><div class="grab" id="sheet-grab" role="button" aria-label="Drag to resize the panel" tabindex="0"><i></i></div><div class="sheet-h"><h3 id="sheet-title"></h3><div class="fit-chips" id="sheet-chips" role="group" aria-label="Parts of this page" hidden></div><div class="fit-pager" id="sheet-pager" hidden></div><button class="x help" id="sheet-help" aria-label="Help for this screen">?</button><button class="x" id="sheet-x" aria-label="Close">✕</button></div><div class="tabs" id="sheet-tabs"></div><div class="sheet-b" id="sheet-b"></div><label class="fit-foot" id="sheet-foot" hidden><input type="range" min="0" max="1" step="1" value="0" aria-label="Turn to a leaf"></label></section>
+      <section class="sheet" id="sheet" aria-live="polite"><div class="grab" id="sheet-grab" role="button" aria-label="Drag to resize the panel" tabindex="0"><i></i></div><div class="sheet-h"><h3 id="sheet-title"></h3><div class="fit-chips" id="sheet-chips" role="group" aria-label="Parts of this page" hidden></div><button class="x help" id="sheet-help" aria-label="Help for this screen">?</button><button class="x" id="sheet-x" aria-label="Close">✕</button></div><div class="tabs" id="sheet-tabs"></div><div class="sheet-b" id="sheet-b"></div></section>
       <div class="turn-stage" id="turn-stage" role="status" aria-live="off"></div><div class="toasts" id="toasts"></div>`;
     this.$ = (id) => root.querySelector('#' + id);
     this.recruitBranch = 'all'; this.recruitScope = 'current'; this.recruitQuery = ''; this.recruitQtyByType = {};
@@ -305,7 +305,6 @@ export class GameUI {
     if (this.targeting) { this.cancelTargeting(); return true; }
     if(this.mapCommand&&!this.panel){this.clearMapCommand();this.map.selectedArmy=null;this.map.selected=null;this.map.invalidate();return true;}
     if(this.panel==='realm'&&this.tab.realm==='people'&&this.pickLeader){this.endPick();return true;}
-    if(this.panel==='realm'&&this.tab.realm==='people'&&this.peopleReturn){this.returnOfficer();return true;}
     if (this.panel) { this.closeSheet(); return true; }
     this.gameMenu();
     return true;
@@ -403,7 +402,7 @@ export class GameUI {
     this.$('sheet-b').addEventListener('click', e => this.onSheetClick(e));
     this.$('sheet-b').addEventListener('keydown',e=>{if(e.target.matches('[data-a="expand-city"]')&&['Enter',' '].includes(e.key)){e.preventDefault();this.onSheetClick(e);}});
     this.$('sheet-b').addEventListener('input', e => {
-      if (e.target?.id === 'nation-find') { const at = e.target.selectionStart; this.nationQuery = e.target.value; this.fit.leaf = 0; this.renderSheet(); Promise.resolve().then(() => { const box = this.$('nation-find'); if (box) { box.focus({ preventScroll: true }); box.setSelectionRange(at, at); } }); return; } // after page_fit.js has laid the page out
+      if (e.target?.id === 'nation-find') { const at = e.target.selectionStart; this.nationQuery = e.target.value; this.renderSheet(); Promise.resolve().then(() => { const box = this.$('nation-find'); if (box) { box.focus({ preventScroll: true }); box.setSelectionRange(at, at); } }); return; } // after page_fit.js has laid the page out
       if (e.target && e.target.id === 'rec-search') {
         const pos = e.target.selectionStart;
         this.recruitQuery = e.target.value;
@@ -438,7 +437,7 @@ export class GameUI {
   }
   selectSheetTab(tab) {
     if(!this.panel)return;
-    if(this.panel==='realm'){if(tab!=='people'){this.pickLeader=null;this.peopleReturn=null;}this.tab.realm=tab==='state'?'council':tab;}
+    if(this.panel==='realm'){if(tab!=='people')this.pickLeader=null;this.tab.realm=tab==='state'?'council':tab;}
     else {this.tab[this.panel]=tab;if(this.panel==='diplomacy')this.selCiv=null;}
     this.renderSheet();
   }
@@ -1236,7 +1235,7 @@ export class GameUI {
     if (k === 'menu') { this.gameMenu(); return; }
     this.closeCampaignMenu();
     if (k !== 'research') this.closeTechPop();
-    if (k !== 'realm') { this.pickLeader = null; this.peopleReturn=null; }
+    if (k !== 'realm') this.pickLeader = null;
     const [to, tab] = routePage(k, this.tab[k]);
     if (to !== k || (tab && tab !== this.tab[k])) { if (to !== k) delete this.tab[k]; if (tab) this.tab[to] = tab; if (to === 'diplomacy') this.selCiv = null; k = to; }
     this.panel = k; this.$('sheet').classList.add('open'); this.renderSheet(); this.applySnap(); this.softGlow(); this.renderHud();
@@ -1276,7 +1275,7 @@ export class GameUI {
     g.addEventListener('pointerup', e => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; if (!this.isMapPanel()) return; if (moved && Math.abs(dy) > 24) step(dy < 0 ? 1 : -1); else if (!moved) { this.snap = this.snap === 'full' ? 'half' : this.snap === 'half' ? 'full' : 'half'; this.applySnap(); } });
     g.addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); if (this.isMapPanel()) step(e.key === 'ArrowUp' ? 1 : -1); } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (this.isMapPanel()) { this.snap = this.snap === 'full' ? 'half' : 'full'; this.applySnap(); } } });
   }
-  closeSheet(keepSel) { this.pickLeader = null; this.peopleReturn=null; this.closeTechPop(); this.panel = null; this.$('sheet').classList.remove('open'); this.map.soft = null; if (!keepSel) { this.map.selectedArmy = null; } this.map.dirty = true; this.renderHud(); }
+  closeSheet(keepSel) { this.pickLeader = null; this.closeTechPop(); this.panel = null; this.$('sheet').classList.remove('open'); this.map.soft = null; if (!keepSel) { this.map.selectedArmy = null; } this.map.dirty = true; this.renderHud(); }
   setTabs(list, key) {
     const cur = this.tab[key] && list.some(([k]) => k === this.tab[key]) ? this.tab[key] : list[0][0]; this.tab[key] = cur;
     this.$('sheet-tabs').classList?.toggle('phase6-folder-tabs',['realm','diplomacy'].includes(this.panel));
@@ -1286,7 +1285,7 @@ export class GameUI {
     // The original rail is unchanged at comfortable sizes; a native page selector replaces
     // crowded labels at short phone heights. Every page remains available without side scrolling.
     if(strip.dataset)strip.dataset.tabCount=String(list.length);
-    strip.insertAdjacentHTML?.('beforeend',`<label class="u03-rail-select"><span>PAGE</span><select data-tab-select aria-label="Choose page">${list.map(([k,l])=>`<option value="${esc(k)}" ${k===cur?'selected':''}>${esc(plain(l))}</option>`).join('')}</select></label>`);
+    strip.insertAdjacentHTML?.('beforeend',`<label class="u03-rail-select"><span>PAGE</span><select data-tab-select aria-label="Choose page">${list.map(([k,l])=>`<option value="${esc(k)}" ${k===cur?'selected':''}>${esc(plain(l).toLowerCase().replace(/(^|[^a-z'])[a-z]/g,x=>x.toUpperCase()))}</option>`).join('')}</select></label>`);
     strip.scrollLeft=0;
     return cur;
   }
@@ -2194,7 +2193,7 @@ export class GameUI {
     else if (tab === 'people') {
       const gps = Object.values(st.greatPeople).filter(g => g.civId === pid && g.alive);
       if (this.pickLeader) h = this.vPickLeader(gps);
-      else h = (this.peopleReturn ? '<div class="fit-back"><button class="act" data-a="return-officer">← RETURN TO ARMY ORGANIZER</button></div>' : '') + greatPeoplePageHtml(st, pid, { portraitArt, view: this.peopleView, sort: this.peopleSort });
+      else h = greatPeoplePageHtml(st, pid, { portraitArt, view: this.peopleView, sort: this.peopleSort });
     }
     return [tab==='stability-ledger'?'Stability Ledger':tab==='monasteries'?'Monasteries':tab==='colonies'?'Frontier':tab==='faith'?'Faith':'Realm', subNav + (tab==='people'?this.campaignPageHtml('people',h):h)];
   }
@@ -2746,7 +2745,7 @@ export class GameUI {
     const routes = Object.values(st.trade?.routes || {}).filter(r => r.a === pid || r.b === pid);
     const y = realmYield(st, pid);
     let h = `<dl class="kv"><dt>ROUTES</dt><dd>${tradeAgreements(st, pid).length} of ${tradeCapacity(st, pid)} in use</dd><dt>INCOME</dt><dd>${ICON.gold}${goods('gold', y.trade * pace)} per turn</dd></dl><div class="sec">ROUTES ${optionHelp('Trade routes', 'Every trade agreement opens a route between two capitals and earns gold.', { steps: ['Offer a trade agreement to a nation that does not dislike you.', 'Build roads and harbors along the way.', 'Switch the map to TRADE to see your routes.'], tip: 'Long routes earn more. War and enemy troops on the way cut them. Markets, a harbor and Trade Networks let you have more.' })}</div>`;
-    h += routes.map(r => { const o = r.a === pid ? r.b : r.a; const c = st.civilizations[o]; return `<div class="row"><div class="main"><b class="flag-inline">${flagSvg(c, 'sm')}${esc(c.displayName.toUpperCase())} ${r.cut ? '<span class="pill war">CUT</span>' : `<span class="pill">${r.kind === 'sea' ? 'SEA' : 'LAND'}</span>`}</b><span>${r.cut ? 'No safe way through — the route earns nothing until it reopens.' : `${Math.max(1, r.path.length - 1)} steps${r.kind === 'land' ? ` · ${r.path.filter(x => st.territories[x].roads > 0).length} on roads` : ''}`}</span></div><button class="act" data-a="nation" data-c="${o}">OPEN</button></div>`; }).join('') || '<p class="note">No trade agreements yet. Offer one to a nation that likes you.</p>';
+    h += routes.map(r => { const o = r.a === pid ? r.b : r.a; const c = st.civilizations[o]; return `<div class="row"><div class="main"><b class="flag-inline">${flagSvg(c, 'sm')}${esc(c.displayName.toUpperCase())} ${r.cut ? '<span class="pill war">CUT</span>' : `<span class="pill">${r.kind === 'sea' ? 'SEA' : 'LAND'}</span>`}</b><span>${r.cut ? 'No safe way through — the route earns nothing until it reopens.' : `${Math.max(1, r.path.length - 1)} steps${r.kind === 'land' ? ` · ${r.path.filter(x => st.territories[x].roads > 0).length} on roads` : ''}`}</span></div><button class="act" data-a="nation" data-c="${o}">OPEN</button></div>`; }).join('') || (tradeAgreements(st, pid).length ? '<p class="note">New routes are being surveyed and open with the next turn.</p>' : '<p class="note">No trade agreements yet. Offer one to a nation that likes you.</p>');
     return h;
   }
   vNation(cid) {
@@ -2869,7 +2868,7 @@ export class GameUI {
     if(a==='council-matter'){const item=mattersOf(this).find(x=>x.id===b.dataset.id);if(item)this.openMatter(item.go);else{this.toast('This matter has been resolved.');this.renderSheet();}return;}
     if(a==='council-run'){let r;this.s.commitImmediate(d=>(r=councilHandles(d,this.s.playerId)));this.toast(r?.done.length?`Your council ${r.done.join(', ')}.`:'Your council finds nothing it may decide alone.');this.refresh();return;}
     if (a === 'ui-go') { const { panel, tab } = b.dataset; if (tab) this.tab[panel] = tab; else delete this.tab[panel]; if (panel === 'diplomacy') this.selCiv = null; this.openPanel(panel); return; }
-    if (a === 'nation-kind') { this.nationKind = b.dataset.kind; this.nationQuery = ''; this.fit.leaf = 0; this.renderSheet(); return; }
+    if (a === 'nation-kind') { this.nationKind = b.dataset.kind; this.nationQuery = ''; this.renderSheet(); return; }
     if (a === 'system-node') { this.systemNode = b.dataset.id; this.renderSheet(); return; }
         if (a === 'council-auto') {
       const sid = b.dataset.seat;
@@ -3107,7 +3106,6 @@ export class GameUI {
     if(a==='spy-open'){this.selCiv=b.dataset.c;this.tab.diplomacy='espionage';this.openPanel('diplomacy');return;}
     if(a==='spy-back'){this.selCiv=null;this.tab.diplomacy='espionage';this.renderSheet();return;}
     if(a==='hire-officer'){this.openJuniorPicker(b.dataset.id);return;}
-    if(a==='return-officer'){this.returnOfficer();return;}
     if (a === 'back-dip') { this.selCiv = null; this.renderSheet(); return; }
     if (a === 'path-view') { this.pathView = b.dataset.v; this.renderSheet(); return; }
     if (a === 'transform') { const n = TRANSFORMATION_BY_ID[b.dataset.n]; this.modal(`BECOME ${n.name.toUpperCase()}?`, `${this.player().displayName} → ${n.name}`, `<p class="note">${esc(n.text)}</p><p class="note">New bonuses: ${fx(n.effects)}. These replace the bonuses of ${esc(this.player().displayName)}, but a quarter of the bonuses of your last two forms stays with you as heritage, and your people's bonuses remain. Costs ✶${n.cost.influence}.</p>`, [['NOT YET', null], ['TRANSFORM', () => this.order({ type: 'transform', nodeId: n.id }, `${n.name} will be proclaimed.`)]]); return; }
@@ -3209,7 +3207,6 @@ export class GameUI {
     if(filled>=cap){this.toast('No vacant junior command.',true);return;}
     this.selArmy=armyId;this.pickLeader={kind:'junior',id:armyId,from:'army',appointmentOnly:true,returnArmy:this.tab.army||'roster'};this.tab.realm='people';this.openPanel('realm');
   }
-  returnOfficer(){const p=this.peopleReturn;this.peopleReturn=null;if(!p)return;this.peopleView=p.view;if(this.st.armies[p.armyId]?.owner!==this.s.playerId){this.openPanel('military');return;}this.selArmy=p.armyId;this.tab.army=p.tab;this.openPanel('army');}
   endPick() { const P = this.pickLeader, from = P?.from; this.pickLeader = null; if (from === 'cityview') { this.panel='cityview';this.selTerr=P.id;this.cityView=P.id;this.$('sheet-tabs').innerHTML='';this.$('sheet-title').textContent=P.returnTitle||this.st.cities[P.id]?.name||'City';this.rerenderCity?.();this.renderHud(); } else if (from && from !== 'realm') {if(P?.kind==='junior'){this.selArmy=P.id;this.tab.army=P.returnArmy||'cmd';}this.openPanel(from);} else {this.tab.realm=P?.returnRealm||'people';this.renderSheet();this.renderHud();} }
   rerender() { if (this.panel === 'cityview') this.rerenderCity?.(); else if (this.panel) this.renderSheet(); }
   pickName() { const P = this.pickLeader, st = this.st; return P.kind==='council'?councilSeatTitle(st,this.s.playerId,P.id):P.kind === 'terr' ? (st.cities[P.id]?.name ?? terr(P.id).name) : P.kind==='front'?st.fronts?.[P.id]?.name:P.kind==='leader'?this.player().displayName:st.armies[P.id]?.name; }

@@ -1,12 +1,5 @@
 name: Honor of Empires — RC-02 data and audio audit
 on:
-  push:
-    branches: ['hoe/master-improvement-integration']
-    paths:
-      - 'honor-of-empires/web/src/data/**'
-      - 'honor-of-empires/web/src/audio/**'
-      - 'honor-of-empires/tools/rc02_*'
-      - '.github/workflows/hoe-rc02-data-audit.yml'
   workflow_dispatch:
 permissions:
   contents: read

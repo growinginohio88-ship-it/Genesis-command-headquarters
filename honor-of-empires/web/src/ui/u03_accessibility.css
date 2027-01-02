@@ -30,7 +30,7 @@ html body #game .sheet-b .u03-facts>div{border:1px solid #b08d57;border-radius:6
 html body #game .sheet-b .u03-facts b{font-size:20px;line-height:1.15}
 html body #game .sheet-b .u03-facts small{font-size:13px}
 html body #game.imperial-prototype .sheet.page #sheet-b :is(.u03-shortcuts,.u03-briefing,.fit-back,.u03-faith-status) .act{min-height:44px!important;font-size:12px!important;line-height:1.2!important;white-space:normal!important;max-width:100%}
-html body #game.imperial-prototype .sheet.page #sheet-b :is([data-a="spy-open"],[data-a="hire-officer"],[data-a="formation-choice"],[data-a="return-officer"],[data-a="council-matter"]){min-height:44px!important;white-space:normal!important;line-height:1.2!important;font-size:12px!important}
+html body #game.imperial-prototype .sheet.page #sheet-b :is([data-a="spy-open"],[data-a="hire-officer"],[data-a="formation-choice"],[data-a="council-matter"]){min-height:44px!important;white-space:normal!important;line-height:1.2!important;font-size:12px!important}
 html body #game .u03-shortcuts{display:flex;flex-wrap:wrap;gap:6px}
 html body #game .u03-briefing{border:1px solid #a68a4c;background:#f9ecd0;color:#302413;padding:8px;border-radius:7px;margin:7px 0}
 html body #game .u03-briefing h3{font-size:16px;margin:0 0 6px}
@@ -44,8 +44,7 @@ html body #game .u03-faith-heading .u03-faith-mark{width:48px;height:48px;margin
 html body #game .u03-unity{height:9px;border-radius:5px;background:#dbcfb7;overflow:hidden;margin:7px 0}
 html body #game .u03-unity i{display:block;height:100%;background:#426a43}
 html body #game .sheet button:focus-visible,html body #game .sheet select:focus-visible,html body #game .hud-nav button:focus-visible{outline:2px solid #e0ad43!important;outline-offset:-2px}
-html body #game .sheet :is(#sheet-help,#sheet-x,.fit-pager button){min-width:40px!important;min-height:40px!important;touch-action:manipulation}
-html body #game .sheet .fit-pager{flex-shrink:0}
+html body #game .sheet :is(#sheet-help,#sheet-x){min-width:40px!important;min-height:40px!important;touch-action:manipulation}
 html body #game .sheet .gpp-tabs{flex-wrap:wrap;overflow:hidden}
 html body #game .sheet .gpp-tabs button,html body #game .sheet .gpp-card .act{min-height:44px!important}
 /* In-place faith cards use existing era header art. No lateral scrolling or overflow of labels. */
@@ -162,3 +161,19 @@ html body #game .rc07-relations-actions{display:flex;flex-wrap:wrap;gap:4px}
 html body #game .rc07-orbit-ops>summary{min-height:40px;cursor:pointer}
 html body #game .rc07-site-picker{min-width:0;max-width:100%}
 html body #game .rc07-site-picker select{max-width:100%;width:100%;min-height:44px}
+
+/* Page chooser: whole names on the side rail, one line above the research tree */
+@media (orientation:landscape) and (max-height:560px){
+ html body #game.imperial-prototype .sheet.page:not(.tabs-top) #sheet-tabs[data-tab-count]:not(:empty):has(>.u03-rail-select){width:150px;padding:5px 4px}
+ html body #game.imperial-prototype .sheet.page:not(.tabs-top) #sheet-tabs .u03-rail-select{padding:0!important}
+ html body #game.imperial-prototype .sheet.page:not(.tabs-top) #sheet-tabs .u03-rail-select select{padding:4px 2px;font-size:12px;letter-spacing:-.01em}
+ html body #game.imperial-prototype .sheet.page.tabs-top #sheet-tabs>.u03-rail-select{display:flex!important;align-items:center;gap:8px;padding:0!important}
+ html body #game.imperial-prototype .sheet.page.tabs-top #sheet-tabs .u03-rail-select select{min-height:36px;padding-block:2px}
+ html body #game.imperial-prototype .sheet.page #sheet-b .gh-act{padding-block:1px!important}
+ html body #game .gh-act b{font-size:12px;line-height:1.05}html body #game .gh-act small{font-size:10.5px!important;line-height:1.08}
+}
+html body #game .ov-id .ov-sub{min-width:0;flex:1 1 90px}
+html body #game .cp .cp-arms button span{overflow-wrap:normal;letter-spacing:-.02em!important}
+/* A flag stands beside the name of its nation, never on a line of its own */
+html body #game b.flag-inline{display:flex!important;align-items:center;gap:7px;flex-wrap:wrap}
+html body #game b.flag-inline>:is(.hoe-flag,svg){flex:none}

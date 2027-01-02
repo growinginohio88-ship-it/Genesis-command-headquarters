@@ -4,6 +4,10 @@ Authority: CEO final pre-publication orders, master issue #279.
 Starting source: `hoe/master-improvement-integration` at `5ad252711ced396e0e81ad83164f62bc06cbdb0e` (PR #278).
 Preserve the integrated U00–U11 changes. Work sequentially; no individual APK/AAB builds.
 
+## Integration record, 2027-01-02
+
+PR #278 was reviewed by running it. It did not do what its status said: 18 of 1,596 tests failed and the page layout code threw an error on almost every in-game page. The repairs are in `docs/PR278_REVIEW.md`. The corrected work is merged to `main`; the table below is kept as the original plan. Physical device frame rate, signing and Play release stay open.
+
 ## RC-00 controls
 
 - Suppress canonical campaign and standalone Battle Lab Android jobs on automatic pull-request updates from this integration branch.

@@ -9,7 +9,7 @@ import { ZONE_ALIASES } from '../data/active_map.js';
 import { TERRITORIES } from '../data/active_map.js';
 import { TERRITORY_SPLITS, TERRITORY_RENAMES, COASTS_LOST } from '../data/territory_splits.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
-import { createSystems } from './systems.js';
+import { createSystems, updateTradeRoutes } from './systems.js';
 import { isFleet } from './effects.js';
 import { compareOrders, affordable } from './orders.js';
 import { generateWorld, eligibleStarts, createInitialState } from './world.js';
@@ -129,6 +129,7 @@ export class Session {
   static newGame({ settings, people, playerName, homelandId, seed, world }) {
     const state = createInitialState({ seed, settings: { ...settings, gameLength: settings.gameLength === 'short' ? 'short' : 'long', people }, playerName, people, homelandId, world });
     migratePortraits(state);
+    updateTradeRoutes(state); // agreements that exist on day one already have their routes
     if (settings.gameLength === 'short') for (const civ of Object.values(state.civilizations)) civ.shortResearchEntry = {era:civ.eraId, known:(state.research[civ.id]?.known||[]).filter(k=>TIER_TECH_BY_ID[k]?.era===civ.eraId && !TIER_TECH_BY_ID[k]?.repeatable).length};
     const player = state.civilizations[state.playerCivilizationId];
     player.fuelContracts = true; // missing fuel is bought from the start (MARKET page); a rich nation should not stand idle for want of a little coal

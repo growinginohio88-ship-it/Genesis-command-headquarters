@@ -10,7 +10,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
 await mkdir('opening-screens',{recursive:true});
 try{
- for(const [w,h,era] of [[320,568,'ancient'],[360,780,'ancient'],[360,780,'bronze'],[360,780,'iron'],[780,360,'medieval'],[430,932,'future'],[780,360,'modern'],[1024,600,'industrial'],[1440,900,'renaissance']]){
+ for(const [w,h,era] of [[320,568,'ancient'],[360,780,'ancient'],[360,780,'bronze'],[360,780,'iron'],[780,360,'medieval'],[430,932,'future'],[780,360,'modern'],[1024,600,'industrial'],[1440,900,'renaissance']].filter(x=>!process.argv[2]||process.argv[2].split(',').includes(x[2]))){
   const tag=w+'x'+h+'-'+era;
   const page=await browser.newPage({viewport:{width:w,height:h},reducedMotion:'reduce'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&m.text().includes('failed to render'))errors.push(m.text());});
@@ -86,6 +86,8 @@ try{
   assert.equal(await page.locator('#t-play').isVisible(),true);
   await page.screenshot({path:'opening-screens/'+tag+'-6-turn-zero.png'});
   // RC09: actual toolbar order, flyout dismissal and era-specific heading.
+  // The guide may leave a page open; the toolbar belongs to the map.
+  await page.evaluate(()=>window.__ui.closeSheet());
   const reportButton=page.locator('#campaign-reports');
   const toolbarOrder=await page.locator('.campaign-shortcuts').evaluate(e=>Array.from(e.children).map(x=>x.id));
   assert.equal(toolbarOrder.indexOf('campaign-reports'),toolbarOrder.indexOf('campaign-news')+1);
@@ -123,15 +125,14 @@ try{
   const noSideways=async name=>{
     const broken=await page.evaluate(()=>[...document.querySelectorAll('#sheet-b,#sheet-tabs,#sheet-chips,.fit-flow,.phase6-tree-scroll,.gg-list')].filter(e=>e.getClientRects().length&&e.scrollWidth>e.clientWidth+3).map(e=>({name:e.id||e.className,width:e.clientWidth,content:e.scrollWidth})));
     assert.deepEqual(broken,[],tag+' '+name+' horizontal overflow '+JSON.stringify(broken));
-    assert.equal(await page.locator('#sheet-pager').isVisible(),false);
-    assert.equal(await page.locator('#sheet-foot').isVisible(),false);
+    assert.equal(await page.locator('#sheet-pager,#sheet-foot').count(),0);
   };
   for(const [lw,lh] of [[780,360],[1024,600]]){
     await page.setViewportSize({width:lw,height:lh});
     await page.locator('[data-nav="realm"]').click();
     await page.locator('.ov-tile[data-a="stability-ledger"]').click();
     await page.locator('.sy-at').waitFor({state:'visible'});
-    assert.equal(await page.locator('#sheet-title').textContent(),'Stability Ledger');
+    assert.equal((await page.locator('#sheet-title').textContent()).replaceAll('Λ','A').toLowerCase(),'stability ledger'); // the Bronze Age carves its A as Λ
     await noSideways('stability ledger '+lw);
     await (await revealSection('[data-sub="stability"]')).click();
     const expand=await revealSection('details[data-rc03-expand="stability"] summary');
@@ -142,7 +143,7 @@ try{
     for(const metric of ['legacy','people','research','corruption']){
       await page.locator('.ov-tile[data-metric="'+metric+'"]').click();
       await page.locator('.modal .card h2').last().waitFor({state:'visible'});
-      assert.match(await page.locator('.modal .card h2').last().textContent(),/Ledger/);
+      assert.match(await page.locator('.modal .card h2').last().textContent(),/L.DGER/i);
       await page.locator('.modal button').filter({hasText:/^CLOSE$/}).last().click();
       assert.equal(await page.locator('.ov-tiles').isVisible(),true);
     }
@@ -285,7 +286,7 @@ try{
     const conversion=page.getByRole('dialog',{name:'Convert',exact:true});await conversion.waitFor({state:'visible'});
     await page.screenshot({path:'opening-screens/'+tag+'-rc05-convert.png'});
     await conversion.getByRole('button',{name:'CLOSE',exact:true}).click();
-    await page.locator('[data-sub="monasteries"]').click();assert.equal(await page.locator('#sheet-title').textContent(),'Monasteries');
+    await page.locator('[data-sub="monasteries"]').click();assert.equal((await page.locator('#sheet-title').textContent()).replaceAll('Λ','A').toLowerCase(),'monasteries');
     assert.equal(await page.locator('.rc05-faith-page').getByText('FAITHS OF THE WORLD',{exact:false}).count(),0);
     await page.screenshot({path:'opening-screens/'+tag+'-rc05-monasteries.png'});
     await page.locator('[data-sub="faith"]').click();

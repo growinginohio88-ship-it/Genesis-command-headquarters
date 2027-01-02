@@ -46,9 +46,6 @@ env:
 
 jobs:
   build:
-    # RC-00: corrective integration pushes must never create per-order Android packages.
-    # The consolidated candidate remains an explicit workflow_dispatch after RC-01–10 pass.
-    if: github.event_name != 'pull_request' || github.head_ref != 'hoe/master-improvement-integration'
     runs-on: ubuntu-latest
     timeout-minutes: 70
     steps:
@@ -262,7 +259,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu software -feature -Vulkan -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none -memory 2048 -cores 2
           script: |
-            adb install -r HonorOfEmpires-1.1-final-alpha-test.apk
+            adb install -r "HonorOfEmpires-${VERSION_NAME}-test.apk"
             # Android is still starting its own services when the emulator reports ready; let it finish, as on a phone in use.
             sleep 45
             adb logcat -c
@@ -309,7 +306,7 @@ jobs:
       - name: Extract actual Android web assets
         run: |
           mkdir -p /tmp/imperial-v5-apk
-          unzip -q HonorOfEmpires-1.1-final-alpha-test.apk 'assets/public/*' -d /tmp/imperial-v5-apk
+          unzip -q "HonorOfEmpires-${VERSION_NAME}-test.apk" 'assets/public/*' -d /tmp/imperial-v5-apk
           rm -rf honor-of-empires/native/www
           mv /tmp/imperial-v5-apk/assets/public honor-of-empires/native/www
       - run: npm install --no-save --package-lock=false playwright@1.51.1

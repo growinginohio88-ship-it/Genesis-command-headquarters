@@ -32,7 +32,7 @@ test('Future Israel is an independent playable fictional continuation with retai
 test('RC-03 navigation removes horizontal leaf paging and retains named section controls',()=>{
  const fit=read('page_fit.js'),ui=read('game_ui.js'),css=read('u03_accessibility.css'),overview=read('realm_overview.js');
  assert.doesNotMatch(fit,/addEventListener\('touchend'|addEventListener\('wheel'|columnWidth\s*=/);
- assert.match(fit,/aria-label="Part of this page"/);assert.match(fit,/this.pager.hidden=true;this.foot.hidden=true/);
+ assert.match(fit,/aria-label="Part of this page"/);assert.doesNotMatch(fit,/pager|leaf/,'the sideways pager is gone, not only hidden');
  assert.match(ui,/data-policy-category/);assert.match(ui,/data-tech-branch/);
  assert.match(ui,/stability-ledger/);assert.match(overview,/data-metric="legacy"/);
  for(const key of ['gold','influence','manpower'])assert.ok(overview.includes("more('"+key+"')"));

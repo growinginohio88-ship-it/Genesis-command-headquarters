@@ -30,7 +30,7 @@ test('no nation has won, or is close to winning, when a campaign opens', () => {
   for (const era of ERAS) { const st = start(era).state; for (const c of Object.values(st.civilizations)) { const v = evaluateVictoryProgress(st, c.id); assert.equal(v.achieved, null, c.displayName); for (const p of v.paths) assert.ok(p.pct <= 20, `${era} ${c.displayName} ${p.name} ${p.pct}%`); } }
 });
 test('before the Modern era only the conquest of most of the Earth wins', () => {
-  const st = structuredClone(start('medieval').state), me = st.playerCivilizationId, all = Object.values(st.territories), won = n => { all.forEach((t, i) => { t.owner = i < n ? me : Object.keys(st.civilizations).find(x => x !== me); }); return evaluateVictoryProgress(st, me).paths.find(p => p.id === 'domination').won; };
+  const st = structuredClone(start('medieval').state), me = st.playerCivilizationId, all = Object.values(st.territories), first = all.map(t => t.owner), won = n => { all.forEach((t, i) => { t.owner = i < n ? me : first[i]; }); /* the rest of the world keeps its own land: handing it all to one rival would make him a real contender */ return evaluateVictoryProgress(st, me).paths.find(p => p.id === 'domination').won; };
   assert.equal(won(Math.floor(all.length * .6)), false, '60% of the world is not enough in 1200'); assert.equal(won(Math.ceil(all.length * WORLD_CONQUEST_PCT / 100) + 1), true);
   st.resources[me].influence = 9999; st.wonders = { built: Object.fromEntries(Array.from({ length: 30 }, (_, i) => ['w' + i, { owner: me, turn: 5 }])) }; all.forEach((t, i) => { t.owner = i < 50 ? me : t.owner; });
   won(50); for (const id of ['cultural', 'diplomatic', 'exodus']) assert.equal(evaluateVictoryProgress(st, me).paths.find(p => p.id === id).won, false, id);
