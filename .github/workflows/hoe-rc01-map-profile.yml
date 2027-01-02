@@ -6,6 +6,8 @@ on:
       - 'honor-of-empires/web/src/ui/map_view.js'
       - 'honor-of-empires/web/src/ui/map_input.js'
       - 'tests/rc01_map_browser_profile.mjs'
+      - 'tests/rc01_map_profile_compare.mjs'
+      - 'honor-of-empires/web/src/ui/game_ui.js'
       - 'tests/rc01_map_input.test.mjs'
       - '.github/workflows/hoe-rc01-map-profile.yml'
   workflow_dispatch:
@@ -27,8 +29,15 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
           npx playwright install --with-deps chromium
-      - name: Profile production MapView with seeded scenarios
-        run: node --experimental-default-type=module tests/rc01_map_browser_profile.mjs
+      - name: Focused map, input, cache and camera regression checks
+        run: node --experimental-default-type=module --test tests/rc01_map_input.test.mjs tests/rc01_map_performance_capture.test.mjs tests/u11_performance.test.mjs tests/phase9_map_ui.test.mjs
+      - name: Matched before and after map profile
+        run: |
+          git fetch --no-tags --depth=1 origin 0908b80e8d953779773e09e5a57f43554e741885
+          git show 0908b80e8d953779773e09e5a57f43554e741885:honor-of-empires/web/src/ui/map_view.js > /tmp/hoe-rc01-baseline-map.js
+          RC01_MAP_OVERRIDE=/tmp/hoe-rc01-baseline-map.js RC01_PROFILE_OUTPUT=rc01-browser-evidence/before node --experimental-default-type=module tests/rc01_map_browser_profile.mjs
+          RC01_PROFILE_OUTPUT=rc01-browser-evidence/after node --experimental-default-type=module tests/rc01_map_browser_profile.mjs
+          node tests/rc01_map_profile_compare.mjs
       - name: Preserve diagnostic evidence
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

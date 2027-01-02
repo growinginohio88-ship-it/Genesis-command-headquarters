@@ -4,14 +4,15 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import assert from 'node:assert/strict';
 
-const output='rc01-browser-evidence';
+const output=process.env.RC01_PROFILE_OUTPUT||'rc01-browser-evidence';
 await mkdir(output,{recursive:true});
 const root=resolve(process.argv[2]||'.');
 const server=createServer(async(req,res)=>{
   const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
   if(pathname==='/__rc01__'){res.setHeader('Content-Type','text/html');res.end('<!doctype html><style>html,body{margin:0;overflow:hidden;background:#16304a}#host{position:absolute;inset:0}.map-wrap{position:absolute;inset:0}.map-canvas{position:absolute}.map-fog{pointer-events:none}.map-pop[hidden]{display:none}</style><body class="no-motion"><div id="host"></div>');return;}
-  const file=resolve(root,'.'+pathname);
+  let file=resolve(root,'.'+pathname);
   if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403);res.end();return;}
+  if(pathname==='/honor-of-empires/web/src/ui/map_view.js'&&process.env.RC01_MAP_OVERRIDE)file=resolve(process.env.RC01_MAP_OVERRIDE);
   try{const bytes=await readFile(file);const types={'.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.css':'text/css','.avif':'image/avif'};res.setHeader('Content-Type',types[extname(file)]||'application/octet-stream');res.end(bytes);}
   catch{res.writeHead(404);res.end();}
 });
@@ -42,8 +43,8 @@ try{
   await client.send('Emulation.setCPUThrottlingRate',{rate:4});
   const report=await page.evaluate(async era=>{
    const m=window.map,stage={},counts={},originals=[];
-   for(const name of ['draw','drawFx','drawNationBorders','drawLabels','drawArmies','drawRoads','drawTowns','drawFronts','drawImprovements','zoomAround','moveByHand']){
-    const fn=m[name];m[name]=function(...args){const t=performance.now();try{return fn.apply(this,args);}finally{(stage[name]??=[]).push(performance.now()-t);counts[name]=(counts[name]||0)+1;}};originals.push(()=>delete m[name]);
+   for(const name of ['draw','drawFx','armyGroups','drawNationBorders','drawLabels','drawArmies','drawRoads','drawTowns','drawFronts','drawImprovements','zoomAround','moveByHand']){
+    const fn=m[name];if(typeof fn!=='function')continue;m[name]=function(...args){const t=performance.now();try{return fn.apply(this,args);}finally{(stage[name]??=[]).push(performance.now()-t);counts[name]=(counts[name]||0)+1;}};originals.push(()=>delete m[name]);
    }
    let rectangles=0;const rect=m.host.getBoundingClientRect.bind(m.host);m.host.getBoundingClientRect=()=>{rectangles++;return rect();};originals.push(()=>delete m.host.getBoundingClientRect);
    const stats=values=>{const a=[...values].sort((a,b)=>a-b),q=p=>a[Math.max(0,Math.ceil(a.length*p)-1)]??null;return {count:a.length,p50:q(.5),p95:q(.95),p99:q(.99),totalMs:a.reduce((a,b)=>a+b,0)};};
@@ -69,7 +70,7 @@ try{
     runs.push({gesture,synthetic:true,frames:stats(intervals),eventBurstMs:stats(dispatch),hostRectReads:rectangles-beforeRects,zoomCallbacks:window.zoomCallbacks-beforeZoom,methodCalls:Object.fromEntries(Object.keys(counts).map(k=>[k,counts[k]-(before[k]||0)]))});
    }
    const snapshot={era,viewport:[m.W,m.H],territories:Object.keys(m.state.territories).length,armies:Object.keys(m.state.armies).length,
-    camera:{...m.cam},runs,stages:Object.fromEntries(Object.entries(stage).map(([k,v])=>[k,stats(v)])),cache:window.cacheStats(),
+    camera:{...m.cam},armyGroupBuilds:m.armyGroupBuilds??null,runs,stages:Object.fromEntries(Object.entries(stage).map(([k,v])=>[k,stats(v)])),cache:window.cacheStats(),
     platform:'Headless Chromium on Linux CI, 4x CPU throttle; synthetic gestures; NOT Android or physical-device evidence'};
    for(const undo of originals.reverse())undo();return snapshot;
   },era);

@@ -1,4 +1,5 @@
 import { damageText } from '../sim/strike_damage.js';
+import { bindMapInput } from './map_input.js';
 /**
  * World map view: Canvas 2D renderer with on-demand redraw.
  * - Political / terrain / population / culture / military / resources map modes
@@ -296,7 +297,7 @@ export function glideOf(drawn, cam, scale, W, H) {
 export class MapView {
   /** Stop the render loop and release observers/listeners (call when leaving a campaign). */
   destroy() {
-    this.dead = true; if (this.raf !== null) cancelAnimationFrame(this.raf); this.raf = null; this.ro?.disconnect();
+    this.dead = true; this.cancelCameraAnimation(); this.mapInput?.destroy(); this.armyGroupCache = null; if (this.raf !== null) cancelAnimationFrame(this.raf); this.raf = null; this.ro?.disconnect();
     for (const [tgt, ev, fn] of this.envHandlers || []) tgt.removeEventListener(ev, fn);
     for(const entry of this.flagCache?.values()||[])entry.owners?.delete(this);
     for(const entry of mapFlagCache.values())entry.owners?.delete(this);
@@ -344,8 +345,9 @@ export class MapView {
   scheduleFrame() {
     if (this.dead || this.raf !== null) return;
     this.raf = requestAnimationFrame(t => {
+      if (this.dead) { this.raf = null; return; }
+      this.mapInput?.flush();
       this.raf = null;
-      if (this.dead) return;
       if(this.lastScheduledFrame!=null){this.frameSamples.push(t-this.lastScheduledFrame);if(this.frameSamples.length>240)this.frameSamples.shift();}
       this.lastScheduledFrame=t;
       if (this.handDraw) { this.noteDrawCost(t - this.handDraw); this.handDraw = 0; }
@@ -372,6 +374,7 @@ export class MapView {
    * painted again only when its edge would show, when the zoom has changed much, or when the hand rests.
    */
   moveByHand() {
+    this.cancelCameraAnimation();
     this.handStill = 0; this.handAt = performance.now(); this.gliding = true;
     if (!this.slowDraw || !this.drawn) this.dirty = true;
     this.scheduleFrame();
@@ -433,6 +436,7 @@ export class MapView {
   }
   tilt() { return this.tiltOn ? MAX_TILT * sm(7, 13, this.cam.z) : 0; }
   setState(state, pending = []) {
+    this.armyGroupCache = null;
     const prior=this.state;
     if(prior && state && state!==prior){
       if(state.turn!==prior.turn||!this.marchAnimations)this.marchAnimations=new Map();
@@ -659,14 +663,40 @@ export class MapView {
     if (sx < 40 || sx > this.W - right - 40) dx = sx - (this.W - right) / 2;
     if (!dx && !dy) return;
     const from = { ...this.cam }, to = { x: from.x + dx / s, y: from.y + dy / s }; const t0 = performance.now();
-    const calm = document.body.classList.contains('no-motion'); const step = (t) => { const k = calm ? 1 : sm(0, 1, (t - t0) / 280); this.cam = { ...this.cam, x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k }; this.clamp(); this.invalidate(); if (k < 1 && !this.dead) requestAnimationFrame(step); };
+    this.cancelCameraAnimation(); const motion = this.cameraMotion;
+    const calm = document.body.classList.contains('no-motion'); const step = (t) => { if (this.dead || this.cameraMotion !== motion) return; const k = calm ? 1 : sm(0, 1, (t - t0) / 280); this.cam = { ...this.cam, x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k }; this.clamp(); this.invalidate(); if (k < 1 && !this.dead) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
-  animateTo(id, z, ms = 900) {
+  cancelCameraAnimation() { this.cameraMotion = (this.cameraMotion || 0) + 1; }
+  /** Current rendered sprite anchor, including stacked armies, harbours and marching units. */
+  armyMapPoint(id) {
+    const army = this.state?.armies?.[id]; if (!army) return null;
+    const marching = this.marchPosition(id); if (marching) return marching;
+    const badge = this.badges?.find(b => (b.armyId === id || b.stack?.includes(id)) && b.territoryId === army.territoryId);
+    const drawn = this.drawn;
+    if (badge && drawn?.s > 0) return {
+      x: wrapMapX(drawn.x + (badge.x - (drawn.W ?? this.W) / 2 - drawn.ox) / drawn.s),
+      y: drawn.y + (badge.y - (drawn.H ?? this.H) / 2 - drawn.oy) / drawn.s
+    };
+    return pointOf(army.territoryId);
+  }
+  animateToArmy(id, z, ms = 900) {
+    const army = this.state?.armies?.[id]; if (!army) return;
+    this.animateTo(army.territoryId, z, ms, () => this.armyMapPoint(id));
+  }
+  animateTo(id, z, ms = 900, spritePoint = null) {
     if (document.body.classList.contains('no-motion')) ms = 1;
-    const g = pointOf(id); if (!g) return;
-    const from = { ...this.cam }, to = { x: this.cam.x + wrapMapDeltaX(this.cam.x, g.x), y: g.y, z }; const t0 = performance.now();
-    const step = (t) => { const k = sm(0, 1, (t - t0) / ms); this.cam = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, z: from.z + (to.z - from.z) * k }; this.clamp(); this.invalidate(); if (k < 1 && !this.dead) requestAnimationFrame(step); };
+    const initial = spritePoint?.() || pointOf(id); if (!initial) return;
+    this.cancelCameraAnimation(); const motion = this.cameraMotion;
+    const from = { ...this.cam }, t0 = performance.now(); let finalFrames = 0;
+    const step = t => {
+      if (this.dead || this.cameraMotion !== motion) return;
+      const target = spritePoint?.() || initial, k = sm(0, 1, (t - t0) / ms);
+      this.cam = { x: from.x + wrapMapDeltaX(from.x, target.x) * k, y: from.y + (target.y - from.y) * k, z: from.z + (z - from.z) * k };
+      this.clamp(); this.invalidate();
+      // Once the target zoom is painted, center its actual sprite rather than its city's former position.
+      if (k < 1 || (spritePoint && finalFrames++ < 2)) requestAnimationFrame(step);
+    };
     requestAnimationFrame(step);
   }
 
@@ -723,31 +753,8 @@ export class MapView {
   unTiltScreen(sx, sy) { const m = this.toMap(sx, sy); return this.toScreenFlat(m.x, m.y); }
 
   /* ---------- input: pan, pinch, wheel, tap ---------- */
-  bindInput() {
-    const el = this.canvas; const ptr = new Map(); let moved = false, start = null, pinch = null;
-    el.style.touchAction = 'none';
-    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptr.size === 1) { moved = false; start = { x: e.clientX, y: e.clientY, cam: { ...this.cam } }; } if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: this.cam.z }; moved = true; } });
-    el.addEventListener('pointermove', e => {
-      if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (ptr.size === 1 && start) {
-        const dx = e.clientX - start.x, dy = e.clientY - start.y;
-        if (Math.abs(dx) + Math.abs(dy) > 7) moved = true;
-        if (moved) { const s = this.scale(); const k = 1 / Math.cos(this.tilt() * Math.PI / 180); this.cam.x = start.cam.x - dx / s; this.cam.y = start.cam.y - dy / s * k; this.clamp(); this.moveByHand(); }
-      } else if (ptr.size === 2 && pinch) {
-        const [a, b] = [...ptr.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
-        const r = this.host.getBoundingClientRect(); const cx = (a.x + b.x) / 2 - r.left, cy = (a.y + b.y) / 2 - r.top;
-        this.zoomAround(cx, cy, pinch.z * d / Math.max(1, pinch.d));
-      }
-    });
-    const up = e => {
-      const wasSingle = ptr.size === 1; ptr.delete(e.pointerId);
-      if (ptr.size < 2) pinch = null;
-      if (wasSingle && !moved && start) { const r = this.host.getBoundingClientRect(); this.handleTap(e.clientX - r.left, e.clientY - r.top); }
-      if (ptr.size === 0) { start = null; this.settle(); } else if (ptr.size === 1) { const p = [...ptr.values()][0]; start = { x: p.x, y: p.y, cam: { ...this.cam } }; }
-    };
-    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', e => { ptr.delete(e.pointerId); pinch = null; start = null; this.settle(); });
-    el.addEventListener('wheel', e => { e.preventDefault(); const r = this.host.getBoundingClientRect(); this.zoomAround(e.clientX - r.left, e.clientY - r.top, this.cam.z * Math.exp(-e.deltaY * 0.0016)); }, { passive: false });
-  }
+  bindInput() { this.mapInput = bindMapInput(this); }
+
   zoomAround(sx, sy, z) {
     const before = this.toMap(sx, sy);
     this.cam.z = Math.max(1, Math.min(MAX_ZOOM, z));
@@ -809,6 +816,7 @@ export class MapView {
 
   /* ---------- fog of war (0.30): the player's intelligence picture ---------- */
   setIntelligence(intel) {
+    this.armyGroupCache = null;
     this.intel = intel || null;
     this.visSet = intel ? new Set(intel.visible || []) : null;
     this.expSet = intel ? new Set(intel.explored || []) : null;
@@ -873,7 +881,7 @@ export class MapView {
     const tilt = this.tilt();
     this.sizeCanvas(this.resizePending);this.resizePending=false;
     const CW = this.CW, CH = this.CH;
-    this.drawn = { x: this.cam.x, y: this.cam.y, s, ox: this.ox, oy: this.oy, ob: this.ob || 0 };
+    this.drawn = { x: this.cam.x, y: this.cam.y, s, W, H, ox: this.ox, oy: this.oy, ob: this.ob || 0 };
     if (this.glided) { this.glided = false; this.canvas.style.transform = this.fxc.style.transform = ''; }
     this.wrap.style.transform = tilt > 0.1 ? `perspective(${PERSPECTIVE}px) rotateX(${tilt.toFixed(2)}deg)` : '';
     this.fog.style.opacity = String(Math.min(1, tilt / MAX_TILT));
@@ -1857,28 +1865,41 @@ export class MapView {
     const t=(d-m.lengths[i-1])/Math.max(0.00001,m.lengths[i]-m.lengths[i-1]),a=m.pts[i-1],b=m.pts[i];
     return {x:wrapMapX(a.x+wrapMapDeltaX(a.x,b.x)*t),y:a.y+(b.y-a.y)*t};
   }
+  /** Immutable session state lets camera frames reuse grouping and unit totals.
+   * Explicit setState/setIntelligence calls also invalidate same-object tool updates.
+   */
+  armyGroups() {
+    const st = this.state, marches = this.marchAnimations, marchCount = marches?.size || 0, cache = this.armyGroupCache;
+    if (cache && cache.state === st && cache.visible === this.visSet && cache.marches === marches && cache.marchCount === marchCount) return cache;
+    const places = new Map(), totals = new Map();
+    for (const a of Object.values(st.armies)) {
+      if (a.owner !== st.playerCivilizationId && !this.isVisible(a.territoryId)) continue;
+      const civ = st.civilizations[a.owner]; if (!civ) continue;
+      const fleet = isFleetA(a), marchingId = marches?.has(a.id) ? a.id : null;
+      const key = marchingId ? `m|${a.id}` : `${a.owner}|${fleet ? 'f' : 'l'}`;
+      if (!places.has(a.territoryId)) places.set(a.territoryId, new Map());
+      const groups = places.get(a.territoryId);
+      if (!groups.has(key)) groups.set(key, { civ, fleet, marchingId, list: [] });
+      groups.get(key).list.push(a);
+      totals.set(a.id, Object.values(a.units).reduce((sum,n) => sum+n,0));
+    }
+    this.armyGroupBuilds = (this.armyGroupBuilds || 0) + 1;
+    return this.armyGroupCache = {state:st,visible:this.visSet,marches,marchCount,places,totals};
+  }
   drawArmies(ctx, s) {
     const st = this.state; this.badges = []; if (!st) return;
     const z = this.cam.z;
     if(z<CITY_DOT_ZOOM&&this.mode==='political'&&!this.isTargeting?.())return;
-    // one marker per nation, place and arm; an army on the march keeps its own
-    const places = new Map();
-    for (const a of Object.values(st.armies)) {
-      if (a.owner !== st.playerCivilizationId && !this.isVisible(a.territoryId)) continue;
-      const civ = st.civilizations[a.owner]; if (!civ) continue;
-      const fleet = isFleetA(a), marching = this.marchPosition(a.id), key = marching ? `m|${a.id}` : `${a.owner}|${fleet ? 'f' : 'l'}`;
-      if (!places.has(a.territoryId)) places.set(a.territoryId, new Map());
-      const groups = places.get(a.territoryId); if (!groups.has(key)) groups.set(key, { civ, fleet, marching, list: [] });
-      groups.get(key).list.push(a);
-    }
-    const total = a => Object.values(a.units).reduce((q, w) => q + w, 0), jobs = [];
+    const { places, totals } = this.armyGroups();
+    const total = a => totals.get(a.id) || 0, jobs = [];
     for (const [tid, groups] of places) {
       const point = pointOf(tid); if (!point) continue;
       const atSea = isZone(tid), g = atSea ? null : GEO.byId.get(tid), mark = this.cityMarkerLayout?.get(tid);
       const cityHalf = mark?.mode === 'sprite' ? mark.w * 0.4 : mark?.mode === 'dot' ? mark.r : 0, room = g ? g.inner * s : Infinity;
       const order = [...groups.values()].sort((p, q) => (q.civ.isPlayer ? 1 : 0) - (p.civ.isPlayer ? 1 : 0));
       let onLand = 0, afloat = 0;
-      for (const { civ, fleet, marching, list } of order) {
+      for (const { civ, fleet, marchingId, list } of order) {
+        const marching = marchingId ? this.marchPosition(marchingId) : null;
         list.sort((p, q) => Number(q.id === this.selectedArmy) - Number(p.id === this.selectedArmy) || total(q) - total(p) || String(p.id).localeCompare(String(q.id)));
         const a = list[0], sum = list.reduce((q, b) => q + total(b), 0);
         const { n, label } = civ.isPlayer ? { n: sum, label: String(sum) } : this.armySize(a, total(a));
@@ -1908,6 +1929,7 @@ export class MapView {
       else if (!fleet && this.basicCounters) this.drawCounter(ctx, a, civ, x, y - 5, n, label, ids);
       else this.drawArmyMarker(ctx, a, civ, rel, x, y, g, s, { n, label, fleet, stack: ids.length, ids });
     }
+    for (const badge of this.badges) badge.territoryId = st.armies[badge.armyId]?.territoryId;
     this.drawSightings(ctx);
     this.drawHistoricBattles(ctx);   // Release 1.0
     this.drawFrontlines(ctx);        // Release 1.0
