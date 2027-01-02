@@ -205,8 +205,9 @@ export function treasuryPanelHtml(state, civId, { probe, pending = [], section =
   const loanPanel=h;h='';
   h += `<div class="sec">INFLATION · ${T.inflation} ${optionHelp('Inflation', 'When prices rise, your gold buys less.', { steps: ['Pay back loans.', `Do not hoard: keep less gold than ${shortDuration(state, INFLATION.hoardTurns)} turns of income.`, 'A Currency Reform lowers it by 15 at once.'], tip: `It falls by ${INFLATION.decay} a turn by itself, and faster with Banking and Economics.` })}</div><p class="note">${T.inflation ? `You earn ${Math.round(T.inflationLoss * 100)}% less gold because of it.` : 'Prices are stable.'}</p>`;
   if (T.inflation) h += orderBtn({ type: 'decision', decisionId: 'currency_reform' }, 'CURRENCY REFORM', probe);
+  const healthPanel=h;
   h += `<div class="sec">LAW UPKEEP ${optionHelp('Law upkeep', 'Your first law is free. Every other law costs influence for as long as it is in force.', { steps: ['Repeal laws you no longer need.'], tip: 'Civil Service and Bureaucracy each lower the cost by a quarter.' })}</div><p class="note">${T.lawUpkeep ? `Your laws cost ${Math.round(T.lawUpkeep*civPace(state,civId)*10)/10} influence a turn.` : 'Your laws cost nothing yet.'}</p>`;
-  return section==='taxes'?taxPanel:section==='loans'?loanPanel:section==='health'?h:taxPanel+loanPanel+h;
+  return section==='taxes'?taxPanel:section==='loans'?loanPanel:section==='health'?healthPanel:taxPanel+loanPanel+h;
 }
 
 /** R07 — the realm's faiths: shares by province, clergy ranks, the head of the faith, missions, institutions,

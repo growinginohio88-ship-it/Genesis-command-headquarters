@@ -24,7 +24,7 @@ test('the page lists every war with its score, the way to peace, and whom we cou
   st.civilizations[pid].offers = [{ id: 'o1', fromCivId: foe, kind: 'peace', expiresTurn: 9 }];
   const html = warPeaceHtml(uiOf(st));
   assert.match(html, /War score 12 to 7/); assert.match(html, new RegExp(`data-a="peace-conf" data-c="${foe}"`));
-  assert.match(html, /They offer peace/); assert.match(html, /"offerId":"o1"/); assert.match(html, /ANOTHER NATION/);
+  assert.match(html, /They offer peace/); assert.match(html, /"offerId":"o1"/); assert.match(html, /OTHER NATIONS/);
   for (const f of warFoes(st, pid)) if (!f.war) assert.match(html, new RegExp(`data-c="${f.id}"`), 'every neighbor is on the page');
 });
 
