@@ -13,7 +13,7 @@ import { engraved } from './emblems.js';
 export const SECTIONS = Object.freeze([
   { id: 'realm', label: 'REALM', pages: ['overview', 'gov', 'stability', 'council', 'laws', 'people', 'faith', 'colonies'] },
   { id: 'economy', label: 'ECONOMY', pages: ['balance', 'market', 'taxes', 'spending', 'trade'] },
-  { id: 'military', label: 'MILITARY', pages: ['command', 'army', 'fleet', 'air', 'drones', 'strategy'] },
+  { id: 'military', label: 'MILITARY', pages: ['operations', 'command', 'army', 'fleet', 'air', 'drones', 'garrisons', 'fronts'] },
   { id: 'cities', label: 'CITIES', pages: [] },
   { id: 'research', label: 'TECH', pages: [] },
   { id: 'diplomacy', label: 'DIPLOMACY', pages: ['all', 'war', 'trade', 'espionage', 'orgs', 'offers', 'doomsday'] },
@@ -21,6 +21,7 @@ export const SECTIONS = Object.freeze([
 
 /** Where a page lives now, for every address used before the reorganisation. */
 const MOVED = Object.freeze({
+  'military:strategy':['military','command'],
   'realm:doomsday': ['diplomacy', 'doomsday'], 'realm:space': ['realm', 'colonies'], 'realm:ideology': ['realm', 'faith'],
   'realm:decisions': ['realm', 'laws'], 'realm:victory': ['victory', null], 'realm:chronicle': ['history', null], 'realm:ages': ['era-map', null],
 });
@@ -31,7 +32,7 @@ export const POPUP_PANELS = new Set(['territory']);
 /** Pages drawn to fill the window by their own design; page_fit.js leaves them whole. */
 export const FILL_PAGES = new Set(['realm:gov', 'military:operations', 'army:roster', 'economy:market', 'economy:balance', 'realm:overview', 'systems']);
 /** One large picture or tree: shown whole, as it was drawn, and scrolled (CEO, 24 December 2026). */
-export const SCROLL_PAGES = new Set(['research', 'realm:council', 'realm:people', 'realm:path', 'realm:faith', 'realm:monasteries', 'realm:colonies', 'economy:spending', 'economy:taxes', 'diplomacy:espionage', 'era-map', 'news']);
+export const SCROLL_PAGES = new Set(['research', 'realm:council', 'realm:people', 'realm:path', 'realm:faith', 'realm:monasteries', 'realm:colonies', 'economy:spending', 'economy:taxes', 'diplomacy:espionage', 'military:command', 'military:garrisons', 'military:fronts', 'era-map', 'news']);
 export const pageKey = (panel, tab) => panel && tab ? panel + ':' + tab : panel || '';
 export const scrollsWhole = (panel, tab) => SCROLL_PAGES.has(panel) || SCROLL_PAGES.has(pageKey(panel, tab));
 export const fillsWindow = (panel, tab) => FILL_PAGES.has(panel) || FILL_PAGES.has(pageKey(panel, tab));

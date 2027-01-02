@@ -274,7 +274,14 @@ function validateBody(o, state, civ, dup) {
     case 'set_programme': return dup(p => p.programmeId === o.programmeId) ? 'Already changing this program this turn' : canSetProgramme(state, o.civId, o.programmeId, o.level);
     case 'rush_work': return dup(p => p.territoryId === o.territoryId) ? 'Already hurried this turn' : canRushWork(state, o.civId, o.territoryId, o.qid);
     case 'rush_wonder': return dup(p => p.wonderId === o.wonderId) ? 'Already hurried this turn' : canRushWonder(state, o.civId, o.wonderId);
-    case 'build_missiles': return dup.count(p => p.kind === o.kind) >= Math.max(1, Object.values(state.territories).filter(t => t.owner === o.civId && t.fieldWorks?.missile_site).length) ? 'Each launch site takes in one series of a kind a turn' : canBuildSeries(state, o.civId, o.kind);
+    case 'build_missiles': {
+      const legal=canBuildSeries(state,o.civId,o.kind);if(legal!==true)return legal;
+      const sites=Object.values(state.territories).filter(t=>t.owner===o.civId&&t.fieldWorks?.missile_site);
+      if(o.territoryId!=null&&!sites.some(t=>t.id===o.territoryId))return 'Choose an owned missile site';
+      if(o.territoryId!=null&&dup(p=>p.kind===o.kind&&p.territoryId===o.territoryId))return 'This site already built this missile series this turn';
+      if(dup.count(p=>p.kind===o.kind)>=sites.length)return 'Each launch site takes in one series of a kind a turn';
+      return true;
+    }
     case 'hire_company': return dup(() => true) ? 'One company a turn' : canHireCompany(state, o.civId);
     case 'take_loan': return dup(() => true) ? 'One loan a turn' : canTakeLoan(state, o.civId, o.amount, grossGoldPerTurn(state, o.civId));
     case 'repay_loan': return dup(p=>(p.kind||'loan')===(o.kind||'loan'))?'Already repaying':canRepay(civ,o.amount,o.kind);
