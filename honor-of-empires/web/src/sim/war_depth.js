@@ -5,7 +5,7 @@ import { militaryBranch } from '../data/military_ranks.js';
  *  2. Naval Shore Bombardment (+15% coastal attack from offshore heavy warships)
  *  3. War Exhaustion (0–100% home-front pressure from prolonged wars & Somme-scale casualties)
  *  4. Hall of Heroes & Gold-Star Commander Skills (unlocked at 1★ Gold General / Rank 6)
- *  5. 1-Tap Army Battle Plans (Standard, Flank & Encircle, Hold the Line, Shock Assault)
+ *  5. 1-Tap Army Battle Plans (Standard, Encircle, Give No Ground, Shock Assault)
  */
 import { terr } from './world.js';
 import { withStillWorld, stillMemo, ties } from './still.js';
@@ -29,12 +29,12 @@ export const BATTLE_PLANS = {
     desc: 'Balanced formation with standard casualties.',
   },
   flank_encircle: {
-    id: 'flank_encircle', name: 'Flank & Encircle', icon: '↻', requires: 'chivalry',
+    id: 'flank_encircle', name: 'Encircle', icon: '↻', requires: 'chivalry',
     atkPct: 16, cavArmorBonus: 8, defPct: -5, siegePct: 0, casMult: 1.15,
     desc: '+16% attack (up to +24% with Cavalry/Armor share), −5% defense, +15% casualties.',
   },
   hold_line: {
-    id: 'hold_line', name: 'Hold the Line', icon: '🛡', requires: 'chivalry',
+    id: 'hold_line', name: 'Give No Ground', icon: '🛡', requires: 'chivalry',
     atkPct: -10, defPct: 20, siegePct: -10, casMult: 0.80,
     desc: '+20% defense, −20% casualties, −10% attack.',
   },
